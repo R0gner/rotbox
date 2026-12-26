@@ -48,7 +48,7 @@ test('keyboard: open the catalogue, change sections, go down to the last entry a
   await page.keyboard.down('ArrowDown'); // held: it repeats and stops at the end
   await expect(last(page)).toHaveClass(/cur/);
   await page.keyboard.up('ArrowDown');
-  await expect(current(page)).toHaveText('The Box');
+  await expect(current(page)).toHaveText('Hatchling');
   await expect(last(page)).toBeInViewport({ ratio: 1 });
   await tap(page, 'Enter'); // there is nothing to confirm
   await mode(page).toBe('catalogue');
