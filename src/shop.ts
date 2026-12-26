@@ -547,7 +547,7 @@ function facts(s: Tally): string {
     [T.taken, T.takenValue(whole(s.taken), whole(s.hurt))], [T.crits, whole(s.crits)], [T.biggest, whole(s.biggest)], [T.coins, whole(s.coins)],
     [T.alive, T.aliveValue(clock(s.alive), clock(s.time))],
   ];
-  const sometimes: [string, number][] = [[T.dodged, s.dodged], [T.lifesteal, s.lifesteal], [T.regen, s.regen], [T.medkit, s.medkit], [T.downs, s.downs], [T.revived, s.revived]];
+  const sometimes: [string, number][] = [[T.dodged, s.dodged], [T.lifesteal, s.lifesteal], [T.regen, s.regen], [T.medkit, s.medkit], [T.gathered, s.gathered], [T.downs, s.downs], [T.revived, s.revived]];
   const all = [...always, ...sometimes.filter(([, n]) => n >= 0.5).map(([label, n]): [string, string] => [label, whole(n)])];
   return `<dl>${all.map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl>`;
 }

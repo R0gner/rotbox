@@ -17,6 +17,7 @@ import { arenaStep, enterArena, felled, openArena, roundGold, startRound, type A
 import { foes, hit, stunned, type Blow } from './duel';
 import { SOURCE, SOURCES, addTally, countHit, from, newTally, type Source, type Tally } from './tally';
 import { helps } from './benefit';
+import { divide, onTheWay, stepCoins, type Coin } from './coins';
 import { gather, isOdd, judge, settle, tooMuch } from './omens';
 import { FORMS, KITS, KIT_ABILITIES, KIT_LASTING, KIT_RECASTS, KIT_STEPS, KIT_USABLE } from './kits';
 import { plan } from './kits/builder';
@@ -195,7 +196,6 @@ export interface Grenade { x: number; y: number; px: number; py: number; vx: num
 /** Only for the statistics. by: who set up the powder keg, or hit the barrel last. keg: made by an ability */
 interface Credit { by?: number; keg?: boolean }
 export interface Barrel extends Credit { x: number; y: number; hp: number; kind?: BarrelKind }
-export interface Coin { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; value: number; age: number; pull: boolean }
 export interface Fuse extends Credit { x: number; y: number; t: number; r: number; damage: number; owner: number; hurts: boolean; acid: boolean; kind?: BarrelKind }
 
 export interface SimInternals {
@@ -259,6 +259,8 @@ export type GameEvent =
   | { t: 'bolt'; x: number; y: number; tx: number; ty: number; n: number }
   /** Somebody picked up a first aid pack */
   | { t: 'healed'; player: number; hp: number }
+  /** Coins that this player has just picked up have healed them */
+  | { t: 'gathered'; player: number; hp: number }
   /** The wave takes too long, the zombies speed up */
   | { t: 'chip'; x: number; y: number }
   | { t: 'fury' }
@@ -281,7 +283,8 @@ export type GameEvent =
   | { t: 'ignite'; x: number; y: number; r: number; big: boolean }
   | { t: 'spawn'; x: number; y: number; type: number }
   | { t: 'wave'; n: number; boss: boolean }
-  | { t: 'cleared'; n: number }
+  /** lost: value of the coins that nobody gets any more */
+  | { t: 'cleared'; n: number; lost: number }
   /** A bet on the wave is decided */
   | { t: 'bet'; player: number; id: ItemId; won: boolean }
   | { t: 'shop' }
@@ -583,7 +586,7 @@ export class Sim {
     this.stepGrenades();
     stepUnits(this);
     this.stepFuses();
-    this.stepCoins();
+    stepCoins(this);
     this.removeDead();
     stepDealt(this);
     stepCorpses(this);
@@ -600,7 +603,7 @@ export class Sim {
           this.phase = 'cleared';
           this.phaseT = 2.2;
           this.shots = [];
-          this.events.push({ t: 'cleared', n: this.wave });
+          this.events.push({ t: 'cleared', n: this.wave, lost: divide(this) });
         }
         break;
       case 'cleared':
@@ -1808,44 +1811,10 @@ export class Sim {
     });
   }
 
-  private stepCoins(): void {
-    const alive = this.players.filter((p) => p.alive && !p.team);
-    if (!alive.length) return;
-    this.coins = this.coins.filter((c) => {
-      c.px = c.x; c.py = c.y;
-      c.age += TICK;
-      let tp = alive[0]!, td = 1e9;
-      for (const p of alive) {
-        const d = Math.hypot(p.x - c.x, p.y - c.y);
-        if (d < td) { td = d; tp = p; }
-      }
-      if (this.phase === 'cleared' || (c.age > 0.25 && td < 74 * (1 + tp.stats.pickup / 100))) c.pull = true;
-      if (c.pull) {
-        const s = 380 + c.age * 90 + (this.phase === 'cleared' ? 600 : 0);
-        c.vx = ((tp.x - c.x) / td) * s;
-        c.vy = ((tp.y - c.y) / td) * s;
-        if (td < 20) {
-          // Co-op: every coin counts for everyone, nobody steals loot
-          if (!this.replica) for (const p of this.players) {
-            const value = c.value * (1 + p.stats.greed / 100);
-            p.money += value;
-            p.round.coins += value;
-          }
-          this.events.push({ t: 'coin', id: c.id, x: c.x, y: c.y, value: c.value });
-          return false;
-        }
-      } else { c.vx *= 0.92; c.vy *= 0.92; }
-      c.x += c.vx * TICK;
-      c.y += c.vy * TICK;
-      if (!c.pull) { this.map.collide(c.x, c.y, 6); c.x = this.map.ox; c.y = this.map.oy; }
-      return true;
-    });
-  }
-
   // ── Shop ─────────────────────────────────────────────────────────
 
   openShop(): void {
-    const left = this.coins.reduce((n, c) => n + c.value, 0);
+    const left = onTheWay(this);
     this.coins = [];
     this.bn = 0;
     this.grenades = [];
@@ -2035,7 +2004,7 @@ export class Sim {
     for (const p of this.players) if (!own.has(p.id)) p.swing -= TICK;
     this.stepBullets();
     this.stepGrenades();
-    this.stepCoins();
+    stepCoins(this);
   }
 
   /** The attack of somebody else, as far as it shows */

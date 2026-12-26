@@ -108,7 +108,7 @@ export function arenaStep(sim: Sim): void {
   if (left[0]) a.wins[left[0].id] = (a.wins[left[0].id] ?? 0) + 1;
   a.t = 0;
   sim.phase = 'cleared';
-  sim.events.push({ t: 'cleared', n: sim.wave });
+  sim.events.push({ t: 'cleared', n: sim.wave, lost: 0 });
 }
 
 /** Whoever is left alone has won. Otherwise all rounds are played, and more as long as there is a tie. */

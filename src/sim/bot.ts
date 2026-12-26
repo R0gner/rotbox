@@ -692,7 +692,10 @@ class SkillBot implements Bot {
     const prefer = def.kind === 'melee' ? (goal?.r ?? 14) + blade : Math.min(def.range! * 0.7, l.keep + 130);
     // Without a loaded gun, more room
     const keep = l.keep + (def.kind === 'ranged' && unready(p, slot) ? 50 : 0) + (away ? 100 : 0);
-    const coin = p.team ? null : closest(sim.coins, p, 450);
+    // Coins heal: with nothing pressing, the hurt go and get them, and so does whoever carries a magnet
+    const calm = !p.team && !threats.some((e) => e.d < LOOT.calm);
+    const greed = calm ? COIN.calm + COIN.hurt * (1 - p.hp / p.stats.maxHp) + COIN.magnet * Math.min(1, p.stats.pickup / 45) : 0;
+    const coin = p.team ? null : closest(sim.coins, p, greed ? COIN.far : COIN.near);
     const leader = p.team || p.cpu === null ? null : closest(sim.players.filter((o) => o !== p && o.alive && !o.team && !o.cpu), p, 1e9);
     // A first aid pack for the hurt, and whoever a medic can bring back
     const aid = p.hp < p.stats.maxHp * 0.7 ? closest(sim.zones.filter((z) => z.kind === 'medpack' && sim.players[z.owner]!.team === p.team), p, 400) : null;
@@ -734,7 +737,7 @@ class SkillBot implements Bot {
       if (goal && !goal.way) score -= Math.min(3, Math.abs(Math.hypot(goal.x - x, goal.y - y) - prefer) / 180);
       if (arena) score -= Math.max(0, beyondRing(arena, x, y) + 70) / 25;
       if (weave) score += weave * towards(p, { x: p.x - (goal!.y - p.y), y: p.y + (goal!.x - p.x) }, dx, dy);
-      if (coin) score += towards(p, coin, dx, dy) * 0.7;
+      if (coin) score += towards(p, coin, dx, dy) * (COIN.pull + greed);
       if (aid) score += towards(p, aid, dx, dy) * 1.5;
       // Stronger than the wish to keep away from zombies, otherwise a careful medic never gets there
       if (down && Math.hypot(down.x - p.x, down.y - p.y) > REVIVE.reach * 0.6) score += towards(p, down, dx, dy) * 4;
@@ -755,6 +758,8 @@ class SkillBot implements Bot {
 
 /** Crates and what is in them: worth it with nobody this close, shot at from this far, and how much they pull. chase: how far away a loot runner may be */
 const LOOT = { calm: 170, far: 330, pull: 2, chase: 1000 };
+/** Coins: how far away they are noticed, more so with nobody close and a reason to want them, and how much they pull. On top of that the health that is missing, and a magnet. */
+const COIN = { near: 450, far: 700, pull: 0.7, calm: 0.3, hurt: 1.6, magnet: 0.5 };
 /** When a barrel is worth a shot: so many zombies this close to it, and everybody else at least this far away */
 const CROWDED = { least: 5, within: 110, safe: 200 };
 /** Room that is kept to zombies nobody can run away from */

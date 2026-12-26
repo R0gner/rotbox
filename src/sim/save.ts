@@ -8,7 +8,8 @@ import {
 import { COLS, ROWS, type Prop } from './map';
 import { SOURCES, readTally, type Tally } from './tally';
 import { BARREL_KINDS } from './barrels';
-import { MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type Coin, type EnemyShot, type Fuse, type Grenade, type Offer, type Phase, type Player } from './sim';
+import type { Coin } from './coins';
+import { MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type EnemyShot, type Fuse, type Grenade, type Offer, type Phase, type Player } from './sim';
 import type { Arena } from './arena';
 import type { Corpse } from './corpses';
 import { CRATE_KINDS, FIND_KINDS, type Arrival, type Aside, type Crate, type Find } from './crates';
@@ -222,7 +223,7 @@ function read(data: unknown): Sim {
   sim.crates = list(shape<Crate>({ ...pos, hp: num, kind: oneOf(CRATE_KINDS) }))(o.crates ?? []);
   sim.finds = list(shape<Find>({ ...pos, kind: oneOf(FIND_KINDS), life: num }))(o.finds ?? []);
   sim.arrivals = list(shape<Arrival>({ kind: oneOf(CRATE_KINDS), wait: num }))(o.arrivals ?? []);
-  sim.coins = list(shape<Coin>({ ...moving, id: int(1), value: num, age: num, pull: bool }))(o.coins);
+  sim.coins = list(shape<Coin>({ ...moving, id: int(1), value: num, age: num, pull: bool, out: maybe(num) }))(o.coins);
 
   const map = obj(o.map), tiles = COLS * ROWS;
   sim.map.solid.set(list(int(0, 1), tiles, tiles)(map.solid));

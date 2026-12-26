@@ -14,7 +14,7 @@ import { InfoBox } from './infobox';
 import { Inputs, Pad, SCROLL_SPEED, type Device, type MenuButton, type MenuInput } from './input';
 import { LabPanel } from './labpanel';
 import { icon, loadIcons } from './icons';
-import { choice as chooser, either, glass, named, names, roundName, roundWinner, spoken } from './markup';
+import { choice as chooser, either, glass, named, names, num, roundName, roundWinner, spoken } from './markup';
 import { notice } from './omentext';
 import { PadMenu } from './padmenu';
 import { PadPrefs } from './pads';
@@ -1319,7 +1319,8 @@ async function boot(): Promise<void> {
           break;
         }
         case 'bet': if (own.some((l) => l.pid === e.player)) { ui.toast((e.won ? t.omens.won : t.omens.lost)(t.items[e.id])); sound.ui(e.won ? 'won' : 'no'); } break;
-        case 'cleared': if (sim.arena) ui.banner(roundWinner(sim), '', true); else ui.banner(t.hud.cleared, t.hud.shopOpens); break;
+        case 'cleared': if (sim.arena) ui.banner(roundWinner(sim), '', true); else ui.banner(t.hud.cleared, `${t.hud.shopOpens}${e.lost >= 0.5 ? `<i>${t.hud.coinsLost(num(e.lost, 0))}</i>` : ''}`); break;
+        case 'gathered': ui.fed(e.player); break;
         case 'frag': ui.frag(e.player, e.by, own.some((l) => l.pid === e.by) ? e.gold : 0); break;
         case 'fury': ui.banner(t.hud.fury, t.hud.furyHint); break;
         case 'buy': if (own.some((l) => l.pid === e.player)) sound.ui(e.ok ? 'buy' : 'no'); break;

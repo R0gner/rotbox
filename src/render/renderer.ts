@@ -27,6 +27,7 @@ import {
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
 import { MARK_COLORS, drawCrates, drawSign, marked } from './looks/crates';
+import { drawCoins } from './looks/coins';
 import { drawBarrels, drawLooter } from './looks/field';
 import { names } from '../markup';
 import { ringCloses, ringRadius, type Arena } from '../sim/arena';
@@ -770,12 +771,7 @@ export class Renderer {
     }
 
     // Objects
-    for (const c of sim.coins) {
-      const x = lerp(c.px, c.x), y = lerp(c.py, c.y);
-      this.shadows.put(A.shadow, x + 2, y + 4, 0, 0.2);
-      this.things.put(A.coin, x, y, 0, Math.abs(Math.cos(this.time * 4 + c.x)) * 0.7 + 0.3, 1);
-      this.glow.put(A.glow, x, y, 0, 0.16, 0.16, 0xffc93a, 0.35);
-    }
+    drawCoins(this, sim, lerp);
     drawBarrels(this, sim);
     drawCrates(this, sim);
     for (const z of sim.zones) (LEVEL_ZONES[z.kind] ?? ZONE_LOOKS[z.kind] ?? ((_, zone) => this.drawZone(zone)))(this, z, sim);

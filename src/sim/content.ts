@@ -1035,6 +1035,20 @@ export const waveCount = (w: number, players: number) =>
  * everybody in it would be much richer than somebody alone.
  */
 export const coinShare = (players: number, w: number): number => curve(PURSE, w) / usualCount(w) / teamSize(players);
+/** Coins, see coins.ts. reach: how far they fly to somebody. rest: share of what still lies there at the end of a wave that comes by itself. fade: seconds until the others are out */
+export const COINS = {
+  reach: 74, rest: 0.5, fade: 0.7,
+  /** Share of the full health that all coins of a usual wave give back together. Nobody gets all of them. */
+  heal: 0.4,
+};
+/** What a usual wave drops: every kind as often as it comes, and the boss */
+const usualLoot = (w: number, players: number): number => {
+  const weights = ZOMBIES.map((_, kind) => spawnWeight(kind, w)), all = weights.reduce((n, x) => n + x, 0), mean = weights.reduce((n, x, kind) => n + x * ZOMBIES[kind]!.coins, 0) / all;
+  const kind = newKind(w), each = kind ? mean + (ZOMBIES[kind]!.coins - mean) * DEBUT.share : mean;
+  return (waveCount(w, players) * each + (isBossWave(w) ? ZOMBIES[Z_BOSS]!.coins : 0)) * coinShare(players, w);
+};
+/** Share of the full health that coins of this value give back. The team shares the value of one wave, so for each of them a coin does more. */
+export const coinHeal = (value: number, w: number, players: number): number => (COINS.heal * players * value) / usualLoot(w, players);
 /** How often a kind comes in a wave compared to the others. The new one is not drawn, see newcomer. */
 export const spawnWeight = (kind: number, w: number): number => {
   const { from, weight } = ZOMBIES[kind]!;
