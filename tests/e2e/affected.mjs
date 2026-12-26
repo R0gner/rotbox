@@ -26,7 +26,7 @@ export const TABLE = [
   [/^src\/catalogue\./, ['catalogue', 'controller', 'phone', 'viewport', 'icons']],
   [/^src\/(showcase\/|labpanel\.ts$)/, ['lab', 'controller', 'phone', 'viewport', 'icons']],
   [/^src\/shop\.ts$/, ['shop', 'ammo', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
-  [/^src\/(info|infobox|statinfo|values|measure|words)\.ts$/, ['info', 'shop', 'catalogue', 'lab', 'controller', 'phone', 'viewport', 'icons', 'characters']],
+  [/^src\/(info|infobox|omentext|statinfo|values|measure|words)\.ts$/, ['info', 'shop', 'catalogue', 'lab', 'controller', 'phone', 'viewport', 'icons', 'characters']],
 
   [/^src\/card\.ts$/, ['characters', 'controller', 'info', 'bots', 'phone', 'viewport', 'icons']],
   [/^src\/pad(art|teach|test)\.|^src\/pads\.ts$/, ['pads', 'controller', 'phone', 'viewport', 'icons']],
