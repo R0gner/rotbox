@@ -188,6 +188,7 @@ const ACT: Partial<Record<UnitKind, (sim: Sim, u: Unit) => void>> = {
   springplate: (sim, u) => rulesOf('springplate', unitLevel(sim, u, 'springplate')).act?.(sim, u),
   site: (sim, u) => finish(sim, u),
   dog: (sim, u) => actDog(sim, u),
+  packdog: (sim, u) => actDog(sim, u),
   risenWalker: risen,
   risenRunner: risen,
   risenSpitter: risen,

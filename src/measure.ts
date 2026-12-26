@@ -2,6 +2,7 @@
  * How far a dash goes or how hard a turret hits is part of the simulation and not written down in content.ts.
  * So things are tried out in an empty lab here, and the menus can never claim anything else than what happens. No DOM in here.
  */
+import { rulesOf } from './sim/levels';
 import { CALM, calmRadius } from './sim/levels/bullettime';
 import {
   BASE_STATS, CLONE, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
@@ -225,7 +226,7 @@ function* tryFight(id: WeaponId, tier: number, stats: Stats, crowd: boolean): Ge
   const near = melee ? 45 : Math.min(150, weaponAt(id, tier).range! * 0.5), at: [number, number][] = [];
   if (crowd) for (let row = 0; row < 4; row++) for (let n = -2; n <= 2; n++) at.push([near + row * 32, n * 32]);
   else at.push([near, 0]);
-  const home = { x: p.x, y: p.y }, before = p.damage, ids = at.map(() => -1);
+  const home = { x: p.x, y: p.y }, before = p.damage, { takes } = rulesOf(id, tier), ids = at.map(() => -1);
   /** Nobody is pushed out of place, and whoever has died is replaced */
   const line = (n: number) => {
     const [x, y] = at[n]!;
@@ -236,6 +237,7 @@ function* tryFight(id: WeaponId, tier: number, stats: Stats, crowd: boolean): Ge
       ids[n] = sim.zid[i]!;
       sim.zhp[i] = sim.zmax[i] = crowd ? CROWD_HEALTH : 1e9;
     }
+    if (takes && sim.bn > 0) return;
     sim.zx[i] = home.x + x; sim.zy[i] = home.y + y; sim.zkx[i] = sim.zky[i] = 0;
   };
   for (let n = 0; n < FIGHT_SECONDS / TICK; n++) {

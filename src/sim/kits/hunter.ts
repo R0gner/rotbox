@@ -3,13 +3,16 @@ import type { Kit } from './types';
 import { byTier, LEAP, DOG, DOG_STATE, DUEL, UNITS, ZOMBIES, Z_BOSS, Z_BRUTE, zombieHpScale } from '../content';
 import { TICK, angleDiff, visible, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
+import { rulesOf } from '../levels';
+import { DOGGY, HEADS, airTime, gather, hamstring, tear, toFetch } from '../levels/hunt';
+import { daze, show, splash } from '../levels/toolbox';
 import { addUnit, addZone, type Unit } from '../units';
 
 export const hunter: Kit = {
   abilities: {
     // Away from where the player is aiming. It only depends on the player, so the prediction agrees.
     leap(sim, p, tier, power) {
-      p.dash = byTier(LEAP.dash, LEAP.perTier, tier);
+      p.dash = airTime(tier);
       p.dashA = p.face + Math.PI;
       p.invuln = Math.max(p.invuln, p.dash + 0.1);
       const zone = addZone(sim, p, 'caltrops', p.x, p.y, power);
@@ -85,6 +88,8 @@ function bite(sim: Sim, u: Unit, t: Prey, damage: number, knock: number): void {
   const p = sim.players[u.owner]!, a = Math.atan2(t.y - u.y, t.x - u.x);
   if (t.i < 0) { sim.strike(sim.players[-t.i - 1]!, u.owner, damage * u.power, u.x, u.y, { source: SOURCE.sic, stun: damage === DOG.pounce ? DUEL.pounce / DUEL.stun : 0 }); return; }
   sim.hurtZombie(t.i, sim.damageOf(p, damage * u.power * zombieHpScale(sim.wave), 'other'), Math.cos(a) * knock, Math.sin(a) * knock, u.owner, false, false, SOURCE.sic);
+  tear(sim, p, t.i);
+  hamstring(sim, p, t.i);
 }
 
 /** Runs towards a place, around obstacles as far as the zombies know the way */
@@ -105,7 +110,7 @@ function done(sim: Sim, u: Unit): void {
   u.state = DOG_STATE.run;
   u.power = 1;
   u.cd = 0.3;
-  if (sim.players[u.owner]!.char !== 'hunter') u.hp = 0;
+  if (u.kind === 'packdog' || sim.players[u.owner]!.char !== 'hunter') u.hp = 0;
 }
 
 function leaping(sim: Sim, u: Unit): void {
@@ -133,6 +138,26 @@ function leaping(sim: Sim, u: Unit): void {
 /** Share of the hold during which this kind cannot move */
 const STUN: Partial<Record<number, number>> = { [Z_BRUTE]: DOG.bruteStun, [Z_BOSS]: DOG.bossStun };
 
+/** The other heads of a Cerberus take whoever stands next to the first one, or all bite that one. They breathe fire at a fourth. */
+function others(sim: Sim, u: Unit, t: Prey, biting: boolean): boolean {
+  const p = sim.players[u.owner]!, more = (rulesOf('sic', p.abilities.find((a) => a.id === 'sic')?.tier ?? 1).heads ?? 1) - 1;
+  if (more < 1 || u.kind !== 'dog') return false;
+  const near: { i: number; d: number }[] = [];
+  if (t.i >= 0) sim.forNear(u.x, u.y, HEADS.r, (i, d) => { if (i !== t.i && sim.zhp[i]! > 0 && sim.zrise[i]! <= 0) near.push({ i, d }); });
+  near.sort((a, b) => a.d - b.d);
+  for (let n = 0; n < more; n++) {
+    const i = near[n]?.i;
+    if (i !== undefined && sim.ztype[i]! < Z_BRUTE) daze(sim, i, 0.1);
+    if (biting) bite(sim, u, i === undefined ? t : { x: sim.zx[i]!, y: sim.zy[i]!, r: 14, i }, DOG.bite * HEADS.share, 0);
+  }
+  const { range, half, damage, burn, most } = HEADS.breath, at = near[more];
+  if (!biting || !at) return true;
+  const a = Math.atan2(sim.zy[at.i]! - u.y, sim.zx[at.i]! - u.x), strength = u.power * zombieHpScale(sim.wave);
+  show(sim, 'sic', 5, DOGGY.breath, { x: u.x, y: u.y, a, player: u.owner });
+  splash(sim, { of: 'sic', by: u.owner, x: u.x, y: u.y, r: range, cone: [a, half], most, flame: true, dmg: sim.damageOf(p, damage * strength, 'other'), burn: [burn[0], sim.damageOf(p, burn[1] * strength, 'other')] });
+  return true;
+}
+
 function holding(sim: Sim, u: Unit): void {
   const t = prey(sim, u.aim ?? 0);
   u.life -= TICK;
@@ -147,9 +172,10 @@ function holding(sim: Sim, u: Unit): void {
     sim.zstun[t.i] = Math.max(sim.zstun[t.i]!, 0.1);
     sim.zstate[t.i] = 0;
   }
+  const three = others(sim, u, t, u.cd <= 0);
   if (u.cd > 0) return;
   u.cd = DOG.biteEvery;
-  bite(sim, u, t, DOG.bite, 0);
+  bite(sim, u, t, DOG.bite * (three ? HEADS.first : 1), 0);
 }
 
 /** Closest zombie to the dog among those close to its owner */
@@ -167,6 +193,7 @@ function quarry(sim: Sim, u: Unit, p: Player): Prey | null {
 /** Every tick for every dog, see units.ts */
 export function actDog(sim: Sim, u: Unit): void {
   if (u.hp <= 0) return; // dead is dead, no nursing back
+  gather(sim, sim.players[u.owner]!, u.x, u.y);
   if (u.state === DOG_STATE.leap) { leaping(sim, u); return; }
   if (u.state === DOG_STATE.hold) { holding(sim, u); return; }
   const p = sim.players[u.owner]!, d = UNITS.dog, away = Math.hypot(p.x - u.x, p.y - u.y);
@@ -183,6 +210,8 @@ export function actDog(sim: Sim, u: Unit): void {
   const t = quarry(sim, u, p);
   if (!t) {
     u.hp = Math.min(u.max, u.hp + u.max * DOG.rest * TICK);
+    const coin = toFetch(sim, p, u.x, u.y);
+    if (coin) { u.state = DOG_STATE.run; go(sim, u, coin.x, coin.y, d.speed); return; }
     // Never underneath its owner
     if (away < 30) { go(sim, u, u.x * 2 - p.x + 0.5, u.y * 2 - p.y + 0.5, d.speed * 0.5); u.state = DOG_STATE.run; return; }
     if (away > DOG.heel) { u.state = DOG_STATE.run; go(sim, u, p.x, p.y, away > 140 ? d.speed : d.speed * 0.8); return; }
