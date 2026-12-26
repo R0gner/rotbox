@@ -12,7 +12,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 /** Wave 5 without anybody in it. far: how far to the right a present lies, and some coins that nobody gets */
 const afterBoss = (page: Page, far: number, over = true) => page.evaluate(([d, end]) => {
   const s = (window as any).__ROTBOX__.sim, p = s.players[0];
-  s.wave = 5; s.arrivals = []; s.loot = 0; s.barrels = []; s.map.solid.fill(0); s.zn = 0; s.bossPending = false; s.spawnStep = () => {};
+  s.wave = 5; s.arrivals = []; s.loot = 0; s.barrels = []; s.map.solid.fill(0); s.zn = 0; s.bossPending = 0; s.spawnStep = () => {};
   s.players.forEach((o: any, i: number) => { o.x = o.px = 700; o.y = o.py = 500 + i * 40; });
   s.trophies = [{ x: p.x + (d as number), y: p.y }];
   for (let i = 0; i < 4; i++) s.coins.push({ id: 900 + i, x: 1900 + i * 30, y: 1100, px: 1900 + i * 30, py: 1100, vx: 0, vy: 0, value: 2, age: 1, pull: false });

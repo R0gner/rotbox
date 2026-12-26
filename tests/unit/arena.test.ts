@@ -42,7 +42,7 @@ describe('Rounds of the arena', () => {
   it('begin with everybody far apart, healthy and protected for a moment, without zombies', () => {
     for (const n of [2, 3, 4]) for (let seed = 1; seed < 12; seed++) {
       const s = new Sim(seed, n, { mode: 'arena', rounds: 3 });
-      expect([s.toSpawn, s.zn, s.bossPending, s.phase]).toEqual([0, 0, false, 'wave']);
+      expect([s.toSpawn, s.zn, s.bossPending, s.phase]).toEqual([0, 0, 0, 'wave']);
       expect(new Set(s.players.map((p) => p.team)).size).toBe(n);
       for (const p of s.players) {
         expect(s.map.isSolid(p.x, p.y)).toBe(false);

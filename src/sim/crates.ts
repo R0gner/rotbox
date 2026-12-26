@@ -83,9 +83,11 @@ function land(sim: Sim, kind: CrateKind): void {
   sim.crates.push({ ...at, hp: CRATES.health, kind });
   sim.events.push({ t: 'crate', kind, ...at, open: false });
 }
+/** Whatever stands or lies on the field and needs its place for itself */
+export const standing = (sim: Sim): { x: number; y: number }[] => [...sim.crates, ...sim.barrels, ...sim.finds, ...sim.units, ...posts(sim), ...(sim.drop ? [sim.drop] : [])];
 /** Far from everybody. If there is no such place, a little closer. roomy: with nothing solid on any side */
 export function farSpot(sim: Sim, away: number, roomy = false): { x: number; y: number } | null {
-  const { rng, map } = sim, taken = [...sim.crates, ...sim.barrels, ...sim.finds, ...sim.units, ...posts(sim), ...(sim.drop ? [sim.drop] : [])];
+  const { rng, map } = sim, taken = standing(sim);
   const free = (c: number, r: number) => !map.solid[r * COLS + c] && !map.blocked[r * COLS + c];
   const around = (c: number, r: number) => [-1, 0, 1].every((y) => [-1, 0, 1].every((x) => free(c + x, r + y)));
   for (let tries = 0, far = away; tries < 80; tries++, far *= 0.97) {

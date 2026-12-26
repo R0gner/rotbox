@@ -10,7 +10,7 @@
  * Everything that is still to happen (bomblets, the implosion, the seam, still rounds) is a bullet with a mode of its own,
  * so there is nothing else to save.
  */
-import { STORM, WEAPONS, Z_BOSS, ZOMBIES, byTier, type AbilityId, type WeaponId } from '../content';
+import { STORM, WEAPONS, ZOMBIES, isBoss, byTier, type AbilityId, type WeaponId } from '../content';
 import { ignite } from '../burn';
 import { SOURCE } from '../tally';
 import { PLAYER_RADIUS, TICK, akimbo, angleDiff, type Player, type Sim } from '../sim';
@@ -466,7 +466,7 @@ function stumble(sim: Sim, p: Player): void {
   sim.forNear(brass.x, brass.y, brass.r, (z) => {
     if ((sim.tick + sim.zid[z]! * 7) % every || sim.zstun[z]! > 0 || sim.zair[z]! > 0 || sim.zrise[z]! > 0) return;
     daze(sim, z, BRASS.seconds);
-    if (sim.ztype[z] !== Z_BOSS && shown++ < 2) show(sim, 'storm', 2, TEMPEST.trip, { x: sim.zx[z]!, y: sim.zy[z]!, player: p.id });
+    if (!isBoss(sim.ztype[z]!) && shown++ < 2) show(sim, 'storm', 2, TEMPEST.trip, { x: sim.zx[z]!, y: sim.zy[z]!, player: p.id });
   });
 }
 

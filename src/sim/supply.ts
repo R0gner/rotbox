@@ -6,7 +6,7 @@
  */
 // First, so that whoever imports this file does not turn the order of all the others around
 import { PLAYER_RADIUS, TICK, type Player, type Sim } from './sim';
-import { CRATES, SUPPLY, ZOMBIES, Z_BOSS, unit, zombieHpScale } from './content';
+import { CRATES, SUPPLY, ZOMBIES, isBoss, unit, zombieHpScale } from './content';
 import { farSpot } from './crates';
 import { SOURCE } from './tally';
 import { hurtUnit, pushOut, reaches } from './units';
@@ -46,7 +46,7 @@ function comeDown(sim: Sim, x: number, y: number): void {
     if (d > SUPPLY.push + def.radius) continue;
     const kx = (dx / d) * SUPPLY.knock, ky = (dy / d) * SUPPLY.knock;
     if (d > SUPPLY.radius + def.radius) { sim.zkx[i]! += kx * def.push; sim.zky[i]! += ky * def.push; continue; }
-    sim.hurtZombie(i, sim.ztype[i] === Z_BOSS ? sim.zmax[i]! * SUPPLY.boss : SUPPLY.damage * zombieHpScale(sim.wave), kx, ky, -1, false, false, SOURCE.barrel);
+    sim.hurtZombie(i, isBoss(sim.ztype[i]!) ? sim.zmax[i]! * SUPPLY.boss : SUPPLY.damage * zombieHpScale(sim.wave), kx, ky, -1, false, false, SOURCE.barrel);
   }
   // What was built there since the smoke went up would only be in the way of whoever wants to get past
   for (const u of sim.units) if (unit(u.kind).solid && reaches(u, x, y, CRATES.body)) hurtUnit(sim, u, u.max * 10);

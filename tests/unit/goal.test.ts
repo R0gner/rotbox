@@ -12,7 +12,7 @@ const idle = { mx: 0, my: 0, buttons: 0 };
 function last(s: Sim, wave = GOAL): Sim {
   while (s.wave < wave) s.startWave();
   s.zn = s.toSpawn = s.guests = 0;
-  s.internals = { ...s.internals, bossPending: false, fuses: [] };
+  s.internals = { ...s.internals, bossPending: 0, fuses: [] };
   s.events = [];
   return s;
 }

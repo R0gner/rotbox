@@ -3,7 +3,7 @@
  * On clients nothing in here hurts or changes anybody. All damage is final, so take it through sim.damageOf before.
  * Numbers belong into the file of the level, only what is the same for all of them stands here.
  */
-import { ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, shareOf } from '../content';
+import { ZOMBIES, Z_BRUTE, isBig, isBoss, isLoose, shareOf } from '../content';
 import { foes } from '../duel';
 import { ignite } from '../burn';
 import { SOURCE, type Source } from '../tally';
@@ -66,7 +66,7 @@ export function usual(sim: Sim, z: number): number {
 /** Stops a zombie. The big ones shake it off sooner. */
 export function daze(sim: Sim, z: number, seconds: number): void {
   if (sim.replica) return;
-  const type = sim.ztype[z]!, share = type === Z_BOSS ? 0.3 : type === Z_BRUTE ? 0.7 : 1;
+  const type = sim.ztype[z]!, share = isBoss(type) ? 0.3 : type === Z_BRUTE ? 0.7 : 1;
   sim.zstun[z] = Math.max(sim.zstun[z]!, seconds * share);
   sim.zstate[z] = 0;
 }
@@ -74,7 +74,7 @@ export function daze(sim: Sim, z: number, seconds: number): void {
 export function toss(sim: Sim, z: number, seconds: number): void {
   if (sim.replica) return;
   daze(sim, z, seconds);
-  if (sim.ztype[z]! < Z_BRUTE) sim.zair[z] = Math.max(sim.zair[z]!, seconds);
+  if (isLoose(sim.ztype[z]!) && !isBig(sim.ztype[z]!)) sim.zair[z] = Math.max(sim.zair[z]!, seconds);
 }
 /** Seconds until somebody who was thrown is back on their feet */
 const DOWN = 0.5;
@@ -82,11 +82,11 @@ const DOWN = 0.5;
 const HEAVY = 0.5;
 /**
  * Throws a zombie through the air to somewhere else: over the others and over walls that somebody built, not through trucks.
- * It lies there for a moment, and what happens where it comes down is `lands` of the spring plate. Bosses stay where they are.
+ * It lies there for a moment, and what happens where it comes down is `lands` of the spring plate. Bosses, eggs and the loot runner stay where they are.
  */
 export function hurl(sim: Sim, z: number, dx: number, dy: number, seconds: number, by: number, tier: number): boolean {
   const type = sim.ztype[z]!;
-  if (sim.replica || type === Z_BOSS || sim.zfly[z]! > 0) return false;
+  if (sim.replica || !isLoose(type) || sim.zfly[z]! > 0) return false;
   const share = type === Z_BRUTE ? HEAVY : 1;
   // Whole ticks, so that it gets exactly there
   const time = Math.round(seconds / TICK) * TICK;
@@ -104,7 +104,7 @@ function land(sim: Sim, z: number): void {
 /** Makes a zombie run away. A brute gets over it sooner, a boss is not afraid, and a loot runner runs anyway. */
 export function scare(sim: Sim, z: number, seconds: number): void {
   const type = sim.ztype[z]!;
-  if (sim.replica || type === Z_BOSS || type === Z_LOOTER) return;
+  if (sim.replica || !isLoose(type)) return;
   sim.zfear[z] = Math.max(sim.zfear[z]!, type === Z_BRUTE ? seconds / 2 : seconds);
   sim.zstate[z] = 0;
   sim.zcd[z] = Math.max(sim.zcd[z]!, sim.zfear[z]!);

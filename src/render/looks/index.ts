@@ -15,12 +15,13 @@ import { coins } from './coins';
 import { supply } from './supply';
 import { generator } from './generator';
 import { spoils } from './spoils';
+import { bosses } from './bosses';
 import type { Look } from './types';
 
 /** Characters without an entry are drawn in atlas.ts */
 export const LOOKS: Partial<Record<CharacterId, Look>> = { knight, ninja, gunner, builder, necromancer, hunter, pyro, vampire, medic, engineer };
-/** Together with what belongs to nobody: the weapons out of crates, barrels, the loot runner, coins, the presents of bosses, the supply drop and the generator */
-export const ALL_LOOKS: readonly Look[] = [...Object.values(LOOKS), crates, field, coins, spoils, supply, generator];
+/** Together with what belongs to nobody: the weapons out of crates, barrels, the loot runner, coins, bosses and their presents, the supply drop and the generator */
+export const ALL_LOOKS: readonly Look[] = [...Object.values(LOOKS), crates, field, coins, spoils, supply, generator, bosses];
 /** Abilities and units belong to whoever has them, not only to the character they were made for. Sounds are joined the same way in src/sounds.ts. */
 export const ABILITY_LOOKS: NonNullable<Look['abilities']> = Object.assign({}, ...ALL_LOOKS.map((l) => l.abilities)) as NonNullable<Look['abilities']>;
 export const SHOT_LOOKS: NonNullable<Look['shots']> = Object.assign({}, ...ALL_LOOKS.map((l) => l.shots)) as NonNullable<Look['shots']>;

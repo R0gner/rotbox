@@ -11,7 +11,7 @@ const still = { mx: 0, my: 0, buttons: 0 };
 function calm(characters: CharacterId[] = ['survivor'], wave = 3) {
   const s = new Sim(1, characters.length, { characters });
   s.wave = wave; s.arrivals = []; s.loot = 0; s.barrels = []; s.toSpawn = 1; s.zn = 0;
-  s.internals = { ...s.internals, bossPending: false };
+  s.internals = { ...s.internals, bossPending: 0 };
   (s as unknown as { spawnStep: () => void }).spawnStep = () => {};
   s.players.forEach((p, i) => { s.map.collide(500 + i * 600, 700, 14); p.x = s.map.ox; p.y = s.map.oy; p.hp = p.stats.maxHp * 0.3; p.stats.regen = p.stats.greed = 0; });
   s.events = [];

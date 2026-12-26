@@ -86,7 +86,7 @@ const EVERY: GameEvent[] = [
   ...ZOMBIES.map((_, type): GameEvent => ({ t: 'kill', ...at, type, force: 100 })),
   ...([0, 1, 2] as const).map((how): GameEvent => ({ t: 'block', player: 0, how })),
   ...[false, true].flatMap((yes): GameEvent[] => [
-    { t: 'hit', ...at, dmg: 5, crit: yes, flame: false }, { t: 'explosion', x: 0, y: 0, r: yes ? 60 : 200, acid: yes }, { t: 'ignite', x: 0, y: 0, r: 40, big: yes }, { t: 'wave', n: 1, boss: yes },
+    { t: 'hit', ...at, dmg: 5, crit: yes, flame: false }, { t: 'explosion', x: 0, y: 0, r: yes ? 60 : 200, acid: yes }, { t: 'ignite', x: 0, y: 0, r: 40, big: yes }, { t: 'wave', n: 1, bosses: yes ? [5] : [] }, { t: 'brood', what: yes ? 'scream' : 'lay', x: 0, y: 0 },
   ]),
   { t: 'spit', x: 0, y: 0 }, { t: 'splash', x: 0, y: 0 }, { t: 'chip', x: 0, y: 0 }, { t: 'hurt', player: 0, dmg: 5 }, { t: 'coin', id: 1, x: 0, y: 0, value: 1 }, { t: 'leech', player: 0, x: 0, y: 0 },
   { t: 'stab', ...at, dmg: 9 }, { t: 'healed', player: 0, hp: 9 }, { t: 'windup', x: 0, y: 0, r: 20 }, { t: 'fury' }, { t: 'cleared', n: 1, lost: 0 }, { t: 'gathered', player: 0, hp: 3 }, { t: 'goal' }, { t: 'over' },

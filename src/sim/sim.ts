@@ -6,7 +6,7 @@ import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
-  Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
+  BROOD, Z_BROOD, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossesOf, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
@@ -28,6 +28,7 @@ import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
 import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
 import { drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
+import { hatching, orphan, tend, type BroodDeed } from './bosses/brood';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
 import { barrelsBeside, interrupt, planGenerator, posts, stepGenerator, type GENERATOR_NEWS, type Generator } from './generator';
 import type { Drop } from './supply';
@@ -229,7 +230,7 @@ export interface Fuse extends Credit { x: number; y: number; t: number; r: numbe
 
 export interface SimInternals {
   nextId: number; nextShot: number; nextCoin: number; nextUnit: number;
-  spawnTotal: number; spawnAcc: number; bossPending: boolean; phaseT: number;
+  spawnTotal: number; spawnAcc: number; bossPending: number; phaseT: number;
   fuses: Fuse[];
 }
 
@@ -318,7 +319,9 @@ export type GameEvent =
   /** Something burst into flames */
   | { t: 'ignite'; x: number; y: number; r: number; big: boolean }
   | { t: 'spawn'; x: number; y: number; type: number }
-  | { t: 'wave'; n: number; boss: boolean }
+  /** What the Brood Mother does, see bosses/brood.ts. breath: she is about to scream */
+  | { t: 'brood'; what: BroodDeed; x: number; y: number }
+  | { t: 'wave'; n: number; bosses: readonly number[] }
   /** lost: value of the coins that nobody gets any more */
   | { t: 'cleared'; n: number; lost: number }
   /** A bet on the wave is decided */
@@ -338,7 +341,7 @@ const seekOf = (source: number) => (seeking ??= SOURCES.map((s) => (WEAPONS as P
 
 const HC = 40; // tile size of the collision grid
 const HCOLS = Math.ceil(WORLD_W / HC), HROWS = Math.ceil(WORLD_H / HC);
-const MAX_RADIUS = 44;
+const MAX_RADIUS = Math.max(...ZOMBIES.map((z) => z.radius));
 
 export class Sim {
   readonly rng: Rng;
@@ -396,6 +399,8 @@ export class Sim {
   readonly zbgen = new Uint8Array(MAX_ZOMBIES);
   /** 1: tougher than the others and worth more, see ELITE */
   readonly zelite = new Uint8Array(MAX_ZOMBIES);
+  /** Seconds until a boss does what only it does: the next eggs. Only the server knows. */
+  readonly znext = new Float32Array(MAX_ZOMBIES);
   /** Has lost an arm to a machete and bites half as hard */
   readonly zlop = new Uint8Array(MAX_ZOMBIES);
   // What levels do to them, see levels/toolbox.ts: seconds in the air and of being chilled, marks (how many, seconds left, from whom and with what)
@@ -476,7 +481,8 @@ export class Sim {
   toSpawn = 0;
   private spawnTotal = 0;
   private spawnAcc = 0;
-  private bossPending = false;
+  /** Bosses of this wave still to come, the last ones of bossesOf() */
+  private bossPending = 0;
   private phaseT = 0;
   /** What items have done to this wave, see omens.ts */
   omen: Omen = { ...NO_OMEN };
@@ -571,7 +577,7 @@ export class Sim {
     this.guests = this.omen.bosses;
     this.spawnAcc = 0;
     this.phaseT = 0;
-    this.bossPending = !this.arena && isBossWave(this.wave);
+    this.bossPending = this.arena ? 0 : bossesOf(this.wave).length;
     if (this.arena) startRound(this);
     this.shots = [];
     this.corpses = [];
@@ -602,7 +608,7 @@ export class Sim {
       this.barrels.push({ x, y, hp: 12, kind: drawBarrel(this) });
     }
     for (const p of this.players) if (!p.gone) KITS[p.char]?.wave?.(this, p);
-    this.events.push({ t: 'wave', n: this.wave, boss: this.bossPending || this.guests > 0 });
+    this.events.push({ t: 'wave', n: this.wave, bosses: [...(this.bossPending ? bossesOf(this.wave) : []), ...Array<number>(this.guests).fill(Z_BOSS)] });
   }
 
   /** Every weapon full and no reload running. One out of a crate stays as it is. */
@@ -623,7 +629,7 @@ export class Sim {
 
   /** Enemies left in this wave. The loot runner does not have to be caught. */
   get remaining(): number {
-    return this.toSpawn + this.zn - looters(this) + (this.bossPending ? 1 : 0) + this.guests;
+    return this.toSpawn + this.zn - looters(this) + this.bossPending + this.guests;
   }
 
   step(inputs: readonly PlayerInput[]): void {
@@ -1322,16 +1328,19 @@ export class Sim {
     const d = ZOMBIES[type]!, i = this.zn++;
     this.zx[i] = this.zpx[i] = x; this.zy[i] = this.zpy[i] = y;
     this.zkx[i] = this.zky[i] = 0;
-    const { omen } = this, elite = type < Z_BOSS && omen.elites > 0 && this.rng.next() * 100 < omen.elites;
+    const { omen } = this, elite = isCommon(type) && omen.elites > 0 && this.rng.next() * 100 < omen.elites;
     this.zelite[i] = elite ? 1 : 0;
-    const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * shareOf(omen, type) * toughness(type, this.wave) * (type === Z_BOSS ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
+    const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * shareOf(omen, type) * toughness(type, this.wave) * (isBoss(type) ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
     this.zhp[i] = this.zmax[i] = hp;
     this.zspd[i] = d.speed * this.rng.range(1 - d.vary, 1 + d.vary) * (1 + Math.min(d.haste, this.wave * 0.01)) * (1 + (type === Z_LOOTER ? 0 : omen.speed) / 100);
-    this.zrot[i] = this.rng.range(-3, 3);
+    const facing = this.rng.range(-3, 3);
+    // An egg would look half ripe otherwise, see ripeness()
+    this.zrot[i] = type === Z_EGG ? 0 : facing;
     this.zcd[i] = this.rng.range(0.5, 2);
     this.zflash[i] = 0; this.zstun[i] = 0; this.zrise[i] = rise; this.zstate[i] = 0; this.zt[i] = 0;
     this.ztype[i] = type; this.zlos[i] = 0; this.zid[i] = this.nextId++; this.zwalk[i] = this.rng.next() * 4;
     this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = this.zwet[i] = this.zlop[i] = 0;
+    this.znext[i] = type === Z_BROOD ? BROOD.first : 0;
     this.zburn[i] = this.zbdps[i] = this.zbown[i] = this.zbsrc[i] = this.zbgen[i] = 0;
     if (rise > 0) this.events.push({ t: 'spawn', x, y, type });
   }
@@ -1365,9 +1374,10 @@ export class Sim {
     const fury = furyStart(this.wave) + this.patience, calm = this.phaseT < fury;
     this.phaseT += TICK;
     if (calm && this.phaseT >= fury) this.events.push({ t: 'fury' });
-    if (this.bossPending && this.phaseT > 4) {
+    const bosses = bossesOf(this.wave), turn = bosses.length - this.bossPending;
+    if (this.bossPending > 0 && this.phaseT > BOSS_ENTRY.first + BOSS_ENTRY.next * turn) {
       const at = this.spawnPoint(380);
-      if (at) { this.bossPending = false; this.spawnZombie(Z_BOSS, at.x, at.y, 1.6, bossHealth(this.wave)); }
+      if (at) { this.bossPending--; this.spawnZombie(bosses[turn]!, at.x, at.y, 1.6, bossHealth(this.wave)); }
     }
     // Those who were invited come later, one after the other
     if (this.guests > 0 && this.phaseT > 6 + 8 * (this.omen.bosses - this.guests)) {
@@ -1435,6 +1445,7 @@ export class Sim {
       const pace = calm.length ? paceAt(calm, x, y, fury, type) : 1;
       let vx = 0, vy = 0;
       const dazed = zstun[i]! > 0;
+      if (type === Z_EGG) { hatching(this, i, pace); continue; }
       if (runs) {
         const to = flee(this, i, pace, Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0));
         if (!to) continue;
@@ -1474,6 +1485,11 @@ export class Sim {
               this.spit(x, y, Math.atan2(tp.y - y, tp.x - x), 255, def.damage * dmgScale);
             }
             if (sp === 0) zrot[i] = Math.atan2(tp.y - y, tp.x - x);
+            break;
+          }
+          case Z_BROOD: {
+            const to = tend(this, i, tp, { x: dx, y: dy }, pace, !!challenger, dmgScale);
+            dx = to.x; dy = to.y; sp *= to.pace;
             break;
           }
           case Z_BRUTE: case Z_BOSS:
@@ -1602,6 +1618,8 @@ export class Sim {
     noteHit(this, i, credit, dmg, flame ? 3 : this.events.at(-1)?.t === 'stab' ? 2 : plain);
     this.events.push({ t: 'hit', x, y, a, dmg, crit, flame });
     if (this.zhp[i]! > 0) return;
+    // Nobody gets anything for an egg but the peace
+    if (this.ztype[i] === Z_EGG) { this.events.push({ t: 'kill', x, y, a, type: Z_EGG, force: Math.hypot(kx, ky) }); return; }
     const worth = shareOf(this.omen, this.ztype[i]!);
     if (p) { p.kills++; this.reward(p, worth); if (p.alive) KITS[p.char]?.kill?.(this, p, x, y, worth); }
     for (const o of this.players) if (o.alive) KITS[o.char]?.reap?.(this, o, x, y, worth);
@@ -1609,7 +1627,7 @@ export class Sim {
     this.events.push({ t: 'kill', x, y, a, type: this.ztype[i]!, force: Math.hypot(kx, ky) });
     bury(this, x, y, this.ztype[i]!);
     if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7 * worth, owner, hurts: true, acid: true, by: credit });
-    if (this.ztype[i] === Z_BOSS) leaveTrophy(this, x, y);
+    if (isBoss(this.ztype[i]!)) { leaveTrophy(this, x, y); orphan(this, i); }
     if (!def.coins) return;
     const n = def.coins > 10 ? 15 : 1, value = def.coins * coinShare(this.headcount, this.wave) * (this.zelite[i] ? ELITE.coins : 1) * worth;
     for (let c = 0; c < n; c++) this.dropCoin(x, y, value / n);
@@ -1640,7 +1658,7 @@ export class Sim {
       if (l === i) continue;
       for (const a of [this.zx, this.zy, this.zpx, this.zpy, this.zkx, this.zky, this.zhp, this.zmax, this.zrot, this.zspd, this.zcd,
         this.zflash, this.zstun, this.zrise, this.zstate, this.zt, this.ztype, this.zlos, this.zid, this.zwalk, this.zburn, this.zbdps, this.zbown, this.zbsrc, this.zbgen,
-        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zwet, this.zlit, this.zlop]) a[i] = a[l]!;
+        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zwet, this.zlit, this.zlop, this.znext]) a[i] = a[l]!;
     }
   }
 

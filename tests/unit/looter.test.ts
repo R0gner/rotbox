@@ -10,7 +10,7 @@ import { Sim, TICK, type GameEvent } from '../../src/sim/sim';
 function chase(seed: number, players = 1, wave = 5) {
   const s = new Sim(seed, players);
   s.wave = wave; s.god = true; s.arrivals = []; s.loot = 0; s.barrels = []; s.toSpawn = 1;
-  s.internals = { ...s.internals, bossPending: false };
+  s.internals = { ...s.internals, bossPending: 0 };
   (s as unknown as { spawnStep: () => void }).spawnStep = () => {};
   s.map.collide(1200, 240, 14);
   s.spawnZombie(Z_LOOTER, s.map.ox, s.map.oy, 0);

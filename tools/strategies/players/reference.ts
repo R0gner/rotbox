@@ -1,4 +1,4 @@
-import { Z_BLOATER, Z_BOSS, Z_BRUTE, ZOMBIES, weapon, type AbilityId, type ItemId, type WeaponId } from '../../../src/sim/content';
+import { Z_BLOATER, Z_BRUTE, Z_EGG, isBoss, ZOMBIES, weapon, type AbilityId, type ItemId, type WeaponId } from '../../../src/sim/content';
 import { WORLD_H, WORLD_W } from '../../../src/sim/map';
 import { botShop } from '../../../src/sim/bot';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, angleDiff, type Sim } from '../../../src/sim/sim';
@@ -39,7 +39,7 @@ function seen(sim: Sim) {
 function danger(sim: Sim, zs: ReturnType<typeof seen>, x: number, y: number, k: Skill): number {
   let bad = 0;
   for (const z of zs) {
-    const d = Math.hypot(z.x - x, z.y - y) - ZOMBIES[z.type]!.radius, keep = z.type === Z_BOSS ? 420 : z.type === Z_BRUTE ? 300 : z.type === Z_BLOATER ? k.keep * 1.1 : k.keep;
+    const d = Math.hypot(z.x - x, z.y - y) - ZOMBIES[z.type]!.radius, keep = z.type === Z_EGG ? 0 : isBoss(z.type) ? 420 : z.type === Z_BRUTE ? 300 : z.type === Z_BLOATER ? k.keep * 1.1 : k.keep;
     if (d < keep) bad += (1 - d / keep) ** 2 * (z.type >= Z_BRUTE ? 2.5 : 1);
     if (d < 45) bad += 4;
     if (k.dodges && sim.zstate[z.i]! > 0 && fromRay(x, y, z.x, z.y, sim.zrot[z.i]!, 420) < ZOMBIES[z.type]!.radius + 30) bad += 5;
