@@ -235,7 +235,7 @@ const effects = {
   attackSpeed: (n: string, up: boolean) => `Your weapons attack ${n} ${up ? 'faster' : 'slower'}.`,
   crit: (n: string) => `${n} of the hits with your weapons do double damage.`,
   cooldown: (n: string, up: boolean, utility: string, special: string) => `Abilities recharge ${n} ${up ? 'faster' : 'slower'}. Waiting time: ${utility}, ${special}.`,
-  lifesteal: (n: string) => `You heal ${n} health for every 100 damage you do.`,
+  lifesteal: (n: string) => `In the next wave, you heal ${n} health for every 1000 damage you do. The more the zombies endure, the less it is.`,
   pickup: (n: string, up: boolean) => `Coins come to you from ${n} ${up ? 'further away' : 'closer'}. They heal you while the wave is on, and half of what is left lying after it is gone.`,
   greed: (n: string, up: boolean) => `You get ${n} ${up ? 'more' : 'fewer'} coins.`,
   luck: (rare: string, epic: string, legendary: string) => `Offers right now: ${rare} rare, ${epic} epic, ${legendary} legendary.`,
@@ -358,6 +358,7 @@ const arenaWords: ArenaWords = {
   stats: { secondWind: 'Deadly hits survived per round' },
   effects: {
     pickup: (n, up) => `Coins come to you from ${n} ${up ? 'further away' : 'closer'}.`,
+    lifesteal: (n: string) => `You heal ${n} health for every 100 damage you do.`,
     maxHp: (damage: string) => `With your armor, it takes ${damage} damage to bring you down.`,
     knock: (n: string, up: boolean) => `Your weapons push opponents back ${n} ${up ? 'harder' : 'less'}.`,
     pierce: (n: string) => `Shots fly on through ${some(n, 'more opponent', 'more opponents')}. This does nothing for flames and whatever explodes.`,

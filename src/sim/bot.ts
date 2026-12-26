@@ -832,7 +832,7 @@ function better(p: Player, id: WeaponId): boolean {
 
 /** What the items are worth to a good player, who mainly shoots */
 const ITEM_WORTH: Record<ItemId, number> = {
-  steak: 14, boots: 16, scope: 26, gloves: 3, coffee: 24, magnet: 5, plate: 14, plaster: 20, clover: 6, dice: 28, watch: 18, leech: 40, piggy: 26,
+  steak: 14, boots: 16, scope: 26, gloves: 3, coffee: 24, magnet: 5, plate: 14, plaster: 20, clover: 6, dice: 28, watch: 18, leech: 40, piggy: 18,
   gunpowder: 40, spring: 6, vest: 34, apbullets: 70, energy: 46, heart: 70, berserk: 0, sniper: 80, glass: 45, exo: 110, brain: 70, supply: 110,
   cactus: 12, feather: 24, pouch: 22, mask: 8, battery: 24, phoenix: 90,
   // What makes the waves harder is up to people, and so are bets, see refuses

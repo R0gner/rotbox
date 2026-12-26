@@ -2,7 +2,7 @@
 import type { Messages } from './i18n/en';
 import {
   addMods, item, rerollFactor, takenFactor, AMBUSH_SECONDS, ARENA, DODGE_MAX, DUEL, REFUND, SECOND_WIND, THORNS, ZOMBIES, Z_WALKER, MIN_COOLDOWN, STAT_FACTOR, STAT_FLAG, STAT_LIMITS, STAT_PERCENT, abilityCooldown, arenaShare, armorFactor, attackRate, characterStats, damageBoost, heated, rarityWeights, weaponAt,
-  levelPower, zombieDamageScale, zombieHpScale, type ItemId, type Stats, type WeaponId,
+  leechShare, levelPower, zombieDamageScale, zombieHpScale, type ItemId, type Stats, type WeaponId,
   BASE_STATS, isPrize,
 } from './sim/content';
 import type { Player, Sim } from './sim/sim';
@@ -76,7 +76,7 @@ const EXPLAIN: Record<keyof Stats, Explain> = {
     // The rate is the inverse of the waiting time, so this is exactly the value of the stat
     return t.effects.cooldown(...versus(t, 1 + counted('cooldown', stats.cooldown).total / 100), utility!, special!);
   },
-  lifesteal: (t, { stats }) => t.effects.lifesteal(number(t, plus(stats.lifesteal))),
+  lifesteal: (t, { stats }, wave, arena) => t.effects.lifesteal(number(t, arena ? plus(stats.lifesteal) : plus(stats.lifesteal) * 10 * leechShare(wave + 1))),
   pickup: (t, { stats }) => t.effects.pickup(...versus(t, 1 + stats.pickup / 100)),
   greed: (t, { stats }) => t.effects.greed(...versus(t, 1 + stats.greed / 100)),
   luck: (t, { stats }, wave) => {

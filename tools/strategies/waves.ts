@@ -9,7 +9,7 @@
  *   --set LATE.hp=0.02   try out other numbers from content.ts without changing the file
  *   --with bell          the first player of every run is offered this item in every second shop on top (--every 2) and buys it when
  *                        there is enough money, at most --most 99 times. For items with a catch, which computer players leave alone.
- *   --chars tank,ninja  only these characters
+ *   --until 30           runs end when this wave is survived, 40 otherwise
  *   --waves              a line for every wave as well
  *   --json               one line per run, for further calculations
  */
@@ -19,12 +19,29 @@ import { onTheWay } from '../../src/sim/coins';
 import { Sim, TICK, type Player } from '../../src/sim/sim';
 import { applyChanges, arg, listed } from './options';
 
-const MAX_WAVE = 40;
+const MAX_WAVE = Number(arg('until', '40'));
 /** A wave that takes this long will never end, the run stops there */
 const MAX_WAVE_SECONDS = 1200;
 /** Nobody is close when no zombie is within this distance, about half the screen */
 const CLOSE = 500;
 const KINDS = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss'] as const;
+
+/** What somebody could do in a shop */
+interface Till {
+  money: number;
+  /** Offers that can be paid one after the other, cheapest first, once one first aid kit is paid. The same with nothing but the coins of this wave. */
+  can: number;
+  fresh: number;
+  /** Offers that cost no more than the money, and how many there are */
+  within: number;
+  offers: number;
+  price: number;
+  /** What really happened: spent on healing, spent on anything else, things bought, looks at other offers */
+  healing: number;
+  spent: number;
+  bought: number;
+  rerolls: number;
+}
 
 interface Round {
   wave: number;
@@ -43,6 +60,8 @@ interface Round {
   gone: number;
   gathered: number;
   medkit: number;
+  /** The shop after the wave, one entry per player */
+  shop: Till[];
   /** Damage by what did it, acid and explosions are 'other' */
   by: Record<string, number>;
   kinds: number[];
@@ -80,13 +99,31 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   let now!: Round, still = 0, killer = '', bought = 0, won = 0;
   const landed = new Map<string, number>(), closest = (x: number, y: number) => Math.min(...sim.players.filter((p) => p.alive).map((p) => Math.hypot(p.x - x, p.y - y)), 2900);
   const LOOTER = (ENEMIES as readonly string[]).indexOf('looter');
-  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0 }; landed.clear(); still = 0; rounds.push(now); };
+  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0 }; landed.clear(); still = 0; rounds.push(now); };
   const hurt = sim.hurtPlayer.bind(sim);
   sim.hurtPlayer = (p: Player, dmg, x, y, by) => {
     const hp = p.hp, who = culprit(sim, x, y);
     hurt(p, dmg, x, y, by);
     if (p.hp < hp) now.by[who] = (now.by[who] ?? 0) + (hp - p.hp) / p.stats.maxHp / chars.length;
     if (!p.alive) killer = who;
+  };
+  const buy = sim.buy.bind(sim), reroll = sim.reroll.bind(sim), heal = sim.heal.bind(sim);
+  sim.buy = (pid, index, slot) => {
+    const o = sim.players[pid]!.offers[index], price = o?.price ?? 0, ok = buy(pid, index, slot), t = now.shop[pid];
+    if (!ok || !o || !t) return ok;
+    t.spent += price;
+    t.bought++;
+    return ok;
+  };
+  sim.heal = (pid) => {
+    const price = sim.medkitPrice(sim.players[pid]!), ok = heal(pid), t = now.shop[pid];
+    if (ok && t) t.healing += price;
+    return ok;
+  };
+  sim.reroll = (pid) => {
+    const ok = reroll(pid), t = now.shop[pid];
+    if (ok && t) t.rerolls++;
+    return ok;
   };
   begin();
   while (sim.phase !== 'over' && sim.wave <= MAX_WAVE) {
@@ -96,6 +133,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
       now.coins = sim.players.reduce((n, p) => n + p.last.coins, 0) / chars.length;
       now.medkit = sim.medkitPrice(sim.players[0]!);
       if (extra && sim.wave % EVERY === 1 % EVERY && bought < MOST && buyExtra(sim, extra)) bought++;
+      now.shop = sim.players.map((p) => till(sim, p));
       bots.shop(sim);
       begin();
       continue;
@@ -135,6 +173,16 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   return { seed, chars, wave: sim.wave, minutes: sim.time / 60, rounds, killer, bought, won, downs: sim.players.reduce((n, p) => n + p.total.downs, 0) };
 }
 
+function till(sim: Sim, p: Player): Till {
+  const prices = p.offers.map((o) => o.price).sort((a, b) => a - b);
+  const pay = (money: number) => {
+    let left = money - sim.medkitPrice(p), n = 0;
+    for (const price of prices) if ((left -= price) >= 0) n++;
+    return n;
+  };
+  return { money: p.money, can: pay(p.money), fresh: pay(p.last.coins), within: prices.filter((x) => x <= p.money).length, offers: prices.length, price: mean(prices), healing: 0, spent: 0, bought: 0, rerolls: 0 };
+}
+
 /** A shop does not always have what is to be measured */
 function buyExtra(sim: Sim, id: ItemId): boolean {
   const p = sim.players[0]!, d = item(id);
@@ -150,6 +198,14 @@ function close(sim: Sim): boolean {
 }
 
 const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
+
+const middle = (list: number[]) => [...list].sort((a, b) => a - b)[list.length >> 1] ?? 0;
+
+/** The shop of a wave in one line */
+function counter(all: Till[]): string {
+  const of = (f: (t: Till) => number, digits = 1) => mean(all.map(f)).toFixed(digits);
+  return `shop: money ${of((t) => t.money, 0)} (median ${middle(all.map((t) => t.money))}), healing ${of((t) => t.healing, 0)}, can pay ${of((t) => t.can)} (median ${middle(all.map((t) => t.can))}), ${(100 * mean(all.map((t) => t.within / t.offers))).toFixed(0)}% of the offers within the money, mean price ${of((t) => t.price, 0)}, bought ${of((t) => t.bought)}, rerolled ${of((t) => t.rerolls)}`;
+}
 
 function report(skill: string, runs: Run[]): void {
   const w = runs.map((r) => r.wave).sort((a, b) => a - b), n = w.length, m = mean(w);
@@ -170,7 +226,7 @@ function report(skill: string, runs: Run[]): void {
     if (!all.length) continue;
     const col = (f: (r: Round) => number, digits = 0) => mean(all.map(f)).toFixed(digits);
     const by = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss', 'other'].map((k) => `${k} ${col((r) => 100 * (r.by[k] ?? 0))}`).join(' ');
-    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  coins ${col((r) => r.coins)}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k]!, 1)).join(' ')}`);
+    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k]!, 1)).join(' ')}`);
   }
 }
 
@@ -179,7 +235,10 @@ const extra = Object.hasOwn(ITEMS, arg('with', '')) ? (arg('with', '') as ItemId
 const runs = Number(arg('runs', '48')), first = Number(arg('first', '1000')), team = Number(arg('team', '1'));
 for (const skill of listed('skills', Object.keys(BOT_SKILLS) as BotSkill[])) {
   // Different neighbours every time around, so that not the same characters always play together
-  const all = Array.from({ length: runs }, (_, i) => play(Array.from({ length: team }, (_, s) => cast[(i + s * (1 + Math.floor(i / cast.length))) % cast.length]!), skill, first + i * 7919));
-  if (process.argv.includes('--json')) for (const r of all) console.log(JSON.stringify({ skill, ...r }));
-  else report(skill, all);
+  const json = process.argv.includes('--json'), all = Array.from({ length: runs }, (_, i) => {
+    const r = play(Array.from({ length: team }, (_, s) => cast[(i + s * (1 + Math.floor(i / cast.length))) % cast.length]!), skill, first + i * 7919);
+    if (json) console.log(JSON.stringify({ skill, ...r }));
+    return r;
+  });
+  if (!json) report(skill, all);
 }

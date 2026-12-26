@@ -1,5 +1,5 @@
 /** Ninja: see CHARACTERS in content.ts */
-import { BACKSTAB, CLONE, Z_BOSS, abilityPower, unit, zombieHpScale, type UnitKind } from '../content';
+import { BACKSTAB, CLONE, Z_BOSS, abilityPower, unit, gearScale, type UnitKind } from '../content';
 import { foes } from '../duel';
 import { SOURCE } from '../tally';
 import { PLAYER_RADIUS, angleDiff, moving, type Sim } from '../sim';
@@ -17,7 +17,7 @@ function burst(sim: Sim, u: Unit): void {
     const a = Math.atan2(sim.zy[i]! - u.y, sim.zx[i]! - u.x), boss = sim.ztype[i] === Z_BOSS;
     sim.zstun[i] = Math.max(sim.zstun[i]!, CLONE.stun * u.power * (boss ? 0.35 : 1));
     sim.zstate[i] = 0;
-    sim.hurtZombie(i, dmg * zombieHpScale(sim.wave), Math.cos(a) * CLONE.knock, Math.sin(a) * CLONE.knock, u.owner, false, false, SOURCE.clone);
+    sim.hurtZombie(i, dmg * gearScale(sim.wave), Math.cos(a) * CLONE.knock, Math.sin(a) * CLONE.knock, u.owner, false, false, SOURCE.clone);
   });
   for (const o of sim.players) if (Math.hypot(o.x - u.x, o.y - u.y) < CLONE.radius + PLAYER_RADIUS) sim.strike(o, u.owner, dmg, u.x, u.y, { source: SOURCE.clone, knock: CLONE.knock, stun: CLONE.stun * u.power });
   rulesOf('clone', level).falls?.(sim, u);

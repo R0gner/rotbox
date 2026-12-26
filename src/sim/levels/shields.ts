@@ -1,5 +1,5 @@
 /** What the knight has besides the sword: buckler, kite, spiked and tower shield, bash and taunt. See docs/levels.md. */
-import { BASH, SHIELD, ZONES, levelPower, zombieHpScale, type AbilityId, type WeaponId } from '../content';
+import { BASH, SHIELD, ZONES, levelPower, gearScale, type AbilityId, type WeaponId } from '../content';
 import { foes } from '../duel';
 import { shieldOf, type Shield } from '../kits/shield';
 import { TICK, angleDiff, type Player, type Sim } from '../sim';
@@ -21,7 +21,7 @@ export const QUILL = 1;
 
 const every = (sim: Sim, ticks: number) => !sim.replica && sim.tick % ticks === 0;
 /** What an attack with a shield does, grown with the wave like its spikes */
-const hurts = (sim: Sim, p: Player, base: number, power: number) => sim.damageOf(p, base * power * zombieHpScale(sim.wave), 'melee');
+const hurts = (sim: Sim, p: Player, base: number, power: number) => sim.damageOf(p, base * power * gearScale(sim.wave), 'melee');
 const behind = (p: Player, x: number, y: number) => Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) > Math.PI / 2;
 const placeOf = (sim: Sim, id: number): number => sim.zid.subarray(0, sim.zn).indexOf(id);
 
@@ -360,7 +360,7 @@ export const challengers = (sim: Sim, p: Player, r: number): number => { let n =
 function bicker(sim: Sim, p: Player): void {
   const zone = every(sim, INSULT.ticks) ? called(sim, p) : undefined;
   if (!zone) return;
-  const dmg = sim.damageOf(p, INSULT.damage * zombieHpScale(sim.wave), 'other');
+  const dmg = sim.damageOf(p, INSULT.damage * gearScale(sim.wave), 'other');
   let n = 0;
   sim.forNear(p.x, p.y, zone.r, (z) => {
     if (n >= INSULT.most || sim.zstun[z]! > 0 || sim.zrise[z]! > 0 || sim.zhp[z]! <= 0 || (sim.zid[z]! + Math.floor(sim.tick / INSULT.ticks)) % 2) return;

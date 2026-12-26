@@ -196,7 +196,7 @@ export const de: Messages = {
     attackSpeed: (n, up) => `Deine Waffen greifen ${n} ${up ? 'schneller' : 'langsamer'} an.`,
     crit: (n) => `${n} der Treffer mit deinen Waffen machen doppelten Schaden.`,
     cooldown: (n, up, utility, special) => `Fähigkeiten laden ${n} ${up ? 'schneller' : 'langsamer'} auf. Wartezeit: ${utility}, ${special}.`,
-    lifesteal: (n) => `Du heilst ${n} Leben pro 100 Schaden, den du machst.`,
+    lifesteal: (n) => `In der nächsten Welle heilst du ${n} Leben pro 1000 Schaden, den du machst. Je mehr die Zombies aushalten, desto weniger wird es.`,
     pickup: (n, up) => `Münzen kommen aus ${n} ${up ? 'größerer' : 'kleinerer'} Entfernung zu dir. Solange die Welle läuft, heilen sie dich, und was danach noch liegt, ist zur Hälfte weg.`,
     greed: (n, up) => `Du bekommst ${n} ${up ? 'mehr' : 'weniger'} Münzen.`,
     luck: (rare, epic, legendary) => `Angebote zurzeit: ${rare} selten, ${epic} episch, ${legendary} legendär.`,
@@ -439,6 +439,7 @@ export const de: Messages = {
       stats: { secondWind: 'Tödliche Treffer überlebt pro Runde' },
       effects: {
         pickup: (n, up) => `Münzen kommen aus ${n} ${up ? 'größerer' : 'kleinerer'} Entfernung zu dir.`,
+        lifesteal: (n) => `Du heilst ${n} Leben pro 100 Schaden, den du machst.`,
         maxHp: (damage) => `Mit deiner Rüstung braucht es ${damage} Schaden, bis du fällst.`,
         knock: (n, up) => `Deine Waffen stoßen Gegner ${n} ${up ? 'stärker' : 'schwächer'} weg.`,
         pierce: (n) => `Schüsse fliegen durch ${n} ${n === '1' ? 'weiteren Gegner' : 'weitere Gegner'} hindurch. Bei Flammen und allem, was explodiert, bringt das nichts.`,
