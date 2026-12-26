@@ -5,6 +5,7 @@ import { ARM, GRIP, S, WEAPON_H, WEAPON_W, circle, eyes, face, rr, shade, type C
 import { ALL_LOOKS, LOOKS as KIT_LOOKS } from './looks';
 import { LEVEL_LOOKS } from './levels';
 import type { TrailLook } from './melee';
+import { pack } from './pack';
 
 export { S };
 
@@ -268,37 +269,18 @@ function crack(g: Ctx): void {
   }
 }
 
+/** No side of a texture may be longer than this, on some phones it does not exist at all then */
+export const LONGEST = 4096;
+
+/** As wide as possible and only as high as it has to be: 4 bytes of graphics memory for every pixel */
 export function buildAtlas(): Atlas {
-  const WIDE = 4096, SIZE = 2048, canvas = document.createElement('canvas');
-  canvas.width = WIDE;
-  canvas.height = SIZE;
-  const g = canvas.getContext('2d')!;
-  const tex = Texture.from(canvas);
-  /** Rows of pictures. Each goes into the row that fits its height best, so that small ones fill what is left next to big ones. */
-  const rows: { x: number; y: number; h: number }[] = [];
-  let bottom = 2;
-  /** Reserves w×h world units with the origin at (ox, oy) and draws into them. */
+  const canvas = document.createElement('canvas'), { source } = Texture.from(canvas);
+  const pictures: { w: number; h: number; ox: number; oy: number; draw: (g: Ctx) => void; tex: Texture }[] = [];
+  /** Reserves w×h world units with the origin at (ox, oy). All of them are placed and drawn at the end, when their sizes are known. */
   const add = (w: number, h: number, draw: (g: Ctx) => void, ox = w / 2, oy = h / 2): Texture => {
-    const pw = Math.ceil(w * S), ph = Math.ceil(h * S);
-    const fits = rows.filter((r) => r.h >= ph && r.x + pw + 2 <= WIDE).sort((a, b) => a.h - b.h)[0], room = bottom + ph <= SIZE;
-    // A new row rather than one more than twice as high, as long as there is room for it
-    let row = fits && (fits.h <= ph * 2 || !room) ? fits : undefined;
-    if (!row) {
-      if (!room) throw new Error('Graphics atlas is full');
-      row = { x: 2, y: bottom, h: ph };
-      rows.push(row);
-      bottom += ph + 3;
-    }
-    const { x: cx, y: cy } = row;
-    g.save();
-    g.beginPath(); g.rect(cx, cy, pw, ph); g.clip();
-    g.translate(cx + ox * S, cy + oy * S);
-    g.scale(S, S);
-    draw(g);
-    g.restore();
-    const t = new Texture({ source: tex.source, frame: new Rectangle(cx, cy, pw, ph) });
-    row.x += pw + 3;
-    return t;
+    const pw = Math.ceil(w * S), ph = Math.ceil(h * S), tex = new Texture({ source, frame: new Rectangle(0, 0, pw, ph) });
+    pictures.push({ w: pw, h: ph, ox, oy, draw, tex });
+    return tex;
   };
 
   const zombies = ZOMBIES.map((_, type) => {
@@ -366,7 +348,22 @@ export function buildAtlas(): Atlas {
     eyes: add(12, 20, (c) => { for (const s of [-1, 1]) { c.save(); c.translate(0, s * 4); radial(c, 5, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,.55)'], [1, 'rgba(255,255,255,0)']]); c.restore(); } }),
     crater: add(128, 128, (c) => { radial(c, 60, [[0, 'rgba(0,0,0,.75)'], [0.5, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]); }),
   };
-  tex.source.update();
+  const { at, height } = pack(pictures, LONGEST);
+  if (height > LONGEST) throw new Error('Graphics atlas is full');
+  pictures.forEach(({ tex }, i) => { tex.frame.x = at[i]!.x; tex.frame.y = at[i]!.y; });
+  // Tells all of them how big the whole is, and empties the canvas
+  source.resize(LONGEST, height);
+  const g = canvas.getContext('2d')!;
+  pictures.forEach(({ w, h, ox, oy, draw }, i) => {
+    const { x, y } = at[i]!;
+    g.save();
+    g.beginPath(); g.rect(x, y, w, h); g.clip();
+    g.translate(x + ox * S, y + oy * S);
+    g.scale(S, S);
+    draw(g);
+    g.restore();
+  });
+  source.update();
   return atlas;
 }
 
