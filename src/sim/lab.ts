@@ -3,7 +3,7 @@
  * Only a Sim opened with openLab() is affected. Everything here changes the simulation from the outside.
  */
 import type { BotSkill } from './bot';
-import { ZOMBIES, Z_BOSS, Z_RUNNER, abilitySlot, capacity, characterStats, isPrize, rescuer, zombieHpScale, type AbilityId, type CharacterId, type ItemId, type WeaponId } from './content';
+import { ZOMBIES, Z_BOSS, Z_RUNNER, abilitySlot, capacity, characterStats, isPrize, rescuer, shareOf, zombieHpScale, type AbilityId, type CharacterId, type ItemId, type WeaponId } from './content';
 import { dig, rising } from './corpses';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { endCrates, lend, stepLoan, takeBack } from './crates';
@@ -177,7 +177,7 @@ function place(sim: Sim, p: Player, a: number, d: number, type: number): void {
 export function spawnGroup(sim: Sim, pid: number, type: number, amount: number): void {
   const p = sim.players[pid]!, perRing = 24;
   // Items that bring more of them or other kinds do so here as well, only the ones in shops have to wait for the next wave
-  const n = Math.min(Math.round(amount * (1 + sim.omen.count / 100)), MAX_ZOMBIES - sim.zn);
+  const n = Math.min(Math.round(amount * (1 + sim.omen.count / 100) / shareOf(sim.omen, type)), MAX_ZOMBIES - sim.zn);
   for (let k = 0; k < n; k++) {
     const ring = Math.floor(k / perRing), inRing = Math.min(perRing, n - ring * perRing);
     const kind = type !== Z_BOSS && sim.omen.runners > 0 && sim.rng.next() * 100 < sim.omen.runners ? Z_RUNNER : type;

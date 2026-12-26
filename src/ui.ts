@@ -365,6 +365,11 @@ export class Ui {
     this.list('lobbyList', entries);
   }
 
+  /** Coins have healed somebody: their bar lights up */
+  fed(pid: number): void {
+    this.hudParts.get(pid)?.hp.parentElement!.animate([{ boxShadow: '0 0 0 3px #7fdc77', filter: 'brightness(1.5)' }, { boxShadow: '0 0 0 0 #7fdc7700', filter: 'none' }], 350);
+  }
+
   // ── HUD ──────────────────────────────────────────────────────────
 
   hud(sim: Sim, locals: readonly LocalPlayer[], bots: ReadonlySet<number>): void {

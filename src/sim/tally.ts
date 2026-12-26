@@ -26,7 +26,7 @@ const ZERO = {
   /** Health lost, hits that hurt, hits avoided */
   taken: 0, hurt: 0, dodged: 0, downs: 0,
   /** Health that came back, by where it came from */
-  lifesteal: 0, regen: 0, medkit: 0,
+  lifesteal: 0, regen: 0, medkit: 0, gathered: 0,
   coins: 0,
   /** Friends brought back in the middle of a wave */
   revived: 0,

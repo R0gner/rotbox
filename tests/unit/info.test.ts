@@ -35,6 +35,23 @@ describe('Info box', () => {
     }
   });
 
+  it('a shift between many and few zombies always comes with both numbers, before buying and in the notice', async () => {
+    const { itemEffects, notice } = await import('../../src/omentext');
+    const sim = new Sim(1, 2), [one, two] = sim.players as [Sim['players'][0], Sim['players'][0]];
+    const says = [['en', '+25% zombies with -20% health each', '-36% zombies with +56% health each'], ['de', '+25 % Zombies mit je -20 % Leben', '-36 % Zombies mit je +56 % Leben']] as const;
+    for (const [lang, soup, gyms] of says) {
+      setLang(lang);
+      // Neither good nor bad news
+      expect(itemEffects('soup').at(-1)).toContain(`<span>${soup}</span>`);
+      one.items = { gym: 2 };
+      two.items = {};
+      expect(notice(sim)).toContain(gyms);
+      two.items = { soup: 2 };
+      expect(notice(sim)).toBe('');
+    }
+    setLang('en');
+  });
+
   it('uses the values, the level and the key of whoever has the thing', () => {
     setLang('en');
     const gear = info.starter('builder');

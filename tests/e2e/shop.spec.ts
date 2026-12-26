@@ -235,7 +235,7 @@ for (const lang of ['en', 'de']) for (const n of [1, 4]) test(`nothing moves whi
 for (const lang of ['en', 'de']) test(`every line says all it has to in one to four columns, nothing is cut off (${lang})`, async ({ page }) => {
   test.setTimeout(150_000);
   const stock = [
-    ['item', 'pandora'], ['item', 'berserk'], ['item', 'exo'], ['item', 'crown'], ['item', 'invite'], ['item', 'supply'], ['item', 'watch'], ['weapon', 'sledge'], ['weapon', 'katana'], ['weapon', 'shotgun'], ['ability', 'turret'], ['ability', 'grenade'], ['ability', 'dash'],
+    ['item', 'pandora'], ['item', 'berserk'], ['item', 'exo'], ['item', 'crown'], ['item', 'invite'], ['item', 'supply'], ['item', 'watch'], ['item', 'soup'], ['item', 'gym'], ['weapon', 'sledge'], ['weapon', 'katana'], ['weapon', 'shotgun'], ['ability', 'turret'], ['ability', 'grenade'], ['ability', 'dash'],
   ];
   for (const n of [1, 4]) {
     await page.goto(`/?seed=5&lang=${lang}`);
@@ -525,7 +525,7 @@ test('the info button of a controller explains the stats row by row', async ({ p
 /** Nothing, one item, and more than there will ever be: where the columns are, and whether all of the notice can be read */
 async function notices(page: Page): Promise<{ at: string[]; full: boolean[] }> {
   const at: string[] = [], full: boolean[] = [];
-  for (const items of [{}, { megaphone: 1 }, { megaphone: 1, crown: 1, metronome: 1, fuse: 1, tooth: 1, socks: 1, hourglass: 1, invite: 1 }]) {
+  for (const items of [{}, { megaphone: 1 }, { megaphone: 1, crown: 1, metronome: 1, fuse: 1, tooth: 1, socks: 1, hourglass: 1, invite: 1, soup: 1 }]) {
     await page.evaluate((own) => { (window as any).__ROTBOX__.sim.players.forEach((p: any, i: number) => { p.items = i % 2 && Object.keys(own).length > 1 ? { megaphone: 1 } : own; p.fresh = p.items; }); }, items);
     await frames(page);
     at.push(await page.evaluate(() => [...document.querySelectorAll('.col, .col > *, .page .row, .foot > *')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }).join(' ')));
