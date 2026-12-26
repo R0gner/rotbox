@@ -90,7 +90,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       {
         power: 1.38,
         swung: path,
-        pace: (p, slot) => 1 + PATH.faster * p.beat[slot],
+        stride: (p, slot) => 1 + PATH.faster * p.beat[slot],
         carried(_sim, p, slot) { if (p.weaponCd[slot] < -PATH.rest) p.beat[slot] = 0; },
       },
       {

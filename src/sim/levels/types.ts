@@ -10,6 +10,8 @@ export interface Prey { x: number; y: number; r: number; i: number }
 // Stands here because this file loads nothing: the levels need it while the rest is still being loaded
 /** Kind of the form event with which something stands there, new or at a new level. The same for everything that is built. */
 export const BUILT = 3;
+/** Mode of what the bullet storm fires. On clients too it belongs to the storm then, and the level of the gun stays out of it. */
+export const STORMING = 250;
 
 /** One pull of the trigger or one swing, before it happens. attack() decides on the mode, shape() changes def (a copy) and boost. */
 export interface Strike {
@@ -79,6 +81,10 @@ export interface WeaponRules extends ShieldRules, RushRules {
   hit?: ((sim: Sim, b: number, z: number, dead: boolean) => boolean) | null;
   /** Bullet b flies, every tick */
   fly?: ((sim: Sim, b: number) => void) | null;
+  /** The way of bullet b is over: at its end, at a wall or because it hit something. True: it goes on nevertheless. Also on clients. */
+  stops?: ((sim: Sim, b: number, why: 'spent' | 'wall' | 'hit') => boolean) | null;
+  /** Bullet b is over everybody's head right now and hits nobody */
+  clears?: ((sim: Sim, b: number) => boolean) | null;
   /** The way of bullet b is over, before it is taken away */
   ends?: ((sim: Sim, b: number) => void) | null;
   /** How wide a bullet of this mode is, for those that roll through everybody. Whoever it touches is hit once. */
@@ -88,11 +94,13 @@ export interface WeaponRules extends ShieldRules, RushRules {
   /** What later() of toolbox.ts has put off is due. Server and local games only. */
   due?: ((sim: Sim, d: Due) => void) | null;
   /** Factor on the walking speed while it is in the hand. Only from the player: also part of the prediction. */
-  pace?: ((p: Player, slot: 0 | 1) => number) | null;
+  stride?: ((p: Player, slot: 0 | 1) => number) | null;
   /** Its owner has just used the ability of the first key. Server and local games only. */
   dodged?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
-  /** A step of reloading is done. full: the last one */
-  loaded?: ((sim: Sim, p: Player, slot: 0 | 1, full: boolean) => void) | null;
+  /** A step of reloading is done. full: the last one. had: rounds in it before */
+  loaded?: ((sim: Sim, p: Player, slot: 0 | 1, full: boolean, had: number) => void) | null;
+  /** Right now it does not slow down whoever fires it. Also part of the prediction. */
+  brisk?: ((p: Player, slot: 0 | 1) => boolean) | null;
   /** Every tick for whoever carries it, in the hand or not */
   carried?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** Somebody has just killed zombie z. by: who it was, -1 = nobody. Server and local games only. */
@@ -109,6 +117,8 @@ export interface AbilityRules extends RushRules {
   over?: ((sim: Sim, p: Player, tier: number) => void) | null;
   /** For those that last: meanwhile shooting and walking sideways do not slow down */
   lightFeet?: boolean;
+  /** Bullet storm: how fast it fires compared with its beginning. spent: share of it that is over */
+  pace?: ((spent: number) => number) | null;
   /** The first swing after it, as long as p.follow says, before the rules of the blade itself */
   follows?: ((s: Strike) => void) | null;
   /** Every shot and swing as long as p.follow says. Also on every client that shows somebody else's, so it changes nothing but def and boost there. */
@@ -125,7 +135,11 @@ export interface AbilityRules extends RushRules {
   carried?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** What a structure or ally of this level does every tick. Its level is unitLevel(sim, u). Server and local games only. */
   act?: ((sim: Sim, u: Unit) => void) | null;
-  /** The way of one of its projectiles is over, see WeaponRules */
+  /** What its projectiles do, see WeaponRules */
+  hit?: WeaponRules['hit'];
+  fly?: WeaponRules['fly'];
+  stops?: WeaponRules['stops'];
+  clears?: WeaponRules['clears'];
   ends?: WeaponRules['ends'];
   /** What later() of toolbox.ts has put off, see WeaponRules */
   due?: WeaponRules['due'];

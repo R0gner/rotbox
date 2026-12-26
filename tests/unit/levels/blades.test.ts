@@ -3,10 +3,14 @@ import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protoco
 import { CLONE, capacity, type AbilityId, type CharacterId, type WeaponId } from '../../../src/sim/content';
 import { KATANA, LEAP, MACHETE, PATH, SHEATH, drawnTo } from '../../../src/sim/levels/blades';
 import { BORROW, CLONED, SMOKE, STEPS, VANISHED, steps } from '../../../src/sim/levels/shadows';
+import { DASHED } from '../../../src/sim/levels/heavy';
 import { AXE, DRAWS, FUMA, GIANT, KUNAI, SEAL, SHURIKEN, moonAt } from '../../../src/sim/levels/thrown';
+import { STORMING } from '../../../src/sim/levels/types';
 import { WORLD_H, WORLD_W } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, Sim, type Player, type PlayerInput } from '../../../src/sim/sim';
+import { SOURCE } from '../../../src/sim/tally';
+import { addUnit } from '../../../src/sim/units';
 import { checkLevels } from './check';
 import { FIRE, scene, type Scene } from './scene';
 
@@ -499,6 +503,26 @@ describe('Clone', () => {
 });
 
 describe('Everywhere', () => {
+  it('neither a clone nor an image repeats what a bullet storm fires', () => {
+    for (const [id, kind, tier, echo] of [['clone', 'decoy', 2, CLONED.echo], ['dash', 'image', 5, DASHED.echo]] as const) {
+      const fired = (storm: boolean) => {
+        const s = scene('gunner', { weapon: ['smg', 1] });
+        s.p.abilities = [{ id, tier }, { id: 'storm', tier: 5 }];
+        s.dummy(1000, 700);
+        const u = addUnit(s.sim, s.p, kind, 900, 700, 1)!;
+        u.state = tier;
+        s.run(1);
+        u.cd = 0; s.p.follow = 1;
+        s.sim.events = [];
+        const before = s.sim.bn;
+        s.sim.attack(s.p, 0, storm ? { angle: 0, source: SOURCE.storm, level: 5, mode: STORMING } : {});
+        // A clone fires a bullet of its own, an image shows that it does
+        return [s.sim.bn - before, s.sim.events.some((e) => e.t === 'form' && e.of === id && e.kind === echo)];
+      };
+      expect(fired(true), id).toEqual([1, false]);
+      expect(fired(false), id).toEqual([2, id === 'dash']);
+    }
+  });
   it('saves keep what is put off and who has lost an arm', () => {
     const s = holds('katana', 2), id = s.dummy(960, 700);
     s.run(1, FIRE);
