@@ -458,7 +458,7 @@ export const builtShare = (u: { life: number; state?: number }) => Math.min(1, M
  */
 export const CROWDING = { turret: 0.25, springplate: 0.25, mine: 0.25, wall: 0.05, trap: 0.1 };
 /** What a spike trap does and lasts, compared with ZONES.spikes, by the tier of the weapon */
-export const TRAP_POWER = [0.9, 1.25, 1.7, 2.3];
+export const TRAP_POWER = [0.9, 1.05, 1.2, 1.3];
 export const trapPower = (tier: number) => nth(TRAP_POWER, tier);
 /**
  * The hop of the builder: a leap over their own walls and over zombies, not over trucks. extra: it goes this much further
@@ -709,6 +709,8 @@ export const UNITS = {
   wall: { hp: 400, radius: 25, block: 25, solid: true, cover: true, bait: false, life: 0, limit: Infinity, source: 'wall' },
   // A piece of the walls a castle grows, see src/sim/levels/shields.ts. Shots of friends go over it
   rampart: { hp: 150, radius: 15, solid: true, cover: false, bait: false, life: 6, limit: 4, source: 'wall' },
+  // A piece of the load of a crane, see levels/support.ts
+  bricks: { hp: 160, radius: 25, block: 25, solid: true, cover: true, bait: false, life: 4, limit: 2, source: 'hop' },
   // Zombies and players still walk through and shots fly over it, whoever fires them. One at a time, see finish. life: see WALL.seconds
   site: { hp: 400, radius: 25, solid: false, cover: false, bait: false, life: 4.5, becomes: 'wall', limit: Infinity, source: 'wall' },
   // More than one only at the last level, see levels/shadows.ts
@@ -779,7 +781,7 @@ export interface ZoneDef {
   damage: number;
   /** Zombies in it walk this much slower, 0..1 */
   slow: number;
-  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'shuriken' | 'axe' | 'crossbow' | 'tribow';
+  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'shuriken' | 'axe' | 'crossbow' | 'tribow' | 'hammer' | 'defib';
   /** It moves with its owner, and every zombie in it goes for them */
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
@@ -843,6 +845,11 @@ export const ZONES = {
   // The ground a tank has broken, see levels/heavy.ts
   rubble: { radius: 230, life: 4, damage: 0, slow: 0.2, source: 'shockwave' },
   challenge: { radius: 340, life: 5, damage: 0, slow: 0, source: 'taunt', lure: true, armor: 8 },
+  // A nail and a plank of the hammer, the heart of a Lazarus Machine and the tent of a pack, see levels/support.ts
+  nail: { radius: 9, life: 14, damage: 0, slow: 0, source: 'hammer' },
+  plank: { radius: 20, life: 15, damage: 0, slow: 0, source: 'hammer' },
+  heart: { radius: 110, life: 5, damage: 0, slow: 0, source: 'defib' },
+  tent: { radius: 90, life: 8, damage: 0, slow: 0, source: 'medpack' },
   medpack: { radius: 26, life: 20, damage: 0, slow: 0, source: 'medpack', heals: 30 },
 } as const satisfies Record<string, ZoneDef>;
 export type ZoneKind = keyof typeof ZONES;
@@ -970,6 +977,8 @@ export const medkitShare = (char: CharacterId): number => MEDKIT_HEAL * ((CHARAC
 
 /** First aid packs land this far in front. self: share that whoever dropped it gets. full: with more of their health than this, nobody picks one up. */
 export const PACK = { throw: 60, self: 0.5, full: 0.95 };
+/** From level II on it finds whoever needs it, so none is wasted any more and there is less in it. The tent of level V is shared by everybody in it. */
+export const packShare = (tier: number): number => nth([1, 0.9, 0.75, 0.55, 1], tier);
 /**
  * Reviving a fallen friend: the medic stands still within reach until it is done. Bites hurt as always, but do not
  * break it off. Letting go does, then it begins from the start.
@@ -985,7 +994,7 @@ export const reviveCooldown = (tier: number, cdr: number) => nth(REVIVE.cooldown
  * which goes on to the closest one within jump, until it has hit as many as targets says. By tier: reach of the first
  * jump, targets, damage to each and the seconds they are stunned.
  */
-export const DEFIB = { angle: 0.7, jump: 110, reach: [200, 215, 230, 245], targets: [4, 5, 6, 8], damage: [20, 29, 40, 52], stun: [0.45, 0.6, 0.8, 1] };
+export const DEFIB = { angle: 0.7, jump: 110, reach: [200, 215, 230, 245], targets: [4, 5, 6, 8], damage: [20, 28, 37, 42], stun: [0.45, 0.6, 0.8, 1] };
 export const shockOf = (tier: number) => ({ reach: nth(DEFIB.reach, tier), targets: nth(DEFIB.targets, tier), damage: nth(DEFIB.damage, tier), stun: nth(DEFIB.stun, tier) });
 /** The tier of the defibrillator somebody has, 0: none, so they cannot bring back the fallen */
 export const rescuer = (p: { weapons: readonly { id: WeaponId; tier: number }[] }): number => p.weapons.find((w) => w.id === 'defib')?.tier ?? 0;

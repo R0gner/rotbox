@@ -273,7 +273,7 @@ export function refill(sim: Sim, pid: number): void {
   p.hp = p.stats.maxHp;
   p.weaponCd = [0, 0];
   p.abilityCd = [0, 0];
-  p.mendCd = p.rush = p.lifeline = 0;
+  p.mendCd = p.rush = p.lifeline = p.dose = 0;
   if (p.aside) p.ammo[0] = capacity(p.weapons[0].id);
   sim.fillWeapons(p);
 }

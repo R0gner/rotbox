@@ -4,7 +4,7 @@ import { TILE, WORLD_H, WORLD_W, wallSpot } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { BTN_ABILITY2, BTN_ABILITY1, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, Sim, abilityStock } from '../../../src/sim/sim';
 import { SOURCE } from '../../../src/sim/tally';
-import { addUnit, addZone, pushOut, reaches } from '../../../src/sim/units';
+import { addUnit, addZone, barring, pushOut, reaches } from '../../../src/sim/units';
 
 const IDLE = { mx: 0, my: 0, buttons: 0 };
 
@@ -514,7 +514,7 @@ describe('the hop', () => {
     while (hopping(p) && ticks < AIR) { s.step([IDLE]); ticks++; }
     return { ticks, hopped };
   }
-  const stuck = (s: Sim) => { const p = s.players[0]!, out = pushOut(s.units, s.map, p.x, p.y, PLAYER_RADIUS - 0.2); return out.x !== p.x || out.y !== p.y; };
+  const stuck = (s: Sim) => { const p = s.players[0]!, out = pushOut(barring(s, p), s.map, p.x, p.y, PLAYER_RADIUS - 0.2); return out.x !== p.x || out.y !== p.y; };
 
   it('level I clears one piece from right in front of it, from everywhere and at every angle', () => {
     let tried = 0, over = 0;

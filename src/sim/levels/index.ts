@@ -49,9 +49,11 @@ export function renew(sim: Sim, u: Unit): void {
   const { source } = unit(u.kind), tier = sim.players[u.owner]?.abilities.find((a) => a.id === source)?.tier ?? 0;
   if (tier <= unitLevel(sim, u, source) || !rulesOf(source, tier).act) return;
   u.state = (u.state ?? 0) & ~LEVEL | tier;
-  u.power = abilityPower(tier);
+  u.power = abilityPower(tier) * (rulesOf(source, tier).sturdy ?? 1);
   show(sim, source, tier, BUILT, u);
 }
+/** The level of something at whoever carries it, 0 if they do not */
+export const levelIn = (p: Player | undefined, id: Source): number => (p?.weapons.find((w) => w.id === id) ?? p?.abilities.find((a) => a.id === id))?.tier ?? 0;
 /** For tests and tools: the entries as they are written down, nothing for whatever has no levels of its own */
 export const levelsOf = (id: WeaponId | AbilityId): readonly object[] => (open().weapons[id] ?? open().abilities[id])?.levels ?? [];
 

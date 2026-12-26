@@ -2,7 +2,7 @@ import type { LevelNumbers, WeaponDef, WeaponId } from '../content';
 import type { Shield } from '../kits/shield';
 import type { FormEvent, Grenade, Player, Sim } from '../sim';
 import type { Source } from '../tally';
-import type { Unit } from '../units';
+import type { Unit, Zone } from '../units';
 
 /** Whom a unit is after. i: zombie, or -(player + 1). r: how wide it is */
 export interface Prey { x: number; y: number; r: number; i: number }
@@ -59,7 +59,7 @@ export interface ShieldRules {
 export interface RushRules {
   /** It has just hit these zombies. dmg: what each of them took. strong: a brute, a boss or an opponent was among them */
   bashed?: ((sim: Sim, p: Player, hits: readonly number[], dmg: number, strong: boolean) => void) | null;
-  /** It is over, the knight stands again. a: where it went. stopped: something was in the way */
+  /** It is over, the knight stands again, or whoever hopped is down. a: where it went. stopped: something was in the way */
   landed?: ((sim: Sim, p: Player, a: number, stopped: boolean) => void) | null;
 }
 
@@ -111,6 +111,14 @@ export interface WeaponRules extends ShieldRules, RushRules {
   carried?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** Somebody has just killed zombie z. by: who it was, -1 = nobody. Server and local games only. */
   reaped?: ((sim: Sim, p: Player, slot: 0 | 1, z: number, by: number) => void) | null;
+  /** Something of it lies on the ground, every tick. tier: that of its owner now. True: it does nothing else. Server and local games only. */
+  lies?: ((sim: Sim, z: Zone, tier: number) => boolean) | null;
+  /** Its blows do not hurt walls of the own side */
+  gentle?: boolean;
+  /** Defibrillator: the bolt has just hit these zombies, by their id, for so much damage each. Server and local games only. */
+  shocks?: ((sim: Sim, p: Player, tier: number, ids: readonly number[], dmg: number) => void) | null;
+  /** Defibrillator: o has just been brought back. Server and local games only. */
+  revives?: ((sim: Sim, p: Player, o: Player, tier: number) => void) | null;
 }
 
 /** The rules of one ability level, with the same defaults. Its projectiles are made with shoot() in toolbox.ts. */
@@ -119,7 +127,7 @@ export interface AbilityRules extends RushRules {
   use?: ((sim: Sim, p: Player, tier: number, power: number) => void) | null;
   /** Right after it was used */
   used?: ((sim: Sim, p: Player, tier: number, power: number) => void) | null;
-  /** For those that last: it has run out by itself. Server and local games only. */
+  /** For those that last: it has run out by itself. Server and local games only, that of adrenaline is also part of the prediction. */
   over?: ((sim: Sim, p: Player, tier: number) => void) | null;
   /** For those that last: meanwhile shooting and walking sideways do not slow down */
   lightFeet?: boolean;
@@ -166,6 +174,16 @@ export interface AbilityRules extends RushRules {
   recast?: ((sim: Sim, p: Player, tier: number, walk: number) => boolean) | null;
   /** Somebody has just killed a zombie, see WeaponRules */
   reaped?: WeaponRules['reaped'];
+  /** Something of it lies on the ground, see WeaponRules */
+  lies?: WeaponRules['lies'];
+  /** Walls: friends walk through them. Also part of the prediction. */
+  gate?: boolean;
+  /** Structures: factor on their health */
+  sturdy?: number;
+  /** First aid: so much of it was more than o could take. Server and local games only. */
+  spare?: ((sim: Sim, o: Player, tier: number, rest: number) => void) | null;
+  /** Adrenaline has just blocked a killing blow. Server and local games only. */
+  spared?: ((sim: Sim, p: Player, tier: number) => void) | null;
   /** A hit is about to hurt its owner. True: it does nothing. Server and local games only. */
   wards?: ((sim: Sim, p: Player) => boolean) | null;
   /** Bats: they have just flown on, from px and py. Server and local games only. */

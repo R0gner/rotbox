@@ -55,10 +55,10 @@ function block(g: Ctx, stage: number): void {
 }
 
 /** 0 to 3 by the health that is left */
-const stageOf = (left: number) => (left > 0.75 ? 0 : left > 0.5 ? 1 : left > 0.25 ? 2 : 3);
+export const stageOf = (left: number) => (left > 0.75 ? 0 : left > 0.5 ? 1 : left > 0.25 ? 2 : 3);
 
 /** Bits of brick and mortar dust */
-function debris(r: Renderer, x: number, y: number, bricks: number, speed: number): void {
+export function debris(r: Renderer, x: number, y: number, bricks: number, speed: number): void {
   const A = r.atlas;
   for (let i = 0; i < bricks; i++) {
     const a = rnd(0, 7), v = rnd(0.3, 1) * speed;
@@ -68,7 +68,7 @@ function debris(r: Renderer, x: number, y: number, bricks: number, speed: number
 }
 
 /** A round spike trap: chains on the ground, every spike that has been used up is broken off */
-function spikes(r: Renderer, z: { x: number; y: number; r: number; life: number }): void {
+export function spikes(r: Renderer, z: { x: number; y: number; r: number; life: number }): void {
   const A = r.atlas, d: ZoneDef = ZONES.spikes, fade = Math.min(1, z.life * 2), count = 19;
   const whole = Math.ceil((z.life / d.life) * count);
   r.shadows.put(A.extra.trapPlate!, z.x, z.y, z.x % 6, z.r / 55, z.r / 55, 0xffffff, fade * 0.95);
@@ -85,7 +85,7 @@ function spikes(r: Renderer, z: { x: number; y: number; r: number; life: number 
 const sites = new Set<number>();
 
 /** Dust in a circle and a thump of the camera: somebody heavy comes down */
-function landing(r: Renderer, x: number, y: number): void {
+export function landing(r: Renderer, x: number, y: number): void {
   const A = r.atlas;
   r.emit({ tex: A.ring, x, y: y + 6, life: 0.24, size: 0.35, grow: 4, tint: 0xd8c4a4, alpha: 0.8 });
   for (let i = 0; i < 16; i++) {

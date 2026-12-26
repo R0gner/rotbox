@@ -1,4 +1,4 @@
-import { ARENA, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, raiseMost, rescuer, rushRadius, shockOf,
+import { ARENA, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
   BLINK, DOG, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_RUNNER, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type ItemId, type WeaponDef, type WeaponId,
   classOf,
@@ -17,8 +17,10 @@ import { rising } from './corpses';
 import { isLooter } from './looter';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { Rng } from './rng';
+import { canJumpAgain } from './levels/support';
 import { nextPin } from './levels/hunt';
 import { limbs } from './levels/undead';
+import { opens, reaches } from './units';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, TICK, abilityWait, akimbo, angleDiff, reloadOf, visible, type Offer, type Player, type PlayerInput, type Sim } from './sim';
 
 /** Simple computer player for tests, balancing, the menu background demo and disconnected online players. */
@@ -347,6 +349,8 @@ const RECAST: Partial<Record<AbilityId, (s: Scene) => boolean>> = {
   },
   // The second half of the way in another direction, if there are still some over there. Where to is up to WAYS.
   ram: (s) => s.p.ram > 0 && s.p.ram < 0.3 && s.crowd >= 2,
+  // Out of the air once more, if it is as bad further on
+  hop: (s) => canJumpAgain(s.p) && s.p.form < 0.15 && s.crowd >= 2,
   // On to the next one, as long as there is health for it
   roll: (s) => !!nextPin(s.p) && (s.health > 0.6 || s.danger),
   // The second one after the first
@@ -706,8 +710,10 @@ class SkillBot implements Bot {
     const coin = p.team ? null : closest(sim.coins, p, greed ? COIN.far : COIN.near);
     const leader = p.team || p.cpu === null ? null : closest(sim.players.filter((o) => o !== p && o.alive && !o.team && !o.cpu), p, 1e9);
     // A first aid pack for the hurt, and whoever a medic can bring back
-    const aid = p.hp < p.stats.maxHp * 0.7 ? closest(sim.zones.filter((z) => z.kind === 'medpack' && sim.players[z.owner]!.team === p.team), p, 400) : null;
+    // A tent takes its time, so they stay in it until they are well
+    const share = p.hp / p.stats.maxHp, aid = share < PACK.full ? closest(sim.zones.filter((z) => ((z.kind === 'medpack' && share < 0.7) || z.kind === 'tent') && sim.players[z.owner]!.team === p.team), p, 400) : null;
     const down = rescuer(p) && p.mendCd < 3 ? closest(fallen(sim, p).filter((o) => dares(sim, p, o)), p, 1e9) : null;
+    const gates = sim.units.filter((u) => opens(sim, u, p));
     const { arena } = sim, weave = arena && goal?.player ? this.weave(sim) : 0;
     let best = -1e9, bx = 0, by = 0, danger = false;
     for (let k = 0; k <= 16; k++) {
@@ -715,7 +721,7 @@ class SkillBot implements Bot {
       const x = p.x + dx * speed * ahead, y = p.y + dy * speed * ahead;
       let score = (dx * this.heading.x + dy * this.heading.y) * 0.2 + this.rng.next() * l.clumsy;
       // Walls and the border of the arena: corners are deadly
-      if (map.isSolid(x, y) || map.isSolid(p.x + dx * 35, p.y + dy * 35) || map.isBlocked(p.x + dx * 35, p.y + dy * 35)) score -= 8;
+      if (map.isSolid(x, y) || map.isSolid(p.x + dx * 35, p.y + dy * 35) || (map.isBlocked(p.x + dx * 35, p.y + dy * 35) && !gates.some((u) => reaches(u, p.x + dx * 35, p.y + dy * 35, 1)))) score -= 8;
       const edge = Math.min(x, y, WORLD_W - x, WORLD_H - y);
       if (edge < 220) score -= ((220 - edge) / 220) ** 2 * 6;
       for (const e of threats) {

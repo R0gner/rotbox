@@ -87,7 +87,7 @@ export function worn(r: Renderer, p: Player, x: number, y: number, left: number,
   const show = p.rush > 1 || r.time % 0.25 < 0.16 ? 1 : 0.35;
   r.glow.put(A.glow, x, y, 0, 0.85 + 0.12 * thud, undefined, PINK, (0.24 + 0.16 * thud) * show);
   r.hud.moveTo(x, y - 30).arc(x, y, 30, from, from + Math.PI * 2 * Math.min(0.9999, left)).stroke({ width: 2.5, color: PINK, alpha: 0.9 * show });
-  if (p.lifeline > 0) r.things.put(A.extra.rushHeart!, x + 25, y - 25, 0, 1 + 0.18 * thud);
+  if (p.lifeline > 0) r.things.put(p.rushTier > 3 ? A.extra.whiteHeart! : A.extra.rushHeart!, x + 25, y - 25, 0, 1 + 0.18 * thud);
   // A short streak behind whoever runs
   if (p.moving && Math.random() < dt * 30) r.emit({ tex: A.glow, x: x + rand(-7, 7), y: y + rand(-7, 7), life: 0.28, size: 0.32, tint: PINK, glow: true, alpha: 0.45 });
 }

@@ -132,13 +132,17 @@ Arena: nothing lies on the anvil, the meteor does half.
 
 Arena: opponents are neither held nor pushed away, and nothing revs it up.
 
-**hammer**
+**hammer**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Nail Gun | A blow against nobody drives a nail into the ground that holds the first zombie for 1.2 s, 3 at most | a big shining nail head | a clean "tock" |
-| III | Foreman | Hitting an own wall sends the blow out on its other side, 90 far | dust and splinters jump out behind the wall | wood booming |
-| IV | **Master Builder** | Every tenth zombie killed near an own wall drops a plank: walking over it repairs the closest wall and gives the hammer a golden blow that throws a whole row | a golden hammer with a level in the handle whose bubble moves | a gong of brass |
+| II | Nail Gun | A blow that hits nobody drives a nail into the ground 46 ahead that holds the first one on it for 1.2 s, 3 at most and only one in a place | a nail gun at the side of the head; a big shining nail | a clean "tock" |
+| III | Foreman | A blow goes on for 90 behind an own wall at 0.8, without hurting the wall, and in the open for 90 behind whoever it hit at 0.3 | dust and splinters jump out behind | wood booming |
+| IV | **Master Builder** | Every tenth kill, of the builder with it or of anybody within 160 of an own wall, drops a plank: walking over it repairs the closest wall by 35 % and makes the next blow golden, which throws a whole row of 175 | a golden hammer with a level in the handle whose bubble moves | a gong of brass |
+
+Arena: nobody has time for planks. Every fifth hit makes the next blow golden.
+
+Level III only worked with a wall, so it goes on behind whoever is hit as well. Kills with the hammer count anywhere, or level IV would be nothing without walls.
 
 ### Blades
 
@@ -398,25 +402,29 @@ Arena: elements do nothing on top, the rain does 40 %.
 
 ### Tools
 
-**trap**
+**trap**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Spring | The first one on it is thrown into the air and comes down on others | a coil under the spikes | a spring |
-| III | Linked | Traps within 160 of each other are joined by a wire that cuts | wires between them | a hum between them |
-| IV | **Assembly Line** | Traps are saw blades on rails: they run to and fro between each other | round blades, rails | a sawmill |
+| II | Spring | The first one on it is thrown onto the thickest crowd within 140 and stuns for 0.5 s where it comes down. It is ready again after 5 s. A boss is only held | a coil under the spikes that is up while it is ready | a spring, then a thud |
+| III | Linked | A wire to the closest own trap within 160 cuts whoever crosses it | a wire between them that trembles | a hum |
+| IV | **Assembly Line** | Every trap sends a saw along its wire and back, one on its own around its rim | a round blade on a rail | a sawmill |
 
-Arena: thrown players are not in the air for longer than `daze()` allows.
+Arena: nobody is thrown, the coil holds the opponent for a moment. The saw does half.
 
-**defib**
+Wires and saws wear a trap down like its spikes do, and the spikes do less from level II on than they did: 1.05, 1.2 and 1.3 instead of 1.25, 1.7 and 2.3 (`TRAP_POWER`). There is no limit to the number of traps.
+
+**defib**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Live Wire | Whoever is shocked shocks the next one they touch | small sparks jump along | a crackle that travels |
-| III | Aftershock | A revived friend stands in a shock that throws everybody back | a white ring | a heartbeat, then the shock |
-| IV | **Lazarus Machine** | The shock leaves a beating heart for 5 s: friends near it cannot fall below 1, and it shocks in the rhythm of the beat | a heart of light on the ground, waves | a heartbeat that everybody hears |
+| II | Live Wire | Whoever was shocked passes it on once, at 0.3, to somebody within 10 who is not stunned, within 1.4 s | small sparks jump along | a crackle that travels |
+| III | Aftershock | Every shock throws back whoever is within 85 of the medic, and a friend who is brought back stands in one of 175 that stuns for 1 s | a white ring | a heartbeat, then the shock |
+| IV | **Lazarus Machine** | The shock leaves a heart for 5 s, one at a time. It beats once a second and shocks 3 close to it. A killing blow against the medic or a friend within 110 of it leaves 1 health instead, once every 30 s | a heart of light on the ground with waves, pale while it cannot hold anybody | a heartbeat that everybody hears |
 
-Arena: the heart only shocks.
+Arena: the heart only shocks, at half strength.
+
+Level III was only about reviving and did nothing for a medic alone. Without the 30 s the heart would have made immortal: the defibrillator is ready again long before it stops beating.
 
 ## Abilities
 
@@ -494,14 +502,18 @@ Arena: nobody is pushed along, the quake and the explosion do half.
 | IV | Return Ticket | The key again within 2 s goes back | a ring stays at the start and runs out | a clock |
 | V | **Wormhole** | Both ends stay open for 3 s: friends, shots and rockets go through | two round windows that show the other side | a low hum in two places |
 
-**hop**
+**hop**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Hard Hat | Landing on somebody does damage and throws them flat | a yellow helmet of light | a bonk |
-| III | Scaffold | Taking off from an own wall goes half as far again and repairs it | dust off the wall | a spring board |
-| IV | Double Jump | The key again in the air jumps once more | a second puff in the air | the same note a fifth higher |
-| V | **Crane Drop** | The second jump comes down as a load of bricks: the landing leaves a piece of wall that lasts 4 s | the shadow of a crane, bricks | a winch, then the load |
+| II | Hard Hat | Landing on somebody does 26 and throws them flat for 0.7 s, 6 at most | a yellow helmet of light | a bonk |
+| III | Scaffold | Taking off within 52 of an own wall goes half as far again and gives it back 10 % | dust and planks off the wall | a spring board |
+| IV | Double Jump | The key again in the air jumps once more, 0.6 as far, in any direction | a second puff in the air | the same note a fifth higher |
+| V | **Crane Drop** | The second jump comes down with a load of bricks: 85 around, half as hard again, and a piece of wall is left behind the builder for 4 s, 2 at most | the hook of a crane, the shadow of the load, bricks | a winch, then the load |
+
+Arena: landing on an opponent does half.
+
+The second jump is predicted like the first. Holding the key does not do it.
 
 **leap**, finished
 
@@ -571,16 +583,18 @@ Arena: nobody falls against anybody. The ram does half the damage.
 
 The way back of Bounce Back is a second press and never happens by itself: thrown back without wanting it, one ends up in the crowd one has just left. Follow Through is worth more the better the third cut of the sword is, so bash IV with a sword IV is about 13 % above what it was.
 
-**medpack**
+**medpack**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Good Throw | Thrown at somebody it sticks to them | it flies in an arc | a clip |
-| III | Second Dose | What is too much stays as a shield for 5 s | a white rim around them | a bubble |
-| IV | House Call | It has legs: it runs to the most hurt friend | small feet | hurried steps |
-| V | **Field Hospital** | It unfolds to a tent for 8 s: heals inside, takes burns away, and biters who come in fall asleep for 1 s | a small tent with a red cross | a zip, calm breathing |
+| II | Good Throw | It flies straight to the most hurt friend ahead within 280, or right next to the medic. If there is none and the medic is below half, it is for them, at once. Otherwise it lies there as before. 0.9 of the contents | it flies in an arc | a clip |
+| III | Second Dose | What is too much becomes a shield of 30 at most that fades by 6 a second. 0.75 of the contents | a white rim around them | a bubble |
+| IV | House Call | On the ground it has legs: it runs to the most hurt of the team, 135 a second. 0.55 of the contents | small feet | hurried steps |
+| V | **Field Hospital** | It unfolds to a tent of 90 for 8 s: those inside share what a whole pack holds, stop burning, and every 2.6 s zombies in it fall asleep for 1 s | a small tent with a red cross | a zip, calm breathing |
 
-Arena: it heals half as fast, nobody falls asleep.
+Arena: the tent heals half as much and nobody falls asleep.
+
+A pack that finds whoever needs it is hardly ever wasted, so there is less in it (`packShare` in `content.ts`). Friends in a tent share it: it is as much for one as for four.
 
 ### Specials
 
@@ -681,14 +695,18 @@ Arena: nobody bites anybody, and one opponent is one point of armour.
 
 Arena: one shadow, at a quarter.
 
-**wall**
+**wall**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Barbed Wire | Biting it hurts | wire along the top | scratching |
-| III | Reinforced | Corners hold together: joined pieces share what they take | iron clamps | a beam settling |
-| IV | Gate | Friends walk through, zombies do not | a door that swings | hinges |
-| V | **Fortress** | Four joined pieces get a small tower with an archer | a tower with a flag | a bowstring now and then |
+| II | Barbed Wire | Whoever is at it is hurt, until half their health is gone | wire along the top | scratching |
+| III | Reinforced | Joined pieces even out what they take. A piece holds 0.7 of what it did | iron clamps | a beam settling |
+| IV | Gate | Friends walk through, nobody else. A piece holds 0.5 | a door that swings | hinges |
+| V | **Fortress** | Four joined pieces or more get one small tower with an archer, 300 far, one arrow in 1.3 s. A piece holds 0.42 | a tower with a flag | a bowstring now and then |
+
+Arena: opponents do not get through a gate, and barbs and archer do about a third.
+
+Walls have no limit, so they must not become stronger: barbs that could kill made a closed ring of walls unbeatable, which is why they stop at half, and what sharing gives is taken off every single piece (`sturdy`).
 
 **raise**, finished
 
@@ -734,14 +752,18 @@ Arena: the storm does a quarter, the rays almost nothing.
 
 Arena: one clot, the moon stands for 2 s and finds no blood. It heals as much as without levels of its own: what is new is about how, not about how much.
 
-**adrenaline**
+**adrenaline**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Shared Needle | Friends touched during it get it as well, for half the time | yellow threads | a click per friend |
-| III | Overdose | At the end the wait for the utility is over | a burst of yellow | a deep breath |
-| IV | Second Life | It blocks a killing blow, as before, and throws everybody back | a white heart | one heartbeat |
-| V | **Code Red** | Every kill of anybody under its effect makes it longer for all, up to 4 s in all | everybody pulses in the same rhythm | a monitor that beeps in time |
+| II | Shared Needle | Friends touched during it get it as well, for half the time. A medic without friends has it a quarter longer | yellow threads | a click per friend |
+| III | Overdose | At its end the first ability is ready, of the medic it is the defibrillator | a burst of yellow | a deep breath |
+| IV | Second Life | It blocks a killing blow, as before, and throws everybody within 150 back | a white heart | one heartbeat |
+| V | **Code Red** | Every kill of anybody under its effect makes it 0.12 s longer for all, 3 s at most | everybody pulses in the same rhythm | a monitor that beeps in time |
+
+Arena: it does not last longer. At level V the second life throws back 30 % harder.
+
+At the end of it the medic does not get another pack: it would only be more healing.
 
 ## Work packages
 
@@ -756,7 +778,7 @@ Eight packages of about the same size. Everything a package needs is in files th
 | `fire`, finished | flamer, torch, flaregun, sprayer, molotov, dragon | firedash, inferno |
 | `undead` | wand, skullstaff, soulstorm, claws, scythe | wraith, raise, bats, bloodnova |
 | `hunt`, finished except knives | bow, crossbow, tribow | leap, sic, knives, roll |
-| `support` | hammer, trap, defib | hop, wall, medpack, adrenaline |
+| `support`, finished | hammer, trap, defib | hop, wall, medpack, adrenaline |
 
 The files of a package `x`:
 
@@ -797,11 +819,11 @@ One level is one entry at the same place of the list in each file of its package
    };
    ```
 
-   `src/sim/levels/types.ts` lists all hooks with what they may do as prediction, `toolbox.ts` has splash, chain, toss, chill, mark, extra shots and `show()` for the `form` event. What happens a moment later goes through `later()` and comes back in `due`; `sever()` cuts along a line, `placeOf()` finds a zombie again. `stride` is how fast one walks with it, `bulk` makes a shot roll through everybody, `meets` is a hit on an opponent. `strikes` tells an ability that its owner has attacked, `dodged` tells a weapon that the ability on the first key was used, `lapses` ends hiding early.
+   `src/sim/levels/types.ts` lists all hooks with what they may do as prediction, `toolbox.ts` has splash, chain, toss, chill, mark, extra shots and `show()` for the `form` event. What happens a moment later goes through `later()` and comes back in `due`; `sever()` cuts along a line, `placeOf()` finds a zombie again. `stride` is how fast one walks with it, `bulk` makes a shot roll through everybody, `meets` is a hit on an opponent. `strikes` tells an ability that its owner has attacked, `dodged` tells a weapon that the ability on the first key was used, `lapses` ends hiding early. `lies` is asked every tick for whatever of it lies on the ground, `gentle` spares own walls, `shocks` and `revives` belong to the defibrillator, `spare` and `spared` to what is healed too much and to a blocked killing blow, `gate` lets friends through a wall and `sturdy` is the health of a single piece.
 2. Looks and sounds, `src/render/levels/guns.ts`: `smg: [{}, { art: (g) => ..., bullet: (r, b) => ..., modes: { 1: { shot: effect(...) } } }]`, see `src/render/levels/types.ts`. Every sound shows up in the sound lab by itself.
 3. Texts, `src/i18n/levels/en/guns.ts` and `de/guns.ts`: `smg: [{}, { name: 'Hail', what: '...', sounds: { mode1: '...' } }]`. `arena` if it is something else there.
 4. Icon: a drawing in `tools/icons/drawings/levels_guns.py`, built as `src/icons/weapon-smg-2.svg`. Without a picture of its own a level shows the one before.
 5. `tests/unit/levels/guns.test.ts`: take the id off the list there once all of its levels are done, and test the rules with `scene.ts`. `check.ts` then wants a text in both languages, a picture and a difference besides damage for every level.
-6. Balance: `npx vite build --ssr tools/levels/measure.ts --outDir <somewhere>` and `node <somewhere>/server.mjs smg`. `power` should stay within 10 % of `baseline.json`, which holds the numbers before there were forms (of the spring plate, which never was without them: those it came with); `power` of the level is what to turn. Better than the baseline is `main` as it is now: build the same `measure.ts` there and compare. Shields, bash and taunt are carried by a knight with a sword of the same level, next to a friend and with spitters among the zombies: `lost` is what the knight loses, `kept` what the shield blocked, `mate` what the friend loses, `stops` how many are stunned. `--forms` counts how often each effect happens. What vanish and clone are worth to a whole ninja, `lost` and `alive` included, says `tools/levels/ninja.ts`.
+6. Balance: `npx vite build --ssr tools/levels/measure.ts --outDir <somewhere>` and `node <somewhere>/server.mjs smg`. `power` should stay within 10 % of `baseline.json`, which holds the numbers before there were forms (of the spring plate, which never was without them: those it came with); `power` of the level is what to turn. Better than the baseline is `main` as it is now: build the same `measure.ts` there and compare. Shields, bash and taunt are carried by a knight with a sword of the same level, next to a friend and with spitters among the zombies: `lost` is what the knight loses, `kept` what the shield blocked, `mate` what the friend loses, `stops` how many are stunned. `--forms` counts how often each effect happens. What vanish and clone are worth to a whole ninja, `lost` and `alive` included, says `tools/levels/ninja.ts`. The same for a whole builder or medic, alone or with a `--mate`, says `tools/levels/support.ts`, and `tools/strategies/waves.ts --chars builder,medic --team 2` how far they get.
 
 The first three show all of it: `pistol.ts` marks, last rounds and shots that fly on, `sword.ts` combos, extra shots and ground, `turret.ts` structures that change what they do.
