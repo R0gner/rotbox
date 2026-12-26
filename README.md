@@ -15,8 +15,8 @@ A top-down zombie roguelike for 1 to 4 players, on one screen, online or both at
 - Pick a character under Play or in the online lobby with left and right. Each has its own strengths, weaknesses and start gear, see [Characters](#characters).
 - Free seats can go to bots, right where people join: click "Add a bot", or press up until the cursor is on the button and confirm. On the card of a bot, left and right change its character, confirm its skill, the button for the special removes it, and back returns to your own card. The keys are on the card. People come first: whoever joins when every seat is taken gets that of the last bot. Online, whoever created the game decides about the bots.
 - Between waves you go shopping: health, items, weapons and abilities. The offers are random every time.
-- The card of a player shows what one needs to choose a character: strengths and weaknesses, the weapons, abilities and passive by name, and three values to compare. Its button (Tab, or a shoulder button) turns to the details, which scroll: how everything works, its values and keys, and what the character may carry.
-- The shop has three pages per player: the offers with what they would change, your own stats explained, and the statistics of the last round and the whole run. Tab turns the pages, on a controller the shoulder buttons. Enter buys whatever is selected, left and right choose the slot of a new weapon.
+- The card of a player shows what one needs to choose a character: strengths and weaknesses, the weapons, abilities and passive by name, and three values to compare. Its button (R, or the right trigger) turns to the details, which scroll: how everything works, its values and keys, and what the character may carry.
+- The shop has three pages per player: the offers, your own stats explained, and the statistics of the last round and the whole run. Every offer is one calm line with its most important effects, the box below compares what is selected with what you have. R, or the right trigger, turns to everything about it: every value before and after, what is new at this level and what the next one brings. Up and down go on from there to the next offer.
 - Guns run empty, reserve ammunition never does: magazines, single shells, rounds or grenades, a fuel tank, an ammunition belt. Throwing weapons and magic staffs work the same way, with blades, bottles and mana; bows take their time with every arrow, and the giant shuriken has to come back first. An empty gun is reloaded by itself, the reload button does it at any time. Attacking, switching the weapon or using an ability cancels a reload, walking and aiming do not. A magazine, tank or belt then starts over; single rounds that are already in stay, and a new pull of the trigger fires them. The rare and expensive endless supply ends reloading for good.
 - Health does not come back by itself. Buying a weapon you already own upgrades it.
 - In co-op every coin counts for everyone. The fallen return after the wave with half their health.
@@ -64,6 +64,17 @@ Now and then the shop has a sixth offer: an item with a catch. Some are bets on 
 | Controller | left stick | right stick | RT / A | LT / X | LB / B | RB / Y | click right stick | Start | Back |
 | Keyboard | WASD | mouse or arrow keys | left mouse button / Space | right mouse button / left Alt / V | Q | E | R | Esc | Tab |
 | Touch | left thumb, anywhere on the left | drag any button, or the free area on the right | large button | button | button | button | button | top right | tap |
+
+The shop between two waves has these buttons:
+
+| | Buy | Details and back | Back | Pages | Reroll | Ready, hold it | Place of a new weapon |
+|---|---|---|---|---|---|---|---|
+| Keyboard | Enter / Space | R | Q | Tab | left Alt / V | E | A / D |
+| Xbox | A | RT | B | LB / RB | X | Y | left / right |
+| PlayStation | Cross | R2 | Circle | L1 / R1 | Square | Triangle | left / right |
+| Switch | A | ZR | B | L / R | Y | X | left / right |
+
+A click or a tap on ready is enough. Whoever is ready can still read, and pressing ready again or going back takes it back. On a single left Joy-Con, which has no right trigger, ZL shows the details.
 
 Play on the title screen leads to the cards of the players. Whoever confirms there has the first seat, pressing the same button once more starts the game. Everybody else joins on that screen, with `A` on a controller or `Space` on the keyboard. Keyboard and mouse belong together, so one player per computer can use them, everybody else needs a controller.
 

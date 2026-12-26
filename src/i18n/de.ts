@@ -463,7 +463,6 @@ export const de: Messages = {
     brief: { damage: 'Schaden', single: 'Ein Ziel', crowd: 'Menge', range: 'Reichweite', move: 'Tempo', next: 'Nächste Welle', every: 'Jede Welle', grows: 'Pro Welle', wins: 'Wette' },
     more: (n) => `+${n} weitere`,
     news: 'Kann Neues',
-    details: 'Details', overview: 'Übersicht',
     versus: (what) => `Verglichen mit ${what}`,
     changes: 'Was sich ändert', values: 'Werte', waves: 'Wellen, Münzen und Wetten',
     newAt: (level) => `Neu auf Stufe ${level}`, nextLevel: (level) => `Stufe ${level} bringt`, lastLevel: 'Das ist die letzte Stufe.',
@@ -477,7 +476,6 @@ export const de: Messages = {
     kicks: 'schiebt dich zurück',
     reloadTime: (s) => `${s} s Nachladen`,
     perRound: (s) => `je ${s} s`,
-    team: 'Team',
     pages: { offers: 'Angebote', stats: 'Meine Werte', round: 'Letzte Runde' },
     dps: 'Schaden pro Sekunde',
     cooldownName: 'Abklingzeit',
@@ -557,7 +555,7 @@ export const de: Messages = {
       nintendo: 'Nintendo Switch', bitdo: '8BitDo', unknown: 'Unbekannte Art',
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
-    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Zweiter Platz, Namen tippen', extra: 'Neu würfeln', prev: 'Vorige Seite', next: 'Nächste Seite', info: 'Erklären', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
+    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neu würfeln, Namen tippen', extra: 'Halten: bereit. Bot entfernen', details: 'Details und Übersicht', prev: 'Vorige Seite', next: 'Nächste Seite', info: 'Erklären', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
     nothing: 'nichts',
     rumble: 'Vibrieren', noRumble: 'Dieser Browser kann diesen Controller nicht vibrieren lassen.',
     labels: 'Beschriftung', auto: 'automatisch',
@@ -780,7 +778,7 @@ export const de: Messages = {
   osk: { letters: ['qwertzuiop', 'asdfghjklß', 'yxcvbnmäöü'], shift: 'Großbuchstaben', signs: 'Ziffern und Zeichen', space: 'Leerzeichen', erase: 'Löschen', done: 'Fertig', cancel: 'Abbrechen' },
   hints: {
     join: 'Mitspielen', select: 'Auswählen', change: 'Ändern', character: 'Figur', name: 'Dein Name', back: 'Zurück', cancel: 'Abbrechen', erase: 'Löschen', info: 'Info', close: 'Schließen', look: 'Umsehen', type: 'Tippen',
-    scroll: 'Blättern', section: 'Abschnitt', page: 'Seite', start: 'Los', resume: 'Weiter', menu: 'Menü', ready: 'Zu „Fertig“', panels: 'Tafeln bedienen', toGame: 'Zurück ins Spiel',
+    scroll: 'Blättern', section: 'Abschnitt', page: 'Seite', start: 'Los', resume: 'Weiter', menu: 'Menü', panels: 'Tafeln bedienen', toGame: 'Zurück ins Spiel',
     details: 'Details', overview: 'Übersicht', bots: 'Bots', skill: 'Stärke', remove: 'Bot entfernen', self: 'Zurück zu dir',
   },
 

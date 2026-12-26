@@ -380,7 +380,7 @@ function actions(sim: Sim, p: Player, v: View, device: Device): string[] {
   if (v.page !== 'offers') return [];
   const o = p.offers[v.row], enter = device.enterLabel ? `<span class="also">${key(device.enterLabel)}</span>` : '';
   const not = !o || p.ready ? ' ' : o.sold ? t.shop.sold : !allowed(sim, p, o) ? reason(p, o) : o.price > p.money ? t.shop.poor : '';
-  return [not ? `<span>${not}</span>` : button('buy', 'confirm', t.shop.buy, enter), button('details', 'details', v.detail ? t.shop.overview : t.shop.details)];
+  return [not ? `<span>${not}</span>` : button('buy', 'confirm', t.shop.buy, enter), button('details', 'details', v.detail ? t.hints.overview : t.hints.details)];
 }
 
 /** Whoever waits cannot use it, so its key is gone then */

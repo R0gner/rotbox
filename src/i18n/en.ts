@@ -523,7 +523,6 @@ export const en = {
     brief: { damage: 'Damage', single: 'One target', crowd: 'Crowd', range: 'Range', move: 'Speed', next: 'Next wave', every: 'Every wave', grows: 'Per wave', wins: 'Bet' },
     more: (n: string) => `+${n} more`,
     news: 'Something new',
-    details: 'Details', overview: 'Overview',
     versus: (what: string) => `Compared to ${what}`,
     changes: 'What changes', values: 'Values', waves: 'Waves, coins and bets',
     newAt: (level: string) => `New at level ${level}`, nextLevel: (level: string) => `Level ${level} brings`, lastLevel: 'This is the last level.',
@@ -537,7 +536,6 @@ export const en = {
     kicks: 'pushes you back',
     reloadTime: (s: string) => `${s} s reload`,
     perRound: (s: string) => `${s} s each`,
-    team: 'Team',
     pages: { offers: 'Offers', stats: 'My stats', round: 'Last round' },
     dps: 'Damage per second',
     cooldownName: 'Cooldown',
@@ -621,7 +619,7 @@ export const en = {
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
     /** What the buttons do in menus */
-    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Second place, type a name', extra: 'Reroll', prev: 'Previous page', next: 'Next page', info: 'Explain', start: 'Open or close the menu', page: 'Turn the page' },
+    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details and overview', prev: 'Previous page', next: 'Next page', info: 'Explain', start: 'Open or close the menu', page: 'Turn the page' },
     nothing: 'nothing',
     rumble: 'Vibrate', noRumble: 'This browser cannot make this controller vibrate.',
     labels: 'Labels', auto: 'automatic',
@@ -851,7 +849,7 @@ export const en = {
   /** What the buttons of a controller do right now, one or two words each */
   hints: {
     join: 'Join', select: 'Select', change: 'Change', character: 'Character', name: 'Your name', back: 'Back', cancel: 'Cancel', erase: 'Delete', info: 'Info', close: 'Close', look: 'Look around', type: 'Type',
-    scroll: 'Scroll', section: 'Section', page: 'Page', start: 'Start', resume: 'Resume', menu: 'Menu', ready: 'To the ready button', panels: 'Use the panels', toGame: 'Back to the game',
+    scroll: 'Scroll', section: 'Section', page: 'Page', start: 'Start', resume: 'Resume', menu: 'Menu', panels: 'Use the panels', toGame: 'Back to the game',
     details: 'Details', overview: 'Overview', bots: 'Bots', skill: 'Skill', remove: 'Remove bot', self: 'Back to you',
   },
 
