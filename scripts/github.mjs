@@ -56,10 +56,10 @@ export async function finished(id) {
   }
 }
 
-/** The beginning without colours and empty lines */
 const plain = (text) => text.replace(/\x1b\[[\d;]*m/g, '');
+/** The beginning without colours, empty lines of a comparison and the name of the test between lines */
 export const short = (text, lines = 12) => {
-  const all = plain(text).split('\n').filter((l) => l.trim());
+  const all = plain(text).split('\n').filter((l) => !/^\s*[+-]?\s*$|───/.test(l));
   return [...all.slice(0, lines), ...(all.length > lines ? ['...'] : [])].map((l) => `  ${l.slice(0, 300)}`).join('\n');
 };
 /** The last lines of a job before it failed */
