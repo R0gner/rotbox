@@ -271,9 +271,10 @@ async function team(page: Page, settings: object, mode4 = 'waves'): Promise<void
   await play(page);
   expect((await state(page)).players).toHaveLength(4);
 }
-test('with four players the displays stay small, and show who is weak, down or vanished', async ({ browser }) => {
-  const { page } = await phone(browser, '/?seed=5', { width: 832, height: 384 });
-  for (const kind of ['waves', 'arena']) for (const settings of [{}, { size: 140, second: true }, { size: 140, second: true, mirrored: true }]) {
+// One test for each: every team is a page load and a start of its own
+for (const kind of ['waves', 'arena']) for (const [name, settings] of [['usual buttons', {}], ['large buttons', { size: 140, second: true }], ['large buttons, mirrored', { size: 140, second: true, mirrored: true }]] as const) {
+  test(`with four players the displays stay small: ${kind}, ${name}`, async ({ browser }) => {
+    const { page } = await phone(browser, '/?seed=5', { width: 832, height: 384 });
     await team(page, settings, kind);
     await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].money = 12345; });
     for (const [width, height] of [[832, 384], [740, 360], [390, 844]] as const) {
@@ -285,8 +286,11 @@ test('with four players the displays stay small, and show who is weak, down or v
       expect(size.touch).toBe('none');
       expect.soft(await clashes(page), `${kind} ${width} x ${height} ${JSON.stringify(settings)}`).toEqual([]);
     }
-    await page.setViewportSize({ width: 832, height: 384 });
-  }
+    await page.context().close();
+  });
+}
+test('with four players the displays show who is weak, down or vanished', async ({ browser }) => {
+  const { page } = await phone(browser, '/?seed=5', { width: 832, height: 384 });
   await team(page, {});
   const mate = (n: number) => page.locator('#players .far').nth(n), scale = (n: number) => mate(n).locator('.bar i').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
   await expect(page.locator('#players .pl:not(.far) .bar span')).toHaveText(/^\d+ \/ \d+$/);
