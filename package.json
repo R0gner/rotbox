@@ -16,6 +16,7 @@
     "test:changed": "node scripts/test-changed.mjs",
     "test:remote": "node scripts/test-remote.mjs",
     "measure": "node scripts/measure.mjs",
+    "same": "node scripts/same.mjs",
     "test:e2e": "playwright test",
     "release": "bash scripts/release.sh"
   },

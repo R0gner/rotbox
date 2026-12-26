@@ -1,9 +1,9 @@
 /** Statistics for the shop. Only ever written by the simulation, nothing in the game depends on them but bets, see judge() in omens.ts. */
 import { ABILITIES, WEAPONS, type AbilityId, type WeaponId } from './content';
 
-/** Everything damage can come from. barrel: those of the arena, bloater: zombies that burst */
-export type Source = WeaponId | AbilityId | 'thorns' | 'barrel' | 'bloater';
-export const SOURCES: readonly Source[] = [...(Object.keys(WEAPONS) as WeaponId[]), ...(Object.keys(ABILITIES) as AbilityId[]), 'thorns', 'barrel', 'bloater'];
+/** Everything damage can come from. barrel: those of the arena, bloater: zombies that burst, generator: its tower */
+export type Source = WeaponId | AbilityId | 'thorns' | 'barrel' | 'bloater' | 'generator';
+export const SOURCES: readonly Source[] = [...(Object.keys(WEAPONS) as WeaponId[]), ...(Object.keys(ABILITIES) as AbilityId[]), 'thorns', 'barrel', 'bloater', 'generator'];
 /** Place in SOURCES, so that a bullet can carry its source as a number */
 export const SOURCE = Object.fromEntries(SOURCES.map((s, i) => [s, i])) as Record<Source, number>;
 

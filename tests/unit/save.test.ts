@@ -191,11 +191,12 @@ describe('Saved runs', () => {
   it('know every field of the simulation', () => {
     const saved = [
       'rng', 'map', 'players', 'phase', 'wave', 'tick', 'time', 'god', 'friendlyFire', 'endless', 'arena', 'toSpawn', 'spawnTotal', 'spawnAcc', 'bossPending', 'omen', 'guests', 'phaseT',
-      'nextId', 'nextShot', 'nextCoin', 'nextUnit', 'zn', 'bn', ...ZOMBIE_ARRAYS, ...BULLET_ARRAYS, 'blast', 'shots', 'grenades', 'units', 'zones', 'due', 'corpses', 'barrels', 'coins', 'fuses', 'crates', 'finds', 'arrivals', 'loot', 'trophies', 'claim',
+      'nextId', 'nextShot', 'nextCoin', 'nextUnit', 'zn', 'bn', ...ZOMBIE_ARRAYS, ...BULLET_ARRAYS, 'blast', 'shots', 'grenades', 'units', 'zones', 'due', 'corpses', 'barrels', 'coins', 'fuses', 'crates', 'finds', 'arrivals', 'loot', 'trophies', 'claim', 'drop', 'generator', 'told',
     ];
     // Pending events, the online flag, the lab, and the collision grid that every step rebuilds
     const ignored = ['events', 'dealt', 'replica', 'lab', 'cellStart', 'cellItems', 'zcell', 'zslow', 'zlit'];
     expect(Object.keys(new Sim(1, 1)).sort()).toEqual([...saved, ...ignored].sort());
-    expect(Object.keys(new Sim(1, 1).map).sort()).toEqual(['solid', 'props', 'lamps', 'dist', 'queue', 'ox', 'oy', 'blocked', 'walls'].sort());
+    // flowFor only says when dist may stay as it is. A loaded run begins without it and works dist out again, with the same result.
+    expect(Object.keys(new Sim(1, 1).map).sort()).toEqual(['solid', 'props', 'lamps', 'dist', 'queue', 'ox', 'oy', 'blocked', 'walls', 'flowFor'].sort());
   });
 });

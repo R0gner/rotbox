@@ -485,7 +485,7 @@ function belongings(p: Player, forNow: string): string {
 
 // ── Statistics ─────────────────────────────────────────────────────
 
-const EXTRA_ICONS = { thorns: icon('item', 'cactus'), barrel: icon('thing', 'barrel'), bloater: icon('enemy', 'bloater') } as const;
+const EXTRA_ICONS = { thorns: icon('item', 'cactus'), barrel: icon('thing', 'barrel'), bloater: icon('enemy', 'bloater'), generator: icon('thing', 'generator') } as const;
 const isWeapon = (s: Source): s is WeaponId => Object.hasOwn(WEAPONS, s);
 const isAbility = (s: Source): s is AbilityId => Object.hasOwn(ABILITIES, s);
 

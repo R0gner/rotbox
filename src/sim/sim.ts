@@ -5,7 +5,7 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS,
+  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
@@ -26,9 +26,11 @@ import { fadeDose, hearten } from './levels/support';
 import { bury, stepCorpses, type Corpse } from './corpses';
 import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
 import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
-import { barrelCount, drawBarrel, goesOff, type BarrelKind } from './barrels';
+import { drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
+import { barrelsBeside, interrupt, planGenerator, posts, stepGenerator, type GENERATOR_NEWS, type Generator } from './generator';
+import type { Drop } from './supply';
 import { beginClaim, endClaim, leaveTrophy, stepClaim, stepTrophies, type Trophy } from './spoils';
 import { hastenTools, isTool, stepTools } from './tools';
 import { burstShot, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn';
@@ -303,6 +305,9 @@ export type GameEvent =
   | { t: 'barrel'; kind: BarrelKind; x: number; y: number; r: number }
   /** The loot runner comes, or is gone with what is left in its sack */
   | { t: 'looter'; x: number; y: number; gone: boolean }
+  /** Smoke goes up where a supply drop will come down, or nobody has opened it and it is gone. In between it is a 'crate'. */
+  | { t: 'supply'; x: number; y: number; gone: boolean }
+  | { t: 'generator'; x: number; y: number; how: (typeof GENERATOR_NEWS)[number] }
   /** A boss leaves a present. Somebody has picked it up, and this player gets this item. The time to collect begins. See spoils.ts */
   | { t: 'trophy'; x: number; y: number }
   | { t: 'award'; player: number; id: ItemId; x: number; y: number }
@@ -456,6 +461,10 @@ export class Sim {
   arrivals: Arrival[] = [];
   /** Seconds until the loot runner comes, 0: none. Clients do not know it. */
   loot = 0;
+  /** See supply.ts and generator.ts. told: somebody has been near a generator in this run */
+  drop: Drop | null = null;
+  generator: Generator | null = null;
+  told = false;
   coins: Coin[] = [];
   /** What bosses have left, and the seconds left to collect it and the coins after their wave, see spoils.ts */
   trophies: Trophy[] = [];
@@ -585,10 +594,11 @@ export class Sim {
       // The buy button from the shop must not shoot or throw right away
       p.buttons = BTN_ALL;
     }
+    planGenerator(this);
     // A few explosive barrels as a tactical element
-    while (this.barrels.length < barrelCount(this.wave)) {
+    while (this.barrels.length < barrelsBeside(this)) {
       const c = this.rng.int(2, COLS - 3), r = this.rng.int(2, ROWS - 3), x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
-      if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => Math.hypot(p.x - x, p.y - y) < 170)) continue;
+      if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => Math.hypot(p.x - x, p.y - y) < 170) || posts(this).some((o) => Math.hypot(o.x - x, o.y - y) < GENERATOR.room)) continue;
       this.barrels.push({ x, y, hp: 12, kind: drawBarrel(this) });
     }
     for (const p of this.players) if (!p.gone) KITS[p.char]?.wave?.(this, p);
@@ -646,6 +656,7 @@ export class Sim {
     if (this.arena) { arenaStep(this); return; }
     stepCrates(this);
     stepLooter(this);
+    stepGenerator(this);
     stepTrophies(this);
 
     switch (this.phase) {
@@ -796,7 +807,7 @@ export class Sim {
     const f = Math.exp(-9 * TICK);
     p.kx *= f; p.ky *= f;
     let nx = p.x + (vx + p.kx) * TICK, ny = p.y + (vy + p.ky) * TICK;
-    if (!airborne) for (const list of [this.barrels, this.crates]) for (const b of list) {
+    if (!airborne) for (const list of [this.barrels, this.crates, posts(this)]) for (const b of list) {
       const dx = nx - b.x, dy = ny - b.y, d = Math.hypot(dx, dy);
       if (d < 28 && d > 0.01) { nx = b.x + (dx / d) * 28; ny = b.y + (dy / d) * 28; }
     }
@@ -1232,6 +1243,7 @@ export class Sim {
       p.ky = ((p.y - fy) / d) * push;
     }
     this.events.push({ t: 'hurt', player: p.id, dmg: real });
+    interrupt(this, p);
     if (by < 0 && !seeping && p.stats.thorns > 0)
       this.forNear(p.x, p.y, THORNS.radius, (i) => {
         const away = Math.atan2(this.zy[i]! - p.y, this.zx[i]! - p.x);
@@ -1269,17 +1281,19 @@ export class Sim {
     for (let i = 0; i < zn; i++) {
       const c = Math.min(HROWS - 1, Math.max(0, (zy[i]! / HC) | 0)) * HCOLS + Math.min(HCOLS - 1, Math.max(0, (zx[i]! / HC) | 0));
       zcell[i] = c;
-      cellStart[c + 1]!++;
+      cellStart[c]!++;
     }
-    for (let c = 0; c < HCOLS * HROWS; c++) cellStart[c + 1]! += cellStart[c]!;
-    // Insert backwards, using the end offsets
+    // From how many to where each cell ends
+    let end = 0;
+    for (let c = 0; c <= HCOLS * HROWS; c++) {
+      end += cellStart[c]!;
+      cellStart[c] = end;
+    }
+    // Insert backwards, what is left in cellStart is where each cell starts
     for (let i = zn - 1; i >= 0; i--) {
-      const c = zcell[i]!;
-      cellItems[--cellStart[c + 1]!] = i;
+      const at = --cellStart[zcell[i]!]!;
+      cellItems[at] = i;
     }
-    // cellStart[c+1] now points to the start of c, so shift left by one
-    for (let c = 0; c < HCOLS * HROWS; c++) cellStart[c] = cellStart[c + 1]!;
-    cellStart[HCOLS * HROWS] = zn;
   }
 
   /** Calls fn for every living zombie whose edge lies within the radius. */
@@ -1387,9 +1401,9 @@ export class Sim {
   }
 
   private stepZombies(): void {
-    const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map } = this;
+    const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map, cellStart, cellItems } = this;
     const usualDamage = zombieDamageScale(this.wave) * (1 + this.omen.damage / 100);
-    const kf = Math.exp(-7 * TICK);
+    const kf = Math.exp(-7 * TICK), bites = ZOMBIES.map((_, type) => biteOf(this.omen, type));
     const nights = this.arena ? [] : this.zones.filter((z) => z.kind === 'night');
     const lures = baits(this), dares = challenges(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
     for (let i = 0; i < zn; i++) {
@@ -1398,13 +1412,16 @@ export class Sim {
       if (zrise[i]! > 0) { zrise[i]! -= TICK; continue; }
       const flying = zfly[i]! > 0;
       if (frozen && !flying) { zkx[i] = zky[i] = 0; zstate[i] = 0; continue; }
-      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * biteOf(this.omen, type);
+      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * bites[type]!;
       let x = zx[i]!, y = zy[i]!;
       const runs = type === Z_LOOTER, blind = nights.length > 0 && nights.some((n) => Math.hypot(n.x - x, n.y - y) < n.r);
       let tp: Player | Unit | null = null, td = 1e9;
       for (const p of this.players) {
         if (runs || blind || !visible(p)) continue;
-        const d = Math.hypot(p.x - x, p.y - y);
+        const dx = p.x - x, dy = p.y - y;
+        // Farther than the one before. Math.hypot() is slow.
+        if (dx * dx + dy * dy > td * td * 1.0001) continue;
+        const d = Math.hypot(dx, dy);
         if (d < td) { td = d; tp = p; }
       }
       if (!runs && !blind) for (const u of lures) {
@@ -1516,21 +1533,25 @@ export class Sim {
 
       // Push each other apart
       const cell = this.zcell[i]!, cc = cell % HCOLS, cr = (cell / HCOLS) | 0;
+      const widest = (def.radius + MAX_RADIUS) ** 2;
       let ox = 0, oy = 0;
       for (let r = cr > 0 ? cr - 1 : 0; r <= cr + 1 && r < HROWS; r++)
         for (let c = cc > 0 ? cc - 1 : 0; c <= cc + 1 && c < HCOLS; c++) {
           const h = r * HCOLS + c;
-          for (let k = this.cellStart[h]!, e = this.cellStart[h + 1]!; k < e; k++) {
-            const j = this.cellItems[k]!;
-            if (j === i || zhp[j]! <= 0 || zfly[j]! > 0) continue;
-            const dx = x - zx[j]!, dy = y - zy[j]!, rj = ZOMBIES[ztype[j]!]!.radius, min = (def.radius + rj) * 0.92, d2 = dx * dx + dy * dy;
-            if (d2 >= min * min || d2 < 1e-4) continue;
+          for (let k = cellStart[h]!, e = cellStart[h + 1]!; k < e; k++) {
+            const j = cellItems[k]!, dx = x - zx[j]!, dy = y - zy[j]!, d2 = dx * dx + dy * dy;
+            // Most of a cell is out of reach
+            if (d2 >= widest || d2 < 1e-4 || j === i || zhp[j]! <= 0 || zfly[j]! > 0) continue;
+            const rj = ZOMBIES[ztype[j]!]!.radius, min = (def.radius + rj) * 0.92;
+            if (d2 >= min * min) continue;
             const d = Math.sqrt(d2), push = ((min - d) / d) * (rj / (rj + def.radius)) * 0.5;
             ox += dx * push; oy += dy * push;
           }
         }
-      const ol = Math.hypot(ox, oy);
-      if (ol > 5) { ox *= 5 / ol; oy *= 5 / ol; }
+      if (ox * ox + oy * oy > 24.9) {
+        const ol = Math.hypot(ox, oy);
+        if (ol > 5) { ox *= 5 / ol; oy *= 5 / ol; }
+      }
       const free = pushOut(this.units, map, x + ox, y + oy, def.radius);
       map.collide(free.x, free.y, Math.min(22, def.radius));
       zx[i] = map.ox;

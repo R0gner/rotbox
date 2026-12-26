@@ -51,6 +51,7 @@ export function openLab(sim: Sim): void {
   sim.lab = new Lab();
   sim.toSpawn = 0;
   sim.barrels = [];
+  sim.generator = null;
   endCrates(sim);
   sim.events = [];
   // Only four obstacles, so enemies reach the players
@@ -290,6 +291,7 @@ export function resetLab(sim: Sim): void {
   sim.units = [];
   sim.zones = [];
   sim.barrels = [];
+  sim.generator = null;
   sim.coins = [];
   endCrates(sim);
   for (const p of sim.players) if (!p.team) Object.assign(p, sim.newPlayer(p.id, p.x, p.y, p.face, p.char));
