@@ -15,7 +15,10 @@ last=$(gh run list --workflow release.yml --limit 1 --json databaseId -q '.[0].d
 gh workflow run release.yml --ref main -f step="$step"
 for _ in $(seq 1 20); do
   run=$(gh run list --workflow release.yml --limit 1 --json databaseId -q '.[0].databaseId // 0')
-  [ "$run" != "$last" ] && exec gh run watch "$run" --exit-status --interval 10
+  if [ "$run" != "$last" ]; then
+    echo "It goes online as soon as nobody is playing online, that can take up to 5 hours. Ctrl+C only ends watching."
+    exec gh run watch "$run" --exit-status --interval 30
+  fi
   sleep 2
 done
 echo "The run did not show up. See: gh run list --workflow release.yml" >&2
