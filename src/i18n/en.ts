@@ -70,6 +70,15 @@ const weapons: Record<WeaponId, Described> = {
   scythe: { name: 'Scythe', desc: 'A wide sweep that drags enemies towards you.' },
   trap: { name: 'Spike Trap', desc: 'Every press lays spikes at your feet that hurt and slow down whoever walks over them. They only wear out with use. Up to eight, and laying one onto another renews it.' },
   defib: { name: 'Defibrillator', desc: 'Press: a bolt hits whoever is in front of you, jumps on from zombie to zombie and stuns them all. Hold next to a fallen friend: brings them back, even while you are bitten. Both recharge separately.' },
+  vulcan: { name: 'Vulcan Cannon', desc: 'Two hundred rounds, and they are gone before you know it.' },
+  bazooka: { name: 'Rocket Launcher', desc: 'Eight rockets. Whatever they hit is not there any more.' },
+  railgun: { name: 'Railgun', desc: 'Goes through everything as far as you can see.' },
+  firehose: { name: 'Fire Hose', desc: 'A flamethrower for people without neighbours.' },
+  tesla: { name: 'Tesla Gun', desc: 'Lightning that jumps on from one to the next.' },
+  buzzsaw: { name: 'Saw Blade Launcher', desc: 'The blades go through some and bounce on to others.' },
+  blunderbuss: { name: 'Blunderbuss', desc: 'Loaded with scrap metal. Close by, it clears the street.' },
+  waterpistol: { name: 'Water Pistol', desc: 'Makes whoever it hits wet, and a little slower. That is all.' },
+  chicken: { name: 'Rubber Chicken', desc: 'Squeaks. Hardly hurts anybody, but it does push them back.' },
 };
 
 const abilities: Record<AbilityId, Described> = {
@@ -362,7 +371,7 @@ export const en = {
   weapons, abilities, characters, passives, items, itemDescs, stats, statsShort, effects, omens, feeds,
   actions,
   rarity: ['Common', 'Rare', 'Epic', 'Legendary'],
-  categories: { gun: 'Guns', fire: 'Fire', bow: 'Bows', magic: 'Magic', thrown: 'Thrown', blade: 'Blades', heavy: 'Heavy', shield: 'Shields', tool: 'Tools' },
+  categories: { gun: 'Guns', fire: 'Fire', bow: 'Bows', magic: 'Magic', thrown: 'Thrown', blade: 'Blades', heavy: 'Heavy', shield: 'Shields', tool: 'Tools', crate: 'Out of crates' },
 
   title: {
     play: 'Play',
@@ -663,6 +672,7 @@ export const en = {
       hurt: 'Hurt', down: 'Goes down', revived: 'Revived', healed: 'Healed', spared: 'Adrenaline blocks a deadly hit', touchdown: 'Lands after a jump', saved: 'Survives a deadly hit', dodge: 'Dodges', appear: 'Visible again', leech: 'Drinks blood',
       block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', coin: 'Coin',
       wave: 'A wave begins', bossWave: 'The Box is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', over: 'Overrun',
+      crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
     },
     ui: {
       move: 'Selection moves', ok: 'Confirmed', no: 'Refused', buy: 'Bought', level: 'Level up', lastLevel: 'Last level', start: 'Game starts', count: 'Countdown', fight: 'Round begins', ring: 'The ring closes', frag: 'Opponent beaten',
@@ -717,6 +727,8 @@ export const en = {
     hint: 'Up and down scroll, left and right change the section.',
     sections: { characters: 'Characters', weapons: 'Weapons', abilities: 'Abilities', items: 'Items', enemies: 'Enemies' },
     groups: { utility: 'Utilities', special: 'Specials' },
+    /** Weapons that only come out of crates, and how lucky somebody is to get one */
+    finds: { great: 'Lucky find', fine: 'Decent find', rubbish: 'Bad luck' },
     carries: 'Can carry', nothingElse: 'Nothing else',
     notes: {
       characters: (health: string, crit: string) => `Everybody starts with ${health} health and a crit chance of ${crit}%. The values show what is different.`,

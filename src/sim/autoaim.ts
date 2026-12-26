@@ -32,6 +32,9 @@ export class AutoAim {
     };
     for (let i = 0; i < sim.zn; i++) if (sim.zhp[i]! > 0 && sim.zrise[i]! <= 0) consider(sim.zid[i]!, sim.zx[i]!, sim.zy[i]!);
     if (!this.how.onlyZombies) for (const o of sim.players) if (o.alive && o.team !== p.team) consider(-2 - o.id, o.x, o.y);
+    // A crate only when nobody else is there, or right next to it. It has no id, so its place stands for it.
+    const free = near === -1;
+    for (const c of sim.crates) if (free || Math.hypot(c.x - p.x, c.y - p.y) < AUTO_AIM.crate) consider(-100 - Math.round(c.x + c.y * 4096), c.x, c.y);
     if (near === -1) { this.target = -1; return input; }
     // Stick with a target until another one is clearly closer, otherwise the aim jitters back and forth
     if (cur === -1 || best < curDist * 0.75 - 8) { cur = near; curX = nearX; curY = nearY; this.target = near; this.wait = AUTO_AIM.delay; }

@@ -2,6 +2,7 @@
 import { byTier, MIN_COOLDOWN, STORM, stormPower, attackRate, rushRate, weapon, weaponAt } from '../content';
 import { flow, rested } from '../levels/bullettime';
 import { SOURCE } from '../tally';
+import { ownArms } from '../crates';
 import { TICK, type Player, type Sim } from '../sim';
 import type { Kit } from './types';
 
@@ -17,8 +18,9 @@ function storm(sim: Sim, p: Player): void {
   if (p.storm <= 0) return;
   p.storm = Math.max(0, p.storm - TICK);
   const power = stormPower(p.abilities.find((a) => a.id === 'storm')?.tier ?? 1, !!sim.arena), a = stormAngle(p);
-  const ranged = SLOTS.filter((s) => weapon(p.weapons[s].id).kind === 'ranged');
-  const guns = ranged.length ? ranged.map((s) => ({ slot: s, gun: p.weapons[s] })) : [{ slot: 0 as const, gun: SIDEARM }];
+  // Always with the own guns, also while one out of a crate is in the hands
+  const { weapons } = ownArms(p), ranged = SLOTS.filter((s) => weapon(weapons[s].id).kind === 'ranged');
+  const guns = ranged.length ? ranged.map((s) => ({ slot: s, gun: weapons[s] })) : [{ slot: 0 as const, gun: SIDEARM }];
   guns.forEach(({ slot, gun }, n) => {
     if (p.weaponCd[slot] > 0) return;
     const cd = Math.max(MIN_COOLDOWN, (weaponAt(gun.id, gun.tier).cooldown * STORM.rate) / (attackRate(p.stats.attackSpeed) * rushRate(p)));

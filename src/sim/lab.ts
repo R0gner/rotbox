@@ -3,9 +3,10 @@
  * Only a Sim opened with openLab() is affected. Everything here changes the simulation from the outside.
  */
 import type { BotSkill } from './bot';
-import { ZOMBIES, Z_BOSS, Z_RUNNER, abilitySlot, capacity, characterStats, rescuer, zombieHpScale, type AbilityId, type CharacterId, type ItemId, type WeaponId } from './content';
+import { ZOMBIES, Z_BOSS, Z_RUNNER, abilitySlot, capacity, characterStats, isPrize, rescuer, zombieHpScale, type AbilityId, type CharacterId, type ItemId, type WeaponId } from './content';
 import { dig, rising } from './corpses';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
+import { endCrates, lend, stepLoan, takeBack } from './crates';
 import { gather } from './omens';
 import { MAX_ZOMBIES, TICK, akimbo, timerOf, type Player, type Sim } from './sim';
 
@@ -50,6 +51,7 @@ export function openLab(sim: Sim): void {
   sim.lab = new Lab();
   sim.toSpawn = 0;
   sim.barrels = [];
+  endCrates(sim);
   sim.events = [];
   // Only four obstacles, so enemies reach the players
   sim.map.solid.fill(0);
@@ -73,7 +75,10 @@ export function labStep(sim: Sim): void {
     p.hp = p.stats.maxHp;
     p.invuln = REVIVE_SECONDS;
   }
-  if (lab.unlimited) for (const p of sim.players) if (!p.team) sim.fillWeapons(p);
+  for (const p of sim.players) {
+    if (lab.unlimited && !p.team) { sim.fillWeapons(p); if (p.aside) p.ammo[0] = capacity(p.weapons[0].id); }
+    stepLoan(sim, p);
+  }
   lab.recent[(sim.tick + 1) % lab.recent.length] = 0;
   digUp(sim);
   if (!lab.endless) return;
@@ -212,6 +217,9 @@ export function setWave(sim: Sim, wave: number): void {
 
 export function giveWeapon(sim: Sim, pid: number, slot: 0 | 1, id: WeaponId, tier: number): void {
   const p = sim.players[pid]!;
+  // Whatever comes out of a crate is in both hands, and as soon as something else is chosen the own weapons are back
+  if (isPrize(id)) { lend(sim, p, id); return; }
+  takeBack(sim, p);
   p.weapons[slot] = { id, tier };
   p.weaponCd[slot] = 0;
   p.ammo[slot] = capacity(id, p.weapons[slot].tier);
@@ -266,6 +274,7 @@ export function refill(sim: Sim, pid: number): void {
   p.weaponCd = [0, 0];
   p.abilityCd = [0, 0];
   p.mendCd = p.rush = p.lifeline = 0;
+  if (p.aside) p.ammo[0] = capacity(p.weapons[0].id);
   sim.fillWeapons(p);
 }
 
@@ -282,6 +291,7 @@ export function resetLab(sim: Sim): void {
   sim.zones = [];
   sim.barrels = [];
   sim.coins = [];
+  endCrates(sim);
   for (const p of sim.players) if (!p.team) Object.assign(p, sim.newPlayer(p.id, p.x, p.y, p.face, p.char));
   sim.omen = gather(sim);
 }

@@ -6,7 +6,7 @@ import { levels as de } from '../../../src/i18n/levels/de';
 import { levels as en } from '../../../src/i18n/levels/en';
 import type { LevelText } from '../../../src/i18n/levels/types';
 import { LEVELS } from '../../../src/render/levels';
-import { ABILITIES, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, type AbilityId, type WeaponId } from '../../../src/sim/content';
+import { ABILITIES, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, isPrize, type AbilityId, type WeaponId } from '../../../src/sim/content';
 import { levelsOf } from '../../../src/sim/levels';
 
 export type LevelId = WeaponId | AbilityId;
@@ -28,7 +28,8 @@ export const PACKAGES = {
 const ICONS = join(import.meta.dirname, '../../../src/icons');
 const SEEN = ['art', 'shot', 'bullet', 'strike', 'units', 'used', 'frame', 'forms'], HEARD = ['sounds', 'modes', 'formSounds'];
 export const steps = (id: LevelId): number => (id in WEAPONS ? MAX_WEAPON_TIER : MAX_ABILITY_TIER);
-export const every: readonly LevelId[] = [...Object.keys(WEAPONS), ...Object.keys(ABILITIES)] as LevelId[];
+/** Weapons out of crates have no levels */
+export const every: readonly LevelId[] = [...(Object.keys(WEAPONS) as WeaponId[]).filter((id) => !isPrize(id)), ...Object.keys(ABILITIES)] as LevelId[];
 
 /** open: what still is the same at every level. The list only ever gets shorter. */
 export function checkLevels(name: keyof typeof PACKAGES, open: readonly LevelId[] = []): void {

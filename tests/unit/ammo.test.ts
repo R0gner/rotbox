@@ -3,7 +3,7 @@ import { de } from '../../src/i18n/de';
 import { en } from '../../src/i18n/en';
 import { decodeInput, decodeSnapshot, encodeInput, encodeSnapshot, quantizeInput, Writer } from '../../src/net/protocol';
 import { botInput } from '../../src/sim/bot';
-import { FEEDS, ITEMS, WEAPONS, Z_WALKER, supplyAmount, weapon, type ItemId, type WeaponId } from '../../src/sim/content';
+import { FEEDS, ITEMS, WEAPONS, Z_WALKER, isPrize, supplyAmount, weapon, type ItemId, type WeaponId } from '../../src/sim/content';
 import { addItem, giveWeapon, openLab, refill } from '../../src/sim/lab';
 import { loadSim, saveSim } from '../../src/sim/save';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, Sim, TICK, type Player, type PlayerInput } from '../../src/sim/sim';
@@ -13,7 +13,7 @@ const press = (buttons: number): PlayerInput => ({ mx: 0, my: 0, buttons });
 /** Ticks of one reload step */
 const ticks = (id: WeaponId) => Math.ceil(weapon(id).reload! / TICK - 0.5);
 const PISTOL = ticks('pistol'), SHELL = ticks('shotgun');
-const RANGED = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => weapon(id).kind === 'ranged' && !!weapon(id).feed);
+const RANGED = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => weapon(id).kind === 'ranged' && !!weapon(id).feed && !isPrize(id));
 
 /** Empty arena without reinforcements, pistol and bat unless another gun goes into slot 1 */
 function arena(gun: WeaponId = 'pistol'): Sim {
@@ -59,6 +59,8 @@ describe('Supplies', () => {
     for (const id of Object.keys(WEAPONS) as WeaponId[]) {
       const w = weapon(id);
       if (w.kind === 'tool') continue; // tests/unit/kits/builder.test.ts
+      // Out of a crate there is no more than what is in it
+      if (isPrize(id)) { expect([w.kind === 'melee' || w.feed! in FEEDS, w.capacity! > 0, w.reload], id).toEqual([true, true, undefined]); continue; }
       if (w.kind !== 'ranged' || w.cat === 'bow' || w.returns) expect([w.feed, w.capacity, w.reload], id).toEqual([undefined, undefined, undefined]);
       else expect([w.feed! in FEEDS, w.capacity! > 0, w.reload! > 0], id).toEqual([true, true, true]);
     }

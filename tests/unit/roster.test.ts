@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { helps } from '../../src/sim/benefit';
-import { CHARACTERS, ITEMS, UNITS, WEAPONS, fits, type CharacterId, type ItemId, type WeaponId } from '../../src/sim/content';
+import { CHARACTERS, ITEMS, UNITS, WEAPONS, fits, isPrize, type CharacterId, type ItemId, type WeaponId } from '../../src/sim/content';
 import { loadSim, saveSim } from '../../src/sim/save';
 import { Sim, type Offer } from '../../src/sim/sim';
 import { addUnit, addZone } from '../../src/sim/units';
@@ -65,7 +65,8 @@ describe('offers without any use', () => {
   it('everything is of use to somebody', () => {
     const all = (Object.keys(CHARACTERS) as CharacterId[]).map((char) => new Sim(1, 1, { characters: [char] }).players[0]!);
     for (const id of Object.keys(ITEMS) as ItemId[]) expect(all.some((p) => helps(p, item(id))), id).toBe(true);
-    for (const id of Object.keys(WEAPONS) as WeaponId[]) expect(all.some((p) => helps(p, { kind: 'weapon', id, rarity: 0, price: 0, sold: false })), id).toBe(true);
+    // Those out of crates are never offered
+    for (const id of (Object.keys(WEAPONS) as WeaponId[]).filter((w) => !isPrize(w))) expect(all.some((p) => helps(p, { kind: 'weapon', id, rarity: 0, price: 0, sold: false })), id).toBe(true);
   });
 });
 

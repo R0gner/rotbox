@@ -14,6 +14,7 @@ function arena(char: CharacterId = 'gunner'): Sim {
   s.toSpawn = 0;
   s.map.solid.fill(0);
   s.barrels = [];
+  s.arrivals = [];
   p.x = p.px = 900; p.y = p.py = 700; p.face = 0;
   s.spawnZombie(0, 1e5, 1e5, 0); // keeps the wave going
   s.zstun[0] = 1e9;

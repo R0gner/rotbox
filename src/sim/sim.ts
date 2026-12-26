@@ -9,7 +9,7 @@ import {
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, grenadeRadius, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
   ADRENALINE, rushPace, rushRate, medkitShare, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights,
-  type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
+  cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
 import type { BotSkill } from './bot';
 import { labDuel, labHit, labStep, opposes, type Lab } from './lab';
@@ -24,6 +24,7 @@ import { spare } from './kits/medic';
 import { bury, stepCorpses, type Corpse } from './corpses';
 import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
 import { baits, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
+import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
 import { hastenTools, isTool, stepTools } from './tools';
 import { burstShot, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn';
 import { stepFlight } from './flight';
@@ -88,6 +89,10 @@ export interface Player {
   alive: boolean;
   invuln: number;
   weapons: [{ id: WeaponId; tier: number }, { id: WeaponId; tier: number }];
+  /** The own weapons while one out of a crate is in both hands, see crates.ts. Seconds until somebody knows what they have found, and what it will be: only the server knows. */
+  aside: Aside | null;
+  reel: number;
+  prize: WeaponId | null;
   weaponCd: [number, number];
   /** Weapon used last, shown in the hands */
   active: 0 | 1;
@@ -257,6 +262,12 @@ export type GameEvent =
   | { t: 'fury' }
   /** Reloading starts, a single round went in, the weapon is full, the trigger of an empty one was pulled */
   | { t: 'reload' | 'insert' | 'reloaded' | 'dry'; player: number; weapon: WeaponId }
+  /** A crate comes down, or is broken open */
+  | { t: 'crate'; kind: CrateKind; x: number; y: number; open: boolean }
+  /** Somebody has picked up a weapon and does not know yet which. The own weapons are back. */
+  | { t: 'reel' | 'spent'; player: number }
+  /** That is the one */
+  | { t: 'prize'; player: number; weapon: WeaponId }
   /** strength: how far a grenade was thrown, 0..1 */
   | { t: 'ability'; player: number; id: AbilityId; x: number; y: number; strength: number }
   | { t: 'windup'; x: number; y: number; r: number }
@@ -384,6 +395,10 @@ export class Sim {
   /** Where zombies died a moment ago, see corpses.ts. On clients only what their own players could raise. */
   corpses: Corpse[] = [];
   barrels: Barrel[] = [];
+  /** See crates.ts. arrivals: those still to come, clients do not know them */
+  crates: Crate[] = [];
+  finds: Find[] = [];
+  arrivals: Arrival[] = [];
   coins: Coin[] = [];
   fuses: Fuse[] = [];
   /** Damage that is about to be shown, see dealt.ts */
@@ -441,7 +456,7 @@ export class Sim {
     const { weapons: [w1, w2], abilities: [a1, a2] } = CHARACTERS[char], stats = characterStats(char);
     return {
       id, char, x, y, px: x, py: y, kx: 0, ky: 0, moving: false, face, hp: stats.maxHp, alive: true, invuln: 0,
-      weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], weaponCd: [0, 0], active: 0, swap: 0, using: 0,
+      weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], aside: null, reel: 0, prize: null, weaponCd: [0, 0], active: 0, swap: 0, using: 0,
       ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, slowmo: 0, raise: 0,
       swing: 0, swingDir: 1, abilities: [{ id: a1, tier: 1 }, { id: a2, tier: 1 }], abilityCd: [0, 0],
       dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, souls: 0, beat: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, stun: 0, slow: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
@@ -493,6 +508,7 @@ export class Sim {
     if (this.arena) startRound(this);
     this.shots = [];
     this.corpses = [];
+    planCrates(this);
     refitUnits(this);
     this.map.setBlocked(walls(this.units));
     for (const p of this.players) {
@@ -517,10 +533,11 @@ export class Sim {
     this.events.push({ t: 'wave', n: this.wave, boss: this.bossPending || this.guests > 0 });
   }
 
-  /** Every weapon full and no reload running */
+  /** Every weapon full and no reload running. One out of a crate stays as it is. */
   fillWeapons(p: Player): void {
-    p.ammo = [capacity(p.weapons[0].id, p.weapons[0].tier), capacity(p.weapons[1].id, p.weapons[1].tier)];
-    p.reload = p.reload2 = 0;
+    const own = ownArms(p), [a, b] = own.weapons;
+    own.ammo = [capacity(a.id, a.tier), capacity(b.id, b.tier)];
+    own.reload = own.reload2 = 0;
   }
 
   /** How furious the zombies have become because the wave takes too long, 0..1 */
@@ -563,6 +580,7 @@ export class Sim {
     stepCorpses(this);
     if (this.lab) { labStep(this); return; }
     if (this.arena) { arenaStep(this); return; }
+    stepCrates(this);
 
     switch (this.phase) {
       case 'wave':
@@ -601,6 +619,8 @@ export class Sim {
 
   private stepPlayer(p: Player, inp: PlayerInput): void {
     if (stunned(p)) inp = STILL;
+    // Both buttons fire the one weapon out of a crate
+    if (p.aside && inp.buttons & BOTH) inp = { ...inp, buttons: (inp.buttons & ~BOTH) | BTN_PRIMARY };
     p.px = p.x;
     p.py = p.y;
     let { mx, my } = inp;
@@ -700,9 +720,9 @@ export class Sim {
     const f = Math.exp(-9 * TICK);
     p.kx *= f; p.ky *= f;
     let nx = p.x + (vx + p.kx) * TICK, ny = p.y + (vy + p.ky) * TICK;
-    for (const b of this.barrels) {
+    if (!airborne) for (const list of [this.barrels, this.crates]) for (const b of list) {
       const dx = nx - b.x, dy = ny - b.y, d = Math.hypot(dx, dy);
-      if (d < 28 && d > 0.01 && !airborne) { nx = b.x + (dx / d) * 28; ny = b.y + (dy / d) * 28; }
+      if (d < 28 && d > 0.01) { nx = b.x + (dx / d) * 28; ny = b.y + (dy / d) * 28; }
     }
     if (!airborne) ({ x: nx, y: ny } = pushOut(this.units, this.map, nx, ny, PLAYER_RADIUS));
     this.map.collide(nx, ny, PLAYER_RADIUS);
@@ -814,14 +834,16 @@ export class Sim {
   /** An empty weapon is reloaded by itself, as soon as nothing else is going on. asked = by the reload button. */
   private startReload(p: Player, size: number, asked: boolean, slot: 0 | 1): void {
     const timer = timerOf(p, slot);
-    if (p[timer] > 0 || moving(p) || p.windup > 0 || p.ammo[slot] >= size || (p.ammo[slot] > 0 && !asked)) return;
+    if (p.aside || p[timer] > 0 || moving(p) || p.windup > 0 || p.ammo[slot] >= size || (p.ammo[slot] > 0 && !asked)) return;
     const id = p.weapons[slot].id;
     p[timer] = weaponOf(p.weapons[slot]).reload!;
     this.events.push({ t: 'reload', player: p.id, weapon: id });
   }
 
-  damageOf(p: Player, base: number, kind: 'ranged' | 'melee' | 'other'): number {
+  /** crate: a weapon out of a crate is as strong in everybody's hands */
+  damageOf(p: Player, base: number, kind: 'ranged' | 'melee' | 'other' | 'crate'): number {
     const s = p.stats;
+    if (kind === 'crate') return base * (p.ambush > 0 ? 1 + s.ambush / 100 : 1) * cratePower(this.wave);
     const k = kind === 'ranged' ? s.ranged : kind === 'melee' ? s.melee : 0;
     return base * (p.ambush > 0 ? 1 + s.ambush / 100 : 1) * damageBoost(s.damage) * damageBoost(k);
   }
@@ -829,13 +851,13 @@ export class Sim {
   attack(p: Player, slot: 0 | 1 = p.active, { gun = p.weapons[slot], angle, side = 0, widen = 1, boost = 1, source: from }: Aim = {}): void {
     const w = gun, base = drawnAt(weaponAt(w.id, w.tier), p.charge), s = p.stats;
     if (base.kind === 'shield' || base.kind === 'tool') return; // see kits/knight.ts and tools.ts
-    const strike: Strike = { sim: this, p, slot, id: w.id, tier: w.tier, def: { ...base, ...(widen !== 1 && { spread: base.spread! * widen }) }, boost, power: levelPower(w.id, w.tier), mode: 0, left: capacity(w.id) && s.endless <= 0 ? p.ammo[slot] : 0 };
+    const strike: Strike = { sim: this, p, slot, id: w.id, tier: w.tier, def: { ...base, ...(widen !== 1 && { spread: base.spread! * widen }) }, boost, power: levelPower(w.id, w.tier), mode: 0, left: capacity(w.id) && (s.endless <= 0 || p.aside) ? p.ammo[slot] : 0 };
     // What a level does with the weapon belongs to the weapon in the hand, not to an ability that fires it
     const rules = from === undefined ? rulesOf(w.id, w.tier) : {}, { def } = strike;
     rules.attack?.(strike);
     rules.shape?.(strike);
-    const { mode } = strike, dmg = this.damageOf(p, def.damage * strike.boost * strike.power, base.kind), source = from ?? SOURCE[w.id];
-    const knock = def.knock * (1 + s.knock / 100);
+    const { mode } = strike, dmg = this.damageOf(p, def.damage * strike.boost * strike.power, isPrize(w.id) ? 'crate' : base.kind), source = from ?? SOURCE[w.id];
+    const knock = def.knock * (isPrize(w.id) ? 1 : 1 + s.knock / 100);
     if (def.kind === 'melee') {
       p.swing = p.using = Math.min(0.18, def.cooldown); // a single tap also slows for the whole swing
       p.swingDir = -p.swingDir;
@@ -865,13 +887,13 @@ export class Sim {
   /** Melee hit in an arc in front of the player. Returns the number of zombies hit. */
   sweep(p: Player, def: WeaponDef, dmg: number, knock: number, source: number, cut?: (z: number) => number): number {
     // At least 1, so that blood flies the right way even without knockback
-    const range = def.range! + PLAYER_RADIUS, half = def.arc! / 2, push = def.pull ? -def.pull : Math.max(1, knock);
+    const range = def.range! + PLAYER_RADIUS, half = def.arc! / 2, luck = critOf(p, def), push = def.pull ? -def.pull : Math.max(1, knock);
     let hits = 0;
     this.forNear(p.x, p.y, range, (i, d) => {
       const a = Math.atan2(this.zy[i]! - p.y, this.zx[i]! - p.x);
       // A swing always hits right next to the body
       if ((d > 34 && Math.abs(angleDiff(a, p.face)) > half) || this.map.walled(p.x, p.y, this.zx[i]!, this.zy[i]!)) return;
-      const crit = this.rng.next() * 100 < p.stats.crit;
+      const crit = this.rng.next() * 100 < luck;
       const target = { x: this.zx[i]!, y: this.zy[i]!, face: this.zrot[i]!, r: ZOMBIES[this.ztype[i]!]!.radius, factor: BACKSTAB.factor };
       const full = dmg * (crit ? 2 : 1) * (KITS[p.char]?.melee?.(this, p, def, target, dmg * (crit ? 2 : 1)) ?? 1) * (cut?.(i) ?? 1);
       this.hurtZombie(i, full, Math.cos(a) * push, Math.sin(a) * push, p.id, crit, false, source);
@@ -881,15 +903,14 @@ export class Sim {
     for (const o of this.players) {
       const d = Math.hypot(o.x - p.x, o.y - p.y), a = Math.atan2(o.y - p.y, o.x - p.x);
       if (!o.alive || !this.harm(p.id, o) || d > range + PLAYER_RADIUS || (d > 34 && Math.abs(angleDiff(a, p.face)) > half) || this.map.walled(p.x, p.y, o.x, o.y)) continue;
-      const crit = this.rng.next() * 100 < p.stats.crit;
+      const crit = this.rng.next() * 100 < luck;
       const full = dmg * (crit ? 2 : 1), factor = foes(o, p) ? KITS[p.char]?.melee?.(this, p, def, { x: o.x, y: o.y, face: o.face, r: PLAYER_RADIUS, factor: DUEL.stab }, full) ?? 1 : 1;
       this.strike(o, p.id, full * factor, p.x, p.y, { source, crit, knock: push });
       hits++;
     }
-    for (const b of this.barrels) {
-      const d = Math.hypot(b.x - p.x, b.y - p.y);
-      if (d < range + 12 && Math.abs(angleDiff(Math.atan2(b.y - p.y, b.x - p.x), p.face)) < half) hitBarrel(b, dmg, p.id);
-    }
+    const swept = (b: { x: number; y: number }) => Math.hypot(b.x - p.x, b.y - p.y) < range + 12 && Math.abs(angleDiff(Math.atan2(b.y - p.y, b.x - p.x), p.face)) < half;
+    for (const b of this.barrels) if (swept(b)) hitBarrel(b, dmg, p.id);
+    for (const c of this.crates) if (swept(c)) c.hp -= dmg;
     for (const u of this.units) {
       const block = unit(u.kind).block ?? 0;
       // The closest spot of it, just outside
@@ -911,10 +932,11 @@ export class Sim {
   }
 
   volley(p: Player, def: WeaponDef, aim: number, dmg: number, knock: number, x: number, y: number, source: number, level = 1, mode = 0): void {
+    const luck = critOf(p, def), more = def.flame || def.blast || def.cat === 'crate' ? 0 : p.stats.pierce;
     for (let n = 0; n < def.pellets!; n++) {
-      const crit = this.rng.next() * 100 < p.stats.crit;
+      const crit = this.rng.next() * 100 < luck;
       this.spawnBullet(x, y, aim + (n - (def.pellets! - 1) / 2) * (def.fan ?? 0) + this.rng.range(-1, 1) * def.spread!, def.speed! * this.rng.range(0.95, 1.05), def.lob ? lobLife(this, p, aim, def) : flight(def), dmg * (crit ? 2 : 1), knock,
-        def.pierce! + (def.flame || def.blast ? 0 : p.stats.pierce), def.blast ?? 0, p.id, crit, !!def.flame, source, level, mode);
+        def.pierce! + more, def.blast ?? 0, p.id, crit, !!def.flame, source, level, mode);
     }
   }
 
@@ -931,6 +953,11 @@ export class Sim {
       const d = Math.hypot(o.x - p.x, o.y - p.y);
       // In the arena everybody aims for themselves
       if (visible(o) && foes(o, p) && !this.arena && d <= reach) consider(o.x, o.y, d);
+    }
+    // Zombies come first
+    if (best === 0.14) for (const c of this.crates) {
+      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      if (d <= reach) consider(c.x, c.y, d);
     }
     return aim;
   }
@@ -1482,12 +1509,13 @@ export class Sim {
 
   /** Passive effects of a kill. worth: of how many zombies */
   reward(p: Player, worth = 1): void {
+    // Nothing goes back into a weapon out of a crate, and there is no reaching the own ones
     // With two guns in hand the emptier one is refilled
     const share = (n: 0 | 1) => p.ammo[n] / (capacity(p.weapons[n].id, p.weapons[n].tier) || 1);
     const s = p.stats, slot = akimbo(p) && share(1) < share(0) ? 1 : p.active, size = capacity(p.weapons[slot].id, p.weapons[slot].tier);
     if (s.recharge > 0) p.abilities.forEach((a, n) => { p.abilityCd[n as 0 | 1] = Math.max(0, p.abilityCd[n]! - (abilityCooldown(a.id, a.tier, s.cooldown) * s.recharge * worth) / 100); });
     if (s.recharge > 0) hastenTools(p, (s.recharge * worth) / 100);
-    if (s.refund > 0 && p.ammo[slot] < size && this.rng.next() * 100 < s.refund * worth) p.ammo[slot] = Math.min(size, p.ammo[slot] + Math.max(1, Math.round(size * REFUND)));
+    if (!p.aside && s.refund > 0 && p.ammo[slot] < size && this.rng.next() * 100 < s.refund * worth) p.ammo[slot] = Math.min(size, p.ammo[slot] + Math.max(1, Math.round(size * REFUND)));
   }
 
   private dropCoin(x: number, y: number, value: number): void {
@@ -1560,6 +1588,8 @@ export class Sim {
         const entered = (tx: number, ty: number, r: number) => !boomerang || first || Math.hypot(px - tx, py - ty) > r;
         for (const b of this.barrels)
           if (b.hp > 0 && Math.hypot(b.x - x, b.y - y) < 14 + hitR && entered(b.x, b.y, 14 + hitR)) { if (!this.replica) hitBarrel(b, this.bdmg[i]!, this.bowner[i]!); if (!flame && !boomerang) gone = true; }
+        for (const c of this.crates)
+          if (c.hp > 0 && Math.hypot(c.x - x, c.y - y) < 14 + hitR && entered(c.x, c.y, 14 + hitR)) { if (!this.replica) c.hp -= this.bdmg[i]!; if (!flame && !boomerang) gone = true; }
         for (const u of this.units) {
           // Flames lick at it and go on
           if (unit(u.kind).block || unit(u.kind).becomes || !this.shootable(u, this.bowner[i]!) || !reaches(u, x, y, 4) || !entered(u.x, u.y, unit(u.kind).radius + 4)) continue;
@@ -1690,6 +1720,7 @@ export class Sim {
       this.hurtZombie(i, dmg * f, Math.cos(a) * 520 * f, Math.sin(a) * 520 * f, owner, false, false, source, credit);
     });
     for (const b of this.barrels) if (Math.hypot(b.x - x, b.y - y) < r + 10) hitBarrel(b, b.hp, credit);
+    for (const c of this.crates) if (Math.hypot(c.x - x, c.y - y) < r + 10) c.hp = 0;
     // Barrels and bloaters tear at everything, grenades only at cover and at the units of an enemy
     for (const u of this.units) if (Math.hypot(u.x - x, u.y - y) < r + unit(u.kind).radius && (hurts || this.shootable(u, owner))) hurtUnit(this, u, dmg);
     for (const p of this.players) {
@@ -1799,6 +1830,7 @@ export class Sim {
     this.bn = 0;
     this.grenades = [];
     this.phase = 'shop';
+    endCrates(this);
     const feats = judge(this);
     for (const p of this.players) {
       if (p.gone) continue;
@@ -2088,7 +2120,7 @@ function wantedSlot(p: Player, all: number, fresh: number): 0 | 1 | -1 {
 export const visible = (p: Player): boolean => p.alive && p.vanish <= 0;
 
 /** Fires both weapons at once */
-export const akimbo = (p: Player): boolean => !!KITS[p.char]?.akimbo;
+export const akimbo = (p: Player): boolean => !p.aside && !!KITS[p.char]?.akimbo;
 /** Each slot refills for itself: with two guns at once, and with tools, which do so all the time */
 const apart = (p: Player): boolean => akimbo(p) || isTool(p, 0) || isTool(p, 1);
 /** Where the reload of a weapon slot is kept */
@@ -2100,7 +2132,7 @@ function stopReload(p: Player): void {
   for (const slot of [0, 1] as const) if (!isTool(p, slot)) p[timerOf(p, slot)] = 0;
 }
 /** Shots a slot holds when full, 0 where there is nothing to reload: melee, a weapon that never runs empty, or tools, which do that themselves */
-const supply = (p: Player, slot: 0 | 1): number => (p.stats.endless > 0 || isTool(p, slot) ? 0 : capacity(p.weapons[slot].id, p.weapons[slot].tier));
+const supply = (p: Player, slot: 0 | 1): number => ((p.stats.endless > 0 && !p.aside) || isTool(p, slot) ? 0 : capacity(p.weapons[slot].id, p.weapons[slot].tier));
 const BOTH = BTN_PRIMARY | BTN_SECONDARY;
 /** How much what is being used slows down */
 function handling(p: Player, buttons: number): number {
@@ -2112,8 +2144,11 @@ function handling(p: Player, buttons: number): number {
 /** Seconds between two attacks with the weapon in this slot */
 const cooldownOf = (p: Player, slot: 0 | 1, rage: number): number => {
   const w = p.weapons[slot];
-  return Math.max(MIN_COOLDOWN, weaponAt(w.id, w.tier).cooldown / (attackRate(p.stats.attackSpeed) * (1 + 0.4 * rage) * rushRate(p) * (KITS[p.char]?.haste?.(p) ?? 1)));
+  const own = isPrize(w.id) ? 1 : attackRate(p.stats.attackSpeed) * (KITS[p.char]?.haste?.(p) ?? 1);
+  return Math.max(MIN_COOLDOWN, weaponAt(w.id, w.tier).cooldown / (own * (1 + 0.4 * rage) * rushRate(p)));
 };
+/** Percent of critical hits. Those out of crates do not know who holds them. */
+const critOf = (p: Player, def: WeaponDef): number => (def.cat === 'crate' ? 0 : p.stats.crit);
 /** How fast the guns push their owner backwards right now. Read off the running cooldowns, so there is nothing to save or send. */
 function recoil(p: Player, buttons: number, rage: number): number {
   if (p.using <= 0 || !canFire(p)) return 0;

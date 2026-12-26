@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Held } from '../../src/compare';
 import { weaponFight } from '../../src/measure';
-import { BASE_STATS, WEAPONS, type WeaponId } from '../../src/sim/content';
+import { BASE_STATS, WEAPONS, isPrize, type WeaponId } from '../../src/sim/content';
 
 vi.stubGlobal('location', { search: '?lang=en' });
 const { itemSummary, rowHtml, weaponRows, weaponVerdict } = await import('../../src/compare');
@@ -17,7 +17,7 @@ describe('Is a weapon worth it', () => {
     expect(f('rifle').crowd).toBeGreaterThan(f('rifle').single * 3);
     expect(f('sledge').crowd).toBeGreaterThan(f('sledge').single * 5);
     for (const id of Object.keys(WEAPONS) as WeaponId[]) {
-      if (WEAPONS[id].kind === 'shield' || WEAPONS[id].kind === 'tool') continue;
+      if (WEAPONS[id].kind === 'shield' || WEAPONS[id].kind === 'tool' || isPrize(id)) continue;
       expect(f(id).single, id).toBeGreaterThan(5);
       expect(f(id).crowd, id).toBeGreaterThan(f(id).single * 0.8);
     }
@@ -40,7 +40,7 @@ describe('Is a weapon worth it', () => {
 
   it('sees what a level does when somebody dies, and never calls one worse', () => {
     for (const id of Object.keys(WEAPONS) as WeaponId[]) for (const tier of [1, 2, 3]) {
-      if (WEAPONS[id].kind === 'shield' || WEAPONS[id].kind === 'tool') continue;
+      if (WEAPONS[id].kind === 'shield' || WEAPONS[id].kind === 'tool' || isPrize(id)) continue;
       expect(weaponVerdict(held(id, tier), held(id, tier + 1), held('bat'), BASE_STATS).mood, `${id} ${tier + 1}`).not.toBe('neg');
     }
   });

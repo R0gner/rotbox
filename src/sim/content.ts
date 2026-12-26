@@ -136,7 +136,8 @@ export const FEEDS = {
 export type Feed = keyof typeof FEEDS;
 
 /** What characters may carry depends on this, see `slots` in CHARACTERS */
-export const CATEGORIES = ['gun', 'fire', 'bow', 'magic', 'thrown', 'blade', 'heavy', 'shield', 'tool'] as const;
+/** crate: only out of weapon crates, so it is in nobody's slots */
+export const CATEGORIES = ['gun', 'fire', 'bow', 'magic', 'thrown', 'blade', 'heavy', 'shield', 'tool', 'crate'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export interface WeaponDef {
   cat: Category;
@@ -250,6 +251,16 @@ export const WEAPONS = {
   trap: { cat: 'tool', kind: 'tool', rarity: 0, price: 26, damage: 0, cooldown: 0.45, knock: 0, move: 1, feed: 'traps', capacity: 3, reload: 9, tiers: [{ reload: 7.5 }, { reload: 6 }, { reload: 5 }] },
   // Medic: what the shock does is in DEFIB, cooldown is the time until the next one. Reviving has its own, see REVIVE.
   defib: { cat: 'tool', kind: 'tool', rarity: 1, price: 34, damage: 0, cooldown: 6.5, knock: 90, move: 1, tiers: [{ cooldown: 5.6 }, { cooldown: 4.8 }, { cooldown: 4 }] },
+  // Out of weapon crates, see PRIZES and crates.ts. Damage is that of the first wave, cratePower comes on top. Never reloaded: capacity is all there is.
+  vulcan: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 10, cooldown: 0.035, knock: 50, move: 0.75, recoil: 30, pellets: 1, spread: 0.12, speed: 1050, range: 640, pierce: 2, feed: 'belt', capacity: 200 },
+  bazooka: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 120, cooldown: 0.75, knock: 300, move: 0.85, recoil: 320, pellets: 1, spread: 0.01, speed: 640, range: 720, pierce: 0, blast: 150, feed: 'grenades', capacity: 8 },
+  railgun: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 160, cooldown: 0.7, knock: 260, move: 0.85, recoil: 260, pellets: 1, spread: 0, speed: 2400, range: 1500, pierce: 99, girth: 14, feed: 'rounds', capacity: 8 },
+  firehose: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 7, cooldown: 0.04, knock: 16, move: 0.8, pellets: 1, spread: 0.2, speed: 620, range: 300, pierce: 99, flame: true, feed: 'tank', capacity: 200, litres: 20 },
+  tesla: { cat: 'crate', kind: 'ranged', rarity: 2, price: 0, damage: 24, cooldown: 0.28, knock: 20, move: 0.95, pellets: 1, spread: 0.02, speed: 1500, range: 420, pierce: 0, feed: 'magazine', capacity: 26 },
+  buzzsaw: { cat: 'crate', kind: 'ranged', rarity: 2, price: 0, damage: 32, cooldown: 0.42, knock: 60, move: 0.9, recoil: 60, pellets: 1, spread: 0.02, speed: 620, range: 560, pierce: 6, ricochet: 260, girth: 13, feed: 'rounds', capacity: 14 },
+  blunderbuss: { cat: 'crate', kind: 'ranged', rarity: 2, price: 0, damage: 11, cooldown: 0.8, knock: 520, move: 0.85, recoil: 420, pellets: 14, spread: 0.42, speed: 780, range: 300, pierce: 0, feed: 'shells', capacity: 8 },
+  waterpistol: { cat: 'crate', kind: 'ranged', rarity: 0, price: 0, damage: 2, cooldown: 0.12, knock: 150, move: 1, pellets: 1, spread: 0.06, speed: 560, range: 330, pierce: 0, feed: 'tank', capacity: 40, litres: 1 },
+  chicken: { cat: 'crate', kind: 'melee', rarity: 0, price: 0, damage: 6, cooldown: 0.34, knock: 420, move: 0.95, range: 64, arc: 1.9, capacity: 14 },
 } as const satisfies Record<string, WeaponDef>;
 export type WeaponId = keyof typeof WEAPONS;
 /** What is left of a bow's values after a mere tap, a full draw gives all of them */
@@ -296,7 +307,7 @@ export function weaponAt(id: WeaponId, tier: number): WeaponDef {
 export const levelPower = (id: WeaponId, tier: number): number => numbersOf(id).slice(0, tier).reduce((n, l) => l.power ?? n, weaponTierFactor(tier));
 /** A weapon somebody carries */
 export const weaponOf = (w: { id: WeaponId; tier: number }): WeaponDef => weaponAt(w.id, w.tier);
-/** Shots of a full weapon, 0 for melee weapons, which never run empty */
+/** Shots of a full weapon, 0 for melee weapons, which never run empty. Out of a crate they do: so many blows and it is worn out. */
 export const capacity = (id: WeaponId, tier = 1) => (tier === 1 ? weapon(id) : weaponAt(id, tier)).capacity ?? 0;
 /** A weapon with this share of its shots or less is almost empty */
 export const LOW_AMMO = 0.25;
@@ -807,6 +818,7 @@ export const BURN: Partial<Record<WeaponId | AbilityId, { seconds: number; dps: 
   molotov: { seconds: 3, dps: 9 },
   dragon: { seconds: 3.5, dps: 14 },
   inferno: { seconds: 3, dps: 12 },
+  firehose: { seconds: 3, dps: 14 },
   firedash: { seconds: 2.5, dps: 10 },
 };
 export const FIRE = {
@@ -1045,6 +1057,8 @@ export const RECOIL = {
 /** Automatic aiming of scripted test players and the help for those who play by touch, see AutoAim. It is sluggish on purpose. */
 export const AUTO_AIM = {
   range: 560,
+  /** Crates this close count like zombies, all others only when there is no zombie */
+  crate: 130,
   /** Seconds until it reacts to a new target */
   delay: 0.2,
   /** Turning speed in rad/s */
@@ -1183,7 +1197,50 @@ export const GROWTH = { hp: 0.035, damage: 0.01, price: 0.06 };
 export const BONUS = { base: 10, perWave: 3 };
 const late = (w: number) => Math.max(0, w - LATE.from) ** 2;
 export const zombieHpScale = (w: number) => 1 + GROWTH.hp * (w - 1) + LATE.hp * late(w);
+/** What weapons out of crates do in a wave compared with the first one: as much more as the zombies endure. Nothing else makes them better or worse. */
+export const cratePower = zombieHpScale;
 export const zombieDamageScale = (w: number) => 1 + GROWTH.damage * (w - 1) + LATE.damage * late(w);
+/** Weapon crates and medical crates, see crates.ts */
+export const CRATES = {
+  /** A few shots of any weapon, also in late waves */
+  health: 24,
+  /** At least this far from everybody when they come, as long as there is such a place */
+  away: 450,
+  /** Seconds after the start of a wave until the first weapon crate comes. From this wave on there is a second one, at that share of the time in which zombies appear. */
+  first: 2,
+  second: { from: 3, at: 0.55 },
+  /** Share of that time as well, somewhere in between. Chance that it comes, and how much of the health of the worst off comes on top if it is all missing. */
+  medical: { at: [0.3, 0.8], chance: 0.35, perHurt: 0.5 },
+  /** What is in there: percent for every class. share of the luck that counts, and how many percent it can move at most */
+  odds: { great: 35, fine: 40, rubbish: 25 },
+  luck: { share: 0.3, most: 15 },
+  /** How close somebody has to come to pick something up, apart from their own size */
+  reach: 16,
+  /** Seconds until the weapon is known, and after the last shot until the own weapons are back */
+  reel: 0.6,
+  pause: 0.13,
+  prizeLife: 90,
+  /** Hearts: how many, how far around, for how long, and the share of the full health that one gives back */
+  hearts: 3,
+  scatter: 26,
+  heartLife: 10,
+  heal: 0.12,
+} as const;
+/** What a weapon crate can hold. Every weapon of a class is as likely as the others. */
+export const PRIZES = {
+  great: ['vulcan', 'bazooka', 'railgun', 'firehose'],
+  fine: ['tesla', 'buzzsaw', 'blunderbuss'],
+  rubbish: ['waterpistol', 'chicken'],
+} as const satisfies Record<string, readonly WeaponId[]>;
+export type PrizeClass = keyof typeof PRIZES;
+export const PRIZE_CLASSES = Object.keys(PRIZES) as PrizeClass[];
+export const isPrize = (id: WeaponId): boolean => weapon(id).cat === 'crate';
+/** How lucky somebody is to get this one */
+export const classOf = (id: WeaponId): PrizeClass => PRIZE_CLASSES.find((c) => (PRIZES[c] as readonly WeaponId[]).includes(id)) ?? 'fine';
+/** Lightning of the tesla gun: how many it jumps on to, how far, and what is left of the damage each time */
+export const TESLA = { most: 5, jump: 160, fade: 0.85, stun: 0.15 };
+/** Seconds that the water of the water pistol slows a zombie down */
+export const SOAKED = 1.6;
 /** Whoever only runs away does not get to stay: when a wave takes too long, the zombies become faster than any player. */
 export const FURY = {
   /** Seconds after the last zombie should have appeared until they start to speed up, how much longer per wave and with a boss */

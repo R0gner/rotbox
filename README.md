@@ -21,6 +21,7 @@ A top-down zombie roguelike for 1 to 4 players, on one screen, online or both at
 - Health does not come back by itself. Buying a weapon you already own upgrades it.
 - In co-op every coin counts for everyone. The fallen return after the wave with half their health.
 - Melee swats acid balls away, red barrels explode.
+- Crates give reasons to move. A weapon crate, shot open, leaves something with a question mark: whoever takes it has it on both buttons until it is empty, and it may be great or rubbish. A medical crate, now and then, leaves three hearts that heal whoever picks them up and are gone after ten seconds.
 - The Knight carries only blades and shields. Holding the button of a shield raises it: it takes what comes from the front until it breaks, and refills while lowered. Raised just in time it costs nothing, stuns the biter and throws acid back.
 
 ### Arena

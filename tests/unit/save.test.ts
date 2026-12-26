@@ -140,7 +140,7 @@ describe('Saved runs', () => {
       (d) => (d.players[0] = null),
       (d) => (d.players[0].x = null), // what JSON makes of NaN
       (d) => (d.players[1].id = 0),
-      (d) => (d.players[0].weapons[0].id = 'railgun'),
+      (d) => (d.players[0].weapons[0].id = 'raygun'),
       (d) => (d.players[0].weapons[0].id = 'toString'),
       (d) => (d.players[0].abilities[1].id = 'fly'),
       (d) => (d.players[0].items = { cake: 1 }),
@@ -172,7 +172,7 @@ describe('Saved runs', () => {
   it('know every field of the simulation', () => {
     const saved = [
       'rng', 'map', 'players', 'phase', 'wave', 'tick', 'time', 'god', 'friendlyFire', 'arena', 'toSpawn', 'spawnTotal', 'spawnAcc', 'bossPending', 'omen', 'guests', 'phaseT',
-      'nextId', 'nextShot', 'nextCoin', 'nextUnit', 'zn', 'bn', ...ZOMBIE_ARRAYS, ...BULLET_ARRAYS, 'blast', 'shots', 'grenades', 'units', 'zones', 'corpses', 'barrels', 'coins', 'fuses',
+      'nextId', 'nextShot', 'nextCoin', 'nextUnit', 'zn', 'bn', ...ZOMBIE_ARRAYS, ...BULLET_ARRAYS, 'blast', 'shots', 'grenades', 'units', 'zones', 'corpses', 'barrels', 'coins', 'fuses', 'crates', 'finds', 'arrivals',
     ];
     // Pending events, the online flag, the lab, and the collision grid that every step rebuilds
     const ignored = ['events', 'dealt', 'replica', 'lab', 'cellStart', 'cellItems', 'zcell', 'zslow'];

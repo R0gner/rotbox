@@ -43,7 +43,8 @@ const PAINT_EVERY = 33;
 
 /** What the level in the hand is called and what is new about it */
 const form = (id: WeaponId | AbilityId, tier: number) => (whatIsNew(id, tier, false) ? `<p class="news"><b>${fullName(id, tier)}</b> ${whatIsNew(id, tier, false)}</p>` : '');
-const weaponIds = () => CATEGORIES.flatMap((c) => (Object.keys(WEAPONS) as WeaponId[]).filter((id) => weapon(id).cat === c));
+/** Those out of crates stay a surprise, the panel of the lab has them */
+const weaponIds = () => CATEGORIES.filter((c) => c !== 'crate').flatMap((c) => (Object.keys(WEAPONS) as WeaponId[]).filter((id) => weapon(id).cat === c));
 const abilityIds = () => (Object.keys(ABILITIES) as AbilityId[]).sort((a, b) => abilitySlot(a) - abilitySlot(b));
 const IDS: Record<Kind, () => readonly string[]> = { character: characterIds, weapon: weaponIds, ability: abilityIds, item: () => Object.keys(ITEMS) };
 

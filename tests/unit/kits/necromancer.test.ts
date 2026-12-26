@@ -203,6 +203,7 @@ describe('the health of the raised', () => {
   /** One raised at this level with nobody around, already out of the ground */
   const one = (tier: number, type = Z_WALKER) => {
     const s = arena(), p = s.players[0]!;
+    s.arrivals = [];
     for (const a of p.abilities) a.tier = tier;
     fell(s, [type]);
     run(s, 60); // whatever burst has burst

@@ -383,10 +383,11 @@ export class Ui {
       $('players').innerHTML = list.map((p) => {
         const l = labels.get(p.id), who = `<b${about('character', p.char, p.id)}>${playerName(p.id, true)}</b>`, bar = `<div class="bar"><i></i><span></span>${l ? '' : icon('ui', 'dead')}</div>`, rush = `<div class="rush" hidden>${icon('ability', 'adrenaline')}<i></i>${icon('ui', 'heart')}</div>`;
         if (!l) return `<div class="pl far" style="--c:${PLAYER_CSS[p.id]}">${rush}<div class="top">${who}<em class="mate"></em>${bar}</div>${bots.has(p.id) || p.cpu ? `<small>${p.cpu ? `${t.hud.bot} · ${t.setup.skills[p.cpu]}` : t.hud.bot}</small>` : ''}</div>`;
-        const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, lab: string, extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><i class="cd"></i><em>${picture}</em><span>${title(name, tier)}</span>${extra}${key(lab)}</div>`;
-        return `<div class="pl${touched.has(p.id) ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}<div class="top">${who}${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells">${
-          p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, w.tier), nameOf(w.id), w.tier, l[n]!, `<b class="ammo">${ammo(w.id)}</b><i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
-          p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, l[n + 2]!, '<b class="left"></b>')).join('')}</div></div>`;
+        const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><i class="cd"></i><em>${picture}</em><span>${title(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
+        // One out of a crate lies in both hands, so it takes both places and both buttons
+        return `<div class="pl${touched.has(p.id) ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}<div class="top">${who}${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
+          p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, w.tier), nameOf(w.id), w.tier, p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b><i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
+          p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, [l[n + 2]!], '<b class="left"></b>')).join('')}</div></div>`;
       }).join('');
       this.hudParts = new Map(list.map((p, i) => {
         const r = $('players').children[i] as HTMLElement;
@@ -414,14 +415,14 @@ export class Ui {
         h.cds[n + 2]!.style.transform = `scaleY(${abilityShare(p, n as 0 | 1)})`;
         text(h.cells[n + 2]!.querySelector<HTMLElement>('.left')!, abilityNote(sim, p, n as 0 | 1));
       });
-      h.cells.forEach((c, n) => c.classList.toggle('act', n === p.active || (n < 2 && akimbo(p))));
+      h.cells.forEach((c, n) => c.classList.toggle('act', n === p.active || (n < 2 && (!!p.aside || akimbo(p)))));
       p.weapons.forEach((w, n) => {
         if (w.id === 'defib') { reviving(sim, p, w.id, h.cells[n]!); text(h.cells[n]!.querySelector<HTMLElement>('.left')!, reviveLeft(p)); }
-        const d = weaponOf(w), endless = p.stats.endless > 0, left = p.ammo[n]!;
+        const d = weaponOf(w), endless = p.stats.endless > 0 && !p.aside, left = p.ammo[p.aside ? 0 : n]!;
         const reload = reloadOf(p, n as 0 | 1), busy = !!d.feed && reload > 0, tool = d.kind === 'tool', wait = tool ? toolWait(w.id, w.tier, p.stats.cooldown) : d.reload ?? 0;
-        text(h.ammo[n]!, !d.feed ? '' : endless ? '∞' : t.feeds[d.feed].gauge(supply(d, left), fullSupply(d)));
+        text(h.ammo[n]!, !d.feed ? (p.aside ? t.feeds.rounds.gauge(num(left), num(d.capacity!)) : '') : endless ? '∞' : t.feeds[d.feed].gauge(supply(d, left), fullSupply(d)));
         text(h.names[n]!, busy && !tool ? t.feeds[d.feed!].reloading : title(nameOf(w.id), w.tier));
-        h.cells[n]!.classList.toggle('scarce', !!d.feed && !endless && left <= d.capacity! * LOW_AMMO);
+        h.cells[n]!.classList.toggle('scarce', (!!d.feed || !!p.aside) && !endless && left <= d.capacity! * LOW_AMMO);
         // Single rounds fill the bar in steps, everything else in one long go. One more for a tool takes so long that it has a bar of its own.
         const done = !busy ? 0 : FEEDS[d.feed!].single && !tool ? left / d.capacity! : 1 - reload / wait;
         // A tool without a supply recharges like an ability

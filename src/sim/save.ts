@@ -10,6 +10,7 @@ import { SOURCES, readTally, type Tally } from './tally';
 import { MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type Coin, type EnemyShot, type Fuse, type Grenade, type Offer, type Phase, type Player } from './sim';
 import type { Arena } from './arena';
 import type { Corpse } from './corpses';
+import { CRATE_KINDS, FIND_KINDS, type Arrival, type Aside, type Crate, type Find } from './crates';
 import { walls, type Unit, type Zone } from './units';
 
 /** One for each of four players in the arena, see sideOf */
@@ -26,7 +27,7 @@ export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', '
 export function saveSim(sim: Sim) {
   const rows = <K extends (typeof ZOMBIE_ARRAYS | typeof BULLET_ARRAYS)[number]>(names: readonly K[], n: number) =>
     Object.fromEntries(names.map((k) => [k, Array.from(sim[k].subarray(0, n))])) as Record<K, number[]>;
-  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, coins } = sim;
+  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, coins } = sim;
   const { solid, props, lamps, dist } = sim.map;
   return {
     version: SAVE_VERSION,
@@ -36,7 +37,7 @@ export function saveSim(sim: Sim) {
     phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests,
     ...sim.internals,
     map: { solid: Array.from(solid), props, lamps, dist: Array.from(dist) },
-    players, shots, grenades, units, zones, corpses, barrels, coins,
+    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, coins,
     zombies: rows(ZOMBIE_ARRAYS, sim.zn),    bullets: rows(BULLET_ARRAYS, sim.bn),
     bulletHits: Array.from(sim.bulletHits.subarray(0, sim.bn * 4)),
   };
@@ -79,6 +80,7 @@ const shape = <T>(fields: Shape<T>): Check<T> => (v) => {
   return Object.fromEntries(Object.entries<Check<unknown>>(fields).map(([k, f]) => [k, f(o[k])])) as T;
 };
 const id = <T extends object>(table: T): Check<keyof T & string> => (v) => (check(typeof v === 'string' && Object.hasOwn(table, v)), v as keyof T & string);
+const oneOf = <T extends string>(all: readonly T[]): Check<T> => (v) => (check(all.includes(v as T)), v as T);
 const pair = <T>(item: Check<T>): Check<[T, T]> => (v) => list(item, 2, 2)(v) as [T, T];
 /** Raise Dead used to bring skeletons */
 const unitKind: Check<UnitKind> = (v) => (v === 'skeleton' ? 'risenWalker' : id(UNITS)(v));
@@ -110,7 +112,8 @@ const stats = (fallback: Stats): Check<Stats> => (v) => {
  * every ability it still has. Whoever else had bought such an ability has the one of their character instead.
  */
 function abilitiesToTools(o: Record<string, unknown>, more: number): Record<string, unknown> {
-  if (!Array.isArray(o.abilities)) return o;
+  // A weapon out of a crate hides the own ones, and saves with one are newer than any of this
+  if (!Array.isArray(o.abilities) || o.aside) return o;
   const char = o.char === undefined ? DEFAULT_CHARACTER : id(CHARACTERS)(o.char), own = CHARACTERS[char], saved = o.abilities.map(obj);
   const moved = (v: unknown) => typeof v === 'string' && !Object.hasOwn(ABILITIES, v) && Object.hasOwn(WEAPONS, v) && weapon(v as WeaponId).kind === 'tool';
   const offers = Array.isArray(o.offers) ? o.offers.map((v) => { const n = obj(v); return n.kind === 'ability' && moved(n.id) ? { ...n, kind: 'weapon' } : n; }) : o.offers;
@@ -140,6 +143,8 @@ function player(v: unknown, fresh: Player, more: number): Player {
     weapons: pair(gear(WEAPONS, MAX_WEAPON_TIER)), abilities: pair(gear(ABILITIES, MAX_ABILITY_TIER)),
     weaponCd: pair(num), abilityCd: pair(num), ammo: pair(int(0)), beat: pair(int(0, 255)),
     active: (a) => int(0, 1)(a) as 0 | 1,
+    aside: (a) => (a === null ? null : shape<Aside>({ weapons: pair(gear(WEAPONS, MAX_WEAPON_TIER)), ammo: pair(int(0)), reload: num, reload2: num, weaponCd: pair(num), beat: pair(int(0, 255)), active: (n) => int(0, 1)(n) as 0 | 1 })(a)),
+    prize: (w) => (w === null ? null : id(WEAPONS)(w)),
     stats: stats(characterStats(char)), items, fresh: items, grown: items, offers: list(offer),
     team: int(0, MAX_SIDES), rushTier: int(0, MAX_ABILITY_TIER), lifeline: int(0, 1),
     cpu: (c) => (c === null ? null : id(BOT_SKILLS)(c)),
@@ -210,6 +215,10 @@ function read(data: unknown): Sim {
   sim.zones = list(shape<Zone>({ ...pos, kind: id(ZONES), owner, r: num, life: num, power: num }))(o.zones ?? []);
   sim.corpses = list(shape<Corpse>({ ...pos, type: int(0, ZOMBIES.length - 1), age: num }))(o.corpses ?? []);
   sim.barrels = list(shape<Barrel>({ ...pos, hp: num, ...credit }))(o.barrels);
+  // Older saves are from before there were crates: the next wave brings some
+  sim.crates = list(shape<Crate>({ ...pos, hp: num, kind: oneOf(CRATE_KINDS) }))(o.crates ?? []);
+  sim.finds = list(shape<Find>({ ...pos, kind: oneOf(FIND_KINDS), life: num }))(o.finds ?? []);
+  sim.arrivals = list(shape<Arrival>({ kind: oneOf(CRATE_KINDS), wait: num }))(o.arrivals ?? []);
   sim.coins = list(shape<Coin>({ ...moving, id: int(1), value: num, age: num, pull: bool }))(o.coins);
 
   const map = obj(o.map), tiles = COLS * ROWS;

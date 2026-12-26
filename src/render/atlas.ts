@@ -2,7 +2,7 @@
 import { Rectangle, Texture } from 'pixi.js';
 import { CHARACTERS, WEAPONS, ZOMBIES, type CharacterId, type WeaponId } from '../sim/content';
 import { ARM, GRIP, S, WEAPON_H, WEAPON_W, circle, eyes, face, rr, shade, type CharacterArt, type Ctx } from './draw';
-import { LOOKS as KIT_LOOKS } from './looks';
+import { ALL_LOOKS, LOOKS as KIT_LOOKS } from './looks';
 import { LEVEL_LOOKS } from './levels';
 import type { TrailLook } from './melee';
 
@@ -295,7 +295,7 @@ export function buildAtlas(): Atlas {
     const size = type === 5 ? 130 : type === 4 ? 78 : 58;
     return [0, 1, 2, 3].map((ph) => add(size, size, (c) => zombie(c, type, ph)));
   });
-  const kits = Object.values(KIT_LOOKS), weaponArt = Object.assign({}, WEAPON_ART, ...kits.map((k) => k.weapons)) as Record<WeaponId, (g: Ctx) => void>;
+  const kits = ALL_LOOKS, weaponArt = Object.assign({}, WEAPON_ART, ...kits.map((k) => k.weapons)) as Record<WeaponId, (g: Ctx) => void>;
   const extra: Record<string, Texture> = {};
   for (const k of [...kits, ...LEVEL_LOOKS]) for (const [name, [w, h, draw]] of Object.entries(k.textures ?? {})) extra[name] = add(w, h, draw);
   const weapons = {} as Record<WeaponId, Texture>;

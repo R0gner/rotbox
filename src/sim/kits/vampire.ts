@@ -24,7 +24,7 @@ function free(sim: Sim, x: number, y: number): boolean {
   if (x < PLAYER_RADIUS || y < PLAYER_RADIUS || x > WORLD_W - PLAYER_RADIUS || y > WORLD_H - PLAYER_RADIUS || sim.map.isSolid(x, y)) return false;
   sim.map.collide(x, y, PLAYER_RADIUS);
   if (Math.hypot(sim.map.ox - x, sim.map.oy - y) > 0.01) return false;
-  if (sim.barrels.some((b) => Math.hypot(b.x - x, b.y - y) < 27.9)) return false;
+  if ([...sim.barrels, ...sim.crates].some((b) => Math.hypot(b.x - x, b.y - y) < 27.9)) return false;
   const out = pushOut(sim.units, sim.map, x, y, PLAYER_RADIUS - 0.1);
   return out.x === x && out.y === y;
 }
