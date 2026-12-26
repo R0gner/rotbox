@@ -437,6 +437,13 @@ test('shop: a tap on the lock locks and buys nothing, first aid needs a second t
     // All six lines are in sight at once
     expect.soft(await page.locator('.page').evaluate((e) => e.scrollHeight - e.clientHeight), `${width} x ${height}`).toBeLessThanOrEqual(1);
   }
+  // The box below the offers keeps some room even with a notice, and no letters are smaller than 11 px
+  await page.setViewportSize({ width: 832, height: 300 });
+  await page.locator('.page [data-row="1"] b').first().tap();
+  await frames(page);
+  expect.soft(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#shop *')].filter((e) => !(e instanceof SVGElement) && e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.textContent))).toEqual([]);
+  expect.soft(await page.locator('.change').evaluate((e) => e.clientHeight)).toBeGreaterThanOrEqual(44);
+  await page.setViewportSize({ width: 780, height: 360 });
   await shot(page, 'phone-locked');
   await heal.tap();
   await expect(heal).toHaveClass(/cur/);
