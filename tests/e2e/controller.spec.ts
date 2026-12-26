@@ -314,6 +314,42 @@ test('lab: every button of both panels can be reached, tabs change, a note is wr
   await expect.poll(async () => (await state(page)).players[0].x).not.toBe(x);
 });
 
+/**
+ * How the info box lies to what it explains. Both are measured at the same moment: the details of the shop are built again as soon
+ * as a value has been worked out, and one call after the other would sometimes ask an element that is just being replaced.
+ */
+const beside = (page: Page) => page.evaluate(() => {
+  const [b, a] = ['.info:not(#info)', '.look'].map((s) => { const e = document.querySelector(s); return e?.checkVisibility() ? e.getBoundingClientRect() : null; });
+  if (!b || !a) return `${b ? 'what it explains' : 'the box'} is gone`;
+  return b.left >= a.right - 1 || b.right <= a.left + 1 || b.top >= a.bottom - 1 || b.bottom <= a.top + 1 ? 'beside' : 'on top of it';
+});
+
+test('the info box stays when the details of the shop are built again below it', async ({ page }) => {
+  await open(page);
+  await join(page);
+  await play(page);
+  await openShop(page);
+  await quick(page, 0, RT); await quick(page, 0, R3);
+  await expect.poll(() => beside(page)).toBe('beside');
+  // Other stats mean other values. A message comes after the frame has been drawn, so this sees what a player sees.
+  const seen = await page.evaluate(async () => {
+    const p = (window as any).__ROTBOX__.sim.players[0], place = document.querySelector('.col .page')!, { port1, port2 } = new MessageChannel();
+    let built = 0, gone = 0;
+    for (const damage of [50, 100, 150]) {
+      const old = place.querySelector('.thing');
+      p.stats.damage = damage;
+      // Working it out takes many frames
+      for (let n = 0; n < 900 && place.querySelector('.thing') === old; n++) {
+        await new Promise((done) => { port1.onmessage = done; requestAnimationFrame(() => port2.postMessage(0)); });
+        if (!document.querySelector('.look')?.checkVisibility() || !document.querySelector('.info:not(#info)')?.checkVisibility()) gone++;
+      }
+      if (place.querySelector('.thing') !== old) built++;
+    }
+    return { built, gone };
+  });
+  expect(seen).toEqual({ built: 3, gone: 0 });
+});
+
 test('everything the info box explains can be asked about: players, shop, pause and lab', async ({ page }) => {
   test.setTimeout(240_000);
   const box = page.locator('.info:not(#info)');
@@ -322,8 +358,7 @@ test('everything the info box explains can be asked about: players, shop, pause 
     await expect(box).toBeVisible();
     complete(await lookAround(page, where), `explanations in ${where}`, least);
     // Next to what it explains, not on top of it
-    const [b, a] = [(await box.boundingBox())!, (await page.locator('.look').boundingBox())!];
-    expect(b.x >= a.x + a.width - 1 || b.x + b.width <= a.x + 1 || b.y >= a.y + a.height - 1 || b.y + b.height <= a.y + 1).toBe(true);
+    expect(await beside(page), where).toBe('beside');
     await quick(page, 0, R3);
     await expect(box).toHaveCount(0);
   };
