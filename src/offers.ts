@@ -241,8 +241,10 @@ export function places(o: Offer | undefined, p: Player, chosen: Slot): string {
   const place = ({ id, tier }: Held, i: number) => `<button tabindex="-1" data-slot="${i}" class="${i === at ? 'on' : ''}">${formIcon(id, tier)}<span>${nameOf(id)}</span>&nbsp;${roman(tier)}</button>`;
   return `<div class="places"><span>${t.shop.instead}</span>${p.weapons.map((w, i) => (fits(p.char, i as Slot, o.id) ? place(w, i) : '')).join('')}</div>`;
 }
+/** Words that stay the same stand there once and take the whole width */
+const wordy = (s: string) => s.replace(/<[^>]*>|&\w+;/g, '').length > 14;
 const lineHtml = ({ label, now, next, by, mood, why, info = '' }: Line) =>
-  `<div class="pair"${info}><span>${label}</span><span>${now}</span><b class="${mood}">${next}</b><b class="${mood}">${by}</b>${why ? `<i>${why}</i>` : ''}</div>`;
+  `<div class="pair"${info}><span>${label}</span>${now === next && wordy(next) ? `<b class="whole">${next}</b>` : `<span>${now}</span><b class="${mood}">${next}</b><b class="${mood}">${by}</b>`}${why ? `<i>${why}</i>` : ''}</div>`;
 const table = (all: readonly Line[]) => (all.length ? `<div class="pairs">${all.map(lineHtml).join('')}</div>` : '');
 const notes = (all: readonly string[]) => all.map((n) => `<p>${n}</p>`).join('');
 

@@ -354,7 +354,7 @@ test('shop: the first tap shows, the second one or the button buys, scrolling bu
   await expect(row(2)).toContainText('Sold');
 
   // Everything about it, from one offer to the next, and back. The buttons stay where they are.
-  const at = () => page.locator('.foot, .acts').evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); })), before = await at();
+  const at = () => page.locator('.foot, .deal').evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); })), before = await at();
   await page.locator('[data-details]').tap();
   await expect(page.locator('.thing b')).toHaveText('Katana I');
   expect(await at()).toEqual(before);

@@ -129,7 +129,7 @@ test('the test screen lights up what is pressed and leaves when back is held', a
   await push(page, 0, 0, 1);
   expect([await lit(page, 0), await lit(page, 1), await lit(page, 2)]).toEqual([['Y'], ['RT'], []]);
   await expect(card(page).locator('.does p.on').first()).toContainText('Left stick');
-  await expect(card(page).locator('.does')).toContainText('X Reroll / Special');
+  await expect(card(page).locator('.does')).toContainText('X Hold: ready. Remove a bot / Special');
   await expect(card(page).locator('.raw')).toContainText(`${PRO} | mapping: standard | buttons: 17 | axes: 1.00 0.00 0.00 0.00 | pressed: 3`);
   expect(await card(page).locator('.pad-art g[data-stick=l]').getAttribute('transform')).toBe('translate(15.0 0.0)');
   await shot(page, 'pads-four');

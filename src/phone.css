@@ -56,13 +56,13 @@
 #shopMenu { position: absolute; z-index: 6; top: var(--edge-t); right: var(--edge-r); width: 48px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
 #shopMenu .icon { width: 20px; height: 20px; margin: 0; }
 .touch #shop h2 { display: flex; align-items: center; min-height: 44px; padding: 0 56px; text-align: center; }
-.touch :is(.col nav, .scope, .places, .foot, .acts) { gap: 8px; }
-.touch .col { --box: 120px; gap: 8px; } .touch .col :is(.foot, .acts) { height: 44px; } .touch .col .foot { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.touch :is(.col nav, .scope, .places, .foot, .deal) { gap: 8px; }
+.touch .col { --box: 120px; gap: 8px; } .touch .col :is(.foot, .deal) { height: 44px; } .touch .col .foot { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 .touch #shop .page { gap: 8px; }
 .touch #shopNews { overflow: hidden auto; } .touch #shopNews, .touch #shopNews.long { font-size: 12.5px; line-height: 15px; } .touch #shopNews.long p { font-size: 12px; line-height: 15px; }
 .touch #shop :is(.offer small, .offer p i, .places button, .btn.go small, .big, .sheet .top > span, .sheet .items small, .change) { font-size: 12px; }
 .touch .change { overflow: hidden auto; }
-.touch .acts > button { justify-content: center; background: #1d2129; text-align: center; } .touch .acts > button[data-buy] { background: #2f8f43; }
+.touch .deal > button { justify-content: center; background: #1d2129; text-align: center; } .touch .deal > button[data-buy] { background: #2f8f43; }
 
 /* Catalog */
 .touch #catalogue nav { gap: 8px; }

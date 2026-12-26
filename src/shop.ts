@@ -112,7 +112,7 @@ export class Shop {
     this.views = new Map(locals.map((l) => [l.pid, { page: 'offers', detail: false, row: first(sim.players[l.pid]), slot: 0, run: false, denied: null, tapped: -1, over: null, pinned: false, held: null }]));
     this.refresh();
     this.shown.clear();
-    byId('shopCols').innerHTML = locals.map((l) => `<section class="col" data-p="${l.pid}" style="--c:${PLAYER_CSS[l.pid]}"><header></header><div class="hp"></div><nav></nav><div class="page"></div><div class="change"></div><div class="acts"></div><div class="foot"></div></section>`).join('');
+    byId('shopCols').innerHTML = locals.map((l) => `<section class="col" data-p="${l.pid}" style="--c:${PLAYER_CSS[l.pid]}"><header></header><div class="hp"></div><nav></nav><div class="page"></div><div class="change"></div><div class="deal"></div><div class="foot"></div></section>`).join('');
   }
 
   // ── Input ────────────────────────────────────────────────────────

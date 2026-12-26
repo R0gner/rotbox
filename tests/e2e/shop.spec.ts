@@ -161,12 +161,12 @@ test('details: one button there and back, up and down go on in there, the should
   await mode(page).toBe('game');
   await openShop(page);
   const col = page.locator('.col'), name = page.locator('.thing b');
-  await expect(page.locator('.acts')).toHaveText(/A\s*Buy\s*RT\s*Details/);
+  await expect(page.locator('.deal')).toHaveText(/A\s*Buy\s*RT\s*Details/);
   await press(page, 0, RT);
   await expect(col).toHaveClass(/detail/);
   await expect(name).toHaveText('Body Armor');
   await expect(page.locator('.about')).toContainText('Hits do 21% less damage');
-  await expect(page.locator('.acts')).toHaveText(/A\s*Buy\s*RT\s*Overview/);
+  await expect(page.locator('.deal')).toHaveText(/A\s*Buy\s*RT\s*Overview/);
   await press(page, 0, 13);
   await expect(name).toHaveText('Katana I');
   await expect(page.locator('.about')).toContainText('Compared to Pistol I');
@@ -188,7 +188,7 @@ test('details: one button there and back, up and down go on in there, the should
   // Other pages: back leads to the offers, and the details button has nothing to say
   await press(page, 0, 5);
   await expect(page.locator('nav .on')).toHaveText('My stats');
-  await expect(page.locator('.acts')).toBeHidden();
+  await expect(page.locator('.deal')).toBeHidden();
   await expect(page.locator('.guide')).toContainText('B Offers');
   await press(page, 0, RT);
   await expect(page.locator('nav .on')).toHaveText('My stats');
@@ -200,7 +200,7 @@ test('details: one button there and back, up and down go on in there, the should
 });
 
 /** Where every part of the shop is and how large. Lines count from the top of their list, it scrolls where the window is low. */
-const parts = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.col, .col > *, .offer, .offer > *, .offer .what > *, .foot > *, .acts > *, nav > *')].filter((e) => e.checkVisibility()).map((e) => {
+const parts = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.col, .col > *, .offer, .offer > *, .offer .what > *, .foot > *, .deal > *, nav > *')].filter((e) => e.checkVisibility()).map((e) => {
   const r = e.getBoundingClientRect(), list = e.closest('.offer') && e.closest<HTMLElement>('.page'), top = list ? list.scrollTop - list.getBoundingClientRect().top : 0;
   return `${e.parentElement!.className.split(' ').slice(0, 2).join('.')} ${e.className.split(' ').filter((c) => c && !['cur', 'more', 'long'].includes(c)).join(' ')} ${e.closest<HTMLElement>('.offer')?.dataset.row ?? ''}: ${[r.left, r.top + top, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(' ')}`;
 }));
