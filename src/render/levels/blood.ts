@@ -240,7 +240,7 @@ const moonlit: Frame = (r, sim, p, v, x, y, dt) => {
   const left = moon(p);
   if (left <= 0) return;
   const up = Math.min(1, left * 2, (MOON.seconds - left) * 3 + 0.05), beat = 0.5 + 0.5 * Math.sin(r.time * 7.5);
-  r.things.put(r.atlas.extra.bloodMoon!, x, y, r.time * 0.05, (2.1 * up) / FULL, undefined, 0xffffff, 0.24 * up);
+  r.things.put(r.atlas.extra.bloodMoon!, x, y, r.time * 0.05, 2.1 * up, undefined, 0xffffff, 0.24 * up);
   r.lights.put(r.atlas.glow, x, y, 0, 11 * up, 11 * up, MOONLIGHT, 0.1 + 0.03 * beat);
   r.glow.put(r.atlas.ring, x, y, 0, 0.62 + 0.06 * beat, undefined, MOONLIGHT, 0.4 * up);
 };
@@ -250,14 +250,10 @@ const drink = (s: Synth, f: number) => {
   s.driven(3, 0.9, (d) => { d.thump(150 * f, 48 * f, 0.32, 1.2, 0.31, 0.08); d.burst(0.25, 1.1, 'lowpass', 2000, 200, 0.8, 0.31); }); s.squelch(0.3, 1, 650 * f, 0.33);
 };
 
-/** Big pictures are drawn smaller than they are shown, the atlas is full */
-const RAKE = 0.6, FACE = 0.42, POOL = 0.5, FULL = 0.38;
-
 export const blood: LevelLooks = {
   textures: {
     // Four long cuts of blood, thickest in the middle
-    bloodRake: [130 * RAKE, 124 * RAKE, (g) => {
-      g.scale(RAKE, RAKE);
+    bloodRake: [130, 124, (g) => {
       for (let i = 0; i < 4; i++) {
         const y = (i - 1.5) * 25, bend = (i - 1.5) * 9, x = i === 1 || i === 2 ? 58 : 48;
         for (const [c, w] of [['rgba(70,0,14,.9)', 7], ['#ff1a3c', 4.6], ['#ffd0d8', 1.4]] as const) { g.beginPath(); g.moveTo(-54, y * 0.5); g.quadraticCurveTo(0, y + bend - w, x, y + bend * 0.6); g.quadraticCurveTo(0, y + bend + w, -54, y * 0.5); g.closePath(); g.fillStyle = c; g.fill(); }
@@ -271,8 +267,7 @@ export const blood: LevelLooks = {
     dueSkull: [30, 32, (g) => { g.save(); g.rotate(Math.PI / 2); skull(g, -1, 0, 9); g.restore(); }],
     flake: [18, 18, (g) => { g.strokeStyle = '#fff'; g.lineWidth = 1.5; for (let i = 0; i < 3; i++) { g.save(); g.rotate((i / 3) * Math.PI); g.beginPath(); g.moveTo(-7, 0); g.lineTo(7, 0); g.moveTo(4, -2.4); g.lineTo(6, 0); g.lineTo(4, 2.4); g.stroke(); g.restore(); } }],
     // A white face, all eyes and mouth, hair like smoke
-    banshee: [180 * FACE, 200 * FACE, (g) => {
-      g.scale(FACE, FACE);
+    banshee: [180, 200, (g) => {
       g.lineCap = 'round';
       for (let i = 0; i < 13; i++) { const a = -Math.PI * (0.04 + (i / 12) * 0.92), x = Math.cos(a) * 44, y = -14 + Math.sin(a) * 52; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x * 1.7, y * 1.1 + 12, x * (1.55 + (i % 3) * 0.12), y * 0.7 + 62 + (i % 4) * 9); g.lineWidth = 5 - (i % 3); g.strokeStyle = `rgba(255,255,255,${0.32 + (i % 3) * 0.12})`; g.stroke(); }
       g.beginPath(); g.moveTo(0, -70); g.bezierCurveTo(52, -70, 54, -8, 36, 28); g.quadraticCurveTo(22, 78, 0, 80); g.quadraticCurveTo(-22, 78, -36, 28); g.bezierCurveTo(-54, -8, -52, -70, 0, -70); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill();
@@ -281,14 +276,12 @@ export const blood: LevelLooks = {
       g.beginPath(); g.ellipse(0, 40, 13, 28, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
     }],
     clot: [16, 20, (g) => { g.beginPath(); g.moveTo(0, -8); g.quadraticCurveTo(7, 0, 5.4, 4.4); g.arc(0, 3.4, 5.6, 0.2, Math.PI - 0.2); g.quadraticCurveTo(-7, 0, 0, -8); g.fillStyle = '#b00a22'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = '#2c0208'; g.stroke(); circle(g, -1.8, 2.6, 1.5, '#ffb0b8'); }],
-    redPool: [120 * POOL, 120 * POOL, (g) => {
-      g.scale(POOL, POOL);
+    redPool: [120, 120, (g) => {
       g.beginPath(); for (let i = 0; i <= 40; i++) { const a = (i / 40) * Math.PI * 2, d = 53 + Math.sin(a * 5) * 3 + Math.sin(a * 3 + 1) * 3; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); } g.closePath();
       const c = g.createRadialGradient(0, 0, 6, 0, 0, 58); c.addColorStop(0, 'rgba(150,6,26,.85)'); c.addColorStop(0.8, 'rgba(110,2,18,.8)'); c.addColorStop(1, 'rgba(60,0,10,.75)'); g.fillStyle = c; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,60,84,.75)'; g.stroke();
     }],
     // A full moon with craters, as light on the ground
-    bloodMoon: [240 * FULL, 240 * FULL, (g) => {
-      g.scale(FULL, FULL);
+    bloodMoon: [240, 240, (g) => {
       const c = g.createRadialGradient(-14, -14, 20, 0, 0, 116); c.addColorStop(0, 'rgba(255,120,60,.6)'); c.addColorStop(0.86, 'rgba(220,44,20,.5)'); c.addColorStop(1, 'rgba(160,16,10,0)');
       g.beginPath(); g.arc(0, 0, 116, 0, 7); g.fillStyle = c; g.fill();
       for (const [x, y, d] of [[-42, -30, 22], [34, -46, 14], [48, 26, 26], [-24, 48, 17], [-70, 20, 11], [6, 84, 10]] as const) { g.beginPath(); g.arc(x, y, d, 0, 7); g.fillStyle = 'rgba(96,8,8,.42)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(255,150,96,.35)'; g.beginPath(); g.arc(x, y, d, 0.4, 2.4); g.stroke(); }
@@ -297,7 +290,7 @@ export const blood: LevelLooks = {
   zones: {
     // Waves run outwards over it
     redtide(r, z) {
-      const fade = Math.min(1, z.life * 1.6), size = z.r / 55 / POOL;
+      const fade = Math.min(1, z.life * 1.6), size = z.r / 55;
       r.things.put(r.atlas.extra.redPool!, z.x, z.y, z.x, size, size, 0xffffff, 0.62 * fade);
       for (let i = 0; i < 3; i++) { const k = (r.time * 0.45 + i / 3) % 1; r.things.put(r.atlas.ring, z.x, z.y, 0, (k * z.r) / 50, undefined, 0xff6a80, 0.5 * (1 - k) * fade); }
     },
@@ -330,7 +323,7 @@ export const blood: LevelLooks = {
           // What lies on the ground runs together and becomes a hand
           [CLAWS.blood](r, e) {
             const cx = Math.cos(e.a), cy = Math.sin(e.a), mid = ELDER.reach * 0.58;
-            r.emit({ tex: r.atlas.extra.bloodRake!, x: e.x + cx * (mid - 14), y: e.y + cy * (mid - 14), vx: cx * 130, vy: cy * 130, rot: e.a, life: 0.26, size: 0.85 / RAKE, grow: 1.1 / RAKE, drag: 0, alpha: 0.95 });
+            r.emit({ tex: r.atlas.extra.bloodRake!, x: e.x + cx * (mid - 14), y: e.y + cy * (mid - 14), vx: cx * 130, vy: cy * 130, rot: e.a, life: 0.26, size: 0.85, grow: 1.1, drag: 0, alpha: 0.95 });
             r.emit({ tex: r.atlas.glow, x: e.x + cx * mid, y: e.y + cy * mid, life: 0.18, size: 1.5, tint: CRIMSON, glow: true, alpha: 0.4 });
             if (r.lowEffects) return;
             for (let i = 0; i < 4; i++) { const a = e.a + rnd(-0.8, 0.8), d = rnd(60, 130), x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d, to = Math.atan2(e.y + cy * mid - y, e.x + cx * mid - x); r.emit({ tex: r.atlas.extra.vampireDrop!, x, y, vx: Math.cos(to) * 170, vy: Math.sin(to) * 170, rot: to, life: 0.2, size: 1, drag: 0 }); }
@@ -400,7 +393,7 @@ export const blood: LevelLooks = {
           [GHOST.scream](r, e) {
             r.shake = Math.min(12, r.shake + 6);
             r.light(e.x, e.y, SCREAM.r * 2.4, ICE, 0.5);
-            r.emit({ tex: r.atlas.extra.banshee!, x: e.x, y: e.y - 20, life: 0.75, size: 1.2 / FACE, grow: 1.9 / FACE, tint: ICE, glow: true, alpha: 0.5, drag: 0 });
+            r.emit({ tex: r.atlas.extra.banshee!, x: e.x, y: e.y - 20, life: 0.75, size: 1.2, grow: 1.9, tint: ICE, glow: true, alpha: 0.5, drag: 0 });
             for (let i = 0; i < (r.lowEffects ? 1 : 3); i++) ring(r, e.x, e.y, ICE, 0.3 + i * 0.7, (SCREAM.r / 50 - 0.3) / 0.5, 0.42 + i * 0.05, 0.2);
           },
         },
@@ -454,7 +447,7 @@ export const blood: LevelLooks = {
       },
       {
         // A wave runs back to its middle and stays there
-        used(r, e) { r.emit({ tex: r.atlas.extra.redPool!, x: e.x, y: e.y, life: 0.3, size: 0.3 / POOL, grow: 5 / POOL, alpha: 0.4, drag: 0 }); ring(r, e.x, e.y, 0xff6a80, 0.4, 13, 0.25, 0.45); r.light(e.x, e.y, 620, RED, 0.5); r.shake = Math.min(18, r.shake + 7); spill(r, e.x, e.y, 22, 520, 1.4); },
+        used(r, e) { r.emit({ tex: r.atlas.extra.redPool!, x: e.x, y: e.y, life: 0.3, size: 0.3, grow: 5, alpha: 0.4, drag: 0 }); ring(r, e.x, e.y, 0xff6a80, 0.4, 13, 0.25, 0.45); r.light(e.x, e.y, 620, RED, 0.5); r.shake = Math.min(18, r.shake + 7); spill(r, e.x, e.y, 22, 520, 1.4); },
         sounds: { used: effect('special', 2.2, (s) => { drink(s, 0.92); heart(s, 0.54); for (const [at, len] of [[0.6, 1], [1.2, 0.95]] as const) s.burst(len, 0.42, 'bandpass', 420, 1500, 0.9, at, len * 0.45); }, { room: 'far', trim: 1 }) },
       },
       {
