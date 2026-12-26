@@ -344,6 +344,10 @@ const RECAST: Partial<Record<AbilityId, (s: Scene) => boolean>> = {
     s.sim.forNear(u.x, u.y, 90, () => { there++; });
     return there === 0;
   },
+  // The second half of the way in another direction, if there are still some over there. Where to is up to WAYS.
+  ram: (s) => s.p.ram > 0 && s.p.ram < 0.3 && s.crowd >= 2,
+  // The second one after the first
+  grenade: (s) => s.p.after[s.p.abilities[0].id === 'grenade' ? 0 : 1] > 0.05,
   raise: (s) => limbs(s.sim, s.p).length > 0 && (s.crowd >= 2 || s.around >= 4 || s.boss),
 };
 /** How crowded a place is: 0 = nobody within reach */
@@ -544,7 +548,7 @@ class SkillBot implements Bot {
     }
     // A clone looks just like whoever left it there
     if (sim.arena) for (const u of sim.units)
-      if (isClone(u.kind) && u.owner !== p.id && notices(sim, p, u)) seen.push({ x: u.x, y: u.y, d: Math.hypot(u.x - p.x, u.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: true });
+      if ((isClone(u.kind) || u.kind === 'image') && u.owner !== p.id && notices(sim, p, u)) seen.push({ x: u.x, y: u.y, d: Math.hypot(u.x - p.x, u.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: true });
     seen.sort((a, b) => a.d - b.d);
     // Opponents of the lab hunt the players and only care about zombies that get close
     const worth = (e: Enemy) => e.d + (p.team && !e.player && e.d > 140 ? 2000 : 0);
@@ -823,7 +827,7 @@ const ITEM_WORTH: Record<ItemId, number> = {
   gunpowder: 40, spring: 6, vest: 34, apbullets: 70, energy: 46, heart: 70, berserk: 0, sniper: 80, glass: 45, exo: 110, brain: 70, supply: 110,
   cactus: 12, feather: 24, pouch: 22, mask: 8, battery: 24, phoenix: 90,
   // What makes the waves harder is up to people, and so are bets, see refuses
-  bell: 0, socks: 0, iou: 0, card: 0, serum: 0, target: 36, fuse: 0, megaphone: 0, slip: 0, timer: 0, oath: 0, tooth: 0, mushroom: 0, metronome: 0, hourglass: 0, invite: 0, crown: 0, pandora: 0,
+  bell: 0, socks: 0, iou: 0, card: 0, serum: 0, target: 36, fuse: 0, megaphone: 0, slip: 0, timer: 0, oath: 0, tooth: 0, mushroom: 0, metronome: 0, hourglass: 0, invite: 0, crown: 0, pandora: 0, soup: 0, gym: 0,
 };
 /** Of the items with a catch, computer players only take what they get along with and nobody else has to suffer for */
 const refuses = (o: Offer): boolean => o.kind === 'item' && isOdd(o.id) && !ITEM_WORTH[o.id];

@@ -3,7 +3,7 @@
  * balancing comes from content.ts of whatever version loads the save.
  */
 import {
-  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, ITEMS, NO_OMEN, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId,
+  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId,
 } from './content';
 import { COLS, ROWS, type Prop } from './map';
 import { SOURCES, readTally, type Tally } from './tally';
@@ -199,8 +199,8 @@ function read(data: unknown): Sim {
   sim.friendlyFire = o.friendlyFire === undefined ? false : bool(o.friendlyFire);
   sim.arena = arena(saved.length)(o.arena);
   sim.toSpawn = int(0)(o.toSpawn);
-  // Older saves are from before items could change a wave
-  sim.omen = o.omen === undefined ? { ...NO_OMEN } : shape<Omen>(Object.fromEntries((Object.keys(NO_OMEN) as OmenId[]).map((k) => [k, int(0, OMEN_MOST[k])])) as Shape<Omen>)(o.omen);
+  // Older saves are from before items could change a wave, or not in every way yet
+  sim.omen = o.omen === undefined ? { ...NO_OMEN } : shape<Omen>(Object.fromEntries((Object.keys(NO_OMEN) as OmenId[]).map((k) => [k, (v: unknown) => (v === undefined ? 0 : int(OMEN_LEAST[k], OMEN_MOST[k])(v))])) as Shape<Omen>)(o.omen);
   sim.guests = o.guests === undefined ? 0 : int(0, OMEN_MOST.bosses)(o.guests);
   sim.events = [];
 
@@ -211,7 +211,7 @@ function read(data: unknown): Sim {
     fuses: list(shape<Fuse>({ ...pos, t: num, r: num, damage: num, owner: int(-1, saved.length - 1), hurts: bool, acid: bool, kind: maybe(oneOf(BARREL_KINDS)), ...credit }))(o.fuses),
   };
   sim.shots = list(shape<EnemyShot>({ ...moving, id: int(1), life: num, damage: num }))(o.shots);
-  sim.grenades = list(shape<Grenade>({ ...moving, t: num, power: num, owner }))(o.grenades);
+  sim.grenades = list(shape<Grenade>({ ...moving, t: num, power: num, owner, mode: maybe(int(0, 2)) }))(o.grenades);
   // Older saves have turrets instead, which only lasted for seconds
   sim.units = list(shape<Unit>({ ...pos, px: num, py: num, id: int(1), kind: unitKind, owner, face: num, hp: num, max: num, life: num, cd: num, power: num, state: maybe(num), aim: maybe(num), mended: maybe(num) }))(o.units ?? []);
   sim.zones = list(shape<Zone>({ ...pos, kind: id(ZONES), owner, r: num, life: num, power: num }))(o.zones ?? []);

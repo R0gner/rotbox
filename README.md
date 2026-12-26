@@ -58,7 +58,7 @@ The other mode, chosen under Play or by whoever created an online game: everybod
 
 Utility and special belong to the character and cannot be swapped. Both have five levels and start out feeble on purpose: every visit to the shop offers the next level of one of them, and shows what it improves. Two characters have a fixed tool instead of a secondary weapon, which gets ready again by itself and is upgraded in the shop like the abilities. The Builder lays spike traps. The Medic has a defibrillator: pressed, a bolt jumps from zombie to zombie and stuns them; held next to a fallen friend, it revives them in the middle of a wave, even while being bitten. Both recharge separately. Items add passive effects.
 
-Now and then the shop has a sixth offer: an item with a catch. Some are bets on the next wave, some work for one wave only, some help you for good and make the waves harder. What is good about them is yours alone, the zombies are for everybody. So the shop and the start of the wave tell everybody what is coming, and who bought it.
+Now and then the shop has a sixth offer: an item with a catch. Some are bets on the next wave, some work for one wave only, some help you for good and make the waves harder. Two of them shift every wave between many weak zombies and few tough ones, and undo each other. What is good about them is yours alone, the zombies are for everybody. So the shop and the start of the wave tell everybody what is coming, and who bought it.
 
 ### Controls
 

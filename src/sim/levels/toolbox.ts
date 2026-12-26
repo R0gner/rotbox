@@ -3,11 +3,11 @@
  * On clients nothing in here hurts or changes anybody. All damage is final, so take it through sim.damageOf before.
  * Numbers belong into the file of the level, only what is the same for all of them stands here.
  */
-import { ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER } from '../content';
+import { ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, shareOf } from '../content';
 import { foes } from '../duel';
 import { ignite } from '../burn';
 import { SOURCE, type Source } from '../tally';
-import { TICK, visible, type Player, type Sim } from '../sim';
+import { PLAYER_RADIUS, TICK, visible, type Player, type Sim } from '../sim';
 import { rulesOf } from '.';
 
 /** Chilled zombies are this much slower */
@@ -32,6 +32,15 @@ export function show(sim: Sim, of: Source, tier: number, kind: number, at: { x: 
   const { x, y, a = 0, n = 0, player = -1, seen = false } = at;
   if (sim.replica && !seen) return;
   sim.events.push({ t: 'form', of, tier, kind, x, y, a, n: Math.min(255, n), player, seen });
+}
+
+/**
+ * For whatever counts kills in whole numbers: how many usual zombies a dead one was. Many weak ones (see SHIFT) would pay off
+ * twice otherwise. What is left of a whole one counts by chance.
+ */
+export function usual(sim: Sim, z: number): number {
+  const n = shareOf(sim.omen, sim.ztype[z]!), rest = n % 1;
+  return n - rest + Number(rest > 0 && sim.rng.next() < rest);
 }
 
 /** Stops a zombie. The big ones shake it off sooner. */
@@ -142,6 +151,43 @@ export function splash(sim: Sim, s: Splash): number {
     hits++;
   }
   return hits;
+}
+
+export interface Strip {
+  of: Source;
+  by: number;
+  /** From here on into this direction, so long, and half as wide to each side */
+  x: number; y: number; a: number; long: number; half: number;
+  dmg: number;
+  stun?: number;
+  knock?: number;
+  /** Share of the damage against players of another side, half of it if left out */
+  duel?: number;
+  most?: number;
+  /** Ids of those that have had their share, or -(player + 1). Whoever is hit now is added. */
+  met?: Set<number>;
+}
+/** Everybody on a straight strip. Walls keep it off. */
+export function strip(sim: Sim, { of, by, x, y, a, long, half, dmg, stun = 0, knock = 0, duel = 0.5, most = MOST, met }: Strip): void {
+  if (sim.replica) return;
+  const cx = Math.cos(a), cy = Math.sin(a), p = sim.players[by]!;
+  const under = (tx: number, ty: number, r: number) => {
+    const along = (tx - x) * cx + (ty - y) * cy;
+    return along > -r && along < long + r && Math.abs((tx - x) * cy - (ty - y) * cx) < half + r && sim.map.lineOfSight(x, y, tx, ty);
+  };
+  let hits = 0;
+  sim.forNear(x + (cx * long) / 2, y + (cy * long) / 2, long / 2 + half, (z) => {
+    if (hits >= most || sim.zhp[z]! <= 0 || met?.has(sim.zid[z]!) || !under(sim.zx[z]!, sim.zy[z]!, radiusOf(sim, z) * 0.6)) return;
+    hits++;
+    met?.add(sim.zid[z]!);
+    daze(sim, z, stun);
+    sim.hurtZombie(z, dmg, cx * (knock || 1), cy * (knock || 1), by, false, false, SOURCE[of]);
+  });
+  for (const o of sim.players) {
+    if (!o.alive || !foes(o, p) || met?.has(-(o.id + 1)) || !under(o.x, o.y, PLAYER_RADIUS)) continue;
+    met?.add(-(o.id + 1));
+    sim.strike(o, by, dmg * duel, x, y, { source: SOURCE[of], knock, stun });
+  }
 }
 
 export interface Chain {

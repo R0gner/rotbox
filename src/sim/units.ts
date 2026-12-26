@@ -1,6 +1,6 @@
 /** Allies, structures and effects on the ground. Only the server and local games run this, clients get the result. */
 import {
-  BURN, CROWDING, GNAW, RAISE, UNITS, ZOMBIES, ZONES, Z_BOSS, flight, unit, weapon, zombieDamageScale, zombieHpScale,
+  BURN, CROWDING, GNAW, RAISE, UNITS, ZOMBIES, ZONES, Z_BOSS, biteOf, flight, unit, weapon, zombieDamageScale, zombieHpScale,
   type AbilityId, type UnitKind, type WeaponId, type ZoneDef, type ZoneKind,
 } from './content';
 import { SOURCE } from './tally';
@@ -163,7 +163,7 @@ export function stepUnits(sim: Sim): void {
     sim.forNear(u.x, u.y, d.radius * (d.block ? 1.5 : 1) + 2, (i) => {
       if (d.flat || sim.lab?.frozen || sim.zstun[i]! > 0) return;
       if (d.block && !reaches(u, sim.zx[i]!, sim.zy[i]!, Math.min(WALL_GIRTH, ZOMBIES[sim.ztype[i]!]!.radius) + 3)) return;
-      u.hp -= (ZOMBIES[sim.ztype[i]!]!.damage * bite * (sim.zstate[i] === 2 ? 2 : 1) * TICK) / 0.8;
+      u.hp -= (ZOMBIES[sim.ztype[i]!]!.damage * biteOf(sim.omen, sim.ztype[i]!) * bite * (sim.zstate[i] === 2 ? 2 : 1) * TICK) / 0.8;
     });
     ACT[u.kind]?.(sim, u);
   }
@@ -257,6 +257,8 @@ export function stepZones(sim: Sim): void {
     if (d.hastens) for (const o of sim.players) if (o.slow <= 0 && beside(sim, z, o)) o.slow = -d.hastens;
     if (d.damage || d.slow || d.lure) tread(sim, z, d);
     const bite = d.damage > 0 && (sim.tick & 7) === 0;
+    // A lane or a banner does nothing to them
+    if (!d.slow && !bite) continue;
     sim.forNear(z.x, z.y, z.r, (i) => {
       sim.zslow[i] = Math.max(sim.zslow[i]!, sim.ztype[i] === Z_BOSS ? d.slow / 2 : d.slow);
       if (bite) z.life -= (d.wear ?? 0) / z.power;

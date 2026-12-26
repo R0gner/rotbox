@@ -64,10 +64,10 @@ export interface Kit {
   lasting?: (sim: Sim, p: Player) => void;
   /** At the beginning of every wave */
   wave?: (sim: Sim, p: Player) => void;
-  /** A zombie was killed at this place */
-  kill?: (sim: Sim, p: Player, x: number, y: number) => void;
+  /** A zombie was killed at this place. worth: of how many usual ones, whatever counts per kill has to use it */
+  kill?: (sim: Sim, p: Player, x: number, y: number, worth: number) => void;
   /** A zombie died, whoever killed it. Only the server and local games run this. */
-  reap?: (sim: Sim, p: Player, x: number, y: number) => void;
+  reap?: (sim: Sim, p: Player, x: number, y: number, worth: number) => void;
   /** Like step, but for whoever has the ability, for what goes on after it was used */
   steps?: Partial<Record<AbilityId, NonNullable<Kit['step']>>>;
   /** Damage of an own attack. burning: whoever it hits is on fire. Returns what it does, e.g. more against some */

@@ -3,9 +3,10 @@ import { Writer, decodeSnapshot, encodeSnapshot, slowState } from '../../src/net
 import { helps } from '../../src/sim/benefit';
 import { botInput, botShop } from '../../src/sim/bot';
 import {
-  ARENA, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ELITE, FEATS, ITEMS, NO_OMEN, OMEN_MOST, REROLL_LEAST, Z_BOSS, Z_RUNNER, Z_WALKER, addMods, characterStats, fastLimit, isGood, item, payout, rerollFactor,
-  waveCount, waveSpawnSeconds, type ItemId, type Stats,
+  ARENA, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ELITE, FEATS, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, SHIFT, SOULS, REROLL_LEAST, Z_BLOATER, Z_BOSS, Z_LOOTER, Z_RUNNER, Z_WALKER, abilityCooldown, addMods, biteOf, characterStats, crowdOf, fastLimit, isGood, item, payout, rerollFactor, shareOf,
+  unit, waveCount, waveSpawnSeconds, type CharacterId, type ItemId, type Stats,
 } from '../../src/sim/content';
+import { KITS } from '../../src/sim/kits';
 import { addItem, openLab, removeItem, spawnGroup } from '../../src/sim/lab';
 import { blame, gather, isOdd, isOmen, tooMuch } from '../../src/sim/omens';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -53,7 +54,7 @@ const wire = (s: Sim, events: GameEvent[] = []) => decodeSnapshot(encodeSnapshot
 
 describe('Items with a catch', () => {
   it('all have something good about them and a price', () => {
-    expect(ODD.length).toBe(18);
+    expect(ODD.length).toBe(20);
     for (const id of ODD) {
       const d = item(id), stats = [d.mods, d.next, d.grows, d.wins?.mods].flatMap((m) => Object.entries(m ?? {}) as [keyof Stats, number][]);
       expect(!!d.coins || !!d.wins?.coins || stats.some(([k, v]) => isGood(k, v)), `${id} is good for something`).toBe(true);
@@ -181,6 +182,111 @@ describe('What they do to a wave', () => {
     finish(s);
     expect(gather(s).dark).toBe(0);
     expect(s.players[0]!.items.fuse).toBe(1); // what it is good for stays
+  });
+});
+
+describe('Many weak ones or few tough ones', () => {
+  const omen = (shift: number) => ({ ...NO_OMEN, shift });
+  /** In a wave with so many of the two, killing one zombie of a kind next to the first player */
+  function kill(shift: number, char: CharacterId, before: (s: Sim) => void = () => {}, type: number = Z_WALKER): Sim {
+    const s = new Sim(5, 1, { characters: [char] }), p = s.players[0]!;
+    s.omen = omen(shift);
+    s.zn = 0;
+    before(s);
+    s.spawnZombie(type, p.x + 40, p.y);
+    s.hurtZombie(s.zn - 1, 1e6, 0, 0, 0, false, false, 0);
+    return s;
+  }
+
+  it('one more of either: both numbers move against each other, up to a limit', () => {
+    for (const [id, sign] of [['soup', 1], ['gym', -1]] as const) {
+      const s = shop(1, 11);
+      for (let n = 1; n <= 3; n++) { expect(buy(s, id)).toBe(true); expect(gather(s)).toEqual(omen(sign * n)); }
+      expect([tooMuch(s, id), buy(s, id), gather(s)]).toEqual([true, false, omen(sign * 3)]);
+      next(s);
+      expect(s.spawnTotal).toBe(Math.round(waveCount(12, 1) * SHIFT.step ** (sign * 3)));
+      finish(s);
+      expect(gather(s)).toEqual(omen(sign * 3)); // for good
+    }
+    expect([OMEN_LEAST.shift, OMEN_MOST.shift]).toEqual([-3, 3]);
+  });
+
+  it('one of each cancels out exactly, whoever carries them, and nobody is to blame', () => {
+    for (const other of [0, 1]) {
+      const s = shop(2, 7), plain = next(shop(2, 7));
+      buy(s, 'soup', 0);
+      buy(s, 'gym', other);
+      expect([gather(s), blame(s)]).toEqual([NO_OMEN, []]);
+      next(s);
+      expect([s.omen, s.spawnTotal]).toEqual([NO_OMEN, plain.spawnTotal]);
+      for (const x of [s, plain]) { x.zn = 0; x.rng.state = 9; x.spawnZombie(Z_WALKER, 500, 500); }
+      expect(s.zmax[0]).toBe(plain.zmax[0]);
+    }
+  });
+
+  it('at the limit the other one is still for sale, and only whoever pulls that way is named', () => {
+    const s = shop(2);
+    for (let n = 0; n < 3; n++) buy(s, 'soup', 0);
+    expect([tooMuch(s, 'soup'), tooMuch(s, 'gym'), buy(s, 'gym', 1)]).toEqual([true, false, true]);
+    expect(blame(s)).toEqual([{ what: 'shift', n: 2, who: [0] }]);
+  });
+
+  it('health and coins of the whole wave stay the same', () => {
+    for (let shift = -3; shift <= 3; shift++) {
+      const s = kill(shift, 'survivor'), plain = kill(0, 'survivor'), k = crowdOf(s.omen);
+      expect(s.zmax[0]! * k / plain.zmax[0]!, `${shift}`).toBeCloseTo(1, 4);
+      expect(s.coins.reduce((n, c) => n + c.value, 0) * k).toBeCloseTo(plain.coins.reduce((n, c) => n + c.value, 0));
+    }
+  });
+
+  it('a boss and the loot runner stay what they are', () => {
+    for (const shift of [-3, 3]) for (const type of [Z_BOSS, Z_LOOTER]) {
+      const s = kill(shift, 'survivor', undefined, type), plain = kill(0, 'survivor', undefined, type);
+      expect(s.zmax[0]).toBe(plain.zmax[0]);
+      expect(s.coins.map((c) => c.value)).toEqual(plain.coins.map((c) => c.value));
+    }
+  });
+
+  it('what a kill gives counts for the whole wave as well: recharging, blood, souls, the blast of a bloater', () => {
+    const cooled = (n: number) => 20 - kill(n, 'engineer', (s) => { s.players[0]!.abilityCd = [20, 20]; }).players[0]!.abilityCd[1];
+    const healed = (n: number) => kill(n, 'vampire', (s) => { s.players[0]!.hp = 20; }).players[0]!.hp - 20;
+    const souls = (n: number) => kill(n, 'necromancer').players[0]!.souls;
+    const blast = (n: number) => kill(n, 'survivor', undefined, Z_BLOATER).fuses[0]!.damage;
+    const e = characterStats('engineer');
+    expect(cooled(0)).toBeCloseTo((abilityCooldown('turret', 1, e.cooldown) * e.recharge) / 100);
+    const bite = (n: number) => biteOf({ ...NO_OMEN, shift: n }, Z_WALKER);
+    expect([bite(3) < 1, bite(-3) > 1, bite(3) > 0.512, biteOf(omen(3), Z_BOSS)]).toEqual([true, true, true, 1]);
+    for (const gain of [cooled, healed, souls, blast]) for (const n of [-3, -1, 1, 3]) expect(gain(n) * SHIFT.step ** n).toBeCloseTo(gain(0), 4);
+    const full = kill(-3, 'necromancer', (s) => { s.players[0]!.souls = SOULS.max - 0.5; });
+    expect(full.players[0]!.souls).toBe(SOULS.max);
+  });
+
+  it('whatever gets up again is as tough as it was', () => {
+    const raised = (n: number) => {
+      const s = kill(n, 'necromancer'), p = s.players[0]!;
+      p.souls = 0;
+      KITS.necromancer!.abilities.raise!(s, p, 1, 1);
+      return s.units.find((u) => unit(u.kind).source === 'raise')!.max;
+    };
+    for (const n of [-2, 2]) expect(raised(n) * SHIFT.step ** n).toBeCloseTo(raised(0), 4);
+  });
+
+  it('a save in between continues the same, one without the number loads as before', () => {
+    const s = shop();
+    buy(s, 'gym');
+    next(s);
+    const o = JSON.parse(JSON.stringify(saveSim(s))) as { omen: Partial<typeof NO_OMEN> };
+    expect(loadSim(o)!.omen).toEqual(omen(-1));
+    delete o.omen.shift;
+    expect(loadSim(o)!.omen).toEqual(NO_OMEN);
+  });
+
+  it('in the lab a group is as big as it would be in a wave, bosses are not', () => {
+    const s = new Sim(1, 1);
+    openLab(s);
+    addItem(s, 0, 'soup');
+    for (const [type, n] of [[Z_WALKER, 25], [Z_BOSS, 2]] as const) { const before = s.zn; spawnGroup(s, 0, type, type === Z_BOSS ? 2 : 20); expect(s.zn - before).toBe(n); }
+    expect(shareOf(s.omen, Z_WALKER)).toBeCloseTo(0.8);
   });
 });
 
