@@ -150,7 +150,9 @@ describe('Values of the catalogue', () => {
     expect(html('fuma')).toContain(traits.returns);
     expect(html('torch')).toContain(v.burning);
     expect(html('molotov')).toContain(v.ground);
-    expect(html('pistol')).not.toContain(v.special);
+    // The heavy one at the last level is the only pistol that kicks
+    expect(html('pistol')).toContain(`${v.special}</dt><dd><b>IV</b> ${en.shop.kicks}`);
+    expect(html('bat')).not.toContain(v.special);
     // Every category is one block with its own heading
     const groups = rows.map((e) => e.group).filter((g, i, all) => g !== all[i - 1]);
     expect(groups).toEqual(Object.values(en.categories));

@@ -31,7 +31,7 @@ async function check(page: Page, name: string, least: number): Promise<void> {
     ].filter((s) => pictograph.test(s)).map((s) => `${around(e)}: ${s}`));
     const icons = seen.filter((e) => e.classList.contains('icon')), images = [...document.images];
     // Where an icon sits: it stays inside its box, clear of the text there, and level with the first line or the row
-    const boxes = 'button, .cell, .row, .line, .load > div, .skill, .item, .passive, article, .card, .slot, .pl, kbd, h3, #info';
+    const boxes = 'button, .cell, .row, .line, .skill, .item, .passive, article, .card, .slot, .pl, kbd, h3, #info';
     const box = (e: Element) => (e.closest(boxes) ?? e.parentElement!);
     const lines = (e: Element) => {
       const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out: DOMRect[] = [];
@@ -56,7 +56,7 @@ async function check(page: Page, name: string, least: number): Promise<void> {
       return lines(box(e)).some((l) => Math.min(l.right, r.right) - Math.max(l.left, r.left) > 1 && Math.min(l.bottom, r.bottom) - Math.max(l.top, r.top) > 1);
     }).map(where);
     const crooked = icons.flatMap((e) => {
-      const beside = e.closest('.named, .coins, .choice'), em = e.closest('.row > em, .load em');
+      const beside = e.closest('.named, .coins, .choice'), em = e.closest('.row > em');
       // Narrow cards have the picture at the top on purpose
       const row = em && !getComputedStyle(em).alignSelf.endsWith('start') ? em.parentElement : null;
       const to = beside ? lines(beside)[0] : row?.getBoundingClientRect();
@@ -165,9 +165,10 @@ for (const lang of ['en', 'de'] as const) {
       return s.players[0].offers.length;
     });
     await mode(page).toBe('shop');
+    await expect(page.locator('.offer', { hasText: '…' })).toHaveCount(0); // what the weapons do is still being tried out
     await check(page, 'shop-offers', offers * 2);
     // The mouse on the picture itself: that lets it through to what is explained
-    for (const [what, name] of [['.row[data-info^="weapon:katana"]', 'weapon'], ['.row[data-info^="item:vest"]', 'item'], ['.load [data-info^="ability"]', 'ability']] as const) {
+    for (const [what, name] of [['.row[data-info^="weapon:katana"]', 'weapon'], ['.row[data-info^="item:vest"]', 'item'], ['.row[data-info^="ability"]', 'ability']] as const) {
       const r = (await page.locator('.col').first().locator(what).first().locator('.icon').first().boundingBox())!;
       await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 3 });
       await expect(page.locator('#info header .icon')).toBeVisible();

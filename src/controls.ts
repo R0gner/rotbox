@@ -63,7 +63,7 @@ export function rebind(layout: Layout, action: Action, key: string): Layout {
  */
 export function menuKeys(id: LayoutId, layout: Layout, action: Action): string[] {
   const usual = DEFAULTS[id];
-  const taken = (k: string) => k === PAGE_KEYS[id] || (id === 'keyboard' && (Object.values(SCROLL_KEYS) as string[]).includes(k)) || actionsOf(usual).some((a) => a !== action && a !== 'reload' && usual[a]!.includes(k));
+  const taken = (k: string) => k === PAGE_KEYS[id] || (id === 'keyboard' && (Object.values(SCROLL_KEYS) as string[]).includes(k)) || actionsOf(usual).some((a) => a !== action && usual[a]!.includes(k));
   return [...new Set([...(layout[action] ?? []).filter((k) => !taken(k)), ...(usual[action] ?? [])])].filter((k) => !isMouse(k));
 }
 

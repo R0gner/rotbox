@@ -5,7 +5,8 @@ import type { Labels } from '../../src/input';
 vi.stubGlobal('location', { search: '' });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
 vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [] });
-const { Device } = await import('../../src/input');
+const { Device, Keyboard, Pad } = await import('../../src/input');
+const { DEFAULTS, menuKeys } = await import('../../src/controls');
 
 class Stick extends Device {
   readonly id = 'test';
@@ -37,5 +38,45 @@ describe('Directions in menus', () => {
   it('a slow frame does not turn a short press into a held one', () => {
     expect(downs([16, 900])).toBe(1);
     expect(downs([400, 400, 400, 400, 400])).toBe(1);
+  });
+});
+
+describe('The buttons of the menus', () => {
+  const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+  const raw = { id: '', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons };
+  vi.stubGlobal('navigator', { getGamepads: () => [raw] });
+  const controller = (id: string) => { raw.id = id; for (const b of buttons) b.pressed = false; const d = new Pad(0, structuredClone(DEFAULTS)); d.poll(); d.menu(0); return d; };
+  let now = 100;
+  const press = (d: InstanceType<typeof Pad>, n: number, down = true) => { buttons[n]!.pressed = down; d.poll(); return d.menu(now += 16); };
+
+  it('details are the right trigger, whatever it is called, and nothing else', () => {
+    for (const [id, name] of [['Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'RT'], ['DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', 'R2'], ['Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', 'ZR']] as const) {
+      const d = controller(id);
+      expect(d.sign('details')).toBe(name);
+      expect(press(d, 7)).toMatchObject({ details: true, next: false, page: false, confirm: false });
+      expect(press(d, 7), 'held').toMatchObject({ details: false });
+      press(d, 7, false);
+      for (const other of [0, 1, 2, 3, 4, 5, 6, 8]) { expect(press(d, other).details, `${name} ${other}`).toBe(false); press(d, other, false); }
+    }
+  });
+
+  it('a single left Joy-Con has no right trigger, there it is the left one', () => {
+    const d = controller('Joy-Con (L) (STANDARD GAMEPAD Vendor: 057e Product: 2006)');
+    expect(d.sign('details')).toBe('ZL');
+    expect(d.button('details')).toBe('LT');
+    expect(press(d, 6).details).toBe(true);
+  });
+
+  it('what has to be held begins with a press and lasts until it is let go', () => {
+    const d = controller('Xbox 360 Controller (XInput STANDARD GAMEPAD)');
+    expect(press(d, 3)).toMatchObject({ extra: true, holding: true });
+    expect(press(d, 3)).toMatchObject({ extra: false, holding: true });
+    expect(press(d, 3, false)).toMatchObject({ extra: false, holding: false });
+  });
+
+  it('R opens details on a keyboard and does nothing else there', () => {
+    expect(new Keyboard(structuredClone(DEFAULTS)).sign('details')).toBe('R');
+    expect(menuKeys('keyboard', DEFAULTS.keyboard, 'reload')).toEqual(['KeyR']);
+    for (const a of ['primary', 'secondary', 'ability1', 'ability2'] as const) expect(menuKeys('keyboard', DEFAULTS.keyboard, a)).not.toContain('KeyR');
   });
 });
