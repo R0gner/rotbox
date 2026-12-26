@@ -45,15 +45,17 @@ export async function installTour(page: Page): Promise<void> {
       return now === before ? 'does not look selected' : inView ? '' : 'is out of sight';
     };
     w.press = press;
-    /** Goes everywhere the controller can go. Returns what it has not reached, and what only has a button of its own (data-pad). */
-    w.tour = async (pad: number, order: number[], looking: boolean, most: number) => {
+    /** Goes everywhere the controller can go. Returns what it has not reached, and what only has a button of its own (data-pad). part, parts: only this share of a long page. */
+    w.tour = async (pad: number, order: number[], looking: boolean, most: number, part = 0, parts = 1) => {
       const mark = looking ? 'look' : 'cur', marks = looking ? '.look' : MARKS, seen = new Set<string>(), ugly = new Set<string>();
       const all = () => (looking ? [...document.querySelectorAll<HTMLElement>('[data-info]')].filter((e) => shown(e) && e.closest(w.lookIn)) : reacting().filter((e) => !e.dataset.pad));
       /** What was selected at a place, to know where it lies */
       const marked = new Map<string, HTMLElement>();
       const name = (list: HTMLElement[]) => (looking ? list.map((e) => e.dataset.info!) : names(list));
-      const wanted = () => name(all()), missing = () => [...new Set(wanted())].filter((n) => !seen.has(n));
-      const left = () => { const list = all(), what = name(list); return list.filter((_, i) => !seen.has(what[i]!)); };
+      // What the other parts look after is settled at the start. Whatever turns up later belongs to every part, so nothing falls between them.
+      const start = name(all()), others = new Set(start.filter((_, i) => Math.floor(i * parts / start.length) !== part));
+      const lacks = (n: string) => !seen.has(n) && !others.has(n), missing = () => [...new Set(name(all()))].filter(lacks);
+      const left = () => { const list = all(), what = name(list); return list.filter((_, i) => lacks(what[i]!)); };
       const look = () => {
         const list = all(), what = name(list), found = list.map((e, i) => [e, what[i]!] as const).filter(([e]) => e.matches(marks));
         for (const [e, n] of found) {
@@ -129,7 +131,7 @@ export async function installTour(page: Page): Promise<void> {
 }
 
 export interface Tour { missing: string[]; ugly: string[]; seen: number; steps: number; shortcuts: string[] }
-export const tour = (page: Page, order: number[] = [DOWN, RIGHT, UP, LEFT, 5, 4], pad = 0, most = 1500): Promise<Tour> => page.evaluate(([p, o, m]) => (window as any).tour(p, o, false, m), [pad, order, most] as const);
+export const tour = (page: Page, order: number[] = [DOWN, RIGHT, UP, LEFT, 5, 4], pad = 0, most = 1500, part = 0, parts = 1): Promise<Tour> => page.evaluate(([p, o, m, i, n]) => (window as any).tour(p, o, false, m, i, n), [pad, order, most, part, parts] as const);
 /** The same for everything the info box explains. where: selector of the part that belongs to this player */
 export const lookAround = (page: Page, where: string, pad = 0): Promise<Tour> => page.evaluate(async ([p, s]) => { (window as any).lookIn = s; return (window as any).tour(p, [13, 15, 12, 14], true, 2500); }, [pad, where] as const);
 export const quick = (page: Page, pad: number, button: number): Promise<void> => page.evaluate(([p, b]) => (window as any).press(p, b), [pad, button]);

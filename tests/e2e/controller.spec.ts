@@ -203,9 +203,9 @@ test('touch controls: every setting and every button that can be arranged is rea
   await expect(page.locator('#steeringList .cur')).toHaveText('Touch controls');
 });
 
-/** The tabs of the sound lab in their order, and how much there is to reach in each of them at least */
-const SOUND_TABS: readonly (readonly [name: string, least: number])[] = [
-  ['Music', 25], ['Fight', 18], ['Weapons', 60], ['Abilities', 50], ['Enemies', 20], ['Players', 25], ['Waves and arena', 25], ['Menus', 20],
+/** The tabs of the sound lab in their order, how much there is to reach in each of them at least, and in how many tests: every press costs a lot on a page this long */
+const SOUND_TABS: readonly (readonly [name: string, least: number, parts?: number])[] = [
+  ['Music', 25], ['Fight', 18], ['Weapons', 60, 2], ['Abilities', 50, 2], ['Enemies', 20], ['Players', 25], ['Waves and arena', 25], ['Menus', 20],
 ];
 async function openSounds(page: Page): Promise<void> {
   await open(page);
@@ -215,12 +215,12 @@ async function openSounds(page: Page): Promise<void> {
   await choose(page, 0, '#soundlab .entries [data-a=track]');
 }
 // Each tab by itself: there are more sounds with every package, and all of them in one test took 4 minutes
-for (const [i, [name, least]] of SOUND_TABS.entries()) test(`sound lab, ${name}: every button and slider can be reached`, async ({ page }) => {
+for (const [i, [name, least, parts = 1]] of SOUND_TABS.entries()) for (let part = 0; part < parts; part++) test(`sound lab, ${name}${parts > 1 ? ` (${part + 1} of ${parts})` : ''}: every button and slider can be reached`, async ({ page }) => {
   test.setTimeout(120_000);
   await openSounds(page);
   for (let n = 0; n < i; n++) await quick(page, 0, RB);
   await expect(page.locator('#soundlab nav .on')).toHaveText(name);
-  complete(await tour(page, [DOWN, RIGHT, UP, LEFT], 0, 1200), `sound lab ${name}`, least, ['#close: back']);
+  complete(await tour(page, [DOWN, RIGHT, UP, LEFT], 0, 1200, part, parts), `sound lab ${name}`, least, ['#close: back']);
 });
 
 test('sound lab: every tab has a test, values change, a note is written and the thumbs have buttons', async ({ page }) => {

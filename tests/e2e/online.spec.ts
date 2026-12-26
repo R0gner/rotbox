@@ -72,6 +72,19 @@ test('two players at one screen, one with a code, one with a link', async ({ bro
   await expect(a.locator('#players .pl.far')).toHaveCount(2);
   await shot(a, 'online');
   await shot(c, 'online-guest');
+});
+
+test('the creator leaves, the others play on with bots, and somebody returns with the same code', async ({ browser }) => {
+  // All browsers are open before the game starts: nobody defends the team here, on a slow machine it would be dead by the time one has loaded
+  const a = await open(browser, '/', 2);
+  await createOnline(a, 2);
+  await expect(a.locator('#lobbyCode')).toHaveText(/^[A-Z]{4}$/);
+  const link = `/#${await a.locator('#lobbyCode').textContent()}`;
+  const [b, c, d] = await Promise.all([open(browser, link), open(browser, link), open(browser, link)]);
+  for (const p of [b, c]) { await joinOnline(p); await mode(p).toBe('lobby'); }
+  await expect(a.locator('#lobbySeats .slot.on')).toHaveCount(4);
+  await a.locator('#lobbyList [data-i="0"]').click();
+  for (const p of [a, b, c]) await mode(p).toBe('game');
 
   // The creator closes the browser: the others play on, a bot takes over
   await a.context().close();
@@ -80,7 +93,6 @@ test('two players at one screen, one with a code, one with a link', async ({ bro
   await expect.poll(async () => (await state(b)).time).toBeGreaterThan(time + 1);
 
   // Somebody returns with the same code and gets one of these characters back
-  const d = await open(browser, `/#${code}`);
   await joinOnline(d);
   await mode(d).toBe('game');
   expect((await state(d)).own).toEqual([0]);
