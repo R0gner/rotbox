@@ -22,5 +22,6 @@ if (run.conclusion !== 'success') { console.log(await failures(id)); stop(`\nNot
 const folder = mkdtempSync(join(tmpdir(), 'rotbox-measure-'));
 try {
   await gh('run', 'download', String(id), '--name', 'result', '--dir', folder);
+  if (!json) console.log(`${commit.slice(0, 7)}${base ? ` against origin/main, ${base.slice(0, 7)}` : ''}`);
   process.stdout.write(readFileSync(join(folder, json ? 'runs.jsonl' : 'summary.txt'), 'utf8'));
 } finally { rmSync(folder, { recursive: true }); }
