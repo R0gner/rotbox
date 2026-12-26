@@ -7,7 +7,7 @@ import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
+  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
@@ -618,6 +618,7 @@ export class Sim {
     stepUnits(this);
     this.stepFuses();
     stepCoins(this);
+    for (const p of this.players) if (p.hp < p.stats.maxHp * STEADY) p.round.weak = 1;
     this.removeDead();
     stepDealt(this);
     stepCorpses(this);

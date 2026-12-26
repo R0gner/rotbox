@@ -52,7 +52,7 @@ export function blame(sim: Sim): Blame[] {
 
 /** What everybody has achieved in the wave that is just over, by player. Before the fallen get up and the numbers are closed. */
 export function judge(sim: Sim): Record<Feat, boolean>[] {
-  const here = sim.players.filter((p) => !p.gone), standing = here.every((p) => !p.round.downs), seconds = Math.max(...here.map((p) => p.round.time), 0);
+  const here = sim.players.filter((p) => !p.gone), standing = here.every((p) => !p.round.downs && !(here.length < 2 && p.round.weak)), seconds = Math.max(...here.map((p) => p.round.time), 0);
   return sim.players.map((p) => ({ survived: p.alive && !p.round.downs, unhurt: !p.round.hurt, fast: seconds <= fastLimit(sim.wave), standing }));
 }
 

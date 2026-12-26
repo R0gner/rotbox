@@ -577,10 +577,12 @@ export const biteOf = (omen: Readonly<Omen>, type: number): number => shareOf(om
 export const ELITE = { health: 2.5, damage: 1.4, coins: 3 };
 /** Share of the health of the next usual boss that one has who was invited, and how many seconds later the zombies get furious for all of that */
 export const GUEST = { health: 0.7, seconds: 40, perCount: 25 };
-/** What a bet can be about. unhurt: not a single hit. fast: over so many seconds after the last zombie should have appeared. standing: nobody in the team fell. survived: the buyer did not */
+/** What a bet can be about. unhurt: not a single hit. fast: over so many seconds after the last zombie should have appeared. standing: nobody in the team fell, or somebody alone never had less than STEADY. survived: the buyer did not */
 export const FEATS = ['survived', 'unhurt', 'fast', 'standing'] as const;
 export type Feat = (typeof FEATS)[number];
 export const FAST_SECONDS = 14;
+/** Alone, whoever falls has lost anyway, so there it is about this share of the full health */
+export const STEADY = 0.25;
 /** Seconds that a wave may take for a bet on its speed */
 export const fastLimit = (w: number) => waveSpawnSeconds(w) + FAST_SECONDS;
 /** Chance that the shop has something that changes the waves, on top of the usual offers. So it never takes the place of anything else. */
@@ -643,12 +645,12 @@ export const ITEMS = {
   serum: { rarity: 0, price: 10, mods: { maxHp: -4 }, next: { damage: 80 } },
   target: { rarity: 1, price: 34, mods: { bulk: 50, taken: 20 } },
   fuse: { rarity: 1, price: 18, mods: { crit: 12 }, nextWave: { dark: 1 } },
-  megaphone: { rarity: 1, price: 26, mods: { greed: 15 }, everyWave: { count: 15 } },
+  megaphone: { rarity: 1, price: 26, mods: { greed: 7 }, everyWave: { count: 15 } },
   slip: { rarity: 1, price: 16, mods: {}, wins: { when: 'unhurt', coins: 60 } },
   timer: { rarity: 1, price: 18, mods: {}, wins: { when: 'fast', mods: { attackSpeed: 14 } } },
   oath: { rarity: 1, price: 20, mods: {}, next: { taken: 40 }, wins: { when: 'standing', mods: { maxHp: 20 } } },
   tooth: { rarity: 2, price: 36, mods: {}, next: { greed: 60 }, nextWave: { elites: 20 } },
-  mushroom: { rarity: 2, price: 38, mods: { taken: 8 }, grows: { damage: 5 } },
+  mushroom: { rarity: 2, price: 38, mods: { taken: 8 }, grows: { damage: 7 } },
   metronome: { rarity: 2, price: 42, mods: { attackSpeed: 32 }, everyWave: { speed: 4 } },
   soup: { rarity: 1, price: 16, mods: { cooldown: 10 }, everyWave: { shift: 1 } },
   gym: { rarity: 1, price: 16, mods: { crit: 5 }, everyWave: { shift: -1 } },

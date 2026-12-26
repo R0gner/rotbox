@@ -197,7 +197,7 @@ const itemDescs: Record<ItemId, string> = {
   megaphone: 'Loud advertising. You earn more, and from now on more zombies come to every wave.',
   slip: 'Get through the next wave without a single hit and it pays off. Otherwise the stake is gone.',
   timer: 'Clear the next wave in time and you attack faster for good. Otherwise it was only a timer.',
-  oath: 'Everybody has to stay on their feet in the next wave, while every hit hurts you more. Then you get a lot more health for good.',
+  oath: 'Nobody may go down in the next wave, while every hit hurts you more. Alone, your health must never be below a quarter. Then you get a lot more health for good.',
   tooth: 'You earn much more for one wave. The zombies want gold teeth, too: some of them are elite and worth three times as much.',
   mushroom: 'Grows on you. With every wave you get through without going down you do more damage, but every hit hurts you more.',
   metronome: 'Sets the pace for you and for them: you attack faster, all zombies walk faster from now on.',
@@ -265,7 +265,7 @@ const omens = {
     survived: (_: string) => 'If you do not go down in the next wave:',
     unhurt: (_: string) => 'If nothing hurts you in the next wave:',
     fast: (seconds: string) => `If the next wave is over within ${seconds} s:`,
-    standing: (_: string) => 'If nobody goes down in the next wave:',
+    standing: (_: string) => 'If nobody goes down in the next wave (alone: if you never have less than a quarter of your health):',
   },
   /** Where the wave is not known yet. s: seconds after the last zombie should have appeared */
   fastAnywhere: (s: string) => `If the next wave is over ${s} s after the last zombies come:`,
