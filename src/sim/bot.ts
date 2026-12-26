@@ -413,6 +413,15 @@ const WAYS: Partial<Record<AbilityId, (sim: Sim, p: Player, seen: readonly Enemy
  * Whoever still has something out of a crate does not swap it for a riddle.
  */
 function booty(sim: Sim, p: Player): Loot | null {
+  const present = closest(sim.trophies, p, 1e9);
+  if (sim.claim > 0) {
+    // No zombies left: the closest computer player gets the present, everybody else coins. Then all of them do.
+    const closer = (o: Player) => o !== p && o.alive && !!o.cpu && Math.hypot(o.x - present!.x, o.y - present!.y) < Math.hypot(p.x - present!.x, p.y - present!.y);
+    const coin = closest(sim.coins, p, 1e9);
+    if (present && (!coin || !sim.players.some(closer))) return { ...present, kind: 'present' };
+    return coin && { x: coin.x, y: coin.y, kind: 'coin' };
+  }
+  if (present) return { ...present, kind: 'present' };
   if (!sim.crates.length && !sim.finds.length) return null;
   const health = p.hp / p.stats.maxHp, armed = p.reel > 0 || (!!p.aside && p.ammo[0] > capacity(p.weapons[0].id) * 0.2);
   const lies = closest(sim.finds.filter((f) => (f.kind === 'heart' ? health < 0.9 : !armed)), p, 1e9);
@@ -423,7 +432,7 @@ function booty(sim: Sim, p: Player): Loot | null {
 /** Rubbish out of a crate: away with it, whether it hits somebody or not */
 const useless = (p: Player): boolean => !!p.aside && classOf(p.weapons[0].id) === 'rubbish';
 /** shut: a crate that has to be shot open first */
-interface Loot { x: number; y: number; kind: Find['kind'] | 'weapon' | 'medical'; shut?: true }
+interface Loot { x: number; y: number; kind: Find['kind'] | 'weapon' | 'medical' | 'present' | 'coin'; shut?: true }
 
 /** Shots a weapon slot holds when full, 0 if it cannot run empty */
 const supplyOf = (p: Player, slot: 0 | 1) => (p.stats.endless > 0 && !p.aside ? 0 : capacity(p.weapons[slot].id, p.weapons[slot].tier));
@@ -571,7 +580,7 @@ class SkillBot implements Bot {
     const threats = seen.filter((e) => e.d < 330).slice(0, 40);
     const near = seen[0]?.d ?? 1e9;
     // Only when nothing presses, and not away from a friend who needs help
-    const calm = !sim.arena && near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length), loot = calm ? thief ?? booty(sim, p) : null;
+    const calm = !sim.arena && (sim.claim > 0 || (near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length))), loot = calm ? thief ?? booty(sim, p) : null;
     // Nobody to shoot at: the crate, as soon as it is close enough
     const crate = !thief && loot && 'shut' in loot && loot.shut && (!target || target.d > LOOT.far) && Math.hypot(loot.x - p.x, loot.y - p.y) < LOOT.far && sim.map.lineOfSight(p.x, p.y, loot.x, loot.y)
       ? { x: loot.x, y: loot.y, d: Math.hypot(loot.x - p.x, loot.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: false } : null;
@@ -707,7 +716,7 @@ class SkillBot implements Bot {
     // Coins heal: with nothing pressing, the hurt go and get them, and so does whoever carries a magnet
     const calm = !p.team && !threats.some((e) => e.d < LOOT.calm);
     const greed = calm ? COIN.calm + COIN.hurt * (1 - p.hp / p.stats.maxHp) + COIN.magnet * Math.min(1, p.stats.pickup / 45) : 0;
-    const coin = p.team ? null : closest(sim.coins, p, greed ? COIN.far : COIN.near);
+    const coin = p.team || sim.claim > 0 ? null : closest(sim.coins, p, greed ? COIN.far : COIN.near);
     const leader = p.team || p.cpu === null ? null : closest(sim.players.filter((o) => o !== p && o.alive && !o.team && !o.cpu), p, 1e9);
     // A first aid pack for the hurt, and whoever a medic can bring back
     // A tent takes its time, so they stay in it until they are well
@@ -723,7 +732,7 @@ class SkillBot implements Bot {
       // Walls and the border of the arena: corners are deadly
       if (map.isSolid(x, y) || map.isSolid(p.x + dx * 35, p.y + dy * 35) || (map.isBlocked(p.x + dx * 35, p.y + dy * 35) && !gates.some((u) => reaches(u, p.x + dx * 35, p.y + dy * 35, 1)))) score -= 8;
       const edge = Math.min(x, y, WORLD_W - x, WORLD_H - y);
-      if (edge < 220) score -= ((220 - edge) / 220) ** 2 * 6;
+      if (edge < 220 && sim.claim <= 0) score -= ((220 - edge) / 220) ** 2 * 6;
       for (const e of threats) {
         const d = Math.hypot(x - e.x - e.vx * ahead, y - e.y - e.vy * ahead) - e.r, bold = !away && (e.player || def.kind === 'melee') ? Math.max(35, blade * 0.85) : keep;
         // Running away from whoever is faster only means being bitten in the back: stand and shoot

@@ -29,6 +29,7 @@ import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refit
 import { barrelCount, drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
+import { beginClaim, endClaim, leaveTrophy, stepClaim, stepTrophies, type Trophy } from './spoils';
 import { hastenTools, isTool, stepTools } from './tools';
 import { burstShot, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn';
 import { stepFlight } from './flight';
@@ -302,6 +303,10 @@ export type GameEvent =
   | { t: 'barrel'; kind: BarrelKind; x: number; y: number; r: number }
   /** The loot runner comes, or is gone with what is left in its sack */
   | { t: 'looter'; x: number; y: number; gone: boolean }
+  /** A boss leaves a present. Somebody has picked it up, and this player gets this item. The time to collect begins. See spoils.ts */
+  | { t: 'trophy'; x: number; y: number }
+  | { t: 'award'; player: number; id: ItemId; x: number; y: number }
+  | { t: 'claim' }
   /** strength: how far a grenade was thrown, 0..1 */
   | { t: 'ability'; player: number; id: AbilityId; x: number; y: number; strength: number }
   | { t: 'windup'; x: number; y: number; r: number }
@@ -452,6 +457,9 @@ export class Sim {
   /** Seconds until the loot runner comes, 0: none. Clients do not know it. */
   loot = 0;
   coins: Coin[] = [];
+  /** What bosses have left, and the seconds left to collect it and the coins after their wave, see spoils.ts */
+  trophies: Trophy[] = [];
+  claim = 0;
   fuses: Fuse[] = [];
   /** Damage that is about to be shown, see dealt.ts */
   readonly dealt = new Map<number, Dealt>();
@@ -638,6 +646,7 @@ export class Sim {
     if (this.arena) { arenaStep(this); return; }
     stepCrates(this);
     stepLooter(this);
+    stepTrophies(this);
 
     switch (this.phase) {
       case 'wave':
@@ -645,17 +654,26 @@ export class Sim {
         this.spawnStep();
         if (this.remaining === 0 && this.fuses.length === 0) {
           this.phase = 'cleared';
-          this.phaseT = 2.2;
           this.shots = [];
-          this.events.push({ t: 'cleared', n: this.wave, lost: divide(this) });
+          if (!beginClaim(this)) this.wrapUp();
         }
         break;
       case 'cleared':
+        if (this.claim > 0) {
+          if (stepClaim(this)) this.wrapUp();
+          break;
+        }
         this.phaseT -= TICK;
         if (this.phaseT <= 0) this.openShop();
         break;
     }
     if (!this.players.some((p) => p.alive)) this.finish();
+  }
+
+  /** Nobody can pick anything up any more, the shop is about to open */
+  private wrapUp(): void {
+    this.phaseT = 2.2;
+    this.events.push({ t: 'cleared', n: this.wave, lost: divide(this) });
   }
 
   /** The run is over */
@@ -1570,6 +1588,7 @@ export class Sim {
     this.events.push({ t: 'kill', x, y, a, type: this.ztype[i]!, force: Math.hypot(kx, ky) });
     bury(this, x, y, this.ztype[i]!);
     if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7 * worth, owner, hurts: true, acid: true, by: credit });
+    if (this.ztype[i] === Z_BOSS) leaveTrophy(this, x, y);
     if (!def.coins) return;
     const n = def.coins > 10 ? 15 : 1, value = def.coins * coinShare(this.headcount, this.wave) * (this.zelite[i] ? ELITE.coins : 1) * worth;
     for (let c = 0; c < n; c++) this.dropCoin(x, y, value / n);
@@ -1879,6 +1898,7 @@ export class Sim {
     this.bn = 0;
     this.grenades = [];
     this.phase = 'shop';
+    endClaim(this);
     endCrates(this);
     const feats = judge(this);
     for (const p of this.players) {
