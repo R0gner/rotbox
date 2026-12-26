@@ -25,8 +25,8 @@ const env = { ROTBOX_BUILD: 'e2e', ROTBOX_VERSION: 'v0.0.0', ROTBOX_STILL: proce
 const build = (out, ...args) => finished(run([vite, 'build', ...args, '--mode', 'e2e', '--outDir', join(OUT, out), '--emptyOutDir', '--logLevel', 'error'], env));
 await build('web');
 await build('server', '--ssr', 'server/index.ts');
-// Nobody waits a whole minute for the end of a pause here
-children.push(run([join(OUT, 'server/server.mjs')], { PORT: String(game), PAUSE_SECONDS: '12' }));
+// Nobody waits a whole minute for the end of a pause here. Games stay for 3 minutes after everybody has left, a run makes more than the usual 20 in that time.
+children.push(run([join(OUT, 'server/server.mjs')], { PORT: String(game), PAUSE_SECONDS: '12', MAX_ROOMS: '100' }));
 children.push(run([vite, 'preview', '--mode', 'e2e', '--outDir', join(OUT, 'web'), '--host', '127.0.0.1', '--port', String(web), '--strictPort', '--logLevel', 'silent'], env));
 for (const child of children) child.on('exit', (code) => { say(`a server has ended (${code})`); process.exit(1); });
 const answers = (url) => fetch(url).then((r) => r.ok, () => false);
