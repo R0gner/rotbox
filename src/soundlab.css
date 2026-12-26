@@ -76,6 +76,6 @@
   #soundlab .tiles b { font-size: 13px; }
   #soundlab .both { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; }
 }
-[data-screen=soundlab] #hold.count { left: 62%; padding-top: 30vh; }
+[data-screen=soundlab] #hold.count { left: 62%; padding-top: 30dvh; }
 /* The keyboard of a phone covers half of the window, see the names in phone.css */
 .touch #soundlab input:focus { position: fixed; z-index: 9; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(420px, 100vw - 32px); height: 48px; background: #14161c; }

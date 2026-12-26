@@ -199,3 +199,100 @@
   .touch.panels #showcase { right: var(--edge-r); bottom: calc(50% - 22px); }
   .touch.panels #lab { left: var(--edge-l); top: calc(50% + 30px); }
 }
+
+/*
+ * The bar of the browser leaves about 300 of the 384 px of a phone lying on its side. Everything moves closer together,
+ * and panels stand next to each other. What goes on or back always has a place of its own, only what is next to it scrolls.
+ */
+@media (max-height: 520px), (max-width: 559px) {
+  /* The last entry leads back. The others end above it, and fade there. */
+  .touch #controlsList { scroll-padding-bottom: 52px; mask-image: linear-gradient(to top, #000 44px, transparent 44px, transparent 52px, #000 calc(52px + var(--more))); }
+  .touch #controlsList button:last-child { grid-column: 1 / -1; position: sticky; z-index: 1; bottom: 0; background: #14161c; } .touch #controlsList button.cur:last-child { background: #33191a; }
+}
+@supports (animation-timeline: scroll()) {
+  @media (max-height: 520px), (max-width: 559px) {
+    .touch :is(.slots, .page:not(.about)) { mask-image: linear-gradient(to top, transparent, #000 var(--more)); animation: more linear both; animation-timeline: scroll(self); }
+  }
+}
+@media (min-width: 560px) and (max-height: 350px) {
+  .touch :is(#title, .screen) { gap: 6px; }
+  .touch .screen > h2 { font-size: 18px; }
+  .touch .whose { font-size: 12px; line-height: 15px; } .touch .whose b { font-size: 14px; }
+  .touch #hold { padding-top: 12dvh; gap: 8px; } .touch #hold span { font-size: 16px; } .touch #hold.count { padding-top: 6dvh; }
+  .touch #overText h2 { font-size: 30px; } .touch #overText p { margin: 3px 0; font-size: 14px; }
+
+  /* The name of the game at the left, its menu at the right, the corners below both */
+  .touch[data-screen=title] #title { display: grid; grid-template: minmax(0, 1fr) auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 6px 24px; padding-bottom: calc(var(--edge-b) + 52px); }
+  .touch #title h1 { grid-area: 2 / 1; justify-self: end; font-size: clamp(44px, 9vw, 76px); }
+  .touch #title #best { grid-area: 3 / 1; justify-self: end; font-size: 15px; text-align: right; }
+  .touch #title #titleList { grid-area: 1 / 2 / 5 / 3; align-self: center; justify-self: start; }
+
+  /* Start and back share the first line of the menu */
+  .touch .screen:has(> .slots) { gap: 8px 14px; }
+  .touch .screen:has(> .slots) > .list { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-content: start; }
+  .touch .screen:has(> .slots) > .list button { grid-column: 1 / -1; min-width: 0; padding: 2px 8px; font-size: 15px; line-height: 1.2; }
+  .touch .screen:has(> .slots) > .list button:first-child { grid-area: 1 / 1; } .touch .screen:has(> .slots) > .list button:last-child { grid-area: 1 / 2; }
+  .touch #setup > #setupNote:not(.urgent) { display: none; }
+  .touch #lobby #lobbyCode { align-self: center; font-size: 28px; }
+  /* The card has the whole height, the free seats stand next to it. With a second card they are below again. */
+  .touch .slots { --card: calc(100dvh - var(--edge-t) - var(--edge-b)); --pad: 6px; --gap: 6px; }
+  .touch .screen > .slots { height: 100%; }
+  .touch .slot .face { --icon: clamp(56px, 100dvh - 206px, 104px); }
+  .touch .slot.on:not(.typing) { column-gap: 8px; }
+  .touch #lobby > .slots { grid-row: 1 / 5; }
+  .touch .slots:not(:has(.slot.on ~ .slot.on)) .slot.on:not(.typing) { flex: 0 0 calc(100% - 92px); }
+  .touch .slots:not(:has(.slot.on ~ .slot.on), :has(.typing)) .slot:not(.on) { flex: 0 0 84px; height: var(--card); padding: 8px 2px; flex-direction: column; justify-content: center; text-align: center; line-height: 1.3; }
+  .touch .slots:not(:has(.slot.on ~ .slot.on), :has(.typing)) .slot:not(.on) .add { flex: 0 1 auto; width: 100%; min-height: 88px; padding: 4px 1px; font-size: 12px; }
+  .touch .slots:not(:has(.slot.on ~ .slot.on), :has(.typing)) .slot:not(.on) > span { display: none; }
+
+  .touch[data-screen=code] #code { grid-template: auto auto auto auto auto / minmax(0, 220px) minmax(0, 480px); gap: 6px 14px; }
+  .touch #code #codeBoxes i { width: 44px; height: 48px; font-size: 30px; line-height: 42px; }
+  .touch #code .list { flex-direction: row; } .touch #code .list button { flex: 1 1 0; min-width: 0; }
+
+  /* Shop: five lines of buttons at the right, each at least 44 px. They grow with the window and never leave it. */
+  .touch #shop { --strip: 0px; --high: 53px; }
+  .touch #shop .col { --high: 53px; --chip: 14px; border-top-width: 3px; padding: 4px; }
+  .touch #shop .col:only-child { grid-template-rows: repeat(5, minmax(44px, 1fr)); gap: 8px; }
+  .touch #shop .col:only-child > header { grid-row: 1; align-self: end; margin: 0 54px 3px 2px; font-size: 14px; line-height: 17px; }
+  .touch #shop .col:only-child > .hp { grid-row: 2; height: auto; } .touch #shop .col:only-child > nav { grid-row: 3; align-items: stretch; }
+  .touch #shop .col:only-child > .deal { grid-row: 4; height: auto; } .touch #shop .col:only-child > .foot { grid-row: 5; height: auto; }
+  .touch #shop .col:only-child > .page { grid-area: 1 / 1 / 6 / 2; }
+  .touch #shop .col:only-child > .page.offers { align-self: start; max-height: 100%; }
+  .touch #shop .col:only-child > .change:not(.steps) { grid-area: 1 / 1 / 6 / 2; min-height: 0; height: auto; margin-top: calc(var(--strip) + 3 * var(--high) + 24px); padding: 4px 8px; }
+  .touch #shop .offer .what { line-height: 17px; }
+  /* In the details they have all of the left side, one offer further is where the pages were */
+  .touch #shop .col.detail:only-child > nav { display: none; } .touch #shop .col.detail:only-child > .change.steps { grid-area: 3 / 2; height: auto; min-height: 0; } .touch #shop .steps button { align-self: stretch; }
+  .touch #shop:has(.col:only-child) #shopTitle { top: calc(var(--edge-t) + 6px); right: calc(var(--edge-r) + 54px); width: calc(var(--side) - 51px); height: 20px; display: block; overflow: hidden; font-size: 14.5px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
+  /* The notice and who is ready: below the offers, which never move. Without them the box has the room, and so have the other pages. */
+  .touch #shop:has(.col:only-child) :is(#shopNews:not(.none), #shopTeam) { top: calc(var(--edge-t) + 15px + 3 * var(--high) + 16px); left: calc(var(--edge-l) + 7px); right: calc(var(--edge-r) + var(--side) + 14px); width: auto; height: 30px; line-height: 15px; font-size: 12px; }
+  .touch #shop:has(#shopOmens:not(:empty)) { --strip: 34px; } .touch #shop:has(#shopTeam:not(:empty)):not(:has(#shopOmens:not(:empty))) { --strip: 19px; }
+  .touch #shop:has(.col:only-child) #shopNews:has(#shopOmens:empty) { display: none; }
+  .touch #shop:has(.col:only-child):has(#shopTeam:not(:empty)) :is(#shopNews:not(.none), #shopTeam) { height: 15px; }
+  .touch #shop:has(.col:only-child):has(#shopOmens:not(:empty)) #shopTeam { margin-top: 15px; }
+  .touch #shop:has(.col:only-child):not(:has(.page.offers)) :is(#shopNews, #shopTeam) { display: none; }
+  /* Several players at one phone: the headline gives way, first aid stands next to the coins, all buttons in one line */
+  .touch #shop:has(.col + .col) :is(h2, #shopNews, #shopTeam) { display: none; }
+  .touch #shop:has(.col + .col) #shopCols { margin: 0; padding-right: 54px; gap: 6px; }
+  .touch #shop .col:not(:only-child) { display: grid; grid-template: 44px 44px minmax(0, 1fr) 44px / minmax(0, 1fr) minmax(0, 1fr); gap: 6px; height: 100%; }
+  .touch #shop .col:not(:only-child) > header { flex-direction: column; justify-content: center; min-width: 0; font-size: 13px; line-height: 16px; }
+  .touch #shop .col:not(:only-child) > :is(nav, .page, .steps) { grid-column: 1 / -1; } .touch #shop .col:not(:only-child) > nav { grid-row: 2; } .touch #shop .col:not(:only-child) > .page { grid-row: 3; }
+  .touch #shop .col:not(:only-child) > .change { display: none; } .touch #shop .col:not(:only-child) > .change.steps { display: flex; grid-row: 2; height: 44px; } .touch #shop .col.detail:not(:only-child) > nav { display: none; }
+  .touch #shop .col:not(:only-child) > .deal { grid-area: 4 / 1; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); } .touch #shop .col:not(:only-child) > .foot { grid-area: 4 / 2; height: 44px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+/* Narrow columns: buying and going on below each other */
+@media (min-width: 560px) and (max-height: 350px) {
+  .touch #shop:has(.col:nth-child(3)) .col { grid-template-rows: 44px 44px minmax(0, 1fr) 44px 44px; gap: 5px; } .touch #shop:has(.col:nth-child(3)) .col > :is(.deal, .foot) { grid-column: 1 / -1; } .touch #shop:has(.col:nth-child(3)) .col > .foot { grid-row: 5; }
+}
+@media (min-width: 560px) and (max-width: 760px) and (max-height: 350px) {
+  .touch #shop .col:not(:only-child) { grid-template-rows: 44px 44px minmax(0, 1fr) 44px 44px; gap: 5px; } .touch #shop .col:not(:only-child) > :is(.deal, .foot) { grid-column: 1 / -1; } .touch #shop .col:not(:only-child) > .foot { grid-row: 5; }
+}
+/* Hardly more than five lines of buttons */
+@media (min-width: 560px) and (max-height: 290px) {
+  .touch #shop, .touch #shop .col { --high: 46px; } .touch #shop .offer p { max-height: var(--chip); }
+  .touch .slots { --thing: 21px; --text: 11.5px; }
+  .touch #touch > .note { display: none; }
+}
+/* Too narrow for the names of what somebody starts with: pictures, holding a finger on them explains */
+@media (min-width: 560px) and (max-width: 800px) and (max-height: 350px) {
+  .touch .slot .portrait, .touch .slot .things span span { display: none; } .touch .slot .things { display: flex; justify-content: space-between; } .touch .slot .things > div > span { --icon: 26px; height: 28px; }
+}

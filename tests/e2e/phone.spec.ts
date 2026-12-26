@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
-import { calm, createOnline, frames, go, seats, shot, startLocal, state } from './helpers';
+import { calm, createOnline, fakePads, frames, go, press, seats, shot, startLocal, state } from './helpers';
 
 /**
  * Menus on a phone, with nothing but fingers: no key, no mouse and no controller is used in here. Every screen is
@@ -8,7 +8,9 @@ import { calm, createOnline, frames, go, seats, shot, startLocal, state } from '
 /* eslint-disable @typescript-eslint/no-explicit-any */
 test.describe.configure({ mode: 'parallel', timeout: 120_000 });
 const PHONE = { hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } };
-const SIZES = [[667, 375], [740, 360], [832, 384], [844, 390], [932, 430], [1180, 820], [390, 844]] as const;
+// 832 x 300 and the like: the bar of the browser takes its part of a phone lying on its side
+const LOW = [[832, 328], [832, 300], [780, 280], [640, 280]] as const;
+const SIZES = [[667, 375], [740, 360], [832, 384], [844, 390], [932, 430], [1180, 820], [390, 844], ...LOW] as const;
 test.use(PHONE);
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -80,11 +82,19 @@ const problems = (page: Page): Promise<string[]> => page.evaluate(() => {
     if (r.left < -0.5 || r.right > w + 0.5 || (r.height <= h && (r.top < -0.5 || r.bottom > h + 0.5))) found.push(`${name(e)} is outside: ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
     const b = box?.getBoundingClientRect();
     if (b && r.height <= b.height && (r.top < b.top - 1 || r.bottom > b.bottom + 1)) found.push(`${name(e)} cannot be scrolled into sight`);
+    // Whatever cuts it off, and the window itself: after scrolling to it all of a button is there
+    if (e.matches('button')) for (let a = e.parentElement; a; a = a.parentElement) {
+      const c = a.getBoundingClientRect(), cuts = getComputedStyle(a).overflowY !== 'visible';
+      if (!cuts || (r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.left >= c.left - 1 && r.right <= c.right + 1)) continue;
+      found.push(`${name(e)} is cut off by ${a.id || a.className}: ${Math.round(Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top))} of ${Math.round(r.height)} px`);
+      break;
+    }
     // The middle belongs to it, except for the cards with a button on them
     const top = document.elementFromPoint((r.left + r.right) / 2, Math.min(h - 1, (Math.max(r.top, b?.top ?? 0) + Math.min(r.bottom, b?.bottom ?? h)) / 2));
     if (!top || !(e.contains(top) || top.contains(e))) found.push(`${name(e)} is below ${top ? name(top) : 'nothing'}`);
     for (const o of things) {
-      if (o === e || o.contains(e) || e.contains(o) || scroller(o) !== box) continue;
+      // What scrolls ends above an entry that always stays there
+      if (o === e || o.contains(e) || e.contains(o) || scroller(o) !== box || [e, o].some((x) => getComputedStyle(x).position === 'sticky')) continue;
       const q = o.getBoundingClientRect(), dx = Math.max(q.left - r.right, r.left - q.right), dy = Math.max(q.top - r.bottom, r.top - q.bottom);
       // The letters of a keyboard may be closer
       if (Math.max(dx, dy) < (e.closest('#codeKeys') ? 3.5 : 7.5)) found.push(`${name(e)} is ${Math.round(Math.max(dx, dy))} px from ${name(o)}`);
@@ -106,12 +116,26 @@ const problems = (page: Page): Promise<string[]> => page.evaluate(() => {
   }));
   return [...new Set(found)];
 });
+/** What goes on or back has to be there at once, before anybody has scrolled: these are never part of what scrolls away */
+const alwaysThere = (page: Page): Promise<string[]> => page.evaluate(() => {
+  for (const e of document.querySelectorAll('.list, .slots, .page, .change, #overText')) e.scrollTop = 0;
+  const all = [...document.querySelectorAll<HTMLElement>('#close, #shopMenu, .foot button, .hp button, .deal button, #setupList button:first-child, #lobbyList button:first-child, #overList button, #askList button, .screen > .list button:last-child, #pads > .back, #hold button')];
+  return all.filter((e) => e.checkVisibility({ visibilityProperty: true })).flatMap((e) => {
+    const r = e.getBoundingClientRect();
+    let top = 0, bottom = innerHeight;
+    for (let a = e.parentElement; a; a = a.parentElement) if (getComputedStyle(a).overflowY !== 'visible') { const c = a.getBoundingClientRect(); top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); }
+    const seen = Math.min(r.bottom, bottom) - Math.max(r.top, top);
+    return seen >= r.height - 1 ? [] : [`"${e.innerText.replace(/\s+/g, ' ').slice(0, 20) || e.id}" is not there at once: ${Math.max(0, Math.round(seen))} of ${Math.round(r.height)} px`];
+  });
+});
 async function measure(page: Page, screen: string): Promise<void> {
   const before = page.viewportSize()!;
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
     await frames(page, 4);
-    expect.soft(await problems(page), `${screen} at ${width} x ${height}`).toEqual([]);
+    // Upright and on tablets the longest lists may end below, the button in the corner is there all the same
+    const there = width > height && height < 520 ? await alwaysThere(page) : [];
+    expect.soft([...there, ...await problems(page)], `${screen} at ${width} x ${height}`).toEqual([]);
     await shot(page, `phone-${screen}-${width}`);
   }
   await page.setViewportSize(before);
@@ -147,7 +171,7 @@ test('one player by touch sees the whole card and the start button at once, befo
     await open(page, '/');
     await join(page);
     const everySize = async (seats: string, list: string) => {
-      for (const [width, height] of [[832, 384], [740, 360], [932, 430], [390, 844], [360, 740], [430, 932]] as const) {
+      for (const [width, height] of [[832, 384], [740, 360], [932, 430], [390, 844], [360, 740], [430, 932], ...LOW] as const) {
         await page.setViewportSize({ width, height });
         for (const turned of ['overview', 'details']) {
           await frames(page, 4);
@@ -285,7 +309,7 @@ test('menus at a glance: short lists do not scroll, long ones say so, everything
   await open(page);
   const look = async (name: string, scrolls = false) => {
     await mode(page).toBe(name);
-    for (const [width, height] of [[740, 360], [832, 384], [390, 844]] as const) {
+    for (const [width, height] of [[740, 360], [832, 384], [390, 844], [832, 300]] as const) {
       await page.setViewportSize({ width, height });
       await frames(page);
       expect.soft(await atAGlance(page, scrolls), `${name} at ${width} x ${height}`).toEqual([]);
@@ -406,13 +430,20 @@ test('shop: a tap on the lock locks and buys nothing, first aid needs a second t
   await expect.poll(async () => (await now()).locked).toEqual([0, 2]);
   expect((await now()).money).toBe(500);
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].hp = 20; });
-  for (const [width, height] of [[844, 390], [780, 360]] as const) {
+  for (const [width, height] of [[844, 390], [780, 360], [832, 300], [780, 280]] as const) {
     await page.setViewportSize({ width, height });
     await frames(page);
     expect.soft(await problems(page), `${width} x ${height}`).toEqual([]);
     // All six lines are in sight at once
     expect.soft(await page.locator('.page').evaluate((e) => e.scrollHeight - e.clientHeight), `${width} x ${height}`).toBeLessThanOrEqual(1);
   }
+  // The box below the offers keeps some room even with a notice, and no letters are smaller than 11 px
+  await page.setViewportSize({ width: 832, height: 300 });
+  await page.locator('.page [data-row="1"] b').first().tap();
+  await frames(page);
+  expect.soft(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#shop *')].filter((e) => !(e instanceof SVGElement) && e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.textContent))).toEqual([]);
+  expect.soft(await page.locator('.change').evaluate((e) => e.clientHeight)).toBeGreaterThanOrEqual(44);
+  await page.setViewportSize({ width: 780, height: 360 });
   await shot(page, 'phone-locked');
   await heal.tap();
   await expect(heal).toHaveClass(/cur/);
@@ -623,6 +654,64 @@ test('fullscreen turns to the side, and without fullscreen it says what to do', 
   await press();
   await expect(page.locator('#toasts')).toContainText('Add to Home Screen');
 });
+
+test('the first game takes the whole screen once, and whoever has left it finds the way back in the pause menu', async ({ page }) => {
+  await page.addInitScript(() => {
+    let full: Element | null = null;
+    const set = (e: Element | null) => { full = e; document.dispatchEvent(new Event('fullscreenchange')); };
+    (window as any).asked = 0;
+    Object.defineProperty(document, 'fullscreenElement', { get: () => full });
+    (Element.prototype as any).requestFullscreen = async function (this: Element) { (window as any).asked++; set(this); };
+    (window as any).leaveFull = () => set(null);
+  });
+  const asked = () => page.evaluate(() => (window as any).asked as number), button = entry(page, 'pauseList', 'Fullscreen');
+  await open(page);
+  await join(page);
+  expect(await asked()).toBe(0);
+  await entry(page, 'setupList', 'Go').tap();
+  await mode(page).toBe('game');
+  expect(await asked()).toBe(1);
+  const menu = page.locator('#thumbs [data-do=menu]');
+  await menu.tap();
+  await mode(page).toBe('pause');
+  await expect(entry(page, 'pauseList', 'Resume')).toBeVisible();
+  await expect(button).toHaveCount(0);
+  // Left, as by the back gesture: going on asks for nothing, the button does
+  await page.evaluate(() => (window as any).leaveFull());
+  await expect(button).toBeVisible();
+  await measure(page, 'pause-bar');
+  await entry(page, 'pauseList', 'Resume').tap();
+  await mode(page).toBe('game');
+  expect(await asked()).toBe(1);
+  await openShop(page);
+  await page.locator('#shopMenu').tap();
+  await button.tap();
+  expect(await asked()).toBe(2);
+  await expect(button).toHaveCount(0);
+  await mode(page).toBe('pause');
+});
+
+for (const pads of [1, 3]) {
+  test(`${pads + 1} players at one phone: in the shop every button stays in the window`, async ({ page }) => {
+    await fakePads(page);
+    await open(page);
+    await join(page);
+    await page.evaluate((n) => { (window as any).padCount = n; }, pads);
+    for (let i = 0; i < pads; i++) await press(page, i, 0);
+    await expect(page.locator('#slots .slot.on')).toHaveCount(pads + 1);
+    await entry(page, 'setupList', 'Go').tap();
+    await mode(page).toBe('game');
+    await openShop(page);
+    await expect(page.locator('.col')).toHaveCount(pads + 1);
+    for (const [width, height] of LOW) {
+      await page.setViewportSize({ width, height });
+      await frames(page);
+      // Fingers only use their own column, the first one
+      const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.col:first-child :is(.foot, .deal, .hp) button, #shopMenu')].filter((e) => e.checkVisibility()).flatMap((e) => { const r = e.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5 ? [`${e.innerText.slice(0, 12)} ${Math.round(r.width)} x ${Math.round(r.height)}`] : []; }));
+      expect.soft([...await alwaysThere(page), ...small], `${width} x ${height}`).toEqual([]);
+    }
+  });
+}
 
 test('can be installed: manifest and icons are there', async ({ page, request }) => {
   await open(page);
