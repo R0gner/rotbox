@@ -310,6 +310,10 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 #score .out { opacity: .55; } #score .out .icon.sign:first-of-type { color: #fff; }
 #feed { position: absolute; top: 14px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
 #feed div { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 9px; background: rgba(8, 9, 12, .72); font-weight: 800; font-size: 16px; animation: toast .25s; }
+#feed .award { --icon: 38px; max-width: max(180px, calc(50vw - 110px)); border: 2px solid #c98bff; font-size: 18px; } #feed .award .icon { flex: none; } #feed strong { color: #dcb4ff; }
+/* Next to the countdown, whatever somebody is called */
+@media (max-width: 1000px) { #feed .award { --icon: 28px; font-size: 14px; } }
+#waveBox.claim #left { display: inline-block; margin-top: 4px; padding: 3px 14px; border-radius: 9px; background: rgba(8, 9, 12, .72); color: #ffcf63; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #feed u { display: flex; align-items: center; gap: 3px; color: #ffcf63; text-decoration: none; }
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .modes i { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 3px 0; border-radius: 7px; color: var(--dim); font-style: normal; }

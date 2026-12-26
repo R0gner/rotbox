@@ -1,5 +1,5 @@
 /**
- * Coins are worth walking for. Picked up while the wave is on they heal whoever walked, and at its end only half of the value that still
+ * Coins are worth walking for. Picked up while the wave is on they heal whoever walked, and at its end (after a boss: 10 s later, see spoils.ts) only half of the value that still
  * lies there comes by itself, the other half goes out. The money counts for everybody in the team. Numbers in COINS in content.ts.
  *
  * On a client this only moves the coins. Money and health come from the server.
@@ -33,7 +33,7 @@ export function divide(sim: Sim): number {
 export const onTheWay = (sim: Sim): number => sim.coins.reduce((n, c) => n + (c.out === undefined ? c.value : 0), 0);
 
 export function stepCoins(sim: Sim): void {
-  const alive = sim.players.filter((p) => p.alive && !p.team), over = sim.phase === 'cleared';
+  const alive = sim.players.filter((p) => p.alive && !p.team), over = sim.phase === 'cleared' && sim.claim <= 0;
   if (!alive.length) return;
   if (over) divide(sim);
   const healed = new Map<Player, number>(), widest = COINS.reach * (1 + Math.max(...alive.map((p) => p.stats.pickup)) / 100), far = widest * widest * 1.0001;
