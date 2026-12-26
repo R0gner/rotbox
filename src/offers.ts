@@ -10,7 +10,7 @@ import { about, statTotal } from './info';
 import { formIcon, formName, levelName, nameOf, whatIsNew } from './levelwords';
 import { coins, num, roman, sign } from './markup';
 import { fightKnown, type Wanted } from './measure';
-import { catches, effectsOf } from './omentext';
+import { catches, coloured, effectsOf } from './omentext';
 import { helps } from './sim/benefit';
 import {
   MAX_ABILITY_TIER, MAX_WEAPON_TIER, MEDKIT_HEAL, STAT_FLAG, abilitySlot, fits, isGood, item, medkitShare, weapon,
@@ -161,9 +161,9 @@ function weaponChips(d: Deal, p: Player, through?: number): Chip[] {
 }
 /** Of every time and condition something, and that first: nobody must miss the catch where there is little room */
 function itemChips(sim: Sim, id: ItemId): Chip[] {
-  const said = words(!!sim.arena), groups = effectsOf(id, { ...said, stats: { ...said.stats, ...t.statsShort } }, sim.wave), longest = Math.max(...groups.map((g) => g.all.length));
+  const said = words(!!sim.arena), groups = effectsOf(id, { stats: { ...said.stats, ...t.statsShort }, omens: { ...said.omens, shift: t.shop.brief.shift } }, sim.wave), longest = Math.max(...groups.map((g) => g.all.length));
   const all = Array.from({ length: longest }, (_, n) => groups.flatMap((g) => g.all[n] ? [{ when: g.when, ...g.all[n] }] : [])).flat();
-  const chips = all.slice(0, MOST_CHIPS).map(({ when, text, good }, i): Chip => ({ text, mood: good ? 'pos' : 'neg', ...(when !== 'always' && when !== all[i - 1]?.when && { lead: t.shop.brief[when] }) }));
+  const chips = all.slice(0, MOST_CHIPS).map(({ when, text, mood }, i): Chip => ({ text, mood, ...(when !== 'always' && when !== all[i - 1]?.when && { lead: t.shop.brief[when] }) }));
   return all.length > MOST_CHIPS ? [...chips, { text: t.shop.more(num(all.length - MOST_CHIPS)), mood: 'dim' }] : chips;
 }
 function chipsOf(sim: Sim, o: Offer, p: Player, slot: Slot): Chip[] {
@@ -289,7 +289,7 @@ function abilityPage(sim: Sim, o: Offer & { kind: 'ability' }, p: Player): strin
 function itemPage(sim: Sim, o: Offer & { kind: 'item' }, p: Player): string {
   const { id } = o, arena = !!sim.arena, waves = arena ? '' : section(t.shop.waves, notes(catches(id, sim.wave)));
   // Bought already, so there is no before and after any more
-  if (o.sold) return `${section(t.shop.values, notes(effectsOf(id, words(arena), sim.wave).filter((g) => g.when === 'always').flatMap((g) => g.all.map((e) => `<span class="${e.good ? 'pos' : 'neg'}">${e.text}</span>`))))}${waves}`;
+  if (o.sold) return `${section(t.shop.values, notes(effectsOf(id, words(arena), sim.wave).filter((g) => g.when === 'always').flatMap((g) => coloured(g.all))))}${waves}`;
   // What only lasts for a wave is no gain for good, its lines say so
   const sum = arena || item(id).next ? '' : known(fightsOf(o, p, 0)) ? itemSummary(id, p) : PENDING;
   return `${section(t.shop.changes, table(itemLines(sim, id, p)))}${sum && section(t.shop.compare.overall, `<p>${sum}</p>`)}${waves}`;

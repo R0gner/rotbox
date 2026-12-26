@@ -3,7 +3,7 @@ import {
   Application, BitmapText, Container, Graphics, Mesh, MeshGeometry, Particle, ParticleContainer, RenderTexture, Sprite, TextStyle, Texture, type RenderOptions,
 } from 'pixi.js';
 import { t } from '../i18n';
-import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, abilityPower, hopping, rollTumble, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
+import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
 import { WORLD_H, WORLD_W } from '../sim/map';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { shieldOf } from '../sim/kits/shield';
@@ -28,6 +28,7 @@ import {
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
 import { MARK_COLORS, drawCrates, drawSign, marked } from './looks/crates';
+import { drawCoins } from './looks/coins';
 import { drawBarrels, drawLooter } from './looks/field';
 import { names } from '../markup';
 import { ringCloses, ringRadius, type Arena } from '../sim/arena';
@@ -752,20 +753,20 @@ export class Renderer {
     this.shadows.begin(); this.zombies.begin(); this.things.begin(); this.fxBatch.begin(); this.glow.begin(); this.lights.begin();
     this.hud.clear(); // before units and ground effects, whose looks draw on it as well
 
-    // Zombies
+    // Zombies. Many weak ones are a little smaller, few tough ones a little bigger: their volume follows their health.
     const calm = calms(sim);
     for (let i = 0; i < sim.zn; i++) {
-      const x = lerp(sim.zpx[i]!, sim.zx[i]!), y = lerp(sim.zpy[i]!, sim.zy[i]!), type = sim.ztype[i]!, r = ZOMBIES[type]!.radius;
+      const x = lerp(sim.zpx[i]!, sim.zx[i]!), y = lerp(sim.zpy[i]!, sim.zy[i]!), type = sim.ztype[i]!, size = Math.cbrt(shareOf(sim.omen, type)), r = ZOMBIES[type]!.radius * size;
       if (x < view.l - 70 || x > view.r + 70 || y < view.t - 70 || y > view.b + 70) continue;
       const rise = sim.zrise[i]!, up = rise > 0 ? Math.max(0.15, 1 - rise / 0.8) : 1, rot = sim.zrot[i]!;
       const flash = sim.zflash[i]! > 0, wind = sim.zstate[i] === 1 ? 1 + 0.07 * Math.sin(this.time * 50) : 1;
-      const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * (flash ? 1.1 : 1);
+      const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * size * (flash ? 1.1 : 1);
       this.shadows.put(A.shadow, x + 5, y + 7, 0, (r / 20) * up);
       const high = up === 1 ? drawStatus(this, sim, i, x, y) : 0, top = y - high;
       const tint = flash ? 0xff9a90 : sim.zchill[i]! > 0 ? CHILLED : sim.zstun[i]! > 0 ? 0x9cc8ff : sim.zstate[i] ? 0xffa090 : sim.zburn[i]! > 0 ? 0xffa45c : sim.zelite[i] ? 0xffd84a : calm.length && paceAt(calm, x, y) < 1 ? SLOWED : 0xffffff;
       const turned = rot + (sim.zstun[i]! > 0 ? twitch(this, x, y, r, sim.zid[i]!) : 0);
       this.zombies.put(A.zombies[type]![(sim.zwalk[i]! | 0) & 3]!, x, top, turned, s * (1 + high / 130), s * (1 + high / 130), tint, up);
-      const h = type === Z_BOSS ? 16 : type === Z_BRUTE ? 11 : 7;
+      const h = (type === Z_BOSS ? 16 : type === Z_BRUTE ? 11 : 7) * size;
       if (up === 1) this.glow.put(A.eyes, x + Math.cos(rot) * h, top + Math.sin(rot) * h, rot, h / 7, h / 7, type === 2 ? 0xb8ff30 : sim.zstate[i] ? 0xff2010 : 0xff9a20, 0.75);
       if (sim.zelite[i] && up === 1) this.glow.put(A.glow, x, top, 0, r / 13, r / 13, 0xffc020, 0.45);
       if (type === Z_LOOTER && up === 1) drawLooter(this, x, y, rot);
@@ -774,15 +775,10 @@ export class Renderer {
     }
 
     // Objects
-    for (const c of sim.coins) {
-      const x = lerp(c.px, c.x), y = lerp(c.py, c.y);
-      this.shadows.put(A.shadow, x + 2, y + 4, 0, 0.2);
-      this.things.put(A.coin, x, y, 0, Math.abs(Math.cos(this.time * 4 + c.x)) * 0.7 + 0.3, 1);
-      this.glow.put(A.glow, x, y, 0, 0.16, 0.16, 0xffc93a, 0.35);
-    }
-    // Under whatever stands on it: a barrel in the middle of a fire has to be seen
+    // Under whatever stands on it: a barrel or a coin in the middle of a fire has to be seen
     kindle();
     for (const z of sim.zones) (LEVEL_ZONES[z.kind] ?? ZONE_LOOKS[z.kind] ?? ((_, zone) => this.drawZone(zone, sim)))(this, z, sim);
+    drawCoins(this, sim, lerp);
     drawBarrels(this, sim);
     drawCrates(this, sim);
     for (const u of sim.units) {

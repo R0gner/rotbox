@@ -12,7 +12,8 @@ import { CRATE_KINDS, FIND_KINDS, type Crate, type Find } from '../sim/crates';
 import { SOURCE, SOURCES, roundTally } from '../sim/tally';
 import { UNIT_KINDS, ZONE_KINDS, type Unit, type Zone } from '../sim/units';
 import type { HitKind } from '../sim/dealt';
-import { BTN_ALL, MODES, type Coin, type GameEvent, type GameSetup, type Mode, type Phase, type Player, type PlayerInput, type Sim } from '../sim/sim';
+import type { Coin } from '../sim/coins';
+import { BTN_ALL, MODES, type GameEvent, type GameSetup, type Mode, type Phase, type Player, type PlayerInput, type Sim } from '../sim/sim';
 
 /** The server sends a snapshot every n simulation ticks: 60 / 3 = 20 per second */
 export const SNAPSHOT_TICKS = 3;
@@ -204,7 +205,7 @@ const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** 'hit' and 'spark' are missing on purpose: clients create them themselves. */
-const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter'] as const;
+const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered'] as const;
 
 function writeEvent(w: Writer, e: GameEvent): boolean {
   const type = (EVENTS as readonly string[]).indexOf(e.t);
@@ -238,7 +239,8 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
     case 'block': w.u8(e.player); w.u8(e.how); break;
     case 'broken': w.u8(UNIT_KINDS.indexOf(e.kind)); w.coord(e.x); w.coord(e.y); break;
     case 'wave': w.u16(e.n); w.u8(e.boss ? 1 : 0); break;
-    case 'cleared': w.u16(e.n); break;
+    case 'cleared': w.u16(e.n); w.f32(e.lost); break;
+    case 'gathered': w.u8(e.player); w.f32(e.hp); break;
     case 'bet': w.u8(e.player); w.u8(ITEM_IDS.indexOf(e.id)); w.u8(e.won ? 1 : 0); break;
     case 'buy': w.u8(e.player); w.u8(e.ok ? 1 : 0); break;
     case 'frag': w.u8(e.player); w.i8(e.by); w.u16(e.gold); break;
@@ -287,7 +289,8 @@ function readEvent(r: Reader): GameEvent {
     case 'block': return { t, player: r.u8(), how: r.u8() as 0 | 1 | 2 };
     case 'broken': return { t, kind: UNIT_KINDS[r.u8()]!, x: r.coord(), y: r.coord() };
     case 'wave': return { t, n: r.u16(), boss: r.u8() === 1 };
-    case 'cleared': return { t, n: r.u16() };
+    case 'cleared': return { t, n: r.u16(), lost: r.f32() };
+    case 'gathered': return { t, player: r.u8(), hp: r.f32() };
     case 'bet': return { t, player: r.u8(), id: ITEM_IDS[r.u8()]!, won: r.u8() === 1 };
     case 'shop': case 'over': case 'fury': return { t };
     case 'buy': return { t, player: r.u8(), ok: r.u8() === 1 };

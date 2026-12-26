@@ -18,6 +18,7 @@ The first three (turret, pistol, sword) serve as the model, the spring plate and
 - The total power of a level stays near what it was, within about 10 %. `tools/levels/measure.ts` plays every level with a good computer player, and `tools/levels/baseline.json` has the values from before. What counts is the mean of `crowd` and `single`. When one goes up, the other has to pay.
 - An effect is paid with plain damage. Instead of +35 % per level, start with a `power` of about 1 / 1.2 / 1.35 / 1.5 and measure from there.
 - Whatever cannot be measured in damage (stuns, slowing, health, shields) is paid as well: a second of stun for a whole crowd is worth about as much as 10 % damage.
+- Whatever counts kills in whole numbers takes `usual()` from the toolbox, and what a kill gives is multiplied by `shareOf(sim.omen, type)`. Otherwise a wave of many weak zombies (Watered-Down Soup) pays off twice. Not needed where one kill is enough and a limit follows, like Encore, Red Line or Feast.
 - **Arena.** There one player is the whole crowd. An effect that needs a crowd (chains, ricochets, spreading) may do nothing there. One that stops somebody goes through `daze()`, which limits it. Extra damage from marks, combos and last rounds is at most half as much as against zombies. Where a table says nothing, that is the rule; exceptions are named below the table.
 
 ### Limits

@@ -3,7 +3,7 @@
  * On clients nothing in here hurts or changes anybody. All damage is final, so take it through sim.damageOf before.
  * Numbers belong into the file of the level, only what is the same for all of them stands here.
  */
-import { ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER } from '../content';
+import { ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, shareOf } from '../content';
 import { foes } from '../duel';
 import { ignite } from '../burn';
 import { SOURCE, type Source } from '../tally';
@@ -52,6 +52,15 @@ export function show(sim: Sim, of: Source, tier: number, kind: number, at: { x: 
   const { x, y, a = 0, n = 0, player = -1, seen = false } = at;
   if (sim.replica && !seen) return;
   sim.events.push({ t: 'form', of, tier, kind, x, y, a, n: Math.min(255, n), player, seen });
+}
+
+/**
+ * For whatever counts kills in whole numbers: how many usual zombies a dead one was. Many weak ones (see SHIFT) would pay off
+ * twice otherwise. What is left of a whole one counts by chance.
+ */
+export function usual(sim: Sim, z: number): number {
+  const n = shareOf(sim.omen, sim.ztype[z]!), rest = n % 1;
+  return n - rest + Number(rest > 0 && sim.rng.next() < rest);
 }
 
 /** Stops a zombie. The big ones shake it off sooner. */

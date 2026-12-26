@@ -3,7 +3,7 @@
  * What helps belongs to the buyer alone. What they do to the zombies hits everybody in full, so everybody is told whose fault it is.
  * All of it is worked out from what the players carry (items, fresh, grown), so clients know it as well.
  */
-import { NO_OMEN, OMEN_MOST, fastLimit, item, payout, type Feat, type ItemId, type Omen, type OmenId, type Stats } from './content';
+import { NO_OMEN, OMEN_LEAST, OMEN_MOST, fastLimit, item, payout, type Feat, type ItemId, type Omen, type OmenId, type Stats } from './content';
 import type { Player, Sim } from './sim';
 
 /** Does more than add to the stats for good, or has a real price. These come on top of the usual offers. */
@@ -33,21 +33,21 @@ const total = (sim: Sim): Omen => {
 /** What all items together do to the next wave */
 export function gather(sim: Sim): Omen {
   const sum = total(sim);
-  for (const [k, most] of entries(OMEN_MOST)) sum[k] = Math.min(most, sum[k]);
+  for (const [k, most] of entries(OMEN_MOST)) sum[k] = Math.max(OMEN_LEAST[k], Math.min(most, sum[k]));
   return sum;
 }
 /** One more of this would be beyond what a wave may become */
 export function tooMuch(sim: Sim, id: ItemId): boolean {
   if (!isOmen(id)) return false;
   const now = total(sim), { nextWave, everyWave } = item(id);
-  return [...entries(nextWave), ...entries(everyWave)].some(([k, v]) => now[k] + v > OMEN_MOST[k]);
+  return [...entries(nextWave), ...entries(everyWave)].some(([k, v]) => (v > 0 ? now[k] + v > OMEN_MOST[k] : now[k] + v < OMEN_LEAST[k]));
 }
 
-/** One line of the notice: what is different, how much, and who has done it */
+/** One line of the notice: what is different, how much, and who has done it. Whoever pulls the other way is not to blame. */
 export interface Blame { what: OmenId; n: number; who: number[] }
 export function blame(sim: Sim): Blame[] {
   const all = gather(sim), shares = sim.players.map(share);
-  return entries(all).filter(([, n]) => n > 0).map(([what, n]) => ({ what, n, who: sim.players.filter((_, i) => shares[i]![what] > 0).map((p) => p.id) }));
+  return entries(all).filter(([, n]) => n).map(([what, n]) => ({ what, n, who: sim.players.filter((_, i) => shares[i]![what] * n > 0).map((p) => p.id) }));
 }
 
 /** What everybody has achieved in the wave that is just over, by player. Before the fallen get up and the numbers are closed. */

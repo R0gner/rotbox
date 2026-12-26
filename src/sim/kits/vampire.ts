@@ -125,9 +125,9 @@ export const vampire: Kit = {
     if (sim.replica || sim.phase !== 'wave' || !prey(sim, p) || p.hp <= 1) return;
     p.hp = Math.max(1, p.hp - THIRST.drain * (sim.arena ? ARENA.thirst : 1) * TICK);
   },
-  kill(sim, p, x, y) {
+  kill(sim, p, x, y, worth) {
     if (p.hp >= p.stats.maxHp || Math.hypot(x - p.x, y - p.y) > THIRST.killReach) return;
-    heal(p, THIRST.killHeal);
+    heal(p, THIRST.killHeal * worth);
     sim.events.push({ t: 'leech', player: p.id, x, y });
   },
   // The less is left, the faster and stronger

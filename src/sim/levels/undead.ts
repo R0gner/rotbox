@@ -4,7 +4,7 @@
  * Reaper's Due, Last Harvest. Wraith Form: Cold Touch, Collector, Possession, Banshee. Bat Form: Blood Trail, Scatter, Roost,
  * Night Court. Blood Nova: Clot, Red Tide, Transfusion, Blood Moon. See docs/levels.md.
  */
-import { RISEN, SOULS, UNITS, Z_BOSS, Z_BRUTE, abilityPower, abilitySlot, batSeconds, raiseSeconds, unit, weaponAt, levelPower, zombieHpScale, ghost, type AbilityId, type WeaponId } from '../content';
+import { RISEN, SOULS, UNITS, Z_BOSS, Z_BRUTE, abilityPower, abilitySlot, batSeconds, raiseSeconds, shareOf, unit, weaponAt, levelPower, zombieHpScale, ghost, type AbilityId, type WeaponId } from '../content';
 import { rising } from '../corpses';
 import { daze as stop, foes } from '../duel';
 import { KIT_ENDS } from '../kits';
@@ -13,7 +13,7 @@ import { SOURCE } from '../tally';
 import { PLAYER_RADIUS, TICK, abilityWait, visible, type FormEvent, type Player, type Sim } from '../sim';
 import { addUnit, addZone, type Unit } from '../units';
 import { unitLevel } from '.';
-import { chill, mark, radiusOf, scare, shoot, show, splash, unmark } from './toolbox';
+import { chill, mark, radiusOf, scare, shoot, show, splash, unmark, usual } from './toolbox';
 import type { AbilityLevels, Prey, Strike, WeaponLevels } from './types';
 
 const off = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -226,7 +226,7 @@ function echo(sim: Sim, p: Player, slot: 0 | 1, dead: number): void {
   const tx = sim.zx[cursed]!, ty = sim.zy[cursed]!, n = --sim.zmark[cursed]!;
   if (!n) unmark(sim, cursed);
   show(sim, 'wand', tier, WAND.echo, { x: tx, y: ty, a: Math.atan2(y - ty, x - tx), n: Math.hypot(x - tx, y - ty), player: p.id });
-  sim.hurtZombie(cursed, shotDamage(sim, p, 'wand', tier) * HEX.damage, 1, 0, p.id, false, false, SOURCE.wand);
+  sim.hurtZombie(cursed, shotDamage(sim, p, 'wand', tier) * HEX.damage * shareOf(sim.omen, sim.ztype[dead]!), 1, 0, p.id, false, false, SOURCE.wand);
 }
 const notesOf = (sim: Sim, p: Player) => sim.zones.filter((z) => z.kind === 'note' && z.owner === p.id);
 /** The power of a note that is about to be played is below 0 */
@@ -476,19 +476,20 @@ function bind(s: Strike, hits: number): void {
   const { p, slot } = s;
   if (!underWay(p.beat[slot])) p.beat[slot] = (p.beat[slot] & ~SHEAF.heads) | Math.min(HARVEST.most, hits);
 }
-/** Returns how many it were */
+/** Returns how many usual zombies it were */
 function reap(s: Strike): number {
   const { sim, p, def, tier } = s, half = def.arc! / 2;
   if (sim.replica) return 0;
-  let n = 0;
+  let n = 0, souls = 0;
   sim.forNear(p.x, p.y, def.range! + PLAYER_RADIUS, (z, d) => {
     const left = sim.zhp[z]!, a = Math.atan2(sim.zy[z]! - p.y, sim.zx[z]! - p.x);
     if (sim.ztype[z] === Z_BRUTE || sim.ztype[z] === Z_BOSS || left >= sim.zmax[z]! * DUE.share || (d > 34 && Math.abs(off(a - p.face)) > half) || sim.map.walled(p.x, p.y, sim.zx[z]!, sim.zy[z]!)) return;
+    souls += usual(sim, z);
     if (n++ < DUE.shown) show(sim, 'scythe', tier, REAPER.due, { x: sim.zx[z]!, y: sim.zy[z]!, a: a + Math.PI, n: Math.min(255, d / 2), player: p.id });
     sim.hurtZombie(z, left + 1, -Math.cos(a), -Math.sin(a), p.id, false, false, SOURCE.scythe);
   });
   if (n) show(sim, 'scythe', tier, REAPER.bell, { x: p.x, y: p.y, n, player: p.id });
-  return n;
+  return souls;
 }
 function lastHarvest(s: Strike, hits: number): void {
   const { sim, p, slot } = s, { beat } = p;
@@ -535,7 +536,7 @@ function haunt(sim: Sim, p: Player, collects: boolean): void {
     if (!collects || p.char !== 'necromancer') return;
     p.stock[0] = (p.stock[0] + 1) % COLLECT.every;
     if (p.stock[0]) return;
-    p.souls = Math.min(SOULS.max, p.souls + 1);
+    p.souls = Math.min(SOULS.max, p.souls + shareOf(sim.omen, sim.ztype[z]!));
     show(sim, 'wraith', tier, GHOST.soul, { x: sim.zx[z]!, y: sim.zy[z]!, player: p.id });
   });
 }
@@ -549,7 +550,7 @@ function possess(sim: Sim, p: Player, tier: number): void {
   sim.corpses = sim.corpses.filter((c) => c.age > 0 || c.x !== x || c.y !== y);
   // A bloater does not burst before its time is up
   sim.fuses = sim.fuses.filter((f) => f.x !== x || f.y !== y);
-  const u = addUnit(sim, p, RISEN[type]!, x, y, abilityPower(tier) * POSSESS.power);
+  const u = addUnit(sim, p, RISEN[type]!, x, y, abilityPower(tier) * POSSESS.power * shareOf(sim.omen, type));
   if (!u) return;
   u.life = POSSESS.seconds;
   // It has only this one life
@@ -563,7 +564,7 @@ function scream(sim: Sim, p: Player, tier: number): void {
 }
 function scared(sim: Sim, p: Player, _slot: 0 | 1, z: number): void {
   if (!(sim.zfear[z]! > 0) || p.char !== 'necromancer') return;
-  p.souls = Math.min(SOULS.max, p.souls + 1);
+  p.souls = Math.min(SOULS.max, p.souls + shareOf(sim.omen, sim.ztype[z]!));
   show(sim, 'wraith', p.abilities[0].tier, GHOST.soul, { x: sim.zx[z]!, y: sim.zy[z]!, player: p.id });
 }
 
@@ -616,10 +617,10 @@ function flutter(sim: Sim, p: Player): void {
   bite(sim, p, at, sim.damageOf(p, ROOST.damage * abilityPower(tier), 'other'), 'bats', p.x, p.y, 15);
 }
 /** Every tenth own kill calls one more, once there is a court */
-function call(sim: Sim, p: Player, _slot: 0 | 1, _z: number, by: number): void {
+function call(sim: Sim, p: Player, _slot: 0 | 1, z: number, by: number): void {
   const n = roosting(p);
   if (by !== p.id || !n || n >= ROOST.most || sim.arena) return;
-  const kills = (p.stock[0] >> COURT.shift) + 1;
+  const kills = (p.stock[0] >> COURT.shift) + usual(sim, z);
   p.stock[0] = kills < ROOST.kills ? n | (kills << COURT.shift) : n + 1;
 }
 
@@ -707,7 +708,9 @@ function pulse(sim: Sim, p: Player): void {
 }
 function called(sim: Sim, p: Player, _slot: 0 | 1, z: number): void {
   if (moon(p) <= 0 || Math.hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y) > MOON.r || p.stock[1] >> VEIN.shift >= VEIN.most) return;
-  p.stock[1] += 1 << VEIN.shift;
+  const blood = Math.min(usual(sim, z), VEIN.most - (p.stock[1] >> VEIN.shift));
+  if (!blood) return;
+  p.stock[1] += blood << VEIN.shift;
   // In a crowd a few streams of blood say enough
   if (p.stock[1] >> VEIN.shift <= VEIN.seen) sim.events.push({ t: 'leech', player: p.id, x: sim.zx[z]!, y: sim.zy[z]! });
 }
