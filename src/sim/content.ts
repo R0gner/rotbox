@@ -1148,13 +1148,13 @@ export const GOAL = 20;
 export const BOSS_EVERY = 5;
 export const isBossWave = (w: number) => w % BOSS_EVERY === 0;
 /** Which bosses come up to the goal, one after the other. After that they take turns. */
-const BOSSES: Readonly<Record<number, readonly number[]>> = { 5: [Z_BOSS], 10: [Z_BROOD], 15: [Z_DIGGER], 20: [Z_BOSS, Z_BROOD, Z_DIGGER] };
+const BOSSES: Readonly<Record<number, readonly number[]>> = { 5: [Z_BOSS], 10: [Z_BROOD], 15: [Z_DIGGER], 20: [Z_BROOD, Z_DIGGER, Z_BOSS] };
 const TURNS = [Z_BOSS, Z_BROOD, Z_DIGGER] as const;
 export const bossesOf = (w: number): readonly number[] => (w > 0 && isBossWave(w) ? BOSSES[w] ?? [TURNS[(w / BOSS_EVERY) % TURNS.length]!] : []);
 /** Seconds until the first one comes, and from one to the next */
 export const BOSS_ENTRY = { first: 4, next: 15 };
 /** No single blow of a boss takes more than this share of somebody's full health, whatever the wave */
-export const BOSS_BLOW = 0.6;
+export const BOSS_BLOW = 0.45;
 /** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what it brings along */
 export const TOGETHER = { health: 1.5, coins: 1.5, damage: 1 };
 /** The first wave in which this kind comes, whoever brings it along */

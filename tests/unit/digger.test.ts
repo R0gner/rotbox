@@ -243,7 +243,7 @@ function encode(s: Sim, view: { l: number; t: number; r: number; b: number }) {
 
 describe('All three in the last wave', () => {
   it('come one after the other, each with a present', () => {
-    expect(bossesOf(GOAL)).toEqual([Z_BOSS, Z_BROOD, Z_DIGGER]);
+    expect(bossesOf(GOAL)).toEqual([Z_BROOD, Z_DIGGER, Z_BOSS]);
     const s = new Sim(4, 1), came = new Map<number, number>();
     s.wave = GOAL - 1; s.startWave();
     s.toSpawn = 0; s.god = true; s.loot = 0; s.arrivals = [];
