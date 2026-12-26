@@ -1299,7 +1299,7 @@ export const ARENA = {
   damage: 0.56,
   tougher: 0.05,
   /** What was measured in matches of bots, each against each: some characters are made for a crowd, others are better at duels */
-  power: { hunter: 0.72, knight: 0.99, gunner: 0.72, tank: 0.7, medic: 0.82, survivor: 1, engineer: 1.55, ninja: 1.78, vampire: 1.56, necromancer: 1.36, builder: 1.17, pyro: 1.42, acrobat: 1.08 } as Partial<Record<CharacterId, number>>,
+  power: { hunter: 0.72, knight: 0.99, gunner: 0.6, tank: 0.7, medic: 0.67, survivor: 1, engineer: 1.1, ninja: 1.78, vampire: 1.56, necromancer: 1.36, builder: 1.17, pyro: 1.42, acrobat: 1.08 } as Partial<Record<CharacterId, number>>,
   /** On top of that with four players, half of it with three: most of the time somebody else gets shot at, and there is always a third one around */
   crowd: { hunter: 1.12, knight: 1.52, gunner: 0.95, tank: 0.84, medic: 1.01, survivor: 0.89, ninja: 0.77, necromancer: 0.92, builder: 1.17, pyro: 1.45, acrobat: 0.93 } as Partial<Record<CharacterId, number>>,
   /** Further share for what was made for crowds or never misses */
