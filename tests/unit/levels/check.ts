@@ -12,7 +12,7 @@ import { levelsOf } from '../../../src/sim/levels';
 export type LevelId = WeaponId | AbilityId;
 /** Who does what, as in docs/levels.md */
 export const PACKAGES = {
-  pistol: ['pistol'], sword: ['sword'], turret: ['turret'], springplate: ['springplate'],
+  pistol: ['pistol'], sword: ['sword'], turret: ['turret'], springplate: ['springplate'], bullettime: ['bullettime'],
   guns: ['smg', 'shotgun', 'rifle', 'launcher', 'minigun', 'storm', 'mine'],
   heavy: ['bat', 'sledge', 'chainsaw', 'ram', 'shockwave', 'dash', 'grenade', 'rage'],
   shields: ['buckler', 'kite', 'spiked', 'tower', 'bash', 'taunt'],

@@ -127,16 +127,12 @@ describe('two guns at once', () => {
     expect(p.ammo).toEqual([30, 3]);
   });
 
-  it('the dive roll loads part of both, more with upgrades', () => {
-    const loaded = (tier: number) => {
-      const s = arena(), p = me(s);
-      p.abilities[0] = { id: 'roll', tier };
-      p.ammo = [0, 0];
-      run(s, 1, press(BTN_ABILITY1));
-      return p.ammo;
-    };
-    expect(loaded(3)).toEqual([11, 5]);
-    expect(loaded(5)).toEqual([20, 8]);
+  it('bullet time loads both at once and ends their reloads', () => {
+    const s = arena(), p = me(s);
+    expect(CHARACTERS.gunner.abilities[0]).toBe('bullettime');
+    p.ammo = [0, 3]; p.reload = 1;
+    run(s, 1, press(BTN_ABILITY1));
+    expect([p.ammo, p.reload, p.slowmo > 2]).toEqual([[30, 12], 0, true]);
   });
 });
 
@@ -217,17 +213,18 @@ describe('the rest of the game knows about it', () => {
     const s = arena(), p = me(s);
     p.ammo = [3, 3];
     run(s, 1, press(BTN_RELOAD));
-    p.storm = 1.5;
+    p.storm = 1.5; p.slowmo = -1.25;
     const b = loadSim(JSON.parse(JSON.stringify(saveSim(s))))!;
-    expect([b.players[0]!.reload2, b.players[0]!.storm]).toEqual([p.reload2, 1.5]);
+    expect([b.players[0]!.reload2, b.players[0]!.storm, b.players[0]!.slowmo]).toEqual([p.reload2, 1.5, -1.25]);
     const info = { frame: 1, ack: 0, shopLeft: 0, bots: new Set<number>(), own: new Set<number>(), events: [], area: { l: 0, r: 9e3, t: 0, b: 9e3 } };
     const f = decodeSnapshot(encodeSnapshot(new Writer(), s, info)).players[0]!;
     expect(f.reload2).toBeCloseTo(p.reload2, 5);
-    expect(f.storm).toBe(1.5);
+    expect([f.storm, f.slowmo]).toEqual([1.5, -1.25]);
     const old = JSON.parse(JSON.stringify(saveSim(s)));
     delete old.players[0].reload2;
     delete old.players[0].storm;
-    expect(loadSim(old)!.players[0]).toMatchObject({ reload2: 0, storm: 0 });
+    delete old.players[0].slowmo;
+    expect(loadSim(old)!.players[0]).toMatchObject({ reload2: 0, storm: 0, slowmo: 0 });
   });
 
   it('the prediction fires, reloads and storms like the server', () => {
@@ -235,11 +232,11 @@ describe('the rest of the game knows about it', () => {
     b.replica = true;
     me(b).buttons = me(s).buttons;
     for (let t = 0; t < 600; t++) {
-      // Both triggers, one let go now and then, a reload, a roll and a storm
-      const buttons = (t % 90 < 70 ? BTN_PRIMARY : 0) | (t % 40 < 30 ? BTN_SECONDARY : 0) | (t === 200 ? BTN_RELOAD : 0) | (t === 260 ? BTN_ABILITY1 : 0) | (t === 320 ? BTN_ABILITY2 : 0);
+      // Both triggers, one let go now and then, a reload, bullet time as often as it can be, and a storm
+      const buttons = (t % 90 < 70 ? BTN_PRIMARY : 0) | (t % 40 < 30 ? BTN_SECONDARY : 0) | (t === 200 ? BTN_RELOAD : 0) | (t % 50 === 10 ? BTN_ABILITY1 : 0) | (t === 320 ? BTN_ABILITY2 : 0);
       s.step([press(buttons, 1)]);
       b.predict(0, press(buttons, 1), false);
-      const of = (p: Player) => [p.x, p.y, p.ammo, p.reload, p.reload2, p.storm, p.weaponCd];
+      const of = (p: Player) => [p.x, p.y, p.ammo, p.reload, p.reload2, p.storm, p.slowmo, p.abilityCd, p.weaponCd];
       expect(of(me(b)), String(t)).toEqual(of(me(s)));
     }
   });

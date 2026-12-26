@@ -1,7 +1,7 @@
 # Levels
 
 What a level of a weapon or an ability is, what every one of them becomes, and who builds what.
-The first three (turret, pistol, sword) serve as the model, the spring plate came with all of its levels. Whatever else is done says finished. How a level is added in code is at the end.
+The first three (turret, pistol, sword) serve as the model, the spring plate and bullet time came with all of their levels. Whatever else is done says finished. How a level is added in code is at the end.
 
 ## Principles
 
@@ -420,12 +420,12 @@ Arena: the slam pushes and stuns through `daze()`. Opponents who walk onto it fl
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Hands on the Gun | Rolling loads both guns by a third | shells fly in a circle | a drum turning |
+| II | Rolling Start | Getting up costs no time any more: the roll ends in a run, 15 % faster for 1 s | dust at the heels instead of a knee on the ground | quick steps after the thud |
 | III | Low Profile | Acid and bites that miss during it make the next shot critical | a glint at the muzzle | a "tsk" |
 | IV | Bowling | Whoever is rolled into falls | a line of falling ones | pins |
-| V | **Action Hero** | Coming out of it slows everybody else within 250 to half for 1 s | time rings, the own colours stay full | everything drops by a fifth for a moment |
+| V | **Human Cannonball** | Whoever is rolled into passes the acrobat on: they bounce to the next one within 160, 4 times at most, and strike each harder than the one before | a ball in red and white stripes, an arc from one to the next | a cannon, then a drum per bounce, each higher |
 
-Arena: slowed by a fifth for 0.6 s.
+Arena: one bounce, off an opponent and away from them; the blow does half.
 
 **ram**
 
@@ -569,6 +569,20 @@ Arena: it heals half as fast, nobody falls asleep.
 | III | Thick Skin | The first bite of every second does nothing | a red skin that flares | a growl |
 | IV | War Cry | Friends who hear it get half of it | a red wave | a shout |
 | V | **Avatar** | Twice as big for its time: steps shake the ground, blows reach further | the character grows, eyes of fire | every step a drum |
+
+**bullettime** (finished)
+
+Tapping loads both guns, and for a moment time runs slower for everything hostile around the gunner: zombies walk, charge and bite at 40 % of their speed, acid flies as slowly, the Box is at 70 %. The circle goes where the gunner goes. The gunner and friends stay as fast as ever. The circles of two gunners do not add up. Time does not stand still for the wave: its fury comes as early as always and takes away half of the slowing. Burning, stuns and whoever is in the air run on as usual. After the end there are at least 5 s until the next one, whatever shortens the cooldown.
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| I | Bullet Time | 2.4 s, 190 around; then 2.5, 2.6, 2.8 and 3 s, 210, 230, 255 and 280 around | a dial on the ground whose marks go out one by one, zombies in it turn pale violet | everything drops in pitch, the music sounds as if through a wall |
+| II | Light Feet | neither shooting nor walking sideways slows the gunner down | echoes that lag behind the gunner | a soft double step |
+| III | Cut | the beginning breaks off every charge and drops acid and hostile shots | a wave that runs outwards, a clapperboard | the clap |
+| IV | Freeze Frame | at the end everybody in the circle stands still for 0.7 s | the four corners of a photo | a shutter |
+| V | **High Noon** | at the end everybody in the circle loses a quarter of the health they are missing once more, 120 at most in the first wave | the hands of a clock meet at twelve, rays of a low sun | a bell |
+
+Arena: opponents are a fifth slower for 0.6 s and nothing else. Freeze Frame goes through `daze()` with 0.3 s, High Noon takes half.
 
 **storm**
 

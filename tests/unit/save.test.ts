@@ -114,6 +114,8 @@ describe('Saved runs', () => {
     expect(old('engineer', [['turret', 1], ['mine', 3]])).toEqual(['springplate1', 'mine3']);
     // The teleporter became the spring plate, at the same level
     expect(old('engineer', [['blink', 4], ['turret', 2]])).toEqual(['springplate4', 'turret2']);
+    // The dive roll of the gunner became bullet time
+    expect(old('gunner', [['roll', 4], ['storm', 2]])).toEqual(['bullettime4', 'storm2']);
     expect(old('survivor', [['grenade', 2], ['dash', 3]])).toEqual(['dash3', 'grenade2']);
     expect(old('acrobat', [['roll', 2], ['dash', 1]])).toEqual(['roll2', 'grenade1']);
     expect(old('survivor', [['dash', 2], ['turret', 3]])).toEqual(['dash2', 'turret3']);

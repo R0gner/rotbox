@@ -39,7 +39,6 @@ export const gunner: Look = {
   // A gun in each hand, all the time. The first is in the right one.
   frame(r, _sim, p, v, x, y) {
     const storming = p.storm > 0, spin = storming ? stormAngle(p) : 0;
-    // Not while everything is tucked in for the dive roll
     v.off.visible = v.weapon.visible;
     v.off.zIndex = LAYER.weapon;
     v.body.rotation = 0;
@@ -87,17 +86,23 @@ export const gunner: Look = {
         r.emit({ tex: A.shell, x: e.x, y: e.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, rot: a, vr: 16, life: 0.55, drag: 5, stain: true });
       }
     },
-    // The roll of the gunner slaps fresh rounds in: brass flies off
-    roll(r, e, p) {
-      if (p.char !== 'gunner') return;
-      for (let i = 0; i < 8; i++) {
-        const a = p.dashA + Math.PI + (i - 3.5) * 0.28;
-        r.emit({ tex: r.atlas.shell, x: e.x, y: e.y, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, rot: a, vr: 18, life: 0.5, size: 1.2, drag: 5, stain: true });
+    // Fresh rounds slapped into both guns: brass flies off, and the clock stops
+    bullettime(r, e) {
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        r.emit({ tex: r.atlas.shell, x: e.x, y: e.y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, rot: a, vr: 7, life: 0.9, size: 1.2, drag: 3, stain: true });
       }
-      r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.3, size: 0.9, grow: -2, tint: 0xffd763, glow: true });
+      r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.4, size: 0.3, grow: 6, tint: 0x9fcaff, glow: true });
     },
   },
   sounds: {
+    // Everything runs down like a record that somebody holds
+    bullettime: effect('skill', 0.9, (s) => {
+      s.tone('sine', 640, 120, 0.8, 0.5, 0, { attack: 0.01 });
+      s.tone('triangle', 330, 82, 0.8, 0.3, 0.02);
+      s.burst(0.7, 0.2, 'lowpass', 2600, 240, 0.8, 0, 0.05);
+      for (const t of [0.03, 0.12]) s.knock([520, 1250], 0.05, 0.4, t);
+    }, { room: 'near' }),
     // The cylinders spin up, then it lets loose
     storm: effect('special', 1.1, (s) => {
       for (let i = 0; i < 10; i++) s.click(1100 + i * 130, 0.25 + i * 0.03, i * (0.052 - i * 0.0026));

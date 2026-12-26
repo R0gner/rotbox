@@ -10,6 +10,8 @@ export const DEFAULT_VOLUMES: Volumes = { music: 6, effects: 8 };
 /** Loudness of a bus at full volume. The music stays clearly below the effects. */
 const FULL: Volumes = { music: 1.25, effects: 1.5 };
 const MASTER = 0.5;
+/** Hz, above everything one can hear */
+const OPEN = 20_000;
 
 const isVolume = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= VOLUME_STEPS;
 
@@ -34,6 +36,8 @@ export class Mixer {
   readonly music: GainNode;
   private readonly master: GainNode;
   private readonly ducking: GainNode;
+  /** The music goes through it, wide open unless time runs slower */
+  private readonly blanket: BiquadFilterNode;
   private duckedUntil = 0;
   private readonly out: AudioNode;
   private meter: { ear: AnalyserNode; first: AudioNode; wave: Float32Array<ArrayBuffer> } | null = null;
@@ -56,11 +60,18 @@ export class Mixer {
     this.music = ctx.createGain();
     this.music.gain.value = volumeGain('music', volumes.music);
     this.ducking = ctx.createGain();
-    this.music.connect(this.ducking).connect(this.master);
+    this.blanket = ctx.createBiquadFilter();
+    this.blanket.type = 'lowpass'; this.blanket.frequency.value = OPEN;
+    this.music.connect(this.blanket).connect(this.ducking).connect(this.master);
   }
 
   volume(bus: Bus, volume: number): void {
     (bus === 'music' ? this.music : this.sfx).gain.setTargetAtTime(volumeGain(bus, volume), this.ctx.currentTime, 0.02);
+  }
+
+  /** The music as if from another room */
+  muffle(on: boolean): void {
+    this.blanket.frequency.setTargetAtTime(on ? 520 : OPEN, this.ctx.currentTime, on ? 0.06 : 0.15);
   }
 
   mute(on: boolean): void {

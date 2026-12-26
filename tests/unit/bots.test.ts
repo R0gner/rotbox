@@ -2,7 +2,7 @@ import { availableParallelism } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { describe, expect, it } from 'vitest';
 import { Bots, type BotSkill } from '../../src/sim/bot';
-import { BOT_SKILLS, Z_WALKER, furyStart, type CharacterId, type WeaponId } from '../../src/sim/content';
+import { BOT_SKILLS, Z_RUNNER, Z_WALKER, furyStart, type CharacterId, type WeaponId } from '../../src/sim/content';
 import { addOpponent, openLab, setFrozen } from '../../src/sim/lab';
 import { loadSim, saveSim } from '../../src/sim/save';
 import { BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, Sim, TICK, angleDiff, type Offer, type PlayerInput } from '../../src/sim/sim';
@@ -46,6 +46,25 @@ describe('Computer players', () => {
     Object.assign(p, { hp: p.stats.maxHp * 0.6, money: 40, offers: p.offers.slice(0, 1) });
     bots.shop(s);
     expect(p.last.medkit).toBe(0);
+  });
+
+  it('get rid of a runner at their heels instead of aiming past it', () => {
+    let bitten = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = new Sim(seed, 1, { characters: ['survivor'] }), p = s.players[0]!, bots = new Bots(seed);
+      p.cpu = 'hard';
+      p.weapons = [{ id: 'pistol', tier: 1 }, { id: 'smg', tier: 1 }];
+      p.stats.maxHp = p.hp = 1000;
+      s.map.solid.fill(0);
+      s.barrels = [];
+      s.toSpawn = 0;
+      s.spawnZombie(Z_RUNNER, p.x + 24, p.y, 0);
+      s.zrise[0] = 0;
+      s.zmax[0] = s.zhp[0] = 60;
+      for (let t = 0; t < 600 && s.zn; t++) { s.events = []; s.step(bots.drive(s, [idle]).map((i) => ({ ...i, buttons: i.buttons & (BTN_PRIMARY | BTN_SECONDARY) }))); bitten++; }
+    }
+    // Ticks until it is dead, on average
+    expect(bitten / 12).toBeLessThan(200);
   });
 
   it('only buy weapons that are better than the one they give away', () => {

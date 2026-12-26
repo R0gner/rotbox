@@ -238,6 +238,7 @@ describe('Matches of bots', () => {
 const press: Record<string, { by: CharacterId; distance?: number; wait?: number; check: (s: Sim, p: Player, q: Player, before: { x: number; hp: number }) => void }> = {
   dash: { by: 'survivor', check: (_, p) => expect(p.invuln).toBeGreaterThan(0) },
   roll: { by: 'acrobat', check: (_, p) => expect(p.invuln).toBeGreaterThan(0) },
+  bullettime: { by: 'gunner', check: (_, p, q) => { expect(p.slowmo).toBeGreaterThan(0); expect(q.slow).toBeGreaterThan(0); expect(q.slow).toBeLessThan(0.3); expect(p.slow).toBe(0); } },
   springplate: { by: 'engineer', wait: 0.1, check: (s, _, q, b) => { expect(q.hp).toBeLessThan(b.hp); expect(q.x).toBeGreaterThan(b.x + 20); expect(s.units.some((u) => u.kind === 'springplate')).toBe(true); } },
   vanish: { by: 'ninja', check: (_, p) => expect(p.vanish).toBeGreaterThan(0) },
   wraith: { by: 'necromancer', check: (_, p) => expect(p.form).toBeGreaterThan(0) },

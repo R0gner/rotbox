@@ -21,6 +21,8 @@ export function earsOf(players: readonly Heard[], own: readonly number[]): Place
 
 /** Distances in the world: from here on everything comes from the side, and at this one it is half as loud */
 const SIDE = 800, HALF = 1000;
+/** How deep everything sounds in a bullet time */
+const DEEP = 0.72;
 /** What others do is quieter than what one does oneself */
 const OTHERS = 0.6;
 /** Only a hint of where it is: nothing ever comes from one side alone, nothing disappears */
@@ -39,6 +41,8 @@ export class Sound {
   muted = localStorage.getItem('rotbox.muted') === '1';
   /** The sound lab is open: only what it plays itself is heard */
   private solo = false;
+  /** Whoever listens stands in a bullet time */
+  private slowed = false;
   private bookmarks: ReturnType<Music['bookmarks']> = new Map();
   readonly volumes = readVolumes(localStorage.getItem('rotbox.volumes'));
 
@@ -87,8 +91,10 @@ export class Sound {
       if (!sound) continue;
       const about = 'weapon' in e ? e.weapon : e.t === 'ability' ? e.id : null, tier = about ? tierOf(players['player' in e ? e.player : -1], about) : 1;
       const player = 'player' in e ? e.player : -1, at = 'x' in e ? e : players[player];
+      // The start of it goes down by itself
+      const deep = this.slowed && about !== 'bullettime' ? DEEP : 1;
       const { gain, pan } = placed(at, ears, player < 0 || !own.length || own.includes(player));
-      sound(e, (effect, how) => { if (effect) this.voices!.play(effect, { player, pan, gain: gain * (how?.gain ?? 1), rate: how?.rate }); }, tier);
+      sound(e, (effect, how) => { if (effect) this.voices!.play(effect, { player, pan, gain: gain * (how?.gain ?? 1), rate: (how?.rate ?? 1) * deep }); }, tier);
     }
   }
 
@@ -111,6 +117,13 @@ export class Sound {
   get loudness(): number { return this.mixer?.loudness ?? -Infinity; }
   /** Effects sounding right now */
   get busy(): number { return this.voices?.busy ?? 0; }
+
+  /** Call it once per frame: everything sounds deeper for whoever stands in the circle of a bullet time */
+  time(slow: boolean): void {
+    if (slow === this.slowed) return;
+    this.slowed = slow;
+    this.mixer?.muffle(slow);
+  }
 
   /** Call it once per frame. Nobody hears it: then the music costs nothing either. */
   music(scene: Scene): void {

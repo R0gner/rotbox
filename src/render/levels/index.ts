@@ -4,6 +4,7 @@ import type { Source } from '../../sim/tally';
 import type { Texture } from 'pixi.js';
 import type { Atlas } from '../atlas';
 import { blades } from './blades';
+import { bullettime } from './bullettime';
 import { fire } from './fire';
 import { guns } from './guns';
 import { heavy } from './heavy';
@@ -17,7 +18,7 @@ import { turret } from './turret';
 import type { LevelLook, LevelLooks } from './types';
 import { undead } from './undead';
 
-export const LEVEL_LOOKS: readonly LevelLooks[] = [pistol, sword, turret, guns, heavy, shields, blades, fire, undead, hunt, support, springplate];
+export const LEVEL_LOOKS: readonly LevelLooks[] = [pistol, sword, turret, guns, heavy, shields, blades, fire, undead, hunt, support, springplate, bullettime];
 export const LEVEL_ZONES: NonNullable<LevelLooks['zones']> = Object.assign({}, ...LEVEL_LOOKS.map((l) => l.zones)) as NonNullable<LevelLooks['zones']>;
 /** Every level of every weapon and ability that has some, as they are written down */
 export const LEVELS = Object.assign({}, ...LEVEL_LOOKS.map((l) => ({ ...l.weapons, ...l.abilities }))) as Partial<Record<string, readonly LevelLook[]>>;

@@ -4,6 +4,7 @@ import type { Source } from '../tally';
 import type { Player, Sim } from '../sim';
 import type { Unit } from '../units';
 import * as blades from './blades';
+import * as bullettime from './bullettime';
 import * as fire from './fire';
 import * as guns from './guns';
 import * as heavy from './heavy';
@@ -26,7 +27,7 @@ let book: Book | null = null;
 /** Put together when it is needed for the first time: these files import each other in a circle */
 function open(): Book {
   if (book) return book;
-  const all: Family[] = [pistol, sword, turret, guns, heavy, shields, blades, fire, undead, hunt, support, springplate];
+  const all: Family[] = [pistol, sword, turret, guns, heavy, shields, blades, fire, undead, hunt, support, springplate, bullettime];
   return (book = { weapons: Object.assign({}, ...all.map((f) => f.weapons)), abilities: Object.assign({}, ...all.map((f) => f.abilities)), rules: new Map() });
 }
 setLevels((id) => open().weapons[id]?.levels ?? []);

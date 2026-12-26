@@ -343,6 +343,8 @@ export const ABILITIES = {
   medpack: { kind: 'utility', rarity: 1, price: 34, cooldown: 10 },
   adrenaline: { kind: 'special', rarity: 2, price: 54, cooldown: 22 },
   springplate: { kind: 'utility', rarity: 2, price: 48, cooldown: 7 },
+  // Counts from its end, see levels/bullettime.ts
+  bullettime: { kind: 'utility', rarity: 2, price: 50, cooldown: 9 },
 } as const satisfies Record<string, AbilityDef>;
 export type AbilityId = keyof typeof ABILITIES;
 /** Place of an ability: 0 = utility, 1 = special */
@@ -396,10 +398,9 @@ export const rollTumble = (tier: number) => byTier(ROLL.tumble, ROLL.tumblePerTi
 
 /**
  * Two guns at once (the gunner): firing both spreads more and slows down more. hand: how far a gun sits beside the
- * middle. recoil: what is left of the stronger kick, two of them do not add up. roll: share of a full gun that a dive
- * roll loads into each, and what every further tier adds.
+ * middle. recoil: what is left of the stronger kick, two of them do not add up.
  */
-export const AKIMBO = { spread: 1.5, move: 0.92, recoil: 0.6, hand: 9, roll: 0.35, rollPerTier: 0.15 };
+export const AKIMBO = { spread: 1.5, move: 0.92, recoil: 0.6, hand: 9 };
 /**
  * Bullet storm: both guns turn all around and need no ammunition, their owner cannot walk. rate: share of the usual
  * time between two shots. turn: radians per second. damage: share of hits that gets through meanwhile. power: damage of a
@@ -863,7 +864,7 @@ export const CHARACTERS = {
   survivor: { stats: {}, weapons: ['pistol', 'bat'], slots: [['gun', 'blade', 'heavy', 'fire', 'thrown', 'bow'], ['gun', 'blade', 'heavy', 'fire', 'thrown', 'bow']], abilities: ['dash', 'grenade'], passive: 'haggler' },
   acrobat: { stats: { speed: 14, maxHp: -30, knock: -25 }, weapons: ['pistol', 'machete'], slots: [['gun', 'thrown'], ['blade', 'thrown']], abilities: ['roll', 'grenade'], passive: 'nimble' },
   tank: { stats: { maxHp: 85, armor: 4, speed: -14, ranged: -20 }, weapons: ['sledge', 'bat'], slots: [['heavy'], ['heavy', 'fire']], abilities: ['ram', 'shockwave'], passive: 'spikes' },
-  gunner: { stats: { ranged: 10, maxHp: -15, melee: -35 }, weapons: ['smg', 'pistol'], slots: [['gun'], ['gun']], abilities: ['roll', 'storm'], passive: 'akimbo' },
+  gunner: { stats: { ranged: 10, maxHp: -15, melee: -35 }, weapons: ['smg', 'pistol'], slots: [['gun'], ['gun']], abilities: ['bullettime', 'storm'], passive: 'akimbo' },
   engineer: { stats: { cooldown: 20, attackSpeed: -15, melee: -20 }, weapons: ['pistol', 'bat'], slots: [['gun'], ['heavy', 'gun']], abilities: ['springplate', 'turret'], passive: 'overcharge' },
   ninja: { stats: { speed: 8, melee: 20, maxHp: -25, ranged: -15 }, weapons: ['machete', 'shuriken'], slots: [['blade'], ['thrown']], abilities: ['vanish', 'clone'], passive: 'ambusher' },
   knight: { stats: { maxHp: 20, speed: -10 }, weapons: ['sword', 'buckler'], slots: [['blade'], ['shield']], abilities: ['bash', 'taunt'], passive: 'bulwark' },

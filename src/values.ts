@@ -1,5 +1,6 @@
 /** Weapons and abilities as lists of labelled values. Shop, showcase and catalogue pick from the same lists. */
 import { t } from './i18n';
+import { CALM } from './sim/levels/bullettime';
 import { icon } from './icons';
 import { coins, feedText, num } from './markup';
 import { abilityEffect, meleeRange, shotRange, walkingSpeed, weaponDps, type Effect } from './measure';
@@ -124,6 +125,7 @@ function amongPlayers(id: AbilityId, tier: number, through: number): Effect {
     medpack: { mends: e.mends * PACK.self },
     sic: { seconds: Math.min(e.seconds, DUEL.hold), stun: DUEL.pounce },
     adrenaline: { radius: 0, seconds: ARENA.rush, lifeline: e.lifeline && ARENA.lifeline.health },
+    bullettime: { seconds: CALM.duel.seconds, slow: CALM.duel.slow },
     storm: { weapons: stormPower(tier, true) * (ARENA.share.storm ?? 1) },
     // What the barrel does is the same for everybody
     mine: { damage: 0 },
