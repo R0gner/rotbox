@@ -23,8 +23,9 @@ export function divide(sim: Sim): number {
   const lying = sim.coins.filter((c) => !c.pull && c.out === undefined), sum = (list: readonly Coin[]) => list.reduce((n, c) => n + c.value, 0);
   if (!lying.length) return 0;
   const even = lying.filter((c) => c.id % 2 === 0), comes = even.length ? even : lying.slice(0, 1), all = sum(lying), share = (all * COINS.rest) / sum(comes);
-  for (const c of lying) c.out = COINS.fade;
-  for (const c of comes) { c.pull = true; delete c.out; c.value *= share; }
+  for (const c of comes) { c.pull = true; c.value *= share; }
+  // Never set and deleted again: that would make every coin slow for the rest of the run
+  for (const c of lying) if (!c.pull) c.out = COINS.fade;
   return all * (1 - COINS.rest);
 }
 
@@ -35,14 +36,17 @@ export function stepCoins(sim: Sim): void {
   const alive = sim.players.filter((p) => p.alive && !p.team), over = sim.phase === 'cleared';
   if (!alive.length) return;
   if (over) divide(sim);
-  const healed = new Map<Player, number>();
+  const healed = new Map<Player, number>(), widest = COINS.reach * (1 + Math.max(...alive.map((p) => p.stats.pickup)) / 100), far = widest * widest * 1.0001;
   sim.coins = sim.coins.filter((c) => {
     c.px = c.x; c.py = c.y;
     c.age += TICK;
     if (c.out !== undefined) return (c.out -= TICK) > 0;
     let tp = alive[0]!, td = 1e9;
     for (const p of alive) {
-      const d = Math.hypot(p.x - c.x, p.y - c.y);
+      const dx = p.x - c.x, dy = p.y - c.y;
+      // Most coins lie where nobody is, and Math.hypot() is slow
+      if (!c.pull && dx * dx + dy * dy > far) continue;
+      const d = Math.hypot(dx, dy);
       if (d < td) { td = d; tp = p; }
     }
     if (c.age > 0.25 && td < COINS.reach * (1 + tp.stats.pickup / 100)) c.pull = true;
