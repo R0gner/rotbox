@@ -693,7 +693,7 @@ export const UNITS = {
 } as const satisfies Record<string, UnitDef>;
 export type UnitKind = keyof typeof UNITS;
 /** What a dead zombie comes back as, by its type */
-export const RISEN: readonly UnitKind[] = ['risenWalker', 'risenRunner', 'risenSpitter', 'risenBloater', 'risenBrute', 'colossus'];
+export const RISEN: readonly UnitKind[] = ['risenWalker', 'risenRunner', 'risenSpitter', 'risenBloater', 'risenBrute', 'colossus', 'risenRunner'];
 /** What the dog is up to. The renderer poses it after this, so it is part of the snapshot. */
 export const DOG_STATE = { run: 0, leap: 1, hold: 2, hurt: 3, bite: 4, sit: 5 } as const;
 /** The hunter's dog. Its bites, speed and health are in UNITS. */
@@ -950,9 +950,9 @@ export function characterStats(id: CharacterId): Stats {
 }
 
 // ── Zombies ────────────────────────────────────────────────────────
-export const Z_WALKER = 0, Z_RUNNER = 1, Z_SPITTER = 2, Z_BLOATER = 3, Z_BRUTE = 4, Z_BOSS = 5;
+export const Z_WALKER = 0, Z_RUNNER = 1, Z_SPITTER = 2, Z_BLOATER = 3, Z_BRUTE = 4, Z_BOSS = 5, Z_LOOTER = 6;
 /** The kinds by name, in the same order */
-export const ENEMIES = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss'] as const;
+export const ENEMIES = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss', 'looter'] as const;
 export type EnemyId = (typeof ENEMIES)[number];
 export interface ZombieDef {
   hp: number;
@@ -978,6 +978,8 @@ export const ZOMBIES: readonly ZombieDef[] = [
   { hp: 48, speed: 60, vary: 0.15, haste: 0.3, damage: 10, radius: 19, coins: 2, push: 0.7, from: 4, weight: 0.8 }, // bloater
   { hp: 190, speed: 56, vary: 0.15, haste: 0.3, damage: 13, radius: 25, coins: 6, push: 0.25, from: 9, weight: 0.4 }, // brute
   { hp: 1500, speed: 66, vary: 0.15, haste: 0.3, damage: 13, radius: 44, coins: 45, push: 0.04, from: 99, weight: 0 }, // boss, "The Box"
+  // Bites nobody and comes by itself, see LOOTER. Its coins are in the sack.
+  { hp: 70, speed: 165, vary: 0, haste: 0, damage: 0, radius: 14, coins: 0, push: 0.5, from: 99, weight: 0 }, // loot runner
 ];
 
 /**
@@ -1251,4 +1253,24 @@ export const furyStart = (w: number) => waveSpawnSeconds(w) + FURY.after + FURY.
 /** 0 = calm, 1 = full speed */
 export const waveFury = (w: number, seconds: number) => Math.min(1, Math.max(0, seconds - furyStart(w)) / FURY.rise);
 export const waveBonus = (w: number) => BONUS.base + BONUS.perWave * w;
+
+/** Barrels at the start of a wave: base, one more every so many waves, at most so many more. Shares of them that are cold and electric. */
+export const BARRELS = { base: 4, more: 4, every: 3, ice: 0.25, volt: 0.25 };
+/** The cold one: how far, how long zombies cannot move (the big ones less, see daze) and are slower afterwards. player: as a stun of the arena, with its limit */
+export const ICE = { radius: 150, seconds: 2, after: 1.5, player: 1.2 };
+/** The electric one: how far the first bolt goes and the others, how many it hits, and what is left of the damage every time. player: damage to those, who stand in its way */
+export const VOLT = { range: 190, jump: 170, most: 9, fade: 0.93, damage: 50, stun: 0.5, player: 12 };
+
+/**
+ * The loot runner. at: when it comes, as shares of the time in which zombies appear. away: at least this far from everybody.
+ * purse: what is in the sack, as a share of everything the wave pays, and byHits: how much of that falls out before its death.
+ * fear: it does not care about anybody further away than that, so that it crosses their view instead of staying out of it.
+ * It turns around for somebody within scare, and looks for that every so many ticks.
+ */
+export const LOOTER = {
+  from: 3, chance: 0.4, at: [0.2, 0.6], away: 400, seconds: 15, perPlayer: 0.6,
+  purse: 0.2, coins: 20, byHits: 0.5, fear: 420, scare: 200, look: 20, arrived: 90,
+} as const;
+/** Like every coin it counts for the whole team, so it does not depend on how many they are */
+export const lootPurse = (w: number): number => LOOTER.purse * (curve(PURSE, w) + waveBonus(w));
 export const priceScale = (w: number) => 1 + GROWTH.price * (w - 1) + LATE.price * late(w);

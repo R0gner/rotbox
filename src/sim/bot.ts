@@ -14,6 +14,7 @@ import { isTool, toolReady, toolSlot } from './tools';
 import { isClone } from './kits/ninja';
 import { fallen, dares } from './kits/medic';
 import { rising } from './corpses';
+import { isLooter } from './looter';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { Rng } from './rng';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, TICK, abilityWait, akimbo, angleDiff, reloadOf, visible, type Offer, type Player, type PlayerInput, type Sim } from './sim';
@@ -24,6 +25,7 @@ export function botInput(sim: Sim, pid: number): PlayerInput {
   if (!p.alive) return { mx: 0, my: 0, buttons: 0 };
   let near = 1e9, nx = 0, ny = 0, fx = 0, fy = 0, crowd = 0;
   for (let i = 0; i < sim.zn; i++) {
+    if (isLooter(sim, i)) continue;
     const dx = sim.zx[i]! - p.x, dy = sim.zy[i]! - p.y, d = Math.hypot(dx, dy) || 1;
     if (sim.zrise[i]! <= 0 && d < near) { near = d; nx = dx / d; ny = dy / d; }
     if (d < 230) { const w = (230 - d) / 230; fx -= (dx / d) * w * w; fy -= (dy / d) * w * w; if (d < 130) crowd++; }
@@ -517,13 +519,19 @@ class SkillBot implements Bot {
   /** Looks around and makes up its mind */
   private decide(sim: Sim, p: Player): Plan {
     const l = this.limits, seen: Enemy[] = [];
+    let thief: Enemy | null = null;
     for (let i = 0; i < sim.zn; i++) {
       if (sim.zhp[i]! <= 0 || sim.zrise[i]! > 0) continue;
       const x = sim.zx[i]!, y = sim.zy[i]!, d = Math.hypot(x - p.x, y - p.y), type = sim.ztype[i]!;
-      if (d > 700) continue;
+      if (d > (isLooter(sim, i) ? LOOT.chase : 700)) continue;
       // A runner zigzags: whoever led every turn of it would miss, on the whole it comes straight on
       const home = Math.atan2(p.y - y, p.x - x), towards = Math.abs(angleDiff(home, sim.zrot[i]!)) < 0.8, rot = type === Z_RUNNER && towards ? home : sim.zrot[i]!;
       const sp = sim.zstun[i]! > 0 || sim.lab?.frozen ? 0 : sim.zspd[i]!;
+      if (isLooter(sim, i)) {
+        // Harms nobody: something to fetch, not something to keep away from
+        if (!thief || d < thief.d) thief = { x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: null, player: false };
+        continue;
+      }
       seen.push({ x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: sim.zstate[i] ? rot : null, player: false, comes: towards && !sim.zstate[i] });
     }
     for (const o of sim.players) {
@@ -549,10 +557,11 @@ class SkillBot implements Bot {
     const threats = seen.filter((e) => e.d < 330).slice(0, 40);
     const near = seen[0]?.d ?? 1e9;
     // Only when nothing presses, and not away from a friend who needs help
-    const calm = !sim.arena && near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length), loot = calm ? booty(sim, p) : null;
+    const calm = !sim.arena && near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length), loot = calm ? thief ?? booty(sim, p) : null;
     // Nobody to shoot at: the crate, as soon as it is close enough
-    const prey = loot?.shut && (!target || target.d > LOOT.far) && Math.hypot(loot.x - p.x, loot.y - p.y) < LOOT.far && sim.map.lineOfSight(p.x, p.y, loot.x, loot.y)
+    const crate = !thief && loot && 'shut' in loot && loot.shut && (!target || target.d > LOOT.far) && Math.hypot(loot.x - p.x, loot.y - p.y) < LOOT.far && sim.map.lineOfSight(p.x, p.y, loot.x, loot.y)
       ? { x: loot.x, y: loot.y, d: Math.hypot(loot.x - p.x, loot.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: false } : null;
+    const prey: Enemy | null = calm && thief && (!target || target.d > LOOT.far) && sim.map.lineOfSight(p.x, p.y, thief.x, thief.y) ? thief : (this.trigger(sim, p, slot, seen) ?? (crate || null));
     if (p.vanish > 0) return this.hide(sim, p, target, threats, slot, near);
     let move: Way & { danger: boolean } = this.walk(sim, p, useless(p) && !goal?.way ? null : prey ?? goal, threats, slot, useless(p), loot && this.route(sim, p, loot));
     const hit = !!sim.arena && p.hp < this.felt - p.stats.maxHp * 0.06;
@@ -603,8 +612,21 @@ class SkillBot implements Bot {
 
   /** The wave takes too long: the closest zombie, however far away. It may hang on something and never come by itself. */
   private leftover(sim: Sim, p: Player): Enemy | null {
-    const last = closest(Array.from({ length: sim.zn }, (_, i) => ({ x: sim.zx[i]!, y: sim.zy[i]! })), p, 1e9);
+    const last = closest(Array.from({ length: sim.zn }, (_, i) => ({ x: sim.zx[i]!, y: sim.zy[i]!, runs: isLooter(sim, i) })).filter((z) => !z.runs), p, 1e9);
     return last && this.route(sim, p, last);
+  }
+
+  /** A barrel with a crowd around it, and neither this bot nor a friend. Not in the arena, where everybody else is one alone. */
+  private trigger(sim: Sim, p: Player, slot: 0 | 1, seen: readonly Enemy[]): Enemy | null {
+    const def = weaponOf(p.weapons[slot]);
+    if (sim.arena || def.kind !== 'ranged' || seen.length < CROWDED.least) return null;
+    for (const { x, y } of sim.barrels) {
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d < CROWDED.safe || d > def.range! * 0.9 || friendNear(sim, p, x, y, CROWDED.safe)) continue;
+      if (seen.filter((e) => Math.hypot(e.x - x, e.y - y) < CROWDED.within).length < CROWDED.least || !sim.map.lineOfSight(p.x, p.y, x, y)) continue;
+      return { x, y, d, type: -1, r: 14, vx: 0, vy: 0, charge: null, player: false };
+    }
+    return null;
   }
 
   /** The next step on the way to a place that is out of sight */
@@ -729,8 +751,10 @@ class SkillBot implements Bot {
   }
 }
 
-/** Crates and what is in them: worth it with nobody this close, shot at from this far, and how much they pull */
-const LOOT = { calm: 170, far: 330, pull: 2 };
+/** Crates and what is in them: worth it with nobody this close, shot at from this far, and how much they pull. chase: how far away a loot runner may be */
+const LOOT = { calm: 170, far: 330, pull: 2, chase: 1000 };
+/** When a barrel is worth a shot: so many zombies this close to it, and everybody else at least this far away */
+const CROWDED = { least: 5, within: 110, safe: 200 };
 /** Room that is kept to zombies nobody can run away from */
 const SWIFT_ROOM = 45;
 

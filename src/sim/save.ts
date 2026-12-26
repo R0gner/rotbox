@@ -7,6 +7,7 @@ import {
 } from './content';
 import { COLS, ROWS, type Prop } from './map';
 import { SOURCES, readTally, type Tally } from './tally';
+import { BARREL_KINDS } from './barrels';
 import { MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type Coin, type EnemyShot, type Fuse, type Grenade, type Offer, type Phase, type Player } from './sim';
 import type { Arena } from './arena';
 import type { Corpse } from './corpses';
@@ -27,7 +28,7 @@ export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', '
 export function saveSim(sim: Sim) {
   const rows = <K extends (typeof ZOMBIE_ARRAYS | typeof BULLET_ARRAYS)[number]>(names: readonly K[], n: number) =>
     Object.fromEntries(names.map((k) => [k, Array.from(sim[k].subarray(0, n))])) as Record<K, number[]>;
-  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, coins } = sim;
+  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins } = sim;
   const { solid, props, lamps, dist } = sim.map;
   return {
     version: SAVE_VERSION,
@@ -37,7 +38,7 @@ export function saveSim(sim: Sim) {
     phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests,
     ...sim.internals,
     map: { solid: Array.from(solid), props, lamps, dist: Array.from(dist) },
-    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, coins,
+    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins,
     zombies: rows(ZOMBIE_ARRAYS, sim.zn),    bullets: rows(BULLET_ARRAYS, sim.bn),
     bulletHits: Array.from(sim.bulletHits.subarray(0, sim.bn * 4)),
   };
@@ -206,7 +207,7 @@ function read(data: unknown): Sim {
   sim.internals = {
     nextId: int(1)(o.nextId), nextShot: int(1)(o.nextShot), nextCoin: int(1)(o.nextCoin), nextUnit: int(1)(o.nextUnit ?? 1),
     spawnTotal: int(0)(o.spawnTotal), spawnAcc: num(o.spawnAcc), bossPending: bool(o.bossPending), phaseT: num(o.phaseT),
-    fuses: list(shape<Fuse>({ ...pos, t: num, r: num, damage: num, owner: int(-1, saved.length - 1), hurts: bool, acid: bool, ...credit }))(o.fuses),
+    fuses: list(shape<Fuse>({ ...pos, t: num, r: num, damage: num, owner: int(-1, saved.length - 1), hurts: bool, acid: bool, kind: maybe(oneOf(BARREL_KINDS)), ...credit }))(o.fuses),
   };
   sim.shots = list(shape<EnemyShot>({ ...moving, id: int(1), life: num, damage: num }))(o.shots);
   sim.grenades = list(shape<Grenade>({ ...moving, t: num, power: num, owner }))(o.grenades);
@@ -214,7 +215,9 @@ function read(data: unknown): Sim {
   sim.units = list(shape<Unit>({ ...pos, px: num, py: num, id: int(1), kind: unitKind, owner, face: num, hp: num, max: num, life: num, cd: num, power: num, state: maybe(num), aim: maybe(num), mended: maybe(num) }))(o.units ?? []);
   sim.zones = list(shape<Zone>({ ...pos, kind: id(ZONES), owner, r: num, life: num, power: num }))(o.zones ?? []);
   sim.corpses = list(shape<Corpse>({ ...pos, type: int(0, ZOMBIES.length - 1), age: num }))(o.corpses ?? []);
-  sim.barrels = list(shape<Barrel>({ ...pos, hp: num, ...credit }))(o.barrels);
+  // Older saves only know the red ones, and no loot runner
+  sim.barrels = list(shape<Barrel>({ ...pos, hp: num, kind: maybe(oneOf(BARREL_KINDS)), ...credit }))(o.barrels);
+  sim.loot = o.loot === undefined ? 0 : num(o.loot);
   // Older saves are from before there were crates: the next wave brings some
   sim.crates = list(shape<Crate>({ ...pos, hp: num, kind: oneOf(CRATE_KINDS) }))(o.crates ?? []);
   sim.finds = list(shape<Find>({ ...pos, kind: oneOf(FIND_KINDS), life: num }))(o.finds ?? []);

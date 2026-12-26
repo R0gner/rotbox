@@ -11,7 +11,7 @@ export const SIGNS = [
   'ps-circle', 'ps-cross', 'ps-square', 'ps-triangle', 'reset', 'right', 'shield', 'shift', 'space', 'sparkle', 'swords', 'thumb-down', 'thumb-up', 'touch', 'up',
 ] as const;
 export type SignId = (typeof SIGNS)[number];
-export const THINGS = ['barrel', 'coin', 'crate', 'medcrate', 'medkit'] as const;
+export const THINGS = ['barrel', 'coin', 'crate', 'icebarrel', 'medcrate', 'medkit', 'voltbarrel'] as const;
 
 /** What each kind of picture is identified by. The file is called <kind>-<id>.svg. */
 interface Ids {
