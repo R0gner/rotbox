@@ -1104,7 +1104,7 @@ export const DEBUT = {
   /** Share of its weight in the waves after that, then all of it */
   ramp: [0.4, 0.7],
   /** Share of the health that the first bosses have, all later ones have all of it */
-  boss: [0.3, 0.4, 0.55, 0.75],
+  boss: [0.22, 0.4, 0.55, 0.75],
 };
 /** The kind that is new in this wave, 0 = none: walkers are there from the start */
 export const newKind = (w: number): number => Math.max(0, ZOMBIES.findIndex((z) => z.from === w && z.from > 1));
