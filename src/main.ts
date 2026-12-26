@@ -220,9 +220,9 @@ async function boot(): Promise<void> {
     if (typeof who === 'number') { botDetails[who] = !botDetails[who]; return; }
     if (!detailed.delete(who)) detailed.add(who);
   }
-  /** Shoulder buttons or the page key: the own card, or that of the bot the cursor is on */
+  /** The button for details: the own card, or that of the bot the cursor is on */
   function pageButton(d: Device, m: MenuInput): void {
-    if (!m.prev && !m.next && !m.page) return;
+    if (!m.details) return;
     const bot = busyWithBot(d) ? cursorAtBot() : -1;
     if (bot >= team().length) return; // at the button for another one
     turnPage(bot < 0 ? d : bot);
@@ -320,7 +320,7 @@ async function boot(): Promise<void> {
   const scrolls = (what: string): Hint[] => ([...document.querySelectorAll(what)].some(canScroll) ? [[[t.keys.rightStick], t.hints.scroll]] : []);
   /** Where the cursor of a player is on the overview decides what the buttons do: in the menu, at a bot, at the button for another one */
   function atOverview(d: Pad): Hint[] {
-    const h = t.hints, name: Hint = [[d.sign('alt')], h.name], page = (who: Device | number): Hint => [[d.sign('prev'), d.sign('next')], ui.detailed(who) ? h.overview : h.details], sides = (what: string): Hint => [['ArrowLeft', 'ArrowRight'], what], confirm = (what: string): Hint => [[d.sign('confirm')], what], text = scrolls(`.screen ${cardOf(d)} .exact`);
+    const h = t.hints, name: Hint = [[d.sign('alt')], h.name], page = (who: Device | number): Hint => [[d.sign('details')], ui.detailed(who) ? h.overview : h.details], sides = (what: string): Hint => [['ArrowLeft', 'ArrowRight'], what], confirm = (what: string): Hint => [[d.sign('confirm')], what], text = scrolls(`.screen ${cardOf(d)} .exact`);
     if (busyWithBot(d)) return cursorAtBot() < team().length ? [sides(h.character), page(cursorAtBot()), ...text, confirm(h.skill), [[d.sign('extra')], h.remove], name] : [confirm(t.setup.addBot), name];
     // Somebody else is at the bots: up and down take the cursor from there
     if (onCard()) return [[['ArrowUp', 'ArrowDown'], h.menu], sides(h.character), page(d), ...text, name];

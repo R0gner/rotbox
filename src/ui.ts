@@ -209,7 +209,7 @@ export class Ui {
 
   /** Turns the page of a card, with a large key in front. whose: what the button says about its seat, by: who can do so with a button right now */
   private turn(details: boolean, whose: string, by: Device | null): string {
-    return `<button tabindex="-1" class="turn" data-pad="next" data-do="turn" ${whose}>${by ? key(by.sign('next') || by.sign('page')) : ''}<span>${details ? t.hints.overview : t.hints.details}</span></button>`;
+    return `<button tabindex="-1" class="turn" data-pad="details" data-do="turn" ${whose}>${by ? key(by.sign('details')) : ''}<span>${details ? t.hints.overview : t.hints.details}</span></button>`;
   }
   /** What moves the text of the details. Only seen while it is longer than its room, see .long in style.css */
   private scrolling(d: Device): string {
