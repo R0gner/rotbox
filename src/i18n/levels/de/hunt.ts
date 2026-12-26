@@ -28,7 +28,7 @@ export const hunt: LevelTexts = {
   ],
   sic: [
     {},
-    { name: 'Braver Hund', what: 'Gibt es niemanden zu beißen, läuft der Hund zu Münzen in deiner Nähe, und sie fliegen dir in die Tasche.', arena: 'Ein stärkerer Hund mit rotem Halstuch.', sounds: { form1: 'bringt Münzen' } },
+    { name: 'Braver Hund', what: 'Gibt es niemanden zu beißen, läuft der Hund zu Münzen in deiner Nähe. Sie fliegen zu dir und heilen dich, als wärst du selbst hingelaufen.', arena: 'Ein stärkerer Hund mit rotem Halstuch.', sounds: { form1: 'bringt Münzen' } },
     { name: 'Sehnenbiss', what: 'Wen der Hund einmal gebissen hat, der humpelt von da an für immer. Die Großen humpeln weniger.', arena: 'Ein stärkerer Hund mit Stachelhalsband.', sounds: { form2: 'fängt an zu humpeln' } },
     { name: 'Ruf des Rudels', what: 'Zwei Geisterwölfe kommen mit und springen alle an, die neben der Beute stehen. Danach sind sie wieder fort.', arena: 'Zwei Geisterwölfe kommen mit und springen denselben Gegner an.', sounds: { form3: 'Rudel heult' } },
     { name: 'Zerberus', what: 'Drei Köpfe halten drei zugleich fest und speien Feuer auf einen vierten. Ist nur einer da, beißen alle drei zu.', arena: 'Drei Köpfe, die alle denselben Gegner beißen.', sounds: { form4: 'speit Feuer' } },

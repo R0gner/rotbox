@@ -328,6 +328,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 /* Always as high as it can get: a line for what comes next, two for the notice. The columns below never move. */
 #shopNews { flex: none; width: 100%; max-width: 1400px; height: 60px; line-height: 20px; text-align: center; overflow: hidden; } #shopNews.none { height: 20px; }
 #shopNews.long #shopOmens { font-size: 12.5px; line-height: 13px; }
+@media (max-width: 1000px) { body:not(.touch) #shopNews.longest #shopOmens { font-size: 10.5px; line-height: 10px; } }
 #shopOmens b { color: #ffcf63; } .when { color: var(--dim); }
 #banner i { display: block; margin-top: 4px; padding: 0 16px; font-size: 18px; font-weight: 700; font-style: normal; color: #ff8a78; } #banner i span { font: inherit; color: inherit; }
 #shopCols { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; gap: 12px; width: 100%; margin-top: 6px; }

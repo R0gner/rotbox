@@ -113,6 +113,7 @@ function levels(): Sample[] {
       ...Object.entries(look.modes ?? {}).flatMap(([mode, sound]) => attacks(sound, Number(mode))),
       ...(['reload', 'insert', 'reloaded'] as const).filter((step) => look.sounds?.[step]).map((step) => one(step, () => `${t.actions.reload}, ${t.soundlab.parts[step]}`, ({ player }) => ({ t: step, player, weapon: wid }))),
       ...(look.sounds?.used ? [one('used', () => t.soundlab.parts.used, (at) => ({ t: 'ability', ...at, id: id as AbilityId, strength: 0 }))] : []),
+      ...(look.sounds?.used?.again ? [one('again', () => t.soundlab.parts.again, (at) => ({ t: 'ability', ...at, id: id as AbilityId, strength: 1 }))] : []),
       ...Object.keys(look.formSounds ?? {}).map((kind) => one(`form${kind}`, () => own(`form${kind}`), (at) => ({ t: 'form', ...at, of: id, tier, kind: Number(kind), a: 0, n: 0, seen: false }))),
     ];
   }));
@@ -189,10 +190,11 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
     appear: [own('appear', icon('ability', 'vanish'))],
     leech: [{ group: 'player', id: 'leech', icon: icon('passive', 'thirst'), event: (at) => ({ t: 'leech', ...at }) }],
     block: [block('block', icon('weapon', 'buckler'), 0), block('perfect', icon('weapon', 'kite'), 1), block('shieldBroken', icon('weapon', 'tower'), 2)],
+    gathered: [{ group: 'player', id: 'gathered', icon: icon('thing', 'coin'), every: 150, event: ({ player }) => ({ t: 'gathered', player, hp: 1 }) }],
     coin: [{ group: 'player', id: 'coin', icon: icon('thing', 'coin'), every: 120, event: ({ x, y }) => ({ t: 'coin', id: 1, x, y, value: 1 }) }],
     wave: [false, true].map((boss): Example => ({ group: 'arena', id: boss ? 'bossWave' : 'wave', head: waves, icon: icon('enemy', boss ? 'boss' : 'walker'), event: () => ({ t: 'wave', n: 1, boss }) })),
     fury: [{ group: 'arena', id: 'fury', head: waves, icon: icon('enemy', 'runner'), event: () => ({ t: 'fury' }) }],
-    cleared: [{ group: 'arena', id: 'cleared', head: waves, icon: icon('ui', 'check'), event: () => ({ t: 'cleared', n: 1 }) }],
+    cleared: [{ group: 'arena', id: 'cleared', head: waves, icon: icon('ui', 'check'), event: () => ({ t: 'cleared', n: 1, lost: 0 }) }],
     over: [{ group: 'arena', id: 'over', head: waves, icon: icon('ui', 'dead'), event: () => ({ t: 'over' }) }],
     crate: [
       { group: 'arena', id: 'crate', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ x, y }) => ({ t: 'crate', kind: 'weapon', x, y, open: false }) },

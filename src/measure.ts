@@ -5,7 +5,7 @@
 import { rulesOf } from './sim/levels';
 import { CALM, calmRadius } from './sim/levels/bullettime';
 import {
-  BASE_STATS, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
+  BASE_STATS, CLONE, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
   type AbilityId, type Stats, type WeaponId, type ZoneDef,
 } from './sim/content';
 import { HEARTS, NOVAS, worth } from './sim/levels/undead';
@@ -14,6 +14,7 @@ import { WORLD_H, WORLD_W } from './sim/map';
 import { Rng } from './sim/rng';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, PLAYER_RADIUS, Sim, TICK, moving, type GameEvent, type Player } from './sim/sim';
 import { burstDamage, burstRadius, plateRange, plateUses } from './sim/levels/springplate';
+import { THREE } from './sim/levels/shadows';
 import { towerDps, towerRange } from './sim/levels/turret';
 import type { Zone } from './sim/units';
 import { weaponPower } from './statinfo';
@@ -158,6 +159,8 @@ const SPECIAL: Partial<Record<AbilityId, (tier: number, power: number) => Partia
   adrenaline: (tier) => ({ radius: rushRadius(tier), lifeline: lifelineHealth(tier) }),
   turret: (tier, power) => ({ dps: towerDps(tier, power), range: towerRange(tier) }),
   springplate: (tier, power) => ({ damage: burstDamage(power), radius: burstRadius, distance: plateRange(tier), throws: plateUses(tier), count: 0, health: 0 }),
+  // The last level has three that burst, each of them weaker
+  clone: (tier, power) => (tier > 4 ? { damage: CLONE.damage * power * THREE.burst * 3 } : {}),
   medpack: (_, power) => ({ mends: ZONES.medpack.heals * power }),
   sic: (tier, power) => ({ ...tryDog(tier), damage: DOG.pounce * power, dps: (DOG.bite * power) / DOG.biteEvery, range: DOG.range, count: 0, health: 0 }),
 };

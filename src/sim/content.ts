@@ -108,6 +108,8 @@ export const rarityWeights = (wave: number, luckPercent: number): [number, numbe
 };
 /** Share of the full health a first aid kit restores */
 export const MEDKIT_HEAL = 0.35;
+/** Its price in the first shop, and how much more every further one costs in the same shop */
+export const MEDKIT = { price: 9, more: 0.6 };
 
 /** Stats that are either there or not, so they are shown without a number */
 export const STAT_FLAG = new Set<keyof Stats>(['endless']);
@@ -533,7 +535,7 @@ export const ghost = (p: { form: number; abilities: readonly { id: AbilityId }[]
 /** In the air of a hop or of a spring plate: nothing reaches them, and they cannot attack */
 export const hopping = (p: { form: number; fly?: number; abilities: readonly { id: AbilityId }[] }): boolean => p.fly! > 0 || (p.form > 0 && p.abilities[0]!.id === 'hop');
 
-/** What items change about a wave, for everybody in it. Everything adds up over all players, up to OMEN_MOST, see omens.ts */
+/** What items change about a wave, for everybody in it. Everything adds up over all players, between OMEN_LEAST and OMEN_MOST, see omens.ts */
 export interface Omen {
   /** Percent more zombies, and how much faster they walk, how much more they endure and how much harder they bite */
   count: number;
@@ -549,11 +551,26 @@ export interface Omen {
   bosses: number;
   /** 1: only lamps and torches give light */
   dark: number;
+  /** Steps towards many weak zombies, below 0 towards few tough ones, see SHIFT */
+  shift: number;
 }
 export type OmenId = keyof Omen;
-export const NO_OMEN: Readonly<Omen> = { count: 0, speed: 0, health: 0, damage: 0, rush: 0, elites: 0, runners: 0, bosses: 0, dark: 0 };
+export const NO_OMEN: Readonly<Omen> = { count: 0, speed: 0, health: 0, damage: 0, rush: 0, elites: 0, runners: 0, bosses: 0, dark: 0, shift: 0 };
 /** No wave gets worse than this. The shop does not offer what would go beyond it. */
-export const OMEN_MOST: Readonly<Omen> = { count: 150, speed: 30, health: 80, damage: 60, rush: 200, elites: 50, runners: 60, bosses: 2, dark: 1 };
+export const OMEN_MOST: Readonly<Omen> = { count: 150, speed: 30, health: 80, damage: 60, rush: 200, elites: 50, runners: 60, bosses: 2, dark: 1, shift: 3 };
+export const OMEN_LEAST: Readonly<Omen> = { ...NO_OMEN, shift: -3 };
+/**
+ * Every step of Omen.shift means so many times the zombies, and as many times less of what one of them is: health, coins and whatever
+ * its death gives. So the wave as a whole stays what it was, and a step back undoes a step forward exactly. Bosses and the loot runner come apart from the others and stay as they are.
+ * bite: exponent of the same for their bites. Not all of a crowd gets to bite at once, so with 1 many would be the easier wave, and with
+ * 0 by far the harder one. In between, three steps are about as bad for the average character in both directions.
+ */
+export const SHIFT = { step: 1.25, bite: 0.6 };
+export const crowdOf = (omen: Readonly<Omen>): number => SHIFT.step ** omen.shift;
+/** What one zombie of this kind counts for, compared with a usual one */
+export const shareOf = (omen: Readonly<Omen>, type: number): number => (type >= Z_BOSS ? 1 : SHIFT.step ** -omen.shift);
+/** The same for how hard it bites */
+export const biteOf = (omen: Readonly<Omen>, type: number): number => shareOf(omen, type) ** SHIFT.bite;
 /** An elite zombie compared with a usual one of its kind */
 export const ELITE = { health: 2.5, damage: 1.4, coins: 3 };
 /** Share of the health of the next usual boss that one has who was invited, and how many seconds later the zombies get furious for all of that */
@@ -631,6 +648,8 @@ export const ITEMS = {
   tooth: { rarity: 2, price: 36, mods: {}, next: { greed: 60 }, nextWave: { elites: 20 } },
   mushroom: { rarity: 2, price: 38, mods: { taken: 8 }, grows: { damage: 5 } },
   metronome: { rarity: 2, price: 42, mods: { attackSpeed: 32 }, everyWave: { speed: 4 } },
+  soup: { rarity: 1, price: 16, mods: { cooldown: 10 }, everyWave: { shift: 1 } },
+  gym: { rarity: 1, price: 16, mods: { crit: 5 }, everyWave: { shift: -1 } },
   hourglass: { rarity: 2, price: 40, mods: { cooldown: 45 }, nextWave: { rush: 100 } },
   invite: { rarity: 3, price: 58, mods: { damage: 32 }, nextWave: { bosses: 1 } },
   crown: { rarity: 3, price: 74, mods: { damage: 40, attackSpeed: 25 }, everyWave: { health: 10, damage: 6 } },
@@ -688,10 +707,11 @@ export const UNITS = {
   rampart: { hp: 150, radius: 15, solid: true, cover: false, bait: false, life: 6, limit: 4, source: 'wall' },
   // Zombies and players still walk through and shots fly over it, whoever fires them. One at a time, see finish. life: see WALL.seconds
   site: { hp: 400, radius: 25, solid: false, cover: false, bait: false, life: 4.5, becomes: 'wall', limit: Infinity, source: 'wall' },
-  decoy: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },
+  // More than one only at the last level, see levels/shadows.ts
+  decoy: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 3, source: 'clone' },
   // What a dash leaves behind at its last level, see src/sim/levels/heavy.ts
   image: { hp: 60, radius: 14, solid: false, cover: false, bait: true, life: 1.7, limit: 1, source: 'dash' },
-  // A shadow clone whose place has already been swapped, which works once
+  // A shadow clone whose place has been swapped as often as its level allows
   double: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },
   // The two that come along at level IV, and what a leap leaves among the caltrops, see src/sim/levels/hunt.ts
   packdog: { hp: 80, radius: 11, solid: false, cover: false, bait: false, life: 0, limit: 2, speed: 270, damage: 9, cooldown: 0.55, range: 240, source: 'sic' },
@@ -752,7 +772,7 @@ export interface ZoneDef {
   damage: number;
   /** Zombies in it walk this much slower, 0..1 */
   slow: number;
-  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'trap' | 'sword' | 'wand' | 'crossbow' | 'tribow';
+  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'trap' | 'sword' | 'wand' | 'shuriken' | 'axe' | 'crossbow' | 'tribow';
   /** It moves with its owner, and every zombie in it goes for them */
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
@@ -792,6 +812,12 @@ export const ZONES = {
   note: { radius: 10, life: 7, damage: 0, slow: 0, source: 'wand' },
   // The pool of a blood nova from level III on, see levels/undead.ts
   redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
+  // A star that waits for the next throw, where one has hit somebody, and an axe in the ground, see levels/thrown.ts
+  star: { radius: 9, life: 5, damage: 0, slow: 0, source: 'shuriken' },
+  sign: { radius: 8, life: 3, damage: 0, slow: 0, source: 'shuriken' },
+  axe: { radius: 12, life: 7, damage: 0, slow: 0, source: 'axe' },
+  // Whoever stands in it sees nobody, see levels/shadows.ts
+  night: { radius: 220, life: 3.6, damage: 0, slow: 0, source: 'vanish' },
   // What a bullet storm leaves on the ground from level II on, see levels/guns.ts
   brass: { radius: 150, life: 6, damage: 0, slow: 0, source: 'storm' },
   // Where the wire of a crossbow is nailed, and where the arrows of a triple bow are about to come down, see levels/hunt.ts
@@ -1061,6 +1087,20 @@ export const waveCount = (w: number, players: number) =>
  * everybody in it would be much richer than somebody alone.
  */
 export const coinShare = (players: number, w: number): number => curve(PURSE, w) / usualCount(w) / teamSize(players);
+/** Coins, see coins.ts. reach: how far they fly to somebody. rest: share of what still lies there at the end of a wave that comes by itself. fade: seconds until the others are out */
+export const COINS = {
+  reach: 74, rest: 0.5, fade: 0.7,
+  /** Share of the full health that all coins of a usual wave give back together. Nobody gets all of them. */
+  heal: 0.4,
+};
+/** What a usual wave drops: every kind as often as it comes, and the boss */
+const usualLoot = (w: number, players: number): number => {
+  const weights = ZOMBIES.map((_, kind) => spawnWeight(kind, w)), all = weights.reduce((n, x) => n + x, 0), mean = weights.reduce((n, x, kind) => n + x * ZOMBIES[kind]!.coins, 0) / all;
+  const kind = newKind(w), each = kind ? mean + (ZOMBIES[kind]!.coins - mean) * DEBUT.share : mean;
+  return (waveCount(w, players) * each + (isBossWave(w) ? ZOMBIES[Z_BOSS]!.coins : 0)) * coinShare(players, w);
+};
+/** Share of the full health that coins of this value give back. The team shares the value of one wave, so for each of them a coin does more. */
+export const coinHeal = (value: number, w: number, players: number): number => (COINS.heal * players * value) / usualLoot(w, players);
 /** How often a kind comes in a wave compared to the others. The new one is not drawn, see newcomer. */
 export const spawnWeight = (kind: number, w: number): number => {
   const { from, weight } = ZOMBIES[kind]!;
@@ -1170,7 +1210,7 @@ export const ARENA = {
   /** Nobody has died here before, so Raise Dead finds old graves: [type of zombie, how many] by level */
   graves: [[[0, 2]], [[0, 2], [1, 1]], [[0, 3], [1, 1]], [[0, 3], [1, 1], [2, 1]], [[0, 3], [2, 2], [4, 1]]] as readonly (readonly (readonly [number, number])[])[],
   /** Items that do nothing here */
-  without: ['magnet', 'bell', 'socks', 'fuse', 'megaphone', 'slip', 'timer', 'oath', 'tooth', 'mushroom', 'metronome', 'hourglass', 'invite', 'crown', 'pandora'] as readonly string[],
+  without: ['magnet', 'bell', 'socks', 'fuse', 'megaphone', 'slip', 'timer', 'oath', 'tooth', 'mushroom', 'metronome', 'hourglass', 'invite', 'crown', 'pandora', 'soup', 'gym'] as readonly string[],
   /** Computer players aim this much worse than at zombies: one of them alone should not decide a round for somebody who plays now and then */
   aim: { easy: 1.7, normal: 1.4, hard: 1 },
   /** How far computer players see and hear */
@@ -1222,15 +1262,15 @@ export const BOT_SKILLS = {
  * After wave `from`, health and damage of the zombies and the prices grow by this much more, times the square of the waves since.
  */
 export const LATE = { from: 17, hp: 0.07, damage: 0.035, price: 0.04 };
-/** What every wave adds, from the first one on */
-export const GROWTH = { hp: 0.035, damage: 0.01, price: 0.06 };
+/** What every wave adds, from the first one on. damage makes up for the health that coins give back, duel is the same for every round in the arena, where there are none. */
+export const GROWTH = { hp: 0.035, damage: 0.03, duel: 0.01, price: 0.06 };
 /** Coins for surviving a wave: base + perWave * w */
 export const BONUS = { base: 10, perWave: 3 };
 const late = (w: number) => Math.max(0, w - LATE.from) ** 2;
 export const zombieHpScale = (w: number) => 1 + GROWTH.hp * (w - 1) + LATE.hp * late(w);
 /** What weapons out of crates do in a wave compared with the first one: as much more as the zombies endure. Nothing else makes them better or worse. */
 export const cratePower = zombieHpScale;
-export const zombieDamageScale = (w: number) => 1 + GROWTH.damage * (w - 1) + LATE.damage * late(w);
+export const zombieDamageScale = (w: number, arena = false) => 1 + (arena ? GROWTH.duel : GROWTH.damage) * (w - 1) + LATE.damage * late(w);
 /** Weapon crates and medical crates, see crates.ts */
 export const CRATES = {
   /** A few shots of any weapon, also in late waves */

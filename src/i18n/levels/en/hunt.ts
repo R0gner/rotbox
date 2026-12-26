@@ -28,7 +28,7 @@ export const hunt: LevelTexts = {
   ],
   sic: [
     {},
-    { name: 'Good Boy', what: 'When there is nobody to bite, the dog runs to coins close to you, and they fly into your pocket.', arena: 'A stronger dog with a red scarf.', sounds: { form1: 'brings coins' } },
+    { name: 'Good Boy', what: 'When there is nobody to bite, the dog runs to coins close to you. They fly to you and heal you as if you had walked there.', arena: 'A stronger dog with a red scarf.', sounds: { form1: 'brings coins' } },
     { name: 'Hamstring', what: 'Whoever the dog has bitten limps from then on, for good. Big ones limp less.', arena: 'A stronger dog with a spiked collar.', sounds: { form2: 'starts to limp' } },
     { name: 'Pack Call', what: 'Two ghostly wolves come along and leap at whoever stands next to the prey. Then they are gone again.', arena: 'Two ghostly wolves come along and leap at the same opponent.', sounds: { form3: 'the pack howls' } },
     { name: 'Cerberus', what: 'Three heads hold three at once and breathe fire at a fourth. If there is only one, all three bite.', arena: 'Three heads that all bite the same opponent.', sounds: { form4: 'breathes fire' } },

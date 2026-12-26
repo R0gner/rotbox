@@ -237,6 +237,12 @@ describe('The dog', () => {
     const money = (tier: number, x: number) => { const s = able('sic', tier), had = s.p.money; coin(s, x, 700); s.run(150); return s.p.money - had; };
     expect([money(1, 1100), money(2, 1100), money(2, 1400)]).toEqual([0, 1, 0]);
   });
+  it('II: leaves coins alone that are going out', () => {
+    const s = able('sic', 2), had = s.p.money;
+    coin(s, 1100, 700); s.sim.coins[0]!.out = 9; s.run(150);
+    expect(s.p.money).toBe(had);
+    expect(Math.hypot(dogOf(s).x - s.p.x, dogOf(s).y - s.p.y)).toBeLessThan(80);
+  });
   it('II: comes back to its owner afterwards', () => {
     const s = able('sic', 2);
     coin(s, 1150, 700); s.run(240);

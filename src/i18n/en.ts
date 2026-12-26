@@ -151,7 +151,7 @@ const items: Record<ItemId, string> = {
   piggy: 'Piggy Bank', gunpowder: 'Gunpowder', spring: 'Steel Spring', vest: 'Body Armor', apbullets: 'Steel Core', energy: 'Energy Drink',
   heart: 'Second Heart', berserk: 'Berserker Mask', sniper: 'Sniper Diploma', glass: 'Glass Cannon', exo: 'Exoskeleton', brain: 'Brain in a Jar', cactus: 'Cactus', feather: 'Lucky Feather', pouch: 'Ammo Pouch', mask: 'Theater Mask', battery: 'Car Battery', phoenix: 'Phoenix Feather', supply: 'Endless Supply',
   bell: 'Dinner Bell', socks: 'Smelly Socks', iou: 'IOU', card: 'Loyalty Card', serum: 'Dubious Shot', target: 'Bullseye', fuse: 'Blown Fuse', megaphone: 'Megaphone', slip: 'Betting Slip',
-  timer: 'Egg Timer', oath: 'Blood Oath', tooth: 'Gold Tooth', mushroom: 'Strange Mushroom', metronome: 'Metronome', hourglass: 'Cracked Hourglass', invite: 'Invitation to The Box', crown: 'Bone Crown', pandora: 'Tin of Pandora',
+  timer: 'Egg Timer', oath: 'Blood Oath', tooth: 'Gold Tooth', mushroom: 'Strange Mushroom', metronome: 'Metronome', hourglass: 'Cracked Hourglass', invite: 'Invitation to The Box', crown: 'Bone Crown', soup: 'Watered-Down Soup', gym: 'Gym Membership', pandora: 'Tin of Pandora',
 };
 
 /** Shown in the catalogue */
@@ -161,7 +161,7 @@ const itemDescs: Record<ItemId, string> = {
   scope: 'Ranged weapons and turrets hit harder.',
   gloves: 'Melee weapons, shields and throwing knives hit harder.',
   coffee: 'You attack faster, but slowly lose health.',
-  magnet: 'Coins come to you from further away.',
+  magnet: 'Coins come to you from further away. Each one heals you a little, and half of what is left lying after a wave is gone.',
   plate: 'Softens every hit. Weighs a bit.',
   plaster: 'Heals you slowly, all the time during a wave.',
   clover: 'The shop has rare things more often.',
@@ -203,6 +203,8 @@ const itemDescs: Record<ItemId, string> = {
   metronome: 'Sets the pace for you and for them: you attack faster, all zombies walk faster from now on.',
   hourglass: 'Your abilities recharge much faster. But the sand runs out of the next wave, so it comes all at once.',
   invite: 'You do more damage for good. In return, The Box drops by in the next wave.',
+  soup: 'Stretched until there is enough for everybody. Your abilities recharge faster. From now on more zombies come, but there is less in each of them, and less of a bite.',
+  gym: 'Hardly anybody really goes. You land more critical hits. From now on fewer zombies come, but those have been training, and bite a little harder.',
   crown: 'You are far stronger. The dead rise for their king: all zombies are tougher from now on, and bite harder.',
   pandora: 'Open it, and one terrible wave is let loose. Whoever opened it and does not go down gets all that was at the bottom.',
 };
@@ -234,7 +236,7 @@ const effects = {
   crit: (n: string) => `${n} of the hits with your weapons do double damage.`,
   cooldown: (n: string, up: boolean, utility: string, special: string) => `Abilities recharge ${n} ${up ? 'faster' : 'slower'}. Waiting time: ${utility}, ${special}.`,
   lifesteal: (n: string) => `You heal ${n} health for every 100 damage you do.`,
-  pickup: (n: string, up: boolean) => `Coins come to you from ${n} ${up ? 'further away' : 'closer'}.`,
+  pickup: (n: string, up: boolean) => `Coins come to you from ${n} ${up ? 'further away' : 'closer'}. They heal you while the wave is on, and half of what is left lying after it is gone.`,
   greed: (n: string, up: boolean) => `You get ${n} ${up ? 'more' : 'fewer'} coins.`,
   luck: (rare: string, epic: string, legendary: string) => `Offers right now: ${rare} rare, ${epic} epic, ${legendary} legendary.`,
   knock: (n: string, up: boolean) => `Your weapons push zombies back ${n} ${up ? 'harder' : 'less'}.`,
@@ -271,6 +273,8 @@ const omens = {
   full: 'The next wave is full',
   count: (n: string) => `${n} more zombies`, speed: (n: string) => `zombies ${n} faster`, health: (n: string) => `zombies ${n} tougher`, damage: (n: string) => `bites ${n} harder`,
   rush: (n: string) => `they come ${n} faster`, elites: (n: string) => `${n} elite zombies`, runners: (n: string) => `${n} more sprinters`, bosses: (times: string) => (times === '1' ? 'The Box drops by' : `The Box drops by ${times} times`), dark: (_: string) => 'no light',
+  /** Both sides of a trade: how many come, and what each of them endures */
+  shift: (count: string, health: string) => `${count} zombies with ${health} health each`,
   won: (what: string) => `${what}: you have won!`, lost: (what: string) => `${what}: lost`,
 };
 
@@ -338,6 +342,7 @@ const arenaWords: ArenaWords = {
     thirst: { desc: 'Your health slowly drains during a round. The damage you do heals you a little, every kill close by a bit more. The less health, the faster and stronger you are.' },
   },
   itemDescs: {
+    magnet: 'Coins come to you from further away.',
     plate: 'Softens every hit except fire, that hurts more. Weighs a bit.',
     plaster: 'Heals you slowly, all the time during a round.',
     piggy: 'Everything you earn is worth more.',
@@ -352,6 +357,7 @@ const arenaWords: ArenaWords = {
   },
   stats: { secondWind: 'Deadly hits survived per round' },
   effects: {
+    pickup: (n, up) => `Coins come to you from ${n} ${up ? 'further away' : 'closer'}.`,
     maxHp: (damage: string) => `With your armor, it takes ${damage} damage to bring you down.`,
     knock: (n: string, up: boolean) => `Your weapons push opponents back ${n} ${up ? 'harder' : 'less'}.`,
     pierce: (n: string) => `Shots fly on through ${some(n, 'more opponent', 'more opponents')}. This does nothing for flames and whatever explodes.`,
@@ -470,7 +476,7 @@ export const en = {
     seconds: (v: string) => `${v} s`,
     wave: (n: number) => `Wave ${n}`,
     left: (n: number) => `${n} left`,
-    cleared: 'Cleared!',
+    cleared: 'Cleared!', coinsLost: (n: string) => `${n} ${n === '1' ? 'coin' : 'coins'} left lying and lost`,
     down: 'Down, back after the wave', downMedic: 'Down, a medic can help', revived: 'Back on their feet!', spared: 'Still standing!',
     zombies: (n: number) => `${n} zombies`,
     boss: 'The Box is coming!',
@@ -522,7 +528,7 @@ export const en = {
     /** In front of the weapons that a new one can replace */
     instead: 'replaces',
     /** Labels of an offer: at most three, so they are short */
-    brief: { damage: 'Damage', single: 'One target', crowd: 'Crowd', range: 'Range', move: 'Speed', next: 'Next wave', every: 'Every wave', grows: 'Per wave', wins: 'Bet' },
+    brief: { damage: 'Damage', single: 'One target', crowd: 'Crowd', range: 'Range', move: 'Speed', next: 'Next wave', every: 'Every wave', grows: 'Per wave', wins: 'Bet', shift: (count: string, health: string) => `${count} zombies, ${health} health` },
     more: (n: string) => `+${n} more`,
     news: 'Something new',
     versus: (what: string) => `Compared to ${what}`,
@@ -570,7 +576,7 @@ export const en = {
     nothing: 'No damage done.',
     taken: 'Damage taken', takenValue: (damage: string, hits: string) => `${damage} (${some(hits, 'hit', 'hits')})`,
     dodged: 'Hits avoided',
-    lifesteal: 'Healed by lifesteal', regen: 'Healed by regeneration', medkit: 'Healed by first aid',
+    lifesteal: 'Healed by lifesteal', regen: 'Healed by regeneration', medkit: 'Healed by first aid', gathered: 'Healed by coins',
     crits: 'Critical hits', biggest: 'Biggest hit', coins: 'Coins earned',
     alive: 'Time alive', aliveValue: (alive: string, all: string) => `${alive} of ${all}`,
     downs: 'Times down', revived: 'Friends revived',
@@ -674,7 +680,7 @@ export const en = {
       hit: 'Hit', crit: 'Critical hit', stab: 'Stab in the back', spit: 'Spits', splash: 'Acid lands', windup: 'Winds up to charge', acid: 'Bloater bursts',
       smallBlast: 'Small explosion', blast: 'Explosion', bigBlast: 'Big explosion', fire: 'Catches fire', bigFire: 'Big fire', dry: 'Empty weapon', drawn: 'Bow fully drawn', chip: 'Repaired',
       hurt: 'Hurt', down: 'Goes down', revived: 'Revived', healed: 'Healed', spared: 'Adrenaline blocks a deadly hit', touchdown: 'Lands after a jump', saved: 'Survives a deadly hit', dodge: 'Dodges', appear: 'Visible again', leech: 'Drinks blood',
-      block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', coin: 'Coin',
+      block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', coin: 'Coin', gathered: 'Coins heal',
       wave: 'A wave begins', bossWave: 'The Box is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', over: 'Overrun',
       freeze: 'Ice barrel', discharge: 'Electric barrel', looterComes: 'A loot runner shows up', looterGone: 'A loot runner gets away', crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
     },

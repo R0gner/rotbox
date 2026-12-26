@@ -1,0 +1,86 @@
+/**
+ * Coins are worth walking for. Picked up while the wave is on they heal whoever walked, and at its end only half of the value that still
+ * lies there comes by itself, the other half goes out. The money counts for everybody in the team. Numbers in COINS in content.ts.
+ *
+ * On a client this only moves the coins. Money and health come from the server.
+ */
+import { COINS, coinHeal } from './content';
+import { TICK, type Player, type Sim } from './sim';
+
+export interface Coin {
+  id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; value: number; age: number;
+  /** On its way to a player */
+  pull: boolean;
+  /** Nobody gets it any more: seconds until it is out */
+  out?: number;
+}
+
+/**
+ * The wave is over. Every second coin goes out, and those that fly over are worth exactly half of everything together.
+ * Which ones depends only on their numbers, so that clients see the same. Returns what is lost.
+ */
+export function divide(sim: Sim): number {
+  const lying = sim.coins.filter((c) => !c.pull && c.out === undefined), sum = (list: readonly Coin[]) => list.reduce((n, c) => n + c.value, 0);
+  if (!lying.length) return 0;
+  const even = lying.filter((c) => c.id % 2 === 0), comes = even.length ? even : lying.slice(0, 1), all = sum(lying), share = (all * COINS.rest) / sum(comes);
+  for (const c of lying) c.out = COINS.fade;
+  for (const c of comes) { c.pull = true; delete c.out; c.value *= share; }
+  return all * (1 - COINS.rest);
+}
+
+/** What is still on its way when the shop opens */
+export const onTheWay = (sim: Sim): number => sim.coins.reduce((n, c) => n + (c.out === undefined ? c.value : 0), 0);
+
+export function stepCoins(sim: Sim): void {
+  const alive = sim.players.filter((p) => p.alive && !p.team), over = sim.phase === 'cleared';
+  if (!alive.length) return;
+  if (over) divide(sim);
+  const healed = new Map<Player, number>();
+  sim.coins = sim.coins.filter((c) => {
+    c.px = c.x; c.py = c.y;
+    c.age += TICK;
+    if (c.out !== undefined) return (c.out -= TICK) > 0;
+    let tp = alive[0]!, td = 1e9;
+    for (const p of alive) {
+      const d = Math.hypot(p.x - c.x, p.y - c.y);
+      if (d < td) { td = d; tp = p; }
+    }
+    if (c.age > 0.25 && td < COINS.reach * (1 + tp.stats.pickup / 100)) c.pull = true;
+    if (c.pull) {
+      const s = 380 + c.age * 90 + (over ? 600 : 0);
+      c.vx = ((tp.x - c.x) / td) * s;
+      c.vy = ((tp.y - c.y) / td) * s;
+      if (td < 20) {
+        if (!sim.replica) {
+          pay(sim, c.value);
+          if (!over) healed.set(tp, (healed.get(tp) ?? 0) + c.value);
+        }
+        sim.events.push({ t: 'coin', id: c.id, x: c.x, y: c.y, value: c.value });
+        return false;
+      }
+    } else { c.vx *= 0.92; c.vy *= 0.92; }
+    c.x += c.vx * TICK;
+    c.y += c.vy * TICK;
+    if (!c.pull) { sim.map.collide(c.x, c.y, 6); c.x = sim.map.ox; c.y = sim.map.oy; }
+    return true;
+  });
+  for (const [p, value] of healed) heal(sim, p, value);
+}
+
+/** Every coin counts for everyone, nobody steals loot */
+function pay(sim: Sim, worth: number): void {
+  for (const p of sim.players) {
+    const value = worth * (1 + p.stats.greed / 100);
+    p.money += value;
+    p.round.coins += value;
+  }
+}
+
+/** Only for the one who walked, and nothing beyond full health */
+function heal(sim: Sim, p: Player, value: number): void {
+  const hp = Math.min(p.stats.maxHp - p.hp, p.stats.maxHp * coinHeal(value, sim.wave, sim.headcount));
+  if (hp <= 0) return;
+  p.hp += hp;
+  p.round.gathered += hp;
+  sim.events.push({ t: 'gathered', player: p.id, hp });
+}

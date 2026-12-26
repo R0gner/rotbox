@@ -62,8 +62,10 @@ export function wisp(r: Renderer, x: number, y: number, size: number, alpha: num
 function orbit(r: Renderer, p: Player, x: number, y: number, dt: number): void {
   const s = soulsOf(p);
   s.had = p.souls;
-  for (let k = 0; k < p.souls; k++) {
-    const a = r.time * 2.4 + (k / p.souls) * Math.PI * 2, far = 33 + Math.sin(r.time * 4 + k * 2) * 2.5;
+  // Weak zombies leave only a part of a soul
+  const whole = Math.floor(p.souls + 1e-3);
+  for (let k = 0; k < whole; k++) {
+    const a = r.time * 2.4 + (k / whole) * Math.PI * 2, far = 33 + Math.sin(r.time * 4 + k * 2) * 2.5;
     for (let tail = 2; tail >= 0; tail--) wisp(r, x + Math.cos(a - tail * 0.17) * far, y + Math.sin(a - tail * 0.17) * far, 0.8 - tail * 0.2, 1 - tail * 0.3);
   }
   // A full set burns brighter

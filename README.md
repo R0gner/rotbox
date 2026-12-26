@@ -19,7 +19,8 @@ A top-down zombie roguelike for 1 to 4 players, on one screen, online or both at
 - The shop has three pages per player: the offers, your own stats explained, and the statistics of the last round and the whole run. Every offer is one calm line with its most important effects, the box below compares what is selected with what you have. R, or the right trigger, turns to everything about it: every value before and after, what is new at this level and what the next one brings. Up and down go on from there to the next offer.
 - Guns run empty, reserve ammunition never does: magazines, single shells, rounds or grenades, a fuel tank, an ammunition belt. Throwing weapons and magic staffs work the same way, with blades, bottles and mana; bows take their time with every arrow, and the giant shuriken has to come back first. An empty gun is reloaded by itself, the reload button does it at any time. Attacking, switching the weapon or using an ability cancels a reload, walking and aiming do not. A magazine, tank or belt then starts over; single rounds that are already in stay, and a new pull of the trigger fires them. The rare and expensive endless supply ends reloading for good.
 - Health does not come back by itself. Buying a weapon you already own upgrades it.
-- In co-op every coin counts for everyone. The fallen return after the wave with half their health.
+- Coins heal whoever picks them up while the wave is on, and half of what still lies there at its end is gone. Collecting everything gives back up to 40 % of your health, in a team as well if you share the way.
+- In co-op every coin counts for everyone, but only heals whoever walked. The fallen return after the wave with half their health.
 - Melee swats acid balls away, barrels go off when they are shot.
 - Not every barrel explodes. The one with a snowflake freezes everybody around it for a moment, the one with a bolt sends lightning from one to the next. Both do it to you, too.
 - Now and then a loot runner shows up: it harms nobody, runs across the map with a sack and loses coins with every hit. After 15 seconds it is gone, and nobody has to catch it.
@@ -57,7 +58,7 @@ The other mode, chosen under Play or by whoever created an online game: everybod
 
 Utility and special belong to the character and cannot be swapped. Both have five levels and start out feeble on purpose: every visit to the shop offers the next level of one of them, and shows what it improves. Two characters have a fixed tool instead of a secondary weapon, which gets ready again by itself and is upgraded in the shop like the abilities. The Builder lays spike traps. The Medic has a defibrillator: pressed, a bolt jumps from zombie to zombie and stuns them; held next to a fallen friend, it revives them in the middle of a wave, even while being bitten. Both recharge separately. Items add passive effects.
 
-Now and then the shop has a sixth offer: an item with a catch. Some are bets on the next wave, some work for one wave only, some help you for good and make the waves harder. What is good about them is yours alone, the zombies are for everybody. So the shop and the start of the wave tell everybody what is coming, and who bought it.
+Now and then the shop has a sixth offer: an item with a catch. Some are bets on the next wave, some work for one wave only, some help you for good and make the waves harder. Two of them shift every wave between many weak zombies and few tough ones, and undo each other. What is good about them is yours alone, the zombies are for everybody. So the shop and the start of the wave tell everybody what is coming, and who bought it.
 
 ### Controls
 

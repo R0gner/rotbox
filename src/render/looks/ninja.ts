@@ -11,7 +11,7 @@ import type { Look } from './types';
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const RED = '#e0344a', STEEL = '#d5deea', DARK = '#14181d';
 
-function poly(g: Ctx, points: [number, number][], fill: string, lw = 1.2): void {
+export function poly(g: Ctx, points: [number, number][], fill: string, lw = 1.2): void {
   g.beginPath();
   points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
@@ -20,7 +20,7 @@ function poly(g: Ctx, points: [number, number][], fill: string, lw = 1.2): void 
   g.lineWidth = lw; g.strokeStyle = DARK; g.lineJoin = 'round'; g.stroke();
 }
 /** A throwing star with curved points around the origin */
-function star(g: Ctx, points: number, out: number, inner: number, fill: string, hole: number): void {
+export function star(g: Ctx, points: number, out: number, inner: number, fill: string, hole: number): void {
   g.beginPath();
   for (let i = 0; i < points; i++) {
     const a = (i / points) * Math.PI * 2, next = ((i + 1) / points) * Math.PI * 2, mid = a + Math.PI / points;
@@ -63,7 +63,7 @@ function tails(r: Renderer, x: number, y: number, face: number, moving: boolean,
 const figures = new Map<string, Part[]>();
 
 /** Draws the clone like the player themselves: standing with the weapon in hand, ring and arrow */
-function clone(r: Renderer, u: Unit, x: number, y: number, sim: Sim): void {
+export function clone(r: Renderer, u: Unit, x: number, y: number, sim: Sim): void {
   const p = sim.players[u.owner]!, A = r.atlas, color = r.colorOf(p), { id: w, tier } = p.weapons[p.active], { id: other, tier: second } = p.weapons[p.active ? 0 : 1], key = `${p.char} ${w} ${tier} ${other} ${second}`;
   const c = Math.cos(u.face), s = Math.sin(u.face), at = (fx: number, fy: number) => [x + c * fx - s * fy, y + s * fx + c * fy] as const;
   let parts = figures.get(key);
@@ -93,7 +93,7 @@ function flying(r: Renderer, name: string, x: number, y: number, a: number, rot:
   r.glow.put(r.atlas.extra[name]!, x, y, rot, 1, 1, tint, 0.3 * fade);
 }
 /** Every bullet needs its own angle, or all stars turn in step */
-const spin = (r: Renderer, x: number, y: number, speed: number) => r.time * speed + (x + y) * 0.01;
+export const spin = (r: Renderer, x: number, y: number, speed: number) => r.time * speed + (x + y) * 0.01;
 
 /** A bang of smoke, and stars flying out of it */
 const BURST_SOUND = effect('blast', 0.85, (s) => {

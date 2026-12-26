@@ -3,15 +3,17 @@
  * balancing comes from content.ts of whatever version loads the save.
  */
 import {
-  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, ITEMS, NO_OMEN, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId,
+  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId,
 } from './content';
 import { COLS, ROWS, type Prop } from './map';
 import { SOURCES, readTally, type Tally } from './tally';
 import { BARREL_KINDS } from './barrels';
-import { MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type Coin, type EnemyShot, type Fuse, type Grenade, type Offer, type Phase, type Player } from './sim';
+import type { Coin } from './coins';
+import { MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type EnemyShot, type Fuse, type Grenade, type Offer, type Phase, type Player } from './sim';
 import type { Arena } from './arena';
 import type { Corpse } from './corpses';
 import { CRATE_KINDS, FIND_KINDS, type Arrival, type Aside, type Crate, type Find } from './crates';
+import type { Due } from './levels/types';
 import { walls, type Unit, type Zone } from './units';
 
 /** One for each of four players in the arena, see sideOf */
@@ -19,16 +21,16 @@ const MAX_SIDES = 5;
 /** Raise it only when old saves can no longer be read. */
 export const SAVE_VERSION = 1;
 
-export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zmax', 'zrot', 'zspd', 'zcd', 'zflash', 'zstun', 'zrise', 'zstate', 'zt', 'ztype', 'zlos', 'zid', 'zwalk', 'zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite'] as const;
+export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zmax', 'zrot', 'zspd', 'zcd', 'zflash', 'zstun', 'zrise', 'zstate', 'zt', 'ztype', 'zlos', 'zid', 'zwalk', 'zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zlop'] as const;
 /** Older saves do not have these: nothing burns or is marked then, nobody is elite, and bullets are those of level I */
-const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'blevel', 'bmode', 'bcount']);
+const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zlop', 'blevel', 'bmode', 'bcount']);
 export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', 'bmax', 'bdmg', 'bknock', 'bpierce', 'bblast', 'bowner', 'bcrit', 'bflame', 'bsource', 'blevel', 'bmode', 'bcount'] as const;
 
 /** Parts of the result still point into the running sim, so turn it into JSON right away. Events are left out. */
 export function saveSim(sim: Sim) {
   const rows = <K extends (typeof ZOMBIE_ARRAYS | typeof BULLET_ARRAYS)[number]>(names: readonly K[], n: number) =>
     Object.fromEntries(names.map((k) => [k, Array.from(sim[k].subarray(0, n))])) as Record<K, number[]>;
-  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins } = sim;
+  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due } = sim;
   const { solid, props, lamps, dist } = sim.map;
   return {
     version: SAVE_VERSION,
@@ -38,7 +40,7 @@ export function saveSim(sim: Sim) {
     phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests,
     ...sim.internals,
     map: { solid: Array.from(solid), props, lamps, dist: Array.from(dist) },
-    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins,
+    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due,
     zombies: rows(ZOMBIE_ARRAYS, sim.zn),    bullets: rows(BULLET_ARRAYS, sim.bn),
     bulletHits: Array.from(sim.bulletHits.subarray(0, sim.bn * 4)),
   };
@@ -198,8 +200,8 @@ function read(data: unknown): Sim {
   sim.friendlyFire = o.friendlyFire === undefined ? false : bool(o.friendlyFire);
   sim.arena = arena(saved.length)(o.arena);
   sim.toSpawn = int(0)(o.toSpawn);
-  // Older saves are from before items could change a wave
-  sim.omen = o.omen === undefined ? { ...NO_OMEN } : shape<Omen>(Object.fromEntries((Object.keys(NO_OMEN) as OmenId[]).map((k) => [k, int(0, OMEN_MOST[k])])) as Shape<Omen>)(o.omen);
+  // Older saves are from before items could change a wave, or not in every way yet
+  sim.omen = o.omen === undefined ? { ...NO_OMEN } : shape<Omen>(Object.fromEntries((Object.keys(NO_OMEN) as OmenId[]).map((k) => [k, (v: unknown) => (v === undefined ? 0 : int(OMEN_LEAST[k], OMEN_MOST[k])(v))])) as Shape<Omen>)(o.omen);
   sim.guests = o.guests === undefined ? 0 : int(0, OMEN_MOST.bosses)(o.guests);
   sim.events = [];
 
@@ -214,6 +216,7 @@ function read(data: unknown): Sim {
   // Older saves have turrets instead, which only lasted for seconds
   sim.units = list(shape<Unit>({ ...pos, px: num, py: num, id: int(1), kind: unitKind, owner, face: num, hp: num, max: num, life: num, cd: num, power: num, state: maybe(num), aim: maybe(num), mended: maybe(num) }))(o.units ?? []);
   sim.zones = list(shape<Zone>({ ...pos, kind: id(ZONES), owner, r: num, life: num, power: num }))(o.zones ?? []);
+  sim.due = list(shape<Due>({ t: num, of: oneOf(SOURCES), tier: int(1), kind: int(0), by: int(0, sim.players.length - 1), z: int(-99), x: num, y: num, dmg: num, n: num }))(o.due ?? []);
   sim.corpses = list(shape<Corpse>({ ...pos, type: int(0, ZOMBIES.length - 1), age: num }))(o.corpses ?? []);
   // Older saves only know the red ones, and no loot runner
   sim.barrels = list(shape<Barrel>({ ...pos, hp: num, kind: maybe(oneOf(BARREL_KINDS)), ...credit }))(o.barrels);
@@ -222,7 +225,7 @@ function read(data: unknown): Sim {
   sim.crates = list(shape<Crate>({ ...pos, hp: num, kind: oneOf(CRATE_KINDS) }))(o.crates ?? []);
   sim.finds = list(shape<Find>({ ...pos, kind: oneOf(FIND_KINDS), life: num }))(o.finds ?? []);
   sim.arrivals = list(shape<Arrival>({ kind: oneOf(CRATE_KINDS), wait: num }))(o.arrivals ?? []);
-  sim.coins = list(shape<Coin>({ ...moving, id: int(1), value: num, age: num, pull: bool }))(o.coins);
+  sim.coins = list(shape<Coin>({ ...moving, id: int(1), value: num, age: num, pull: bool, out: maybe(num) }))(o.coins);
 
   const map = obj(o.map), tiles = COLS * ROWS;
   sim.map.solid.set(list(int(0, 1), tiles, tiles)(map.solid));

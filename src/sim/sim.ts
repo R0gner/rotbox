@@ -7,8 +7,8 @@ import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, plainPower, drawnAt, zombieDamageScale, zombieHpScale,
-  ADRENALINE, rushPace, rushRate, medkitShare, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights,
+  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
+  ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
 import type { BotSkill } from './bot';
@@ -17,6 +17,7 @@ import { arenaStep, enterArena, felled, openArena, roundGold, startRound, type A
 import { foes, hit, stunned, type Blow } from './duel';
 import { SOURCE, SOURCES, addTally, countHit, from, newTally, type Source, type Tally } from './tally';
 import { helps } from './benefit';
+import { divide, onTheWay, stepCoins, type Coin } from './coins';
 import { gather, isOdd, judge, settle, tooMuch } from './omens';
 import { FORMS, KITS, KIT_ABILITIES, KIT_LASTING, KIT_RECASTS, KIT_STEPS, KIT_USABLE } from './kits';
 import { plan } from './kits/builder';
@@ -37,8 +38,10 @@ import { glides, sprint } from './levels/hunt';
 import { COOKED, COOKED_FUSE, COOKED_SPEED, pinOf } from './levels/heavy';
 import { inTheAir } from './levels/springplate';
 import { rallied, sheltered } from './levels/shields';
-import { CHILL, stepStatus } from './levels/toolbox';
-import { STORMING, type Strike } from './levels/types';
+import { LOPPED } from './levels/blades';
+import { prick } from './levels/thrown';
+import { CHILL, stepDue, stepStatus } from './levels/toolbox';
+import { STORMING, type Due, type Strike } from './levels/types';
 
 export const TICK = 1 / 60;
 export const MAX_ZOMBIES = 2600;
@@ -207,7 +210,6 @@ export interface Grenade { x: number; y: number; px: number; py: number; vx: num
 /** Only for the statistics. by: who set up the powder keg, or hit the barrel last. keg: made by an ability */
 interface Credit { by?: number; keg?: boolean }
 export interface Barrel extends Credit { x: number; y: number; hp: number; kind?: BarrelKind }
-export interface Coin { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; value: number; age: number; pull: boolean }
 export interface Fuse extends Credit { x: number; y: number; t: number; r: number; damage: number; owner: number; hurts: boolean; acid: boolean; kind?: BarrelKind }
 
 export interface SimInternals {
@@ -271,6 +273,8 @@ export type GameEvent =
   | { t: 'bolt'; x: number; y: number; tx: number; ty: number; n: number }
   /** Somebody picked up a first aid pack */
   | { t: 'healed'; player: number; hp: number }
+  /** Coins that this player has just picked up have healed them */
+  | { t: 'gathered'; player: number; hp: number }
   /** The wave takes too long, the zombies speed up */
   | { t: 'chip'; x: number; y: number }
   | { t: 'fury' }
@@ -293,7 +297,8 @@ export type GameEvent =
   | { t: 'ignite'; x: number; y: number; r: number; big: boolean }
   | { t: 'spawn'; x: number; y: number; type: number }
   | { t: 'wave'; n: number; boss: boolean }
-  | { t: 'cleared'; n: number }
+  /** lost: value of the coins that nobody gets any more */
+  | { t: 'cleared'; n: number; lost: number }
   /** A bet on the wave is decided */
   | { t: 'bet'; player: number; id: ItemId; won: boolean }
   | { t: 'shop' }
@@ -364,6 +369,8 @@ export class Sim {
   readonly zbgen = new Uint8Array(MAX_ZOMBIES);
   /** 1: tougher than the others and worth more, see ELITE */
   readonly zelite = new Uint8Array(MAX_ZOMBIES);
+  /** Has lost an arm to a machete and bites half as hard */
+  readonly zlop = new Uint8Array(MAX_ZOMBIES);
   // What levels do to them, see levels/toolbox.ts: seconds in the air and of being chilled, marks (how many, seconds left, from whom and with what)
   readonly zair = new Float32Array(MAX_ZOMBIES);
   readonly zchill = new Float32Array(MAX_ZOMBIES);
@@ -414,6 +421,8 @@ export class Sim {
   zones: Zone[] = [];
   /** Where zombies died a moment ago, see corpses.ts. On clients only what their own players could raise. */
   corpses: Corpse[] = [];
+  /** What levels have put off for a moment, see later() in levels/toolbox.ts */
+  due: Due[] = [];
   barrels: Barrel[] = [];
   /** See crates.ts. arrivals: those still to come, clients do not know them */
   crates: Crate[] = [];
@@ -522,7 +531,7 @@ export class Sim {
     this.wave++;
     this.phase = 'wave';
     this.omen = gather(this);
-    this.toSpawn = this.spawnTotal = this.arena ? 0 : Math.round(waveCount(this.wave, this.headcount) * (1 + this.omen.count / 100));
+    this.toSpawn = this.spawnTotal = this.arena ? 0 : Math.round(waveCount(this.wave, this.headcount) * (1 + this.omen.count / 100) * crowdOf(this.omen));
     this.guests = this.omen.bosses;
     this.spawnAcc = 0;
     this.phaseT = 0;
@@ -530,6 +539,7 @@ export class Sim {
     if (this.arena) startRound(this);
     this.shots = [];
     this.corpses = [];
+    this.due = [];
     planCrates(this);
     planLooter(this);
     refitUnits(this);
@@ -593,13 +603,14 @@ export class Sim {
     stepZones(this);
     stepBurn(this);
     stepStatus(this);
+    stepDue(this);
     this.stepZombies();
     this.stepBullets();
     this.stepShots();
     this.stepGrenades();
     stepUnits(this);
     this.stepFuses();
-    this.stepCoins();
+    stepCoins(this);
     this.removeDead();
     stepDealt(this);
     stepCorpses(this);
@@ -616,7 +627,7 @@ export class Sim {
           this.phase = 'cleared';
           this.phaseT = 2.2;
           this.shots = [];
-          this.events.push({ t: 'cleared', n: this.wave });
+          this.events.push({ t: 'cleared', n: this.wave, lost: divide(this) });
         }
         break;
       case 'cleared':
@@ -705,6 +716,7 @@ export class Sim {
 
     let sp = 208 * (1 + s.speed / 100) * (1 + 0.3 * rage) * (p.vanish > 0 ? VANISH.speed : 1) * (ghost(p) ? WRAITH.speed : 1) * rushPace(p) * sprint(p);
     sp *= KITS[p.char]?.speed?.(this, p) ?? 1;
+    sp *= rulesOf(p.weapons[p.active].id, p.weapons[p.active].tier).stride?.(p, p.active) ?? 1;
     sp *= 1 - p.slow;
     const usual = sp, light = lightFeet(p);
     if (p.using > 0 && !light) sp *= handling(p, attack);
@@ -760,7 +772,7 @@ export class Sim {
 
   /** The utility key uses the ability. While invisible it means showing up again, which also happens when the time is over. */
   private stepUtility(p: Player, pressed: number, walk: number): void {
-    if (p.vanish > 0 && ((p.vanish -= TICK) <= 0 || pressed & BTN_ABILITY1)) { this.appear(p); return; }
+    if (p.vanish > 0 && ((p.vanish -= TICK) <= 0 || pressed & BTN_ABILITY1 || rulesOf(p.abilities[0].id, p.abilities[0].tier).lapses?.(p, pressed))) { this.appear(p); return; }
     if (pressed & BTN_ABILITY1 && this.startAbility(p, 0, walk)) stopReload(p);
   }
 
@@ -892,6 +904,7 @@ export class Sim {
       this.countUse(p, source, 1, hits ? 1 : 0);
       this.events.push({ t: 'swing', player: p.id, weapon: w.id, hits, ...(mode && { mode }) });
       rules.swung?.(strike, hits);
+      if (from === undefined) this.echo(strike, dmg);
       return;
     }
     const aim = angle ?? this.assist(p, def.range!);
@@ -900,6 +913,12 @@ export class Sim {
     this.countUse(p, source);
     this.volley(p, def, aim, dmg, knock, mx + cx * 22, my + cy * 22, source, level, mode);
     this.events.push({ t: 'shot', x: mx + cx * 30, y: my + cy * 30, a: aim, weapon: w.id, player: p.id, ...(def.draw && { draw: p.charge }), ...(mode && { mode }) });
+    if (from === undefined) this.echo(strike, dmg);
+  }
+
+  /** What the abilities of whoever has just attacked do with it */
+  private echo(s: Strike, dmg: number): void {
+    if (!this.replica) for (const a of s.p.abilities) rulesOf(a.id, a.tier).strikes?.(s, dmg);
   }
 
   /** Statistics only. The prediction on a client repeats steps, so only the server counts. */
@@ -924,6 +943,7 @@ export class Sim {
       const target = { x: this.zx[i]!, y: this.zy[i]!, face: this.zrot[i]!, r: ZOMBIES[this.ztype[i]!]!.radius, factor: BACKSTAB.factor };
       const full = dmg * (crit ? 2 : 1) * (KITS[p.char]?.melee?.(this, p, def, target, dmg * (crit ? 2 : 1)) ?? 1) * (cut?.(i) ?? 1);
       this.hurtZombie(i, full, Math.cos(a) * push, Math.sin(a) * push, p.id, crit, false, source);
+      if (def.cat === 'blade') prick(this, p, i);
       hits++;
     });
     if (this.replica) return hits;
@@ -1086,6 +1106,7 @@ export class Sim {
     }
     KITS[p.char]?.used?.(this, p, id, tier);
     rules.used?.(this, p, tier, pow);
+    if (!slot && !this.replica) for (const n of [0, 1] as const) rulesOf(p.weapons[n].id, p.weapons[n].tier).dodged?.(this, p, n);
     // Where it began: a jump ends somewhere else
     this.events.push({ t: 'ability', player: p.id, id, x, y, strength: id === 'grenade' ? windupStrength(p) : 0 });
     return true;
@@ -1247,14 +1268,14 @@ export class Sim {
     this.zkx[i] = this.zky[i] = 0;
     const { omen } = this, elite = type < Z_BOSS && omen.elites > 0 && this.rng.next() * 100 < omen.elites;
     this.zelite[i] = elite ? 1 : 0;
-    const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * zombieHpScale(this.wave) * (type === Z_BOSS ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
+    const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * shareOf(omen, type) * zombieHpScale(this.wave) * (type === Z_BOSS ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
     this.zhp[i] = this.zmax[i] = hp;
     this.zspd[i] = d.speed * this.rng.range(1 - d.vary, 1 + d.vary) * (1 + Math.min(d.haste, this.wave * 0.01)) * (1 + (type === Z_LOOTER ? 0 : omen.speed) / 100);
     this.zrot[i] = this.rng.range(-3, 3);
     this.zcd[i] = this.rng.range(0.5, 2);
     this.zflash[i] = 0; this.zstun[i] = 0; this.zrise[i] = rise; this.zstate[i] = 0; this.zt[i] = 0;
     this.ztype[i] = type; this.zlos[i] = 0; this.zid[i] = this.nextId++; this.zwalk[i] = this.rng.next() * 4;
-    this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = 0;
+    this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = this.zlop[i] = 0;
     this.zburn[i] = this.zbdps[i] = this.zbown[i] = this.zbsrc[i] = this.zbgen[i] = 0;
     if (rise > 0) this.events.push({ t: 'spawn', x, y, type });
   }
@@ -1301,7 +1322,7 @@ export class Sim {
     // Waves ebb and flow; an empty field gets reinforcements faster
     const base = (this.spawnTotal / waveSpawnSeconds(this.wave)) * (1 + this.omen.rush / 100);
     const surge = 1 + 0.7 * Math.sin(this.phaseT * 0.55 - 1);
-    this.spawnAcc += TICK * base * surge * (this.zn < 6 ? 2.5 : 1);
+    this.spawnAcc += TICK * base * surge * (this.zn < 6 * crowdOf(this.omen) ? 2.5 : 1);
     while (this.spawnAcc >= 1 && this.toSpawn > 0 && this.zn < 2000) {
       this.spawnAcc--;
       const at = this.spawnPoint(300);
@@ -1327,6 +1348,7 @@ export class Sim {
     const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map } = this;
     const usualDamage = zombieDamageScale(this.wave) * (1 + this.omen.damage / 100);
     const kf = Math.exp(-7 * TICK);
+    const nights = this.arena ? [] : this.zones.filter((z) => z.kind === 'night');
     const lures = baits(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
     for (let i = 0; i < zn; i++) {
       if (zhp[i]! <= 0) continue;
@@ -1334,21 +1356,21 @@ export class Sim {
       if (zrise[i]! > 0) { zrise[i]! -= TICK; continue; }
       const flying = zfly[i]! > 0;
       if (frozen && !flying) { zkx[i] = zky[i] = 0; zstate[i] = 0; continue; }
-      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = this.zelite[i] ? usualDamage * ELITE.damage : usualDamage;
+      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * biteOf(this.omen, type);
       let x = zx[i]!, y = zy[i]!;
-      const runs = type === Z_LOOTER;
+      const runs = type === Z_LOOTER, blind = nights.length > 0 && nights.some((n) => Math.hypot(n.x - x, n.y - y) < n.r);
       let tp: Player | Unit | null = null, td = 1e9;
       for (const p of this.players) {
-        if (runs || !visible(p)) continue;
+        if (runs || blind || !visible(p)) continue;
         const d = Math.hypot(p.x - x, p.y - y);
         if (d < td) { td = d; tp = p; }
       }
-      if (!runs) for (const u of lures) {
+      if (!runs && !blind) for (const u of lures) {
         const d = Math.hypot(u.x - x, u.y - y);
         if (d < td) { td = d; tp = u; }
       }
       // A challenge beats everything closer by
-      const challenger = runs ? null : lurer(this, x, y);
+      const challenger = runs || blind ? null : lurer(this, x, y);
       if (challenger) { tp = challenger; td = Math.hypot(challenger.x - x, challenger.y - y); }
       // Slower time: walking, winding up, charging and biting
       const pace = calm.length ? paceAt(calm, x, y, fury, type) : 1;
@@ -1429,7 +1451,7 @@ export class Sim {
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
-        if (td < reach && !afraid && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1), x, y);
+        if (td < reach && !afraid && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y);
         if (td < reach - 3 && !afraid && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
       }
       // Nobody to be seen: they look around for whoever was just there
@@ -1516,14 +1538,15 @@ export class Sim {
     noteHit(this, i, credit, dmg, flame ? 3 : this.events.at(-1)?.t === 'stab' ? 2 : plain);
     this.events.push({ t: 'hit', x, y, a, dmg, crit, flame });
     if (this.zhp[i]! > 0) return;
-    if (p) { p.kills++; this.reward(p); if (p.alive) KITS[p.char]?.kill?.(this, p, x, y); }
-    for (const o of this.players) if (o.alive) KITS[o.char]?.reap?.(this, o, x, y);
+    const worth = shareOf(this.omen, this.ztype[i]!);
+    if (p) { p.kills++; this.reward(p, worth); if (p.alive) KITS[p.char]?.kill?.(this, p, x, y, worth); }
+    for (const o of this.players) if (o.alive) KITS[o.char]?.reap?.(this, o, x, y, worth);
     mourn(this, i, owner);
     this.events.push({ t: 'kill', x, y, a, type: this.ztype[i]!, force: Math.hypot(kx, ky) });
     bury(this, x, y, this.ztype[i]!);
-    if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7, owner, hurts: true, acid: true, by: credit });
+    if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7 * worth, owner, hurts: true, acid: true, by: credit });
     if (!def.coins) return;
-    const n = def.coins > 10 ? 15 : 1, value = def.coins * coinShare(this.headcount, this.wave) * (this.zelite[i] ? ELITE.coins : 1);
+    const n = def.coins > 10 ? 15 : 1, value = def.coins * coinShare(this.headcount, this.wave) * (this.zelite[i] ? ELITE.coins : 1) * worth;
     for (let c = 0; c < n; c++) this.dropCoin(x, y, value / n);
   }
 
@@ -1552,7 +1575,7 @@ export class Sim {
       if (l === i) continue;
       for (const a of [this.zx, this.zy, this.zpx, this.zpy, this.zkx, this.zky, this.zhp, this.zmax, this.zrot, this.zspd, this.zcd,
         this.zflash, this.zstun, this.zrise, this.zstate, this.zt, this.ztype, this.zlos, this.zid, this.zwalk, this.zburn, this.zbdps, this.zbown, this.zbsrc, this.zbgen,
-        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite]) a[i] = a[l]!;
+        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zlop]) a[i] = a[l]!;
     }
   }
 
@@ -1565,8 +1588,8 @@ export class Sim {
       let gone = this.blife[i]! <= 0, why: 'spent' | 'wall' | 'hit' = gone ? 'spent' : 'hit';
       const flame = this.bflame[i] === 1, blast = this.bblast[i]!;
       const def = shotDef(this.bsource[i]!, this.blevel[i]!), rules = rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!);
-      const boomerang = !!def?.returns;
-      const hitR = flame ? 7 + 16 * (1 - this.blife[i]! / this.bmax[i]!) : boomerang ? 20 : (def?.girth ?? 5);
+      const boomerang = !!def?.returns, bulk = rules.bulk?.(this.bmode[i]!) ?? 0, once = boomerang || bulk > 0;
+      const hitR = flame ? 7 + 16 * (1 - this.blife[i]! / this.bmax[i]!) : boomerang ? 20 : bulk || (def?.girth ?? 5);
       const back = boomerang && this.bmax[i]! - this.blife[i]! >= wayOut(def);
       const thrower = this.players[this.bowner[i]!];
       if (back && thrower?.alive) {
@@ -1605,11 +1628,11 @@ export class Sim {
         if (def?.lob || rules.clears?.(this, i)) continue;
         // What flies out and back stops nowhere, and hits once on entering
         const px = x - this.bvx[i]! * TICK * 0.5, py = y - this.bvy[i]! * TICK * 0.5, first = this.bmax[i]! - this.blife[i]! < TICK * 1.5 && !step;
-        const entered = (tx: number, ty: number, r: number) => !boomerang || first || Math.hypot(px - tx, py - ty) > r;
+        const entered = (tx: number, ty: number, r: number) => !once || first || Math.hypot(px - tx, py - ty) > r;
         for (const b of this.barrels)
-          if (b.hp > 0 && Math.hypot(b.x - x, b.y - y) < 14 + hitR && entered(b.x, b.y, 14 + hitR)) { if (!this.replica) hitBarrel(b, this.bdmg[i]!, this.bowner[i]!); if (!flame && !boomerang) gone = true; }
+          if (b.hp > 0 && Math.hypot(b.x - x, b.y - y) < 14 + hitR && entered(b.x, b.y, 14 + hitR)) { if (!this.replica) hitBarrel(b, this.bdmg[i]!, this.bowner[i]!); if (!flame && !once) gone = true; }
         for (const c of this.crates)
-          if (c.hp > 0 && Math.hypot(c.x - x, c.y - y) < 14 + hitR && entered(c.x, c.y, 14 + hitR)) { if (!this.replica) c.hp -= this.bdmg[i]!; if (!flame && !boomerang) gone = true; }
+          if (c.hp > 0 && Math.hypot(c.x - x, c.y - y) < 14 + hitR && entered(c.x, c.y, 14 + hitR)) { if (!this.replica) c.hp -= this.bdmg[i]!; if (!flame && !once) gone = true; }
         for (const u of this.units) {
           // Flames lick at it and go on
           if (unit(u.kind).block || unit(u.kind).becomes || !this.shootable(u, this.bowner[i]!) || !reaches(u, x, y, 4) || !entered(u.x, u.y, unit(u.kind).radius + 4)) continue;
@@ -1621,7 +1644,7 @@ export class Sim {
         this.forNear(x, y, hitR, (z) => {
           if (gone || bounced || this.zhp[z]! <= 0 || !entered(step ? this.zx[z]! : this.zpx[z]!, step ? this.zy[z]! : this.zpy[z]!, hitR + ZOMBIES[this.ztype[z]!]!.radius)) return;
           const fresh = !this.hasHit(i);
-          if (!this.firstContact(i, this.zid[z]!) && !boomerang) return;
+          if (!this.firstContact(i, this.zid[z]!) && !once) return;
           if (blast) { gone = true; return; }
           if (fresh) this.countBulletHit(i);
           this.hurtZombie(z, this.bdmg[i]!, Math.cos(a) * this.bknock[i]!, Math.sin(a) * this.bknock[i]!, this.bowner[i]!, this.bcrit[i] === 1, flame, this.bsource[i]!);
@@ -1733,6 +1756,7 @@ export class Sim {
       if (this.bflame[i] && KITS[p.char]?.fireproof !== undefined) continue;
       this.strike(p, owner, this.bdmg[i]!, x - this.bvx[i]! * 0.1, y - this.bvy[i]! * 0.1, { source: this.bsource[i]!, crit: this.bcrit[i] === 1, knock: this.bknock[i]! });
       if (foes(p, this.players[owner]!)) this.countBulletHit(i);
+      if (foes(p, this.players[owner]!)) rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!).meets?.(this, i, p);
       if (--this.bpierce[i]! < 0) return true;
     }
     return false;
@@ -1759,7 +1783,7 @@ export class Sim {
       const proof = KITS[p.char]?.fireproof;
       const f = 1 - 0.5 * Math.min(1, d / r);
       if (hurts && this.arena && this.players[credit] && credit !== p.id) this.arena.hits[p.id] = { by: credit, at: this.arena.t };
-      if (hurts) { this.hurtPlayer(p, 16 * zombieDamageScale(this.wave) * (proof ?? 1), x, y); continue; }
+      if (hurts) { this.hurtPlayer(p, 16 * zombieDamageScale(this.wave, !!this.arena) * (acid ? biteOf(this.omen, Z_BLOATER) : 1) * (proof ?? 1), x, y); continue; }
       if (proof === undefined) this.strike(p, owner, dmg * f, x, y, { source, knock: 520 * f });
     }
     return hit;
@@ -1817,44 +1841,10 @@ export class Sim {
     });
   }
 
-  private stepCoins(): void {
-    const alive = this.players.filter((p) => p.alive && !p.team);
-    if (!alive.length) return;
-    this.coins = this.coins.filter((c) => {
-      c.px = c.x; c.py = c.y;
-      c.age += TICK;
-      let tp = alive[0]!, td = 1e9;
-      for (const p of alive) {
-        const d = Math.hypot(p.x - c.x, p.y - c.y);
-        if (d < td) { td = d; tp = p; }
-      }
-      if (this.phase === 'cleared' || (c.age > 0.25 && td < 74 * (1 + tp.stats.pickup / 100))) c.pull = true;
-      if (c.pull) {
-        const s = 380 + c.age * 90 + (this.phase === 'cleared' ? 600 : 0);
-        c.vx = ((tp.x - c.x) / td) * s;
-        c.vy = ((tp.y - c.y) / td) * s;
-        if (td < 20) {
-          // Co-op: every coin counts for everyone, nobody steals loot
-          if (!this.replica) for (const p of this.players) {
-            const value = c.value * (1 + p.stats.greed / 100);
-            p.money += value;
-            p.round.coins += value;
-          }
-          this.events.push({ t: 'coin', id: c.id, x: c.x, y: c.y, value: c.value });
-          return false;
-        }
-      } else { c.vx *= 0.92; c.vy *= 0.92; }
-      c.x += c.vx * TICK;
-      c.y += c.vy * TICK;
-      if (!c.pull) { this.map.collide(c.x, c.y, 6); c.x = this.map.ox; c.y = this.map.oy; }
-      return true;
-    });
-  }
-
   // ── Shop ─────────────────────────────────────────────────────────
 
   openShop(): void {
-    const left = this.coins.reduce((n, c) => n + c.value, 0);
+    const left = onTheWay(this);
     this.coins = [];
     this.bn = 0;
     this.grenades = [];
@@ -1881,7 +1871,7 @@ export class Sim {
   }
 
   medkitPrice(p: Player): number {
-    return Math.round(9 * priceScale(this.wave) * (1 + 0.6 * p.medkits));
+    return Math.round(MEDKIT.price * priceScale(this.wave) * (1 + MEDKIT.more * p.medkits));
   }
   rerollPrice(p: Player): number {
     return Math.round((3 + this.wave * 0.7) * (1 + 0.6 * p.rerolls) * rerollFactor(p.stats.reroll));
@@ -2044,7 +2034,7 @@ export class Sim {
     for (const p of this.players) if (!own.has(p.id)) p.swing -= TICK;
     this.stepBullets();
     this.stepGrenades();
-    this.stepCoins();
+    stepCoins(this);
   }
 
   /** The attack of somebody else, as far as it shows */

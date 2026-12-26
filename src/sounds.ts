@@ -414,6 +414,19 @@ const COIN = effect('coin', 0.33, (s, v) => {
   s.burst(0.008, 0.25, 'bandpass', 4200, 4200, 1); s.burst(0.008, 0.2, 'bandpass', 4600, 4600, 1, 0.045);
 }, { gate: 35, variants: 5 });
 
+/** Coins heal: soft, and every one in a row a step higher, until there is a pause */
+const GATHERED = effect('coin', 0.3, (s) => { s.tone('sine', 440, 440, 0.26, 0.4, 0, { attack: 0.02 }); s.tone('sine', 660, 660, 0.2, 0.16, 0.03, { attack: 0.02 }); }, { gate: 70, variants: 1, trim: -4 });
+const STEPS = [1, 1.125, 1.25, 1.5, 1.6875, 2, 2.25, 2.5];
+/** By player: how many in a row, and when the last one was, in ms */
+const rows = new Map<number, { n: number; at: number }>();
+export function risen(player: number, now: number): number {
+  const row = rows.get(player);
+  if (row && now - row.at < 70) return STEPS[row.n]!;
+  const n = row && now - row.at < 700 ? Math.min(STEPS.length - 1, row.n + 1) : 0;
+  rows.set(player, { n, at: now });
+  return STEPS[n]!;
+}
+
 // ── Menus ──────────────────────────────────────────────────────────
 
 export const UI_SOUNDS = {
@@ -537,6 +550,7 @@ export const EVENT_SOUNDS: Heard = {
   hurt: (e, say) => say(HURT, { gain: Math.min(1.3, 0.75 + e.dmg / 50) }),
   down: (_, say) => say(DOWN),
   coin: (_, say) => say(COIN),
+  gathered: (e, say) => say(GATHERED, { rate: risen(e.player, performance.now()) }),
   crate: (e, say) => say(e.open ? CRATE_OPEN : e.kind === 'weapon' ? CRATE_LANDS : MEDCRATE_LANDS),
   barrel: (e, say) => say(e.kind === 'ice' ? FREEZE : DISCHARGE),
   looter: (e, say) => say(e.gone ? LOOTER_GONE : LOOTER_COMES),
@@ -563,7 +577,7 @@ export const EVENT_SOUNDS: Heard = {
   reloaded: feed('reloaded'),
   dry: (_, say) => say(DRY),
   drawn: (_, say) => say(DRAWN),
-  ability(e, say, tier) { const sound = ABILITY_SOUNDS[e.id]; say((e.strength > 0 && sound?.again) || looksOf(e.id, tier).sounds?.used || sound); },
+  ability(e, say, tier) { const sound = ABILITY_SOUNDS[e.id], own = looksOf(e.id, tier).sounds?.used; say((e.strength > 0 && (own?.again ?? sound?.again)) || own || sound); },
   form: (e, say) => say(looksOf(e.of, e.tier).formSounds?.[e.kind]),
   windup: (_, say) => say(WINDUP),
   ignite: (e, say) => say(e.big ? IGNITE_BIG : IGNITE),

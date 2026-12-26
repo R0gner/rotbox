@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
-import { UNITS, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, Z_RUNNER, Z_SPITTER, Z_WALKER, unit, type AbilityId, type UnitKind, type WeaponId } from '../../../src/sim/content';
+import { NO_OMEN, SHIFT, UNITS, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, Z_RUNNER, Z_SPITTER, Z_WALKER, unit, type AbilityId, type UnitKind, type WeaponId } from '../../../src/sim/content';
 import {
   BAT, BEARERS, BLOOD, CLAWS, CLOTS, EYE, FED, GHOST, HEXED, HYDRA, JOINED, LAST, LICH, MANY, MOON, NOTE, NOTES, OPENS, RAISED, REAPER, ROOST, SCATTER, SKULL, STORM, STRAY, THROWN, UNDERTOW, WAND, WATCH, WOUNDS,
   again, chosen, climbing, clots, dueSouls, inTide, limbs, moon, roosting, sheaf, shoulders, waiting,
@@ -396,6 +396,47 @@ describe('The scythe', () => {
     expect(s.hp(back)).toBeLessThan(1e6);
     expect(s.hp(front)).toBeLessThan(1e6);
     expect(s.p.beat[0]).toBe(0);
+  });
+});
+
+describe('Many weak or few tough zombies', () => {
+  const shifted = (s: Scene, shift: number) => { s.sim.omen = { ...NO_OMEN, shift }; return s; };
+  /** Every gain below is one per usual zombie, whatever they were cut into */
+  const fair = (gain: (shift: number) => number) => { for (const n of [-3, 3]) expect(gain(n) * SHIFT.step ** n / gain(0), String(n)).toSatisfy((x: number) => x > 0.85 && x < 1.15); };
+  it('what counts the dead counts what they were worth: court, moon and last harvest', () => {
+    fair((shift) => {
+      const s = shifted(gifted('bats', 5), shift);
+      let n = 0;
+      for (let k = 0; k < 600; k++) { s.p.stock[0] = 2; kill(s, s.dummy(1400, 700, 1)); n += s.p.stock[0] >> 3; }
+      return n;
+    });
+    fair((shift) => {
+      const s = shifted(gifted('bloodnova', 5), shift);
+      let n = 0;
+      for (let k = 0; k < 600; k++) { s.p.after[1] = 3; s.p.stock[1] = 0; kill(s, s.dummy(1200, 700, 1)); n += s.p.stock[1] >> 3; }
+      return n;
+    });
+    fair((shift) => {
+      let n = 0;
+      for (let seed = 0; seed < 60; seed++) {
+        const s = shifted(blades('scythe', 4), shift);
+        s.sim.rng.state = seed * 7919 + 1;
+        for (let k = 0; k < 4; k++) s.sim.zhp[at(s, s.dummy(950, 690 + k * 5))] = 1e5;
+        swings(s, 1);
+        n += dueSouls(s.p.beat[0]);
+      }
+      return n;
+    });
+  });
+  it('the soul of a scared one, and whoever changes sides, are worth as much as they were alive', () => {
+    const taken = (shift: number) => { const s = shifted(gifted('wraith', 4), shift); s.dummy(915, 700); use(s, 'wraith'); s.p.form = 0.01; s.run(2); return s.sim.units[0]!.max; };
+    const souls = (shift: number) => {
+      const s = shifted(gifted('wraith', 5), shift), id = s.dummy(1000, 700);
+      s.p.souls = 0; s.sim.zfear[at(s, id)] = 1;
+      kill(s, id);
+      return s.p.souls;
+    };
+    for (const n of [-3, 3]) { expect(taken(n) * SHIFT.step ** n).toBeCloseTo(taken(0), 3); expect(souls(n) * SHIFT.step ** n).toBeCloseTo(souls(0), 3); }
   });
 });
 

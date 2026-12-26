@@ -411,17 +411,17 @@ export function toFetch(sim: Sim, p: Player, x: number, y: number): { x: number;
   let best = 1e9, found: { x: number; y: number } | null = null;
   for (const c of sim.coins) {
     const d = Math.hypot(c.x - x, c.y - y);
-    if (c.pull || c.age < 0.4 || d >= best || Math.hypot(c.x - p.x, c.y - p.y) > FETCH.far || !sim.map.lineOfSight(x, y, c.x, c.y)) continue;
+    if (c.pull || c.out !== undefined || c.age < 0.4 || d >= best || Math.hypot(c.x - p.x, c.y - p.y) > FETCH.far || !sim.map.lineOfSight(x, y, c.x, c.y)) continue;
     best = d; found = c;
   }
   return found;
 }
-/** Every coin the dog runs over goes to its owner */
+/** Every coin the dog runs over flies off, to whoever is closest: mostly its owner */
 export function gather(sim: Sim, p: Player, x: number, y: number): void {
   const tier = tierOf(p, 'sic');
   if (!rulesFor(p, 'sic').fetches) return;
   let n = 0;
-  for (const c of sim.coins) if (!c.pull && c.age >= 0.4 && Math.hypot(c.x - x, c.y - y) < FETCH.near) { c.pull = true; n++; }
+  for (const c of sim.coins) if (!c.pull && c.out === undefined && c.age >= 0.4 && Math.hypot(c.x - x, c.y - y) < FETCH.near) { c.pull = true; n++; }
   if (n) show(sim, 'sic', tier, DOGGY.fetch, { x, y, n, player: p.id });
 }
 /** The others of the pack leap at whoever is next to the prey */

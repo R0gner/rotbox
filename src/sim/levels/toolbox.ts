@@ -3,12 +3,13 @@
  * On clients nothing in here hurts or changes anybody. All damage is final, so take it through sim.damageOf before.
  * Numbers belong into the file of the level, only what is the same for all of them stands here.
  */
-import { ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER } from '../content';
+import { ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, shareOf } from '../content';
 import { foes } from '../duel';
 import { ignite } from '../burn';
 import { SOURCE, type Source } from '../tally';
 import { PLAYER_RADIUS, TICK, visible, type Player, type Sim } from '../sim';
 import { rulesOf } from '.';
+import type { Due } from './types';
 
 /** Chilled zombies are this much slower */
 export const CHILL = 0.35;
@@ -27,11 +28,38 @@ export function stepStatus(sim: Sim): void {
   }
 }
 
+/** Puts something off: `due` of this level gets it after so many seconds */
+export function later(sim: Sim, d: Omit<Due, 'n' | 'z' | 'x' | 'y' | 'dmg'> & Partial<Due>): void {
+  if (!sim.replica && sim.due.length < 400) sim.due.push({ n: 0, z: 0, x: 0, y: 0, dmg: 0, ...d });
+}
+export function stepDue(sim: Sim): void {
+  if (!sim.due.length) return;
+  const now: Due[] = [];
+  sim.due = sim.due.filter((d) => (d.t -= TICK) > TICK / 2 || !now.push(d));
+  for (const d of now) if (sim.players[d.by]) rulesOf(d.of, d.tier).due?.(sim, d);
+}
+/** Place of the zombie with this id, -1 if it is gone */
+export function placeOf(sim: Sim, id: number): number {
+  for (let i = 0; i < sim.zn; i++) if (sim.zid[i] === id) return sim.zhp[i]! > 0 ? i : -1;
+  return -1;
+}
+/** This player has marked this zombie with this */
+export const marked = (sim: Sim, z: number, by: number, of: Source): number => (sim.zmarkt[z]! > 0 && sim.zmarkby[z] === by && sim.zmarkof[z] === SOURCE[of] ? sim.zmark[z]! : 0);
+
 /** Shows something that belongs to one level, see FormEvent. seen: this code also runs as prediction of the player */
 export function show(sim: Sim, of: Source, tier: number, kind: number, at: { x: number; y: number; a?: number; n?: number; player?: number; seen?: boolean }): void {
   const { x, y, a = 0, n = 0, player = -1, seen = false } = at;
   if (sim.replica && !seen) return;
   sim.events.push({ t: 'form', of, tier, kind, x, y, a, n: Math.min(255, n), player, seen });
+}
+
+/**
+ * For whatever counts kills in whole numbers: how many usual zombies a dead one was. Many weak ones (see SHIFT) would pay off
+ * twice otherwise. What is left of a whole one counts by chance.
+ */
+export function usual(sim: Sim, z: number): number {
+  const n = shareOf(sim.omen, sim.ztype[z]!), rest = n % 1;
+  return n - rest + Number(rest > 0 && sim.rng.next() < rest);
 }
 
 /** Stops a zombie. The big ones shake it off sooner. */
@@ -238,6 +266,25 @@ export interface Shot { of: Source; tier: number; by: number; x: number; y: numb
 /** One more projectile. On clients it is only decoration. Its rules are those of the level it belongs to. */
 export function shoot(sim: Sim, s: Shot): void {
   sim.spawnBullet(s.x, s.y, s.a, s.speed, s.range / s.speed, s.dmg, s.knock ?? 0, s.pierce ?? 0, 0, s.by, false, false, SOURCE[s.of], s.tier, s.mode ?? 0);
+}
+
+/** Everybody on a straight line, half: how far to its sides. Nobody whose id is in met, and whoever it hits is put there. Returns how many. */
+export function sever(sim: Sim, l: { of: Source; by: number; x: number; y: number; tx: number; ty: number; half: number; dmg: number; duel?: number; most?: number; met?: Set<number> }): number {
+  if (sim.replica) return 0;
+  const { x, y, tx, ty, half, dmg, by, duel = 1, most = MOST, met = new Set<number>() } = l, dx = tx - x, dy = ty - y, far = Math.hypot(dx, dy) || 1, cx = dx / far, cy = dy / far;
+  const off = (px: number, py: number, r: number) => { const along = Math.max(0, Math.min(far, (px - x) * cx + (py - y) * cy)); return Math.hypot(px - x - cx * along, py - y - cy * along) > half + r; };
+  let hits = 0;
+  sim.forNear(x + dx / 2, y + dy / 2, far / 2 + half, (z) => {
+    if (hits >= most || sim.zhp[z]! <= 0 || met.has(sim.zid[z]!) || off(sim.zx[z]!, sim.zy[z]!, radiusOf(sim, z))) return;
+    met.add(sim.zid[z]!); hits++;
+    sim.hurtZombie(z, dmg, cx, cy, by, false, false, SOURCE[l.of]);
+  });
+  for (const o of sim.players) {
+    if (o.id === by || !o.alive || !foes(o, sim.players[by]!) || met.has(-(o.id + 1)) || off(o.x, o.y, 14)) continue;
+    met.add(-(o.id + 1)); hits++;
+    sim.strike(o, by, dmg * duel, x, y, { source: SOURCE[l.of] });
+  }
+  return hits;
 }
 
 /** Where most of them stand: the one with the most others within r, at least min and at most max away and in sight. null if there is nobody. */

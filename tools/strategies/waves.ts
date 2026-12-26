@@ -5,14 +5,17 @@
  *   --skills normal      only these bots: easy, normal, hard
  *   --team 2             so many bots play together, 1 to 4
  *   --runs 100           runs per skill, --first 1000 is the first seed. The characters take turns.
+ *   --chars tank,hunter  only these characters take turns
  *   --set LATE.hp=0.02   try out other numbers from content.ts without changing the file
  *   --with bell          the first player of every run is offered this item in every second shop on top (--every 2) and buys it when
  *                        there is enough money, at most --most 99 times. For items with a catch, which computer players leave alone.
+ *   --chars tank,ninja  only these characters
  *   --waves              a line for every wave as well
  *   --json               one line per run, for further calculations
  */
 import { Bots, type BotSkill } from '../../src/sim/bot';
 import { BOT_SKILLS, CHARACTERS, ENEMIES, ITEMS, ZOMBIES, item, priceScale, type CharacterId, type ItemId } from '../../src/sim/content';
+import { onTheWay } from '../../src/sim/coins';
 import { Sim, TICK, type Player } from '../../src/sim/sim';
 import { applyChanges, arg, listed } from './options';
 
@@ -32,6 +35,13 @@ interface Round {
   /** Share of the full health lost, per player */
   lost: number;
   coins: number;
+  /** Value of the coins that were picked up while the wave was on, that still lay there at its end, and of those the ones that fell in the last two seconds */
+  picked: number;
+  lying: number;
+  late: number;
+  /** Value that was lost at the end, and the share of the full health that coins gave back, per player */
+  gone: number;
+  gathered: number;
   medkit: number;
   /** Damage by what did it, acid and explosions are 'other' */
   by: Record<string, number>;
@@ -56,7 +66,7 @@ interface Round {
 }
 interface Run { seed: number; chars: CharacterId[]; wave: number; minutes: number; rounds: Round[]; killer: string; bought: number; won: number; downs: number }
 
-const cast = Object.keys(CHARACTERS) as CharacterId[];
+const cast = listed('chars', Object.keys(CHARACTERS) as CharacterId[]);
 
 /** The kind that stands next to a hurt player, where the hit came from */
 function culprit(sim: Sim, x: number, y: number): string {
@@ -70,7 +80,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   let now!: Round, still = 0, killer = '', bought = 0, won = 0;
   const landed = new Map<string, number>(), closest = (x: number, y: number) => Math.min(...sim.players.filter((p) => p.alive).map((p) => Math.hypot(p.x - x, p.y - y)), 2900);
   const LOOTER = (ENEMIES as readonly string[]).indexOf('looter');
-  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, medkit: 0, by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0 }; landed.clear(); still = 0; rounds.push(now); };
+  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0 }; landed.clear(); still = 0; rounds.push(now); };
   const hurt = sim.hurtPlayer.bind(sim);
   sim.hurtPlayer = (p: Player, dmg, x, y, by) => {
     const hp = p.hp, who = culprit(sim, x, y);
@@ -82,6 +92,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   while (sim.phase !== 'over' && sim.wave <= MAX_WAVE) {
     if (sim.phase === 'shop') {
       now.lost = sim.players.reduce((n, p) => n + p.last.taken / p.stats.maxHp, 0) / chars.length;
+      now.gathered = sim.players.reduce((n, p) => n + p.last.gathered / p.stats.maxHp, 0) / chars.length;
       now.coins = sim.players.reduce((n, p) => n + p.last.coins, 0) / chars.length;
       now.medkit = sim.medkitPrice(sim.players[0]!);
       if (extra && sim.wave % EVERY === 1 % EVERY && bought < MOST && buyExtra(sim, extra)) bought++;
@@ -89,7 +100,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
       begin();
       continue;
     }
-    const from = sim.players.map((p) => [p.x, p.y] as const);
+    const from = sim.players.map((p) => [p.x, p.y] as const), fighting = sim.phase === 'wave';
     sim.step(bots.drive(sim, sim.players.map(() => ({ mx: 0, my: 0, buttons: 0 }))));
     for (const e of sim.events) if (e.t === 'spawn') now.kinds[e.type]!++;
     for (const e of sim.events) {
@@ -104,6 +115,12 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
       if (e.t === 'barrel') now.barrels++;
       if (e.t === 'prize') now.taken++;
       if (e.t === 'healed') now.hearts++;
+      if (e.t === 'coin' && fighting) now.picked += e.value;
+    }
+    if (fighting && sim.phase === 'cleared') {
+      now.gone = sim.events.reduce((n, e) => n + (e.t === 'cleared' ? e.lost : 0), 0);
+      now.lying = now.gone + onTheWay(sim);
+      for (const c of sim.coins) if (c.age < 2) now.late += c.value;
     }
     won += sim.events.filter((e) => e.t === 'bet' && e.won).length;
     sim.events = [];
