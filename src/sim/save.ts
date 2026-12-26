@@ -21,9 +21,9 @@ const MAX_SIDES = 5;
 /** Raise it only when old saves can no longer be read. */
 export const SAVE_VERSION = 1;
 
-export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zmax', 'zrot', 'zspd', 'zcd', 'zflash', 'zstun', 'zrise', 'zstate', 'zt', 'ztype', 'zlos', 'zid', 'zwalk', 'zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zlop'] as const;
+export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zmax', 'zrot', 'zspd', 'zcd', 'zflash', 'zstun', 'zrise', 'zstate', 'zt', 'ztype', 'zlos', 'zid', 'zwalk', 'zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop'] as const;
 /** Older saves do not have these: nothing burns or is marked then, nobody is elite, and bullets are those of level I */
-const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zlop', 'blevel', 'bmode', 'bcount']);
+const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop', 'blevel', 'bmode', 'bcount']);
 export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', 'bmax', 'bdmg', 'bknock', 'bpierce', 'bblast', 'bowner', 'bcrit', 'bflame', 'bsource', 'blevel', 'bmode', 'bcount'] as const;
 
 /** Parts of the result still point into the running sim, so turn it into JSON right away. Events are left out. */

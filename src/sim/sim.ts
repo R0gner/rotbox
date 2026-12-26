@@ -24,7 +24,7 @@ import { plan } from './kits/builder';
 import { spare } from './kits/medic';
 import { bury, stepCorpses, type Corpse } from './corpses';
 import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
-import { baits, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
+import { baits, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, challenges, lurer, zoneArmor, type Unit, type Zone } from './units';
 import { barrelCount, drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
@@ -385,6 +385,10 @@ export class Sim {
   readonly zflytier = new Uint8Array(MAX_ZOMBIES);
   /** How much slower a zombie is on the ground it stands on. Worked out again in every tick, so nobody has to copy it. */
   readonly zslow = new Float32Array(MAX_ZOMBIES);
+  /** So much more it takes because it stands in the light of a flare */
+  readonly zlit = new Float32Array(MAX_ZOMBIES);
+  /** Seconds it stays wet with fuel: it burns twice as long then */
+  readonly zwet = new Float32Array(MAX_ZOMBIES);
   private nextId = 1;
   private nextShot = 1;
   private nextCoin = 1;
@@ -760,7 +764,7 @@ export class Sim {
       const dx = nx - b.x, dy = ny - b.y, d = Math.hypot(dx, dy);
       if (d < 28 && d > 0.01) { nx = b.x + (dx / d) * 28; ny = b.y + (dy / d) * 28; }
     }
-    if (!airborne) ({ x: nx, y: ny } = pushOut(this.units, this.map, nx, ny, PLAYER_RADIUS));
+    if (!airborne) ({ x: nx, y: ny } = pushOut(this.units, this.map, nx, ny, PLAYER_RADIUS, true));
     this.map.collide(nx, ny, PLAYER_RADIUS);
     p.x = this.map.ox;
     p.y = this.map.oy;
@@ -1274,7 +1278,7 @@ export class Sim {
     this.zcd[i] = this.rng.range(0.5, 2);
     this.zflash[i] = 0; this.zstun[i] = 0; this.zrise[i] = rise; this.zstate[i] = 0; this.zt[i] = 0;
     this.ztype[i] = type; this.zlos[i] = 0; this.zid[i] = this.nextId++; this.zwalk[i] = this.rng.next() * 4;
-    this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = this.zlop[i] = 0;
+    this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = this.zwet[i] = this.zlop[i] = 0;
     this.zburn[i] = this.zbdps[i] = this.zbown[i] = this.zbsrc[i] = this.zbgen[i] = 0;
     if (rise > 0) this.events.push({ t: 'spawn', x, y, type });
   }
@@ -1348,7 +1352,7 @@ export class Sim {
     const usualDamage = zombieDamageScale(this.wave) * (1 + this.omen.damage / 100);
     const kf = Math.exp(-7 * TICK);
     const nights = this.arena ? [] : this.zones.filter((z) => z.kind === 'night');
-    const lures = baits(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
+    const lures = baits(this), dares = challenges(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
     for (let i = 0; i < zn; i++) {
       if (zhp[i]! <= 0) continue;
       this.zflash[i]! -= TICK;
@@ -1369,7 +1373,7 @@ export class Sim {
         if (d < td) { td = d; tp = u; }
       }
       // A challenge beats everything closer by
-      const challenger = runs || blind ? null : lurer(this, x, y);
+      const challenger = runs || blind ? null : lurer(this, dares, x, y);
       if (challenger) { tp = challenger; td = Math.hypot(challenger.x - x, challenger.y - y); }
       // Slower time: walking, winding up, charging and biting
       const pace = calm.length ? paceAt(calm, x, y, fury, type) : 1;
@@ -1513,6 +1517,7 @@ export class Sim {
     if (this.zfly[i]! > 0) dmg *= inTheAir(this, i, source);
     dmg *= spotted(this, i);
     if (p) dmg = KITS[p.char]?.deal?.(p, dmg, this.zburn[i]! > 0) ?? dmg;
+    dmg *= 1 + this.zlit[i]!;
     struck(this, i, owner, source);
     const dealt = Math.min(dmg, this.zhp[i]!);
     if (p) {
@@ -1574,7 +1579,7 @@ export class Sim {
       if (l === i) continue;
       for (const a of [this.zx, this.zy, this.zpx, this.zpy, this.zkx, this.zky, this.zhp, this.zmax, this.zrot, this.zspd, this.zcd,
         this.zflash, this.zstun, this.zrise, this.zstate, this.zt, this.ztype, this.zlos, this.zid, this.zwalk, this.zburn, this.zbdps, this.zbown, this.zbsrc, this.zbgen,
-        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zlop]) a[i] = a[l]!;
+        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zwet, this.zlit, this.zlop]) a[i] = a[l]!;
     }
   }
 
@@ -1625,9 +1630,9 @@ export class Sim {
           break;
         }
         if (def?.lob || rules.clears?.(this, i)) continue;
-        // What flies out and back stops nowhere, and hits once on entering
+        // What flies out and back stops nowhere, and hits once on entering. What is wide does, too: a bullet remembers only the last four.
         const px = x - this.bvx[i]! * TICK * 0.5, py = y - this.bvy[i]! * TICK * 0.5, first = this.bmax[i]! - this.blife[i]! < TICK * 1.5 && !step;
-        const entered = (tx: number, ty: number, r: number) => !once || first || Math.hypot(px - tx, py - ty) > r;
+        const entered = (tx: number, ty: number, r: number) => !(once || def?.enters) || first || Math.hypot(px - tx, py - ty) > r;
         for (const b of this.barrels)
           if (b.hp > 0 && Math.hypot(b.x - x, b.y - y) < 14 + hitR && entered(b.x, b.y, 14 + hitR)) { if (!this.replica) hitBarrel(b, this.bdmg[i]!, this.bowner[i]!); if (!flame && !once) gone = true; }
         for (const c of this.crates)
@@ -1720,6 +1725,11 @@ export class Sim {
     return unit(u.kind).cover || this.players[by]?.team !== this.players[u.owner]?.team;
   }
 
+  /** Bullet i has just met this one: the id of a zombie, or -(player + 1) */
+  metBy(i: number, id: number): boolean {
+    for (let k = i * 4; k < i * 4 + 4; k++) if (this.blast[k] === id) return true;
+    return false;
+  }
   /** Bullet i has already met a zombie */
   hasHit(i: number): boolean {
     for (let k = i * 4; k < i * 4 + 4; k++) if (this.blast[k]! > 0) return true;

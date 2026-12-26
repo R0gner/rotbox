@@ -85,6 +85,8 @@ export interface WeaponRules extends ShieldRules, RushRules {
   stops?: ((sim: Sim, b: number, why: 'spent' | 'wall' | 'hit') => boolean) | null;
   /** Bullet b is over everybody's head right now and hits nobody */
   clears?: ((sim: Sim, b: number) => boolean) | null;
+  /** Bullet b leaves no pool where it comes down, although its weapon does (WeaponDef.burst) */
+  dry?: ((sim: Sim, b: number) => boolean) | null;
   /** The way of bullet b is over, before it is taken away */
   ends?: ((sim: Sim, b: number) => void) | null;
   /** How wide a bullet of this mode is, for those that roll through everybody. Whoever it touches is hit once. */

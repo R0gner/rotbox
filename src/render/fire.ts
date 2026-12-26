@@ -1,7 +1,10 @@
 /** Fire on screen: burning ground, the ring of an inferno, burning zombies and things bursting into flames. Textures from looks/pyro.ts. */
 import type { ZoneKind } from '../sim/content';
+import type { Sim } from '../sim/sim';
 import type { Zone } from '../sim/units';
-import { rand, type Renderer } from './renderer';
+import type { Renderer } from './renderer';
+
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** How fast a flame flickers and sways, the same for everything that burns */
 function tongue(r: Renderer, x: number, y: number, size: number, seed: number, alpha: number): void {
@@ -10,18 +13,35 @@ function tongue(r: Renderer, x: number, y: number, size: number, seed: number, a
 }
 export { tongue };
 
+/** Fire out of a hose. tints: young, older, almost gone. size: how wide it is, compared with a flamethrower */
+export function flying(r: Renderer, x: number, y: number, age: number, i: number, tints: readonly [number, number, number] = [0xffd070, 0xff7a20, 0xc03010], size = 1): void {
+  const s = (0.22 + age * 0.75) * size;
+  r.glow.put(r.atlas.glow, x, y, 0, s, s, age < 0.35 ? tints[0] : age < 0.7 ? tints[1] : tints[2], 0.6 * (1 - age * 0.7));
+  if (i % 4 === 0) r.lights.put(r.atlas.glow, x, y, 0, 2.6, 2.6, tints[1], 0.35);
+}
+
+/** Where a flame of burning ground stands already in this picture. No two in one place, however many patches lie on top of each other: whoever stands in there has to be seen. */
+const taken = new Set<number>();
+const PLACE = 24;
+export const kindle = (): void => taken.clear();
+
+/** So many patches in the picture have all their flames, more of them share as many */
+const PATCHES = 30;
 /** A patch of burning ground: scorched earth, flames that always stand at the same places, and light */
-function patch(r: Renderer, z: Zone): void {
+export function patch(r: Renderer, z: Zone, sim: Sim): void {
   const A = r.atlas, fade = Math.min(1, z.life * 1.6), seed = z.x * 0.13 + z.y * 0.07;
   r.things.put(A.extra.pyroScorch!, z.x, z.y, seed, z.r / 30, z.r / 30, 0xffffff, 0.85 * fade);
   // A bed of embers under the zombies, and its shine above them
   r.things.put(A.glow, z.x, z.y, 0, z.r / 40, z.r / 40, 0xff5208, (0.7 + 0.12 * Math.sin(r.time * 9 + seed)) * fade);
   r.glow.put(A.glow, z.x, z.y, 0, z.r / 48, z.r / 48, 0xff4a08, 0.3 * fade);
   r.lights.put(A.glow, z.x, z.y, 0, z.r / 17, z.r / 17, 0xff8a30, 0.55 * fade);
-  const full = Math.min(10, Math.max(4, Math.round(z.r / 7))), n = r.lowEffects ? Math.ceil(full / 2) : full;
+  const full = Math.max(2, Math.round(Math.min(10, Math.max(z.r < 24 ? 2 : 4, z.r / 7)) * Math.min(1, PATCHES / sim.zones.length))), n = r.lowEffects ? Math.ceil(full / 2) : full;
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + seed, d = Math.sqrt((i + 0.35) / n) * z.r * 0.82;
-    tongue(r, z.x + Math.cos(a) * d, z.y + Math.sin(a) * d * 0.9 + 6, (r.lowEffects ? 1 : 0.82) * (0.75 + ((i * 37) % 10) / 22) * (0.4 + 0.6 * fade), i + seed, 0.9 * fade);
+    const x = z.x + Math.cos(a) * d, y = z.y + Math.sin(a) * d * 0.9 + 6, place = Math.floor(x / PLACE) * 4096 + Math.floor(y / PLACE);
+    if (taken.has(place)) continue;
+    taken.add(place);
+    tongue(r, x, y, (r.lowEffects ? 1 : 0.82) * (0.75 + ((i * 37) % 10) / 22) * (0.4 + 0.6 * fade), i + seed, 0.9 * fade);
   }
   if (!r.lowEffects && Math.random() < 0.07) r.emit({ x: z.x + rand(-z.r, z.r) * 0.6, y: z.y + rand(-z.r, z.r) * 0.6, vx: rand(-20, 20), vy: rand(-90, -40), life: rand(0.4, 0.8), size: rand(0.2, 0.35), tint: 0xffb040, glow: true, drag: 1 });
 }
@@ -42,7 +62,7 @@ function ring(r: Renderer, z: Zone): void {
   }
 }
 
-export const FIRE_ZONES: Partial<Record<ZoneKind, (r: Renderer, z: Zone) => void>> = { fire: patch, trail: patch, embers: patch, oil: patch, napalm: patch, nova: ring };
+export const FIRE_ZONES: Partial<Record<ZoneKind, (r: Renderer, z: Zone, sim: Sim) => void>> = { fire: patch, trail: patch, embers: patch, oil: patch, napalm: patch, nova: ring };
 
 /** Flames on a zombie, and the light they give */
 export function burning(r: Renderer, x: number, y: number, radius: number, id: number): void {

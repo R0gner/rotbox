@@ -274,55 +274,63 @@ Arena: two hold for half as long, seals do half, and coming out behind somebody 
 
 Arena: hovering, the shadow and the catch do half.
 
-**molotov**
+**molotov**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | House Blend | Two pools of oil that touch become one bigger pool that burns 50 % longer | the flames join and grow | a deep "whoomp" |
-| III | Cocktail Hour | The bottles take turns: fire, tar that holds on, spirits that explode | red, black and blue bottles; the next one is in the hand | three different kinds of glass |
-| IV | **Last Orders** | The third bottle is a whole crate: 6 bottles in a row, each lit by the one before | a crate with a burning rag | a crate of glass, then a run of flames |
+| II | House Blend | Pools of fire that touch become one bigger pool, up to 112, that burns 50 % longer | the flames join and grow | a deep "whoomp" |
+| III | Cocktail Hour | The bottles take turns: fire, tar that slows down by 55 % and does not hurt, spirits that explode. Tar that meets fire burns | amber, black and blue bottles; the next one is in the hand | three different kinds of glass |
+| IV | **Last Orders** | The third bottle is a whole crate: 6 bottles burst in a row, away from the one who threw it | a crate with a burning rag | a crate of glass, then a run of flames |
 
 ### Fire
 
-**torch**
+Everything that burns goes through `src/sim/burn.ts`: of several fires only the strongest one counts, however many patches lie on top of each other. A player has 32 burning patches on the ground at most (`FIRE.patches`), and one right on top of another of its kind only feeds it. On screen no two flames of burning ground stand in the same place, and barrels are drawn above it.
+
+**torch**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Pitch | Drops fall from it while its owner walks: a trail of small fires | burning drops | dripping and hissing |
-| III | Fire Eater | Every fifth swing is a breath of fire, 130 far | a stream of fire from the mouth | a sharp breath out |
-| IV | **Phoenix Feather** | Killing five burning ones in 4 s lets a bird of fire rise that flies one circle around the owner and lights whatever it passes | a feather of fire in the hand, the bird | a cry, wings |
+| II | Pitch | A burning drop falls for every 60 walked: a trail of small fires | burning drops | dripping and hissing |
+| III | Fire Eater | Every fifth swing is a breath of fire, 138 far | a stream of fire from the mouth | a sharp breath out |
+| IV | **Phoenix Feather** | Killing five burning ones in 4 s lets a bird of fire rise that flies one circle around the owner, 110 away. After that it rests for 2.5 s | a feather of fire in the hand, the bird | a cry, wings |
 
-**flaregun**
+Arena: the breath and the bird do half.
+
+**flaregun**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Signal | Zombies turn towards the flare for 1.5 s | a flare that stands in the air and flickers | a whistle |
-| III | Illumination | In the light of a flare friends hit 15 % more often critically | a soft red circle of light on the ground | a fuse burning |
-| IV | **Fire Mission** | Two flares within 80 of each other call in shells from off the field, 5 in 1.5 s | red smoke, shadows of the shells before they land | a radio click, whistling, impacts |
+| III | Illumination | Whoever stands in the light of a flare, 120 wide and for 3 s, takes 15 % more from everybody. Two lights at most, they do not add up | a soft red circle of light on the ground | a fuse burning |
+| IV | **Fire Mission** | Two flares within 80 of each other and within 3 s call in 5 shells from off the field | rings where the shells will land | a radio click, whistling, impacts |
 
-**sprayer**
+Arena: the light changes nothing, the shells do a fifth.
 
-| Level | Name | Rules | Sees | Hears |
-|---|---|---|---|---|
-| II | Sticky Mix | It wets: whoever is wet burns twice as long the next time they catch fire | dark, shining zombies | a gurgle |
-| III | Pressure | Letting go for 1 s builds up pressure: then a jet, twice as far | a gauge on the tank, its needle trembles | a valve |
-| IV | **Hellhound** | Three streams that search for wet ones by themselves | three nozzles shaped like dog heads | three voices that snarl |
-
-**flamer**
+**sprayer**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Backdraft | Whoever dies while burning flares up and lights whoever stands around | a ball of fire where they fell | a gulp of air |
-| III | Blue Flame | Held on the same one for 1 s it turns blue: armour and size do not matter, and the damage doubles | a blue core that gets longer | the roar becomes a hiss |
-| IV | **Dragon's Lung** | The tank breathes: emptying it in one go ends with a wall of fire that walks 250 ahead | a tank with ribs that move; a wall of flames across | a long breath, the roar of the wall |
+| II | Sticky Mix | It wets for 4 s: whoever is wet burns twice as long, whoever lights them | dark, shining zombies | a gurgle |
+| III | Pressure | Letting go for 1 s builds up pressure: then 16 shots of a jet, twice as far | a gauge on the tank, its needle trembles | a valve |
+| IV | **Hellhound** | Three streams that turn towards zombies by themselves, wet ones first | three nozzles shaped like dog heads | three voices that snarl |
 
-**dragon**
+**flamer**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Young Dragon | Two shots in a row circle around each other and hit wider | two balls like a double helix | a pair of roars |
-| III | Hoard | Kills in the napalm give the tank a shot back | coins of glowing metal roll to the owner | molten metal |
-| IV | **Ancient One** | Every sixth shot is the dragon itself: it winds from zombie to zombie for 2 s and leaves napalm behind | a dragon of fire with a body of 10 parts | wings and a roar over the whole field |
+| II | Backdraft | Whoever dies while burning, with the flamer in the hand of its owner, flares up and lights up to 6 within 66, every 0.25 s at most | a ball of fire where they fell | a gulp of air |
+| III | Blue Flame | Held on the same one for 1 s it turns blue: 30 % further and 60 % harder for as long as it stays on somebody | a blue core that gets longer | the roar becomes a hiss |
+| IV | **Dragon's Lung** | As many shots without a pause as the tank holds end with a wall of fire that walks 250 ahead | a tank with ribs that move; a wall of flames across | a long breath, the roar of the wall |
+
+Arena: the flame turns blue after a second of steady fire, whoever it hits. The wall does half.
+
+**dragon**, finished
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Young Dragon | Two balls circle around each other: one shot, twice as wide, that hits everybody once on its way | two balls like a double helix | a pair of roars |
+| III | Hoard | Whoever dies in the napalm of its owner gives a shot back, every 0.3 s at most | a coin of fire that flies back | a coin |
+| IV | **Ancient One** | Every sixth shot is the dragon itself: it winds from zombie to zombie for 2 s and leaves napalm behind | a dragon of fire with a body of flames | a deep roar |
 
 ### Magic
 
@@ -498,14 +506,16 @@ Arena: nobody is pushed along, the quake and the explosion do half.
 | IV | Bait | It leaves a piece of meat among the caltrops that draws them for 2 s | a bone with meat | flies, then growling |
 | V | **Owl's Flight** | The time in the air doubles, and 5 arrows are aimed with the mouse or stick while it lasts | wings of light, 5 lines | soft wings, five strings |
 
-**firedash**
+**firedash**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Rocket Boots | The start is a small explosion that lights | a black star on the ground | a burst |
-| III | Burning Circle | A trail that closes a loop burns inside as well | the inside glows up | a deep rush |
-| IV | Smoke Screen | Whoever chases through the trail loses sight for 1.5 s | grey smoke over the ground, low | a hiss of water |
-| V | **Comet** | The dash can be bent, and the trail explodes from start to end afterwards | a head of white fire | a fuse running, then the row |
+| II | Rocket Boots | It starts with a small explosion that pushes away and lights whoever is within 88 | a ring and a black star on the ground | a rocket |
+| III | Burning Circle | The feet go on burning for 1.8 s. Closing a circle with the trail burns everybody inside, 14 at most | burning feet; the circle fills with fire | a "whoomp" |
+| IV | Smoke Screen | The trail smokes for 3.2 s: it slows down by 35 % and swallows acid | pale smoke on both sides of the trail | a long hiss |
+| V | **Comet** | The dash can be bent while it lasts, and right after it the trail explodes from start to end | a comet with a tail | a run of explosions |
+
+Arena: smoke only slows down, the boots and the circle do half. The trail gets weaker from level to level, because more and more comes on top of it.
 
 **vanish**, finished
 
@@ -694,14 +704,16 @@ Arena: a hydra bites its opponent once. All levels are measured with graves on t
 
 Arena: it holds one, the other heads only bite.
 
-**inferno**
+**inferno**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Kindling | It gets bigger for everybody already burning, 5 % each | the ring jumps outward | wood catching |
-| III | Firestorm | The ring comes back inward and pulls them along | a second ring inward | wind being sucked in |
-| IV | Ash | Whoever dies in it stays as a statue of ash for 3 s that blocks others and falls apart | grey figures | crumbling |
-| V | **Sunrise** | A small sun stands over the pyromaniac for 5 s and throws rays at burning ones | a sun with slow rays | a deep, warm chord |
+| II | Kindling | It gets bigger for everybody around already burning, 5 % each and 10 at most | sparks run from them into the ring | wood catching |
+| III | Firestorm | The ring comes back inward and pulls them along, the heavy ones less | a second ring inward | wind being sucked in |
+| IV | Ash | Whoever dies in it stays as a statue of ash for 3 s that blocks the others, 6 at most. Players walk through | grey figures | crumbling |
+| V | **Sunrise** | A small sun stands over the pyromaniac for 5 s and throws a ray at burning ones every 0.25 s. Rays do not light anew | a sun with slow rays | a deep, warm chord |
+
+Arena: the storm does a quarter, the rays almost nothing.
 
 **bloodnova**, finished
 
@@ -733,7 +745,7 @@ Eight packages of about the same size. Everything a package needs is in files th
 | `heavy`, finished except rage | bat, sledge, chainsaw | ram, shockwave, dash, grenade, rage |
 | `shields` | buckler, kite, spiked, tower | bash, taunt |
 | `blades` | machete, katana, shuriken, kunai, axe, fuma | vanish, clone |
-| `fire` | flamer, torch, flaregun, sprayer, molotov, dragon | firedash, inferno |
+| `fire`, finished | flamer, torch, flaregun, sprayer, molotov, dragon | firedash, inferno |
 | `undead` | wand, skullstaff, soulstorm, claws, scythe | wraith, raise, bats, bloodnova |
 | `hunt` | bow, crossbow, tribow | leap, sic, knives, roll |
 | `support` | hammer, trap, defib | hop, wall, medpack, adrenaline |
