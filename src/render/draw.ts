@@ -44,3 +44,14 @@ export function face(g: Ctx, hair = '#3a2618'): void {
 export function eyes(g: Ctx): void {
   for (const s of [-1, 1]) circle(g, 5.6, s * 3.6, 1.25, '#1b120c');
 }
+
+/** A shield held up, seen from above: a bent plate across the front. h: half its width */
+export function plate(g: Ctx, h: number, thick: number, face: string, rim: string): void {
+  g.beginPath();
+  g.moveTo(-1, -h);
+  g.quadraticCurveTo(thick * 2.3, 0, -1, h);
+  g.quadraticCurveTo(-thick * 0.5, 0, -1, -h);
+  g.fillStyle = face; g.fill();
+  g.lineWidth = 3.6; g.strokeStyle = 'rgba(8,8,12,.9)'; g.stroke();
+  g.lineWidth = 1.6; g.strokeStyle = rim; g.stroke();
+}

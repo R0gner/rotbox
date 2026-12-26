@@ -1,16 +1,19 @@
 /**
  * Raise Dead: Pallbearers, Old Habits, Again, King of Graves. Wand: Whisper, Hex, Bone Conductor. Skull Staff: Chatterer,
- * Company, Lich Lord. Soul Storm: Undertow, Lament, Eye of the Storm. See docs/levels.md.
+ * Company, Lich Lord. Soul Storm: Undertow, Lament, Eye of the Storm. Claws: Open Wounds, Feast, Elder Blood. Scythe: Harvest,
+ * Reaper's Due, Last Harvest. Wraith Form: Cold Touch, Collector, Possession, Banshee. Bat Form: Blood Trail, Scatter, Roost,
+ * Night Court. Blood Nova: Clot, Red Tide, Transfusion, Blood Moon. See docs/levels.md.
  */
-import { UNITS, abilitySlot, raiseSeconds, unit, weaponAt, levelPower, zombieHpScale, ghost, type AbilityId, type WeaponId } from '../content';
+import { RISEN, SOULS, UNITS, Z_BOSS, Z_BRUTE, abilityPower, abilitySlot, batSeconds, raiseSeconds, unit, weaponAt, levelPower, zombieHpScale, ghost, type AbilityId, type WeaponId } from '../content';
 import { rising } from '../corpses';
-import { foes } from '../duel';
+import { daze as stop, foes } from '../duel';
 import { KIT_ENDS } from '../kits';
+import { heal, suck } from '../kits/vampire';
 import { SOURCE } from '../tally';
-import { TICK, abilityWait, visible, type FormEvent, type Player, type Sim } from '../sim';
+import { PLAYER_RADIUS, TICK, abilityWait, visible, type FormEvent, type Player, type Sim } from '../sim';
 import { addUnit, addZone, type Unit } from '../units';
 import { unitLevel } from '.';
-import { mark, radiusOf, shoot, show, splash, unmark } from './toolbox';
+import { chill, mark, radiusOf, scare, shoot, show, splash, unmark } from './toolbox';
 import type { AbilityLevels, Prey, Strike, WeaponLevels } from './types';
 
 const off = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -175,18 +178,6 @@ function heads(sim: Sim, u: Unit): boolean {
   show(sim, 'raise', 5, RAISED.heads, { x: u.x, y: u.y, a: Math.atan2(first!.y - u.y, first!.x - u.x), n: bites, player: u.owner });
   return false;
 }
-
-export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {
-  raise: {
-    levels: [
-      {},
-      { bears: (sim, u) => 1 - BEARERS.each * Math.min(BEARERS.most, shoulders(sim.units, u).length) },
-      { hunts: habits, ends: pool },
-      { rises: getUp },
-      { recast: merge, hunts: (sim, u, at, dist) => (u.kind === 'hydra' ? heads(sim, u) : habits(sim, u, at, dist)) },
-    ],
-  },
-};
 
 // ── Wand ───────────────────────────────────────────────────────────
 
@@ -418,6 +409,332 @@ function whirl(sim: Sim, b: number): void {
   });
 }
 
+// ── Claws ──────────────────────────────────────────────────────────
+
+/** Strike.mode of a swing that is bound to be critical */
+export const FED = 1;
+export const CLAWS = { gulp: 1, blood: 2 } as const;
+/** Each hit opens the wounds further. They bleed so often (ticks), each time with this share of a hit per wound. */
+export const WOUNDS = { most: 5, seconds: 2, ticks: 30, damage: 0.0825 };
+export const FEAST = { swings: 3 };
+/** The third claw: ticks after the swing, share of its damage, how far it reaches and half its angle */
+export const ELDER = { ticks: 12, damage: 0.4, reach: 128, half: 0.72, most: 6, duel: 0.5 };
+/** The beat of the claws: swings that will be critical in the lowest two bits, above them the ticks until the third claw strikes */
+const CLAW = { shift: 2, fed: 3 };
+export const wounded = (sim: Sim, z: number, p: Player): number => (sim.zmarkt[z]! > 0 && sim.zmarkby[z] === p.id && sim.zmarkof[z] === SOURCE.claws ? sim.zmark[z]! : 0);
+
+const meleeDamage = (sim: Sim, p: Player, id: WeaponId, tier: number) => sim.damageOf(p, weaponAt(id, tier).damage * levelPower(id, tier), 'melee');
+function openUp(s: Strike, z: number): number {
+  const full = wounded(s.sim, z, s.p) >= WOUNDS.most;
+  mark(s.sim, z, s.p.id, 'claws', WOUNDS.seconds);
+  if (full) s.sim.zmark[z] = WOUNDS.most;
+  return 1;
+}
+function bleed(sim: Sim, p: Player, slot: 0 | 1): void {
+  if (sim.replica || (sim.tick + p.id * 5) % WOUNDS.ticks) return;
+  const dmg = meleeDamage(sim, p, 'claws', p.weapons[slot].tier) * WOUNDS.damage;
+  for (let z = 0; z < sim.zn; z++) {
+    const n = wounded(sim, z, p);
+    if (n) sim.hurtZombie(z, dmg * n, Math.cos(sim.zrot[z]!), Math.sin(sim.zrot[z]!), p.id, false, false, SOURCE.claws);
+  }
+}
+function feast(sim: Sim, p: Player, slot: 0 | 1, z: number, by: number): void {
+  if (by !== p.id || wounded(sim, z, p) < WOUNDS.most) return;
+  const { tier } = p.weapons[slot], full = (p.beat[slot] & CLAW.fed) === FEAST.swings;
+  p.beat[slot] |= FEAST.swings;
+  if (!full) show(sim, 'claws', tier, CLAWS.gulp, { x: sim.zx[z]!, y: sim.zy[z]!, player: p.id });
+}
+const swallow = (s: Strike, hits: number) => { if (s.mode === FED && hits) s.p.beat[s.slot]--; };
+function thirdClaw(sim: Sim, p: Player, slot: 0 | 1): void {
+  p.beat[slot] &= CLAW.fed;
+  const { tier } = p.weapons[slot];
+  show(sim, 'claws', tier, CLAWS.blood, { x: p.x, y: p.y, a: p.face, player: p.id, seen: true });
+  splash(sim, { of: 'claws', by: p.id, x: p.x, y: p.y, r: ELDER.reach, dmg: meleeDamage(sim, p, 'claws', tier) * ELDER.damage, fade: 0.2, knock: 20, cone: [p.face, ELDER.half], most: ELDER.most, duel: ELDER.duel });
+}
+
+// ── Scythe ─────────────────────────────────────────────────────────
+
+/** Strike.mode of the swing that lets the second blade go */
+export const THROWN = 1;
+export const REAPER = { due: 1, bell: 2, thrown: 3 } as const;
+export const HARVEST = { each: 0.08, most: 6 };
+/** Whoever has less than this share left dies */
+export const DUE = { share: 0.15, shown: 6 };
+/** Souls it takes, and the blade of moonlight: sixths of the circle, ticks for each, how far, share of the damage of a swing */
+export const LAST = { souls: 8, parts: 6, ticks: 7, reach: 168, damage: 0.8, knock: 170, most: 8, duel: 0.5 };
+/**
+ * The beat of the scythe: heads of the last swing in the lowest three bits, the souls above them. More souls than it takes
+ * mean that the blade is under way, by so many sixths, and the lowest bits are the one it began with.
+ */
+const SHEAF = { heads: 7, shift: 3 };
+export const sheaf = (beat: number): number => (beat >> SHEAF.shift > LAST.souls ? 0 : beat & SHEAF.heads);
+export const dueSouls = (beat: number): number => (beat >> SHEAF.shift > LAST.souls ? 0 : beat >> SHEAF.shift);
+const underWay = (beat: number) => Math.max(0, (beat >> SHEAF.shift) - LAST.souls);
+
+const gather = (s: Strike) => { s.boost *= 1 + HARVEST.each * sheaf(s.p.beat[s.slot]); };
+function bind(s: Strike, hits: number): void {
+  const { p, slot } = s;
+  if (!underWay(p.beat[slot])) p.beat[slot] = (p.beat[slot] & ~SHEAF.heads) | Math.min(HARVEST.most, hits);
+}
+/** Returns how many it were */
+function reap(s: Strike): number {
+  const { sim, p, def, tier } = s, half = def.arc! / 2;
+  if (sim.replica) return 0;
+  let n = 0;
+  sim.forNear(p.x, p.y, def.range! + PLAYER_RADIUS, (z, d) => {
+    const left = sim.zhp[z]!, a = Math.atan2(sim.zy[z]! - p.y, sim.zx[z]! - p.x);
+    if (sim.ztype[z] === Z_BRUTE || sim.ztype[z] === Z_BOSS || left >= sim.zmax[z]! * DUE.share || (d > 34 && Math.abs(off(a - p.face)) > half) || sim.map.walled(p.x, p.y, sim.zx[z]!, sim.zy[z]!)) return;
+    if (n++ < DUE.shown) show(sim, 'scythe', tier, REAPER.due, { x: sim.zx[z]!, y: sim.zy[z]!, a: a + Math.PI, n: Math.min(255, d / 2), player: p.id });
+    sim.hurtZombie(z, left + 1, -Math.cos(a), -Math.sin(a), p.id, false, false, SOURCE.scythe);
+  });
+  if (n) show(sim, 'scythe', tier, REAPER.bell, { x: p.x, y: p.y, n, player: p.id });
+  return n;
+}
+function lastHarvest(s: Strike, hits: number): void {
+  const { sim, p, slot } = s, { beat } = p;
+  if (s.mode === THROWN) {
+    const from = ((Math.round((p.face / (Math.PI * 2)) * LAST.parts) % LAST.parts) + LAST.parts) % LAST.parts;
+    beat[slot] = ((LAST.souls + 1) << SHEAF.shift) | from;
+    show(sim, 'scythe', s.tier, REAPER.thrown, { x: p.x, y: p.y, a: (from / LAST.parts) * Math.PI * 2, player: p.id, seen: true });
+    reap(s);
+    return;
+  }
+  bind(s, hits);
+  const n = reap(s);
+  if (n && !underWay(beat[slot])) beat[slot] = (beat[slot] & SHEAF.heads) | (Math.min(LAST.souls, dueSouls(beat[slot]) + n) << SHEAF.shift);
+}
+/** The second blade cuts one sixth of the circle after the other, over everything low */
+function circle(sim: Sim, p: Player, slot: 0 | 1): void {
+  const part = underWay(p.beat[slot]);
+  if (!part || sim.tick % LAST.ticks) return;
+  const { tier } = p.weapons[slot], a = (((p.beat[slot] & SHEAF.heads) + part - 1) / LAST.parts) * Math.PI * 2;
+  splash(sim, { of: 'scythe', by: p.id, x: p.x, y: p.y, r: LAST.reach, dmg: meleeDamage(sim, p, 'scythe', tier) * LAST.damage, fade: 0, knock: -LAST.knock, cone: [off(a), Math.PI / LAST.parts], most: LAST.most, duel: LAST.duel });
+  p.beat[slot] = part < LAST.parts ? p.beat[slot] + (1 << SHEAF.shift) : 0;
+}
+
+// ── Wraith form ────────────────────────────────────────────────────
+
+export const GHOST = { cold: 1, soul: 2, taken: 3, scream: 4 } as const;
+/** How close counts as passed through, and seconds of the cold, at the last level until the scream */
+const COLD = { near: 12, seconds: 2, long: 5 };
+const COLLECT = { every: 4 };
+/** Taking somebody along: how close, seconds, strength as a share of that of the raised */
+export const POSSESS = { near: 34, seconds: 5, power: 0.8 };
+/** daze: opponents, who do not run away */
+export const SCREAM = { r: 260, seconds: 2, daze: 0.4 };
+
+/** The living it walks through. collects: whether it takes souls from them */
+function haunt(sim: Sim, p: Player, collects: boolean): void {
+  if (sim.replica || !ghost(p)) return;
+  const { tier } = p.abilities[0], seconds = tier > 4 ? COLD.long : COLD.seconds;
+  sim.forNear(p.x, p.y, COLD.near, (z) => {
+    const fresh = !(sim.zchill[z]! > 0);
+    chill(sim, z, seconds);
+    if (!fresh) return;
+    show(sim, 'wraith', tier, GHOST.cold, { x: sim.zx[z]!, y: sim.zy[z]!, player: p.id });
+    if (!collects || p.char !== 'necromancer') return;
+    p.stock[0] = (p.stock[0] + 1) % COLLECT.every;
+    if (p.stock[0]) return;
+    p.souls = Math.min(SOULS.max, p.souls + 1);
+    show(sim, 'wraith', tier, GHOST.soul, { x: sim.zx[z]!, y: sim.zy[z]!, player: p.id });
+  });
+}
+function possess(sim: Sim, p: Player, tier: number): void {
+  let best = 1e9, z = -1;
+  sim.forNear(p.x, p.y, POSSESS.near, (i, d) => { if (d < best && sim.ztype[i] !== Z_BOSS) { best = d; z = i; } });
+  if (z < 0) return;
+  const type = sim.ztype[z]!, x = sim.zx[z]!, y = sim.zy[z]!, raise = p.abilities[1].id === 'raise' ? p.abilities[1].tier : 1;
+  sim.hurtZombie(z, sim.zhp[z]! + 1, 1, 0, p.id, false, false, SOURCE.wraith);
+  // It walks on, so there is nobody left to raise
+  sim.corpses = sim.corpses.filter((c) => c.age > 0 || c.x !== x || c.y !== y);
+  // A bloater does not burst before its time is up
+  sim.fuses = sim.fuses.filter((f) => f.x !== x || f.y !== y);
+  const u = addUnit(sim, p, RISEN[type]!, x, y, abilityPower(tier) * POSSESS.power);
+  if (!u) return;
+  u.life = POSSESS.seconds;
+  // It has only this one life
+  u.state = SPENT | raise;
+  show(sim, 'wraith', tier, GHOST.taken, { x, y, player: p.id });
+}
+function scream(sim: Sim, p: Player, tier: number): void {
+  show(sim, 'wraith', tier, GHOST.scream, { x: p.x, y: p.y, player: p.id });
+  sim.forNear(p.x, p.y, SCREAM.r, (z) => { if (sim.zchill[z]! > 0) scare(sim, z, SCREAM.seconds); });
+  for (const o of sim.players) if (o.alive && foes(o, p) && Math.hypot(o.x - p.x, o.y - p.y) < SCREAM.r) stop(o, SCREAM.daze);
+}
+function scared(sim: Sim, p: Player, _slot: 0 | 1, z: number): void {
+  if (!(sim.zfear[z]! > 0) || p.char !== 'necromancer') return;
+  p.souls = Math.min(SOULS.max, p.souls + 1);
+  show(sim, 'wraith', p.abilities[0].tier, GHOST.soul, { x: sim.zx[z]!, y: sim.zy[z]!, player: p.id });
+}
+
+// ── Bat form ───────────────────────────────────────────────────────
+
+export const BAT = { bite: 1, roost: 2 } as const;
+/** Bites of the swarm: how wide it is, damage at level III */
+const SWARM = { r: 40, damage: 5 };
+/** The two others fly so far beside it, after so many seconds. look: off the way by this much is a side */
+export const SCATTER = { beside: 92, seconds: 0.25, look: 0.5 };
+/** Bats that stay: how many, how long, ticks between two bites of the same one, damage, how far, kills for one more, most of them */
+export const ROOST = { bats: 2, seconds: 6, ticks: 96, damage: 4, reach: 120, kills: 10, most: 6 };
+/** p.stock of the bats: those of the roost in the lowest three bits, above them the kills towards the next one */
+const COURT = { bats: 7, shift: 3 };
+export const roosting = (p: Player): number => (p.abilities[0].id === 'bats' ? p.stock[0] & COURT.bats : 0);
+
+/** How far beside the player the two other swarms are, 0 without them */
+export const apart = (p: Player): number =>
+  p.abilities[0].id === 'bats' && p.abilities[0].tier > 2 && p.form > 0 ? SCATTER.beside * Math.min(1, Math.max(0, batSeconds(p.abilities[0].tier) - p.form) / SCATTER.seconds) : 0;
+/** Where the vampire appears when the key is pressed: at the swarm on the side they look to. Part of the prediction. */
+export function chosen(p: Player): { x: number; y: number } {
+  const turn = off(p.face - p.dashA), side = Math.abs(turn) < SCATTER.look || Math.abs(turn) > Math.PI - SCATTER.look ? 0 : Math.sign(turn), d = apart(p) * side;
+  return { x: p.x - Math.sin(p.dashA) * d, y: p.y + Math.cos(p.dashA) * d };
+}
+/** Whoever the swarm has just reached is bitten once */
+function nibble(sim: Sim, p: Player, tier: number, swarms: readonly number[]): void {
+  const dmg = sim.damageOf(p, SWARM.damage * abilityPower(tier), 'other'), beside = apart(p), sx = -Math.sin(p.dashA), sy = Math.cos(p.dashA);
+  for (const k of beside ? swarms : [0]) {
+    const x = p.x + sx * k * beside, y = p.y + sy * k * beside, bx = p.px + sx * k * beside, by = p.py + sy * k * beside;
+    sim.forNear(x, y, SWARM.r, (z) => {
+      if (Math.hypot(sim.zx[z]! - bx, sim.zy[z]! - by) <= SWARM.r + radiusOf(sim, z)) return;
+      show(sim, 'bats', tier, BAT.bite, { x: sim.zx[z]!, y: sim.zy[z]!, a: p.dashA, player: p.id });
+      sim.hurtZombie(z, dmg, Math.cos(p.dashA) * 20, Math.sin(p.dashA) * 20, p.id, false, false, SOURCE.bats);
+    });
+    for (const o of sim.players) if (o.alive && foes(o, p) && Math.hypot(o.x - x, o.y - y) <= SWARM.r + PLAYER_RADIUS && Math.hypot(o.x - bx, o.y - by) > SWARM.r + PLAYER_RADIUS) sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.bats, knock: 20 });
+  }
+}
+function settle(_sim: Sim, p: Player, tier: number): void {
+  p.stock[0] = (p.stock[0] & ~COURT.bats) | Math.max(ROOST.bats, roosting(p));
+  p.after[0] = tier > 4 ? 0 : ROOST.seconds;
+}
+function flutter(sim: Sim, p: Player): void {
+  const n = roosting(p), { tier } = p.abilities[0];
+  if (!n) return;
+  if (tier < 5 && (p.after[0] = Math.max(0, p.after[0] - TICK)) === 0) { p.stock[0] = 0; return; }
+  if (sim.replica || sim.tick % Math.round(ROOST.ticks / n)) return;
+  const at = closest(sim, p, p.x, p.y, ROOST.reach);
+  if (!at) return;
+  show(sim, 'bats', tier, BAT.roost, { x: at.x, y: at.y, a: Math.atan2(at.y - p.y, at.x - p.x), n: Math.hypot(at.x - p.x, at.y - p.y) / 2, player: p.id });
+  bite(sim, p, at, sim.damageOf(p, ROOST.damage * abilityPower(tier), 'other'), 'bats', p.x, p.y, 15);
+}
+/** Every tenth own kill calls one more, once there is a court */
+function call(sim: Sim, p: Player, _slot: 0 | 1, _z: number, by: number): void {
+  const n = roosting(p);
+  if (by !== p.id || !n || n >= ROOST.most || sim.arena) return;
+  const kills = (p.stock[0] >> COURT.shift) + 1;
+  p.stock[0] = kills < ROOST.kills ? n | (kills << COURT.shift) : n + 1;
+}
+
+// ── Blood Nova ─────────────────────────────────────────────────────
+
+export const BLOOD = { clot: 1, burst: 2, beat: 3, thread: 4, moon: 5, lance: 6 } as const;
+/** Share of the damage of the nova itself, level by level: what comes later takes something off it */
+export const NOVAS = { first: [1, 1, 1, 0.58, 0.5] };
+/** One clot for so much health that was too much, as a share of all of it */
+export const CLOTS = { share: 0.06, most: 2, duel: 1 };
+export const TIDE = { speed: 1.25 };
+/** Seconds until the second heart beats, share of the damage */
+export const HEARTS = { wait: 0.7, damage: 0.4 };
+/** Seconds, how far away somebody may die, ticks between two lances, their damage at level III and reach */
+export const MOON = { seconds: 6, r: 620, ticks: 6, damage: 1.5, reach: 280, duel: 2 };
+/** p.stock of the nova: clots in the lowest two bits, whether its owner stands in the pool, and the blood that waits to strike */
+const VEIN = { clots: 3, tide: 4, shift: 3, most: 31, seen: 4 };
+const novaOf = (p: Player) => (p.abilities[1].id === 'bloodnova' ? p.stock[1] : 0);
+export const clots = (p: Player): number => novaOf(p) & VEIN.clots;
+export const inTide = (p: Player): boolean => !!(novaOf(p) & VEIN.tide);
+/** Seconds left of the moon */
+export const moon = (p: Player): number => (p.abilities[1].id === 'bloodnova' && p.abilities[1].tier > 4 ? p.after[1] : 0);
+const lasts = (sim: Sim, tier: number) => (tier < 5 ? HEARTS.wait : sim.arena ? MOON.duel : MOON.seconds);
+
+function clot(sim: Sim, p: Player, tier: number, rest: number): void {
+  const n = Math.min(sim.arena ? CLOTS.duel : CLOTS.most, Math.floor(rest / (CLOTS.share * p.stats.maxHp)));
+  if (n <= clots(p)) return;
+  p.stock[1] = (p.stock[1] & ~VEIN.clots) | n;
+  show(sim, 'bloodnova', tier, BLOOD.clot, { x: p.x, y: p.y, n, player: p.id });
+}
+/** Friends first, the rest dries */
+function transfuse(sim: Sim, p: Player, tier: number, rest: number, radius: number): void {
+  const friends = sim.players.filter((o) => o !== p && o.alive && o.team === p.team && o.hp < o.stats.maxHp && Math.hypot(o.x - p.x, o.y - p.y) <= radius);
+  let left = rest;
+  for (const [n, o] of friends.entries()) {
+    const gain = Math.min(o.stats.maxHp - o.hp, left / (friends.length - n));
+    left -= gain;
+    heal(o, gain);
+    show(sim, 'bloodnova', tier, BLOOD.thread, { x: o.x, y: o.y, a: Math.atan2(p.y - o.y, p.x - o.x), n: Math.hypot(p.x - o.x, p.y - o.y) / 2, player: o.id });
+  }
+  clot(sim, p, tier, left);
+}
+function ward(sim: Sim, p: Player): boolean {
+  if (!clots(p)) return false;
+  p.stock[1]--;
+  show(sim, 'bloodnova', p.abilities[1].tier, BLOOD.burst, { x: p.x, y: p.y, n: clots(p), player: p.id });
+  return true;
+}
+function flood(sim: Sim, p: Player): void {
+  if (sim.replica) return;
+  sim.zones = sim.zones.filter((z) => z.kind !== 'redtide' || z.owner !== p.id);
+  addZone(sim, p, 'redtide', p.x, p.y, 1);
+}
+function wade(sim: Sim, p: Player): void {
+  if (sim.replica) return;
+  const inside = sim.zones.some((z) => z.kind === 'redtide' && z.owner === p.id && Math.hypot(z.x - p.x, z.y - p.y) < z.r);
+  p.stock[1] = (p.stock[1] & ~VEIN.tide) | (inside ? VEIN.tide : 0);
+}
+function hearts(sim: Sim, p: Player, tier: number): void {
+  flood(sim, p);
+  p.after[1] = lasts(sim, tier);
+  if (tier > 4) show(sim, 'bloodnova', tier, BLOOD.moon, { x: p.x, y: p.y, player: p.id });
+}
+/** What goes on after it: the pool, the second heart, the moon */
+function pulse(sim: Sim, p: Player): void {
+  wade(sim, p);
+  const { tier } = p.abilities[1], before = p.after[1];
+  if (before <= 0) return;
+  p.after[1] = before < TICK * 1.5 ? 0 : before - TICK;
+  if (sim.replica) return;
+  if (!p.after[1]) p.stock[1] &= VEIN.clots | VEIN.tide;
+  const second = lasts(sim, tier) - HEARTS.wait + TICK / 2;
+  if (before > second && p.after[1] <= second) {
+    show(sim, 'bloodnova', tier, BLOOD.beat, { x: p.x, y: p.y, player: p.id });
+    suck(sim, p, tier, abilityPower(tier) * HEARTS.damage);
+  }
+  const blood = p.stock[1] >> VEIN.shift;
+  if (!blood || sim.tick % MOON.ticks) return;
+  const at = closest(sim, p, p.x, p.y, MOON.reach);
+  if (at) {
+    p.stock[1] -= 1 << VEIN.shift;
+    show(sim, 'bloodnova', tier, BLOOD.lance, { x: p.x, y: p.y, a: Math.atan2(at.y - p.y, at.x - p.x), n: Math.hypot(at.x - p.x, at.y - p.y) / 2, player: p.id });
+    bite(sim, p, at, sim.damageOf(p, MOON.damage * abilityPower(tier), 'other'), 'bloodnova', p.x, p.y, 10);
+  }
+}
+function called(sim: Sim, p: Player, _slot: 0 | 1, z: number): void {
+  if (moon(p) <= 0 || Math.hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y) > MOON.r || p.stock[1] >> VEIN.shift >= VEIN.most) return;
+  p.stock[1] += 1 << VEIN.shift;
+  // In a crowd a few streams of blood say enough
+  if (p.stock[1] >> VEIN.shift <= VEIN.seen) sim.events.push({ t: 'leech', player: p.id, x: sim.zx[z]!, y: sim.zy[z]! });
+}
+
+export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {
+  raise: {
+    levels: [
+      {},
+      { bears: (sim, u) => 1 - BEARERS.each * Math.min(BEARERS.most, shoulders(sim.units, u).length) },
+      { hunts: habits, ends: pool },
+      { rises: getUp },
+      { recast: merge, hunts: (sim, u, at, dist) => (u.kind === 'hydra' ? heads(sim, u) : habits(sim, u, at, dist)) },
+    ],
+  },
+  wraith: { levels: [{}, { carried: (sim, p) => haunt(sim, p, false) }, { carried: (sim, p) => haunt(sim, p, true) }, { over: possess }, { over(sim, p, tier) { possess(sim, p, tier); scream(sim, p, tier); }, reaped: scared }] },
+  bats: { levels: [{}, { passes: (sim, p, tier) => nibble(sim, p, tier, [0]) }, { passes: (sim, p, tier) => nibble(sim, p, tier, [-1, 0, 1]) }, { over: settle, carried: flutter }, { reaped: call }] },
+  bloodnova: {
+    levels: [
+      {},
+      { spills: clot, wards: ward },
+      { used: flood, carried: wade },
+      { used: hearts, carried: pulse, spills: transfuse },
+      { reaped: called },
+    ],
+  },
+};
+
 export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   wand: {
     levels: [
@@ -468,5 +785,42 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       if (e.kind === STORM.loose) stray(sim, by, e.x, e.y, e.a, e.tier, 0);
       if (e.kind === STORM.eye) open(sim, by, e.x, e.y, e.a, 0);
     },
+  },
+  claws: {
+    levels: [
+      {},
+      { power: 1.04, cut: openUp, carried: bleed },
+      {
+        power: 1.24, reaped: feast, swung: swallow,
+        attack(s) { if (s.p.beat[s.slot] & CLAW.fed) s.mode = FED; },
+        shape(s) { if (s.mode === FED) s.def.sure = true; },
+      },
+      {
+        power: 1.26,
+        swung(s, hits) {
+          swallow(s, hits);
+          // A fast hand does not wait for the last one
+          if (s.p.beat[s.slot] >> CLAW.shift) thirdClaw(s.sim, s.p, s.slot);
+          if (hits) s.p.beat[s.slot] |= ELDER.ticks << CLAW.shift;
+        },
+        carried(sim, p, slot) {
+          bleed(sim, p, slot);
+          const wait = p.beat[slot] >> CLAW.shift;
+          if (wait > 1) p.beat[slot] -= 1 << CLAW.shift;
+          if (wait === 1) thirdClaw(sim, p, slot);
+        },
+      },
+    ],
+  },
+  scythe: {
+    levels: [
+      {},
+      { power: 1.2, attack: gather, swung: bind },
+      { power: 1.5, swung(s, hits) { bind(s, hits); reap(s); } },
+      {
+        power: 1.8, swung: lastHarvest, carried: circle,
+        attack(s) { gather(s); if (dueSouls(s.p.beat[s.slot]) === LAST.souls && !underWay(s.p.beat[s.slot])) s.mode = THROWN; },
+      },
+    ],
   },
 };

@@ -302,7 +302,7 @@ function readEvent(r: Reader): GameEvent {
 // ── Snapshots ──────────────────────────────────────────────────────
 
 const PHASES: readonly Phase[] = ['wave', 'cleared', 'shop', 'over'];
-const FAST = ['x', 'y', 'kx', 'ky', 'face', 'hp', 'dash', 'dashA', 'roll', 'windup', 'rage', 'ram', 'vanish', 'ambush', 'reel', 'guard', 'form', 'fly', 'flyOf', 'spotX', 'spotY', 'charge', 'souls', 'mend', 'mendCd', 'rush', 'rushTier', 'lifeline', 'invuln', 'using', 'swap', 'reload', 'reload2', 'storm', 'slowmo', 'raise', 'stun', 'slow', 'burn', 'money'] as const;
+const FAST = ['x', 'y', 'kx', 'ky', 'face', 'hp', 'dash', 'dashA', 'roll', 'windup', 'rage', 'ram', 'vanish', 'ambush', 'reel', 'guard', 'form', 'fly', 'flyOf', 'spotX', 'spotY', 'charge', 'souls', 'mend', 'mendCd', 'rush', 'rushTier', 'lifeline', 'invuln', 'using', 'swap', 'reload', 'reload2', 'storm', 'slowmo', 'raise', 'stun', 'slow', 'follow', 'spring', 'backX', 'backY', 'burn', 'money'] as const;
 
 /** Bits above the buttons of a player in a snapshot */
 const ALIVE = 32, GONE = 64, MOVING = 128;
@@ -313,6 +313,8 @@ export interface FastState extends Record<(typeof FAST)[number], number> {
   abilityCd: [number, number];
   ammo: [number, number];
   beat: [number, number];
+  stock: [number, number];
+  after: [number, number];
   buttons: number;
   alive: boolean;
   gone: boolean;
@@ -401,7 +403,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   for (const p of sim.players) {
     for (const k of FAST) w.f32(p[k]);
     w.f32(p.weaponCd[0]); w.f32(p.weaponCd[1]); w.f32(p.abilityCd[0]); w.f32(p.abilityCd[1]);
-    w.u16(p.ammo[0]); w.u16(p.ammo[1]); w.u8(p.beat[0]); w.u8(p.beat[1]);
+    w.u16(p.ammo[0]); w.u16(p.ammo[1]); w.u8(p.beat[0]); w.u8(p.beat[1]); w.u8(p.stock[0]); w.u8(p.stock[1]); w.f32(p.after[0]); w.f32(p.after[1]);
     w.u8(p.buttons | (p.alive ? ALIVE : 0) | (p.gone ? GONE : 0) | (p.moving ? MOVING : 0));
     w.u8((info.bots.has(p.id) ? 1 : 0) | (p.active ? 2 : 0));
   }
@@ -479,6 +481,8 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
     f.abilityCd = [r.f32(), r.f32()];
     f.ammo = [r.u16(), r.u16()];
     f.beat = [r.u8(), r.u8()];
+    f.stock = [r.u8(), r.u8()];
+    f.after = [r.f32(), r.f32()];
     const b = r.u8(), c = r.u8();
     f.buttons = b & BTN_ALL; f.alive = !!(b & ALIVE); f.gone = !!(b & GONE); f.moving = !!(b & MOVING);
     f.bot = !!(c & 1); f.active = c & 2 ? 1 : 0;

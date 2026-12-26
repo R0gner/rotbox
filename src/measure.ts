@@ -7,7 +7,7 @@ import {
   BASE_STATS, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
   type AbilityId, type Stats, type WeaponId, type ZoneDef,
 } from './sim/content';
-import { worth } from './sim/levels/undead';
+import { HEARTS, NOVAS, worth } from './sim/levels/undead';
 import { openLab } from './sim/lab';
 import { WORLD_H, WORLD_W } from './sim/map';
 import { Rng } from './sim/rng';
@@ -152,7 +152,8 @@ const SPECIAL: Partial<Record<AbilityId, (tier: number, power: number) => Partia
   raise: (tier, power) => ({ radius: raiseReach(tier), window: raiseWindow(tier), range: 0, dps: (UNITS.risenWalker.damage * power * worth(tier)) / UNITS.risenWalker.cooldown }),
   storm: (tier) => ({ weapons: stormPower(tier), attackSpeed: 1 / STORM.rate - 1 }),
   bullettime: (tier) => ({ radius: calmRadius(tier), slow: CALM.slow }),
-  bloodnova: (tier) => ({ heal: Math.round(byTier(NOVA.victims, NOVA.victimsPerTier, tier)) * NOVA.heal }),
+  // Both hearts, where there are two
+  bloodnova: (tier, power) => ({ damage: NOVA.damage * power * (NOVAS.first[tier - 1]! + (tier > 3 ? HEARTS.damage : 0)), heal: Math.round(byTier(NOVA.victims, NOVA.victimsPerTier, tier)) * NOVA.heal }),
   adrenaline: (tier) => ({ radius: rushRadius(tier), lifeline: lifelineHealth(tier) }),
   turret: (tier, power) => ({ dps: towerDps(tier, power), range: towerRange(tier) }),
   springplate: (tier, power) => ({ damage: burstDamage(power), radius: burstRadius, distance: plateRange(tier), throws: plateUses(tier), count: 0, health: 0 }),

@@ -188,6 +188,8 @@ export interface WeaponDef {
   spikes?: boolean;
   // Melee
   arc?: number;
+  /** Every hit is a critical one. Only levels set this, for single swings. */
+  sure?: boolean;
   /** Drags zombies towards the attacker instead of knocking them away */
   pull?: number;
   // Fire weapons, see sim/burn.ts
@@ -681,6 +683,8 @@ export const UNITS = {
   // What is left of its health is how many it can still throw, see src/sim/levels/springplate.ts
   springplate: { hp: 60, radius: 18, flat: true, solid: false, cover: false, bait: false, life: 0, limit: Infinity, source: 'springplate' },
   wall: { hp: 400, radius: 25, block: 25, solid: true, cover: true, bait: false, life: 0, limit: Infinity, source: 'wall' },
+  // A piece of the walls a castle grows, see src/sim/levels/shields.ts. Shots of friends go over it
+  rampart: { hp: 150, radius: 15, solid: true, cover: false, bait: false, life: 6, limit: 4, source: 'wall' },
   // Zombies and players still walk through and shots fly over it, whoever fires them. One at a time, see finish. life: see WALL.seconds
   site: { hp: 400, radius: 25, solid: false, cover: false, bait: false, life: 4.5, becomes: 'wall', limit: Infinity, source: 'wall' },
   decoy: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },
@@ -747,6 +751,8 @@ export interface ZoneDef {
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
   armor?: number;
+  /** Friends in it walk this much faster, 0..1 */
+  hastens?: number;
   /** Fire: instead of biting it sets alight, so that overlapping patches do not add up. damage is then what the burning does. */
   burns?: boolean;
   /** A ring that runs outwards this fast and hits whatever it passes once */
@@ -768,6 +774,9 @@ export const ZONES = {
   napalm: { radius: 38, life: 2, damage: 18, slow: 0, source: 'dragon', burns: true },
   // The ring of the inferno. damage: once to whatever it passes, per point of ability power
   nova: { radius: 24, life: 0.55, damage: 30, slow: 0, source: 'inferno', grow: 420 },
+  // The way of a siege ram, and the banner of a king's challenge
+  lane: { radius: 44, life: 4, damage: 0, slow: 0, source: 'bash', hastens: 0.3 },
+  banner: { radius: 170, life: 5, damage: 0, slow: 0, source: 'taunt' },
   spikes: { radius: 55, life: 25, damage: 14, slow: 0.5, wear: 0.08, stays: true, source: 'trap' },
   caltrops: { radius: 55, life: 5, damage: 8, slow: 0.6, source: 'leap' },
   // Where the great sword of a Dawnbringer came down, see levels/sword.ts
@@ -775,6 +784,8 @@ export const ZONES = {
   // Where the bolt of a raised spitter burst, and a bolt of the Bone Conductor that waits to be played, see levels/undead.ts
   bile: { radius: 40, life: 2, damage: 3, slow: 0.25, source: 'raise' },
   note: { radius: 10, life: 7, damage: 0, slow: 0, source: 'wand' },
+  // The pool of a blood nova from level III on, see levels/undead.ts
+  redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
   challenge: { radius: 340, life: 5, damage: 0, slow: 0, source: 'taunt', lure: true, armor: 8 },
   medpack: { radius: 26, life: 20, damage: 0, slow: 0, source: 'medpack', heals: 30 },
 } as const satisfies Record<string, ZoneDef>;
