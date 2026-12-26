@@ -35,6 +35,12 @@ export function drawStatus(r: Renderer, sim: Sim, i: number, x: number, y: numbe
   if (sim.zchill[i]! > 0) r.glow.put(r.atlas.glow, x, y - high, 0, size / 30, size / 30, 0x59b8ff, 0.35);
   // Frozen stiff, not just slow
   if (sim.zchill[i]! > 0 && sim.zstun[i]! > 0) r.fxBatch.put(r.atlas.extra.iceBlock!, x, y - high, id, size / 22, size / 22, 0xffffff, 0.9);
+  // Wet with fuel: dark, with a shine that runs over them
+  if (sim.zwet[i]! > 0) {
+    r.fxBatch.put(r.atlas.dot, x, y - high, 0, size / 5.5, size / 5.5, 0x1c2410, 0.42);
+    const run = (r.time * 0.9 + id * 0.37) % 1;
+    r.glow.put(r.atlas.cut, x - size * 0.5 + run * size, y - high - size * 0.25, 0.8, 0.3, 0.45, 0xb8f060, 0.7 * Math.sin(run * Math.PI));
+  }
   // One pip for each mark, over the head
   const marks = Math.min(3, sim.zmark[i]!);
   for (let n = 0; n < marks; n++) {

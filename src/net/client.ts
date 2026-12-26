@@ -359,6 +359,7 @@ export class NetGame {
       sim.zrise[i] = stands ? 0 : Math.max(0, up / 30 - since);
       sim.zmark[i] = stands ? up & 3 : 0; sim.zchill[i] = stands && up & 4 ? 1 : 0; sim.zair[i] = stands && up & 8 ? 1 : 0; sim.zfly[i] = stands && up & 16 ? 1 : 0;
       sim.zelite[i] = a.elite.has(id) ? 1 : 0;
+      sim.zwet[i] = a.wet.has(id) ? 1 : 0;
       sim.zmax[i] = 1; sim.zhp[i] = (fl & 7) === 5 ? Math.max(0.001, a.boss.get(id) ?? 1) : 1;
     }
     sim.toSpawn = Math.max(0, a.remaining - sim.remaining);

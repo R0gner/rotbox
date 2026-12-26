@@ -17,7 +17,7 @@ import { blastRadius, pinOf } from '../sim/levels/heavy';
 import { LEVEL_ZONES, looksOf, tierOf, weaponPicture } from './levels';
 import { CHILLED, SLOWED, drawStatus } from './status';
 import { unitLevel } from '../sim/levels';
-import { FIRE_ZONES, burning, burst } from './fire';
+import { FIRE_ZONES, burning, burst, flying, kindle } from './fire';
 import { drawBolts, twitch } from './shock';
 import { S, buildAtlas, buildCone, type Atlas } from './atlas';
 import { ARM, WEAPON_ANCHOR } from './draw';
@@ -529,10 +529,10 @@ export class Renderer {
   }
 
   /** The ground as it burns or bristles */
-  private drawZone(z: Zone): void {
+  private drawZone(z: Zone, sim: Sim): void {
     const A = this.atlas, fade = Math.min(1, z.life * 2);
     const fire = FIRE_ZONES[z.kind];
-    if (fire) { fire(this, z); return; }
+    if (fire) { fire(this, z, sim); return; }
     // Always the same places, worked out from where it lies
     const count = z.kind === 'spikes' ? 18 : 12;
     for (let i = 0; i < count; i++) {
@@ -775,10 +775,12 @@ export class Renderer {
     }
 
     // Objects
+    // Under whatever stands on it: a barrel or a coin in the middle of a fire has to be seen
+    kindle();
+    for (const z of sim.zones) (LEVEL_ZONES[z.kind] ?? ZONE_LOOKS[z.kind] ?? ((_, zone) => this.drawZone(zone, sim)))(this, z, sim);
     drawCoins(this, sim, lerp);
     drawBarrels(this, sim);
     drawCrates(this, sim);
-    for (const z of sim.zones) (LEVEL_ZONES[z.kind] ?? ZONE_LOOKS[z.kind] ?? ((_, zone) => this.drawZone(zone)))(this, z, sim);
     for (const u of sim.units) {
       const x = lerp(u.px, u.x), y = lerp(u.py, u.y), d = unit(u.kind), left = u.hp / u.max;
       // Walls and their building sites fill their tile, bring their own shadow and show their damage themselves
@@ -819,14 +821,9 @@ export class Renderer {
 
   private drawBullet(sim: Sim, i: number, x: number, y: number, a: number): void {
     const A = this.atlas, age = 1 - sim.blife[i]! / sim.bmax[i]!, look = BULLET_LOOKS[SOURCES[sim.bsource[i]!] as WeaponId];
-    if (sim.bflame[i]) {
-      const tint = age < 0.35 ? 0xffd070 : age < 0.7 ? 0xff7a20 : 0xc03010;
-      this.glow.put(A.glow, x, y, 0, 0.22 + age * 0.75, 0.22 + age * 0.75, tint, 0.6 * (1 - age * 0.7));
-      if (i % 4 === 0) this.lights.put(A.glow, x, y, 0, 2.6, 2.6, 0xff8a30, 0.35);
-      return;
-    }
     const own = sim.blevel[i]! > 1 ? looksOf(SOURCES[sim.bsource[i]!]!, sim.blevel[i]!).bullet : null;
     if (own) { own(this, { x, y, a, k: age, mode: sim.bmode[i]!, i, blast: sim.bblast[i]! > 0 }); return; }
+    if (sim.bflame[i]) { flying(this, x, y, age, i); return; }
     if (look) { look(this, x, y, a, age); return; }
     if (sim.bblast[i]) {
       this.fxBatch.put(A.grenade, x, y, this.time * 20, 1.1);

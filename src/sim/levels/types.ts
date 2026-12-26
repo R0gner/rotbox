@@ -89,6 +89,8 @@ export interface WeaponRules extends ShieldRules, RushRules {
   clears?: ((sim: Sim, b: number) => boolean) | null;
   /** Whoever it hits is carried along by its bullet. Only for the measurement of the shop, which puts everybody else back into their place. */
   takes?: boolean;
+  /** Bullet b leaves no pool where it comes down, although its weapon does (WeaponDef.burst) */
+  dry?: ((sim: Sim, b: number) => boolean) | null;
   /** The way of bullet b is over, before it is taken away */
   ends?: ((sim: Sim, b: number) => void) | null;
   /** How wide a bullet of this mode is, for those that roll through everybody. Whoever it touches is hit once. */

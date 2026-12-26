@@ -1,6 +1,6 @@
 /** Allies, structures and effects on the ground. Only the server and local games run this, clients get the result. */
 import {
-  BURN, CROWDING, GNAW, RAISE, UNITS, ZOMBIES, ZONES, Z_BOSS, biteOf, flight, unit, weapon, zombieDamageScale, zombieHpScale,
+  BURN, CROWDING, FIRE, GNAW, RAISE, UNITS, ZOMBIES, ZONES, Z_BOSS, biteOf, flight, unit, weapon, zombieDamageScale, zombieHpScale,
   type AbilityId, type UnitKind, type WeaponId, type ZoneDef, type ZoneKind,
 } from './content';
 import { SOURCE } from './tally';
@@ -67,6 +67,12 @@ export function crowding(sim: Sim, p: Player, id: AbilityId | WeaponId): number 
 export function addZone(sim: Sim, p: Player, kind: ZoneKind, x: number, y: number, power: number): Zone | null {
   if (sim.replica) return null;
   const d: ZoneDef = ZONES[kind], z: Zone = { kind, owner: p.id, x, y, r: d.radius, life: d.life, power };
+  if (d.burns) {
+    const own = sim.zones.filter((o) => o.owner === p.id && (ZONES[o.kind] as ZoneDef).burns);
+    const fed = own.find((o) => o.kind === kind && Math.hypot(o.x - x, o.y - y) < d.radius * FIRE.same);
+    if (fed) { fed.life = Math.max(fed.life, d.life); fed.power = Math.max(fed.power, power); return fed; }
+    if (own.length >= FIRE.patches) sim.zones.splice(sim.zones.indexOf(own[0]!), 1);
+  }
   sim.zones.push(z);
   return z;
 }
@@ -90,11 +96,11 @@ export function refitUnits(sim: Sim): void {
 }
 
 /** The player whose challenge holds a zombie standing there, the closest one if there are several */
-export function lurer(sim: Sim, x: number, y: number): Player | null {
+export function lurer(sim: Sim, among: readonly Zone[], x: number, y: number): Player | null {
   let best = 1e9, found: Player | null = null;
-  for (const z of sim.zones) {
-    const d: ZoneDef = ZONES[z.kind], p = sim.players[z.owner]!;
-    if (!d.lure || !visible(p)) continue;
+  for (const z of among) {
+    const p = sim.players[z.owner]!;
+    if (!visible(p)) continue;
     const dist = Math.hypot(p.x - x, p.y - y);
     if (dist <= z.r && dist < best) { best = dist; found = p; }
   }
@@ -110,6 +116,9 @@ const challenged = (sim: Sim, p: Player): number =>
   }, 0);
 /** On the side of whoever made it, and within it */
 export const beside = (sim: Sim, z: Zone, p: Player): boolean => p.alive && sim.players[z.owner]!.team === p.team && Math.hypot(p.x - z.x, p.y - z.y) <= z.r;
+
+/** The zones that `lurer` looks through: once per step, there may be hundreds of others */
+export const challenges = (sim: Sim): Zone[] => sim.zones.filter((z) => (ZONES[z.kind] as ZoneDef).lure);
 
 /** What zombies go for besides the players */
 export const baits = (sim: Sim): Unit[] => sim.units.filter((u) => unit(u.kind).bait);
@@ -139,12 +148,12 @@ function outOfSquare(units: readonly Unit[], map: GameMap, u: Unit, half: number
   return ways.find((w) => !map.isSolid(w.x, w.y) && !units.some((o) => o !== u && unit(o.kind).block && reaches(o, w.x, w.y, 1))) ?? ways[0]!;
 }
 
-/** Keeps somebody with this radius out of everything solid. Also part of the prediction. */
-export function pushOut(units: readonly Unit[], map: GameMap, x: number, y: number, radius: number): { x: number; y: number } {
+/** Keeps somebody with this radius out of everything solid. player: walks through what only stops zombies. Also part of the prediction. */
+export function pushOut(units: readonly Unit[], map: GameMap, x: number, y: number, radius: number, player = false): { x: number; y: number } {
   for (const u of units) {
-    const { solid, block: half, radius: size } = unit(u.kind);
+    const { solid, yields, block: half, radius: size } = unit(u.kind);
     // Every zombie asks this about every wall: most are far away
-    if (!solid || Math.abs(x - u.x) >= size + radius || Math.abs(y - u.y) >= size + radius) continue;
+    if (!solid || (player && yields) || Math.abs(x - u.x) >= size + radius || Math.abs(y - u.y) >= size + radius) continue;
     if (half) { ({ x, y } = outOfSquare(units, map, u, half, x, y, Math.min(WALL_GIRTH, radius))); continue; }
     const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy), min = radius + size;
     if (d < min && d > 0.01) { x = u.x + (dx / d) * min; y = u.y + (dy / d) * min; }
@@ -245,9 +254,10 @@ export function nearest(sim: Sim, u: Unit, x: number, y: number, range: number):
   return found;
 }
 
-/** Damage and slowing of everything on the ground. zslow only lives for this tick. */
+/** Damage and slowing of everything on the ground. zslow and zlit only live for this tick. */
 export function stepZones(sim: Sim): void {
   sim.zslow.fill(0, 0, sim.zn);
+  sim.zlit.fill(0, 0, sim.zn);
   for (const p of sim.players) p.slow = 0;
   for (const z of sim.zones) {
     const d: ZoneDef = ZONES[z.kind], p = sim.players[z.owner]!;
@@ -257,6 +267,7 @@ export function stepZones(sim: Sim): void {
     if (d.lure) { z.x = p.x; z.y = p.y; if (!p.alive) z.life = 0; }
     if (d.hastens) for (const o of sim.players) if (o.slow <= 0 && beside(sim, z, o)) o.slow = -d.hastens;
     if (d.damage || d.slow || d.lure) tread(sim, z, d);
+    if (d.exposes) sim.forNear(z.x, z.y, z.r, (i) => { sim.zlit[i] = Math.max(sim.zlit[i]!, d.exposes!); });
     const bite = d.damage > 0 && (sim.tick & 7) === 0;
     // A lane or a banner does nothing to them
     if (!d.slow && !bite) continue;

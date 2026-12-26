@@ -18,11 +18,12 @@ export const MOST = 12;
 
 /** Every tick, before the zombies move */
 export function stepStatus(sim: Sim): void {
-  const { zair, zchill, zfear, zmarkt, zfly } = sim;
+  const { zair, zchill, zfear, zmarkt, zfly, zwet } = sim;
   for (let i = 0; i < sim.zn; i++) {
     if (zair[i]! > 0) zair[i] = Math.max(0, zair[i]! - TICK);
     if (zfly[i]! > 0 && (zfly[i] = Math.max(0, zfly[i]! - TICK)) < TICK / 2) land(sim, i);
     if (zchill[i]! > 0) zchill[i] = Math.max(0, zchill[i]! - TICK);
+    if (zwet[i]! > 0) zwet[i] = Math.max(0, zwet[i]! - TICK);
     if (zfear[i]! > 0) zfear[i] = Math.max(0, zfear[i]! - TICK);
     if (zmarkt[i]! > 0 && (zmarkt[i] = Math.max(0, zmarkt[i]! - TICK)) === 0) sim.zmark[i] = 0;
   }

@@ -357,6 +357,8 @@ export interface Snapshot {
   boss: Map<number, number>;
   /** Ids of the elite zombies among them */
   elite: Set<number>;
+  /** Ids of those that are wet with fuel */
+  wet: Set<number>;
   shots: { x: number; y: number; vx: number; vy: number }[];
   barrels: { x: number; y: number; kind: BarrelKind }[];
   crates: Omit<Crate, 'hp'>[];
@@ -414,7 +416,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
     for (const p of sim.players) w.u8(arena.wins[p.id] ?? 0);
   }
 
-  const at = w.pos, bosses: number[] = [], elites: number[] = [];
+  const at = w.pos, bosses: number[] = [], elites: number[] = [], wet: number[] = [];
   let n = 0;
   w.u16(0);
   for (let i = 0; i < sim.zn; i++) {
@@ -428,13 +430,16 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
     w.u8(((sim.zwalk[i]! | 0) & 3) | (above(sim, i) << 2));
     if (boss) bosses.push(i);
     if (sim.zelite[i]) elites.push(i);
+    if (sim.zwet[i]! > 0) wet.push(i);
   }
   w.patch16(at, n);
   w.u8(bosses.length);
   for (const i of bosses) { w.u16(sim.zid[i]! & 0xffff); w.u16(Math.round(Math.max(0, sim.zhp[i]! / sim.zmax[i]!) * 65535)); }
 
-  w.u16(elites.length);
-  for (const i of elites) w.u16(sim.zid[i]! & 0xffff);
+  for (const some of [elites, wet]) {
+    w.u16(some.length);
+    for (const i of some) w.u16(sim.zid[i]! & 0xffff);
+  }
 
   const shots = sim.shots.filter((s) => inside(s.x, s.y)).slice(0, 255);
   w.u8(shots.length);
@@ -494,7 +499,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const s: Snapshot = {
     frame, ack, phase, wave, remaining, time, shopLeft, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
     zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
-    index: new Map(), boss: new Map(), elite: new Set(), shots: [], barrels: [], crates: [], finds: [], units: [], zones: [], corpses: [], events: [],
+    index: new Map(), boss: new Map(), elite: new Set(), wet: new Set(), shots: [], barrels: [], crates: [], finds: [], units: [], zones: [], corpses: [], events: [],
   };
   for (let i = 0; i < zn; i++) {
     s.index.set((s.zid[i] = r.u16()), i);
@@ -504,6 +509,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   }
   for (let n = r.u8(); n > 0; n--) { const id = r.u16(); s.boss.set(id, r.u16() / 65535); }
   for (let n = r.u16(); n > 0; n--) s.elite.add(r.u16());
+  for (let n = r.u16(); n > 0; n--) s.wet.add(r.u16());
   for (let n = r.u8(); n > 0; n--) s.shots.push({ x: r.coord(), y: r.coord(), vx: r.f32(), vy: r.f32() });
   for (let n = r.u8(); n > 0; n--) s.barrels.push({ kind: BARREL_KINDS[r.u8()]!, x: r.coord(), y: r.coord() });
   for (let n = r.u8(); n > 0; n--) s.crates.push({ kind: CRATE_KINDS[r.u8()]!, x: r.coord(), y: r.coord() });
