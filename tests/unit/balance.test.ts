@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeSnapshot, encodeSnapshot, Writer } from '../../src/net/protocol';
 import {
-  BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, ZOMBIES, Z_SPITTER, Z_WALKER, COINS, bossHealth, bossesOf, coinHeal, coinShare, toughness, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, zombieDamageScale, zombieHpScale,
+  BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, ZOMBIES, Z_SPITTER, Z_WALKER, COINS, bossHealth, bossesOf, coinHeal, coinShare, toughness, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, waveWrath, zombieDamageScale, zombieHpScale,
 } from '../../src/sim/content';
 import { openLab } from '../../src/sim/lab';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -54,6 +54,9 @@ describe('Long waves', () => {
 
   it('take longer with a boss, and never come in the lab', () => {
     expect(furyStart(5)).toBeGreaterThan(furyStart(6));
+    // Whoever cannot be killed is hurt more and more, but only long after everybody else is done
+    const end = furyStart(20) + FURY.rise + FURY.wrath.after * 60;
+    expect([waveWrath(20, 0), waveWrath(20, end), waveWrath(20, end + 120)]).toEqual([1, 1, 1 + 2 * FURY.wrath.perMinute]);
     expect([waveFury(1, furyStart(1)), waveFury(1, furyStart(1) + FURY.rise / 2), waveFury(1, 9999)]).toEqual([0, 0.5, 1]);
     const s = new Sim(1, 1);
     openLab(s);
