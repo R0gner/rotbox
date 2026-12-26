@@ -257,6 +257,8 @@ export function stepZones(sim: Sim): void {
     if (d.hastens) for (const o of sim.players) if (o.slow <= 0 && beside(sim, z, o)) o.slow = -d.hastens;
     if (d.damage || d.slow || d.lure) tread(sim, z, d);
     const bite = d.damage > 0 && (sim.tick & 7) === 0;
+    // A lane or a banner does nothing to them
+    if (!d.slow && !bite) continue;
     sim.forNear(z.x, z.y, z.r, (i) => {
       sim.zslow[i] = Math.max(sim.zslow[i]!, sim.ztype[i] === Z_BOSS ? d.slow / 2 : d.slow);
       if (bite) z.life -= (d.wear ?? 0) / z.power;

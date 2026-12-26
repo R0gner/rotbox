@@ -1247,7 +1247,7 @@ export class Sim {
 
   /** Calls fn for every living zombie whose edge lies within the radius. */
   forNear(x: number, y: number, r: number, fn: (i: number, d: number) => void): void {
-    const R = r + MAX_RADIUS;
+    const R = r + MAX_RADIUS, far = R * R * 1.0001;
     const c0 = Math.max(0, ((x - R) / HC) | 0), c1 = Math.min(HCOLS - 1, ((x + R) / HC) | 0);
     const r0 = Math.max(0, ((y - R) / HC) | 0), r1 = Math.min(HROWS - 1, ((y + R) / HC) | 0);
     for (let cy = r0; cy <= r1; cy++)
@@ -1256,7 +1256,10 @@ export class Sim {
         for (let k = this.cellStart[c]!, e = this.cellStart[c + 1]!; k < e; k++) {
           const i = this.cellItems[k]!;
           if (this.zhp[i]! <= 0 || this.zrise[i]! > 0) continue;
-          const d = Math.hypot(this.zx[i]! - x, this.zy[i]! - y);
+          const dx = this.zx[i]! - x, dy = this.zy[i]! - y;
+          // Most of a cell is out of reach, and Math.hypot() is slow
+          if (dx * dx + dy * dy > far) continue;
+          const d = Math.hypot(dx, dy);
           if (d <= r + ZOMBIES[this.ztype[i]!]!.radius) fn(i, d);
         }
       }
