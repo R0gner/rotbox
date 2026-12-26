@@ -313,6 +313,15 @@ test('menus at a glance: short lists do not scroll, long ones say so, everything
   await look('pause');
   await entry(page, 'pauseList', 'Resume').tap();
   await mode(page).toBe('game');
+  await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.wave = 20; s.openShop(); });
+  await expect(page.locator('#overText .made')).toBeVisible();
+  await look('over');
+  await measure(page, 'goal');
+  await page.waitForTimeout(700);
+  await entry(page, 'overList', 'Keep going').tap();
+  await mode(page).toBe('shop');
+  await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.startWave(); });
+  await mode(page).toBe('game');
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.players[0].invuln = 0; s.hurtPlayer(s.players[0], 9999, 0, 0); });
   await look('over');
 });

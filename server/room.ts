@@ -16,6 +16,8 @@ export const EMPTY_SECONDS = 180;
 /** Whoever has not done anything for this long has only forgotten to close the page. See Room.playing */
 export const IDLE_SECONDS = 15 * 60;
 export const SHOP_SECONDS = 60;
+/** The host has so long to decide at the goal, then the run ends there */
+export const GOAL_SECONDS = 60;
 /** Computer players buy this long after the shop has opened */
 const BOT_SHOP_SECONDS = 1.5;
 /** From closing the menu until the game goes on */
@@ -70,7 +72,10 @@ export class Room {
   private seed = 0;
   private frame = 0;
   private emptyFor = 0;
+  /** Ticks in the shop, or at the goal */
   private shopTicks = 0;
+  /** Nobody has decided at the goal: this run keeps nobody any more */
+  private abandoned = false;
   /** The round in the arena that has had its countdown */
   private counted = 0;
   /** Somebody has opened their menu. left: ticks until the game goes on, null while the menu is still open. open: ticks it has been open. member: null at the start of a round */
@@ -92,10 +97,11 @@ export class Room {
 
   /**
    * True while a new version of the server would take the game away from somebody: a person who has done something lately,
-   * or one who has lost the connection and can still come back. Bots are no members.
+   * or one who has lost the connection and can still come back. Bots are no members. A run that has ended at the goal
+   * because nobody has decided does not count, until somebody does something again.
    */
   get playing(): boolean {
-    return !this.dead && this.members.some((m) => !m.link || m.idle <= IDLE_SECONDS * HZ);
+    return !this.dead && this.members.some((m) => (!m.link && !this.abandoned) || m.idle <= IDLE_SECONDS * HZ);
   }
 
   private taken(): Set<number> {
@@ -209,7 +215,7 @@ export class Room {
   /** Called when a player opens their menu, and again when they come back with an open one. */
   private hold(m: Member, pid: number): void {
     const old = this.pause;
-    if (!this.sim || this.sim.phase === 'over' || (this.barred?.member === m && this.barred.pid === pid)) return;
+    if (!this.sim || this.sim.phase === 'goal' || this.sim.phase === 'over' || (this.barred?.member === m && this.barred.pid === pid)) return;
     // A countdown belongs to nobody any more, an open menu to its owner
     if (old?.left === null && old.member !== m) return;
     this.pause = { member: m, pid, left: null, open: old?.member === m ? old.open : 0 };
@@ -260,7 +266,12 @@ export class Room {
         this.sendSeats();
         break;
       case 'start':
-        if (!this.sim || this.sim.phase === 'over') this.start();
+        if (!this.sim || this.sim.phase === 'over' || (this.sim.phase === 'goal' && m === this.host)) this.start();
+        break;
+      case 'goOn':
+        if (m !== this.host || this.sim?.phase !== 'goal') return;
+        this.shopTicks = 0;
+        this.sim.goOn();
         break;
       case 'buy':
         if (!this.pause && mine(msg.pid) && Number.isInteger(msg.index)) this.sim?.buy(msg.pid, msg.index, msg.slot === 1 ? 1 : 0);
@@ -304,6 +315,7 @@ export class Room {
     bots.forEach((b, i) => { this.sim!.players[next + i]!.cpu = b.skill; });
     this.bots = new Bots(this.seed);
     this.shopTicks = 0;
+    this.abandoned = false;
     this.counted = 0;
     this.pause = this.barred = null;
     for (const m of this.members) { m.sentSlow = []; m.queue = []; m.last = []; m.ack = 0; m.events = []; m.silent = 0; }
@@ -323,7 +335,7 @@ export class Room {
     if (!sim) return;
 
     if (this.barred && --this.barred.left <= 0) this.barred = null;
-    if (this.pause?.left === 0 || sim.phase === 'over') this.pause = null;
+    if (this.pause?.left === 0 || sim.phase === 'goal' || sim.phase === 'over') this.pause = null;
     if (sim.arena && sim.phase === 'wave' && this.counted !== sim.wave) {
       this.counted = sim.wave;
       this.pause ??= { member: null, pid: 0, left: ARENA.countdown * HZ, open: 0 };
@@ -352,6 +364,7 @@ export class Room {
     }
     for (const m of this.members) m.queue = [];
     if (sim.phase === 'shop') this.shop(sim);
+    if (sim.phase === 'goal') this.goal(sim);
   }
 
   /** Inputs that arrive in a pause are used up, so that nobody walks or shoots with them later. Not sending any is no silence. */
@@ -398,6 +411,19 @@ export class Room {
     if (this.shopTicks > SHOP_SECONDS * HZ) for (const p of sim.players) if (sim.phase === 'shop') sim.setReady(p.id, true);
   }
 
+  /** Waits for the host, but not forever */
+  private goal(sim: Sim): void {
+    if (++this.shopTicks <= GOAL_SECONDS * HZ) return;
+    sim.stop();
+    this.abandoned = true;
+    for (const m of this.members) m.idle = IDLE_SECONDS * HZ + 1;
+  }
+  /** Seconds left in the shop or at the goal */
+  private get left(): number {
+    const most = this.sim?.phase === 'shop' ? SHOP_SECONDS : this.sim?.phase === 'goal' ? GOAL_SECONDS : 0;
+    return Math.max(0, Math.ceil(most - this.shopTicks / HZ));
+  }
+
   // ── Sending ──────────────────────────────────────────────────────
 
   private send(m: Member, msg: ServerMessage): void {
@@ -431,7 +457,7 @@ export class Room {
   }
 
   private sendSlow(m: Member, sim: Sim): void {
-    const score = sim.phase === 'shop' || sim.phase === 'over';
+    const score = sim.phase === 'shop' || sim.phase === 'goal' || sim.phase === 'over';
     for (const p of sim.players) {
       const s = { ...slowState(p, score), ...(score && m.own.includes(p.id) ? statistics(p) : {}) }, json = JSON.stringify(s);
       if (m.sentSlow[p.id] === json) continue;
@@ -449,7 +475,7 @@ export class Room {
     const bots = new Set(this.members.filter((x) => this.isBot(x)).flatMap((x) => x.own));
     const pause = this.pause && { by: this.pause.pid, countdown: this.pause.left === null ? 0 : Math.floor(this.pause.left / HZ) + 1, wait: this.pauseWait };
     m.link.send(encodeSnapshot(writer, sim, {
-      frame: this.frame, ack: m.ack, pause, asked: m.asked, shopLeft: sim.phase === 'shop' ? Math.max(0, Math.ceil(SHOP_SECONDS - this.shopTicks / HZ)) : 0,
+      frame: this.frame, ack: m.ack, pause, asked: m.asked, shopLeft: this.left,
       area: this.area(m, sim), bots, events, own: new Set(m.own),
     }));
   }

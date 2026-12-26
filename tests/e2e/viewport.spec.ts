@@ -287,6 +287,21 @@ for (const players of [1, 4])
     await everySize(page, `over${players}`, seen(page));
   });
 
+for (const players of [1, 4])
+  test(`the goal with ${players}, and a defeat after it`, async ({ page }) => {
+    await open(page);
+    await join(page, players);
+    await start(page);
+    await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.wave = 20; s.time = 2345; for (const p of s.players) { p.kills = 1234; p.damage = 234567; } });
+    await everySize(page, `counter${players}`);
+    await page.evaluate(() => (window as any).__ROTBOX__.sim.openShop());
+    await mode(page).toBe('over');
+    await everySize(page, `goal${players}`, seen(page));
+    await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.goOn(); s.startWave(); s.god = false; for (const p of s.players) { p.invuln = 0; s.hurtPlayer(p, 9999, 0, 0); } });
+    await expect(page.locator('#overText .goal')).toBeVisible();
+    await everySize(page, `after-goal${players}`, seen(page));
+  });
+
 test('lab with panel and showcase', async ({ page }) => {
   await open(page, '/?lab=hunter');
   await everySize(page, 'lab-character');

@@ -3,7 +3,7 @@
  * balancing comes from content.ts of whatever version loads the save.
  */
 import {
-  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId,
+  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId,
 } from './content';
 import { COLS, ROWS, type Prop } from './map';
 import { SOURCES, readTally, type Tally } from './tally';
@@ -30,14 +30,14 @@ export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', '
 export function saveSim(sim: Sim) {
   const rows = <K extends (typeof ZOMBIE_ARRAYS | typeof BULLET_ARRAYS)[number]>(names: readonly K[], n: number) =>
     Object.fromEntries(names.map((k) => [k, Array.from(sim[k].subarray(0, n))])) as Record<K, number[]>;
-  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due } = sim;
+  const { phase, wave, tick, time, god, friendlyFire, endless, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due } = sim;
   const { solid, props, lamps, dist } = sim.map;
   return {
     version: SAVE_VERSION,
     // Without it: from when abilities had three levels and began with what is level III now
     levels: MAX_ABILITY_TIER,
     rng: sim.rng.state,
-    phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests,
+    phase, wave, tick, time, god, friendlyFire, endless, toSpawn, arena, omen, guests,
     ...sim.internals,
     map: { solid: Array.from(solid), props, lamps, dist: Array.from(dist) },
     players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due,
@@ -192,7 +192,7 @@ function read(data: unknown): Sim {
   if (old) for (const p of sim.players) for (const a of p.abilities) a.tier = Math.min(MAX_ABILITY_TIER, a.tier + 2);
 
   sim.rng.state = int(0, 0xffffffff)(o.rng);
-  sim.phase = id({ wave: 0, cleared: 0, shop: 0, over: 0 } satisfies Record<Phase, 0>)(o.phase);
+  sim.phase = id({ wave: 0, cleared: 0, shop: 0, goal: 0, over: 0 } satisfies Record<Phase, 0>)(o.phase);
   sim.wave = int(1)(o.wave);
   sim.tick = int(0)(o.tick);
   sim.time = num(o.time);
@@ -200,6 +200,8 @@ function read(data: unknown): Sim {
   // Older saves do not have it
   sim.friendlyFire = o.friendlyFire === undefined ? false : bool(o.friendlyFire);
   sim.arena = arena(saved.length)(o.arena);
+  // Older saves are from before there was a goal: whoever is past it goes on
+  sim.endless = o.endless === undefined ? !sim.arena && (sim.wave > GOAL || (sim.wave === GOAL && sim.phase === 'shop')) : bool(o.endless);
   sim.toSpawn = int(0)(o.toSpawn);
   // Older saves are from before items could change a wave, or not in every way yet
   sim.omen = o.omen === undefined ? { ...NO_OMEN } : shape<Omen>(Object.fromEntries((Object.keys(NO_OMEN) as OmenId[]).map((k) => [k, (v: unknown) => (v === undefined ? 0 : int(OMEN_LEAST[k], OMEN_MOST[k])(v))])) as Shape<Omen>)(o.omen);

@@ -381,7 +381,7 @@ export const en = {
 
   title: {
     play: 'Play',
-    best: (wave: number) => `Personal best: wave ${wave}`,
+    best: (wave: number) => `Personal best: wave ${wave}`, goal: (waves: number) => `all ${waves} waves survived`,
     language: 'Language',
   },
   setup: {
@@ -474,7 +474,7 @@ export const en = {
     perfect: 'Perfect!',
     shieldBroken: 'Shield broken!',
     seconds: (v: string) => `${v} s`,
-    wave: (n: number) => `Wave ${n}`,
+    wave: (n: number) => `Wave ${n}`, waveOf: (n: number, goal: number) => `Wave ${n} / ${goal}`,
     left: (n: number) => `${n} left`,
     cleared: 'Cleared!', coinsLost: (n: string) => `${n} ${n === '1' ? 'coin' : 'coins'} left lying and lost`,
     down: 'Down, back after the wave', downMedic: 'Down, a medic can help', revived: 'Back on their feet!', spared: 'Still standing!',
@@ -684,7 +684,7 @@ export const en = {
       smallBlast: 'Small explosion', blast: 'Explosion', bigBlast: 'Big explosion', fire: 'Catches fire', bigFire: 'Big fire', dry: 'Empty weapon', drawn: 'Bow fully drawn', chip: 'Repaired',
       hurt: 'Hurt', down: 'Goes down', revived: 'Revived', healed: 'Healed', spared: 'Adrenaline blocks a deadly hit', touchdown: 'Lands after a jump', saved: 'Survives a deadly hit', dodge: 'Dodges', appear: 'Visible again', leech: 'Drinks blood',
       block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', coin: 'Coin', gathered: 'Coins heal',
-      wave: 'A wave begins', bossWave: 'The Box is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', over: 'Overrun',
+      wave: 'A wave begins', bossWave: 'The Box is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', goal: 'All waves survived', over: 'Overrun',
       freeze: 'Ice barrel', discharge: 'Electric barrel', looterComes: 'A loot runner shows up', looterGone: 'A loot runner gets away', crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
     },
     ui: {
@@ -717,9 +717,11 @@ export const en = {
   },
 
   over: {
-    title: 'Overrun',
+    title: 'Overrun', made: 'You made it',
     record: 'New personal best: ',
     summary: (wave: number, time: string) => `wave ${wave} after ${time} minutes of fighting`,
+    allWaves: (waves: number, time: string) => `all ${waves} waves survived in ${time} minutes of fighting`, goal: (waves: number) => `All ${waves} waves survived`,
+    goOn: 'Keep going without an end', decide: 'Does it go on?', hostDecides: 'The host decides whether it goes on.',
     kills: 'Kills', damage: 'Damage',
   },
 

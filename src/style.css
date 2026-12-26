@@ -164,6 +164,7 @@ h1 span { color: var(--red); }
 .note { color: var(--dim); font-size: 14px; max-width: 640px; text-align: center; }
 .note:empty, #best:empty { display: none; }
 #best { color: #ffc845; font-size: 18px; font-weight: 700; }
+#best small { font-size: 14px; }
 .keys { border-collapse: collapse; font-size: 13px; color: #c9ced6; background: rgba(16, 18, 23, .66); border-radius: 10px; }
 .keys th { color: var(--dim); font-weight: 600; }
 .keys th, .keys td { padding: 5px 13px; text-align: center; }
@@ -496,7 +497,10 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 @media (max-height: 900px) { #lobby { gap: 10px; } #lobbyList { gap: 5px; } #lobbyList button { padding: 6px; font-size: 15px; } #lobbyCode { font-size: 80px; } }
 #overText { text-align: center; }
 #overText h2 { padding-top: .15em; font-size: clamp(48px, 8vw, 100px); color: var(--red); }
+#overText .made { color: #ffcf63; }
 #overText p { margin: 14px 0; font-size: 19px; }
+#overText .goal { color: #ffcf63; font-weight: 700; } #overText .goal .icon { margin-right: .4em; }
+#overText .waits { color: var(--dim); font-size: 16px; }
 #overText table { margin: auto; border-spacing: 26px 4px; font-size: 17px; }
 #overText td b { color: var(--c); }
 #overText .champion { color: var(--c); } #overText .champion .icon { width: .8em; height: .8em; margin-right: .2em; color: #ffcf63; }
