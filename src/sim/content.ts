@@ -689,6 +689,8 @@ export const UNITS = {
   // Zombies and players still walk through and shots fly over it, whoever fires them. One at a time, see finish. life: see WALL.seconds
   site: { hp: 400, radius: 25, solid: false, cover: false, bait: false, life: 4.5, becomes: 'wall', limit: Infinity, source: 'wall' },
   decoy: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },
+  // What a dash leaves behind at its last level, see src/sim/levels/heavy.ts
+  image: { hp: 60, radius: 14, solid: false, cover: false, bait: true, life: 1.7, limit: 1, source: 'dash' },
   // A shadow clone whose place has already been swapped, which works once
   double: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },
   dog: { hp: 80, radius: 11, solid: false, cover: false, bait: false, life: 0, limit: 1, speed: 270, damage: 9, cooldown: 0.55, range: 240, source: 'sic' },
@@ -789,6 +791,8 @@ export const ZONES = {
   redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
   // What a bullet storm leaves on the ground from level II on, see levels/guns.ts
   brass: { radius: 150, life: 6, damage: 0, slow: 0, source: 'storm' },
+  // The ground a tank has broken, see levels/heavy.ts
+  rubble: { radius: 230, life: 4, damage: 0, slow: 0.2, source: 'shockwave' },
   challenge: { radius: 340, life: 5, damage: 0, slow: 0, source: 'taunt', lure: true, armor: 8 },
   medpack: { radius: 26, life: 20, damage: 0, slow: 0, source: 'medpack', heals: 30 },
 } as const satisfies Record<string, ZoneDef>;

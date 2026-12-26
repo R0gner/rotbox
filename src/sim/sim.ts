@@ -5,9 +5,9 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, SHOCKWAVE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
+  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, grenadeRadius, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, plainPower, drawnAt, zombieDamageScale, zombieHpScale,
+  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, plainPower, drawnAt, zombieDamageScale, zombieHpScale,
   ADRENALINE, rushPace, rushRate, medkitShare, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights,
   cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
@@ -33,6 +33,7 @@ import { stepFlight } from './flight';
 import { mourn, replayOf, rulesOf, stepCarried } from './levels';
 import { calms, lightFeet, paceAt } from './levels/bullettime';
 import { spotted } from './levels/guns';
+import { COOKED, COOKED_FUSE, COOKED_SPEED, pinOf } from './levels/heavy';
 import { inTheAir } from './levels/springplate';
 import { rallied, sheltered } from './levels/shields';
 import { CHILL, stepStatus } from './levels/toolbox';
@@ -201,7 +202,7 @@ export interface Player {
 }
 
 export interface EnemyShot { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; life: number; damage: number }
-export interface Grenade { x: number; y: number; px: number; py: number; vx: number; vy: number; t: number; power: number; owner: number }
+export interface Grenade { x: number; y: number; px: number; py: number; vx: number; vy: number; t: number; power: number; owner: number; mode?: number }
 /** Only for the statistics. by: who set up the powder keg, or hit the barrel last. keg: made by an ability */
 interface Credit { by?: number; keg?: boolean }
 export interface Barrel extends Credit { x: number; y: number; hp: number; kind?: BarrelKind }
@@ -660,7 +661,7 @@ export class Sim {
     let pressed = inp.buttons & ~p.buttons;
     p.invuln -= TICK; p.using -= TICK; p.swing -= TICK; p.rage -= TICK; p.swap -= TICK;
     p.ambush = Math.max(0, p.ambush - TICK);
-    this.stepUtility(p, pressed);
+    this.stepUtility(p, pressed, walk);
     p.weaponCd[0] -= TICK; p.weaponCd[1] -= TICK;
     for (const n of [0, 1] as const) p.abilityCd[n] = Math.max(0, p.abilityCd[n] - TICK / crowding(this, p, p.abilities[n].id));
     const hp = p.hp;
@@ -688,7 +689,7 @@ export class Sim {
     }
     // Doing anything cancels a reload, walking and aiming do not count
     if (p.windup > 0 && this.stepAiming(p, inp.buttons, pressed)) pressed = 0;
-    if (pressed & BTN_ABILITY2 && this.startAbility(p, 1)) stopReload(p);
+    if (pressed & BTN_ABILITY2 && this.startAbility(p, 1, walk)) stopReload(p);
     for (const lasting of KIT_LASTING) lasting(this, p);
     // The button that has called something off does not attack as well
     if (p.windup < 0 && !(inp.buttons & BOTH)) p.windup = 0;
@@ -723,11 +724,11 @@ export class Sim {
       vx = Math.cos(p.dashA) * 820;
       vy = Math.sin(p.dashA) * 820;
     }
+    if (p.ram > 0) rulesOf(p.abilities[0].id, p.abilities[0].tier).rams?.(this, p, p.abilities[0].tier);
     if (p.ram > 0) {
       p.ram = Math.max(0, p.ram - TICK);
       vx = Math.cos(p.dashA) * RAM.speed;
       vy = Math.sin(p.dashA) * RAM.speed;
-      this.ramInto(p);
     }
     // A dive roll goes over barrels like a dash, but getting up does not
     const airborne = p.dash > 0 || tumbling(p) || ghost(p);
@@ -757,9 +758,9 @@ export class Sim {
   }
 
   /** The utility key uses the ability. While invisible it means showing up again, which also happens when the time is over. */
-  private stepUtility(p: Player, pressed: number): void {
+  private stepUtility(p: Player, pressed: number, walk: number): void {
     if (p.vanish > 0 && ((p.vanish -= TICK) <= 0 || pressed & BTN_ABILITY1)) { this.appear(p); return; }
-    if (pressed & BTN_ABILITY1 && this.startAbility(p, 0)) stopReload(p);
+    if (pressed & BTN_ABILITY1 && this.startAbility(p, 0, walk)) stopReload(p);
   }
 
   /** Only one weapon at a time, the one pressed last wins. */
@@ -874,12 +875,13 @@ export class Sim {
   attack(p: Player, slot: 0 | 1 = p.active, { gun = p.weapons[slot], angle, side = 0, widen = 1, boost = 1, source: from, level = gun.tier, mode: how = 0 }: Aim = {}): void {
     const w = gun, base = drawnAt(weaponAt(w.id, w.tier), p.charge), s = p.stats;
     if (base.kind === 'shield' || base.kind === 'tool') return; // see kits/knight.ts and tools.ts
-    const strike: Strike = { sim: this, p, slot, id: w.id, tier: w.tier, def: { ...base, ...(widen !== 1 && { spread: base.spread! * widen }) }, boost, power: from === undefined ? levelPower(w.id, w.tier) : plainPower(w.id, w.tier), mode: how, left: capacity(w.id) && (s.endless <= 0 || p.aside) ? p.ammo[slot] : 0 };
+    const helper = rulesOf(p.abilities[0].id, p.abilities[0].tier), strike: Strike = { sim: this, p, slot, id: w.id, tier: w.tier, def: { ...base, ...(widen !== 1 && { spread: base.spread! * widen }) }, boost, power: from === undefined ? levelPower(w.id, w.tier) : plainPower(w.id, w.tier), mode: how, left: capacity(w.id) && (s.endless <= 0 || p.aside) ? p.ammo[slot] : 0 };
     // What a level does with the weapon belongs to the weapon in the hand, not to an ability that fires it
     const rules = from === undefined ? rulesOf(w.id, w.tier) : {}, { def } = strike;
-    if (def.kind === 'melee' && p.follow > 0) rulesOf(p.abilities[0].id, p.abilities[0].tier).follows?.(strike);
+    if (def.kind === 'melee' && p.follow > 0) helper.follows?.(strike);
     rules.attack?.(strike);
     rules.shape?.(strike);
+    if (from === undefined && p.follow > 0) helper.rides?.(strike);
     const { mode } = strike, dmg = this.damageOf(p, def.damage * strike.boost * strike.power, isPrize(w.id) ? 'crate' : base.kind), source = from ?? SOURCE[w.id];
     const knock = def.knock * (isPrize(w.id) ? 1 : 1 + s.knock / 100);
     if (def.kind === 'melee') {
@@ -999,11 +1001,11 @@ export class Sim {
   }
 
   /** A grenade is only prepared here and thrown when the key is released, everything else happens at once. */
-  private startAbility(p: Player, slot: 0 | 1): boolean {
+  private startAbility(p: Player, slot: 0 | 1, walk: number): boolean {
     if (p.fly > 0) return false;
     // A second press that does something of its own, also while it recharges
     const { id, tier } = p.abilities[slot];
-    if (KIT_RECASTS[id]?.(this, p) || rulesOf(id, tier).recast?.(this, p, tier)) return false;
+    if (KIT_RECASTS[id]?.(this, p) || rulesOf(id, tier).recast?.(this, p, tier, walk)) return false;
     if (!HELD.has(id)) return this.useAbility(p, slot);
     if (abilityWait(p, slot) > 0 || p.roll > 0 || p.ram > 0 || p.vanish > 0 || ghost(p) || p.windup > 0) return false;
     p.windup = TICK;
@@ -1069,18 +1071,6 @@ export class Sim {
       case 'grenade':
         this.throwGrenade(p, p.x, p.y, windupStrength(p), pow);
         break;
-      case 'shockwave':
-        this.forNear(p.x, p.y, byTier(SHOCKWAVE.radius, SHOCKWAVE.perTier, tier), (i) => {
-          const a = Math.atan2(this.zy[i]! - p.y, this.zx[i]! - p.x);
-          if (this.replica) return;
-          this.zstun[i] = Math.max(this.zstun[i]!, SHOCKWAVE.stun * pow);
-          this.zstate[i] = 0;
-          this.hurtZombie(i, this.damageOf(p, 14 * pow, 'other'), Math.cos(a) * 760, Math.sin(a) * 760, p.id, false, false, SOURCE.shockwave);
-        });
-        if (!this.replica) this.shots = this.shots.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) > 200);
-        for (const o of this.players)
-          if (Math.hypot(o.x - p.x, o.y - p.y) < byTier(SHOCKWAVE.radius, SHOCKWAVE.perTier, tier) + PLAYER_RADIUS) this.strike(o, p.id, this.damageOf(p, 14 * pow, 'other'), p.x, p.y, { source: SOURCE.shockwave, knock: 760, stun: SHOCKWAVE.stun * pow });
-        break;
       case 'mine': {
         if (this.replica) break;
         this.map.collide(p.x + cx * 38, p.y + cy * 38, 14);
@@ -1117,34 +1107,16 @@ export class Sim {
     this.events.push({ t: 'appear', player: p.id });
   }
 
-  /** Whoever is stunned has already been hit */
-  private ramInto(p: Player): void {
-    if (this.replica) return;
-    const pow = abilityPower(p.abilities[0].tier), a = p.dashA;
-    this.forNear(p.x, p.y, PLAYER_RADIUS + RAM.reach, (i) => {
-      if (this.zstun[i]! > 0) return;
-      this.zstun[i] = RAM.stun;
-      this.zstate[i] = 0;
-      // Out of the way, to the side they are on
-      const side = Math.sign(angleDiff(Math.atan2(this.zy[i]! - p.y, this.zx[i]! - p.x), a)) || 1;
-      this.hurtZombie(i, this.damageOf(p, RAM.damage * pow, 'melee'), Math.cos(a + side * 0.6) * RAM.knock, Math.sin(a + side * 0.6) * RAM.knock, p.id, false, false, SOURCE.ram);
-    });
-    for (const o of this.players) {
-      if (!foes(o, p) || !o.alive || o.invuln > 0 || Math.hypot(o.x - p.x, o.y - p.y) > PLAYER_RADIUS * 2 + RAM.reach) continue;
-      this.strike(o, p.id, this.damageOf(p, RAM.damage * pow, 'melee'), p.x, p.y, { source: SOURCE.ram, knock: RAM.knock, stun: RAM.stun });
-      o.invuln = Math.max(o.invuln, DUEL.thrown);
-    }
-  }
-
   private throwKnives(p: Player, x: number, y: number, power: number): void {
     const dmg = this.damageOf(p, KNIVES.damage * power, 'melee');
     for (let n = 0; n < KNIVES.count; n++)
       this.spawnBullet(x + Math.cos(p.face) * 18, y + Math.sin(p.face) * 18, p.face + (n - (KNIVES.count - 1) / 2) * KNIVES.spread, KNIVES.speed, KNIVES.life, dmg, KNIVES.knock, KNIVES.pierce, 0, p.id, false, false, SOURCE.knives);
   }
 
-  throwGrenade(p: Player, x: number, y: number, strength: number, power: number): void {
-    const v = throwSpeed(strength);
-    this.grenades.push({ x, y, px: x, py: y, vx: Math.cos(p.face) * v, vy: Math.sin(p.face) * v, t: THROW.fuse, power, owner: p.id });
+  /** mode: what is special about it, see GRENADE in levels/heavy.ts */
+  throwGrenade(p: Player, x: number, y: number, strength: number, power: number, a = p.face, mode = pinOf(p, strength)): void {
+    const v = throwSpeed(strength) * (mode === COOKED ? COOKED_SPEED : 1);
+    this.grenades.push({ x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: mode === COOKED ? COOKED_FUSE : THROW.fuse, power, owner: p.id, ...(mode && { mode }) });
   }
 
   /** Damage factor of an attack by player `by` against p: 0 = it cannot hurt them. */
@@ -1248,7 +1220,7 @@ export class Sim {
 
   /** Calls fn for every living zombie whose edge lies within the radius. */
   forNear(x: number, y: number, r: number, fn: (i: number, d: number) => void): void {
-    const R = r + MAX_RADIUS;
+    const R = r + MAX_RADIUS, far = R * R * 1.0001;
     const c0 = Math.max(0, ((x - R) / HC) | 0), c1 = Math.min(HCOLS - 1, ((x + R) / HC) | 0);
     const r0 = Math.max(0, ((y - R) / HC) | 0), r1 = Math.min(HROWS - 1, ((y + R) / HC) | 0);
     for (let cy = r0; cy <= r1; cy++)
@@ -1257,7 +1229,10 @@ export class Sim {
         for (let k = this.cellStart[c]!, e = this.cellStart[c + 1]!; k < e; k++) {
           const i = this.cellItems[k]!;
           if (this.zhp[i]! <= 0 || this.zrise[i]! > 0) continue;
-          const d = Math.hypot(this.zx[i]! - x, this.zy[i]! - y);
+          const dx = this.zx[i]! - x, dy = this.zy[i]! - y;
+          // Most of a cell is out of reach, and Math.hypot() is slow
+          if (dx * dx + dy * dy > far) continue;
+          const d = Math.hypot(dx, dy);
           if (d <= r + ZOMBIES[this.ztype[i]!]!.radius) fn(i, d);
         }
       }
@@ -1833,9 +1808,9 @@ export class Sim {
       if (stops(nx, g.y)) g.vx *= -0.5; else g.x = nx;
       if (stops(g.x, ny)) g.vy *= -0.5; else g.y = ny;
       g.vx *= THROW.drag; g.vy *= THROW.drag;
-      if (g.t > 0) return true;
-      this.explode(g.x, g.y, grenadeRadius(g.power), this.damageOf(this.players[g.owner]!, 70 * g.power, 'other'), g.owner, false, SOURCE.grenade);
-      return false;
+      if (g.t > 1e-6) return true;
+      const tier = this.players[g.owner]!.abilities.find((a) => a.id === 'grenade')?.tier ?? 1;
+      return rulesOf('grenade', tier).bursts!(this, g, tier);
     });
   }
 
@@ -2073,6 +2048,7 @@ export class Sim {
   private shown(p: Player, w: { id: WeaponId; tier: number }, mode = 0, draw = 1): Strike {
     const strike: Strike = { sim: this, p, slot: p.weapons[1].id === w.id ? 1 : 0, ...w, def: { ...drawnAt(weaponOf(w), draw) }, boost: 1, power: 1, mode, left: 0 };
     rulesOf(w.id, w.tier).shape?.(strike);
+    if (p.follow > 0) rulesOf(p.abilities[0].id, p.abilities[0].tier).rides?.(strike);
     return strike;
   }
 

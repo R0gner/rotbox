@@ -3,7 +3,7 @@ import {
   Application, BitmapText, Container, Graphics, Mesh, MeshGeometry, Particle, ParticleContainer, RenderTexture, Sprite, TextStyle, Texture, type RenderOptions,
 } from 'pixi.js';
 import { t } from '../i18n';
-import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, abilityPower, grenadeRadius, hopping, rollTumble, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
+import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, abilityPower, hopping, rollTumble, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
 import { WORLD_H, WORLD_W } from '../sim/map';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { shieldOf } from '../sim/kits/shield';
@@ -13,6 +13,7 @@ import { isTool } from '../sim/tools';
 import { heldSlot, reloadOf, tumbling, windupStrength, type GameEvent, type Player, type Sim } from '../sim/sim';
 import { stabEffect } from './looks/ninja';
 import { ABILITY_LOOKS, BROKEN_LOOKS, BULLET_LOOKS, EVENT_LOOKS, EVERY_FRAME, LOOKS, SHOT_LOOKS, STRIKE_LOOKS, UNIT_LOOKS, ZONE_LOOKS } from './looks';
+import { blastRadius, pinOf } from '../sim/levels/heavy';
 import { LEVEL_ZONES, looksOf, tierOf, weaponPicture } from './levels';
 import { CHILLED, SLOWED, drawStatus } from './status';
 import { unitLevel } from '../sim/levels';
@@ -339,7 +340,7 @@ export class Renderer {
     if (pop) this.above.addChild(t); else this.above.addChildAt(t, 0);
     this.labels.push({ text: t, life: pop ? 1 : 0.7, scale: size / 40, pop });
   }
-  private blood(x: number, y: number, a: number, n: number, speed: number, tint: number): void {
+  blood(x: number, y: number, a: number, n: number, speed: number, tint: number): void {
     for (let i = 0; i < n; i++) {
       const d = a + rand(-0.7, 0.7), v = speed * rand(0.25, 1.1);
       this.emit({ x, y, vx: Math.cos(d) * v, vy: Math.sin(d) * v, life: rand(0.15, 0.42), size: rand(0.35, 1), tint, drag: 5, stain: Math.random() < 0.35 });
@@ -630,7 +631,10 @@ export class Renderer {
     v.feet[1].position.set(-stride - 1 - p.step * 0.5, 7);
     v.over = p.lift > 0.5;
     this.layers(v);
-    if (id === 'chainsaw') v.weapon.texture = v.motion.push > 0 ? this.atlas.saw[Math.floor(v.motion.clock * 40) % 3]! : this.atlas.weapons.chainsaw;
+    const run = Math.floor(v.motion.clock * 40);
+    if (id === 'chainsaw' && v.lastTier < 2) v.weapon.texture = v.motion.push > 0 ? this.atlas.saw[run % 3]! : this.atlas.weapons.chainsaw;
+    // The bars of the other levels have their teeth in turn above and below: turned over, the chain runs
+    if (id === 'chainsaw' && v.lastTier >= 2 && v.motion.push > 0 && run % 2) v.weapon.scale.y *= -1;
     v.extra.visible = v.extra.texture !== Texture.EMPTY && v.head.visible;
     if (v.extra.visible) {
       extraAt(id, p, e);
@@ -787,8 +791,10 @@ export class Renderer {
       if ((left < 0.995 && !d.block && !d.becomes && !d.flat) || d.drains) this.damaged.push({ x, y: y - d.radius - 12, left, soul: !!d.drains });
     }
     for (const g of sim.grenades) {
-      const x = lerp(g.px, g.x), y = lerp(g.py, g.y), hgt = Math.sin(Math.min(1, g.t / 0.75) * Math.PI) * 26;
+      const x = lerp(g.px, g.x), y = lerp(g.py, g.y), hgt = Math.sin(Math.max(0, Math.min(1, g.t / 0.75)) * Math.PI) * 26;
       this.shadows.put(A.shadow, x + 2, y + 3, 0, 0.3);
+      const thrown = looksOf('grenade', tierOf(sim.players[g.owner], 'grenade')).thrown;
+      if (thrown) { thrown(this, g, x, y - hgt); continue; }
       this.things.put(A.grenade, x, y - hgt, this.time * 14, 1.2);
       this.glow.put(A.glow, x, y - hgt, 0, 0.22, 0.22, 0xff3020, this.time % 0.16 < 0.08 ? 0.9 : 0.1);
     }
@@ -992,9 +998,9 @@ export class Renderer {
       }
       const aimed = p.windup > 0 ? p.abilities[heldSlot(p)] : undefined;
       if (aimed?.id === 'grenade') {
-        const d = throwDistance(windupStrength(p));
+        const d = throwDistance(windupStrength(p)), pin = pinOf(p, windupStrength(p));
         const tx = x + Math.cos(p.face) * d, ty = y + Math.sin(p.face) * d;
-        g.circle(tx, ty, grenadeRadius(abilityPower(aimed.tier))).fill({ color: col, alpha: 0.08 }).stroke({ width: 2, color: col, alpha: 0.6 });
+        g.circle(tx, ty, blastRadius(abilityPower(aimed.tier), pin)).fill({ color: col, alpha: pin ? 0.14 : 0.08 }).stroke({ width: pin ? 4 : 2, color: pin ? 0xffffff : col, alpha: 0.6 });
         g.circle(tx, ty, 5).fill({ color: col, alpha: 0.9 });
       }
       // Direction arrow

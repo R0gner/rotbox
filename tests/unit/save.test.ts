@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addUnit } from '../../src/sim/units';
 import { botInput, botShop } from '../../src/sim/bot';
 import { BASE_STATS } from '../../src/sim/content';
+import { WORLD_W } from '../../src/sim/map';
 import { BULLET_ARRAYS, SAVE_VERSION, ZOMBIE_ARRAYS, loadSim, saveSim } from '../../src/sim/save';
 import { Sim } from '../../src/sim/sim';
 
@@ -45,7 +46,8 @@ function busy(): Sim {
   s.barrels[0]!.hp = 0;
   for (const p of s.players) { p.weaponCd = [0, 0]; p.buttons = 0; p.dash = 0; p.swap = 0; p.active = 0; p.ammo = [4, 4]; p.reload = 0; }
   s.events = [];
-  s.step(s.players.map(() => ({ mx: 1, my: 0, buttons: 1 })));
+  // Towards the middle: whoever stands at the edge would only hit the wall
+  s.step(s.players.map((p) => ({ mx: p.x < WORLD_W / 2 ? 1 : -1, my: 0, buttons: 1 })));
   const counts = { zombies: s.zn, bullets: s.bn, grenades: s.grenades.length, units: s.units.length, coins: s.coins.length, barrels: s.barrels.length, shots: s.shots.length, fuses: s.internals.fuses.length };
   for (const [name, n] of Object.entries(counts)) expect(n, name).toBeGreaterThan(0);
   return s;

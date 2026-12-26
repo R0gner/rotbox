@@ -1,5 +1,5 @@
 import type { AbilityId, UnitKind, WeaponId, ZoneKind } from '../../sim/content';
-import type { FormEvent, Player, Sim } from '../../sim/sim';
+import type { FormEvent, Grenade, Player, Sim } from '../../sim/sim';
 import type { Unit, Zone } from '../../sim/units';
 import type { Effect } from '../../voices';
 import type { Ctx } from '../draw';
@@ -35,6 +35,8 @@ export interface LevelLook {
   frame?: ((r: Renderer, sim: Sim, p: Player, v: PlayerView, x: number, y: number, dt: number) => void) | null;
   /** The moment an ability is used, see Look.abilities */
   used?: ((r: Renderer, e: { x: number; y: number; strength?: number }, p: Player) => void) | null;
+  /** A grenade on its way, drawn every frame. y: how high it is, its shadow is there already */
+  thrown?: (r: Renderer, g: Grenade, x: number, y: number) => void;
   /** What it has built or called */
   units?: Partial<Record<UnitKind, (r: Renderer, u: Unit, x: number, y: number, sim: Sim) => void>>;
   /** What its form events show, by kind */

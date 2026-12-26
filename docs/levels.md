@@ -49,73 +49,87 @@ Level I is always the weapon as it was. Numbers are where to start, the measurem
 
 Arena: nobody passes a bullet on. The last round does twice the damage at most.
 
-**smg**
+**smg**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Stitcher | Held down it gets steadier instead of wilder: after 10 rounds a third of the spread | folding stock; the tracers move closer together | the rattle gets higher while it is held |
-| III | Double Stack | Reloading before it is empty puts what was left on top: those rounds are fired two at a time | two magazines taped together, double tracers | a double click when loading, a doubled rattle |
-| IV | **Hornet** | Every tenth round is a hornet: it leaves the line, buzzes around its target for 2 s and stings three times | yellow and black, a round drum; small glowing hornets with a curved trail | a buzz under the fire that gets louder the more are in the air |
+| III | Double Stack | Reloading before it is empty puts what was left on top, 10 rounds at most: those are fired two at a time. Whoever never has to reload gets it for the last two of every ten | two magazines taped together, double tracers | a double click when loading, a doubled rattle |
+| IV | **Hornet** | Every tenth round is a hornet: it leaves the line, buzzes after whoever is closest within 230 for 2 s and stings three times for 1.5 times the damage | yellow and black, a round drum; small glowing hornets with a curved trail | a buzz under the fire that gets louder the more are in the air |
 
-**shotgun**
+Arena: a hornet is a round that hits half as hard again and flies straight.
+
+**shotgun**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Slam Fire | The first shell after loading a full gun has double the pellets and throws the shooter back a step | a red shell in the open chamber | both barrels at once |
-| III | Breaching | Whoever is thrown against a wall, a barrel or another zombie by it takes the push as damage and lies there for 0.8 s | dust and a dent where they hit | a thud of the body, not of the gun |
-| IV | **Thunderhead** | The pellets of one shot remember each other: a zombie hit by 5 or more bursts and throws its own pellets on, away from the shooter | four short barrels, blue steel, a shockwave in the shape of the fan | a clap of thunder with a rolling echo |
+| II | Slam Fire | Loaded from empty to full, the first shell does double the damage and throws the shooter back a step | a red shell in the open chamber | both barrels at once |
+| III | Breaching | Whoever is thrown against a wall, a barrel or another zombie by it takes 0.9 of a pellet more and lies there for 0.8 s; whoever is stunned already does not | dust and a dent where they hit | a thud of the body, not of the gun |
+| IV | **Thunderhead** | The pellets of one shot remember each other: a zombie hit by 5 bursts and throws 6 new ones on, away from the shooter. Once per shot, and the new ones burst nobody | four short barrels, blue steel, a shockwave in the shape of the fan | a clap of thunder with a rolling echo |
 
-**rifle**
+Arena: the first shell does one and a half times the damage, nothing thunders.
+
+**rifle**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Spotter | Whoever is hit first by a shot stays marked for 4 s; marked ones take 20 % more from everybody | a scope that glints; a thin red bracket around the marked one | a soft tick when the mark sits |
-| III | Overpenetration | The shot gets stronger with every body it goes through, 25 % each | the tracer gets wider behind every zombie | the hits climb a scale |
-| IV | **Longinus** | Standing still for 0.7 s braces it: the next shot is a beam across the whole field and hits along its line again half a second later | a rifle taller than its owner, legs that fold out when braced; the line stays as a white seam and tears open | silence for a moment, then a crack and the tear |
+| III | Overpenetration | The shot gets stronger with every body it goes through, 25 % each and up to four times | the tracer gets wider behind every zombie | the hits climb a scale |
+| IV | **Longinus** | Standing still for 0.7 s braces it: the next shot is a beam of 1500 through up to 12 bodies, and its line hits again half a second later for 45 % | a rifle taller than its owner, legs that fold out when braced; the line stays as a white seam and tears open | silence for a moment, then a crack and the tear |
 
-Arena: the second hit along the line does not happen, the mark is 10 %.
+Arena: the second hit along the line does not happen, and nobody is marked.
 
-**launcher**
+**launcher**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Bouncer | Grenades that hit nobody bounce once off walls and the ground and go another 150 | a green band; the grenade hops | a hollow clonk |
-| III | Bomblets | The explosion throws out 4 small ones that go off after 0.4 s, 25 % each | small orange balls in a square | four pops after the boom |
-| IV | **Hole in One** | Every fourth grenade is an implosion: it pulls everybody within 170 together for 0.6 s before it explodes | a wide purple muzzle; a dark ball with a ring that shrinks | a sound running backwards, then the boom |
+| III | Bomblets | The explosion throws out 4 small ones that fly over everybody and go off after 0.4 s, 20 % each | small orange balls in a square | four pops after the boom |
+| IV | **Hole in One** | Every fourth grenade is an implosion: it pulls up to 24 within 170 together for 0.6 s before it explodes, a fifth wider and without bomblets | a wide purple muzzle; a dark ball with a ring that shrinks | a sound running backwards, then the boom |
 
-**minigun**
+The hole is an exception to the 12 per use: it only pulls, and the explosion after it hits everybody in reach like any other. Arena: the hole pulls nobody.
+
+**minigun**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Warm Barrels | After 1.5 s of fire its rounds are tracers that set alight for 1 s | the barrels go from grey to red | the whirr gets a second voice |
 | III | Bulwark of Lead | While it fires, acid in front of the shooter is shot out of the air | sparks where the acid was | small pings |
-| IV | **Hurricane** | Every 50 rounds without a pause a whirl of brass bursts out of it and cuts everybody within 110, and its owner walks at full speed for 2 s | six white barrels with a turbine; the brass flies as a visible ring | a turbine that howls up to the burst |
+| IV | **Hurricane** | Every 50 rounds without a pause a whirl of brass bursts out of it and cuts up to 12 within 110. From the first one on its owner walks at full speed until the next pause | six white barrels with a turbine; the brass flies as a visible ring | a turbine that howls up to the burst |
+
+The minigun of a crate is a weapon of its own and stays as it was. So does the smg of a turret: levels only do something for whoever holds the weapon.
 
 ### Heavy weapons
 
-**bat**
+**bat**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Slugger | Whoever is knocked away knocks over whom they fly into, for half of the damage | tape on the grip, a dent; flying zombies tumble | a wooden crack |
-| III | Home Run | Waiting 1.2 s before a swing makes it a home run: 2.5 times the damage, and the first one hit flies 400 far | nails; the bat twitches on the shoulder when it is ready | a rising whistle of the one who flies |
-| IV | **Grand Slam** | A home run also hits a ball of light that jumps between 5 zombies, each hit harder than the one before | a glowing white bat with wings on the knob | a stadium horn, very short |
+| II | Slugger | Up to 4 of a swing fly 75 and knock over the next one in their way, for half of the damage | white tape, a dent; splinters of light where two meet | a wooden crack |
+| III | Home Run | Every fifth swing, or the first one after a second of rest, is a home run: 2.5 times the damage, and the first one hit flies 400 far | nails; a glint runs up the bat and a bow of light stands ahead when it is ready | a rising whistle of the one who flies |
+| IV | **Grand Slam** | A home run also sends off a ball of light that jumps between 5, each hit a fifth harder than the one before | a glowing white bat with wings on the knob; the ball and its way | a stadium horn, very short, then a note per jump, each higher |
 
-**sledge**
+Arena: nobody flies into anybody, a home run does 1.5 times the damage, the ball 40 %.
 
-| Level | Name | Rules | Sees | Hears |
-|---|---|---|---|---|
-| II | Cracked Ground | Every blow leaves a crack straight ahead, 140 long: whoever steps on it in the next 2 s stumbles | a black crack in the ground | stone splitting |
-| III | Anvil | Whoever is stunned or lies down takes 60 % more and cannot be pushed away from the blow | a heavier head with a glowing edge, sparks like in a forge | an anvil |
-| IV | **Meteor** | Holding the button after a blow swings it once around and lets it come down as a meteor where one looks, up to 220 away | a head of glowing rock on a chain; a shadow on the ground shows where it lands | a roar from above, then the impact |
-
-**chainsaw**
+**sledge**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Bite | It holds on to whoever it saws: they cannot walk away, and neither can they bite | longer teeth; blood runs along the blade | the motor labours while it is in somebody |
-| III | Red Line | Every kill revs it up for 2 s, up to 3 times: faster, and it pulls its owner forward | the exhaust glows, smoke | the motor climbs a gear with every kill |
-| IV | **Butcher's Waltz** | At full revs a swing in any direction becomes a turn: 1 s of spinning, during which its owner can walk but not be bitten from in front | two blades, one on each side; a red disc | two motors out of tune |
+| II | Cracked Ground | Every blow leaves a crack straight ahead, 140 long and 3 at most: whoever steps on it in the next 2 s stumbles, once | a black crack in the ground, stones | stone splitting |
+| III | Anvil | Whoever is stunned or in the air takes 60 % more and is not pushed away. The cracks set them up for it | a heavier head with a glowing edge, sparks like in a forge | an anvil |
+| IV | **Meteor** | Every blow that hits heats the head, one on somebody stunned twice as much. With 4 the next blow calls a meteor where one looks, 70 to 220 away, 92 around | a head of glowing rock on a chain that gets brighter; a shadow on the ground shows where it lands | a roar from above, then the impact |
+
+Arena: nothing lies on the anvil, the meteor does half.
+
+**chainsaw**, finished
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Bite | It holds up to 3 whom it saws: they cannot walk away, and neither can they bite. Bosses tear themselves loose | longer teeth; blood runs along the blade | the motor labours while it is in somebody |
+| III | Red Line | Every kill, or 1.2 s in a brute or boss, revs it up for 2 s, up to 3 times: 12 % faster each, and it pulls its owner forward | the exhaust glows, small flames | the motor climbs a gear |
+| IV | **Butcher's Waltz** | The third gear is 1 s of spinning: it cuts all around and holds 5 | two blades, one on each side; a thin red circle | two motors out of tune |
+
+Arena: opponents are neither held nor pushed away, and nothing revs it up.
 
 **hammer**
 
@@ -417,14 +431,16 @@ Arena: the slam pushes and stuns through `daze()`. Opponents who walk onto it fl
 
 ### Movement
 
-**dash**
+**dash**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Slipstream | A shot right after it (0.4 s) flies twice as fast and through one more | streaks around the weapon | a whip |
-| III | Shoulder | It throws aside whoever is in the way | dust to both sides | a bump per zombie |
-| IV | Encore | Killing somebody within 1 s after it gives the dash back, once | a second shadow waits at the feet | a finger snap |
-| V | **Afterimage** | An image stays at the start for 1.5 s, draws the zombies and repeats the next shot | a blue outline that fires as well | the shot twice, the second muffled |
+| II | Slipstream | For 0.5 s after it attacks do 25 % more: shots fly 1.6 times as fast through one more, blades reach 22 further | streaks along the weapon while it lasts | a whip |
+| III | Shoulder | Whoever is in the way is thrown aside, takes a little damage and is stunned for 0.5 s | dust and sparks at everybody it meets | a bump for each |
+| IV | Encore | A kill within 1 s after it gives it back, not twice in a row | a second shadow waits at the feet | a finger snap |
+| V | **Afterimage** | An image stays at the start for 1.5 s after it. It draws them, and repeats every attack of its owner at half strength at whoever is closest to it | a blue likeness of its owner that turns to whoever it attacks | the attack once more, as if through a wall |
+
+Arena: shoulder and image do half.
 
 **roll**
 
@@ -437,14 +453,16 @@ Arena: the slam pushes and stuns through `daze()`. Opponents who walk onto it fl
 
 Arena: one bounce, off an opponent and away from them; the blow does half.
 
-**ram**
+**ram**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Snowplough | Whoever is hit is pushed along and lies in a heap at the end | the heap grows in front | scraping |
-| III | Wrecking Ball | Hitting a wall ends it in a quake: 120 around, 0.8 s of stun | stones break out | a wall falling |
-| IV | Second Gear | Tapping again turns once in the middle of it | sparks at the feet | brakes |
-| V | **Juggernaut** | A train: twice as long, brutes too, and the heap explodes at the end | horns of light, smoke like a locomotive | a steam whistle |
+| II | Snowplough | Up to 8 who are hit are pushed along and lie there in a heap for 0.9 s at the end. Whoever was stunned before is taken along, too | a plough in front of the tank, then the heap | bodies that fall on each other |
+| III | Wrecking Ball | A wall, a brute or a boss ends it in a quake: 120 around, 0.8 s of stun | stones break out, a thin ring | a wall falling |
+| IV | Second Gear | Pressing again turns once in the middle of it, to where the feet go, and starts over | sparks at the feet | brakes |
+| V | **Juggernaut** | A train: twice as long, brutes too, and the heap explodes at the end, 130 around | horns of light, steam like a locomotive | a steam whistle |
+
+Arena: nobody is pushed along, the quake and the explosion do half.
 
 **blink** (on hold: nobody carries the teleporter since the tinkerer has the spring plate, so it belongs to no work package)
 
@@ -541,14 +559,16 @@ Arena: it heals half as fast, nobody falls asleep.
 
 ### Specials
 
-**grenade**
+**grenade**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Pineapple | Splinters: whoever was at the edge bleeds for 2 s | splinters | pattering |
-| III | Cooked | Holding it for as long as the fuse makes it go off in the air on arrival, 30 % bigger | the pin flies, the fuse shows on the hand | ticking |
-| IV | Pocketful | A tap right after throwing sends a second, smaller one after it | two in an arc | two pins |
-| V | **Holy Ordnance** | It hovers for a second, counts to three in rings, and every ring pulls the crowd closer | gold with a cross, three rings | three rising bells |
+| II | Pineapple | 8 splinters fly out from the edge of the explosion, 130 far, through one | yellow with grooves, small bright splinters | a splitting on top of the blast |
+| III | Cooked | The longest throw flies twice as fast, goes off on arrival and reaches 15 % further | a ring in the hand that closes; it glows red on its way, and the circle on the ground turns white | ticking |
+| IV | Pocketful | The key again within 0.8 s throws a second one after it, three quarters the size | the next one waits at the belt, then a small one behind the big one | two pins |
+| V | **Holy Ordnance** | It hovers for 1 s and counts to three: every ring pulls 12 at most closer, then it goes off. The small one does not hover | gold with a cross, three rings that run together, each narrower | three rising bells |
+
+Arena: the rings pull nobody.
 
 **knives**
 
@@ -559,14 +579,16 @@ Arena: it heals half as fast, nobody falls asleep.
 | IV | Magnet | The key again calls them back through everybody | lines back to the hand | a steel hum |
 | V | **Blade Dancer** | They do not fall any more: for 5 s they circle and fly out one by one at whoever comes close | a crown of knives | a rhythm of steel |
 
-**shockwave**
+**shockwave**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Aftershock | A second, smaller one after 0.6 s | a second ring | the same an octave lower |
-| III | Upheaval | Those in the inner third are thrown up and fall on others | bodies in the air | a drum skin |
-| IV | Fault Line | Cracks run out to 4 sides, 300 far | cracks | stone tearing |
-| V | **Tectonic** | The ground stays broken for 4 s: every step of the tank sends a small wave | plates that stand up at an angle | a rumble with every step |
+| II | Aftershock | A second one follows after 0.6 s from wherever the tank stands by then: 80 % as wide, 60 % of the damage | a second ring | the same an octave lower |
+| III | Upheaval | Those in the inner third are thrown up. The first 6 come down on others, up to 3 each, who are hurt and stunned | bodies in the air | a drum skin |
+| IV | Fault Line | Cracks run out to 4 sides, 300 far. Whoever stands on one is hit once more and stunned | cracks with a blue light in them | stone tearing |
+| V | **Tectonic** | The ground stays broken for 4 s and slows a little: every 55 the tank walks on it sends out a small wave, 88 around | plates that stand up at an angle | the ground breaking, a rumble with every step |
+
+Arena: nobody is thrown onto anybody. The second one does half, the cracks 40 %, the steps 30 %.
 
 **mine**
 
@@ -600,16 +622,17 @@ Tapping loads both guns, and for a moment time runs slower for everything hostil
 
 Arena: opponents are a fifth slower for 0.6 s and nothing else. Freeze Frame goes through `daze()` with 0.3 s, High Noon takes half.
 
-**storm**
+**storm**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Brass Rain | The shells on the ground trip whoever walks over them | a carpet of brass | tinkling |
-| III | Crescendo | It gets faster until the end | the muzzle flashes become a ring | rising |
-| IV | Encirclement | Everybody hit is pushed towards the aim of the last turn | a turning wedge | a wind |
-| V | **Grand Finale** | It ends with all that was not hit: missed rounds stop in the air and come back at once | a dome of still bullets | a second of silence, then all of it |
+| II | Brass Rain | The storm covers 150 around the gunner with shells, until 3 s after its end. Whoever walks over them stumbles for 0.35 s every 2.2 s, everybody at a time of their own | a carpet of brass | tinkling |
+| III | Crescendo | It gets faster until the end, by 40 % | the muzzle flashes become a ring | rising |
+| IV | Encirclement | Everybody hit is driven around the gunner, the short way to where the gunner looks | streaks that run around the gunner | a wind |
+| V | **Grand Finale** | Rounds that hit nobody stop in the air, 60 per gunner at most. After the storm there are 0.4 s of silence, then all of them fly back to the gunner for 30 % of their damage and hit on the way | still rounds all around | silence, then all of it |
 
-Arena: the missed rounds do not come back.
+The storm fires the gun in the hand, but none of what the levels of that gun do: `LevelNumbers.plain` keeps their lower `power` from making it weaker. A gun that cannot fire any faster hits harder instead. Grenades never wait in the air.
+Arena: no missed rounds come back, and the crescendo keeps 84 % of the damage per round.
 
 **taunt**, finished
 
@@ -699,8 +722,8 @@ Eight packages of about the same size. Everything a package needs is in files th
 
 | Package | Weapons | Abilities |
 |---|---|---|
-| `guns` | smg, shotgun, rifle, launcher, minigun | storm, mine |
-| `heavy` | bat, sledge, chainsaw | ram, shockwave, dash, grenade, rage |
+| `guns`, finished except mine | smg, shotgun, rifle, launcher, minigun | storm, mine |
+| `heavy`, finished except rage | bat, sledge, chainsaw | ram, shockwave, dash, grenade, rage |
 | `shields` | buckler, kite, spiked, tower | bash, taunt |
 | `blades` | machete, katana, shuriken, kunai, axe, fuma | vanish, clone |
 | `fire` | flamer, torch, flaregun, sprayer, molotov, dragon | firedash, inferno |
