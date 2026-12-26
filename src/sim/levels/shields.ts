@@ -2,11 +2,11 @@
 import { BASH, SHIELD, ZONES, levelPower, zombieHpScale, type AbilityId, type WeaponId } from '../content';
 import { foes } from '../duel';
 import { shieldOf, type Shield } from '../kits/shield';
-import { PLAYER_RADIUS, TICK, angleDiff, type Player, type Sim } from '../sim';
+import { TICK, angleDiff, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addUnit, addZone, beside } from '../units';
 import { rulesOf } from '.';
-import { MOST, daze, mark, radiusOf, shoot, show, splash } from './toolbox';
+import { MOST, daze, mark, radiusOf, shoot, show, splash, strip } from './toolbox';
 import type { AbilityLevels, Blocked, WeaponLevels } from './types';
 
 /** Kinds of the form events. A stored block of the buckler adds 1 to ring. */
@@ -24,24 +24,6 @@ const every = (sim: Sim, ticks: number) => !sim.replica && sim.tick % ticks === 
 const hurts = (sim: Sim, p: Player, base: number, power: number) => sim.damageOf(p, base * power * zombieHpScale(sim.wave), 'melee');
 const behind = (p: Player, x: number, y: number) => Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) > Math.PI / 2;
 const placeOf = (sim: Sim, id: number): number => sim.zid.subarray(0, sim.zn).indexOf(id);
-
-/** Everybody on a straight strip from (x, y), long ahead and half to each side. Walls keep it off. */
-function strip(sim: Sim, p: Player, of: AbilityId | WeaponId, x: number, y: number, a: number, long: number, half: number, dmg: number, stun: number, knock: number): void {
-  if (sim.replica) return;
-  const cx = Math.cos(a), cy = Math.sin(a);
-  const under = (tx: number, ty: number, r: number) => {
-    const along = (tx - x) * cx + (ty - y) * cy;
-    return along > -r && along < long + r && Math.abs((tx - x) * cy - (ty - y) * cx) < half + r && sim.map.lineOfSight(x, y, tx, ty);
-  };
-  let hits = 0;
-  sim.forNear(x + (cx * long) / 2, y + (cy * long) / 2, long / 2 + half, (z) => {
-    if (hits >= MOST || sim.zhp[z]! <= 0 || !under(sim.zx[z]!, sim.zy[z]!, radiusOf(sim, z) * 0.6)) return;
-    hits++;
-    daze(sim, z, stun);
-    sim.hurtZombie(z, dmg, cx * (knock || 1), cy * (knock || 1), p.id, false, false, SOURCE[of]);
-  });
-  for (const o of sim.players) if (o.alive && foes(o, p) && under(o.x, o.y, PLAYER_RADIUS)) sim.strike(o, p.id, dmg * 0.5, x, y, { source: SOURCE[of], knock, stun });
-}
 
 // ── Buckler ──────────────────────────────────────────────────────
 
@@ -352,7 +334,7 @@ function siege(sim: Sim, p: Player, a: number): void {
   show(sim, 'bash', tier, RUSH.gate, { x: p.x, y: p.y, a, player: p.id, seen: true });
   if (sim.replica) return;
   const base = BASH.damage * 1.9 + (shield && p.guard > 0 ? shield.def.damage * levelPower(shield.id, shield.tier) : 0);
-  strip(sim, p, 'bash', p.x, p.y, a, RAM.long, RAM.half, sim.damageOf(p, base * RAM.damage, 'melee'), RAM.stun, RAM.knock);
+  strip(sim, { of: 'bash', by: p.id, x: p.x, y: p.y, a, long: RAM.long, half: RAM.half, dmg: sim.damageOf(p, base * RAM.damage, 'melee'), stun: RAM.stun, knock: RAM.knock });
   sim.zones = sim.zones.filter((z) => z.kind !== 'lane' || z.owner !== p.id);
   const from = { x: p.backX || p.x, y: p.backY || p.y }, whole = Math.hypot(p.x - from.x, p.y - from.y) + RAM.long;
   for (let d = 0; d <= whole; d += RAM.lane) {
@@ -468,7 +450,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
           const shield = shieldOf(p);
           if (!shield || p.guard <= 0) return;
           show(sim, 'tower', shield.tier, TOWER.bridge, { x: p.x, y: p.y, a, player: p.id, seen: true });
-          strip(sim, p, 'tower', p.x, p.y, a, BRIDGE.long, BRIDGE.half, hurts(sim, p, BRIDGE.damage, levelPower('tower', shield.tier)), BRIDGE.stun, 0);
+          strip(sim, { of: 'tower', by: p.id, x: p.x, y: p.y, a, long: BRIDGE.long, half: BRIDGE.half, dmg: hurts(sim, p, BRIDGE.damage, levelPower('tower', shield.tier)), stun: BRIDGE.stun });
         },
       },
       { carried: castle },

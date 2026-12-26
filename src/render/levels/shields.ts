@@ -20,10 +20,10 @@ const front = (p: Player, x: number, y: number, far = 27) => ({ x: x + Math.cos(
 const own = (r: Renderer, sim: Sim, e: FormEvent) => { const p = sim.players[e.player]; return !!p && r.isOwn(p); };
 const shake = (r: Renderer, sim: Sim, e: FormEvent, n: number) => { r.shake = Math.min(12, r.shake + (own(r, sim, e) ? n : n / 2)); };
 
-function spray(r: Renderer, x: number, y: number, a: number, wide: number, n: number, fast: number, tint: number, size = 0.3): void {
+function spray(r: Renderer, x: number, y: number, a: number, wide: number, n: number, fast: number, tint: number, size = 0.3, alpha = 1): void {
   for (let i = 0; i < n; i++) {
     const d = a + rnd(-wide, wide), v = rnd(fast * 0.35, fast);
-    r.emit({ tex: r.atlas.glow, x, y, vx: Math.cos(d) * v, vy: Math.sin(d) * v, life: rnd(0.14, 0.34), size: rnd(size * 0.5, size), tint, glow: true, drag: 5 });
+    r.emit({ tex: r.atlas.glow, x, y, vx: Math.cos(d) * v, vy: Math.sin(d) * v, life: rnd(0.14, 0.34), size: rnd(size * 0.5, size), tint, glow: true, drag: 5, alpha });
   }
 }
 const ring = (r: Renderer, x: number, y: number, tint: number, size: number, grow: number, life = 0.35, alpha = 0.9) => r.emit({ tex: r.atlas.ring, x, y, life, size, grow, tint, glow: true, drag: 0, alpha });
@@ -136,9 +136,10 @@ const buckler: readonly LevelLook[] = [
       for (let n = 0; n < stored(beat); n++) { const s = 0.24 + n * 0.13 + 0.02 * Math.sin(r.time * 5 + n); r.glow.put(r.atlas.ring, q.x, q.y, 0, s, s, SILVER, 0.95); }
     },
     forms: Object.fromEntries([1, 2, 3].map((n) => [BUCKLER.ring + n, (r: Renderer, e: FormEvent) => {
-      for (let i = 0; i < n; i++) ring(r, e.x, e.y, i % 2 ? 0xffffff : SILVER, 0.2 + i * 0.12, 3.6 + i * 0.5, 0.34 + i * 0.08);
-      r.light(e.x, e.y, 260 + n * 60, SILVER, 0.25);
-      spray(r, e.x, e.y, 0, 3.14, 4 + n * 3, 300, SILVER);
+      // It rings at every stop of the disc: thin circles, so that whoever stands there stays visible
+      for (let i = 0; i < n; i++) r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.28 + i * 0.06, size: 0.3 + i * 0.12, grow: 3.2 + i * 0.4, tint: SILVER, glow: true, alpha: 0.5 });
+      r.light(e.x, e.y, 180 + n * 30, SILVER, 0.18);
+      spray(r, e.x, e.y, 0, 3.14, 2 + n, 260, SILVER, 0.16, 0.6);
     }])),
     formSounds: { [BUCKLER.ring + 1]: chord(1), [BUCKLER.ring + 2]: chord(2), [BUCKLER.ring + 3]: chord(3) },
   },
@@ -220,7 +221,7 @@ const kite: readonly LevelLook[] = [
 ];
 
 /** What sticks in somebody */
-const sticking = (r: Renderer, e: FormEvent) => { spray(r, e.x, e.y, e.a, 0.9, 4, 190, 0xffd0b0); r.emit({ tex: r.atlas.extra.quill!, x: e.x, y: e.y, vx: Math.cos(e.a) * 30, vy: Math.sin(e.a) * 30, rot: e.a + Math.PI + rnd(-0.5, 0.5), life: 0.5, size: 0.8, drag: 8 }); };
+const sticking = (r: Renderer, e: FormEvent) => { spray(r, e.x, e.y, e.a, 0.9, 2, 190, 0xffd0b0, 0.16, 0.6); r.emit({ tex: r.atlas.extra.quill!, x: e.x, y: e.y, vx: Math.cos(e.a) * 30, vy: Math.sin(e.a) * 30, rot: e.a + Math.PI + rnd(-0.5, 0.5), life: 0.5, size: 0.8, drag: 8 }); };
 /** The more have bitten, the further the spikes stand out */
 function grown(r: Renderer, p: Player, x: number, y: number, tint: number): void {
   const k = bristling(slotOf(p, 'spiked'));
@@ -240,8 +241,8 @@ const spiked: readonly LevelLook[] = [
     // Quills instead of spikes, dark with pale tips
     art: (g) => { for (const y of [-14, -10.5, -7, -3.5, 0, 3.5, 7, 10.5, 14]) { path(g, [[2, y - 1.6], [20 - Math.abs(y) * 0.35, y * 1.1], [2, y + 1.6]], '#2a2230'); path(g, [[13 - Math.abs(y) * 0.3, y * 1.07 - 0.9], [20 - Math.abs(y) * 0.35, y * 1.1], [13 - Math.abs(y) * 0.3, y * 1.07 + 0.9]], '#fff3dc', '', 0); } plate(g, 13.5, 6, '#7a4a2c', '#ffb070'); },
     frame(r, _sim, p, _v, x, y) { grown(r, p, x, y, 0xff9a50); },
-    bullet(r, b) { if (b.mode === QUILL) { r.things.put(r.atlas.extra.quill!, b.x, b.y, b.a, 1.15, 1.15); r.glow.put(r.atlas.bullet, b.x - Math.cos(b.a) * 8, b.y - Math.sin(b.a) * 8, b.a, 0.8, 0.7, 0xffb070, 0.5 * (1 - b.k)); } },
-    forms: { [SPIKED.quills](r, e, sim) { const q = { x: e.x + Math.cos(e.a) * 28, y: e.y + Math.sin(e.a) * 28 }; spray(r, q.x, q.y, e.a, 0.9, 14, 420, 0xffc890, 0.4); ring(r, q.x, q.y, 0xffb070, 0.25, 3, 0.22); shake(r, sim, e, 3); } },
+    bullet(r, b) { if (b.mode === QUILL) { r.things.put(r.atlas.extra.quill!, b.x, b.y, b.a, 1.15, 1.15); r.glow.put(r.atlas.bullet, b.x - Math.cos(b.a) * 8, b.y - Math.sin(b.a) * 8, b.a, 0.8, 0.7, 0xffb070, 0.3 * (1 - b.k)); } },
+    forms: { [SPIKED.quills](r, e, sim) { const q = { x: e.x + Math.cos(e.a) * 28, y: e.y + Math.sin(e.a) * 28 }; spray(r, q.x, q.y, e.a, 0.9, 7, 420, 0xffc890, 0.2, 0.6); shake(r, sim, e, 3); } },
     // A crossbow, many times
     formSounds: { [SPIKED.quills]: effect('special', 0.6, (s) => { for (let i = 0; i < 6; i++) { s.knock([420 + i * 40, 950 + i * 70], 0.06, 0.6, i * 0.028); s.burst(0.08, 0.35, 'bandpass', 2800, 1200, 1.6, i * 0.028 + 0.006); } s.thump(150, 60, 0.12, 0.7); }, { trim: -2 }) },
   },

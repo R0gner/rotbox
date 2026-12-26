@@ -79,7 +79,8 @@ describe('Lab', () => {
         run(s, 1, { ...idle, buttons: slot ? BTN_ABILITY2 : BTN_ABILITY1 });
         if (id === 'grenade') run(s, 1); // thrown when the key is released
         expect(p.abilityCd[slot], id).toBeGreaterThan(0);
-        run(s, 90);
+        // The last grenade hovers for a second before it goes off
+        run(s, id === 'grenade' ? 150 : 90);
         switch (id) {
           case 'dash': case 'roll': case 'blink': expect(p.x, id).toBeGreaterThan(x + 50); break;
           case 'vanish': expect(p.vanish).toBeGreaterThan(0); break;
