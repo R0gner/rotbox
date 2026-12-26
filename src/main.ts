@@ -23,7 +23,7 @@ import { SoundLab } from './soundlab';
 import { NOTE_LENGTH } from './showcase/judge';
 import { BROWSE_KEYS, SHOWCASE_KEY, Showcase } from './showcase/showcase';
 import { trackAfter, trackFor, type Scene, type Situation } from './music';
-import { canShare, fillScreen, isApp, noKeyboardLeft, onTouch, stepsBack } from './phone';
+import { canShare, couldFill, fillScreen, isApp, isPhone, noKeyboardLeft, onTouch, stepsBack } from './phone';
 import { stepVolume, VOLUME_STEPS, type Bus } from './mixer';
 import { NetGame, webSocketConnect } from './net/client';
 import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen, normalizeCode, readSettings, type BotChoice, type MatchSettings, type Profile } from './net/protocol';
@@ -131,14 +131,16 @@ async function boot(): Promise<void> {
   let menuOf: { seat: number; by: Device } | null = null;
   /** The name that travels along while a player tries out devices, and what the current one was called before */
   let lent: { seat: number; name: string; device: Device; before: string } | null = null;
+  /** Fullscreen has been there since the page was loaded, or was offered: see fillOnce() */
+  let filled = false;
   const debugEl = document.getElementById('debug')!, closeButton = document.getElementById('close')!, codeInput = document.getElementById('codeInput') as HTMLInputElement;
 
   // ── Going back ───────────────────────────────────────────────────
 
-  /** What the question on the screen is about. quit: the app, last: it could not end itself */
-  let question: 'quit' | 'last' | 'leave' = 'quit', askedFrom: Screen = 'title';
+  /** What the question on the screen is about. quit: the app, last: it could not end itself, stop: a run that could go on after the goal */
+  let question: 'quit' | 'last' | 'leave' | 'stop' = 'quit', askedFrom: Screen = 'title';
   const gesture = new BackGesture({ back: goBack, stays: stay }, { watches: isHandheld(), off: isApp() });
-  function ask(what: 'quit' | 'leave'): void {
+  function ask(what: 'quit' | 'leave' | 'stop'): void {
     question = what;
     askedFrom = mode;
     setMode('ask');
@@ -438,12 +440,15 @@ async function boot(): Promise<void> {
   }
   /** Online again with the same people, or from the lobby */
   function startOnline(): void {
-    if (lonely()) needSomebody(); else net?.send({ t: 'start' });
+    if (lonely()) { needSomebody(); return; }
+    fillOnce();
+    net?.send({ t: 'start' });
   }
   function startLocal(): void {
     // The stress test and the autoplayer start right away and without extras
     const plain = stress > 0 || autoplay;
     if (!plain && lonely()) { needSomebody(); return; }
+    if (!plain) fillOnce();
     demo = false;
     const mates = plain ? [] : team();
     const enlist = (s: Sim) => mates.forEach((b, i) => { s.players[joined.length + i]!.cpu = b.skill; });
@@ -464,12 +469,14 @@ async function boot(): Promise<void> {
     saveRun();
   }
   function startLab(characters = choices()): void {
+    fillOnce();
     demo = false;
     newSim(joined.length, openLab, { characters });
     sound.ui('start');
     setMode('game');
   }
   function goOnline(code: string | null): void {
+    if (code && !autoplay) fillOnce(); // whoever joins does not tap again when the host starts
     const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
     waiting = [];
     attempt = code ? joinGame : createGame;
@@ -733,7 +740,7 @@ async function boot(): Promise<void> {
   const createGame: Entry = ['', withPlayer(() => goOnline(null))], joinGame: Entry = ['', withPlayer(() => { if (isInvited()) goOnline(invited); else enterCode(); })];
   /** Which of the two is on its way */
   let attempt = createGame;
-  const openSettings: Entry = ['', () => setMode('settings')], openSteering: Entry = ['', () => setMode('steering')], openKeys: Entry = ['', openControls], openTest: Entry = ['', openPads], openListening: Entry = ['', openSoundLab], resume: Entry = ['', () => setMode('game')];
+  const openSettings: Entry = ['', () => setMode('settings')], openSteering: Entry = ['', () => setMode('steering')], openKeys: Entry = ['', openControls], openTest: Entry = ['', openPads], openListening: Entry = ['', openSoundLab], resume: Entry = ['', () => { fillOnce(); setMode('game'); }];
   const openCatalogue: Entry = ['', () => { setMode('catalogue'); catalogue.open(); }];
 
   /** Everything this player could switch to: what is there and not in use by somebody else */
@@ -844,7 +851,12 @@ async function boot(): Promise<void> {
   }
   function closeOver(): void {
     if (performance.now() - overAt < TAP_LOCK_MS) return; // was meant for the fight
-    if (net) leaveGame(); else quitRun();
+    leaveEnd();
+  }
+  /** Out of the screen at the end. At the goal the run could still go on, so there it asks first. */
+  function leaveEnd(): void {
+    if (net) { leaveGame(); return; }
+    if (sim.phase === 'goal') ask('stop'); else quitRun();
   }
   function leaveGame(): void {
     if (othersHere()) ask('leave'); else leaveOnline();
@@ -926,6 +938,7 @@ async function boot(): Promise<void> {
       case 'pause': return [
         resume,
         ...(menuSeat() < 0 ? [] : [deviceEntry(menuSeat(), t.menu.device)]),
+        ...(touch.active && isPhone() && couldFill() ? [[t.menu.fullscreen, fullscreen] satisfies Entry] : []),
         openSettings,
         net ? [t.online.leave, leaveOnline] : [t.menu.toTitle, quitRun],
       ];
@@ -993,6 +1006,7 @@ async function boot(): Promise<void> {
         [t.ask.stay, stay],
         ...(question === 'quit' ? [[t.ask.yes, quit] satisfies Entry] : []),
         ...(question === 'leave' ? [[t.online.leave, leaveOnline] satisfies Entry] : []),
+        ...(question === 'stop' ? [[t.menu.toTitle, quitRun] satisfies Entry] : []),
       ];
       case 'over': return sim.phase === 'goal' ? atGoal() : [
         [sim.arena ? t.arena.rematch : t.menu.again, () => (net ? startOnline() : startLocal())],
@@ -1003,7 +1017,7 @@ async function boot(): Promise<void> {
   }
   /** Online only the host decides. Whoever leaves the others behind is asked first: there is nothing else to press. */
   function atGoal(): Entry[] {
-    const leave: Entry = net ? [t.online.leave, leaveGame] : [t.menu.toTitle, quitRun];
+    const leave: Entry = [net ? t.online.leave : t.menu.toTitle, leaveEnd];
     if (net && !net.host) return [leave];
     return [[t.over.goOn, () => (net ? net.send({ t: 'goOn' }) : sim.goOn())], [t.menu.again, () => (net ? startOnline() : startLocal())], leave];
   }
@@ -1036,7 +1050,14 @@ async function boot(): Promise<void> {
     if (touch.active && canShare()) { navigator.share({ title: document.title, url: link }).catch(() => {}); return; } // whoever closes the sheet wants nothing else
     navigator.clipboard?.writeText(link).then(() => ui.toast(t.online.copied), () => ui.toast(link));
   }
+  /** The first tap that leads into a game takes the whole screen of a phone. Only once: whoever leaves fullscreen has the button in the pause menu. */
+  function fillOnce(): void {
+    if (filled || !touch.active || !isPhone()) return;
+    filled = true;
+    if (couldFill()) void fillScreen();
+  }
   function fullscreen(): void {
+    filled = true;
     if (document.fullscreenElement) { void document.exitFullscreen(); return; }
     if (touch.active) void fillScreen().then((ok) => { if (!ok) ui.toast(t.menu.homeScreen, false, 12_000); });
     else document.documentElement.requestFullscreen?.().catch(() => ui.toast(t.menu.noFullscreen));
