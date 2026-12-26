@@ -415,8 +415,7 @@ export const DASH = { seconds: 0.17, perTier: 0.03 };
 export const RAGE = { seconds: 5, perTier: 1.5 };
 /** Leaping back. spread: how much wider the caltrops lie with every further tier */
 export const LEAP = { dash: 0.22, perTier: 0.03, spread: 0.15 };
-/** furious: share of the stun that is left when the zombies are furious. With enough cooldown it would otherwise hold them until the end of time. */
-export const SHOCKWAVE = { radius: 210, perTier: 20, stun: 0.9, furious: 0.2 };
+export const SHOCKWAVE = { radius: 210, perTier: 20, stun: 0.9 };
 export const rollTumble = (tier: number) => byTier(ROLL.tumble, ROLL.tumblePerTier, tier);
 
 /**
@@ -967,8 +966,8 @@ export const CHARACTERS = {
   survivor: { stats: {}, weapons: ['pistol', 'bat'], slots: [['gun', 'blade', 'heavy', 'fire', 'thrown', 'bow'], ['gun', 'blade', 'heavy', 'fire', 'thrown', 'bow']], abilities: ['dash', 'grenade'], passive: 'haggler' },
   acrobat: { stats: { speed: 14, maxHp: -30, knock: -25 }, weapons: ['pistol', 'machete'], slots: [['gun', 'thrown'], ['blade', 'thrown']], abilities: ['roll', 'grenade'], passive: 'nimble' },
   tank: { stats: { maxHp: 85, armor: 4, speed: -14, ranged: -20 }, weapons: ['sledge', 'bat'], slots: [['heavy'], ['heavy', 'fire']], abilities: ['ram', 'shockwave'], passive: 'spikes' },
-  gunner: { stats: { ranged: 10, maxHp: -15, melee: -35 }, weapons: ['smg', 'pistol'], slots: [['gun'], ['gun']], abilities: ['bullettime', 'storm'], passive: 'akimbo' },
-  engineer: { stats: { cooldown: 20, attackSpeed: -15, melee: -20 }, weapons: ['pistol', 'bat'], slots: [['gun'], ['heavy', 'gun']], abilities: ['springplate', 'turret'], passive: 'overcharge' },
+  gunner: { stats: { ranged: 10, melee: -35 }, weapons: ['smg', 'pistol'], slots: [['gun'], ['gun']], abilities: ['bullettime', 'storm'], passive: 'akimbo' },
+  engineer: { stats: { cooldown: 30, maxHp: 20, melee: -20 }, weapons: ['pistol', 'bat'], slots: [['gun'], ['heavy', 'gun']], abilities: ['springplate', 'turret'], passive: 'overcharge' },
   ninja: { stats: { speed: 8, melee: 20, maxHp: -25, ranged: -15 }, weapons: ['machete', 'shuriken'], slots: [['blade'], ['thrown']], abilities: ['vanish', 'clone'], passive: 'ambusher' },
   knight: { stats: { maxHp: 20, speed: -10 }, weapons: ['sword', 'buckler'], slots: [['blade'], ['shield']], abilities: ['bash', 'taunt'], passive: 'bulwark' },
   builder: { stats: { maxHp: 20, melee: 25, ranged: -15 }, weapons: ['hammer', 'trap'], slots: [['heavy', 'gun'], ['tool']], abilities: ['hop', 'wall'], passive: 'mason' },
@@ -976,7 +975,7 @@ export const CHARACTERS = {
   hunter: { stats: { maxHp: -25, speed: 4 }, weapons: ['bow', 'machete'], slots: [['bow'], ['blade', 'thrown']], abilities: ['leap', 'sic'], passive: 'companion' },
   pyro: { stats: { maxHp: -25, damage: 4 }, weapons: ['sprayer', 'torch'], slots: [['fire'], ['fire', 'thrown']], abilities: ['firedash', 'inferno'], passive: 'fireproof' },
   vampire: { stats: { speed: 6, maxHp: -10 }, weapons: ['claws', 'wand'], slots: [['blade'], ['magic']], abilities: ['bats', 'bloodnova'], passive: 'thirst', medkit: 0.3 },
-  medic: { stats: { damage: -12, speed: 4 }, weapons: ['pistol', 'defib'], slots: [['gun'], ['tool']], abilities: ['medpack', 'adrenaline'], passive: 'bedside' },
+  medic: { stats: { damage: -4, speed: 4, maxHp: 10 }, weapons: ['pistol', 'defib'], slots: [['gun'], ['tool']], abilities: ['medpack', 'adrenaline'], passive: 'bedside' },
 } as const satisfies Record<string, CharacterDef>;
 export type CharacterId = keyof typeof CHARACTERS;
 /** Share of the maximum health that the first aid kit of the shop restores for this character */
@@ -1159,8 +1158,8 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 /** No single blow of a boss, no charge of a brute, no bite of what hatches and no explosion takes more than this share of somebody's full health, whatever the wave */
 export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
-/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what it brings along */
-export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5 };
+/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches */
+export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5, hatchling: 5 };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
@@ -1188,7 +1187,10 @@ const stamina = (w: number): number => bossesOf(w).reduce((n, type) => n + ZOMBI
 /** Share of its health that a boss of this wave has */
 export const bossHealth = (w: number): number => (bossesOf(w).length > 1 ? (TOGETHER.health * bossHealth(w - BOSS_EVERY) * stamina(w - BOSS_EVERY)) / stamina(w) : bossShare(DEBUT.boss, w));
 /** Times the usual damage that a boss of this wave and whoever comes with it does */
-export const bossDamage = (w: number, type: number): number => (bossesOf(w).length > 1 && (isBoss(type) || type === Z_HATCHLING) ? TOGETHER.damage : 1);
+export const bossDamage = (w: number, type: number): number => {
+  if (bossesOf(w).length < 2) return 1;
+  return isBoss(type) ? TOGETHER.damage : type === Z_HATCHLING ? TOGETHER.hatchling : 1;
+};
 /** Share of its coins that a boss of this wave has */
 export const bossCoins = (w: number): number => { const n = bossesOf(w).length; return n > 1 ? TOGETHER.coins / n : 1; };
 /** The same for one that comes out of turn */
@@ -1495,6 +1497,8 @@ export const FURY = {
   /** Seconds from then until they are at full speed */
   rise: 45,
   speed: 270,
+  /** So many times as fast they recover from being stunned: with enough cooldown, a ram and a shockwave would otherwise hold them until the end of time */
+  recover: 8,
   /** Whoever cannot be killed must not go on forever: so many minutes later every further one adds this share of their usual damage */
   wrath: { after: 3, perMinute: 1 },
 };

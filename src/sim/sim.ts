@@ -1462,7 +1462,7 @@ export class Sim {
         if (vx || vy) zrot[i]! += angleDiff(Math.atan2(vy, vx), zrot[i]!) * 0.2;
         this.zwalk[i]! += Math.hypot(vx, vy) * TICK * 0.075;
       }
-      if (dazed) zstun[i]! -= TICK;
+      if (dazed) zstun[i]! -= TICK * (1 + (FURY.recover - 1) * fury);
       if (tp && !dazed) {
         if ((this.tick + i) % 10 === 0) zlos[i] = td < 700 && map.lineOfSight(x, y, tp.x, tp.y) ? 1 : 0;
         let sp = this.zspd[i]!, tx = tp.x, ty = tp.y;
