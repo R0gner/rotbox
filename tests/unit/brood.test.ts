@@ -140,7 +140,7 @@ describe('The Brood Mother', () => {
       put(s, Z_BROOD, 1200, 800);
       for (let t = 0; t < 40; t++) {
         const before = new Set(of(s, Z_EGG).map((i) => s.zid[i]!)), all = step(s, SECOND / 2);
-        expect(deeds(all).filter((d) => d === 'lay').length).toBeLessThanOrEqual(BROOD.clutch + players - 1);
+        expect(deeds(all).filter((d) => d === 'lay').length).toBeLessThanOrEqual(BROOD.clutch + BROOD.clutchPerPlayer * (players - 1));
         const eggs = of(s, Z_EGG);
         expect(eggs.length).toBeLessThanOrEqual(most);
         for (const i of eggs) {

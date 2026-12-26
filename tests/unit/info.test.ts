@@ -71,7 +71,7 @@ describe('Info box', () => {
   it('says where a stat comes from', () => {
     setLang('en');
     const gear = { ...info.starter('acrobat'), items: { steak: 2 } };
-    expect(info.describe(ref('stat', 'maxHp', 0), () => ({ gear, wave: 1 }))).toMatch(new RegExp(`Everybody</dt><dd>${BASE_STATS.maxHp}<.*Acrobat</dt><dd>-30<.*Old Steak ×2</span></dt><dd>\\+${ITEMS.steak.mods.maxHp * 2}<`, 's'));
+    expect(info.describe(ref('stat', 'maxHp', 0), () => ({ gear, wave: 1 }))).toMatch(new RegExp(`Everybody</dt><dd>${BASE_STATS.maxHp}<.*Acrobat</dt><dd>${CHARACTERS.acrobat.stats.maxHp}<.*Old Steak ×2</span></dt><dd>\\+${ITEMS.steak.mods.maxHp * 2}<`, 's'));
   });
 
   it('says the same numbers as the table of all stats', () => {

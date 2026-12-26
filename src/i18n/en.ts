@@ -115,17 +115,17 @@ const abilities: Record<AbilityId, Described> = {
 
 const characters: Record<CharacterId, Profile> = {
   survivor: { name: 'All-Rounder', desc: 'A bit of everything.', plus: ['Gun and bat', 'Gets more coins'], minus: ['No special strength'] },
-  acrobat: { name: 'Acrobat', desc: 'Never stands still.', plus: ['Very fast', 'Dodges some hits'], minus: ['Little health', 'Pushes zombies back less'] },
+  acrobat: { name: 'Acrobat', desc: 'Never stands still.', plus: ['Very fast', 'Dodges some hits'], minus: ['Less health', 'Pushes zombies back less'] },
   tank: { name: 'Bulldozer', desc: 'Walks right into the crowd.', plus: ['Lots of health and armor', 'Whoever bites gets hurt'], minus: ['Slow', 'No guns'] },
-  gunner: { name: 'Gunner', desc: 'Why get close?', plus: ['Fires two guns at once', 'Slows down everything hostile'], minus: ['Only guns', 'Less health'] },
-  engineer: { name: 'Tinkerer', desc: 'Lets the machines do the work.', plus: ['Spring plate and turret', 'Kills recharge abilities'], minus: ['Attacks slower', 'Weak in melee'] },
+  gunner: { name: 'Gunner', desc: 'Why get close?', plus: ['Fires two guns at once', 'Slows down everything hostile'], minus: ['Only guns'] },
+  engineer: { name: 'Tinkerer', desc: 'Lets the machines do the work.', plus: ['Spring plate and turret', 'Kills recharge abilities'], minus: ['Weak in melee'] },
   ninja: { name: 'Ninja', desc: 'Now you see me.', plus: ['Fast, strong in melee', 'Strikes hard after vanishing'], minus: ['Little health', 'Only blades and throwing weapons'] },
   knight: { name: 'Knight', desc: 'Sword and shield, nothing else.', plus: ['Shield blocks from the front', 'Tough'], minus: ['Only blades and shields', 'Slow'] },
   builder: { name: 'Builder', desc: 'Builds a wall and hops over it.', plus: ['Tough walls only they can hop over', 'Spike traps at any time'], minus: ['Only one weapon besides the traps', 'Building takes time'] },
   necromancer: { name: 'Necromancer', desc: 'The dead work for them.', plus: ['Raises the fallen to fight along', 'Deaths nearby give souls'], minus: ['Little health', 'Only magic and blades'] },
   hunter: { name: 'Hunter', desc: 'Never alone.', plus: ['A dog that fights along', 'Strong shots from afar'], minus: ['Slow shots', 'No firearms'] },
   pyro: { name: 'Pyromaniac', desc: 'Everything burns.', plus: ['Fire spreads from zombie to zombie', 'Fire cannot hurt them'], minus: ['Only fire and throwing weapons', 'Short range'] },
-  medic: { name: 'Medic', desc: 'Nobody gets left behind.', plus: ['Revives friends during a wave', 'Adrenaline for themselves and friends'], minus: ['Less damage', 'Better with friends than alone'] },
+  medic: { name: 'Medic', desc: 'Nobody gets left behind.', plus: ['Revives friends during a wave', 'Adrenaline for themselves and friends'], minus: ['A little less damage', 'Better with friends than alone'] },
   vampire: { name: 'Vampire', desc: 'Lives off others.', plus: ['Heals by hurting and killing', 'The less health, the stronger'], minus: ['Loses health during a wave', 'First aid kits hardly work'] },
 };
 

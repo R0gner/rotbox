@@ -96,7 +96,7 @@ describe('Characters', () => {
 
   it('are saved; old saves are all-rounders and unknown ones invalid', () => {
     const s = new Sim(1, 2, { characters: ['tank', 'acrobat'] });
-    expect(loadSim(json(s))!.players.map((p) => [p.char, p.stats.maxHp])).toEqual([['tank', characterStats('tank').maxHp], ['acrobat', 70]]);
+    expect(loadSim(json(s))!.players.map((p) => [p.char, p.stats.maxHp])).toEqual([['tank', characterStats('tank').maxHp], ['acrobat', characterStats('acrobat').maxHp]]);
     const old = json(s);
     for (const p of old.players) { delete p.char; delete p.roll; }
     expect(loadSim(old)!.players.map((p) => [p.char, p.roll])).toEqual([['survivor', 0], ['survivor', 0]]);

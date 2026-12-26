@@ -964,10 +964,10 @@ export interface CharacterDef {
 }
 export const CHARACTERS = {
   survivor: { stats: {}, weapons: ['pistol', 'bat'], slots: [['gun', 'blade', 'heavy', 'fire', 'thrown', 'bow'], ['gun', 'blade', 'heavy', 'fire', 'thrown', 'bow']], abilities: ['dash', 'grenade'], passive: 'haggler' },
-  acrobat: { stats: { speed: 14, maxHp: -30, knock: -25 }, weapons: ['pistol', 'machete'], slots: [['gun', 'thrown'], ['blade', 'thrown']], abilities: ['roll', 'grenade'], passive: 'nimble' },
-  tank: { stats: { maxHp: 85, armor: 4, speed: -14, ranged: -20 }, weapons: ['sledge', 'bat'], slots: [['heavy'], ['heavy', 'fire']], abilities: ['ram', 'shockwave'], passive: 'spikes' },
-  gunner: { stats: { ranged: 10, melee: -35 }, weapons: ['smg', 'pistol'], slots: [['gun'], ['gun']], abilities: ['bullettime', 'storm'], passive: 'akimbo' },
-  engineer: { stats: { cooldown: 30, maxHp: 20, melee: -20 }, weapons: ['pistol', 'bat'], slots: [['gun'], ['heavy', 'gun']], abilities: ['springplate', 'turret'], passive: 'overcharge' },
+  acrobat: { stats: { speed: 14, maxHp: -15, knock: -25 }, weapons: ['pistol', 'machete'], slots: [['gun', 'thrown'], ['blade', 'thrown']], abilities: ['roll', 'grenade'], passive: 'nimble' },
+  tank: { stats: { maxHp: 85, armor: 4, speed: -14, melee: 15, ranged: -20 }, weapons: ['sledge', 'bat'], slots: [['heavy'], ['heavy', 'fire']], abilities: ['ram', 'shockwave'], passive: 'spikes' },
+  gunner: { stats: { ranged: 15, maxHp: 15, melee: -35 }, weapons: ['smg', 'pistol'], slots: [['gun'], ['gun']], abilities: ['bullettime', 'storm'], passive: 'akimbo' },
+  engineer: { stats: { cooldown: 40, damage: 20, maxHp: 30, melee: -35 }, weapons: ['pistol', 'bat'], slots: [['gun'], ['heavy', 'gun']], abilities: ['springplate', 'turret'], passive: 'overcharge' },
   ninja: { stats: { speed: 8, melee: 20, maxHp: -25, ranged: -15 }, weapons: ['machete', 'shuriken'], slots: [['blade'], ['thrown']], abilities: ['vanish', 'clone'], passive: 'ambusher' },
   knight: { stats: { maxHp: 20, speed: -10 }, weapons: ['sword', 'buckler'], slots: [['blade'], ['shield']], abilities: ['bash', 'taunt'], passive: 'bulwark' },
   builder: { stats: { maxHp: 20, melee: 25, ranged: -15 }, weapons: ['hammer', 'trap'], slots: [['heavy', 'gun'], ['tool']], abilities: ['hop', 'wall'], passive: 'mason' },
@@ -975,7 +975,7 @@ export const CHARACTERS = {
   hunter: { stats: { maxHp: -25, speed: 4 }, weapons: ['bow', 'machete'], slots: [['bow'], ['blade', 'thrown']], abilities: ['leap', 'sic'], passive: 'companion' },
   pyro: { stats: { maxHp: -25, damage: 4 }, weapons: ['sprayer', 'torch'], slots: [['fire'], ['fire', 'thrown']], abilities: ['firedash', 'inferno'], passive: 'fireproof' },
   vampire: { stats: { speed: 6, maxHp: -10 }, weapons: ['claws', 'wand'], slots: [['blade'], ['magic']], abilities: ['bats', 'bloodnova'], passive: 'thirst', medkit: 0.3 },
-  medic: { stats: { damage: -4, speed: 4, maxHp: 10 }, weapons: ['pistol', 'defib'], slots: [['gun'], ['tool']], abilities: ['medpack', 'adrenaline'], passive: 'bedside' },
+  medic: { stats: { damage: -4, speed: 4, maxHp: 30 }, weapons: ['pistol', 'defib'], slots: [['gun'], ['tool']], abilities: ['medpack', 'adrenaline'], passive: 'bedside' },
 } as const satisfies Record<string, CharacterDef>;
 export type CharacterId = keyof typeof CHARACTERS;
 /** Share of the maximum health that the first aid kit of the shop restores for this character */
@@ -1108,9 +1108,9 @@ export const BROOD = {
   /** So far she stays away from the border, where nobody could get around her */
   edge: 300,
   /** Seconds until her first eggs and between two clutches, how many she lays, and one more for every further player */
-  first: 2.5, every: 6, clutch: 5, clutchPerPlayer: 1,
+  first: 2.5, every: 6, clutch: 5, clutchPerPlayer: 5,
   /** Never more eggs than this, and for every further player */
-  most: 15, mostPerPlayer: 3,
+  most: 15, mostPerPlayer: 14,
   /** Seconds until an egg hatches, and how many come out. away, within: how far from the closest player it is laid. apart: from the next egg. */
   egg: { seconds: 5, brood: 4, away: 200, within: 780, apart: 230 },
   /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
@@ -1159,7 +1159,7 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
 /** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches */
-export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5, hatchling: 5 };
+export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5, hatchling: 4 };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
