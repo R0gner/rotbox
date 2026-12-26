@@ -347,7 +347,7 @@ export class NetGame {
     if (sim.arena && a.arena) Object.assign(sim.arena, a.arena, { t: a.arena.t + since });
     sim.zn = a.zn;
     // Only nearby zombies are known, the counter needs all of them
-    sim.toSpawn = Math.max(0, a.remaining - a.zn);
+    sim.toSpawn = 0;
     for (let i = 0; i < a.zn; i++) {
       const id = a.zid[i]!, j = b?.index.get(id), fl = a.zflags[i]!, an = a.zanim[i]!;
       let x = a.zx[i]!, y = a.zy[i]!, rot = a.zrot[i]!;
@@ -360,6 +360,7 @@ export class NetGame {
       sim.zelite[i] = a.elite.has(id) ? 1 : 0;
       sim.zmax[i] = 1; sim.zhp[i] = (fl & 7) === 5 ? Math.max(0.001, a.boss.get(id) ?? 1) : 1;
     }
+    sim.toSpawn = Math.max(0, a.remaining - sim.remaining);
     // A teleport is a jump, however short it was: nobody must be shown sliding there
     const jumped = new Set(b?.events.flatMap((e) => (e.t === 'ability' && (e.id === 'blink' || (e.id === 'clone' && e.strength > 0)) ? [e.player] : [])));
     a.players.forEach((p, i) => {

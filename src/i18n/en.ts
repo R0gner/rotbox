@@ -463,6 +463,8 @@ export const en = {
 
   hud: {
     dodged: 'Dodged!',
+    frozen: 'Frozen!',
+    escaped: 'Got away!',
     perfect: 'Perfect!',
     shieldBroken: 'Shield broken!',
     seconds: (v: string) => `${v} s`,
@@ -557,7 +559,7 @@ export const en = {
     wave: (n: number) => `Wave ${n}`,
     run: 'Whole run',
     damage: 'Damage', kills: 'Kills', dps: 'per second',
-    sources: { thorns: 'Thorns', barrel: 'Red barrels', bloater: 'Burst bloaters' },
+    sources: { thorns: 'Thorns', barrel: 'Barrels', bloater: 'Burst bloaters' },
     killed: (n: string) => some(n, 'kill', 'kills'),
     shots: (n: string) => some(n, 'shot', 'shots'),
     swings: (n: string) => some(n, 'swing', 'swings'),
@@ -674,7 +676,7 @@ export const en = {
       hurt: 'Hurt', down: 'Goes down', revived: 'Revived', healed: 'Healed', spared: 'Adrenaline blocks a deadly hit', touchdown: 'Lands after a jump', saved: 'Survives a deadly hit', dodge: 'Dodges', appear: 'Visible again', leech: 'Drinks blood',
       block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', coin: 'Coin',
       wave: 'A wave begins', bossWave: 'The Box is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', over: 'Overrun',
-      crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
+      freeze: 'Ice barrel', discharge: 'Electric barrel', looterComes: 'A loot runner shows up', looterGone: 'A loot runner gets away', crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
     },
     ui: {
       move: 'Selection moves', ok: 'Confirmed', no: 'Refused', buy: 'Bought', level: 'Level up', lastLevel: 'Last level', start: 'Game starts', count: 'Countdown', fight: 'Round begins', ring: 'The ring closes', frag: 'Opponent beaten',
@@ -713,7 +715,7 @@ export const en = {
   },
 
   /** Same order as ZOMBIES in src/sim/content.ts */
-  enemies: ['Walker', 'Runner', 'Spitter', 'Bloater', 'Brute', 'The Box'],
+  enemies: ['Walker', 'Runner', 'Spitter', 'Bloater', 'Brute', 'The Box', 'Loot Runner'],
   enemyDescs: [
     'Slow and simple, but never alone.',
     'Fast. Zigzags as soon as it sees you.',
@@ -721,6 +723,7 @@ export const en = {
     'Bursts when it dies and hurts everybody close by, zombies too.',
     'Stops, takes aim and charges. Hard to push back.',
     'Charges like a Brute, then sprays acid all around.',
+    'Harms nobody and runs. Every hit costs it coins, its death the rest of the sack. After 15 seconds it is gone.',
   ],
 
   catalogue: {

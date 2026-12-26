@@ -486,6 +486,24 @@ const feed = (step: 'reload' | 'insert' | 'reloaded') => (e: { weapon: WeaponId 
 const CRATE_LANDS = effect('skill', 1, (s) => { s.thump(140, 52, 0.3, 0.9, 0, 0.06); s.knock([180, 420, 830], 0.14, 0.6, 0.01); horn(s, 294, 294, 0.3, 0.3, 0.1); horn(s, 440, 440, 0.5, 0.32, 0.26); }, { room: 'far' });
 /** The same with two bells instead, that is how to tell them apart without looking */
 const MEDCRATE_LANDS = effect('skill', 1, (s) => { s.thump(140, 52, 0.3, 0.7, 0, 0.06); s.knock([180, 420, 830], 0.14, 0.5, 0.01); bar(s, 880, 0.4, 0.5, 0.1); bar(s, 1175, 0.6, 0.5, 0.26); }, { room: 'far' });
+/** Frost that shoots through everything: a crack, then glass that settles */
+const FREEZE = effect('blast', 1.5, (s) => {
+  s.crack(0.9, 5200, 0, 0.02);
+  s.driven(2, 0.7, (d) => { d.thump(170, 60, 0.25, 0.8, 0, 0.05); d.burst(0.4, 0.9, 'highpass', 6500, 2600, 0.8); });
+  s.burst(1, 0.3, 'bandpass', 5200, 1300, 1.4, 0.08, 0.05);
+  s.grains(26, 0.9, 0.4, 2600, 7800, 0.02, 7, 0.06);
+  for (const [i, f] of [2350, 3140, 2790, 3950].entries()) s.ring(f, 0.7, 0.09, 0.1 + i * 0.09);
+}, { room: 'far' });
+/** The first discharge. The bolts have no sound of their own. */
+const DISCHARGE = effect('blast', 1, (s) => {
+  s.crack(1, 3800);
+  s.driven(6, 0.7, (d) => { d.tone('sawtooth', 104, 70, 0.55, 0.8); d.burst(0.3, 0.9, 'bandpass', 4200, 1100, 1); d.thump(190, 50, 0.22, 0.9, 0, 0.05); });
+  s.grains(24, 0.6, 0.5, 2400, 7000, 0.02);
+  s.tone('square', 52, 49, 0.7, 0.12, 0.05);
+}, { room: 'far' });
+/** Tiptoes and a sack full of coins, then the same running off */
+const LOOTER_COMES = effect('skill', 1.1, (s) => { for (const [i, f] of [392, 466, 392, 554].entries()) bar(s, f, 0.12, 0.5, i * 0.13); for (let i = 0; i < 6; i++) s.ring(3100 + (i % 3) * 420, 0.22, 0.12, 0.55 + i * 0.05); }, { room: 'near', trim: 2 });
+const LOOTER_GONE = effect('skill', 0.9, (s) => { for (const [i, f] of [554, 466, 392, 277].entries()) bar(s, f, 0.11, 0.45, i * 0.085); s.burst(0.35, 0.3, 'bandpass', 700, 2600, 1.2, 0.3, 0.08); });
 const CRATE_OPEN = effect('heavy', 0.5, (s) => {
   s.crack(0.5, 1200);
   s.driven(2.5, 0.8, (d) => { d.knock([230, 540, 910], 0.12, 1); d.burst(0.14, 0.8, 'lowpass', 2400, 300, 0.8); });
@@ -520,6 +538,8 @@ export const EVENT_SOUNDS: Heard = {
   down: (_, say) => say(DOWN),
   coin: (_, say) => say(COIN),
   crate: (e, say) => say(e.open ? CRATE_OPEN : e.kind === 'weapon' ? CRATE_LANDS : MEDCRATE_LANDS),
+  barrel: (e, say) => say(e.kind === 'ice' ? FREEZE : DISCHARGE),
+  looter: (e, say) => say(e.gone ? LOOTER_GONE : LOOTER_COMES),
   reel: (_, say) => say(REEL),
   prize: (e, say) => say(PRIZE_SOUNDS[classOf(e.weapon)]),
   spent: (_, say) => say(SPENT),

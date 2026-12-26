@@ -5,7 +5,7 @@ import { icon } from './icons';
 import { coins, feedText, num } from './markup';
 import { abilityEffect, meleeRange, shotRange, walkingSpeed, weaponDps, type Effect } from './measure';
 import {
-  ARENA, BASE_STATS, BURN, DUEL, MAX_ABILITY_TIER, MAX_WEAPON_TIER, RECOIL, PACK, CROWDING, ZOMBIES, ZONES, Z_BOSS, abilityCooldown, isBossWave, stockOf, raiseMost, reviveCooldown, reviveHealth, reviveSeconds, shockOf, throwDistance, trapPower, weapon, weaponAt, levelPower, stormPower,
+  ARENA, BASE_STATS, BURN, DUEL, LOOTER, Z_LOOTER, lootPurse, MAX_ABILITY_TIER, MAX_WEAPON_TIER, RECOIL, PACK, CROWDING, ZOMBIES, ZONES, Z_BOSS, abilityCooldown, isBossWave, stockOf, raiseMost, reviveCooldown, reviveHealth, reviveSeconds, shockOf, throwDistance, trapPower, weapon, weaponAt, levelPower, stormPower,
   damageBoost, type AbilityId, type Stats, type WeaponDef, type WeaponId, type ZoneDef,
 } from './sim/content';
 import { shieldStrength } from './sim/kits/shield';
@@ -189,8 +189,8 @@ export function enemyValues(i: number): Value[] {
     { label: v.health, at: () => num(d.hp, 0) },
     { label: t.stats.damage, at: () => num(d.damage) },
     { label: t.stats.speed, at: () => t.catalogue.ofYours(share(d.speed / walkingSpeed())) },
-    { label: v.coins, at: () => coins(d.coins) },
+    { label: v.coins, at: () => coins(i === Z_LOOTER ? lootPurse(LOOTER.from) : d.coins) },
     { label: v.knocked, at: () => share(d.push) },
-    { label: i === Z_BOSS ? v.waves : v.from, at: () => (i === Z_BOSS ? `${bossWaves.join(', ')} …` : num(d.from)) },
+    { label: i === Z_BOSS ? v.waves : v.from, at: () => (i === Z_BOSS ? `${bossWaves.join(', ')} …` : num(i === Z_LOOTER ? LOOTER.from : d.from)) },
   ];
 }

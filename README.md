@@ -20,7 +20,9 @@ A top-down zombie roguelike for 1 to 4 players, on one screen, online or both at
 - Guns run empty, reserve ammunition never does: magazines, single shells, rounds or grenades, a fuel tank, an ammunition belt. Throwing weapons and magic staffs work the same way, with blades, bottles and mana; bows take their time with every arrow, and the giant shuriken has to come back first. An empty gun is reloaded by itself, the reload button does it at any time. Attacking, switching the weapon or using an ability cancels a reload, walking and aiming do not. A magazine, tank or belt then starts over; single rounds that are already in stay, and a new pull of the trigger fires them. The rare and expensive endless supply ends reloading for good.
 - Health does not come back by itself. Buying a weapon you already own upgrades it.
 - In co-op every coin counts for everyone. The fallen return after the wave with half their health.
-- Melee swats acid balls away, red barrels explode.
+- Melee swats acid balls away, barrels go off when they are shot.
+- Not every barrel explodes. The one with a snowflake freezes everybody around it for a moment, the one with a bolt sends lightning from one to the next. Both do it to you, too.
+- Now and then a loot runner shows up: it harms nobody, runs across the map with a sack and loses coins with every hit. After 15 seconds it is gone, and nobody has to catch it.
 - Crates give reasons to move. A weapon crate, shot open, leaves something with a question mark: whoever takes it has it on both buttons until it is empty, and it may be great or rubbish. A medical crate, now and then, leaves three hearts that heal whoever picks them up and are gone after ten seconds.
 - The Knight carries only blades and shields. Holding the button of a shield raises it: it takes what comes from the front until it breaks, and refills while lowered. Raised just in time it costs nothing, stuns the biter and throws acid back.
 

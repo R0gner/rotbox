@@ -157,8 +157,10 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await quick(page, 0, B); await mode(page).toBe('game');
   await openShop(page);
   // Three offers, a slot choice, three pages and the switch of the statistics. Everything else has its button, the next test presses them.
-  const BUTTONS = ['.row: alt', '.row: extra', 'button: confirm', 'button: details'];
-  complete(await tour(page, [DOWN, RIGHT, LEFT, RB, UP]), 'shop', 10, BUTTONS);
+  // The way ends on another page than the offers, only those have the buttons to buy and for details.
+  const BUTTONS = ['.row: alt', '.row: extra'];
+  await expect(page.locator('#shop .acts [data-pad=confirm], #shop .acts [data-pad=details]')).toHaveCount(2);
+  complete(await tour(page, [DOWN, RIGHT, LEFT, RB, UP]), 'shop', 9, BUTTONS);
   await quick(page, 0, RT);
   complete(await tour(page, [RIGHT, LEFT, DOWN, RB]), 'shop details', 5, BUTTONS);
   await quick(page, 0, START); await mode(page).toBe('pause'); await quick(page, 0, START);
