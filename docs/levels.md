@@ -1,7 +1,7 @@
 # Levels
 
 What a level of a weapon or an ability is, what every one of them becomes, and who builds what.
-The first three (turret, pistol, sword) are finished and serve as the model, the spring plate and bullet time came with all of their levels. How a level is added in code is at the end.
+The first three (turret, pistol, sword) serve as the model, the spring plate and bullet time came with all of their levels. Whatever else is done says finished. How a level is added in code is at the end.
 
 ## Principles
 
@@ -295,29 +295,35 @@ Arena: coming out behind somebody works up to 300 away and not again for 6 s.
 
 ### Magic
 
-**wand**
+**wand**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Whisper | Its bolts pass through the caster's own dead and take their strength along: 30 % each | a bolt that gets greener with every one | voices |
-| III | Hex | Every sixth bolt puts a hex on its victim: the next kill nearby comes back on it as damage | a small sign turns over the hexed one | a word spoken backwards |
-| IV | **Bone Conductor** | Bolts that hit nobody stay as notes in the air; the sixth one plays them: all of them fly at once | a conductor's baton, notes of soul fire | a short tune that depends on how many there are |
+| II | Whisper | Bolts that pass one of the caster's own dead, or a place where somebody has fallen in the last 3 s, take strength along: 30 % each, 3 at most | a bolt that gets bigger and paler with every one, with a ring for each | voices |
+| III | Hex | Every sixth bolt hits 1.7 times as hard and puts a hex on its victim: the next 3 deaths within 170 come back on it as damage | a sign turns on the ground below the hexed one, dots count the deaths that are left | a word spoken backwards |
+| IV | **Bone Conductor** | Every bolt leaves a note where it ends, 5 at most, for 7 s. The sixth bolt plays them one after the other, each flies at whoever is closest to it | a conductor's baton, notes with small skulls as heads | a short tune that depends on how many there are |
 
-**skullstaff**
+Arena: one opponent does not die often enough for a hex, so there only the sixth bolt counts, which hits harder.
 
-| Level | Name | Rules | Sees | Hears |
-|---|---|---|---|---|
-| II | Chatterer | The skull bites everybody it passes a second time | a jaw that moves | teeth |
-| III | Company | A killed zombie's skull joins the flying one and is as strong as half of it, up to 3 | a row of skulls | the teeth of all of them |
-| IV | **Lich Lord** | The skulls gather around the staff instead of being lost: up to 6 keep watch and bite whoever comes close, the next shot sends all of them | a crown of skulls that circles the owner | a low choir that gets fuller |
-
-**soulstorm**
+**skullstaff**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Undertow | Souls that find nobody circle back and wait around the caster | souls going round | a sigh |
-| III | Lament | Four souls in one body make it scream: everybody around stops for 0.6 s | rings of sound | a scream, not loud |
-| IV | **Eye of the Storm** | Holding the button for 2 s opens an eye: a whirl that moves slowly ahead and spits a soul every 0.2 s | a green whirl with an eye | wind that keeps growing |
+| II | Chatterer | The skull bites everybody it passes a second time, for 30 % | a jaw that moves | teeth |
+| III | Company | The skull of a killed zombie joins the flying one, up to 3 per shot, a quarter as strong | a row of skulls | the teeth of all of them |
+| IV | **Lich Lord** | The skulls come back instead of being lost: up to 6 keep watch and bite whoever comes close, the next shot sends all of them | a crown of skulls that circles the owner | a low choir that gets fuller |
+
+Arena: nobody joins.
+
+**soulstorm**, finished
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Undertow | Souls that find nobody come back and wait around the caster, 8 at most. They leave by themselves for whoever comes within 210 | souls going round | a sigh |
+| III | Lament | Four souls in one body make it scream: everybody within 95 is hurt and stops for 0.6 s | rings of sound, a face that is all mouth | a scream, not loud |
+| IV | **Eye of the Storm** | Every fifth shot in a row, about 2 s of holding the button, opens an eye: a whirl that moves slowly ahead for 3 s, pulls at everybody and spits a soul every 0.3 s | a green whirl with an eye | wind that keeps growing |
+
+Arena: the scream needs a crowd.
 
 ### Bows
 
@@ -618,14 +624,16 @@ Arena: one shadow, at a quarter.
 | IV | Gate | Friends walk through, zombies do not | a door that swings | hinges |
 | V | **Fortress** | Four joined pieces get a small tower with an archer | a tower with a flag | a bowstring now and then |
 
-**raise**
+**raise**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Pallbearers | The dead bring the damage they take to the closest coffin: 20 % less for each next to another | a black cloth over them | steps in time |
-| III | Old Habits | They keep what they were: runners leap, spitters spit pools, brutes charge | the colour of their kind in the eyes | their old voices, lower |
-| IV | Again | Whoever falls gets up once more at half | dust runs backwards | bones |
-| V | **King of Graves** | Six of them become a hydra of bones when the key is pressed again | a body with six heads | all voices in one |
+| II | Pallbearers | The dead share what they carry: 20 % less from every bite for each other one within 62, 3 at most | a black cloth on their backs, threads of light from one to the next | steps in time |
+| III | Old Habits | They keep what they were: runners leap, brutes charge, the bolts of spitters leave pools (6 at most) | the colour of their kind in the eyes | their old voices, lower |
+| IV | Again | Whoever falls gets up once more at half, bloaters burst both times | dust and splinters run backwards, paler afterwards | bones |
+| V | **King of Graves** | Pressing the key again turns the six with the least time left into a hydra of bones that bites with six heads at once, 3 per victim. Only one at a time, and raising goes first when it is ready | gold runs between those who could become one; a body with six heads | all voices in one |
+
+Arena: a hydra bites its opponent once. All levels are measured with graves on the field (`tools/levels/measure.ts`), without them there is nobody to raise.
 
 **sic**
 
@@ -726,4 +734,4 @@ One level is one entry at the same place of the list in each file of its package
 5. `tests/unit/levels/guns.test.ts`: take the id off the list there once all of its levels are done, and test the rules with `scene.ts`. `check.ts` then wants a text in both languages, a picture and a difference besides damage for every level.
 6. Balance: `npx vite build --ssr tools/levels/measure.ts --outDir <somewhere>` and `node <somewhere>/server.mjs smg`. `power` should stay within 10 % of `baseline.json`, which holds the numbers before there were forms (of the spring plate, which never was without them: those it came with); `power` of the level is what to turn.
 
-The three finished ones show all of it: `pistol.ts` marks, last rounds and shots that fly on, `sword.ts` combos, extra shots and ground, `turret.ts` structures that change what they do.
+The first three show all of it: `pistol.ts` marks, last rounds and shots that fly on, `sword.ts` combos, extra shots and ground, `turret.ts` structures that change what they do.

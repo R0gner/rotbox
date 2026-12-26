@@ -172,6 +172,8 @@ test('the builder lays all spike traps and builds a wall when the button is let 
 test('holding fire turns nobody, until the aiming help is switched on', async ({ browser }) => {
   const { page, hand } = await phone(browser);
   await play(page); await enemy(page, -300, 0);
+  // They stand still: otherwise it depends on the time in the menus whether the one from below is closer in the end
+  await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.zstun.fill(1e6, 0, s.zn); });
   const face = async () => Math.cos((await me(page)).face), look = () => page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].face = 0; });
   await look();
   await hand.on(1, '#thumbs .fire');

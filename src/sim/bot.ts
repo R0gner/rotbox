@@ -17,6 +17,7 @@ import { rising } from './corpses';
 import { isLooter } from './looter';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { Rng } from './rng';
+import { limbs } from './levels/undead';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, TICK, abilityWait, akimbo, angleDiff, reloadOf, visible, type Offer, type Player, type PlayerInput, type Sim } from './sim';
 
 /** Simple computer player for tests, balancing, the menu background demo and disconnected online players. */
@@ -343,6 +344,7 @@ const RECAST: Partial<Record<AbilityId, (s: Scene) => boolean>> = {
     s.sim.forNear(u.x, u.y, 90, () => { there++; });
     return there === 0;
   },
+  raise: (s) => limbs(s.sim, s.p).length > 0 && (s.crowd >= 2 || s.around >= 4 || s.boss),
 };
 /** How crowded a place is: 0 = nobody within reach */
 const pressure = (seen: readonly Enemy[], x: number, y: number) => seen.reduce((sum, e) => sum + Math.max(0, 1 - Math.max(0, Math.hypot(e.x - x, e.y - y) - e.r) / 220) ** 2, 0);
