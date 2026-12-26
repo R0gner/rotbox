@@ -56,7 +56,7 @@ class Client {
   alpha = 0;
   constructor(readonly w: World, private readonly input: (c: Client) => PlayerInput[]) {
     this.net = new NetGame((h) => this.connect(h), 'test', {
-      seats: () => {}, run: () => this.log.push('run'), notice: (k, p) => this.log.push(`${k} ${p}`), status: (s) => this.log.push(s), end: (c) => this.log.push(`end ${c}`),
+      seats: () => {}, run: () => this.log.push('run'), lobby: () => this.log.push('lobby'), notice: (k, p) => this.log.push(`${k} ${p}`), status: (s) => this.log.push(s), end: (c) => this.log.push(`end ${c}`),
     }, () => this.w.ms, (fn, ms) => this.w.at(this.w.ms + ms, fn));
   }
   private connect(h: SocketHandlers) {
@@ -189,6 +189,57 @@ describe('Online game', () => {
     const dealt = [a, b, c].map((k) => new Set(k.events.flatMap((e) => (e.t === 'dealt' ? [e.player] : []))));
     expect(dealt.some((d) => d.size > 0)).toBe(true);
     [a, b, c].forEach((k, n) => { for (const pid of dealt[n]!) expect(k.net.own).toContain(pid); });
+  });
+
+  it('back in the lobby nothing of the last run is left, and the next one starts at once with other characters', () => {
+    const w = new World(300, 60);
+    const run: PlayerInput = { mx: 1, my: 0, buttons: 0 };
+    const a = w.client(() => [run]), b = w.client((c) => c.net.own.map(() => run));
+    a.net.create(1, ['tank']); w.run(0.5); b.net.join('TEST', 2, ['ninja', 'medic']); w.run(0.5); a.net.send({ t: 'start' }); w.run(2);
+    // The other one has just opened their menu, that message meets the end of the run
+    b.net.setMenu(1);
+    a.net.send({ t: 'lobby', pid: 0 });
+    w.run(1);
+    for (const c of [a, b]) {
+      expect(c.log.at(c === a ? -1 : -2)).toBe('lobby');
+      expect([c.net.sim, c.net.running, c.net.pause, c.net.menuOver, c.net.takeEvents()]).toEqual([null, false, null, false, []]);
+      expect([c.net.code, c.net.chars.slice(0, 3)]).toEqual(['TEST', ['tank', 'ninja', 'medic']]);
+    }
+    expect(b.log.at(-1)).toBe('others 0');
+    b.net.choose(2, 'hunter'); w.run(0.3);
+    a.net.send({ t: 'start' }); w.run(2);
+    const server = w.room.sim!;
+    expect(server.players.map((p) => p.char)).toEqual(['tank', 'ninja', 'hunter']);
+    expect(server.phase).toBe('wave');
+    // Nobody is still in a menu, and the inputs of everybody count
+    expect([a.net.pause, b.net.pause]).toEqual([null, null]);
+    const from = server.players.map((p) => p.x);
+    server.god = true; server.map.solid.fill(0); w.run(0.7);
+    for (const p of server.players) expect(p.x - from[p.id]!, `player ${p.id}`).toBeGreaterThan(40);
+    expect(b.me.x).toBeCloseTo(server.players[1]!.x, -2);
+  });
+
+  it('inputs of the last run that arrive in the next one do not lock anybody out', () => {
+    const w = new World(40), a = w.client(() => [{ mx: 1, my: 0, buttons: 0 }]);
+    a.net.create(1); w.run(0.3); a.net.send({ t: 'start' }); w.run(2);
+    const late = encodeInput(130, [idle]);
+    a.net.send({ t: 'lobby', pid: 0 }); a.net.send({ t: 'start' }); w.run(0.2);
+    w.room.input(a.member!, late); // everything was slow for a moment
+    const p = w.room.sim!.players[0]!, { x } = p;
+    w.room.sim!.god = true; w.room.sim!.map.solid.fill(0);
+    w.run(1);
+    expect(p.x - x).toBeGreaterThan(60);
+  });
+
+  it('whoever was away while the run ended is out, with a connection that only looked broken they are in the lobby', () => {
+    const w = new World(40), a = w.client(), b = w.client(), c = w.client();
+    a.net.create(1); w.run(0.2); b.net.join('TEST', 1); c.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
+    b.cut(true); c.cut(true, false);
+    a.net.send({ t: 'lobby', pid: 0 }); w.run(2);
+    expect(b.log.at(-1)).toBe('end lost');
+    expect(a.net.seats).toEqual(['here', 'empty', 'remote', 'empty']);
+    expect([c.net.sim, c.net.running, c.net.seats]).toEqual([null, false, ['remote', 'empty', 'here', 'empty']]);
+    expect(c.log).toContain('lobby');
   });
 
   it('somebody else who teleports is shown jumping, not sliding, however short the jump', () => {

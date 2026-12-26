@@ -273,6 +273,11 @@ export class Room {
         this.shopTicks = 0;
         this.sim.goOn();
         break;
+      case 'lobby':
+        if (!this.sim || !mine(msg.pid) || (this.sim.phase !== 'over' && m !== this.host)) return;
+        this.reopen(this.sim);
+        this.notice('others', msg.pid, m);
+        break;
       case 'buy':
         if (!this.pause && mine(msg.pid) && Number.isInteger(msg.index)) this.sim?.buy(msg.pid, msg.index, msg.slot === 1 ? 1 : 0);
         break;
@@ -294,11 +299,24 @@ export class Room {
 
   input(m: Member, data: Uint8Array): void {
     const d = decodeInput(data);
-    if (!d || d.inputs.length !== m.own.length || d.seq <= (m.queue.at(-1)?.seq ?? m.ack)) return;
+    // In the lobby they are left over from the last run
+    if (!this.sim || !d || d.inputs.length !== m.own.length || d.seq <= (m.queue.at(-1)?.seq ?? m.ack)) return;
     m.queue.push(d);
     m.silent = 0;
     if (d.inputs.some((x, i) => moved(x, m.held[i] ?? NEUTRAL))) m.idle = 0;
     m.held = d.inputs;
+  }
+
+  /** Back to the lobby, with the same people, characters and settings. Whoever is not connected leaves, as always in a lobby. */
+  private reopen(sim: Sim): void {
+    // Whoever has taken the place of a bot has played its character
+    for (const m of this.members) for (const pid of m.own) this.chars[pid] = sim.players[pid]!.char;
+    this.sim = null;
+    this.pause = this.barred = null;
+    this.abandoned = false;
+    for (const m of this.members.filter((x) => !x.link)) this.leave(m);
+    for (const m of this.members) { m.queue = []; m.last = []; m.held = []; m.events = []; m.sentSlow = []; }
+    this.sendSeats();
   }
 
   private start(): void {
