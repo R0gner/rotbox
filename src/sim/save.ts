@@ -91,8 +91,7 @@ const unitKind: Check<UnitKind> = (v) => (v === 'skeleton' ? 'risenWalker' : id(
 const gear = <T extends object>(table: T, maxTier: number) => shape<{ id: keyof T & string; tier: number }>({ id: id(table), tier: (v) => Math.min(maxTier, int(1)(v)) });
 
 const offer: Check<Offer> = (v) => {
-  const o = obj(v), base = { price: num(o.price), sold: bool(o.sold) };
-  if (o.kind === 'medkit') return { kind: 'medkit', ...base };
+  const o = obj(v), base = { price: num(o.price), sold: bool(o.sold), ...(o.locked !== undefined && { locked: shape<{ level: number }>({ level: int(0) })(o.locked) }) };
   const rarity = int(0, 3)(o.rarity) as 0 | 1 | 2 | 3;
   if (o.kind === 'item') return { kind: 'item', id: id(ITEMS)(o.id), rarity, ...base };
   if (o.kind === 'weapon') return { kind: 'weapon', id: id(WEAPONS)(o.id), rarity, ...base };
@@ -148,7 +147,9 @@ function player(v: unknown, fresh: Player, more: number): Player {
     active: (a) => int(0, 1)(a) as 0 | 1,
     aside: (a) => (a === null ? null : shape<Aside>({ weapons: pair(gear(WEAPONS, MAX_WEAPON_TIER)), ammo: pair(int(0)), reload: num, reload2: num, weaponCd: pair(num), beat: pair(int(0, 65535)), active: (n) => int(0, 1)(n) as 0 | 1 })(a)),
     prize: (w) => (w === null ? null : id(WEAPONS)(w)),
-    stats: stats(characterStats(char)), items, fresh: items, grown: items, offers: list(offer),
+    stats: stats(characterStats(char)), items, fresh: items, grown: items, 
+    // First aid was an offer once
+    offers: (all) => list(offer)(Array.isArray(all) ? all.filter((v) => obj(v).kind !== 'medkit') : all),
     team: int(0, MAX_SIDES), rushTier: int(0, MAX_ABILITY_TIER), lifeline: int(0, 1),
     cpu: (c) => (c === null ? null : id(BOT_SKILLS)(c)),
   };

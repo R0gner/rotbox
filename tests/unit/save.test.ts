@@ -91,6 +91,23 @@ describe('Saved runs', () => {
     expect(json(b)).toEqual(json(a));
   });
 
+  it('keep what is locked, and take first aid out of the offers of older versions', () => {
+    const s = new Sim(3, 1), p = s.players[0]!;
+    s.openShop();
+    const before = structuredClone(p.offers);
+    expect(s.lock(0, 2, true)).toBe(true);
+    const data = json(s);
+    data.players[0].offers.unshift({ kind: 'medkit', price: 9, sold: false });
+    const r = loadSim(data)!, q = r.players[0]!;
+    expect(q.offers).toEqual(p.offers);
+    expect(q.offers.map((o) => !!o.locked)).toEqual(before.map((_, i) => i === 2));
+    q.money = 1e4;
+    expect(r.reroll(0)).toBe(true);
+    expect(q.offers[2]).toEqual({ ...before[2], locked: q.offers[2]!.locked });
+    data.players[0].offers[3].locked = true;
+    expect(loadSim(data)).toBeNull();
+  });
+
   it('give players the defaults for fields an older version did not save', () => {
     const s = new Sim(1, 1);
     s.players[0]!.money = 42;

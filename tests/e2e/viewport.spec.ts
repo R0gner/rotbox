@@ -44,8 +44,8 @@ async function openShop(page: Page): Promise<void> {
     for (const p of s.players) {
       p.money = 500;
       p.offers = [
-        { kind: 'medkit', price: 9, sold: false }, { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false },
-        { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false }, { kind: 'ability', id: 'blink', rarity: 2, price: 48, sold: false },
+        { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false },
+        { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false }, { kind: 'ability', id: 'blink', rarity: 2, price: 48, sold: false }, { kind: 'item', id: 'coffee', rarity: 0, price: 24, sold: false },
         // With a long text, on top of the usual offers, and a notice about the next wave above it all
         { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false },
       ];

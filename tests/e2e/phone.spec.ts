@@ -37,8 +37,8 @@ async function openShop(page: Page): Promise<void> {
     s.openShop();
     p.money = 500;
     p.offers = [
-      { kind: 'medkit', price: 9, sold: false }, { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false },
-      { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false }, { kind: 'item', id: 'coffee', rarity: 0, price: 10, sold: false },
+      { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false },
+      { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false }, { kind: 'item', id: 'coffee', rarity: 0, price: 10, sold: false }, { kind: 'item', id: 'gloves', rarity: 0, price: 9, sold: false },
       // With a long text, on top of the usual offers. The three items above have made the notice about the next wave long as well.
       { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false },
     ];
@@ -334,33 +334,33 @@ test('shop: the first tap shows, the second one or the button buys, scrolling bu
   const row = (n: number) => page.locator(`.page [data-row="${n}"]`), title = (n: number) => row(n).locator('b').first();
 
   // Also the one that is selected from the start is not bought by the first tap
-  await title(1).tap();
-  await expect(row(1)).toHaveClass(/cur/);
+  await title(0).tap();
+  await expect(row(0)).toHaveClass(/cur/);
   expect((await me(page)).money).toBe(500);
-  await title(3).tap();
-  await expect(row(3)).toHaveClass(/cur/);
+  await title(2).tap();
+  await expect(row(2)).toHaveClass(/cur/);
   await expect(page.locator('.change')).not.toBeEmpty();
   expect((await me(page)).money).toBe(500);
-  await title(3).tap();
+  await title(2).tap();
   await expect.poll(async () => (await me(page)).items.brain).toBe(1);
   expect((await me(page)).money).toBe(450);
 
   // A finger that scrolls, twice at the same place
-  await title(1).tap();
-  for (const dy of [-60, 60]) await finger(page, title(1), { dy });
+  await title(0).tap();
+  for (const dy of [-60, 60]) await finger(page, title(0), { dy });
   expect((await me(page)).money).toBe(450);
   await page.locator('[data-buy]').tap();
   await expect.poll(async () => (await me(page)).items.exo).toBe(1);
 
   // A weapon asks for its place
-  await title(2).tap();
+  await title(1).tap();
   expect((await me(page)).weapons).not.toContain('katana');
   await page.locator('[data-slot="1"]').tap();
   await expect(page.locator('[data-slot].on')).toContainText('Baseball Bat');
   expect((await me(page)).weapons).toEqual(['pistol', 'bat']);
   await page.locator('[data-buy]').tap();
   await expect.poll(async () => (await me(page)).weapons).toEqual(['pistol', 'katana']);
-  await expect(row(2)).toContainText('Sold');
+  await expect(row(1)).toContainText('Sold');
 
   // Everything about it, from one offer to the next, and back. The buttons stay where they are.
   const at = () => page.locator('.foot, .deal').evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); })), before = await at();
@@ -394,6 +394,38 @@ test('shop: the first tap shows, the second one or the button buys, scrolling bu
   await page.waitForTimeout(700);
   await entry(page, 'overList', 'Main menu').tap();
   await mode(page).toBe('title');
+});
+
+test('shop: a tap on the lock locks and buys nothing, first aid needs a second tap', async ({ page }) => {
+  await open(page);
+  await startLocal(page);
+  await openShop(page);
+  const lock = (n: number) => page.locator(`.page [data-lock="${n}"]`), heal = page.locator('[data-heal]');
+  const now = () => page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; return { locked: p.offers.flatMap((o: any, i: number) => (o.locked ? [i] : [])), hp: p.hp, money: p.money }; });
+  await lock(2).tap(); await lock(4).tap(); await lock(4).tap(); await lock(0).tap();
+  await expect.poll(async () => (await now()).locked).toEqual([0, 2]);
+  expect((await now()).money).toBe(500);
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].hp = 20; });
+  for (const [width, height] of [[844, 390], [780, 360]] as const) {
+    await page.setViewportSize({ width, height });
+    await frames(page);
+    expect.soft(await problems(page), `${width} x ${height}`).toEqual([]);
+    // All six lines are in sight at once
+    expect.soft(await page.locator('.page').evaluate((e) => e.scrollHeight - e.clientHeight), `${width} x ${height}`).toBeLessThanOrEqual(1);
+  }
+  await shot(page, 'phone-locked');
+  await heal.tap();
+  await expect(heal).toHaveClass(/cur/);
+  await expect(page.locator('.change')).toContainText('First Aid Kit');
+  expect((await now()).hp).toBe(20);
+  await heal.tap();
+  await expect.poll(async () => (await now()).hp).toBe(55);
+  // From another page the first tap shows what it does as well
+  await page.locator('[data-page=stats]').tap();
+  await heal.tap();
+  await expect(page.locator('.change')).toContainText('First Aid Kit');
+  await page.locator('[data-buy]').tap();
+  await expect.poll(async () => (await now()).hp).toBe(90);
 });
 
 test('a level-up is in nobody\'s way: not of the next tap, the menu or the back gesture, and the round buttons show the form', async ({ page }) => {
@@ -465,7 +497,7 @@ test('holding a finger explains, clicks nothing, and the next tap only closes', 
   await entry(page, 'setupList', 'Go').tap();
   await mode(page).toBe('game');
   await openShop(page);
-  const offer = page.locator('.page [data-row="4"]');
+  const offer = page.locator('.page [data-row="3"]');
   await offer.locator('b').first().tap(); // the next one would buy
   await finger(page, offer.locator('b').first(), { ms: 600 });
   await expect(box).toBeVisible();
@@ -475,7 +507,7 @@ test('holding a finger explains, clicks nothing, and the next tap only closes', 
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
     await frames(page);
-    for (const e of [page.locator('.page [data-row="1"]'), offer]) {
+    for (const e of [page.locator('.page [data-row="0"]'), offer]) {
       await page.touchscreen.tap(2, 2);
       await e.scrollIntoViewIfNeeded();
       await finger(page, e, { ms: 550 });

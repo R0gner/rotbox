@@ -67,6 +67,18 @@ describe('The buttons of the menus', () => {
     expect(press(d, 6).details).toBe(true);
   });
 
+  it('offers are locked with the left trigger, and with the stick where there is only one trigger', () => {
+    for (const [id, name, n] of [['Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'LT', 6], ['DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', 'L2', 6], ['Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', 'ZL', 6], ['Joy-Con (L) (STANDARD GAMEPAD Vendor: 057e Product: 2006)', 'L3', 10], ['Joy-Con (R) (STANDARD GAMEPAD Vendor: 057e Product: 2007)', 'L3', 10]] as const) {
+      const d = controller(id);
+      expect(d.sign('lock'), id).toBe(name);
+      expect(press(d, n), id).toMatchObject({ lock: true, details: false, prev: false, confirm: false });
+      expect(press(d, n).lock, 'held').toBe(false);
+      press(d, n, false);
+      for (const other of [0, 1, 2, 3, 4, 5, 7, 8]) { expect(press(d, other).lock, `${name} ${other}`).toBe(false); press(d, other, false); }
+    }
+    expect(new Keyboard(structuredClone(DEFAULTS)).sign('lock')).toBe('T');
+  });
+
   it('what has to be held begins with a press and lasts until it is let go', () => {
     const d = controller('Xbox 360 Controller (XInput STANDARD GAMEPAD)');
     expect(press(d, 3)).toMatchObject({ extra: true, holding: true });
