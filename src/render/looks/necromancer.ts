@@ -1,7 +1,8 @@
 import { effect } from '../../voices';
-import { RAISE, RISEN, SOULS, UNITS, ghost, raiseReach, raiseWindow, wraithSeconds } from '../../sim/content';
+import { RISEN, SOULS, UNITS, ghost, raiseReach, raiseWindow, wraithSeconds } from '../../sim/content';
 import { rising } from '../../sim/corpses';
-import { TICK, abilityWait, type Player, type Sim } from '../../sim/sim';
+import { climbing } from '../../sim/levels/undead';
+import { abilityWait, type Player, type Sim } from '../../sim/sim';
 import type { Unit } from '../../sim/units';
 import { circle, rr, shade, type Ctx } from '../draw';
 import type { PlayerView, Renderer } from '../renderer';
@@ -11,7 +12,7 @@ const SOUL = 0x5dffa0, PALE = 0xd8ffe8;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** Closed shape through the points, x and y in turn */
-function shape(g: Ctx, points: number[], fill: string | CanvasGradient, line = '#0a0710', lw = 1.5): void {
+export function shape(g: Ctx, points: number[], fill: string | CanvasGradient, line = '#0a0710', lw = 1.5): void {
   g.beginPath();
   g.moveTo(points[0]!, points[1]!);
   for (let i = 2; i < points.length; i += 2) g.lineTo(points[i]!, points[i + 1]!);
@@ -19,13 +20,13 @@ function shape(g: Ctx, points: number[], fill: string | CanvasGradient, line = '
   g.fillStyle = fill; g.fill();
   g.lineWidth = lw; g.strokeStyle = line; g.stroke();
 }
-function bone(g: Ctx, x0: number, y0: number, x1: number, y1: number, w = 2.6): void {
+export function bone(g: Ctx, x0: number, y0: number, x1: number, y1: number, w = 2.6): void {
   g.lineCap = 'round';
   for (const [c, lw] of [['#17140f', w + 1.8], ['#efe8d3', w]] as const) {
     g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
   }
 }
-function skull(g: Ctx, x: number, y: number, r: number): void {
+export function skull(g: Ctx, x: number, y: number, r: number): void {
   circle(g, x, y, r, '#f4eedc', 1.3);
   rr(g, x + r * 0.5, y - r * 0.55, r * 0.8, r * 1.1, r * 0.25, '#e3dcc4', '#17140f', 1);
   for (const s of [-1, 1]) circle(g, x + r * 0.45, y + s * r * 0.4, r * 0.27, '#12201a');
@@ -53,8 +54,8 @@ const ghosts = new WeakMap<Player, number>();
 /** Everything in the colour of the player */
 const sleeves = (v: PlayerView) => [v.body, ...v.arms.flatMap(([upper, fore]) => [upper, fore])];
 
-function wisp(r: Renderer, x: number, y: number, size: number, alpha: number): void {
-  r.glow.put(r.atlas.glow, x, y, 0, size * 0.3, size * 0.3, SOUL, 0.85 * alpha);
+export function wisp(r: Renderer, x: number, y: number, size: number, alpha: number, tint = SOUL): void {
+  r.glow.put(r.atlas.glow, x, y, 0, size * 0.3, size * 0.3, tint, 0.85 * alpha);
   r.glow.put(r.atlas.dot, x, y, 0, size * 0.62, size * 0.62, PALE, alpha);
 }
 
@@ -96,14 +97,15 @@ function burst(r: Renderer, x: number, y: number, n: number, speed: number): voi
 }
 
 /** Zombies in the colour of soul fire, the boss as a heap of bones */
-const RAISED = 0x74ffb4, CLIMB = Math.round(RAISE.rise / TICK), COLOSSUS = 5;
+const RAISED = 0x74ffb4, COLOSSUS = 5;
 const bodyOf = (r: Renderer, type: number, step: number) => (type === COLOSSUS ? r.atlas.extra.colossus! : r.atlas.zombies[type]![step & 3]!);
 
-function raisedUnit(r: Renderer, u: Unit, x: number, y: number): void {
-  const type = RISEN.indexOf(u.kind), bones = type === COLOSSUS, size = UNITS[u.kind].radius / 13, A = r.atlas, tint = bones ? 0xffffff : RAISED;
-  if (u.state) {
+/** eyes and tint: how its level changes it */
+export function raisedUnit(r: Renderer, u: Unit, x: number, y: number, eyes = PALE, light = RAISED): void {
+  const type = RISEN.indexOf(u.kind), bones = type === COLOSSUS, size = UNITS[u.kind].radius / 13, A = r.atlas, tint = bones ? 0xffffff : light, deep = climbing(u);
+  if (deep) {
     // A hole in the ground, green light from below, and the body turns its way up
-    const k = 1 - u.state / CLIMB, up = 0.3 + 0.7 * k;
+    const k = 1 - deep, up = 0.3 + 0.7 * k;
     r.things.put(A.extra.grave!, x, y, u.id, size * Math.min(1, k * 3));
     r.glow.put(A.glow, x, y, 0, size * (1 - k * 0.6), size * (1 - k * 0.6), SOUL, 0.7);
     r.zombies.put(bodyOf(r, type, 0), x + rand(-1.5, 1.5), y + rand(-1.5, 1.5), u.face + (1 - k) * 2.2, up, up, tint, Math.min(1, k * 2.5));
@@ -118,7 +120,7 @@ function raisedUnit(r: Renderer, u: Unit, x: number, y: number): void {
   // The same once more as light: it burns from the inside
   if (!bones) r.glow.put(body, x, y, rot, 1.04, 1.04, SOUL, (0.13 + 0.05 * Math.sin(r.time * 7 + u.id)) * alpha);
   const cx = Math.cos(rot), cy = Math.sin(rot), ahead = bones ? 11.5 : 7 * size, apart = bones ? 3.8 : 3.4 * size;
-  for (const s of [-1, 1]) r.glow.put(A.glow, x + cx * ahead - cy * s * apart, y + cy * ahead + cx * s * apart, 0, 0.08 * size, 0.08 * size, PALE, 0.9 * alpha);
+  for (const s of [-1, 1]) r.glow.put(A.glow, x + cx * ahead - cy * s * apart, y + cy * ahead + cx * s * apart, 0, 0.08 * size, 0.08 * size, eyes, 0.9 * alpha);
   if (Math.random() < 0.12) r.emit({ tex: A.glow, x: x + rand(-9, 9) * size, y: y + rand(-9, 9) * size, vy: rand(-55, -25), life: rand(0.3, 0.6), size: rand(0.1, 0.2), tint: SOUL, glow: true, drag: 1 });
   r.lights.put(A.glow, x, y, 0, 1.6 * size, 1.6 * size, SOUL, 0.35);
 }
@@ -145,11 +147,11 @@ function collapse(r: Renderer, x: number, y: number, size: number): void {
 }
 
 /** A green bolt with a tail of embers */
-function bolt(r: Renderer, x: number, y: number, a: number, size: number): void {
-  r.glow.put(r.atlas.bullet, x, y, a, size, size * 2.2, SOUL, 0.85, 1, 0.5);
-  wisp(r, x, y, size * 1.6, 1);
-  r.lights.put(r.atlas.glow, x, y, 0, 1.3 * size, 1.3 * size, SOUL, 0.45);
-  if (Math.random() < 0.3) r.emit({ tex: r.atlas.glow, x: x + rand(-3, 3), y: y + rand(-3, 3), life: rand(0.18, 0.35), size: 0.11 * size, tint: SOUL, glow: true });
+export function bolt(r: Renderer, x: number, y: number, a: number, size: number, tint = SOUL): void {
+  r.glow.put(r.atlas.bullet, x, y, a, size, size * 2.2, tint, 0.85, 1, 0.5);
+  wisp(r, x, y, size * 1.6, 1, tint);
+  r.lights.put(r.atlas.glow, x, y, 0, 1.3 * size, 1.3 * size, tint, 0.45);
+  if (Math.random() < 0.3) r.emit({ tex: r.atlas.glow, x: x + rand(-3, 3), y: y + rand(-3, 3), life: rand(0.18, 0.35), size: 0.11 * size, tint, glow: true });
 }
 
 function flash(r: Renderer, e: { x: number; y: number }, size: number): void {
@@ -186,7 +188,7 @@ export const necromancer: Look = {
     // Narrow where it hangs on the right, torn at the free end
     necroTail: [28, 14, (g) => shape(g, [13, -3.5, 4, -6.3, -13, -6, -8, -2, -13, 0.5, -7, 2.5, -12, 6.3, 4, 6.3, 13, 3.5], '#3d2860', '#8a68b8', 1.4)],
   },
-  units: Object.fromEntries(RISEN.map((kind) => [kind, raisedUnit])),
+  units: Object.fromEntries(RISEN.map((kind) => [kind, (r: Renderer, u: Unit, x: number, y: number) => raisedUnit(r, u, x, y)])),
   broken: Object.fromEntries(RISEN.map((kind) => {
     const size = UNITS[kind].radius / 13;
     return [kind, (r: Renderer, e: { x: number; y: number }) => { collapse(r, e.x, e.y, size); if (size > 1.5) r.shake = Math.min(14, r.shake + 3); }];

@@ -2,6 +2,9 @@ import type { LevelNumbers, WeaponDef, WeaponId } from '../content';
 import type { FormEvent, Player, Sim } from '../sim';
 import type { Unit } from '../units';
 
+/** Whom a unit is after. i: zombie, or -(player + 1). r: how wide it is */
+export interface Prey { x: number; y: number; r: number; i: number }
+
 // Stands here because this file loads nothing: the levels need it while the rest is still being loaded
 /** Kind of the form event with which something stands there, new or at a new level. The same for everything that is built. */
 export const BUILT = 3;
@@ -47,6 +50,8 @@ export interface WeaponRules {
   loaded?: ((sim: Sim, p: Player, slot: 0 | 1, full: boolean) => void) | null;
   /** Every tick for whoever carries it, in the hand or not */
   carried?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
+  /** Somebody has just killed zombie z, whoever it was. Server and local games only. */
+  reaped?: ((sim: Sim, p: Player, slot: 0 | 1, z: number) => void) | null;
 }
 
 /** The rules of one ability level, with the same defaults. Its projectiles are made with shoot() in toolbox.ts. */
@@ -65,6 +70,14 @@ export interface AbilityRules {
   act?: ((sim: Sim, u: Unit) => void) | null;
   /** The way of one of its projectiles is over, see WeaponRules */
   ends?: WeaponRules['ends'];
+  /** The key is pressed, ready or not. True if that did something of its own, see Kit.recasts. Runs as prediction too. */
+  recast?: ((sim: Sim, p: Player, tier: number) => boolean) | null;
+  /** Share of a bite that gets through to one of its allies */
+  bears?: ((sim: Sim, u: Unit) => number) | null;
+  /** One of the raised looks for somebody to bite, dist away. True: it does something else in this tick. */
+  hunts?: ((sim: Sim, u: Unit, prey: Prey | null, dist: number) => boolean) | null;
+  /** It should fall now. True: it stays. */
+  rises?: ((sim: Sim, u: Unit) => boolean) | null;
   /** It was destroyed or its time is up. Server and local games only. */
   falls?: ((sim: Sim, u: Unit) => void) | null;
   /** An opponent has just been thrown by this spring plate */
