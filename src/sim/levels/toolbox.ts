@@ -3,7 +3,7 @@
  * On clients nothing in here hurts or changes anybody. All damage is final, so take it through sim.damageOf before.
  * Numbers belong into the file of the level, only what is the same for all of them stands here.
  */
-import { ZOMBIES, Z_BOSS, Z_BRUTE } from '../content';
+import { ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER } from '../content';
 import { foes } from '../duel';
 import { ignite } from '../burn';
 import { SOURCE, type Source } from '../tally';
@@ -17,11 +17,12 @@ export const MOST = 12;
 
 /** Every tick, before the zombies move */
 export function stepStatus(sim: Sim): void {
-  const { zair, zchill, zmarkt, zfly } = sim;
+  const { zair, zchill, zfear, zmarkt, zfly } = sim;
   for (let i = 0; i < sim.zn; i++) {
     if (zair[i]! > 0) zair[i] = Math.max(0, zair[i]! - TICK);
     if (zfly[i]! > 0 && (zfly[i] = Math.max(0, zfly[i]! - TICK)) < TICK / 2) land(sim, i);
     if (zchill[i]! > 0) zchill[i] = Math.max(0, zchill[i]! - TICK);
+    if (zfear[i]! > 0) zfear[i] = Math.max(0, zfear[i]! - TICK);
     if (zmarkt[i]! > 0 && (zmarkt[i] = Math.max(0, zmarkt[i]! - TICK)) === 0) sim.zmark[i] = 0;
   }
 }
@@ -70,6 +71,14 @@ export function hurl(sim: Sim, z: number, dx: number, dy: number, seconds: numbe
 function land(sim: Sim, z: number): void {
   sim.zfly[z] = sim.zair[z] = sim.zkx[z] = sim.zky[z] = 0;
   if (sim.zhp[z]! > 0) rulesOf('springplate', sim.zflytier[z]!).lands?.(sim, z, sim.zflyby[z]!, sim.zflytier[z]!);
+}
+/** Makes a zombie run away. A brute gets over it sooner, a boss is not afraid, and a loot runner runs anyway. */
+export function scare(sim: Sim, z: number, seconds: number): void {
+  const type = sim.ztype[z]!;
+  if (sim.replica || type === Z_BOSS || type === Z_LOOTER) return;
+  sim.zfear[z] = Math.max(sim.zfear[z]!, type === Z_BRUTE ? seconds / 2 : seconds);
+  sim.zstate[z] = 0;
+  sim.zcd[z] = Math.max(sim.zcd[z]!, sim.zfear[z]!);
 }
 export function chill(sim: Sim, z: number, seconds: number): void {
   if (!sim.replica) sim.zchill[z] = Math.max(sim.zchill[z]!, seconds);

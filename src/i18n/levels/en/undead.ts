@@ -26,4 +26,37 @@ export const undead: LevelTexts = {
     { name: 'Again', what: 'Whoever falls gets up once more, with half the health. Bloaters burst both times.', sounds: { form1: 'gets up again' } },
     { name: 'King of Graves', what: 'Press again while six of them are up: they become a hydra of bones that bites with six heads at once.', sounds: { form5: 'becomes a hydra', form6: 'hydra bites' } },
   ],
+  claws: [
+    {},
+    { name: 'Open Wounds', what: 'Every hit opens a wound that bleeds on, up to five on the same enemy. They close when you leave them alone for two seconds.', arena: 'Opponents do not bleed, but every hit is harder.' },
+    { name: 'Feast', what: 'Kill someone with five wounds, and your next three hits are certain to be critical.', arena: 'Opponents do not bleed, but every hit is harder.', sounds: { mode1: 'after a feast', form1: 'gulp' } },
+    { name: 'Elder Blood', what: 'After every hit, spilt blood becomes a third claw that strikes a moment later and reaches twice as far.', sounds: { form2: 'claw of blood' } },
+  ],
+  scythe: [
+    {},
+    { name: 'Harvest', what: 'Everyone you hit makes your next swing stronger, by 8% each and up to six. Best against a crowd.' },
+    { name: 'Reaper\'s Due', what: 'Whoever has less than 15% health left after your swing dies. Only the big ones are spared.', arena: 'Every hit is harder. Opponents are not finished off.', sounds: { form2: 'someone is due' } },
+    { name: 'Last Harvest', what: 'The souls of those who were due stay with you. With eight of them, your next swing sends a blade of moonlight around you.', arena: 'Every hit is harder. Nobody gives you a soul here.', sounds: { mode1: 'swing of the last harvest', form3: 'blade of moonlight' } },
+  ],
+  wraith: [
+    {},
+    { name: 'Cold Touch', what: 'Whoever you walk through is a third slower for two seconds.', arena: 'You stay a ghost for longer. Opponents do not feel the cold.', sounds: { form1: 'cold touch' } },
+    { name: 'Collector', what: 'Walking through the living takes a soul from every fourth one, which makes your raised dead stronger.', arena: 'You stay a ghost for longer. Opponents keep their souls.', sounds: { form2: 'soul taken' } },
+    { name: 'Possession', what: 'End it inside an enemy to take them along: they fight for you for five seconds. Does not work on bosses.', arena: 'You stay a ghost for longer. Opponents cannot be possessed.', sounds: { form3: 'possessed' } },
+    { name: 'Banshee', what: 'It ends in a scream: everyone you walked through runs away for two seconds and gives a second soul if they die meanwhile.', arena: 'It ends in a scream that stuns opponents close by for a moment.', sounds: { form4: 'scream' } },
+  ],
+  bats: [
+    {},
+    { name: 'Blood Trail', what: 'The bats bite everyone they fly over.', sounds: { form1: 'bite in flight' } },
+    { name: 'Scatter', what: 'You fly as three swarms side by side, and all of them bite. Press again to land where the swarm on the side you look to is.' },
+    { name: 'Roost', what: 'Two bats stay with you for six seconds after landing and bite whoever comes close.', sounds: { form2: 'bite of the roost' } },
+    { name: 'Night Court', what: 'The bats stay until the fight is over. Every tenth kill calls another one, up to six.', arena: 'Two bats stay with you until the round is over.' },
+  ],
+  bloodnova: [
+    {},
+    { name: 'Clot', what: 'Health you have no room for becomes clots: up to two, and each one stops a hit completely.', arena: 'Health you have no room for becomes a clot that stops one hit completely.', sounds: { form1: 'clots', form2: 'clot stops a hit' } },
+    { name: 'Red Tide', what: 'It leaves a pool of blood for five seconds: you are a quarter faster in it, enemies a quarter slower.' },
+    { name: 'Transfusion', what: 'A second heartbeat pulls and hurts everyone once more. Health you have no room for goes to friends within reach first.', sounds: { form3: 'second heartbeat', form4: 'health for a friend' } },
+    { name: 'Blood Moon', what: 'For six seconds, the blood of everyone who dies near you strikes the closest enemy.', arena: 'Both heartbeats hit harder. The moon finds no blood here.', sounds: { form5: 'the moon rises', form6: 'blood strikes' } },
+  ],
 };

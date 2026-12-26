@@ -50,8 +50,8 @@ export interface WeaponRules {
   loaded?: ((sim: Sim, p: Player, slot: 0 | 1, full: boolean) => void) | null;
   /** Every tick for whoever carries it, in the hand or not */
   carried?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
-  /** Somebody has just killed zombie z, whoever it was. Server and local games only. */
-  reaped?: ((sim: Sim, p: Player, slot: 0 | 1, z: number) => void) | null;
+  /** Somebody has just killed zombie z. by: who it was, -1 = nobody. Server and local games only. */
+  reaped?: ((sim: Sim, p: Player, slot: 0 | 1, z: number, by: number) => void) | null;
 }
 
 /** The rules of one ability level, with the same defaults. Its projectiles are made with shoot() in toolbox.ts. */
@@ -72,6 +72,14 @@ export interface AbilityRules {
   ends?: WeaponRules['ends'];
   /** The key is pressed, ready or not. True if that did something of its own, see Kit.recasts. Runs as prediction too. */
   recast?: ((sim: Sim, p: Player, tier: number) => boolean) | null;
+  /** Somebody has just killed a zombie, see WeaponRules */
+  reaped?: WeaponRules['reaped'];
+  /** A hit is about to hurt its owner. True: it does nothing. Server and local games only. */
+  wards?: ((sim: Sim, p: Player) => boolean) | null;
+  /** Bats: they have just flown on, from px and py. Server and local games only. */
+  passes?: ((sim: Sim, p: Player, tier: number) => void) | null;
+  /** Blood nova: so much of its health was more than its owner could take. radius: how far it reached. Server and local games only. */
+  spills?: ((sim: Sim, p: Player, tier: number, rest: number, radius: number) => void) | null;
   /** Share of a bite that gets through to one of its allies */
   bears?: ((sim: Sim, u: Unit) => number) | null;
   /** One of the raised looks for somebody to bite, dist away. True: it does something else in this tick. */
