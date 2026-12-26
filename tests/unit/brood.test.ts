@@ -6,8 +6,8 @@ import { AutoAim } from '../../src/sim/autoaim';
 import { Bots } from '../../src/sim/bot';
 import { ripeness } from '../../src/sim/bosses/brood';
 import {
-  BROOD, ENEMIES, GOAL, RISEN, SUPPLY, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_EGG, Z_HATCHLING, Z_LOOTER, Z_WALKER, bossesOf, firstWave, isBoss, isBossWave, isCommon, isLoose,
-  levelPower, usualLoot, zombieHpScale,
+  BROOD, ENEMIES, GOAL, RISEN, SUPPLY, WAVE, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_EGG, Z_HATCHLING, Z_LOOTER, Z_WALKER, bossesOf, firstWave, isBoss, isBossWave, isCommon, isLoose,
+  levelPower, toughness, usualLoot, zombieHpScale,
 } from '../../src/sim/content';
 import { openLab, spawnGroup } from '../../src/sim/lab';
 import { hurl } from '../../src/sim/levels/toolbox';
@@ -96,7 +96,13 @@ describe('Bosses', () => {
 
   it('have more health with more players', () => {
     const [one, three] = [1, 3].map((n) => { const s = empty(n); return s.zmax[put(s, Z_BROOD, 1500, 800)]!; });
-    expect(three! / one!).toBeCloseTo(4);
+    expect(three! / one!).toBeCloseTo(1 + 2 * WAVE.bossPerPlayer);
+  });
+
+  it('become tougher like The Box, what hatches like every other zombie', () => {
+    const grown = (type: number) => toughness(type, 25) / toughness(type, 10);
+    expect(grown(Z_BROOD)).toBe(grown(Z_BOSS));
+    for (const type of [Z_EGG, Z_HATCHLING]) expect(grown(type)).toBe(grown(Z_WALKER));
   });
 });
 

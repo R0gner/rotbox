@@ -5,9 +5,9 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GENERATOR, GUEST, ODD_OFFER, OFFERS, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
+  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
   BROOD, Z_BROOD, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossesOf, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, GOAL, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
+  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
@@ -549,9 +549,7 @@ export class Sim {
     const mate = this.players.find((p) => p.alive);
     const p = this.newPlayer(pid, mate?.x ?? WORLD_W / 2, mate?.y ?? WORLD_H / 2, 0, char);
     // Latecomers get a good part of what the others could have earned so far
-    let earned = 0;
-    for (let w = 1; w < this.wave + (this.phase === 'shop' || this.phase === 'goal' ? 1 : 0); w++) earned += waveCount(w, 1) * 1.25 + waveBonus(w);
-    p.money = Math.floor(earned * 0.6);
+    p.money = latecomerPurse(this.wave - (this.phase === 'shop' || this.phase === 'goal' ? 0 : 1));
     p.invuln = 2.5;
     this.players[pid] = p;
     if (this.arena) enterArena(this, p);
@@ -656,6 +654,7 @@ export class Sim {
     stepUnits(this);
     this.stepFuses();
     stepCoins(this);
+    for (const p of this.players) if (p.hp < p.stats.maxHp * STEADY) p.round.weak = 1;
     this.removeDead();
     stepDealt(this);
     stepCorpses(this);
@@ -1331,7 +1330,7 @@ export class Sim {
     this.zkx[i] = this.zky[i] = 0;
     const { omen } = this, elite = isCommon(type) && omen.elites > 0 && this.rng.next() * 100 < omen.elites;
     this.zelite[i] = elite ? 1 : 0;
-    const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * shareOf(omen, type) * zombieHpScale(this.wave) * (isBoss(type) ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
+    const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * shareOf(omen, type) * toughness(type, this.wave) * (isBoss(type) ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
     this.zhp[i] = this.zmax[i] = hp;
     this.zspd[i] = d.speed * this.rng.range(1 - d.vary, 1 + d.vary) * (1 + Math.min(d.haste, this.wave * 0.01)) * (1 + (type === Z_LOOTER ? 0 : omen.speed) / 100);
     const facing = this.rng.range(-3, 3);
@@ -1600,7 +1599,7 @@ export class Sim {
     if (p) {
       p.damage += dealt;
       const hp = p.hp;
-      if (p.alive && p.stats.lifesteal > 0 && source !== SOURCE.bats) p.hp = Math.min(p.stats.maxHp, p.hp + (dealt * p.stats.lifesteal) / 100);
+      if (p.alive && p.stats.lifesteal > 0 && source !== SOURCE.bats) p.hp = Math.min(p.stats.maxHp, p.hp + (dealt * p.stats.lifesteal * (this.arena ? 1 : leechShare(this.wave))) / 100);
       p.round.lifesteal += p.hp - hp;
     }
     const round = this.players[credit]?.round;
@@ -1987,7 +1986,7 @@ export class Sim {
     return Math.round(MEDKIT.price * priceScale(this.wave) * (1 + MEDKIT.more * p.medkits));
   }
   rerollPrice(p: Player): number {
-    return Math.round((3 + this.wave * 0.7) * (1 + 0.6 * p.rerolls) * rerollFactor(p.stats.reroll));
+    return Math.round((REROLL.base + REROLL.perWave * this.wave) * (1 + REROLL.more * p.rerolls) * rerollFactor(p.stats.reroll));
   }
 
   /** New offers for all places but those that are locked */

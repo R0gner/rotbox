@@ -1,5 +1,5 @@
 /** Turret: Flame Tower, Rocket Tower, Storm Tower, Bastion. Each level is a tower of its own. See docs/levels.md. */
-import { zombieHpScale, type AbilityId } from '../content';
+import { gearScale, type AbilityId } from '../content';
 import { TICK, type FormEvent, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addUnit, nearest, type Unit } from '../units';
@@ -63,7 +63,7 @@ function blaze(sim: Sim, u: Unit, { range, damage, burn }: { range: number; dama
   const want = Math.atan2(at.y - u.y, at.x - u.x) + Math.sin(sim.time * 4 + u.id) * FLAMES.sweep, most = FLAMES.turn * TICK;
   u.face += Math.max(-most, Math.min(most, angle(want - u.face)));
   if ((sim.tick + u.id) % FLAMES.every) return true;
-  const scale = zombieHpScale(sim.wave), seconds = FLAMES.every * TICK;
+  const scale = gearScale(sim.wave), seconds = FLAMES.every * TICK;
   splash(sim, {
     of: 'turret', by: u.owner, x: u.x, y: u.y, r: range, cone: [u.face, FLAMES.angle], fade: 0.4, most: FLAMES.most, flame: true,
     dmg: hurts(sim, u, damage * seconds), burn: [burn[0], hurts(sim, u, burn[1]) * scale],

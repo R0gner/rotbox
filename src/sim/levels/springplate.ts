@@ -39,7 +39,11 @@ export const burstRadius = BURST.r;
 export const burstDamage = (power: number): number => BURST.damage * power;
 
 const powerOf = (sim: Sim, by: number, tier: number, damage: number) => sim.damageOf(sim.players[by]!, damage * abilityPower(tier), 'other');
-const wear = (u: Unit, tier: number, uses = 1) => { u.hp -= (u.max / plateUses(tier)) * uses; };
+const wear = (u: Unit, tier: number, uses = 1) => {
+  const left = u.hp - (u.max / plateUses(tier)) * uses;
+  // Without the leftovers of adding decimals, they would be another use
+  u.hp = left > u.max * 1e-6 ? left : Math.min(0, left);
+};
 
 /** Everybody close by flies away, and the plate stays where it happened */
 function burst(sim: Sim, x: number, y: number, by: number, tier: number): void {
