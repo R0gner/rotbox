@@ -92,8 +92,9 @@ const EVERY: GameEvent[] = [
   { t: 'stab', ...at, dmg: 9 }, { t: 'healed', player: 0, hp: 9 }, { t: 'windup', x: 0, y: 0, r: 20 }, { t: 'fury' }, { t: 'cleared', n: 1, lost: 0 }, { t: 'gathered', player: 0, hp: 3 }, { t: 'goal' }, { t: 'over' },
   ...(['ice', 'volt'] as const).map((kind): GameEvent => ({ t: 'barrel', kind, x: 0, y: 0, r: 150 })), ...[false, true].map((gone): GameEvent => ({ t: 'looter', x: 0, y: 0, gone })),
   { t: 'tool', player: 0, weapon: 'trap', x: 0, y: 0 },
-  ...(['weapon', 'medical'] as const).flatMap((kind) => [false, true].map((open): GameEvent => ({ t: 'crate', kind, x: 0, y: 0, open }))),
+  ...(['weapon', 'medical', 'supply'] as const).flatMap((kind) => [false, true].map((open): GameEvent => ({ t: 'crate', kind, x: 0, y: 0, open }))),
   ...(['railgun', 'tesla', 'chicken'] as const).map((id): GameEvent => ({ t: 'prize', player: 0, weapon: id })), { t: 'reel', player: 0 }, { t: 'spent', player: 0 },
+  ...[false, true].map((gone): GameEvent => ({ t: 'supply', x: 0, y: 0, gone })), ...(['starts', 'stopped', 'out'] as const).map((how): GameEvent => ({ t: 'generator', x: 0, y: 0, how })),
   ...(['down', 'touchdown', 'dash', 'dodge', 'saved', 'appear', 'revived', 'spared', 'drawn'] as const).map((t): GameEvent => ({ t, player: 0 })),
 ];
 

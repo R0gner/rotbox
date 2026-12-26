@@ -1,6 +1,6 @@
 /**
  * Crates give a reason to go somewhere else for a while. Shot open, a weapon crate leaves a weapon that nobody knows until somebody
- * takes it, a medical crate leaves hearts. Numbers in CRATES, PRIZES and WEAPONS in content.ts.
+ * takes it, a medical crate leaves hearts. Some weapon crates come by plane, see supply.ts. Numbers in CRATES, PRIZES and WEAPONS in content.ts.
  *
  * Whoever holds a weapon out of a crate has it in both hands: `weapons` is that weapon twice, and everything of their own waits in
  * `aside`. It has no more than what is in it. After that, with the end of the wave and when they go down, the own weapons come back
@@ -8,16 +8,18 @@
  */
 import { CRATES, MEDKIT_HEAL, PRIZES, PRIZE_CLASSES, capacity, hopping, medkitShare, waveSpawnSeconds, type PrizeClass, type WeaponId } from './content';
 import { COLS, ROWS, TILE } from './map';
+import { byPlane, callPlane, stepSupply } from './supply';
+import { posts } from './generator';
 import { BTN_ALL, PLAYER_RADIUS, TICK, type Player, type Sim } from './sim';
 
-export const CRATE_KINDS = ['weapon', 'medical'] as const;
+export const CRATE_KINDS = ['weapon', 'medical', 'supply'] as const;
 export type CrateKind = (typeof CRATE_KINDS)[number];
-/** In the way like a barrel */
-export interface Crate { x: number; y: number; hp: number; kind: CrateKind }
+/** In the way like a barrel. life: seconds until it is gone, only for a supply drop */
+export interface Crate { x: number; y: number; hp: number; kind: CrateKind; life?: number }
 export const FIND_KINDS = ['prize', 'heart'] as const;
 export type FindKind = (typeof FIND_KINDS)[number];
-/** What a crate leaves on the ground. life: seconds until it is gone */
-export interface Find { x: number; y: number; kind: FindKind; life: number }
+/** What a crate leaves on the ground. life: seconds until it is gone. good: a question mark that is no rubbish for sure, only the server knows */
+export interface Find { x: number; y: number; kind: FindKind; life: number; good?: boolean }
 /** A crate that is still to come, so many seconds from now */
 export interface Arrival { kind: CrateKind; wait: number }
 
@@ -32,7 +34,7 @@ export function planCrates(sim: Sim): void {
   if (sim.arena || sim.lab) return;
   const { rng, wave } = sim, long = waveSpawnSeconds(wave);
   sim.arrivals.push({ kind: 'weapon', wait: CRATES.first });
-  if (wave >= CRATES.second.from) sim.arrivals.push({ kind: 'weapon', wait: long * CRATES.second.at });
+  if (wave >= CRATES.second.from) sim.arrivals.push({ kind: byPlane(sim) ? 'supply' : 'weapon', wait: long * CRATES.second.at });
   // Whether it really comes depends on how they are by then
   sim.arrivals.push({ kind: 'medical', wait: long * rng.range(...CRATES.medical.at) });
 }
@@ -42,6 +44,7 @@ export function endCrates(sim: Sim): void {
   sim.crates = [];
   sim.finds = [];
   sim.arrivals = [];
+  sim.drop = null;
   for (const p of sim.players) {
     p.reel = 0;
     p.prize = null;
@@ -54,9 +57,11 @@ export function stepCrates(sim: Sim): void {
   if (sim.phase !== 'wave') { endCrates(sim); return; }
   sim.arrivals = sim.arrivals.filter((a) => {
     if ((a.wait -= TICK) > 0) return true;
+    if (a.kind === 'supply') { callPlane(sim); return false; }
     if (a.kind === 'weapon' || needed(sim)) land(sim, a.kind);
     return false;
   });
+  stepSupply(sim);
   sim.crates = sim.crates.filter((c) => {
     if (c.hp > 0) return true;
     burst(sim, c);
@@ -72,32 +77,41 @@ function needed(sim: Sim): boolean {
   return sim.rng.next() < CRATES.medical.chance + CRATES.medical.perHurt * worst;
 }
 
-/** Far from everybody. If there is no such place, a little closer. */
 function land(sim: Sim, kind: CrateKind): void {
-  const { rng, map } = sim, taken = [...sim.crates, ...sim.barrels, ...sim.finds, ...sim.units];
-  for (let tries = 0, far: number = CRATES.away; tries < 80; tries++, far *= 0.97) {
+  const at = farSpot(sim, CRATES.away);
+  if (!at) return;
+  sim.crates.push({ ...at, hp: CRATES.health, kind });
+  sim.events.push({ t: 'crate', kind, ...at, open: false });
+}
+/** Far from everybody. If there is no such place, a little closer. roomy: with nothing solid on any side */
+export function farSpot(sim: Sim, away: number, roomy = false): { x: number; y: number } | null {
+  const { rng, map } = sim, taken = [...sim.crates, ...sim.barrels, ...sim.finds, ...sim.units, ...posts(sim), ...(sim.drop ? [sim.drop] : [])];
+  const free = (c: number, r: number) => !map.solid[r * COLS + c] && !map.blocked[r * COLS + c];
+  const around = (c: number, r: number) => [-1, 0, 1].every((y) => [-1, 0, 1].every((x) => free(c + x, r + y)));
+  for (let tries = 0, far = away; tries < 80; tries++, far *= 0.97) {
     const c = rng.int(2, COLS - 3), r = rng.int(2, ROWS - 3), x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
-    if (map.solid[r * COLS + c] || map.blocked[r * COLS + c] || taken.some((o) => Math.hypot(o.x - x, o.y - y) < TILE * 1.5)) continue;
+    if (!(roomy ? around(c, r) : free(c, r)) || taken.some((o) => Math.hypot(o.x - x, o.y - y) < TILE * 1.5)) continue;
     if (sim.players.some((p) => p.alive && Math.hypot(p.x - x, p.y - y) < far) || sim.crates.some((o) => Math.hypot(o.x - x, o.y - y) < far * 0.7)) continue;
-    sim.crates.push({ x, y, hp: CRATES.health, kind });
-    sim.events.push({ t: 'crate', kind, x, y, open: false });
-    return;
+    return { x, y };
   }
+  return null;
 }
 
 function burst(sim: Sim, { x, y, kind }: Crate): void {
   sim.events.push({ t: 'crate', kind, x, y, open: true });
-  if (kind === 'weapon') { sim.finds.push({ x, y, kind: 'prize', life: CRATES.prizeLife }); return; }
-  const a = sim.rng.range(0, Math.PI * 2);
-  for (let n = 0; n < CRATES.hearts; n++) {
-    const to = a + (n / CRATES.hearts) * Math.PI * 2;
+  if (kind !== 'medical') sim.finds.push({ x, y, kind: 'prize', life: CRATES.prizeLife, ...(kind === 'supply' && { good: true }) });
+  if (kind === 'weapon') return;
+  // Out of a supply drop one for everybody who is still in the run
+  const a = sim.rng.range(0, Math.PI * 2), hearts = kind === 'supply' ? sim.headcount : CRATES.hearts;
+  for (let n = 0; n < hearts; n++) {
+    const to = a + (n / hearts) * Math.PI * 2;
     sim.map.collide(x + Math.cos(to) * CRATES.scatter, y + Math.sin(to) * CRATES.scatter, PLAYER_RADIUS);
     sim.finds.push({ x: sim.map.ox, y: sim.map.oy, kind: 'heart', life: CRATES.heartLife });
   }
 }
 
 /** Neither in the middle of a revival nor as a ghost, as bats or in the air */
-const reaching = (p: Player): boolean => p.alive && !p.team && p.mend <= 0 && p.form <= 0 && !hopping(p);
+export const reaching = (p: Player): boolean => p.alive && !p.team && p.mend <= 0 && p.form <= 0 && !hopping(p);
 
 /** The closest one who can use it has it */
 function taken(sim: Sim, f: Find): boolean {
@@ -105,7 +119,7 @@ function taken(sim: Sim, f: Find): boolean {
   const p = sim.players.filter((o) => reaching(o) && away(o) <= CRATES.reach + PLAYER_RADIUS && (f.kind === 'heart' ? o.hp < o.stats.maxHp : o.reel <= 0)).sort((a, b) => away(a) - away(b))[0];
   if (!p) return false;
   if (f.kind === 'prize') {
-    p.prize = draw(sim, p.stats.luck);
+    p.prize = draw(sim, p.stats.luck, !!f.good);
     p.reel = CRATES.reel;
     sim.events.push({ t: 'reel', player: p.id });
     return true;
@@ -117,13 +131,14 @@ function taken(sim: Sim, f: Find): boolean {
   return true;
 }
 
-/** Percent for every class of weapon. Luck moves a little from the bottom to the top. */
-export function prizeOdds(luck: number): Record<PrizeClass, number> {
+/** Percent for every class of weapon. Luck moves a little from the bottom to the top. good: without the rubbish, the others stay as likely compared with each other */
+export function prizeOdds(luck: number, good = false): Record<PrizeClass, number> {
   const { great, fine, rubbish } = CRATES.odds, more = Math.min(CRATES.luck.most, Math.max(-CRATES.luck.most, luck * CRATES.luck.share));
-  return { great: great + more, fine, rubbish: rubbish - more };
+  const all = great + more + fine;
+  return good ? { great: ((great + more) * 100) / all, fine: (fine * 100) / all, rubbish: 0 } : { great: great + more, fine, rubbish: rubbish - more };
 }
-function draw(sim: Sim, luck: number): WeaponId {
-  const odds = prizeOdds(luck);
+function draw(sim: Sim, luck: number, good: boolean): WeaponId {
+  const odds = prizeOdds(luck, good);
   let roll = sim.rng.next() * 100;
   const of = PRIZE_CLASSES.find((c) => (roll -= odds[c]) < 0) ?? 'fine';
   return sim.rng.pick(PRIZES[of]);

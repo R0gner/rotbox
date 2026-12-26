@@ -200,8 +200,11 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
     crate: [
       { group: 'arena', id: 'crate', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ x, y }) => ({ t: 'crate', kind: 'weapon', x, y, open: false }) },
       { group: 'arena', id: 'medical', head: () => t.categories.crate, icon: icon('thing', 'medcrate'), event: ({ x, y }) => ({ t: 'crate', kind: 'medical', x, y, open: false }) },
+      { group: 'arena', id: 'supply', head: () => t.categories.crate, icon: icon('thing', 'supply'), event: ({ x, y }) => ({ t: 'crate', kind: 'supply', x, y, open: false }) },
       { group: 'arena', id: 'crateOpen', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ x, y }) => ({ t: 'crate', kind: 'weapon', x, y, open: true }) },
     ],
+    supply: [false, true].map((gone): Example => ({ group: 'arena', id: gone ? 'supplyGone' : 'plane', head: () => t.categories.crate, icon: icon('thing', 'supply'), event: ({ x, y }) => ({ t: 'supply', x, y, gone }) })),
+    generator: ([['generatorStarts', 'starts'], ['generatorStopped', 'stopped'], ['generatorOut', 'out']] as const).map(([id, how]): Example => ({ group: 'arena', id, head: waves, icon: icon('thing', 'generator'), event: ({ x, y }) => ({ t: 'generator', x, y, how }) })),
     barrel: ([['freeze', 'icebarrel', 'ice'], ['discharge', 'voltbarrel', 'volt']] as const).map(([id, picture, kind]): Example => ({ group: 'weapon', id, head: fire, icon: icon('thing', picture), event: ({ x, y }) => ({ t: 'barrel', kind, x, y, r: 150 }) })),
     looter: [false, true].map((gone): Example => ({ group: 'enemy', id: gone ? 'looterGone' : 'looterComes', icon: icon('enemy', 'looter'), event: ({ x, y }) => ({ t: 'looter', x, y, gone }) })),
     reel: [{ group: 'arena', id: 'reel', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ player }) => ({ t: 'reel', player }) }],

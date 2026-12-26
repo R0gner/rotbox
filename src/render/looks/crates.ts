@@ -4,20 +4,24 @@
  */
 import { effect } from '../../voices';
 import { t } from '../../i18n';
-import { CRATES, PRIZES, PRIZE_CLASSES, classOf, type PrizeClass, type WeaponId } from '../../sim/content';
+import { CRATES, PRIZES, SUPPLY, PRIZE_CLASSES, classOf, type PrizeClass, type WeaponId } from '../../sim/content';
 import type { CrateKind, Find } from '../../sim/crates';
 import type { Sim } from '../../sim/sim';
 import { circle, rr, shade, type Ctx } from '../draw';
 import { rand, type Renderer } from '../renderer';
 import { runners } from './field';
+import { FLARE } from './supply';
+import { POWER } from './generator';
 import type { Look } from './types';
 import type { Graphics } from 'pixi.js';
 
 export const GOLD = 0xffc53a, ROSE = 0xff5f7a;
-export const CRATE_COLORS: Record<CrateKind, number> = { weapon: GOLD, medical: ROSE };
+export const CRATE_COLORS: Record<CrateKind, number> = { weapon: GOLD, medical: ROSE, supply: FLARE };
+const TEXTURES: Record<CrateKind, string> = { weapon: 'crateWeapon', medical: 'crateMedical', supply: 'crateSupply' };
+const BOARDS: Record<CrateKind, number> = { weapon: 0x7d8a4e, medical: 0xe8e4dc, supply: 0xd0702c };
 /** What has a mark at the edge of the picture */
-export type MarkKind = CrateKind | 'sack';
-export const MARK_COLORS: Record<MarkKind, number> = { ...CRATE_COLORS, sack: 0x9be86a };
+export type MarkKind = CrateKind | 'sack' | 'generator';
+export const MARK_COLORS: Record<MarkKind, number> = { ...CRATE_COLORS, sack: 0x9be86a, generator: POWER };
 /** The name over the head tells at once how lucky it was */
 const LUCK: Record<PrizeClass, number> = { great: 0xffd23a, fine: 0x9fd8ff, rubbish: 0xc9b8c4 };
 const ALL: readonly WeaponId[] = PRIZE_CLASSES.flatMap((c) => PRIZES[c]);
@@ -234,7 +238,7 @@ export const crates: Look = {
         if (!e.open) { r.puff(e.x, e.y); break; }
         for (let i = 0; i < 14; i++) {
           const a = rand(0, 6.28), v = rand(90, 300);
-          r.emit({ tex: A.extra.crateBoard!, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: a, vr: rand(-14, 14), life: rand(0.35, 0.65), size: rand(0.8, 1.4), tint: e.kind === 'weapon' ? 0x7d8a4e : 0xe8e4dc, drag: 4, stain: Math.random() < 0.4 });
+          r.emit({ tex: A.extra.crateBoard!, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: a, vr: rand(-14, 14), life: rand(0.35, 0.65), size: rand(0.8, 1.4), tint: BOARDS[e.kind], drag: 4, stain: Math.random() < 0.4 });
         }
         break;
       }
@@ -327,9 +331,10 @@ export function drawCrates(r: Renderer, sim: Sim): void {
     r.lights.put(A.glow, x, y, 0, 5, 5, tint, 0.75);
   };
   for (const c of sim.crates) {
-    const tint = CRATE_COLORS[c.kind];
-    r.shadows.put(A.shadow, c.x + 6, c.y + 8, 0, 0.85);
-    r.things.put(A.extra[c.kind === 'weapon' ? 'crateWeapon' : 'crateMedical']!, c.x, c.y, 0, 1.2);
+    // Before it goes it blinks
+    const tint = CRATE_COLORS[c.kind], blink = c.life && c.life < SUPPLY.blink && (r.time * 5) % 1 < 0.4 ? 0.3 : 1;
+    r.shadows.put(A.shadow, c.x + 6, c.y + 8, 0, c.kind === 'supply' ? 1.2 : 0.85);
+    r.things.put(A.extra[TEXTURES[c.kind]]!, c.x, c.y, 0, 1.2, 1.2, 0xffffff, blink);
     const ring = (r.time * 0.6) % 1;
     r.glow.put(A.ring, c.x, c.y, 0, 0.35 + ring * 0.5, 0.35 + ring * 0.5, tint, 0.55 * (1 - ring));
     beam(c.x, c.y, tint, 1);
@@ -351,7 +356,8 @@ export function drawCrates(r: Renderer, sim: Sim): void {
 
 /** What deserves a mark at the edge of the picture as long as it is out of sight. Hearts are gone too soon. */
 export function marked(sim: Sim): { at: { x: number; y: number }; kind: MarkKind }[] {
-  return [...runners(sim).map((at) => ({ at, kind: 'sack' as const })), ...sim.crates.map((c) => ({ at: c, kind: c.kind })), ...sim.finds.filter((f: Find) => f.kind === 'prize').map((f) => ({ at: f, kind: 'weapon' as const }))];
+  const { drop, generator: g } = sim;
+  return [...(drop ? [{ at: drop, kind: 'supply' as const }] : []), ...(g && g.state !== 'out' ? [{ at: g, kind: 'generator' as const }] : []), ...runners(sim).map((at) => ({ at, kind: 'sack' as const })), ...sim.crates.map((c) => ({ at: c, kind: c.kind })), ...sim.finds.filter((f: Find) => f.kind === 'prize').map((f) => ({ at: f, kind: 'weapon' as const }))];
 }
 
 /** What is in there, on the mark at the edge */
@@ -359,5 +365,8 @@ export function drawSign(g: Graphics, kind: MarkKind, x: number, y: number): voi
   const color = MARK_COLORS[kind];
   if (kind === 'sack') { g.circle(x, y + 2.4, 6.2).poly([x - 4.6, y - 8.4, x + 4.6, y - 8.4, x + 1.8, y - 3, x - 1.8, y - 3]).fill(color); return; }
   if (kind === 'medical') { g.rect(x - 8, y - 2.8, 16, 5.6).rect(x - 2.8, y - 8, 5.6, 16).fill(color); return; }
+  if (kind === 'generator') { g.poly([x + 2.2, y - 9.5, x - 6, y + 1.5, x - 0.8, y + 1.5, x - 2.2, y + 9.5, x + 6, y - 2, x + 0.8, y - 2]).fill(color); return; }
+  // A box on a parachute
+  if (kind === 'supply') { g.moveTo(x - 8, y - 1).arc(x, y - 1, 8, Math.PI, Math.PI * 2).closePath().fill(color).moveTo(x - 7, y - 1).lineTo(x, y + 6).lineTo(x + 7, y - 1).stroke({ width: 1.4, color }).rect(x - 3.4, y + 3.4, 6.8, 5.6).fill(color); return; }
   g.moveTo(x - 4.2, y - 3.6).arc(x, y - 3.6, 4.2, Math.PI, Math.PI * 2.3).quadraticCurveTo(x, y, x, y + 2.8).stroke({ width: 3.2, color, cap: 'round', join: 'round' }).circle(x, y + 7.4, 2).fill(color);
 }

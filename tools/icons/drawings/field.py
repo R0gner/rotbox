@@ -34,6 +34,26 @@ def volt_barrel():
     return k
 
 
+@icon('thing-generator')
+def generator():
+    k = Icon('thing-generator')
+    with k.at(60, 70, -4):
+        # The lamp on its pole behind, bigger than it should be
+        k.part(box(20, -50, 9, 50, 2), 'steel', line=3)
+        k.part(poly([(-2, -76, 5), (46, -86, 5), (54, -50, 5), (6, -40, 5)]), 'gun', lo=5)
+        k.part(poly([(5, -70, 3), (41, -78, 3), (46, -55, 3), (10, -47, 3)]), 'bone+', line=3)
+        # Feet, body
+        for x in (-38, 28):
+            k.part(box(x - 9, 38, 20, 16, 3), 'gun', line=3)
+        k.part(box(-60, -24, 112, 68, 9), 'gold', lo=10)
+        k.hi(box(-52, -18, 78, 6, 2))
+        k.part(box(-50, -8, 40, 42, 4), 'gun', line=3)
+        for y in (2, 13, 24):
+            k.line(f'M-42,{y}L-18,{y}', 'steel', 5)
+        k.part(poly([(28, -18, 2), (0, 14, 2), (15, 14, 2), (8, 38, 2), (40, 4, 2), (24, 4, 2)]), 'red', line=3.2)
+    return k
+
+
 @icon('enemy-looter')
 def looter():
     k = Icon('enemy-looter')
