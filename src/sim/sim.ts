@@ -5,7 +5,7 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, SHOCKWAVE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE,
+  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, SHOCKWAVE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, grenadeRadius, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
   ADRENALINE, rushPace, rushRate, medkitShare, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights,
@@ -24,6 +24,8 @@ import { spare } from './kits/medic';
 import { bury, stepCorpses, type Corpse } from './corpses';
 import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
 import { baits, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
+import { barrelCount, drawBarrel, goesOff, type BarrelKind } from './barrels';
+import { flee, looters, planLooter, spill, stepLooter } from './looter';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
 import { hastenTools, isTool, stepTools } from './tools';
 import { burstShot, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn';
@@ -195,9 +197,9 @@ export interface EnemyShot { id: number; x: number; y: number; px: number; py: n
 export interface Grenade { x: number; y: number; px: number; py: number; vx: number; vy: number; t: number; power: number; owner: number }
 /** Only for the statistics. by: who set up the powder keg, or hit the barrel last. keg: made by an ability */
 interface Credit { by?: number; keg?: boolean }
-export interface Barrel extends Credit { x: number; y: number; hp: number }
+export interface Barrel extends Credit { x: number; y: number; hp: number; kind?: BarrelKind }
 export interface Coin { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; value: number; age: number; pull: boolean }
-export interface Fuse extends Credit { x: number; y: number; t: number; r: number; damage: number; owner: number; hurts: boolean; acid: boolean }
+export interface Fuse extends Credit { x: number; y: number; t: number; r: number; damage: number; owner: number; hurts: boolean; acid: boolean; kind?: BarrelKind }
 
 export interface SimInternals {
   nextId: number; nextShot: number; nextCoin: number; nextUnit: number;
@@ -271,6 +273,10 @@ export type GameEvent =
   | { t: 'reel' | 'spent'; player: number }
   /** That is the one */
   | { t: 'prize'; player: number; weapon: WeaponId }
+  /** One of the special barrels goes off */
+  | { t: 'barrel'; kind: BarrelKind; x: number; y: number; r: number }
+  /** The loot runner comes, or is gone with what is left in its sack */
+  | { t: 'looter'; x: number; y: number; gone: boolean }
   /** strength: how far a grenade was thrown, 0..1 */
   | { t: 'ability'; player: number; id: AbilityId; x: number; y: number; strength: number }
   | { t: 'windup'; x: number; y: number; r: number }
@@ -404,6 +410,8 @@ export class Sim {
   crates: Crate[] = [];
   finds: Find[] = [];
   arrivals: Arrival[] = [];
+  /** Seconds until the loot runner comes, 0: none. Clients do not know it. */
+  loot = 0;
   coins: Coin[] = [];
   fuses: Fuse[] = [];
   /** Damage that is about to be shown, see dealt.ts */
@@ -514,6 +522,7 @@ export class Sim {
     this.shots = [];
     this.corpses = [];
     planCrates(this);
+    planLooter(this);
     refitUnits(this);
     this.map.setBlocked(walls(this.units));
     for (const p of this.players) {
@@ -531,10 +540,10 @@ export class Sim {
       p.buttons = BTN_ALL;
     }
     // A few explosive barrels as a tactical element
-    while (this.barrels.length < 4 + Math.min(4, Math.floor(this.wave / 3))) {
+    while (this.barrels.length < barrelCount(this.wave)) {
       const c = this.rng.int(2, COLS - 3), r = this.rng.int(2, ROWS - 3), x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
       if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => Math.hypot(p.x - x, p.y - y) < 170)) continue;
-      this.barrels.push({ x, y, hp: 12 });
+      this.barrels.push({ x, y, hp: 12, kind: drawBarrel(this) });
     }
     for (const p of this.players) if (!p.gone) KITS[p.char]?.wave?.(this, p);
     this.events.push({ t: 'wave', n: this.wave, boss: this.bossPending || this.guests > 0 });
@@ -556,9 +565,9 @@ export class Sim {
     return (this.omen.bosses ? GUEST.seconds : 0) + (GUEST.perCount * this.omen.count) / 100;
   }
 
-  /** Enemies left in this wave */
+  /** Enemies left in this wave. The loot runner does not have to be caught. */
   get remaining(): number {
-    return this.toSpawn + this.zn + (this.bossPending ? 1 : 0) + this.guests;
+    return this.toSpawn + this.zn - looters(this) + (this.bossPending ? 1 : 0) + this.guests;
   }
 
   step(inputs: readonly PlayerInput[]): void {
@@ -588,6 +597,7 @@ export class Sim {
     if (this.lab) { labStep(this); return; }
     if (this.arena) { arenaStep(this); return; }
     stepCrates(this);
+    stepLooter(this);
 
     switch (this.phase) {
       case 'wave':
@@ -1251,11 +1261,11 @@ export class Sim {
     const d = ZOMBIES[type]!, i = this.zn++;
     this.zx[i] = this.zpx[i] = x; this.zy[i] = this.zpy[i] = y;
     this.zkx[i] = this.zky[i] = 0;
-    const { omen } = this, elite = type !== Z_BOSS && omen.elites > 0 && this.rng.next() * 100 < omen.elites;
+    const { omen } = this, elite = type < Z_BOSS && omen.elites > 0 && this.rng.next() * 100 < omen.elites;
     this.zelite[i] = elite ? 1 : 0;
     const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * zombieHpScale(this.wave) * (type === Z_BOSS ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
     this.zhp[i] = this.zmax[i] = hp;
-    this.zspd[i] = d.speed * this.rng.range(1 - d.vary, 1 + d.vary) * (1 + Math.min(d.haste, this.wave * 0.01)) * (1 + omen.speed / 100);
+    this.zspd[i] = d.speed * this.rng.range(1 - d.vary, 1 + d.vary) * (1 + Math.min(d.haste, this.wave * 0.01)) * (1 + (type === Z_LOOTER ? 0 : omen.speed) / 100);
     this.zrot[i] = this.rng.range(-3, 3);
     this.zcd[i] = this.rng.range(0.5, 2);
     this.zflash[i] = 0; this.zstun[i] = 0; this.zrise[i] = rise; this.zstate[i] = 0; this.zt[i] = 0;
@@ -1342,23 +1352,31 @@ export class Sim {
       if (frozen && !flying) { zkx[i] = zky[i] = 0; zstate[i] = 0; continue; }
       const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = this.zelite[i] ? usualDamage * ELITE.damage : usualDamage;
       let x = zx[i]!, y = zy[i]!;
+      const runs = type === Z_LOOTER;
       let tp: Player | Unit | null = null, td = 1e9;
       for (const p of this.players) {
-        if (!visible(p)) continue;
+        if (runs || !visible(p)) continue;
         const d = Math.hypot(p.x - x, p.y - y);
         if (d < td) { td = d; tp = p; }
       }
-      for (const u of lures) {
+      if (!runs) for (const u of lures) {
         const d = Math.hypot(u.x - x, u.y - y);
         if (d < td) { td = d; tp = u; }
       }
       // A challenge beats everything closer by
-      const challenger = lurer(this, x, y);
+      const challenger = runs ? null : lurer(this, x, y);
       if (challenger) { tp = challenger; td = Math.hypot(challenger.x - x, challenger.y - y); }
       // Slower time: walking, winding up, charging and biting
       const pace = calm.length ? paceAt(calm, x, y, fury, type) : 1;
       let vx = 0, vy = 0;
       const dazed = zstun[i]! > 0;
+      if (runs) {
+        const to = flee(this, i, pace, Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0));
+        if (!to) continue;
+        vx = to.x; vy = to.y;
+        if (vx || vy) zrot[i]! += angleDiff(Math.atan2(vy, vx), zrot[i]!) * 0.2;
+        this.zwalk[i]! += Math.hypot(vx, vy) * TICK * 0.075;
+      }
       if (dazed) zstun[i]! -= TICK;
       if (tp && !dazed) {
         if ((this.tick + i) % 10 === 0) zlos[i] = td < 700 && map.lineOfSight(x, y, tp.x, tp.y) ? 1 : 0;
@@ -1431,7 +1449,7 @@ export class Sim {
         if (td < reach - 3 && !afraid && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
       }
       // Nobody to be seen: they look around for whoever was just there
-      if (!tp && zstun[i]! <= 0) {
+      if (!tp && !runs && zstun[i]! <= 0) {
         const a = this.searchWay(i, x, y), sp = this.zspd[i]! * SEARCH.speed * (1 - Math.max(this.zslow[i]!, 1 - pace));
         zstate[i] = 0;
         zrot[i]! += angleDiff(a, zrot[i]!) * 0.08;
@@ -1499,7 +1517,9 @@ export class Sim {
     }
     const round = this.players[credit]?.round;
     if (round) countHit(round, source, dealt, crit, dealt >= this.zhp[i]!);
+    const before = this.zhp[i]!;
     this.zhp[i]! -= dmg;
+    if (this.ztype[i] === Z_LOOTER) spill(this, i, before);
     // The numbers of the lab are about the players, not about their opponents
     if (this.lab && !(p && opposes(p))) labHit(this, i, dealt);
     // Nobody is pushed off their way through the air
@@ -1517,6 +1537,7 @@ export class Sim {
     this.events.push({ t: 'kill', x, y, a, type: this.ztype[i]!, force: Math.hypot(kx, ky) });
     bury(this, x, y, this.ztype[i]!);
     if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7, owner, hurts: true, acid: true, by: credit });
+    if (!def.coins) return;
     const n = def.coins > 10 ? 15 : 1, value = def.coins * coinShare(this.headcount, this.wave) * (this.zelite[i] ? ELITE.coins : 1);
     for (let c = 0; c < n; c++) this.dropCoin(x, y, value / n);
   }
@@ -1532,7 +1553,7 @@ export class Sim {
     if (!p.aside && s.refund > 0 && p.ammo[slot] < size && this.rng.next() * 100 < s.refund * worth) p.ammo[slot] = Math.min(size, p.ammo[slot] + Math.max(1, Math.round(size * REFUND)));
   }
 
-  private dropCoin(x: number, y: number, value: number): void {
+  dropCoin(x: number, y: number, value: number): void {
     if (this.coins.length > 700) { this.coins[this.coins.length - 1]!.value += value; return; }
     const a = this.rng.next() * 6.28, s = this.rng.range(40, 150), id = this.nextCoin++, vx = Math.cos(a) * s, vy = Math.sin(a) * s;
     this.coins.push({ id, x, y, px: x, py: y, vx, vy, value, age: 0, pull: false });
@@ -1753,7 +1774,7 @@ export class Sim {
   private stepFuses(): void {
     this.barrels = this.barrels.filter((b) => {
       if (b.hp > 0) return true;
-      this.fuses.push({ x: b.x, y: b.y, t: 0.09, r: 135, damage: 60 * zombieHpScale(this.wave), owner: -1, hurts: true, acid: false, by: b.by, keg: b.keg });
+      this.fuses.push({ x: b.x, y: b.y, t: 0.09, r: 135, damage: 60 * zombieHpScale(this.wave), owner: -1, hurts: true, acid: false, by: b.by, keg: b.keg, kind: b.kind });
       return false;
     });
     const due: Fuse[] = [];
@@ -1763,7 +1784,7 @@ export class Sim {
       due.push(f);
       return false;
     });
-    for (const f of due) this.explode(f.x, f.y, f.r, f.damage, f.owner, f.hurts, f.acid ? SOURCE.bloater : f.keg ? SOURCE.mine : SOURCE.barrel, f.acid, f.by);
+    for (const f of due) if (!goesOff(this, f)) this.explode(f.x, f.y, f.r, f.damage, f.owner, f.hurts, f.acid ? SOURCE.bloater : f.keg ? SOURCE.mine : SOURCE.barrel, f.acid, f.by);
   }
 
   private stepShots(): void {

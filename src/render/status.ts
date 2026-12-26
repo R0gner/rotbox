@@ -33,6 +33,8 @@ export function drawStatus(r: Renderer, sim: Sim, i: number, x: number, y: numbe
     r.emit({ tex: r.atlas.smoke, x, y, life: 0.35, size: size / 40, grow: 1, alpha: 0.4, tint: 0xa8a090 });
   }
   if (sim.zchill[i]! > 0) r.glow.put(r.atlas.glow, x, y - high, 0, size / 30, size / 30, 0x59b8ff, 0.35);
+  // Frozen stiff, not just slow
+  if (sim.zchill[i]! > 0 && sim.zstun[i]! > 0) r.fxBatch.put(r.atlas.extra.iceBlock!, x, y - high, id, size / 22, size / 22, 0xffffff, 0.9);
   // One pip for each mark, over the head
   const marks = Math.min(3, sim.zmark[i]!);
   for (let n = 0; n < marks; n++) {

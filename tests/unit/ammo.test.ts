@@ -367,6 +367,8 @@ describe('Computer player and lab', () => {
     for (const id of ['pistol', 'shotgun', 'flamer'] as const) {
       const s = arena(id), p = me(s);
       p.ammo[0] = 3;
+      // Nor anything worth shooting at
+      s.arrivals = [];
       for (let t = 0; t < 300; t++) s.step([botInput(s, 0)]);
       expect(p.ammo[0], id).toBe(weapon(id).capacity);
     }

@@ -11,7 +11,7 @@ import { SCROLL_SPEED, type MenuInput } from './input';
 import { coins, modifiers, named, num, roman } from './markup';
 import { itemEffects } from './omentext';
 import {
-  ABILITIES, BASE_STATS, CATEGORIES, CHARACTERS, ENEMIES, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, abilitySlot, classOf, isPrize, weapon,
+  ABILITIES, BASE_STATS, CATEGORIES, CHARACTERS, ENEMIES, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, Z_BOSS, ZOMBIES, abilitySlot, classOf, isPrize, weapon,
   type AbilityId, type Category, type CharacterId, type ItemId, type Rarity, type WeaponId,
 } from './sim/content';
 import { PLAYER_RADIUS } from './sim/sim';
@@ -96,10 +96,13 @@ function itemEntry(id: ItemId): Entry {
   });
 }
 
-function enemyEntry(_: unknown, i: number): Entry {
+function enemyEntry(i: number): Entry {
   const id = ENEMIES[i]!;
   return entry('enemy', id, icon('enemy', id), { name: t.enemies[i] ?? `#${i}`, desc: t.enemyDescs[i] ?? '', beside: values(enemyValues(i), 1).facts });
 }
+
+/** Everything that comes, and the boss at the end */
+const bossLast = [...ZOMBIES.keys()].sort((a, b) => Number(a === Z_BOSS) - Number(b === Z_BOSS));
 
 /** Common things first, otherwise in the order of content.ts */
 const byRarity = <K extends string>(all: Record<K, { rarity: Rarity }>) => keysOf(all).sort((a, b) => all[a].rarity - all[b].rarity);
@@ -112,7 +115,7 @@ export function sections(): Section[] {
     { id: 'weapons', note: n.weapons(num(PLAYER_RADIUS * 2)), entries: CATEGORIES.flatMap((c) => weapons.filter((id) => weapon(id).cat === c)).map(weaponEntry) },
     { id: 'abilities', note: n.abilities, entries: ([0, 1] as const).flatMap((slot) => abilities.filter((id) => abilitySlot(id) === slot)).map(abilityEntry) },
     { id: 'items', note: n.items, entries: byRarity(ITEMS).map(itemEntry) },
-    { id: 'enemies', note: n.enemies, entries: ZOMBIES.map(enemyEntry) },
+    { id: 'enemies', note: n.enemies, entries: bossLast.map(enemyEntry) },
   ];
 }
 

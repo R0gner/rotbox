@@ -146,7 +146,11 @@ export function splash(sim: Sim, s: Splash): number {
 
 export interface Chain {
   of: Source;
+  /** -1: nobody, then credit gets the numbers */
   by: number;
+  credit?: number;
+  /** Damage to players, who are in its way like everybody else then */
+  wild?: number;
   x: number; y: number;
   /** How far the first jump goes, and all others */
   range: number;
@@ -165,7 +169,8 @@ export interface Chain {
 /** Lightning from one to the next, always to the closest that has not been hit. Its looks and sound are the event 'bolt'. Returns how many it hit. */
 export function chain(sim: Sim, c: Chain): number {
   if (sim.replica) return 0;
-  const met = new Set<number>(c.skip === undefined ? [] : [c.skip]), p = sim.players[c.by]!, source = SOURCE[c.of];
+  const met = new Set<number>(c.skip === undefined ? [] : [c.skip]), p = sim.players[c.by], source = SOURCE[c.of];
+  const meant = (o: Player) => c.wild !== undefined || (!!p && foes(o, p));
   let { x, y } = c, dmg = c.dmg, n = 0;
   for (; n < c.most; n++) {
     let best = n ? c.jump : c.range, i = -1, who: Player | null = null;
@@ -175,16 +180,17 @@ export function chain(sim: Sim, c: Chain): number {
     });
     for (const o of sim.players) {
       const d = Math.hypot(o.x - x, o.y - y);
-      if (d < best && visible(o) && foes(o, p) && !met.has(-(o.id + 1)) && !sim.map.walled(x, y, o.x, o.y)) { best = d; who = o; i = -1; }
+      if (d < best && visible(o) && meant(o) && !met.has(-(o.id + 1)) && !sim.map.walled(x, y, o.x, o.y)) { best = d; who = o; i = -1; }
     }
     if (i < 0 && !who) break;
     const tx = who ? who.x : sim.zx[i]!, ty = who ? who.y : sim.zy[i]!, a = Math.atan2(ty - y, tx - x);
     sim.events.push({ t: 'bolt', x, y, tx, ty, n });
     met.add(who ? -(who.id + 1) : sim.zid[i]!);
-    if (who) sim.strike(who, c.by, dmg * (c.duel ?? 1), x, y, { source, stun: c.stun });
-    else {
+    if (who && c.wild !== undefined) sim.hurtPlayer(who, c.wild, x, y);
+    if (who && c.wild === undefined) sim.strike(who, c.by, dmg * (c.duel ?? 1), x, y, { source, stun: c.stun });
+    if (!who) {
       if (c.stun) daze(sim, i, c.stun);
-      sim.hurtZombie(i, dmg, Math.cos(a), Math.sin(a), c.by, false, false, source);
+      sim.hurtZombie(i, dmg, Math.cos(a), Math.sin(a), c.by, false, false, source, c.credit ?? c.by);
     }
     x = tx; y = ty; dmg *= c.fade;
   }
