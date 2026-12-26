@@ -713,6 +713,7 @@ export const en = {
     quit: 'Quit Rotbox?', quitText: 'Going back once more quits as well.', saved: 'Your run is saved.',
     last: 'Go back once more to quit.', lastText: 'Your phone or browser does not let the game close itself.',
     leave: 'Leave the online game?', leaveText: 'The others stay in it.',
+    stop: 'End this run?', stopText: 'It could still go on, without an end.',
     stay: 'Stay', yes: 'Quit', close: 'Close',
   },
 

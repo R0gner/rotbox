@@ -249,7 +249,7 @@ test('the buttons overlap neither each other nor the displays, in every size', a
     await page.reload();
     await expect(page.locator('body')).toHaveClass(/loaded/);
     await play(page);
-    for (const [width, height] of [[844, 390], [667, 375], [932, 430], [1180, 820], [390, 844]] as const) {
+    for (const [width, height] of [[844, 390], [667, 375], [932, 430], [1180, 820], [390, 844], [832, 300], [780, 280], [640, 280]] as const) {
       await page.setViewportSize({ width, height });
       await frames(page, 4);
       expect.soft(await clashes(page), `${width} x ${height} ${JSON.stringify(settings)}`).toEqual([]);
@@ -277,7 +277,7 @@ for (const kind of ['waves', 'arena']) for (const [name, settings] of [['usual b
     const { page } = await phone(browser, '/?seed=5', { width: 832, height: 384 });
     await team(page, settings, kind);
     await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].money = 12345; });
-    for (const [width, height] of [[832, 384], [740, 360], [390, 844]] as const) {
+    for (const [width, height] of [[832, 384], [740, 360], [390, 844], [832, 300], [780, 280], [640, 280]] as const) {
       await page.setViewportSize({ width, height });
       await frames(page, 4);
       const size = await page.locator('#players').evaluate((e) => { const all = [...e.querySelectorAll('.pl, .pl *')].filter((x) => x.checkVisibility()).map((x) => x.getBoundingClientRect()); return { w: Math.max(...all.map((r) => r.right)) - Math.min(...all.map((r) => r.left)), h: Math.max(...all.map((r) => r.bottom)) - Math.min(...all.map((r) => r.top)), touch: getComputedStyle(e).pointerEvents }; });
