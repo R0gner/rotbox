@@ -1,4 +1,5 @@
 import type { LevelNumbers, WeaponDef, WeaponId } from '../content';
+import type { Shield } from '../kits/shield';
 import type { FormEvent, Player, Sim } from '../sim';
 import type { Unit } from '../units';
 
@@ -26,12 +27,42 @@ export interface Strike {
   left: number;
 }
 
+/** Something a shield has just stopped. how: 0 = blocked, 1 = perfect, 2 = the shield broke. z: the zombie that bit, by: the player, -1 for nobody. a: where it came from */
+export interface Blocked { how: 0 | 1 | 2; kept: number; z: number; by: number; a: number }
+
+/**
+ * What only shields have, all of it called by kits/knight.ts. What a shield counts stands in p.beat of its slot, which
+ * clients know and predict.
+ */
+export interface ShieldRules {
+  /** Server and local games only, like the hits that lead to it */
+  blocked?: ((sim: Sim, p: Player, shield: Shield, hit: Blocked) => void) | null;
+  /** The button was let go. Also part of the prediction. */
+  lowered?: ((sim: Sim, p: Player, shield: Shield) => void) | null;
+  /** Factor on how far whoever bites into it falls back */
+  repels?: ((p: Player, shield: Shield) => number) | null;
+  /** How fast the other hand strikes while it is raised, instead of SHIELD.cadence */
+  cadence?: number;
+  /** Share of a hit that still gets to o, who is on the side of p or p themselves */
+  shelters?: ((sim: Sim, p: Player, o: Player) => number) | null;
+  /** A computer player: 'stand' still behind it, or 'release' it now */
+  advice?: ((sim: Sim, p: Player, shield: Shield) => 'stand' | 'release' | null) | null;
+}
+
+/** The rush of the knight, for the bash itself and for the shield in front of it. Also part of the prediction. */
+export interface RushRules {
+  /** It has just hit these zombies. dmg: what each of them took. strong: a brute, a boss or an opponent was among them */
+  bashed?: ((sim: Sim, p: Player, hits: readonly number[], dmg: number, strong: boolean) => void) | null;
+  /** It is over, the knight stands again. a: where it went. stopped: something was in the way */
+  landed?: ((sim: Sim, p: Player, a: number, stopped: boolean) => void) | null;
+}
+
 /**
  * The rules of one weapon level. A level has everything that the one before it had, unless it sets something else, null
  * switches off. All of it also runs as prediction in the browser, where sim.replica is true: change nothing but the own
  * player and bullets then. hurtZombie, addZone and everything in toolbox.ts take care of that themselves.
  */
-export interface WeaponRules {
+export interface WeaponRules extends ShieldRules, RushRules {
   /** Before a shot or a swing: counts, and decides on the mode */
   attack?: ((s: Strike) => void) | null;
   /** Right after attack(), and on every client that shows somebody else's: what the mode does to def and boost. Only from mode, def and the level. */
@@ -55,7 +86,7 @@ export interface WeaponRules {
 }
 
 /** The rules of one ability level, with the same defaults. Its projectiles are made with shoot() in toolbox.ts. */
-export interface AbilityRules {
+export interface AbilityRules extends RushRules {
   /** Instead of what the ability does otherwise. The cooldown and the event are done by the caller. */
   use?: ((sim: Sim, p: Player, tier: number, power: number) => void) | null;
   /** Right after it was used */
@@ -64,6 +95,10 @@ export interface AbilityRules {
   over?: ((sim: Sim, p: Player, tier: number) => void) | null;
   /** For those that last: meanwhile shooting and walking sideways do not slow down */
   lightFeet?: boolean;
+  /** The first swing after it, as long as p.follow says, before the rules of the blade itself */
+  follows?: ((s: Strike) => void) | null;
+  /** Extra armour while its effect on the ground lasts */
+  armour?: ((sim: Sim, p: Player) => number) | null;
   /** Every tick for whoever has it */
   carried?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** What a structure or ally of this level does every tick. Its level is unitLevel(sim, u). Server and local games only. */
