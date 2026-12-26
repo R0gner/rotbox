@@ -264,7 +264,7 @@ const omens = {
   count: (n: string) => `${n} more zombies`, speed: (n: string) => `zombies ${n} faster`, health: (n: string) => `zombies ${n} tougher`, damage: (n: string) => `bites ${n} harder`,
   rush: (n: string) => `they come ${n} faster`, elites: (n: string) => `${n} elite zombies`, runners: (n: string) => `${n} more sprinters`, bosses: (times: string) => (times === '1' ? 'The Box drops by' : `The Box drops by ${times} times`), dark: (_: string) => 'no light',
   /** Both sides of a trade: how many come, and what each of them endures */
-  shift: (count: string, health: string, many: boolean) => (many ? `${count} more zombies with ${health} less health each` : `${count} fewer zombies with ${health} more health each`),
+  shift: (count: string, health: string) => `${count} zombies with ${health} health each`,
   won: (what: string) => `${what}: you have won!`, lost: (what: string) => `${what}: lost`,
 };
 

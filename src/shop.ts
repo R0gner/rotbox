@@ -210,7 +210,9 @@ export class Shop {
     const omens = notice(sim);
     fill(byId('shopOmens'), omens && `<b>${t.omens.next}</b> ${omens}`);
     // The room for it is always there, so the columns stay where they are. A very long one gets smaller letters.
-    byId('shopNews').classList.toggle('long', byId('shopOmens').textContent!.length > 150);
+    const letters = byId('shopOmens').textContent!.length;
+    byId('shopNews').classList.toggle('long', letters > 150);
+    byId('shopNews').classList.toggle('longest', letters > 220);
     byId('shopNews').classList.toggle('none', !!sim.arena);
     // In the arena everybody is on the list, because it is the standing as well
     const others = sim.players.filter((p) => !p.gone && (sim.arena || !locals.some((l) => l.pid === p.id)));

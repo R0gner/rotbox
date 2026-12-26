@@ -216,7 +216,7 @@ export const de: Messages = {
     full: 'Die nächste Welle ist voll',
     count: (n) => `${n} mehr Zombies`, speed: (n) => `Zombies ${n} schneller`, health: (n) => `Zombies ${n} zäher`, damage: (n) => `Bisse ${n} härter`,
     rush: (n) => `sie kommen ${n} schneller`, elites: (n) => `${n} Elite-Zombies`, runners: (n) => `${n} mehr Sprinter`, bosses: (times) => (times === '1' ? 'der Kasten schaut vorbei' : `der Kasten schaut ${times}-mal vorbei`), dark: () => 'kein Licht',
-    shift: (count, health, many) => (many ? `${count} mehr Zombies mit je ${health} weniger Leben` : `${count} weniger Zombies mit je ${health} mehr Leben`),
+    shift: (count, health) => `${count} Zombies mit je ${health} Leben`,
     won: (what) => `${what}: gewonnen!`, lost: (what) => `${what}: verloren`,
   },
   feeds: {

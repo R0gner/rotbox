@@ -10,8 +10,8 @@ import { percent } from './statinfo';
 const COUNTED: ReadonlySet<OmenId> = new Set<OmenId>(['bosses', 'dark']);
 /** Always both sides of it: how many there are and what each of them endures */
 function shift(n: number): string {
-  const times = crowding({ ...NO_OMEN, shift: n }), change = (factor: number) => percent(t, Math.abs(factor - 1) * 100);
-  return t.omens.shift(change(times), change(1 / times), n > 0);
+  const times = crowding({ ...NO_OMEN, shift: n }), change = (factor: number) => `${factor > 1 ? '+' : ''}${percent(t, (factor - 1) * 100)}`;
+  return t.omens.shift(change(times), change(1 / times));
 }
 const omen = (what: OmenId, n: number): string => {
   if (what === 'shift') return shift(n);

@@ -38,7 +38,7 @@ describe('Info box', () => {
   it('a shift between many and few zombies always comes with both numbers, before buying and in the notice', async () => {
     const { itemEffects, notice } = await import('../../src/omentext');
     const sim = new Sim(1, 2), [one, two] = sim.players as [Sim['players'][0], Sim['players'][0]];
-    const says = [['en', '25% more zombies with 20% less health each', '36% fewer zombies with 56% more health each'], ['de', '25 % mehr Zombies mit je 20 % weniger Leben', '36 % weniger Zombies mit je 56 % mehr Leben']] as const;
+    const says = [['en', '+25% zombies with -20% health each', '-36% zombies with +56% health each'], ['de', '+25 % Zombies mit je -20 % Leben', '-36 % Zombies mit je +56 % Leben']] as const;
     for (const [lang, soup, gyms] of says) {
       setLang(lang);
       // Neither good nor bad news
