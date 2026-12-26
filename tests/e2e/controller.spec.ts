@@ -203,18 +203,32 @@ test('touch controls: every setting and every button that can be arranged is rea
   await expect(page.locator('#steeringList .cur')).toHaveText('Touch controls');
 });
 
-test('sound lab: every button and slider can be reached, values change, a note is written and the thumbs have buttons', async ({ page }) => {
-  test.setTimeout(240_000);
+/** The tabs of the sound lab in their order, and how much there is to reach in each of them at least */
+const SOUND_TABS: readonly (readonly [name: string, least: number])[] = [
+  ['Music', 25], ['Fight', 18], ['Weapons', 60], ['Abilities', 50], ['Enemies', 20], ['Players', 25], ['Waves and arena', 25], ['Menus', 20],
+];
+async function openSounds(page: Page): Promise<void> {
   await open(page);
   await way(page, ['titleCorners', 'Dev'], ['devList', 'Sound lab']);
   await mode(page).toBe('soundlab');
-  const tab = page.locator('#soundlab nav .on'), least = [25, 18, 60, 50, 20, 25, 25, 20];
-  for (const [i, n] of least.entries()) {
-    // Everything on the right side is there only once something has been picked
-    if (i === 0) await choose(page, 0, '#soundlab .entries [data-a=track]');
-    complete(await tour(page, [DOWN, RIGHT, UP, LEFT], 0, 2500), `sound lab ${await tab.textContent()}`, n, ['#close: back']);
-    await quick(page, 0, RB);
-  }
+  // Everything on the right side is there only once something has been picked
+  await choose(page, 0, '#soundlab .entries [data-a=track]');
+}
+// Each tab by itself: there are more sounds with every package, and all of them in one test took 4 minutes
+for (const [i, [name, least]] of SOUND_TABS.entries()) test(`sound lab, ${name}: every button and slider can be reached`, async ({ page }) => {
+  test.setTimeout(120_000);
+  await openSounds(page);
+  for (let n = 0; n < i; n++) await quick(page, 0, RB);
+  await expect(page.locator('#soundlab nav .on')).toHaveText(name);
+  complete(await tour(page, [DOWN, RIGHT, UP, LEFT], 0, 1200), `sound lab ${name}`, least, ['#close: back']);
+});
+
+test('sound lab: every tab has a test, values change, a note is written and the thumbs have buttons', async ({ page }) => {
+  await openSounds(page);
+  const tab = page.locator('#soundlab nav .on');
+  // A new tab needs an entry in SOUND_TABS
+  await expect(page.locator('#soundlab nav button')).toHaveText(SOUND_TABS.map(([name]) => name));
+  for (const [name] of SOUND_TABS) { await expect(tab).toHaveText(name); await quick(page, 0, RB); }
   await expect(tab).toHaveText('Music');
   await quick(page, 0, RB); await quick(page, 0, RB);
   await expect(tab).toHaveText('Weapons');
