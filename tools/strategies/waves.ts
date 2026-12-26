@@ -1,6 +1,7 @@
 /**
  * Measures how far computer players get and what happens in every wave, over all characters. Usage, from the root of the repository:
  *   npx vite build --ssr tools/strategies/waves.ts --outDir dist-waves --logLevel error && node dist-waves/server.mjs --runs 100
+ * That is for a few runs. Many of them: npm run measure -- --runs 800, with the same options, shares them between machines of GitHub.
  * Options:
  *   --skills normal      only these bots: easy, normal, hard
  *   --team 2             so many bots play together, 1 to 4
@@ -12,12 +13,16 @@
  *   --until 30           runs end when this wave is survived, 40 otherwise
  *   --waves              a line for every wave as well
  *   --json               one line per run, for further calculations
+ *   --part 2/8           only every eighth run, beginning with the second
+ *   --from a.jsonl       plays nothing, reports what --json has said with the same options, all parts together
+ *   --against b.jsonl    the same runs of another version, which are reported as well, with the difference
  */
+import { readFileSync } from 'node:fs';
 import { Bots, type BotSkill } from '../../src/sim/bot';
 import { BOT_SKILLS, CHARACTERS, ENEMIES, ITEMS, ZOMBIES, item, priceScale, type CharacterId, type ItemId } from '../../src/sim/content';
 import { onTheWay } from '../../src/sim/coins';
 import { Sim, TICK, type Player } from '../../src/sim/sim';
-import { applyChanges, arg, listed } from './options';
+import { applyChanges, arg, listed, simulation } from './options';
 
 const MAX_WAVE = Number(arg('until', '40'));
 /** A wave that takes this long will never end, the run stops there */
@@ -61,7 +66,7 @@ interface Round {
   gathered: number;
   medkit: number;
   /** The shop after the wave, one entry per player */
-  shop: Till[];
+  shop?: Till[];
   /** Damage by what did it, acid and explosions are 'other' */
   by: Record<string, number>;
   kinds: number[];
@@ -83,7 +88,7 @@ interface Round {
  
   barrels: number;
 }
-interface Run { seed: number; chars: CharacterId[]; wave: number; minutes: number; rounds: Round[]; killer: string; bought: number; won: number; downs: number }
+interface Run { skill: BotSkill; seed: number; chars: CharacterId[]; wave: number; minutes: number; rounds: Round[]; killer: string; bought: number; won: number; downs: number }
 
 const cast = listed('chars', Object.keys(CHARACTERS) as CharacterId[]);
 
@@ -109,19 +114,19 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   };
   const buy = sim.buy.bind(sim), reroll = sim.reroll.bind(sim), heal = sim.heal.bind(sim);
   sim.buy = (pid, index, slot) => {
-    const o = sim.players[pid]!.offers[index], price = o?.price ?? 0, ok = buy(pid, index, slot), t = now.shop[pid];
+    const o = sim.players[pid]!.offers[index], price = o?.price ?? 0, ok = buy(pid, index, slot), t = now.shop?.[pid];
     if (!ok || !o || !t) return ok;
     t.spent += price;
     t.bought++;
     return ok;
   };
   sim.heal = (pid) => {
-    const price = sim.medkitPrice(sim.players[pid]!), ok = heal(pid), t = now.shop[pid];
+    const price = sim.medkitPrice(sim.players[pid]!), ok = heal(pid), t = now.shop?.[pid];
     if (ok && t) t.healing += price;
     return ok;
   };
   sim.reroll = (pid) => {
-    const ok = reroll(pid), t = now.shop[pid];
+    const ok = reroll(pid), t = now.shop?.[pid];
     if (ok && t) t.rerolls++;
     return ok;
   };
@@ -170,7 +175,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     now.gap = Math.max(now.gap, still);
     if (now.seconds > MAX_WAVE_SECONDS) { killer = 'nobody, stalled'; break; }
   }
-  return { seed, chars, wave: sim.wave, minutes: sim.time / 60, rounds, killer, bought, won, downs: sim.players.reduce((n, p) => n + p.total.downs, 0) };
+  return { skill, seed, chars, wave: sim.wave, minutes: sim.time / 60, rounds, killer, bought, won, downs: sim.players.reduce((n, p) => n + p.total.downs, 0) };
 }
 
 function till(sim: Sim, p: Player): Till {
@@ -203,6 +208,8 @@ const middle = (list: number[]) => [...list].sort((a, b) => a - b)[list.length >
 
 /** The shop of a wave in one line */
 function counter(all: Till[]): string {
+  // Another version may not have counted that
+  if (!all.length) return 'shop: unknown';
   const of = (f: (t: Till) => number, digits = 1) => mean(all.map(f)).toFixed(digits);
   return `shop: money ${of((t) => t.money, 0)} (median ${middle(all.map((t) => t.money))}), healing ${of((t) => t.healing, 0)}, can pay ${of((t) => t.can)} (median ${middle(all.map((t) => t.can))}), ${(100 * mean(all.map((t) => t.within / t.offers))).toFixed(0)}% of the offers within the money, mean price ${of((t) => t.price, 0)}, bought ${of((t) => t.bought)}, rerolled ${of((t) => t.rerolls)}`;
 }
@@ -226,19 +233,43 @@ function report(skill: string, runs: Run[]): void {
     if (!all.length) continue;
     const col = (f: (r: Round) => number, digits = 0) => mean(all.map(f)).toFixed(digits);
     const by = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss', 'other'].map((k) => `${k} ${col((r) => 100 * (r.by[k] ?? 0))}`).join(' ');
-    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k]!, 1)).join(' ')}`);
+    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop ?? []))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k]!, 1)).join(' ')}`);
   }
+}
+
+/** a ±b */
+function around(list: number[]): string {
+  const m = mean(list), error = Math.sqrt(mean(list.map((x) => (x - m) ** 2)) / Math.max(1, list.length - 1));
+  return `${m < 0 ? '' : '+'}${m.toFixed(1)} ±${error.toFixed(1)}`;
+}
+/** Both have played the same seeds, so every run is compared with its twin */
+function difference(ours: Run[], theirs: Run[]): void {
+  const by = ours.map((r, i) => r.wave - theirs[i]!.wave), count = (of: (d: number) => boolean) => by.filter(of).length;
+  console.log(`difference  ${around(by)} waves, further in ${count((d) => d > 0)}, less far in ${count((d) => d < 0)}, equally far in ${count((d) => !d)} of ${by.length} runs`);
+  console.log(`  per character: ${cast.map((c) => [c, by.filter((_, i) => ours[i]!.chars.includes(c))] as const).filter(([, d]) => d.length).map(([c, d]) => `${c} ${around(d)}`).join(', ')}`);
+}
+/** What --json has said, in the order in which it is played here */
+function read(file: string, skill: BotSkill): Run[] {
+  const all = readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Run).filter((r) => r.skill === skill).sort((a, b) => a.seed - b.seed);
+  if (all.length !== runs || all.some((r, i) => r.seed !== first + i * 7919)) throw new Error(`${file} has ${all.length} runs with ${skill} bots that do not fit these options`);
+  return all;
 }
 
 applyChanges();
 const extra = Object.hasOwn(ITEMS, arg('with', '')) ? (arg('with', '') as ItemId) : null, EVERY = Number(arg('every', '2')), MOST = Number(arg('most', '99'));
 const runs = Number(arg('runs', '48')), first = Number(arg('first', '1000')), team = Number(arg('team', '1'));
+const [part, parts] = arg('part', '1/1').split('/').map(Number) as [number, number], from = arg('from', ''), against = arg('against', '');
+if (!from) await simulation();
 for (const skill of listed('skills', Object.keys(BOT_SKILLS) as BotSkill[])) {
   // Different neighbours every time around, so that not the same characters always play together
-  const json = process.argv.includes('--json'), all = Array.from({ length: runs }, (_, i) => {
-    const r = play(Array.from({ length: team }, (_, s) => cast[(i + s * (1 + Math.floor(i / cast.length))) % cast.length]!), skill, first + i * 7919);
-    if (json) console.log(JSON.stringify({ skill, ...r }));
-    return r;
-  });
-  if (!json) report(skill, all);
+  const one = (i: number) => play(Array.from({ length: team }, (_, s) => cast[(i + s * (1 + Math.floor(i / cast.length))) % cast.length]!), skill, first + i * 7919);
+  const all = from ? read(from, skill) : Array.from({ length: runs }, (_, i) => i).filter((i) => i % parts === part - 1).map(one);
+  if (process.argv.includes('--json')) { for (const r of all) console.log(JSON.stringify(r)); continue; }
+  if (!all.length) continue;
+  report(skill, all);
+  if (!against) continue;
+  const others = read(against, skill);
+  console.log('against');
+  report(skill, others);
+  difference(all, others);
 }
