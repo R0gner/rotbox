@@ -1,7 +1,7 @@
 /** Medic: see CHARACTERS in content.ts. The defibrillator is a tool, see tools.ts */
 import { halt } from '../bosses/digger';
 import {
-  ADRENALINE, ARENA, BEDSIDE, DEFIB, MEDKIT_HEAL, PACK, REVIVE, ZOMBIES, ZONES, lifelineHealth, medkitShare, rescuer, reviveCooldown, reviveHealth, reviveSeconds, rushRadius, rushSeconds, shockOf, weapon,
+  ADRENALINE, ARENA, BEDSIDE, DEFIB, MEDKIT_HEAL, PACK, REVIVE, ZOMBIES, ZONES, lifelineHealth, medkitShare, rescuer, reviveCooldown, reviveHealth, reviveSeconds, rushRadius, rushSeconds, shockDamage, shockOf, weapon,
 } from '../content';
 import { BTN_ALL, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, TICK, angleDiff, visible, type Player, type Sim } from '../sim';
 import { rulesOf } from '../levels';
@@ -127,7 +127,7 @@ export const medic: Kit = {
     defib: {
       tap(sim, p, tier) {
         if (sim.replica) return true;
-        const { reach, targets, damage: full, stun } = shockOf(tier), damage = sim.damageOf(p, full, 'other'), { knock } = weapon('defib'), ids: number[] = [];
+        const { reach, targets, stun } = shockOf(tier), damage = sim.damageOf(p, shockDamage(tier, sim.wave), 'other'), { knock } = weapon('defib'), ids: number[] = [];
         for (const [from, to] of lightning(sim, p, reach, targets)) {
           const a = Math.atan2(to.y - from.y, to.x - from.x);
           sim.events.push({ t: 'bolt', x: from.x, y: from.y, tx: to.x, ty: to.y, n: to.n });

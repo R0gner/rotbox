@@ -15,7 +15,7 @@ export const ROCKET = 1, GUN = 2;
 /** In the state of a tower next to its level: its flames are burning right now. Clients draw them. */
 export const BLAZING = 8;
 
-/** Level I. All damage is multiplied by the power of the ability, fire also by the health of the wave, as everywhere */
+/** Level I. All damage is multiplied by the power of the ability and keeps up with the wave, see gearScale */
 const POP = { damage: 5, every: 0.3, range: 340, spread: 0.05, knock: 50, speed: 900 };
 /** The cone: how far, half its angle, how far it sweeps to both sides and how fast it turns. damage: per second. burn: seconds, damage per second */
 export const FLAMES = { range: 165, angle: 0.42, sweep: 0.3, turn: 6, every: 6, damage: 4.5, burn: [2, 2.6] as const, most: 4 };
@@ -32,7 +32,7 @@ const BASTION = {
 
 type Prey = { x: number; y: number };
 const owner = (sim: Sim, u: Unit): Player => sim.players[u.owner]!;
-const hurts = (sim: Sim, u: Unit, damage: number) => sim.damageOf(owner(sim, u), damage * u.power, 'ranged');
+const hurts = (sim: Sim, u: Unit, damage: number) => sim.damageOf(owner(sim, u), damage * u.power * gearScale(sim.wave), 'ranged');
 /** So many ticks apart, and not all towers at the same time */
 const beat = (sim: Sim, u: Unit, seconds: number, after = 0) => (sim.tick + u.id * 7) % Math.round(seconds / TICK) === Math.round(after / TICK);
 const muzzle = (u: Unit, ahead: number, side = 0) => ({ x: u.x + Math.cos(u.face) * ahead - Math.sin(u.face) * side, y: u.y + Math.sin(u.face) * ahead + Math.cos(u.face) * side });
@@ -63,10 +63,10 @@ function blaze(sim: Sim, u: Unit, { range, damage, burn }: { range: number; dama
   const want = Math.atan2(at.y - u.y, at.x - u.x) + Math.sin(sim.time * 4 + u.id) * FLAMES.sweep, most = FLAMES.turn * TICK;
   u.face += Math.max(-most, Math.min(most, angle(want - u.face)));
   if ((sim.tick + u.id) % FLAMES.every) return true;
-  const scale = gearScale(sim.wave), seconds = FLAMES.every * TICK;
+  const seconds = FLAMES.every * TICK;
   splash(sim, {
     of: 'turret', by: u.owner, x: u.x, y: u.y, r: range, cone: [u.face, FLAMES.angle], fade: 0.4, most: FLAMES.most, flame: true,
-    dmg: hurts(sim, u, damage * seconds), burn: [burn[0], hurts(sim, u, burn[1]) * scale],
+    dmg: hurts(sim, u, damage * seconds), burn: [burn[0], hurts(sim, u, burn[1])],
   });
   return true;
 }

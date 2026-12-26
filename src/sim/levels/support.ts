@@ -1,5 +1,5 @@
 /** Hammer, trap, defibrillator, hop, wall, first aid pack and adrenaline. See docs/levels.md. */
-import { HOP, PACK, ZONES, abilityPower, hopping, packShare, shockOf, unit, gearScale, type AbilityId, type WeaponId } from '../content';
+import { HOP, PACK, ZONES, abilityPower, hopping, packShare, shockDamage, unit, gearScale, type AbilityId, type WeaponId } from '../content';
 import { foes } from '../duel';
 import { planLeap } from '../flight';
 import { free, shove } from '../kits/builder';
@@ -163,7 +163,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       { shocks: sparks, due: leap },
-      { shocks(sim, p, tier, ids, dmg) { sparks(sim, p, tier, ids, dmg); push(sim, p, p, tier, RING.r, dmg * RING.damage, RING.knock, 0); }, revives(sim, p, o, tier) { push(sim, p, o, tier, BACK.r, sim.damageOf(p, shockOf(tier).damage, 'other') * BACK.damage, BACK.knock, BACK.stun); } },
+      { shocks(sim, p, tier, ids, dmg) { sparks(sim, p, tier, ids, dmg); push(sim, p, p, tier, RING.r, dmg * RING.damage, RING.knock, 0); }, revives(sim, p, o, tier) { push(sim, p, o, tier, BACK.r, sim.damageOf(p, shockDamage(tier, sim.wave), 'other') * BACK.damage, BACK.knock, BACK.stun); } },
       {
         shocks(sim, p, tier, ids, dmg) { sparks(sim, p, tier, ids, dmg); push(sim, p, p, tier, RING.r, dmg * RING.damage, RING.knock, 0); heart(sim, p, tier); },
         lies: (sim, z, tier) => { throb(sim, z, tier); return true; },
@@ -297,9 +297,9 @@ function heart(sim: Sim, p: Player, tier: number): void {
 function throb(sim: Sim, z: Zone, tier: number): void {
   // Its life has already gone down by this tick. The first beat comes a moment after the shock.
   if (Math.floor(z.life / HEART.beats + 0.5) === Math.floor((z.life + TICK) / HEART.beats + 0.5)) return;
-  const p = sim.players[z.owner]!, { damage } = shockOf(tier);
+  const p = sim.players[z.owner]!;
   show(sim, 'defib', tier, SHOCKED.beat, z);
-  chain(sim, { of: 'defib', by: z.owner, x: z.x, y: z.y, range: HEART.reach, jump: HEART.jump, most: HEART.most, fade: HEART.fade, dmg: sim.damageOf(p, damage, 'other') * HEART.damage, stun: HEART.stun, duel: HEART.duel });
+  chain(sim, { of: 'defib', by: z.owner, x: z.x, y: z.y, range: HEART.reach, jump: HEART.jump, most: HEART.most, fade: HEART.fade, dmg: sim.damageOf(p, shockDamage(tier, sim.wave), 'other') * HEART.damage, stun: HEART.stun, duel: HEART.duel });
 }
 const slotOf = (p: Player): 0 | 1 => (p.weapons[0].id === 'defib' ? 0 : 1);
 /** This heart can keep somebody alive right now. Its owner needs a while until the next time. */

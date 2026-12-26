@@ -1001,6 +1001,8 @@ export const reviveCooldown = (tier: number, cdr: number) => nth(REVIVE.cooldown
  * jump, targets, damage to each and the seconds they are stunned.
  */
 export const DEFIB = { angle: 0.7, jump: 110, reach: [200, 215, 230, 245], targets: [4, 5, 6, 8], damage: [20, 28, 37, 42], stun: [0.45, 0.6, 0.8, 1] };
+/** What it does in a wave, before what makes somebody stronger */
+export const shockDamage = (tier: number, w: number): number => nth(DEFIB.damage, tier) * gearScale(w);
 export const shockOf = (tier: number) => ({ reach: nth(DEFIB.reach, tier), targets: nth(DEFIB.targets, tier), damage: nth(DEFIB.damage, tier), stun: nth(DEFIB.stun, tier) });
 /** The tier of the defibrillator somebody has, 0: none, so they cannot bring back the fallen */
 export const rescuer = (p: { weapons: readonly { id: WeaponId; tier: number }[] }): number => p.weapons.find((w) => w.id === 'defib')?.tier ?? 0;
@@ -1153,9 +1155,9 @@ const TURNS = [Z_BOSS, Z_BROOD, Z_DIGGER] as const;
 export const bossesOf = (w: number): readonly number[] => (w > 0 && isBossWave(w) ? BOSSES[w] ?? [TURNS[(w / BOSS_EVERY) % TURNS.length]!] : []);
 /** Seconds until the first one comes, and from one to the next */
 export const BOSS_ENTRY = { first: 4, next: 15 };
-/** No single blow of a boss, and no bite of what hatches, takes more than this share of somebody's full health, whatever the wave */
-export const MOST_BLOW = { boss: 0.45, hatchling: 0.2 };
-export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : type === Z_HATCHLING ? MOST_BLOW.hatchling : 9);
+/** No single blow of a boss, no charge of a brute, no bite of what hatches and no explosion takes more than this share of somebody's full health, whatever the wave */
+export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
+export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
 /** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what it brings along */
 export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5 };
 /** The first wave in which this kind comes, whoever brings it along */
@@ -1492,11 +1494,15 @@ export const FURY = {
   /** Seconds from then until they are at full speed */
   rise: 45,
   speed: 270,
+  /** Whoever cannot be killed must not go on forever: so many minutes later every further one adds this share of their usual damage */
+  wrath: { after: 3, perMinute: 1 },
 };
 /** Seconds after the start of a wave when that begins */
 export const furyStart = (w: number) => waveSpawnSeconds(w) + FURY.after + FURY.perWave * w + (isBossWave(w) ? FURY.boss + BOSS_ENTRY.next * (bossesOf(w).length - 1) : 0);
 /** 0 = calm, 1 = full speed */
 export const waveFury = (w: number, seconds: number) => Math.min(1, Math.max(0, seconds - furyStart(w)) / FURY.rise);
+/** Times the usual damage of the zombies in a wave that does not end */
+export const waveWrath = (w: number, seconds: number) => 1 + FURY.wrath.perMinute * Math.max(0, (seconds - furyStart(w) - FURY.rise) / 60 - FURY.wrath.after);
 export const waveBonus = (w: number) => BONUS.base + BONUS.perWave * w;
 /** Everything a usual wave pays, the coins of its zombies and the bonus */
 const wavePay = (w: number) => curve(PURSE, w) + waveBonus(w);
