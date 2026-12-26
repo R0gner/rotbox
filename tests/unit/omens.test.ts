@@ -3,7 +3,7 @@ import { Writer, decodeSnapshot, encodeSnapshot, slowState } from '../../src/net
 import { helps } from '../../src/sim/benefit';
 import { botInput, botShop } from '../../src/sim/bot';
 import {
-  ARENA, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ELITE, FEATS, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, SHIFT, SOULS, REROLL_LEAST, Z_BLOATER, Z_BOSS, Z_RUNNER, Z_WALKER, abilityCooldown, addMods, characterStats, crowding, fastLimit, isGood, item, payout, rerollFactor, shareOf,
+  ARENA, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ELITE, FEATS, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, SHIFT, SOULS, REROLL_LEAST, Z_BLOATER, Z_BOSS, Z_RUNNER, Z_WALKER, abilityCooldown, addMods, biteOf, characterStats, crowding, fastLimit, isGood, item, payout, rerollFactor, shareOf,
   unit, waveCount, waveSpawnSeconds, type CharacterId, type ItemId, type Stats,
 } from '../../src/sim/content';
 import { KITS } from '../../src/sim/kits';
@@ -254,6 +254,8 @@ describe('Many weak ones or few tough ones', () => {
     const blast = (n: number) => kill(n, 'survivor', undefined, Z_BLOATER).fuses[0]!.damage;
     const e = characterStats('engineer');
     expect(cooled(0)).toBeCloseTo((abilityCooldown('turret', 1, e.cooldown) * e.recharge) / 100);
+    const bite = (n: number) => biteOf({ ...NO_OMEN, shift: n }, Z_WALKER);
+    expect([bite(3) < 1, bite(-3) > 1, bite(3) > 0.512, biteOf(omen(3), Z_BOSS)]).toEqual([true, true, true, 1]);
     for (const gain of [cooled, healed, souls, blast]) for (const n of [-3, -1, 1, 3]) expect(gain(n) * SHIFT.step ** n).toBeCloseTo(gain(0), 4);
     const full = kill(-3, 'necromancer', (s) => { s.players[0]!.souls = SOULS.max - 0.5; });
     expect(full.players[0]!.souls).toBe(SOULS.max);

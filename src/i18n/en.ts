@@ -193,8 +193,8 @@ const itemDescs: Record<ItemId, string> = {
   metronome: 'Sets the pace for you and for them: you attack faster, all zombies walk faster from now on.',
   hourglass: 'Your abilities recharge much faster. But the sand runs out of the next wave, so it comes all at once.',
   invite: 'You do more damage for good. In return, The Box drops by in the next wave.',
-  soup: 'Stretched until there is enough for everybody. Your abilities recharge faster. From now on more zombies come, but there is less in each of them.',
-  gym: 'Hardly anybody really goes. You land more critical hits. From now on fewer zombies come, but those have been training.',
+  soup: 'Stretched until there is enough for everybody. Your abilities recharge faster. From now on more zombies come, but there is less in each of them, and less of a bite.',
+  gym: 'Hardly anybody really goes. You land more critical hits. From now on fewer zombies come, but those have been training, and bite a little harder.',
   crown: 'You are far stronger. The dead rise for their king: all zombies are tougher from now on, and bite harder.',
   pandora: 'Open it, and one terrible wave is let loose. Whoever opened it and does not go down gets all that was at the bottom.',
 };

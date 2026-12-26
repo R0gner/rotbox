@@ -7,7 +7,7 @@ import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, SHOCKWAVE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE,
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, crowding, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, grenadeRadius, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
+  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowding, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, grenadeRadius, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
   ADRENALINE, rushPace, rushRate, medkitShare, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights,
   type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
@@ -1298,7 +1298,7 @@ export class Sim {
       if (zrise[i]! > 0) { zrise[i]! -= TICK; continue; }
       const flying = zfly[i]! > 0;
       if (frozen && !flying) { zkx[i] = zky[i] = 0; zstate[i] = 0; continue; }
-      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = this.zelite[i] ? usualDamage * ELITE.damage : usualDamage;
+      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * biteOf(this.omen, type);
       let x = zx[i]!, y = zy[i]!;
       let tp: Player | Unit | null = null, td = 1e9;
       for (const p of this.players) {
@@ -1694,7 +1694,7 @@ export class Sim {
       const proof = KITS[p.char]?.fireproof;
       const f = 1 - 0.5 * Math.min(1, d / r);
       if (hurts && this.arena && this.players[credit] && credit !== p.id) this.arena.hits[p.id] = { by: credit, at: this.arena.t };
-      if (hurts) { this.hurtPlayer(p, 16 * zombieDamageScale(this.wave) * (proof ?? 1), x, y); continue; }
+      if (hurts) { this.hurtPlayer(p, 16 * zombieDamageScale(this.wave) * (acid ? biteOf(this.omen, Z_BLOATER) : 1) * (proof ?? 1), x, y); continue; }
       if (proof === undefined) this.strike(p, owner, dmg * f, x, y, { source, knock: 520 * f });
     }
     return hit;

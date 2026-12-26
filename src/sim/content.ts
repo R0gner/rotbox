@@ -538,13 +538,17 @@ export const NO_OMEN: Readonly<Omen> = { count: 0, speed: 0, health: 0, damage: 
 export const OMEN_MOST: Readonly<Omen> = { count: 150, speed: 30, health: 80, damage: 60, rush: 200, elites: 50, runners: 60, bosses: 2, dark: 1, shift: 3 };
 export const OMEN_LEAST: Readonly<Omen> = { ...NO_OMEN, shift: -3 };
 /**
- * Every step of Omen.shift means so many times the zombies, and as many times less of everything one of them is: health, coins and what
+ * Every step of Omen.shift means so many times the zombies, and as many times less of what one of them is: health, coins and whatever
  * its death gives. So the wave as a whole stays what it was, and a step back undoes a step forward exactly. Bosses stay as they are.
+ * bite: exponent of the same for their bites. Not all of a crowd gets to bite at once, so with 1 many would be the easier wave, and with
+ * 0 by far the harder one. In between, three steps are about as bad for the average character in both directions.
  */
-export const SHIFT = { step: 1.25 };
+export const SHIFT = { step: 1.25, bite: 0.6 };
 export const crowding = (omen: Readonly<Omen>): number => SHIFT.step ** omen.shift;
 /** What one zombie of this kind counts for, compared with a usual one */
 export const shareOf = (omen: Readonly<Omen>, type: number): number => (type === Z_BOSS ? 1 : SHIFT.step ** -omen.shift);
+/** The same for how hard it bites */
+export const biteOf = (omen: Readonly<Omen>, type: number): number => shareOf(omen, type) ** SHIFT.bite;
 /** An elite zombie compared with a usual one of its kind */
 export const ELITE = { health: 2.5, damage: 1.4, coins: 3 };
 /** Share of the health of the next usual boss that one has who was invited, and how many seconds later the zombies get furious for all of that */
