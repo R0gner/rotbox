@@ -6,7 +6,7 @@ import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
-  BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
+  BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, BOSS_BLOW, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
@@ -1221,9 +1221,9 @@ export class Sim {
   /**
    * by: the attacking player, -1 for everything else. Hits by players respect the invulnerability but give none:
    * otherwise fast weapons would lose most of their damage, and friends could shield each other from zombies.
-   * push: how hard it throws them back. seeping: burning and the like, nothing to dodge or block. Returns the damage.
+   * push: how hard it throws them back. most: never more than this share of the full health. seeping: burning and the like, nothing to dodge or block. Returns the damage.
    */
-  hurtPlayer(p: Player, dmg: number, fx: number, fy: number, by = -1, { push = by < 0 ? 230 : FRIENDLY_KNOCK, seeping = false }: { push?: number; seeping?: boolean } = {}): number {
+  hurtPlayer(p: Player, dmg: number, fx: number, fy: number, by = -1, { push = by < 0 ? 230 : FRIENDLY_KNOCK, seeping = false, most = 9 }: { push?: number; seeping?: boolean; most?: number } = {}): number {
     // The invulnerability switch of the lab does not protect its opponents
     if (!p.alive || p.invuln > 0 || (this.god && !opposes(p)) || this.phase !== 'wave') return 0;
     if (!seeping && p.stats.dodge > 0 && this.rng.next() * 100 < Math.min(DODGE_MAX, p.stats.dodge)) {
@@ -1239,6 +1239,7 @@ export class Sim {
     const rest = (seeping ? undefined : KITS[p.char]?.hurt?.(this, p, dmg, fx, fy, by)) ?? dmg;
     if (rest <= 0) return 0;
     let real = Math.max(1, rest * armorFactor(p.stats.armor + zoneArmor(this, p)) * (p.storm > 0 ? stormTaken(!!this.arena) : 1) * (seeping ? 1 : takenFactor(p.stats.taken) * sheltered(this, p)));
+    real = Math.min(real, most * p.stats.maxHp);
     const kept = Math.min(p.dose, real);
     p.dose -= kept;
     real -= kept;
@@ -1535,7 +1536,7 @@ export class Sim {
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
-        if (td < reach && !afraid && type !== Z_DIGGER && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y);
+        if (td < reach && !afraid && type !== Z_DIGGER && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y, -1, isBoss(type) ? { most: BOSS_BLOW } : undefined);
         if (td < reach - 3 && !afraid && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
       }
       // Nobody to be seen: they look around for whoever was just there

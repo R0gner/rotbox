@@ -7,7 +7,7 @@
  * two blows, `znext` the time until it digs in again, `zblows` how many blows there have been. Below the ground `zrise` is BURIED: whoever
  * is not out of the ground yet can neither be hit nor aimed at, so everything else leaves it alone by itself.
  */
-import { GRAVE, Z_BRUTE, Z_DIGGER, Z_WALKER, isCommon } from '../content';
+import { BOSS_BLOW, GRAVE, Z_BRUTE, Z_DIGGER, Z_WALKER, isCommon } from '../content';
 import { reaching } from '../crates';
 import { PLAYER_RADIUS, TICK, angleDiff, type Sim } from '../sim';
 import { hurtUnit } from '../units';
@@ -95,7 +95,7 @@ function comeUp(sim: Sim, i: number, damage: number): void {
   begin(sim, i, DIGS.stuck, GRAVE.stuck.seconds);
   sim.zrise[i] = 0;
   tell(sim, i, 'up');
-  for (const p of sim.players) if (reaching(p) && Math.hypot(p.x - x, p.y - y) < radius + PLAYER_RADIUS) sim.hurtPlayer(p, share * damage, x, y, -1, { push });
+  for (const p of sim.players) if (reaching(p) && Math.hypot(p.x - x, p.y - y) < radius + PLAYER_RADIUS) sim.hurtPlayer(p, share * damage, x, y, -1, { push, most: BOSS_BLOW });
   for (const u of sim.units) if (u.hp > 0 && Math.hypot(u.x - x, u.y - y) < radius) hurtUnit(sim, u, u.max * units);
 }
 
@@ -109,7 +109,7 @@ function strike(sim: Sim, i: number, damage: number): void {
   sim.zcd[i] = rest;
   sim.zblows[i]!++;
   tell(sim, i, 'blow');
-  for (const p of sim.players) if (reaching(p) && inArc(sim, i, p.x, p.y, PLAYER_RADIUS)) sim.hurtPlayer(p, share * damage, x, y, -1, { push });
+  for (const p of sim.players) if (reaching(p) && inArc(sim, i, p.x, p.y, PLAYER_RADIUS)) sim.hurtPlayer(p, share * damage, x, y, -1, { push, most: BOSS_BLOW });
   for (const u of sim.units) if (u.hp > 0 && inArc(sim, i, u.x, u.y)) hurtUnit(sim, u, u.max * units);
   if (sim.zblows[i]! % GRAVE.raise.every) return;
   wake(sim, i);

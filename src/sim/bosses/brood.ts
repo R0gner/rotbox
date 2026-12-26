@@ -7,7 +7,7 @@
  * `zcd` the rest after one, `znext` the time until the next eggs. For an egg: `zt` the time until it hatches, and `zrot` how far it
  * is, because that is what clients get to see of it, see ripeness().
  */
-import { BROOD, Z_BROOD, Z_EGG, Z_HATCHLING, ZOMBIES } from '../content';
+import { BOSS_BLOW, BROOD, Z_BROOD, Z_EGG, Z_HATCHLING, ZOMBIES } from '../content';
 import { reaching, standing } from '../crates';
 import { COLS, TILE, WORLD_H, WORLD_W } from '../map';
 import { PLAYER_RADIUS, TICK, angleDiff, visible, type Sim } from '../sim';
@@ -90,7 +90,7 @@ export function orphan(sim: Sim, i: number): void {
 
 function scream(sim: Sim, x: number, y: number, damage: number): void {
   sim.events.push({ t: 'brood', what: 'scream', x, y });
-  for (const p of sim.players) if (p.alive && Math.hypot(p.x - x, p.y - y) < BROOD.scream.radius + PLAYER_RADIUS) sim.hurtPlayer(p, damage, x, y, -1, { push: BROOD.scream.push });
+  for (const p of sim.players) if (p.alive && Math.hypot(p.x - x, p.y - y) < BROOD.scream.radius + PLAYER_RADIUS) sim.hurtPlayer(p, damage, x, y, -1, { push: BROOD.scream.push, most: BOSS_BLOW });
 }
 
 /**
