@@ -12,7 +12,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Bots } from '../../src/sim/bot';
-import { ABILITIES, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, Z_BOSS, Z_BRUTE, Z_RUNNER, Z_WALKER, abilitySlot, type AbilityId, type WeaponId } from '../../src/sim/content';
+import { ABILITIES, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_RUNNER, Z_SPITTER, Z_WALKER, abilitySlot, type AbilityId, type WeaponId } from '../../src/sim/content';
 import { openLab } from '../../src/sim/lab';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, Sim, TICK } from '../../src/sim/sim';
 import { arg } from '../strategies/options';
@@ -34,6 +34,8 @@ function play(id: WeaponId | AbilityId, tier: number, seed: number, crowd: boole
   sim.fillWeapons(p);
   const lab = sim.lab!;
   lab.endless = true;
+  // With nobody else fighting there would be nobody to raise
+  if (id === 'raise') lab.graves = [[Z_WALKER, 6], [Z_RUNNER, 3], [Z_SPITTER, 1], [Z_BLOATER, 1], [Z_BRUTE, 1]];
   lab.want[Z_WALKER] = crowd ? 24 : 0;
   lab.want[Z_RUNNER] = crowd ? 6 : 0;
   lab.want[Z_BRUTE] = crowd ? 2 : 0;

@@ -3,9 +3,10 @@
  * So things are tried out in an empty lab here, and the menus can never claim anything else than what happens. No DOM in here.
  */
 import {
-  BASE_STATS, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
+  BASE_STATS, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
   type AbilityId, type Stats, type WeaponId, type ZoneDef,
 } from './sim/content';
+import { worth } from './sim/levels/undead';
 import { openLab } from './sim/lab';
 import { WORLD_H, WORLD_W } from './sim/map';
 import { Rng } from './sim/rng';
@@ -147,7 +148,7 @@ function tryAbility(id: AbilityId, tier: number): Effect {
 /** What cannot be seen from the outside, straight from the numbers the simulation uses */
 const SPECIAL: Partial<Record<AbilityId, (tier: number, power: number) => Partial<Effect>>> = {
   // Its reach is where the dead lie, not how far they go
-  raise: (tier) => ({ radius: raiseReach(tier), window: raiseWindow(tier), range: 0 }),
+  raise: (tier, power) => ({ radius: raiseReach(tier), window: raiseWindow(tier), range: 0, dps: (UNITS.risenWalker.damage * power * worth(tier)) / UNITS.risenWalker.cooldown }),
   storm: (tier) => ({ weapons: stormPower(tier), attackSpeed: 1 / STORM.rate - 1 }),
   bloodnova: (tier) => ({ heal: Math.round(byTier(NOVA.victims, NOVA.victimsPerTier, tier)) * NOVA.heal }),
   adrenaline: (tier) => ({ radius: rushRadius(tier), lifeline: lifelineHealth(tier) }),

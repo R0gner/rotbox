@@ -678,6 +678,8 @@ export const UNITS = {
   risenBrute: { hp: 170, radius: 22, solid: false, cover: false, bait: true, life: 0, drains: true, limit: 12, speed: 80, damage: 42, cooldown: 1.1, range: 420, source: 'raise' },
   // What is left of a boss
   colossus: { hp: 320, radius: 20, solid: false, cover: false, bait: true, life: 0, drains: true, limit: 1, speed: 105, damage: 45, cooldown: 0.9, range: 420, source: 'raise' },
+  // Six of them in one body, see HYDRA in src/sim/levels/undead.ts. Every head bites for itself
+  hydra: { hp: 260, radius: 26, solid: false, cover: false, bait: true, life: 0, drains: true, limit: 1, speed: 110, damage: 11, cooldown: 0.5, range: 420, source: 'raise' },
 } as const satisfies Record<string, UnitDef>;
 export type UnitKind = keyof typeof UNITS;
 /** What a dead zombie comes back as, by its type */
@@ -723,7 +725,7 @@ export interface ZoneDef {
   damage: number;
   /** Zombies in it walk this much slower, 0..1 */
   slow: number;
-  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'trap' | 'sword';
+  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'trap' | 'sword' | 'wand';
   /** It moves with its owner, and every zombie in it goes for them */
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
@@ -753,6 +755,9 @@ export const ZONES = {
   caltrops: { radius: 55, life: 5, damage: 8, slow: 0.6, source: 'leap' },
   // Where the great sword of a Dawnbringer came down, see levels/sword.ts
   hallow: { radius: 80, life: 3, damage: 0, slow: 0.35, source: 'sword' },
+  // Where the bolt of a raised spitter burst, and a bolt of the Bone Conductor that waits to be played, see levels/undead.ts
+  bile: { radius: 40, life: 2, damage: 3, slow: 0.25, source: 'raise' },
+  note: { radius: 10, life: 7, damage: 0, slow: 0, source: 'wand' },
   challenge: { radius: 340, life: 5, damage: 0, slow: 0, source: 'taunt', lure: true, armor: 8 },
   medpack: { radius: 26, life: 20, damage: 0, slow: 0, source: 'medpack', heals: 30 },
 } as const satisfies Record<string, ZoneDef>;

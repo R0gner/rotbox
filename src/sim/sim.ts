@@ -27,7 +27,7 @@ import { baits, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, wa
 import { hastenTools, isTool, stepTools } from './tools';
 import { burstShot, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn';
 import { stepFlight } from './flight';
-import { replayOf, rulesOf, stepCarried } from './levels';
+import { mourn, replayOf, rulesOf, stepCarried } from './levels';
 import { inTheAir } from './levels/springplate';
 import { CHILL, stepStatus } from './levels/toolbox';
 import type { Strike } from './levels/types';
@@ -948,8 +948,8 @@ export class Sim {
   private startAbility(p: Player, slot: 0 | 1): boolean {
     if (p.fly > 0) return false;
     // A second press that does something of its own, also while it recharges
-    if (KIT_RECASTS[p.abilities[slot].id]?.(this, p)) return false;
-    const { id } = p.abilities[slot];
+    const { id, tier } = p.abilities[slot];
+    if (KIT_RECASTS[id]?.(this, p) || rulesOf(id, tier).recast?.(this, p, tier)) return false;
     if (!HELD.has(id)) return this.useAbility(p, slot);
     if (abilityWait(p, slot) > 0 || p.roll > 0 || p.ram > 0 || p.vanish > 0 || ghost(p) || p.windup > 0) return false;
     p.windup = TICK;
@@ -1467,6 +1467,7 @@ export class Sim {
     if (this.zhp[i]! > 0) return;
     if (p) { p.kills++; this.reward(p); if (p.alive) KITS[p.char]?.kill?.(this, p, x, y); }
     for (const o of this.players) if (o.alive) KITS[o.char]?.reap?.(this, o, x, y);
+    mourn(this, i);
     this.events.push({ t: 'kill', x, y, a, type: this.ztype[i]!, force: Math.hypot(kx, ky) });
     bury(this, x, y, this.ztype[i]!);
     if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7, owner, hurts: true, acid: true, by: credit });
@@ -1989,7 +1990,8 @@ export class Sim {
   replayEvent(e: GameEvent): void {
     switch (e.t) {
       case 'shot': {
-        const p = this.players[e.player] ?? this.players[0]!, lvl = p.weapons.find((w) => w.id === e.weapon)?.tier ?? 1, { def } = this.shown(p, { id: e.weapon, tier: lvl }, e.mode, e.draw);
+        // Towers and the raised shoot what level I does
+        const p = this.players[e.player] ?? this.players[0]!, lvl = this.players[e.player]?.weapons.find((w) => w.id === e.weapon)?.tier ?? 1, { def } = this.shown(p, { id: e.weapon, tier: lvl }, e.mode, e.draw);
         this.volley(p, def, e.a, def.damage * levelPower(e.weapon, lvl), def.knock, e.x, e.y, SOURCE[e.weapon], lvl, e.mode);
         break;
       }

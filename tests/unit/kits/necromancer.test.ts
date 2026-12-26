@@ -4,6 +4,7 @@ import {
   MAX_ABILITY_TIER, RAISE, RISEN, SOULS, UNITS, WEAPONS, WRAITH, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_RUNNER, Z_SPITTER, Z_WALKER, abilityPower, raiseMost, raiseReach, raiseSeconds, raiseWindow, weapon, wraithSeconds, zombieDamageScale,
 } from '../../../src/sim/content';
 import { rising } from '../../../src/sim/corpses';
+import { worth } from '../../../src/sim/levels/undead';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, Sim, type PlayerInput } from '../../../src/sim/sim';
 import { SOURCE } from '../../../src/sim/tally';
@@ -106,7 +107,7 @@ describe('raise dead', () => {
         s.step([press(BTN_ABILITY2)]);
         expect(risen(s).length).toBe(raiseMost(tier));
         expect(risen(s)[0]!.life).toBeCloseTo(raiseSeconds(tier), 1);
-        expect(risen(s)[0]!.max).toBeCloseTo(UNITS.risenWalker.hp * abilityPower(tier) * zombieDamageScale(s.wave));
+        expect(risen(s)[0]!.max).toBeCloseTo(UNITS.risenWalker.hp * worth(tier) * abilityPower(tier) * zombieDamageScale(s.wave));
       }
       if (tier === 1) continue;
       for (const at of [raiseReach, raiseWindow, raiseMost, raiseSeconds]) expect(at(tier)).toBeGreaterThan(at(tier - 1));
@@ -119,7 +120,7 @@ describe('raise dead', () => {
     fell(s, [Z_WALKER]);
     p.souls = 5;
     s.step([press(BTN_ABILITY2)]);
-    expect(risen(s)[0]!.max).toBeCloseTo(UNITS.risenWalker.hp * (1 + 5 * SOULS.power) * zombieDamageScale(s.wave));
+    expect(risen(s)[0]!.max).toBeCloseTo(UNITS.risenWalker.hp * worth(3) * (1 + 5 * SOULS.power) * zombieDamageScale(s.wave));
     expect(p.souls).toBe(0);
   });
   it('a spitter shoots from afar, a bloater bursts', () => {
@@ -207,7 +208,9 @@ describe('the health of the raised', () => {
     run(s, 60); // whatever burst has burst
     s.step([press(BTN_ABILITY2)]);
     run(s, rise);
-    return { s, p, u: risen(s)[0]! };
+    const u = risen(s)[0]!;
+    u.state! |= 128; // no second life from level IV on: this is about the first one
+    return { s, p, u };
   };
   /** Seconds until it is gone */
   const lasts = (s: Sim, each: () => void = () => {}, input: () => PlayerInput = () => IDLE) => {
