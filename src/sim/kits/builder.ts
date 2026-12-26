@@ -1,6 +1,6 @@
 /** Builder: see CHARACTERS in content.ts. The traps are a tool, see tools.ts */
 import type { Kit } from './types';
-import { HOP, MASON, TRAPS, WALL, ZOMBIES, ZONES, buildSeconds, hopDistance, hopping, trapPower, unit } from '../content';
+import { HOP, MASON, WALL, ZOMBIES, ZONES, buildSeconds, hopDistance, hopping, trapPower, unit } from '../content';
 import { TILE, wallSpot } from '../map';
 import { PLAYER_RADIUS, TICK, type Player, type Sim } from '../sim';
 import { foreign, glide, planLeap } from '../flight';
@@ -20,8 +20,7 @@ function free(sim: Sim, x: number, y: number, self?: Unit): boolean {
 /** Where the next piece of wall would go, and whether it can be built there */
 export function plan(sim: Sim, p: Player): { x: number; y: number; ok: boolean } {
   const { x, y } = wallSpot(p.x, p.y, p.face, PLAYER_RADIUS);
-  const have = sim.units.filter((u) => u.owner === p.id && (u.kind === 'wall' || u.kind === 'site')).length;
-  return { x, y, ok: have < unit('wall').limit && free(sim, x, y) };
+  return { x, y, ok: free(sim, x, y) };
 }
 
 /**
@@ -67,14 +66,11 @@ export const planHop = (sim: Sim, p: Player, a: number) => planLeap(sim, p, a, {
 /** The own traps, and the one somebody stands on: laying one there renews it */
 const trapsOf = (sim: Sim, p: Player): Zone[] => sim.zones.filter((z) => z.kind === 'spikes' && z.owner === p.id);
 export const underfoot = (sim: Sim, p: Player): Zone | undefined => trapsOf(sim, p).find((z) => Math.hypot(z.x - p.x, z.y - p.y) < z.r);
-/** As many as there may be, and none here to renew */
-export const trapsFull = (sim: Sim, p: Player): boolean => !underfoot(sim, p) && trapsOf(sim, p).length >= TRAPS;
 
 export const builder: Kit = {
   tools: {
     trap: {
       tap(sim, p, tier) {
-        if (trapsFull(sim, p)) return false;
         const power = trapPower(tier), old = underfoot(sim, p);
         if (sim.replica) return true;
         if (!old) { addZone(sim, p, 'spikes', p.x, p.y, power); return true; }

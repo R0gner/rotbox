@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ABILITIES, HOP, MASON, MAX_ABILITY_TIER, TRAPS, UNITS, WALL, ZOMBIES, ZONES, Z_BRUTE, Z_WALKER, abilityCooldown, buildSeconds, capacity, hopDistance, hopping, stockOf, weapon, weaponAt } from '../../../src/sim/content';
+import { ABILITIES, HOP, MASON, MAX_ABILITY_TIER, CROWDING, UNITS, WALL, ZOMBIES, ZONES, Z_BRUTE, Z_WALKER, abilityCooldown, buildSeconds, capacity, hopDistance, hopping, stockOf, weapon, weaponAt } from '../../../src/sim/content';
 import { TILE, WORLD_H, WORLD_W, wallSpot } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { BTN_ABILITY2, BTN_ABILITY1, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, Sim, abilityStock } from '../../../src/sim/sim';
@@ -136,11 +136,12 @@ describe('building', () => {
     const s = arena(), p = s.players[0]!, most = stockOf('wall', 3), each = abilityCooldown('wall', 3, p.stats.cooldown);
     for (let n = 0; n < 8; n++) tap(s, (n * Math.PI) / 4);
     expect([sites(s).length, abilityStock(p, 1)]).toEqual([most, 0]);
-    run(s, Math.ceil(each * 60));
+    const slower = 1 + most * CROWDING.wall;
+    run(s, Math.ceil(each * 60 * slower));
     expect(abilityStock(p, 1)).toBe(1);
-    run(s, Math.ceil(each * 60));
+    run(s, Math.ceil(each * 60 * slower));
     expect(abilityStock(p, 1)).toBe(2);
-    run(s, Math.ceil(each * 60 * most));
+    run(s, Math.ceil(each * 60 * most * slower));
     expect(abilityStock(p, 1)).toBe(most);
     expect([1, 2, 3, 4, 5].map((n) => stockOf('wall', n))).toEqual([3, 4, 5, 6, 7]);
   });
@@ -241,13 +242,16 @@ describe('building', () => {
     run(s, 2);
     expect(walls(s).length).toBe(2);
   });
-  it('at the limit no more can be built, and no block ever goes for a new one', () => {
+  it('has no limit, but the more there is, the longer the next piece takes', () => {
     const s = arena(), p = s.players[0]!;
-    for (let n = 0; n < UNITS.wall.limit; n++) addUnit(s, p, 'wall', 225 + (n % 24) * 50, n < 24 ? 125 : 1325, 1);
+    for (let n = 0; n < 60; n++) addUnit(s, p, 'wall', 225 + (n % 20) * 50, 1225 + Math.floor(n / 20) * 50, 1);
     const before = walls(s).map((u) => u.id);
     build(s, 0);
-    expect(walls(s).map((u) => u.id)).toEqual(before);
-    expect(p.abilityCd[1]).toBe(0);
+    expect(walls(s).map((u) => u.id).slice(0, 60)).toEqual(before);
+    expect(walls(s).length).toBe(61);
+    p.abilityCd[1] = 2;
+    run(s, 60);
+    expect(p.abilityCd[1]).toBeCloseTo(2 - 1 / (1 + 61 * CROWDING.wall));
   });
 });
 
@@ -408,16 +412,15 @@ describe('spike trap', () => {
     s.startWave();
     expect(s.zones.map((z) => z.life)).toEqual([ZONES.spikes.life]);
   });
-  it('one on top of another renews it, and there is an end to how many', () => {
+  it('one on top of another renews it, and there is no end to how many', () => {
     const s = arena(), p = s.players[0]!;
     const lay = () => { p.weaponCd = [0, 0]; p.ammo[1] = 3; p.buttons = 0; run(s, 1, { ...IDLE, buttons: BTN_SECONDARY }); };
     lay();
     s.zones[0]!.life = 3;
     lay();
     expect(s.zones.map((z) => z.life)).toEqual([ZONES.spikes.life]);
-    for (let n = 1; n < TRAPS + 2; n++) { p.x = p.px = 325 + n * 110; p.y = p.py = 325; lay(); }
-    expect(s.zones.length).toBe(TRAPS);
-    expect(p.ammo[1], 'one too many costs nothing').toBe(3);
+    for (let n = 1; n < 12; n++) { p.x = p.px = 325 + n * 110; p.y = p.py = 325; lay(); }
+    expect(s.zones.length).toBe(12);
   });
   it('has a supply that fills up one at a time, whatever the builder does, faster with every level', () => {
     for (const tier of [1, 2, 3, 4]) {
@@ -434,8 +437,9 @@ describe('spike trap', () => {
       let ticks = 0;
       while (p.ammo[1] < most && ticks < 6000) { run(s, 1, { ...IDLE, buttons: BTN_PRIMARY }); ticks++; }
       // The first one began when the first trap was laid
-      expect(ticks / 60).toBeGreaterThan(each * most - (most + 1) * 0.55);
-      expect(ticks / 60).toBeLessThan(each * most);
+      const slower = 1 + most * CROWDING.trap;
+      expect(ticks / 60).toBeGreaterThan(each * most * slower - (most + 1) * 0.55 * slower);
+      expect(ticks / 60).toBeLessThan(each * most * slower);
     }
   });
   it('is one per press, also while holding', () => {

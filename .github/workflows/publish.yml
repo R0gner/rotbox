@@ -1,9 +1,12 @@
-# Builds the current commit and waits until it is online. Used by dev.yml and release.yml, not started on its own.
+# Builds the current commit, and waits until it is online if it is told to. Used by dev.yml and release.yml, not started on its own.
 #
 # GitHub only builds. The home server has no open port and no runner for this: it looks for finished builds once
 # a minute, checks on its own which workflow made them and who started it, and fetches the files. Only the accounts
 # on its list can publish. The lists in dev.yml and release.yml just save everybody else the wait; changing them has
 # no effect there.
+#
+# It never publishes into a running game: a finished build waits there until nobody is playing online any more. Only
+# the newest one waits.
 name: Publish
 
 on:
@@ -14,11 +17,16 @@ on:
         type: string
         default: ''
       environment:
+        description: Only shown on GitHub, and only if wait is set
         type: string
-        required: true
+        default: ''
       url:
         type: string
         required: true
+      wait:
+        description: Not finished before it is online, for up to 5 hours
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,6 +39,8 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      attempt: ${{ steps.done.outputs.attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,12 +65,21 @@ jobs:
           path: release/
           if-no-files-found: error
           retention-days: 14
+      - id: done
+        env:
+          URL: ${{ inputs.url }}
+          WAIT: ${{ inputs.wait }}
+        run: |
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          echo "The build is ready. It goes online at $URL by itself within about a minute, or as soon as nobody is playing online there." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$WAIT" = true ]; then echo "This run waits for that, for up to 5 hours." >> "$GITHUB_STEP_SUMMARY"; fi
 
   live:
     name: Wait until it is live
     needs: build
+    if: inputs.wait
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 310
     environment:
       name: ${{ inputs.environment }}
       url: ${{ inputs.url }}
@@ -68,12 +87,18 @@ jobs:
       - name: Wait for the home server
         env:
           URL: ${{ inputs.url }}
+          BUILT: ${{ needs.build.outputs.attempt }}
         run: |
-          for i in $(seq 1 50); do
+          if [ "$BUILT" != "$GITHUB_RUN_ATTEMPT" ]; then
+            echo "::error::There is no build of this attempt. Choose \"Re-run all jobs\" instead."
+            exit 1
+          fi
+          end=$((SECONDS + 5 * 3600))
+          while [ "$SECONDS" -lt "$end" ]; do
             live=$(curl -fsS -m 10 "$URL/version.json" | jq -r .build || true)
             if [ "$live" = "$ROTBOX_BUILD" ]; then echo "Live: $live"; exit 0; fi
-            echo "Still ${live:-unreachable}, waiting ..."
-            sleep 8
+            echo "$(date -u +%H:%M) Still ${live:-unreachable}. If this takes longer than two minutes, somebody is probably playing online: it goes live after their game."
+            if [ "$SECONDS" -lt 600 ]; then sleep 8; else sleep 30; fi
           done
-          echo "::error::The home server did not publish this build. It may be offline, or the new version did not start and was rolled back."
+          echo "::error::Not online after 5 hours. Somebody may have been playing all the time, the home server may be offline, or the new version did not start and was rolled back."
           exit 1

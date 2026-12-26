@@ -442,8 +442,8 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   for (const o of sim.finds) { w.u8(FIND_KINDS.indexOf(o.kind)); w.coord(o.x); w.coord(o.y); w.u8(Math.min(255, Math.ceil(o.life * 10))); }
   w.u16(sim.units.length);
   for (const o of sim.units) { w.u8(UNIT_KINDS.indexOf(o.kind)); w.u16(o.id & 0xffff); w.u8(o.owner); w.coord(o.x); w.coord(o.y); w.angle(o.face); w.u8(Math.ceil((Math.max(0, o.hp) / o.max) * 255)); w.u8(Math.min(255, Math.ceil(Math.max(0, o.life) * 10))); w.u8(o.state ?? 0); }
-  w.u8(Math.min(255, sim.zones.length));
-  for (const o of sim.zones.slice(0, 255)) { w.u8(ZONE_KINDS.indexOf(o.kind)); w.u8(o.owner); w.coord(o.x); w.coord(o.y); w.coord(o.r); w.u8(Math.min(255, Math.ceil(o.life * 10))); }
+  w.u16(sim.zones.length);
+  for (const o of sim.zones) { w.u8(ZONE_KINDS.indexOf(o.kind)); w.u8(o.owner); w.coord(o.x); w.coord(o.y); w.coord(o.r); w.u8(Math.min(255, Math.ceil(o.life * 10))); }
 
   const corpses = [...new Set(sim.players.flatMap((p) => (info.own.has(p.id) && p.alive ? rising(sim, p, CORPSE_SLACK) : [])))];
   w.u8(corpses.length);
@@ -506,7 +506,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
     const kind = UNIT_KINDS[r.u8()]!, id = r.u16(), owner = r.u8(), x = r.coord(), y = r.coord();
     s.units.push({ kind, id, owner, x, y, px: x, py: y, face: r.angle(), hp: r.u8() / 255, max: 1, life: r.u8() / 10, cd: 0, power: 1, state: r.u8() });
   }
-  for (let n = r.u8(); n > 0; n--) s.zones.push({ kind: ZONE_KINDS[r.u8()]!, owner: r.u8(), x: r.coord(), y: r.coord(), r: r.coord(), life: r.u8() / 10, power: 1 });
+  for (let n = r.u16(); n > 0; n--) s.zones.push({ kind: ZONE_KINDS[r.u8()]!, owner: r.u8(), x: r.coord(), y: r.coord(), r: r.coord(), life: r.u8() / 10, power: 1 });
   for (let n = r.u8(); n > 0; n--) s.corpses.push({ type: r.u8(), x: r.coord(), y: r.coord(), age: r.u8() / 20 });
   for (let n = r.u16(); n > 0; n--) s.events.push(readEvent(r));
   return s;
