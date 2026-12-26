@@ -9,6 +9,7 @@
 import { cooldownFactor, weapon, weaponAt } from './content';
 import { KIT_TOOLS } from './kits';
 import { SOURCE } from './tally';
+import { crowding } from './units';
 import { BTN_PRIMARY, BTN_SECONDARY, TICK, canFire, timerOf, type Player, type Sim } from './sim';
 
 export const isTool = (p: Player, slot: 0 | 1): boolean => weapon(p.weapons[slot].id).kind === 'tool';
@@ -36,9 +37,10 @@ function refill(sim: Sim, p: Player, slot: 0 | 1): void {
   if (!size) return;
   if (p.ammo[slot] >= size) { p[timer] = 0; return; }
   if (p[timer] <= 0) p[timer] = toolWait(id, tier, p.stats.cooldown);
-  p[timer] -= TICK;
+  const step = TICK / crowding(sim, p, id);
+  p[timer] -= step;
   // Half a tick of slack, so that the rounded numbers of a snapshot end in the same tick
-  if (p[timer] > TICK / 2) return;
+  if (p[timer] > step / 2) return;
   p.ammo[slot]++;
   p[timer] = p.ammo[slot] < size ? toolWait(id, tier, p.stats.cooldown) : 0;
   sim.events.push({ t: 'insert', player: p.id, weapon: id });

@@ -23,7 +23,7 @@ import { plan } from './kits/builder';
 import { spare } from './kits/medic';
 import { bury, stepCorpses, type Corpse } from './corpses';
 import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
-import { baits, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
+import { baits, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
 import { hastenTools, isTool, stepTools } from './tools';
 import { burstShot, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn';
@@ -638,8 +638,7 @@ export class Sim {
     p.ambush = Math.max(0, p.ambush - TICK);
     this.stepUtility(p, pressed);
     p.weaponCd[0] -= TICK; p.weaponCd[1] -= TICK;
-    p.abilityCd[0] = Math.max(0, p.abilityCd[0] - TICK);
-    p.abilityCd[1] = Math.max(0, p.abilityCd[1] - TICK);
+    for (const n of [0, 1] as const) p.abilityCd[n] = Math.max(0, p.abilityCd[n] - TICK / crowding(this, p, p.abilities[n].id));
     const hp = p.hp;
     p.hp = Math.min(s.maxHp, p.hp + s.regen * TICK);
     if (!this.replica && p.hp > hp) p.round.regen += p.hp - hp;
@@ -1512,7 +1511,7 @@ export class Sim {
     // With two guns in hand the emptier one is refilled
     const share = (n: 0 | 1) => p.ammo[n] / (capacity(p.weapons[n].id, p.weapons[n].tier) || 1);
     const s = p.stats, slot = akimbo(p) && share(1) < share(0) ? 1 : p.active, size = capacity(p.weapons[slot].id, p.weapons[slot].tier);
-    if (s.recharge > 0) p.abilities.forEach((a, n) => { p.abilityCd[n as 0 | 1] = Math.max(0, p.abilityCd[n]! - (abilityCooldown(a.id, a.tier, s.cooldown) * s.recharge * worth) / 100); });
+    if (s.recharge > 0) p.abilities.forEach((a, n) => { p.abilityCd[n as 0 | 1] = Math.max(0, p.abilityCd[n]! - (abilityCooldown(a.id, a.tier, s.cooldown) * s.recharge * worth) / 100 / crowding(this, p, a.id)); });
     if (s.recharge > 0) hastenTools(p, (s.recharge * worth) / 100);
     if (!p.aside && s.refund > 0 && p.ammo[slot] < size && this.rng.next() * 100 < s.refund * worth) p.ammo[slot] = Math.min(size, p.ammo[slot] + Math.max(1, Math.round(size * REFUND)));
   }
@@ -2072,7 +2071,7 @@ function hitBarrel(b: Barrel, dmg: number, by: number): void {
 /** What a stunned player does */
 const STILL: PlayerInput = { mx: 0, my: 0, buttons: 0 };
 
-/** Seconds until an ability can be used. abilityCd counts until everything it can save up is back. */
+/** Seconds until an ability can be used, not counting what crowding() adds. abilityCd counts until everything it can save up is back. */
 export function abilityWait(p: Player, slot: 0 | 1): number {
   const { id, tier } = p.abilities[slot];
   const wait = p.abilityCd[slot] - (stockOf(id, tier) - 1) * abilityCooldown(id, tier, p.stats.cooldown);

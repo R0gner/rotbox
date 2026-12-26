@@ -18,8 +18,12 @@ async function open(page: Page, address: string): Promise<void> {
 }
 /** The middle of an element. The panels of the players cannot be hovered the usual way, the mouse goes through them. */
 async function pointAt(page: Page, what: string): Promise<void> {
-  const r = (await page.locator(what).first().boundingBox())!;
-  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 3 });
+  // Not there for a moment while a card is being drawn again
+  let r: Awaited<ReturnType<ReturnType<Page['locator']>['boundingBox']>> = null;
+  await expect.poll(async () => (r = await page.locator(what).first().boundingBox())).not.toBeNull();
+  if (!r) return;
+  const { x, y, width, height } = r as { x: number; y: number; width: number; height: number };
+  await page.mouse.move(x + width / 2, y + height / 2, { steps: 3 });
 }
 /** Inside of the window and not on top of what it explains */
 async function wellPlaced(page: Page, what: string): Promise<void> {
@@ -48,32 +52,45 @@ test('cards of the players: abilities and characters are explained, and the box 
   await expect(box(page)).toContainText('Dodges some hits');
 });
 
-test('in a wave it takes a moment longer, never with a mouse button held, and clicks reach the field', async ({ page }) => {
+test('never in a fight, where the mouse aims, but in the break', async ({ page }) => {
   await open(page, '/?seed=5');
   await startLocal(page);
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.god = true; });
   const cell = '#players [data-info^="weapon:pistol"]';
   await page.mouse.move(960, 400);
-  // Measured in the page, so that a slow machine does not matter
-  await page.evaluate(() => {
-    const w = window as any, info = document.getElementById('info')!;
-    addEventListener('mousemove', () => { w.movedAt = performance.now(); }, { once: true });
-    new MutationObserver(() => { if (!info.hidden) w.waited = performance.now() - w.movedAt; }).observe(info, { attributes: true });
-  });
-  await pointAt(page, cell);
-  await expect(box(page)).toContainText('Reliable and precise.');
-  await expect(box(page)).toContainText('Range');
-  expect(await page.evaluate(() => (window as any).waited)).toBeGreaterThan(280);
-  await wellPlaced(page, cell);
-  await shot(page, 'info-game');
-  await page.mouse.down();
-  await expect(box(page)).toBeHidden();
-  await expect.poll(async () => (await state(page)).bullets).toBeGreaterThan(0);
-  await page.mouse.move(960, 400);
   await pointAt(page, cell);
   await page.waitForTimeout(1000);
   await expect(box(page)).toBeHidden();
-  await page.mouse.up();
+  await page.keyboard.press('Escape', { delay: 60 });
+  await mode(page).toBe('pause');
+  await page.mouse.move(5, 5);
+  await pointAt(page, cell);
+  await expect(box(page)).toContainText('Reliable and precise.');
+  await wellPlaced(page, cell);
+});
+
+test('shop: it lies next to the column and covers no other offer, and whoever passes by or clicks sees none', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page, '/?seed=5');
+  await startLocal(page);
+  await page.evaluate(() => (window as any).__ROTBOX__.sim.openShop());
+  await mode(page).toBe('shop');
+  // How often it has opened, counted in the page, so that a slow machine does not matter
+  await page.evaluate(() => {
+    const w = window as any, info = document.getElementById('info')!;
+    w.opened = 0;
+    new MutationObserver(() => { if (!info.hidden) w.opened++; }).observe(info, { attributes: true, attributeFilter: ['hidden'] });
+  });
+  const offer = '.row[data-info]', r = (await page.locator(offer).nth(1).boundingBox())!, col = (await page.locator('.col').first().boundingBox())!;
+  await page.mouse.move(r.x + 40, col.y + 5);
+  await page.mouse.move(r.x + 40, r.y + r.height / 2);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => (window as any).opened)).toBe(0);
+  await page.mouse.move(r.x + 40, r.y + r.height / 2);
+  await expect(box(page)).toBeVisible();
+  const b = (await box(page).boundingBox())!;
+  expect(b.x >= col.x + col.width || b.x + b.width <= col.x).toBe(true);
 });
 
 test('shop: items, stats and own abilities, and the box survives a rebuilt column', async ({ page }) => {

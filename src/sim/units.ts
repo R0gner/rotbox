@@ -1,5 +1,8 @@
 /** Allies, structures and effects on the ground. Only the server and local games run this, clients get the result. */
-import { BURN, GNAW, RAISE, UNITS, ZOMBIES, ZONES, Z_BOSS, flight, unit, weapon, zombieDamageScale, zombieHpScale, type UnitKind, type ZoneDef, type ZoneKind } from './content';
+import {
+  BURN, CROWDING, GNAW, RAISE, UNITS, ZOMBIES, ZONES, Z_BOSS, flight, unit, weapon, zombieDamageScale, zombieHpScale,
+  type AbilityId, type UnitKind, type WeaponId, type ZoneDef, type ZoneKind,
+} from './content';
 import { SOURCE } from './tally';
 import { KIT_ENDS } from './kits';
 import { ignite } from './burn';
@@ -43,6 +46,20 @@ export function addUnit(sim: Sim, p: Player, kind: UnitKind, x: number, y: numbe
   const u: Unit = { id: sim.newUnitId(), kind, owner: p.id, ...at, px: at.x, py: at.y, face: p.face, hp: max, max, life: d.life, cd: 0.4, power };
   sim.units.push(u);
   return u;
+}
+
+const STANDING: Record<keyof typeof CROWDING, (sim: Sim, p: Player) => number> = {
+  turret: (sim, p) => sim.units.filter((u) => u.owner === p.id && u.kind === 'turret').length,
+  springplate: (sim, p) => sim.units.filter((u) => u.owner === p.id && u.kind === 'springplate').length,
+  mine: (sim, p) => sim.barrels.filter((b) => b.keg && b.by === p.id).length,
+  wall: (sim, p) => sim.units.filter((u) => u.owner === p.id && (u.kind === 'wall' || u.kind === 'site')).length,
+  trap: (sim, p) => sim.zones.filter((z) => z.owner === p.id && z.kind === 'spikes').length,
+};
+/** So many times as long as usual it takes to recharge, because of what this player has already built with it. See CROWDING. */
+export function crowding(sim: Sim, p: Player, id: AbilityId | WeaponId): number {
+  if (!Object.hasOwn(CROWDING, id)) return 1;
+  const kind = id as keyof typeof CROWDING;
+  return 1 + CROWDING[kind] * STANDING[kind](sim, p);
 }
 
 export function addZone(sim: Sim, p: Player, kind: ZoneKind, x: number, y: number, power: number): Zone | null {
