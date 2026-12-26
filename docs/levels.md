@@ -50,47 +50,55 @@ Level I is always the weapon as it was. Numbers are where to start, the measurem
 
 Arena: nobody passes a bullet on. The last round does twice the damage at most.
 
-**smg**
+**smg**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Stitcher | Held down it gets steadier instead of wilder: after 10 rounds a third of the spread | folding stock; the tracers move closer together | the rattle gets higher while it is held |
-| III | Double Stack | Reloading before it is empty puts what was left on top: those rounds are fired two at a time | two magazines taped together, double tracers | a double click when loading, a doubled rattle |
-| IV | **Hornet** | Every tenth round is a hornet: it leaves the line, buzzes around its target for 2 s and stings three times | yellow and black, a round drum; small glowing hornets with a curved trail | a buzz under the fire that gets louder the more are in the air |
+| III | Double Stack | Reloading before it is empty puts what was left on top, 10 rounds at most: those are fired two at a time. Whoever never has to reload gets it for the last two of every ten | two magazines taped together, double tracers | a double click when loading, a doubled rattle |
+| IV | **Hornet** | Every tenth round is a hornet: it leaves the line, buzzes after whoever is closest within 230 for 2 s and stings three times for 1.5 times the damage | yellow and black, a round drum; small glowing hornets with a curved trail | a buzz under the fire that gets louder the more are in the air |
 
-**shotgun**
+Arena: a hornet is a round that hits half as hard again and flies straight.
+
+**shotgun**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Slam Fire | The first shell after loading a full gun has double the pellets and throws the shooter back a step | a red shell in the open chamber | both barrels at once |
-| III | Breaching | Whoever is thrown against a wall, a barrel or another zombie by it takes the push as damage and lies there for 0.8 s | dust and a dent where they hit | a thud of the body, not of the gun |
-| IV | **Thunderhead** | The pellets of one shot remember each other: a zombie hit by 5 or more bursts and throws its own pellets on, away from the shooter | four short barrels, blue steel, a shockwave in the shape of the fan | a clap of thunder with a rolling echo |
+| II | Slam Fire | Loaded from empty to full, the first shell does double the damage and throws the shooter back a step | a red shell in the open chamber | both barrels at once |
+| III | Breaching | Whoever is thrown against a wall, a barrel or another zombie by it takes 0.9 of a pellet more and lies there for 0.8 s; whoever is stunned already does not | dust and a dent where they hit | a thud of the body, not of the gun |
+| IV | **Thunderhead** | The pellets of one shot remember each other: a zombie hit by 5 bursts and throws 6 new ones on, away from the shooter. Once per shot, and the new ones burst nobody | four short barrels, blue steel, a shockwave in the shape of the fan | a clap of thunder with a rolling echo |
 
-**rifle**
+Arena: the first shell does one and a half times the damage, nothing thunders.
+
+**rifle**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Spotter | Whoever is hit first by a shot stays marked for 4 s; marked ones take 20 % more from everybody | a scope that glints; a thin red bracket around the marked one | a soft tick when the mark sits |
-| III | Overpenetration | The shot gets stronger with every body it goes through, 25 % each | the tracer gets wider behind every zombie | the hits climb a scale |
-| IV | **Longinus** | Standing still for 0.7 s braces it: the next shot is a beam across the whole field and hits along its line again half a second later | a rifle taller than its owner, legs that fold out when braced; the line stays as a white seam and tears open | silence for a moment, then a crack and the tear |
+| III | Overpenetration | The shot gets stronger with every body it goes through, 25 % each and up to four times | the tracer gets wider behind every zombie | the hits climb a scale |
+| IV | **Longinus** | Standing still for 0.7 s braces it: the next shot is a beam of 1500 through up to 12 bodies, and its line hits again half a second later for 45 % | a rifle taller than its owner, legs that fold out when braced; the line stays as a white seam and tears open | silence for a moment, then a crack and the tear |
 
-Arena: the second hit along the line does not happen, the mark is 10 %.
+Arena: the second hit along the line does not happen, and nobody is marked.
 
-**launcher**
+**launcher**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Bouncer | Grenades that hit nobody bounce once off walls and the ground and go another 150 | a green band; the grenade hops | a hollow clonk |
-| III | Bomblets | The explosion throws out 4 small ones that go off after 0.4 s, 25 % each | small orange balls in a square | four pops after the boom |
-| IV | **Hole in One** | Every fourth grenade is an implosion: it pulls everybody within 170 together for 0.6 s before it explodes | a wide purple muzzle; a dark ball with a ring that shrinks | a sound running backwards, then the boom |
+| III | Bomblets | The explosion throws out 4 small ones that fly over everybody and go off after 0.4 s, 20 % each | small orange balls in a square | four pops after the boom |
+| IV | **Hole in One** | Every fourth grenade is an implosion: it pulls up to 24 within 170 together for 0.6 s before it explodes, a fifth wider and without bomblets | a wide purple muzzle; a dark ball with a ring that shrinks | a sound running backwards, then the boom |
 
-**minigun**
+The hole is an exception to the 12 per use: it only pulls, and the explosion after it hits everybody in reach like any other. Arena: the hole pulls nobody.
+
+**minigun**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Warm Barrels | After 1.5 s of fire its rounds are tracers that set alight for 1 s | the barrels go from grey to red | the whirr gets a second voice |
 | III | Bulwark of Lead | While it fires, acid in front of the shooter is shot out of the air | sparks where the acid was | small pings |
-| IV | **Hurricane** | Every 50 rounds without a pause a whirl of brass bursts out of it and cuts everybody within 110, and its owner walks at full speed for 2 s | six white barrels with a turbine; the brass flies as a visible ring | a turbine that howls up to the burst |
+| IV | **Hurricane** | Every 50 rounds without a pause a whirl of brass bursts out of it and cuts up to 12 within 110. From the first one on its owner walks at full speed until the next pause | six white barrels with a turbine; the brass flies as a visible ring | a turbine that howls up to the burst |
+
+The minigun of a crate is a weapon of its own and stays as it was. So does the smg of a turret: levels only do something for whoever holds the weapon.
 
 ### Heavy weapons
 
@@ -615,16 +623,17 @@ Tapping loads both guns, and for a moment time runs slower for everything hostil
 
 Arena: opponents are a fifth slower for 0.6 s and nothing else. Freeze Frame goes through `daze()` with 0.3 s, High Noon takes half.
 
-**storm**
+**storm**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Brass Rain | The shells on the ground trip whoever walks over them | a carpet of brass | tinkling |
-| III | Crescendo | It gets faster until the end | the muzzle flashes become a ring | rising |
-| IV | Encirclement | Everybody hit is pushed towards the aim of the last turn | a turning wedge | a wind |
-| V | **Grand Finale** | It ends with all that was not hit: missed rounds stop in the air and come back at once | a dome of still bullets | a second of silence, then all of it |
+| II | Brass Rain | The storm covers 150 around the gunner with shells, until 3 s after its end. Whoever walks over them stumbles for 0.35 s every 2.2 s, everybody at a time of their own | a carpet of brass | tinkling |
+| III | Crescendo | It gets faster until the end, by 40 % | the muzzle flashes become a ring | rising |
+| IV | Encirclement | Everybody hit is driven around the gunner, the short way to where the gunner looks | streaks that run around the gunner | a wind |
+| V | **Grand Finale** | Rounds that hit nobody stop in the air, 60 per gunner at most. After the storm there are 0.4 s of silence, then all of them fly back to the gunner for 30 % of their damage and hit on the way | still rounds all around | silence, then all of it |
 
-Arena: the missed rounds do not come back.
+The storm fires the gun in the hand, but none of what the levels of that gun do: `LevelNumbers.plain` keeps their lower `power` from making it weaker. A gun that cannot fire any faster hits harder instead. Grenades never wait in the air.
+Arena: no missed rounds come back, and the crescendo keeps 84 % of the damage per round.
 
 **taunt**, finished
 
@@ -714,7 +723,7 @@ Eight packages of about the same size. Everything a package needs is in files th
 
 | Package | Weapons | Abilities |
 |---|---|---|
-| `guns` | smg, shotgun, rifle, launcher, minigun | storm, mine |
+| `guns`, finished except mine | smg, shotgun, rifle, launcher, minigun | storm, mine |
 | `heavy`, finished except rage | bat, sledge, chainsaw | ram, shockwave, dash, grenade, rage |
 | `shields` | buckler, kite, spiked, tower | bash, taunt |
 | `blades` | machete, katana, shuriken, kunai, axe, fuma | vanish, clone |

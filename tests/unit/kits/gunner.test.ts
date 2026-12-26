@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeSnapshot, encodeSnapshot, Writer } from '../../../src/net/protocol';
 import { botInput } from '../../../src/sim/bot';
 import { AKIMBO, ARENA, CHARACTERS, MAX_ABILITY_TIER, STORM, Z_BRUTE, abilityPower, weapon, type AbilityId, type CharacterId } from '../../../src/sim/content';
+import { CRESCENDO } from '../../../src/sim/levels/guns';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, Sim, TICK, reloadOf, type Player, type PlayerInput } from '../../../src/sim/sim';
 
@@ -178,6 +179,7 @@ describe('bullet storm', () => {
   });
 
   it('stays out of the arena with that: there it hurts and protects as before', () => {
+    // From level III on a round is worth less there, because it fires faster and faster.
     // Damage of one bullet of the pistol, whose own level is the same in both
     const bullet = (arena: boolean, tier: number) => {
       const s = storm('gunner', tier), p = me(s);
@@ -192,7 +194,7 @@ describe('bullet storm', () => {
     };
     for (const tier of [1, 3, 5]) {
       const waves = bullet(false, tier), arena = bullet(true, tier);
-      expect(arena.damage / waves.damage).toBeCloseTo((abilityPower(tier) * ARENA.storm.power) / STORM.power[tier - 1]!);
+      expect(arena.damage / waves.damage).toBeCloseTo((abilityPower(tier) * ARENA.storm.power * (tier > 2 ? CRESCENDO.duel : 1)) / STORM.power[tier - 1]!);
       expect([waves.taken, arena.taken]).toEqual([expect.closeTo(20 * STORM.damage), expect.closeTo(20 * ARENA.storm.damage)]);
     }
   });

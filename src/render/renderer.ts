@@ -830,7 +830,7 @@ export class Renderer {
       return;
     }
     const own = sim.blevel[i]! > 1 ? looksOf(SOURCES[sim.bsource[i]!]!, sim.blevel[i]!).bullet : null;
-    if (own) { own(this, { x, y, a, k: age, mode: sim.bmode[i]!, i }); return; }
+    if (own) { own(this, { x, y, a, k: age, mode: sim.bmode[i]!, i, blast: sim.bblast[i]! > 0 }); return; }
     if (look) { look(this, x, y, a, age); return; }
     if (sim.bblast[i]) {
       this.fxBatch.put(A.grenade, x, y, this.time * 20, 1.1);
