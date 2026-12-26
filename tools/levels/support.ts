@@ -16,7 +16,7 @@ import { ABILITIES, MAX_ABILITY_TIER, MAX_WEAPON_TIER, Z_BRUTE, Z_RUNNER, Z_SPIT
 import { openLab } from '../../src/sim/lab';
 import { Sim, TICK } from '../../src/sim/sim';
 import type { Source } from '../../src/sim/tally';
-import { arg } from '../strategies/options';
+import { arg, simulation } from '../strategies/options';
 
 const THINGS = { hammer: 'builder', trap: 'builder', hop: 'builder', wall: 'builder', builder: 'builder', defib: 'medic', medpack: 'medic', adrenaline: 'medic', medic: 'medic' } as const satisfies Record<string, CharacterId>;
 type Thing = keyof typeof THINGS;
@@ -54,6 +54,7 @@ function fight(id: Thing, tier: number, seed: number) {
   const dealt = sim.players.reduce((n, o) => n + o.damage, 0), own = (p.round.by as Partial<Record<Source, { damage: number }>>)[id as Source]?.damage ?? 0;
   return { dealt: dealt / seconds, own: own / seconds, lost: (lost * 60) / seconds / sim.players.length, healed: ((healed + sim.players.reduce((n, o) => n + o.round.medkit, 0)) * 60) / seconds / 2, alive };
 }
+await simulation();
 for (const id of (Object.keys(THINGS) as Thing[]).filter((x) => process.argv.slice(2).includes(x))) {
   const most = id in ABILITIES || id === THINGS[id] ? MAX_ABILITY_TIER : MAX_WEAPON_TIER;
   for (let tier = 1; tier <= most; tier++) {

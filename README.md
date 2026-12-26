@@ -121,12 +121,14 @@ npm install
 npm run dev          # client with hot reload
 npm run dev:server   # game server on port 8080, only needed for online games
 npm test             # game logic, protocol and netcode (Vitest)
-npm run test:changed # only the tests that matter for what is different from origin/main
+npm run test:changed # quick, for what is different from origin/main: types, unit tests that matter, changed browser tests
+npm run test:remote  # pushes the branch, tests everything that matters on GitHub and prints what has failed (needs the GitHub CLI)
+npm run measure -- --runs 800 --compare # how far bots get, played on GitHub and compared with origin/main
 npm run test:e2e     # all of them, better on GitHub: real Chrome with simulated controllers and several online players (Playwright)
 npm run build
 ```
 
-For a pull request GitHub runs the browser tests that matter for what it changes (`tests/e2e/affected.mjs`), and all of them after every merge and before every release (`.github/workflows/test.yml`). Tests work in several checkouts at the same time. On Linux they look at the memory that is available (`tests/memory.mjs`): with little of it they use fewer workers or wait for each other, a second browser run only starts if there is plenty, and there are never more than two. They do not draw the field, except for `tests/e2e/draws.spec.ts` and `smoke.spec.ts`: that is most of the work, and impossible without a graphics card.
+For a pull request GitHub runs the browser tests that matter for what it changes (`tests/e2e/affected.mjs`), and all of them after every merge and before every release (`.github/workflows/test.yml`). Tests work in several checkouts at the same time. Tests and simulations share three quarters of the threads of the machine, whoever finds none waits. On Linux they also look at the memory that is available (`tests/memory.mjs`): with little of it they use fewer workers or wait for each other, a second browser run only starts if there is plenty, and there are never more than two. They do not draw the field, except for `tests/e2e/draws.spec.ts` and `smoke.spec.ts`: that is most of the work, and impossible without a graphics card.
 
 Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), `?seed=5` (fixed randomness), `?renderer=webgpu` (WebGPU instead of WebGL), `?lab=knight` (the lab with this character right away), `?lag=150` (artificial ping for online games), `?lang=de`.
 

@@ -10,7 +10,7 @@ import { Bots } from '../../src/sim/bot';
 import { MAX_ABILITY_TIER, MAX_WEAPON_TIER, Z_BRUTE, Z_RUNNER, Z_SPITTER, Z_WALKER, abilitySlot, type AbilityId } from '../../src/sim/content';
 import { openLab } from '../../src/sim/lab';
 import { Sim, TICK } from '../../src/sim/sim';
-import { arg } from '../strategies/options';
+import { arg, simulation } from '../strategies/options';
 
 const seconds = Number(arg('seconds', '40')), runs = Number(arg('runs', '16'));
 function fight(id: AbilityId, tier: number, seed: number) {
@@ -35,6 +35,7 @@ function fight(id: AbilityId, tier: number, seed: number) {
   }
   return { dealt: p.damage / seconds, lost: (lost * 60) / seconds, alive };
 }
+await simulation();
 for (const id of (['vanish', 'clone'] as const).filter((x) => process.argv.includes(x))) for (let tier = 1; tier <= MAX_ABILITY_TIER; tier++) {
   const all = Array.from({ length: runs }, (_, i) => fight(id, tier, 1000 + i * 7919)), mean = (k: keyof (typeof all)[number]) => Math.round((all.reduce((n, r) => n + r[k], 0) / runs) * 10) / 10;
   console.log(`${id.padEnd(8)} ${tier}  dealt ${mean('dealt')}  lost ${mean('lost')}  alive ${mean('alive')}`);

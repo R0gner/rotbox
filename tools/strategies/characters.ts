@@ -12,7 +12,7 @@
 import { Bots, type BotSkill } from '../../src/sim/bot';
 import * as content from '../../src/sim/content';
 import { Sim } from '../../src/sim/sim';
-import { applyChanges, arg, listed } from './options';
+import { applyChanges, arg, listed, simulation } from './options';
 
 const MAX_WAVE = 25;
 interface Run { seed: number; wave: number; kills: number; minutes: number; uses: [number, number]; gear: string }
@@ -42,6 +42,7 @@ function report(char: string, skill: string, runs: Run[]): void {
 }
 
 applyChanges();
+await simulation();
 const seeds = Number(arg('seeds', '48')), first = Number(arg('first', '1000'));
 for (const skill of listed('skills', Object.keys(content.BOT_SKILLS) as BotSkill[]))
   for (const char of listed('chars', Object.keys(content.CHARACTERS) as content.CharacterId[]))

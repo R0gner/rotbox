@@ -261,7 +261,7 @@ describe('Computer players', () => {
         if (next) worker.postMessage(next); else worker.postMessage(null);
       });
     });
-    await Promise.all(Array.from({ length: Math.min(6, availableParallelism()) }, thread));
+    await Promise.all(Array.from({ length: Math.min(6, availableParallelism(), Number(process.env.ROTBOX_WORKERS ?? 6)) }, thread));
     const [easy, normal, hard] = SKILLS.map((skill) => sum[skill]! / SEEDS) as [number, number, number];
     expect(normal).toBeGreaterThan(easy + 1);
     expect(hard).toBeGreaterThan(normal + 1);

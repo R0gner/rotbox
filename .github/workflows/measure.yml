@@ -1,0 +1,173 @@
+# Balance: how far computer players get, tools/strategies/waves.ts on several machines at once.
+#
+# `npm run measure -- <options of waves.ts>` starts it, waits for it and prints the report, which is also on the page of the run.
+# It always runs on main and checks out the commit that is to be measured: only what main keeps in the cache is there for
+# everybody. What was measured with the same simulation and the same options is not played again.
+name: Measure
+run-name: Measure ${{ inputs.commit }} ${{ inputs.options }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The commit to measure, all 40 characters
+        required: true
+      base:
+        description: The commit to compare it with, all 40 characters. Empty means none.
+        default: ''
+      options:
+        description: Options of tools/strategies/waves.ts
+        default: --runs 100
+
+permissions:
+  contents: read
+
+env:
+  COMMIT: ${{ inputs.commit }}
+  BASE: ${{ inputs.base }}
+  OPTIONS: ${{ inputs.options }}
+
+jobs:
+  plan:
+    name: Share the runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit-key: ${{ steps.keys.outputs.commit-key }}
+      base-key: ${{ steps.keys.outputs.base-key }}
+      jobs: ${{ steps.share.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.commit }}
+          # Both commits are needed
+          fetch-depth: 0
+      - id: keys
+        run: node scripts/plan-measure.mjs keys >> "$GITHUB_OUTPUT"
+      - id: commit
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: measured/${{ steps.keys.outputs.commit-key }}.jsonl
+          key: ${{ steps.keys.outputs.commit-key }}
+          lookup-only: true
+      - id: base
+        if: steps.keys.outputs.base-key
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: measured/${{ steps.keys.outputs.base-key }}.jsonl
+          key: ${{ steps.keys.outputs.base-key }}
+          lookup-only: true
+      - id: share
+        run: node scripts/plan-measure.mjs share | tee -a "$GITHUB_OUTPUT"
+        env:
+          COMMIT_KEY: ${{ steps.keys.outputs.commit-key }}
+          BASE_KEY: ${{ steps.keys.outputs.base-key }}
+          COMMIT_KEPT: ${{ steps.commit.outputs.cache-hit }}
+          BASE_KEPT: ${{ steps.base.outputs.cache-hit }}
+
+  play:
+    name: Play from ${{ matrix.job.first }}/${{ matrix.job.of }}
+    needs: plan
+    if: needs.plan.outputs.jobs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.job.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vite build --ssr tools/strategies/waves.ts --outDir dist-waves --logLevel error
+      - name: Play
+        run: |
+          mkdir played
+          processes=()
+          # 4 of them: PROCESSES in scripts/plan-measure.mjs
+          for part in $(seq "$FIRST" $((FIRST + 3))); do
+            node dist-waves/server.mjs $OPTIONS --json --part "$part/$OF" > "played/$KEY-$part.jsonl" &
+            processes+=($!)
+          done
+          for process in "${processes[@]}"; do wait "$process"; done
+          wc -l played/*
+        env:
+          FIRST: ${{ matrix.job.first }}
+          OF: ${{ matrix.job.of }}
+          KEY: ${{ matrix.job.key }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: played-${{ matrix.job.key }}-${{ matrix.job.first }}
+          path: played/
+          retention-days: 1
+
+  report:
+    name: Report
+    needs: [plan, play]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.play.result == 'success' || needs.play.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      COMMIT_KEY: ${{ needs.plan.outputs.commit-key }}
+      BASE_KEY: ${{ needs.plan.outputs.base-key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.commit }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vite build --ssr tools/strategies/waves.ts --outDir dist-waves --logLevel error
+      # What was kept before
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: measured/${{ env.COMMIT_KEY }}.jsonl
+          key: ${{ env.COMMIT_KEY }}
+      - if: env.BASE_KEY
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: measured/${{ env.BASE_KEY }}.jsonl
+          key: ${{ env.BASE_KEY }}
+      - if: needs.play.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: played-*
+          path: played
+          merge-multiple: true
+      - name: Put it together
+        run: |
+          mkdir -p measured result
+          for key in "$COMMIT_KEY" $BASE_KEY; do
+            if ! [ -s "measured/$key.jsonl" ]; then cat "played/$key"-*.jsonl > "measured/$key.jsonl"; fi
+          done
+          cp "measured/$COMMIT_KEY.jsonl" result/runs.jsonl
+          against=()
+          if [ -n "$BASE_KEY" ]; then against=(--against "measured/$BASE_KEY.jsonl"); fi
+          node dist-waves/server.mjs $OPTIONS --from "measured/$COMMIT_KEY.jsonl" "${against[@]}" > result/summary.txt
+          if [ "$BASE_KEY" = "$COMMIT_KEY" ]; then echo "Both commits have the same simulation." >> result/summary.txt; fi
+          cat result/summary.txt
+          { echo '```'; cat result/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result
+          path: result/
+          retention-days: 7
+      # Does nothing if it is there already
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: measured/${{ env.COMMIT_KEY }}.jsonl
+          key: ${{ env.COMMIT_KEY }}
+      - if: env.BASE_KEY
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: measured/${{ env.BASE_KEY }}.jsonl
+          key: ${{ env.BASE_KEY }}
