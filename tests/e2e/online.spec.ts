@@ -15,7 +15,7 @@ const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
 test.beforeEach(() => { errors = []; });
 test.afterEach(async ({ browser }) => { expect(errors).toEqual([]); for (const c of browser.contexts()) await c.close(); });
 
-test('two players at one screen, one with a code, one with a link', async ({ browser }) => {
+test('two players at one screen, one with a code, one with a link into the running game', async ({ browser }) => {
   const a = await open(browser, '/', 2);
   await createOnline(a, 2);
   await expect(a.locator('#lobbyCode')).toHaveText(/^[A-Z]{4}$/);
@@ -37,6 +37,9 @@ test('two players at one screen, one with a code, one with a link', async ({ bro
   await expect(b.locator('#lobbySeats .slot').first().locator('.device')).toHaveText('Controller');
   await expect(a.locator('#lobbySeats .slot.on')).toHaveCount(3);
   await shot(a, 'lobby');
+  // Loaded before the game starts, nobody defends the team meanwhile
+  const c = await open(browser, `/#${code}`);
+  await expect(c.locator('#onlineList [data-i="1"]')).toContainText(code);
 
   await a.locator('#lobbyList [data-i="0"]').click();
   for (const p of [a, b]) await mode(p).toBe('game');
@@ -44,7 +47,26 @@ test('two players at one screen, one with a code, one with a link', async ({ bro
   expect((await state(b)).own).toEqual([2]);
   await expect(a.locator('#players .pl.far b')).toHaveText('<i>Bo</i>');
 
-  // Everybody sees everybody move
+  // A fourth player joins the running game through the link
+  await joinOnline(c);
+  await mode(c).toBe('game');
+  expect((await state(c)).own).toEqual([3]);
+  await expect(a.locator('#players .pl')).toHaveCount(4);
+  await expect(a.locator('#players .pl.far')).toHaveCount(2);
+  await shot(a, 'online');
+  await shot(c, 'online-guest');
+});
+
+test('everybody sees everybody move and shoot', async ({ browser }) => {
+  const a = await open(browser, '/', 2);
+  await createOnline(a, 2);
+  const b = await open(browser, `/#${(await state(a)).code}`);
+  await joinOnline(b);
+  await mode(b).toBe('lobby');
+  await expect(a.locator('#lobbySeats .slot.on')).toHaveCount(3);
+  await a.locator('#lobbyList [data-i="0"]').click();
+  for (const p of [a, b]) await mode(p).toBe('game');
+
   const before = await state(b);
   await stick(a, 0, -1, 0); await stick(a, 1, 0, -1);
   await b.keyboard.down('KeyD');
@@ -61,17 +83,19 @@ test('two players at one screen, one with a code, one with a link', async ({ bro
   await a.waitForTimeout(400);
   const [sa, sb] = [await state(a), await state(b)];
   for (let i = 0; i < 3; i++) expect(Math.hypot(sa.players[i].x - sb.players[i].x, sa.players[i].y - sb.players[i].y)).toBeLessThan(6);
+});
 
-  // A fourth player joins the running game through the link
-  const c = await open(browser, `/#${code}`);
-  await expect(c.locator('#onlineList [data-i="1"]')).toContainText(code);
-  await joinOnline(c);
-  await mode(c).toBe('game');
-  expect((await state(c)).own).toEqual([3]);
-  await expect(a.locator('#players .pl')).toHaveCount(4);
-  await expect(a.locator('#players .pl.far')).toHaveCount(2);
-  await shot(a, 'online');
-  await shot(c, 'online-guest');
+test('the creator leaves, the others play on with bots, and somebody returns with the same code', async ({ browser }) => {
+  // All browsers are open before the game starts: nobody defends the team here, on a slow machine it would be dead by the time one has loaded
+  const a = await open(browser, '/', 2);
+  await createOnline(a, 2);
+  await expect(a.locator('#lobbyCode')).toHaveText(/^[A-Z]{4}$/);
+  const link = `/#${await a.locator('#lobbyCode').textContent()}`;
+  const [b, c, d] = await Promise.all([open(browser, link), open(browser, link), open(browser, link)]);
+  for (const p of [b, c]) { await joinOnline(p); await mode(p).toBe('lobby'); }
+  await expect(a.locator('#lobbySeats .slot.on')).toHaveCount(4);
+  await a.locator('#lobbyList [data-i="0"]').click();
+  for (const p of [a, b, c]) await mode(p).toBe('game');
 
   // The creator closes the browser: the others play on, a bot takes over
   await a.context().close();
@@ -80,19 +104,18 @@ test('two players at one screen, one with a code, one with a link', async ({ bro
   await expect.poll(async () => (await state(b)).time).toBeGreaterThan(time + 1);
 
   // Somebody returns with the same code and gets one of these characters back
-  const d = await open(browser, `/#${code}`);
   await joinOnline(d);
   await mode(d).toBe('game');
   expect((await state(d)).own).toEqual([0]);
   await expect.poll(async () => (await state(b)).bots).toEqual([1]);
 });
 
-test('a menu pauses the game for everybody, that player continues it, after a countdown', async ({ browser }) => {
-  const tap = async (page: Page, key: string) => { await page.keyboard.press(key, { delay: 60 }); await frames(page); };
-  const hold = (page: Page) => page.locator('#hold'), time = async (page: Page) => (await state(page)).time;
-  const runs = async (page: Page) => { const t = await time(page); await expect.poll(() => time(page)).toBeGreaterThan(t + 0.3); };
-  const stands = async (page: Page) => { await frames(page, 15); const t = await time(page); await page.waitForTimeout(500); expect(await time(page)).toBe(t); };
-
+const tap = async (page: Page, key: string) => { await page.keyboard.press(key, { delay: 60 }); await frames(page); };
+const hold = (page: Page) => page.locator('#hold'), time = async (page: Page) => (await state(page)).time;
+const runs = async (page: Page) => { const t = await time(page); await expect.poll(() => time(page)).toBeGreaterThan(t + 0.3); };
+const stands = async (page: Page) => { await frames(page, 15); const t = await time(page); await page.waitForTimeout(500); expect(await time(page)).toBe(t); };
+/** Two browsers in a running game, the first belongs to Ann */
+async function annAndGuest(browser: Browser): Promise<[a: Page, b: Page]> {
   const a = await open(browser);
   await createOnline(a);
   await a.locator('#lobbySeats .name').fill('<i>Ann</i>');
@@ -102,7 +125,11 @@ test('a menu pauses the game for everybody, that player continues it, after a co
   await mode(b).toBe('lobby');
   await a.locator('#lobbyList [data-i="0"]').click();
   for (const p of [a, b]) { await mode(p).toBe('game'); await runs(p); }
+  return [a, b];
+}
 
+test('a menu pauses the game for everybody, that player continues it, after a countdown', async ({ browser }) => {
+  const [a, b] = await annAndGuest(browser);
   await tap(a, 'Escape');
   await expect(a.locator('#pause .whose')).toHaveText(/^Paused for everybody\. The game goes on when you continue\. The others can do so in 0:\d\d\.$/);
   await expect(hold(b).locator('h2')).toHaveText('Paused by <i>Ann</i>');
@@ -135,8 +162,10 @@ test('a menu pauses the game for everybody, that player continues it, after a co
   await mode(b).toBe('settings');
   await mode(b).toBe('game');
   for (const p of [a, b]) { await expect(hold(p)).toBeHidden(); await runs(p); }
+});
 
-  // Opening a menu during the countdown takes over the pause
+test('opening a menu during the countdown takes over the pause, leaving does not leave the others waiting', async ({ browser }) => {
+  const [a, b] = await annAndGuest(browser);
   await tap(a, 'Escape');
   await expect(hold(b)).toContainText('Paused by');
   await tap(a, 'Escape');
@@ -155,8 +184,7 @@ test('a menu pauses the game for everybody, that player continues it, after a co
 test('a forgotten pause can be ended by anybody else, with a key, a controller or a click', async ({ browser }) => {
   test.setTimeout(300_000); // against a published version it is a whole minute each time
   const later = { timeout: 75_000 };
-  const tap = async (page: Page, key: string) => { await page.keyboard.press(key, { delay: 60 }); await frames(page); };
-  const hold = (page: Page) => page.locator('#hold'), go = (page: Page) => hold(page).locator('button');
+  const go = (page: Page) => hold(page).locator('button');
   const waits = (page: Page) => page.evaluate(() => (window as any).__ROTBOX__.net.pause?.wait ?? -1);
   const a = await open(browser, '/', 1);
   await createOnline(a);
