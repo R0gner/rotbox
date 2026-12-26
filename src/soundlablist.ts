@@ -128,9 +128,9 @@ function byEffect<K>(all: readonly K[], effect: (k: K) => Effect): K[][] {
 const together = (words: string[]) => [...new Set(words)].join(', ');
 
 const broken = (): Sample[] => byEffect(idsOf(UNITS), brokenSound).map((kinds: UnitKind[]) => {
-  const ability = UNITS[kinds[0]!].source;
+  const { source } = UNITS[kinds[0]!], nameOf = (id: (typeof UNITS)[UnitKind]['source']) => (id === 'flaregun' ? t.weapons[id].name : t.abilities[id].name);
   return sample({
-    group: 'ability', id: `broken:${kinds[0]}`, head: () => t.soundlab.heads.broken, icon: icon('ability', ability), name: () => together(kinds.map((k) => t.abilities[UNITS[k].source].name)),
+    group: 'ability', id: `broken:${kinds[0]}`, head: () => t.soundlab.heads.broken, icon: icon(source === 'flaregun' ? 'weapon' : 'ability', source), name: () => together(kinds.map((k) => nameOf(UNITS[k].source))),
     what: () => (kinds.includes('site') ? t.soundlab.parts.unfinished : t.soundlab.parts.broken), play: { event: ({ x, y }) => ({ t: 'broken', kind: kinds[0]!, x, y }) },
   });
 });

@@ -195,6 +195,8 @@ export interface WeaponDef {
   lob?: boolean;
   /** How wide the projectile is, when that is more than a bullet */
   girth?: number;
+  /** Hits only when it gets to somebody, not again while it passes through: for wide shots that are in many at once */
+  enters?: true;
   /** Fire it leaves on the ground along the way, and where it ends. With `burst` it sets everything around on fire there instead of exploding. */
   trail?: ZoneKind;
   burst?: ZoneKind;
@@ -648,6 +650,8 @@ export interface UnitDef {
   radius: number;
   /** Lies on the ground: everybody walks and shoots over it, and nobody bites it */
   flat?: true;
+  /** Solid, but players walk through */
+  yields?: true;
   /** Nobody walks through it */
   solid: boolean;
   /** Bullets stop there and damage it, those of friends as well */
@@ -674,7 +678,7 @@ export interface UnitDef {
   /** Bursts at its end, and as soon as it gets to an enemy: radius, the damage is the one above */
   bursts?: number;
   /** Counts for the statistics as this */
-  source: AbilityId;
+  source: AbilityId | 'flaregun';
 }
 /** Zombies do so many times their damage to a wall, finished or not: only few of them get at it at once */
 export const GNAW = 1.6;
@@ -695,6 +699,9 @@ export const UNITS = {
   // A shadow clone whose place has been swapped as often as its level allows
   double: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },
   dog: { hp: 80, radius: 11, solid: false, cover: false, bait: false, life: 0, limit: 1, speed: 270, damage: 9, cooldown: 0.55, range: 240, source: 'sic' },
+  // A flare that burns on the ground and makes everybody look, and whoever died in an inferno. See src/sim/levels/fire.ts
+  flare: { hp: 60, radius: 10, flat: true, solid: false, cover: false, bait: true, life: 1.5, limit: 2, source: 'flaregun' },
+  ash: { hp: 34, radius: 14, solid: true, yields: true, cover: false, bait: false, life: 3, limit: 6, source: 'inferno' },
   // The raised dead. RAISE says how many there are and how fast their health runs down
   risenWalker: { hp: 42, radius: 13, solid: false, cover: false, bait: true, life: 0, drains: true, limit: 12, speed: 125, damage: 10, cooldown: 0.6, range: 420, source: 'raise' },
   risenRunner: { hp: 28, radius: 12, solid: false, cover: false, bait: true, life: 0, drains: true, limit: 12, speed: 215, damage: 7, cooldown: 0.35, range: 420, source: 'raise' },
@@ -750,7 +757,7 @@ export interface ZoneDef {
   damage: number;
   /** Zombies in it walk this much slower, 0..1 */
   slow: number;
-  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'trap' | 'sword' | 'wand' | 'shuriken' | 'axe';
+  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'shuriken' | 'axe';
   /** It moves with its owner, and every zombie in it goes for them */
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
@@ -759,6 +766,8 @@ export interface ZoneDef {
   hastens?: number;
   /** Fire: instead of biting it sets alight, so that overlapping patches do not add up. damage is then what the burning does. */
   burns?: boolean;
+  /** Whoever stands in it takes this much more from everybody, 0..1 */
+  exposes?: number;
   /** A ring that runs outwards this fast and hits whatever it passes once */
   grow?: number;
   /** Health for the first hurt friend who steps on it, which uses it up. Per point of ability power. */
@@ -776,6 +785,14 @@ export const ZONES = {
   embers: { radius: 46, life: 2.4, damage: 9, slow: 0, source: 'flaregun', burns: true },
   oil: { radius: 68, life: 4, damage: 13, slow: 0.25, source: 'molotov', burns: true },
   napalm: { radius: 38, life: 2, damage: 18, slow: 0, source: 'dragon', burns: true },
+  // What only the levels of fire weapons leave behind, see levels/fire.ts: drops of pitch, the light of a flare, tar that
+  // does not burn yet and tar that does, the smoke of a dash, and the sun over a pyromaniac
+  pitch: { radius: 18, life: 2, damage: 7, slow: 0, source: 'torch', burns: true },
+  flarelight: { radius: 120, life: 3, damage: 0, slow: 0, source: 'flaregun', exposes: 0.15 },
+  tar: { radius: 72, life: 5, damage: 0, slow: 0.55, source: 'molotov' },
+  burntar: { radius: 72, life: 5, damage: 17, slow: 0.55, source: 'molotov', burns: true },
+  smoke: { radius: 36, life: 3.2, damage: 0, slow: 0.35, source: 'firedash' },
+  sun: { radius: 240, life: 5, damage: 0, slow: 0, source: 'inferno' },
   // The ring of the inferno. damage: once to whatever it passes, per point of ability power
   nova: { radius: 24, life: 0.55, damage: 30, slow: 0, source: 'inferno', grow: 420 },
   // The way of a siege ram, and the banner of a king's challenge
@@ -852,6 +869,11 @@ export const BURN: Partial<Record<WeaponId | AbilityId, { seconds: number; dps: 
   firedash: { seconds: 2.5, dps: 10 },
 };
 export const FIRE = {
+  /** So many burning patches of one player lie on the ground at most, the oldest one goes out. One on top of another of its kind only feeds it: share of the radius. */
+  patches: 32,
+  same: 0.4,
+  /** Whoever is wet with fuel burns so many times as long */
+  wet: 2,
   spread: 2,
   /** Gap between two bodies that is still close enough to catch fire, and seconds between two tries */
   reach: 5,

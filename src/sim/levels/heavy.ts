@@ -23,19 +23,19 @@ export const GRENADE = { splinters: 1, second: 2, ring: 2 } as const;
 interface Due { at: number; run: () => void }
 const waiting = new WeakMap<Player, Due[]>();
 /** Something that happens in a moment. Only on the server, only for what is over soon, so saves do without. */
-function later(sim: Sim, p: Player, seconds: number, run: () => void): void {
+export function later(sim: Sim, p: Player, seconds: number, run: () => void): void {
   if (sim.replica) return;
   const list = waiting.get(p) ?? waiting.set(p, []).get(p)!;
   list.push({ at: sim.tick + Math.round(seconds / TICK), run });
 }
-function runDue(sim: Sim, p: Player): void {
+export function runDue(sim: Sim, p: Player): void {
   const list = waiting.get(p);
   if (!list?.length || sim.replica) return;
   waiting.set(p, list.filter((d) => d.at > sim.tick));
   // What was still open when its owner fell is forgotten
   for (const d of list) if (d.at <= sim.tick && d.at > sim.tick - 30) d.run();
 }
-const placeOf = (sim: Sim, id: number): number => sim.zid.subarray(0, sim.zn).indexOf(id);
+export const placeOf = (sim: Sim, id: number): number => sim.zid.subarray(0, sim.zn).indexOf(id);
 interface Stop { id: number; x: number; y: number }
 /** Whoever is closest and has not been met yet: a zombie, or -(player + 1). null: nobody in reach */
 function next(sim: Sim, p: Player, x: number, y: number, range: number, met: ReadonlySet<number>): Stop | null {

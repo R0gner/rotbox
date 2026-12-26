@@ -2,6 +2,7 @@
 import { BURN, FIRE, WEAPONS, ZOMBIES, damageBoost, isPrize, levelPower, weaponAt, zombieHpScale, type WeaponDef, type WeaponId } from './content';
 import { SOURCE, SOURCES } from './tally';
 import { KITS } from './kits';
+import { rulesOf } from './levels';
 import { stepScalds } from './duel';
 import { addZone } from './units';
 import { TICK, visible, type Player, type Sim } from './sim';
@@ -13,6 +14,7 @@ export const shotDef = (source: number, level = 1): WeaponDef | undefined => (Ob
 export function ignite(sim: Sim, i: number, seconds: number, dps: number, owner: number, source: number, spread: number): void {
   if (sim.replica || sim.zhp[i]! <= 0) return;
   const lit = sim.zburn[i]! > 0;
+  if (sim.zwet[i]! > 0) seconds *= FIRE.wet;
   // The strongest fire counts, and it gets the numbers
   if (!lit || dps >= sim.zbdps[i]!) { sim.zbdps[i] = dps; sim.zbown[i] = owner; sim.zbsrc[i] = source; }
   sim.zbgen[i] = lit ? Math.max(sim.zbgen[i]!, spread) : spread;
@@ -21,15 +23,23 @@ export function ignite(sim: Sim, i: number, seconds: number, dps: number, owner:
 
 /** A hit: fire weapons and fire abilities set alight */
 export function struck(sim: Sim, i: number, owner: number, source: number): void {
-  if (searing) return;
+  // Only for the hit itself: what dies of it may light others
+  if (searing) { searing = false; return; }
   const id = SOURCES[source] as WeaponId, b = BURN[id], p = sim.players[owner];
   if (!b || !p) return;
   const tier = p.weapons.find((w) => w.id === id)?.tier ?? 1, own = Object.hasOwn(WEAPONS, id);
   ignite(sim, i, b.seconds, b.dps * (own ? levelPower(id, tier) : 1) * (own && isPrize(id) ? 1 : damageBoost(p.stats.damage)) * zombieHpScale(sim.wave), owner, source, FIRE.spread);
 }
 
-/** The damage being dealt right now is that of the burning itself. Only ever set during one call. */
+/** The damage being dealt right now is that of the burning itself. Only set until the hit has arrived. */
 let searing = false;
+
+/** Fire that hurts but does not light anew, so it keeps nobody burning */
+export function sear(sim: Sim, i: number, dmg: number, owner: number, source: number): void {
+  searing = true;
+  sim.hurtZombie(i, dmg, 0, 0, owner, false, true, source);
+  searing = false;
+}
 
 /** Damage every few ticks, and passing it on */
 export function stepBurn(sim: Sim): void {
@@ -42,9 +52,7 @@ export function stepBurn(sim: Sim): void {
     if (!bite) continue;
     // Burning is no hit: it neither flashes nor lights anew
     const flash = sim.zflash[i]!;
-    searing = true;
-    sim.hurtZombie(i, sim.zbdps[i]! * 8 * TICK, 0, 0, sim.zbown[i]!, false, true, sim.zbsrc[i]!);
-    searing = false;
+    sear(sim, i, sim.zbdps[i]! * 8 * TICK, sim.zbown[i]!, sim.zbsrc[i]!);
     sim.zflash[i] = flash;
   }
 }
@@ -99,7 +107,7 @@ export function burstShot(sim: Sim, i: number, def: WeaponDef): boolean {
   for (const b of sim.barrels) if (Math.hypot(b.x - x, b.y - y) < r) { b.hp -= dmg; if (!b.keg) b.by = owner; }
   for (const c of sim.crates) if (Math.hypot(c.x - x, c.y - y) < r) c.hp -= dmg;
   for (const p of sim.players) if (KITS[p.char]?.fireproof === undefined && Math.hypot(p.x - x, p.y - y) < r) sim.strike(p, owner, dmg * 0.6, x, y, { source, knock: def.knock });
-  addZone(sim, sim.players[owner]!, def.burst!, x, y, weaponPower(sim, i));
+  if (!rulesOf(SOURCES[source]!, Math.max(1, sim.blevel[i]!)).dry?.(sim, i)) addZone(sim, sim.players[owner]!, def.burst!, x, y, weaponPower(sim, i));
   sim.events.push({ t: 'ignite', x, y, r, big: source !== SOURCE.flaregun });
   return hit;
 }
