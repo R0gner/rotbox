@@ -49,9 +49,12 @@ export async function installTour(page: Page): Promise<void> {
     w.tour = async (pad: number, order: number[], looking: boolean, most: number) => {
       const mark = looking ? 'look' : 'cur', marks = looking ? '.look' : MARKS, seen = new Set<string>(), ugly = new Set<string>();
       const all = () => (looking ? [...document.querySelectorAll<HTMLElement>('[data-info]')].filter((e) => shown(e) && e.closest(w.lookIn)) : reacting().filter((e) => !e.dataset.pad));
+      /** What was selected at a place, to know where it lies */
+      const marked = new Map<string, HTMLElement>();
       const name = (list: HTMLElement[]) => (looking ? list.map((e) => e.dataset.info!) : names(list));
       const wanted = () => name(all()), missing = () => [...new Set(wanted())].filter((n) => !seen.has(n));
-      const here = () => {
+      const left = () => { const list = all(), what = name(list); return list.filter((_, i) => !seen.has(what[i]!)); };
+      const look = () => {
         const list = all(), what = name(list), found = list.map((e, i) => [e, what[i]!] as const).filter(([e]) => e.matches(marks));
         for (const [e, n] of found) {
           if (!seen.has(n) && e.classList.contains(mark)) { const bad = looksSelected(e, mark); if (bad) ugly.add(`${n} ${bad}`); }
@@ -61,10 +64,26 @@ export async function installTour(page: Page): Promise<void> {
         if (looking) return names([...document.querySelectorAll<HTMLElement>('[data-info]')]).filter((_, i) => document.querySelectorAll('[data-info]')[i]!.matches('.look')).join();
         return found.map(([, n]) => n).join(' + ') || [...document.querySelectorAll<HTMLElement>(marks)].filter(shown).map((e) => e.textContent!.slice(0, 20)).join();
       };
+      const here = () => { const s = look(), e = [...document.querySelectorAll<HTMLElement>(looking ? '.look' : '.cur')].find(shown); if (e) marked.set(s, e); return s; };
       const ways = new Map<string, Map<number, string>>();
       const open = (s: string) => order.find((b) => !ways.get(s)?.has(b));
-      /** The first step to the nearest place where something has not been tried yet */
-      const back = (from: string): number | undefined => {
+      /** The direction not tried yet in which the nearest of these lies, as seen from a place. Only a guess to save presses: whatever it misses, trying everything finds. */
+      const towards = (s: string, rest: DOMRect[]): number | undefined => {
+        const e = marked.get(s);
+        if (!e || !shown(e)) return undefined;
+        const a = e.getBoundingClientRect();
+        let best: number | undefined, least = Infinity;
+        for (const b of order) {
+          if (b < 12 || ways.get(s)?.has(b)) continue;
+          for (const o of rest) {
+            const ahead = [a.top - o.bottom, o.top - a.bottom, a.left - o.right, o.left - a.right][b - 12]!, aside = b < 14 ? Math.max(0, o.left - a.right, a.left - o.right) : Math.max(0, o.top - a.bottom, a.top - o.bottom);
+            if (ahead > -3 && aside <= Math.max(0, ahead) && ahead + aside * 3 < least) { best = b; least = ahead + aside * 3; }
+          }
+        }
+        return best;
+      };
+      /** The first step to the nearest place where there is something to try */
+      const back = (from: string, open: (s: string) => number | undefined): number | undefined => {
         const first = new Map<string, number>(), queue = [from];
         for (const s of queue) for (const [b, n] of ways.get(s) ?? []) {
           if (n === from || first.has(n)) continue;
@@ -75,8 +94,9 @@ export async function installTour(page: Page): Promise<void> {
         return undefined;
       };
       let at = here(), steps = 0;
-      while (missing().length && steps++ < most) {
-        const b = open(at) ?? back(at);
+      for (let rest = left(); rest.length && steps++ < most; rest = left()) {
+        const boxes = rest.map((e) => e.getBoundingClientRect()), near = (s: string) => towards(s, boxes);
+        const b = near(at) ?? back(at, near) ?? open(at) ?? back(at, open);
         if (b === undefined) break;
         await press(pad, b);
         const next = here();
