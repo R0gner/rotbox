@@ -4,8 +4,8 @@ import { Writer, decodeSnapshot, encodeSnapshot } from '../../src/net/protocol';
 import { Bots } from '../../src/sim/bot';
 import { DIGS, buried, halt, inArc, stuck, type DiggerDeed } from '../../src/sim/bosses/digger';
 import {
-  BOSS_BLOW,
-  BOSS_ENTRY, GOAL, GRAVE, TOGETHER, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_WALKER, bossCoins, bossHealth, bossesOf, furyStart, toughness, waveCount, waveSpawnSeconds,
+  mostBlow,
+  BOSS_ENTRY, GOAL, GRAVE, TOGETHER, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_HATCHLING, Z_WALKER, bossCoins, bossHealth, bossesOf, furyStart, toughness, waveCount, waveSpawnSeconds,
 } from '../../src/sim/content';
 import { openLab, spawnGroup } from '../../src/sim/lab';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -104,18 +104,18 @@ describe('The Gravedigger', () => {
     expect(leave.players[0]!.hp).toBe(full);
   });
 
-  it('no single blow of a boss takes more than a share of the full health, however late the wave is', () => {
-    for (const type of [Z_BOSS, Z_BROOD, Z_DIGGER]) {
+  it('no single blow of a boss and no bite of a hatchling takes more than a share of the full health, however late the wave is', () => {
+    for (const type of [Z_BOSS, Z_BROOD, Z_DIGGER, Z_HATCHLING]) {
       const s = empty(), p = s.players[0]!, i = put(s, type, p.x + 90, 800);
       s.wave = 60;
       let worst = 0;
       for (let n = 0; n < 20 * SECOND; n++) {
-        p.hp = p.stats.maxHp; p.x = s.zx[i]! - 90; p.y = s.zy[i]!;
+        p.hp = p.stats.maxHp; p.x = s.zx[i]! - (type === Z_HATCHLING ? 20 : 90); p.y = s.zy[i]!;
         for (let j = 0; j < s.zn; j++) if (s.ztype[j] !== type) s.zhp[j] = 0;
         step(s);
         worst = Math.max(worst, 1 - p.hp / p.stats.maxHp);
       }
-      expect(worst, String(type)).toBeCloseTo(BOSS_BLOW);
+      expect(worst, String(type)).toBeCloseTo(mostBlow(type));
     }
   });
 
