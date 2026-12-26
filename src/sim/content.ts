@@ -1157,7 +1157,7 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 export const MOST_BLOW = { boss: 0.45, hatchling: 0.2 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : type === Z_HATCHLING ? MOST_BLOW.hatchling : 9);
 /** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what it brings along */
-export const TOGETHER = { health: 1.5, coins: 1.5, damage: 4 };
+export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5 };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
