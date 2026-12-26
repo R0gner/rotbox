@@ -1,6 +1,10 @@
 /** Command line options shared by the measuring tools */
 import * as content from '../../src/sim/content';
 
+/** Every tool that plays waits for this first: the threads are for everybody on this machine */
+// @ts-expect-error a plain script, node runs it as it is
+export { simulation } from '../../tests/memory.mjs';
+
 export const arg = (name: string, fallback: string) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? fallback : process.argv[i + 1]!; };
 export const listed = <T extends string>(name: string, all: T[]) => { const want = arg(name, '').split(',').filter(Boolean); return want.length ? all.filter((x) => want.includes(x)) : all; };
 

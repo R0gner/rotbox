@@ -1,10 +1,13 @@
 import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 // @ts-expect-error a plain script, node runs it as it is
-import { GROWTH, KEEP, RUNS, endWithParent, need, workers } from '../memory.mjs';
+import { GROWTH, KEEP, PLACES, RUNS, SIMULATIONS, endWithParent, need, take, takeSome, workers } from '../memory.mjs';
 
 const MODULE = join(import.meta.dirname, '../memory.mjs');
 const folder = mkdtempSync(join(tmpdir(), 'rotbox-memory-'));
@@ -32,6 +35,37 @@ describe('The number of workers', () => {
   it('lets a second browser run start only if there is plenty', () => {
     expect(workers('browser', KEEP + GROWTH + need('browser') - 1, ['browser'])).toBe(0);
     expect(workers('browser', KEEP + GROWTH + need('browser'), ['browser'])).toBe(4);
+  });
+});
+
+describe('The threads', () => {
+  it('limit the number of workers like the memory', () => {
+    expect(workers('unit', Infinity, [], 3)).toBe(3);
+    expect(workers('unit', Infinity, ['browser'], 1)).toBe(0);
+    expect(workers('browser', Infinity, ['browser'], 3)).toBe(0);
+  });
+
+  it('are never all taken by simulations', () => {
+    expect(SIMULATIONS.length).toBeGreaterThan(0);
+    expect(PLACES.length).toBeGreaterThan(SIMULATIONS.length);
+    expect(PLACES.slice(0, SIMULATIONS.length)).toEqual(SIMULATIONS);
+  });
+
+  it('are free again when a process is killed', async () => {
+    // Ports of our own, the real places belong to everybody on this machine
+    const free = async () => { const it = createServer().listen(0, '127.0.0.1'); await once(it, 'listening'); const { port } = it.address() as AddressInfo; it.close(); await once(it, 'close'); return port; };
+    const ports = [await free(), await free()];
+    const child = spawn(process.execPath, ['--input-type=module', '-e', `import { takeSome } from ${JSON.stringify(pathToFileURL(MODULE).href)}; await takeSome(${JSON.stringify(ports)}, 1); console.log('taken'); for (;;);`], { stdio: ['ignore', 'pipe', 'inherit'] });
+    await once(child.stdout, 'data');
+    expect(await take(ports[0])).toBeNull();
+    const second = await takeSome(ports, 2);
+    expect(second.length).toBe(1);
+    second[0].close();
+    child.kill('SIGKILL');
+    await once(child, 'close');
+    const both = await takeSome(ports, 2);
+    expect(both.length).toBe(2);
+    for (const it of both) it.close();
   });
 });
 
