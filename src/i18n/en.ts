@@ -485,7 +485,8 @@ export const en = {
     award: (who: string, what: string) => `${who} gets ${what}`,
     down: 'Down, back after the wave', downMedic: 'Down, a medic can help', revived: 'Back on their feet!', spared: 'Still standing!',
     zombies: (n: number) => `${n} zombies`,
-    boss: (names: string, many: boolean) => `${names} ${many ? 'are' : 'is'} coming!`, bossAnd: (names: string, next: string) => `${names} and ${next}`,
+    boss: (names: string, many: boolean) => `${names} ${many ? 'are' : 'is'} coming!`, /** Another one behind those before. last: nobody follows */
+    bossAnd: (names: string, next: string, last: boolean) => `${names}${last ? ' and' : ','} ${next}`,
     shopOpens: 'The shop is opening', fury: 'They have had enough', furyHint: 'Zombies are getting faster',
     player: (n: number) => `Player ${n}`,
     short: (n: number) => `P${n}`,
@@ -686,7 +687,7 @@ export const en = {
     heads: { levels: 'Higher levels', blasts: 'Explosions and fire', broken: 'Repaired and destroyed' },
     parts: { shot: 'Shot', used: 'Used', swing: 'Swing', strike: 'Swing and hit', reload: 'Start', insert: 'One piece', reloaded: 'Ready', again: 'Pressed again', broken: 'Destroyed', unfinished: 'Destroyed while building', kill: 'Dies' },
     effects: {
-      hit: 'Hit', crit: 'Critical hit', stab: 'Stab in the back', spit: 'Spits', splash: 'Acid lands', windup: 'Winds up to charge', broodLay: 'Lays an egg', broodHatch: 'An egg hatches', broodBreath: 'Takes a breath', broodScream: 'Screams', acid: 'Bloater bursts',
+      hit: 'Hit', crit: 'Critical hit', stab: 'Stab in the back', spit: 'Spits', splash: 'Acid lands', windup: 'Winds up to charge', broodLay: 'Lays an egg', broodHatch: 'An egg hatches', broodBreath: 'Takes a breath', broodScream: 'Screams', graveDig: 'Digs in', graveRumble: 'Moves through the earth', graveCrack: 'The ground cracks', graveUp: 'Breaks out of the ground', graveSwing: 'Lifts the shovel', graveBlow: 'Hits with the shovel', graveRaise: 'Raises the dead', acid: 'Bloater bursts',
       smallBlast: 'Small explosion', blast: 'Explosion', bigBlast: 'Big explosion', fire: 'Catches fire', bigFire: 'Big fire', dry: 'Empty weapon', drawn: 'Bow fully drawn', chip: 'Repaired',
       hurt: 'Hurt', down: 'Goes down', revived: 'Revived', healed: 'Healed', spared: 'Adrenaline blocks a deadly hit', touchdown: 'Lands after a jump', saved: 'Survives a deadly hit', dodge: 'Dodges', appear: 'Visible again', leech: 'Drinks blood',
       block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', coin: 'Coin', gathered: 'Coins heal',
@@ -735,7 +736,7 @@ export const en = {
   },
 
   /** Same order as ZOMBIES in src/sim/content.ts */
-  enemies: ['Walker', 'Runner', 'Spitter', 'Bloater', 'Brute', 'The Box', 'Loot Runner', 'The Brood Mother', 'Egg', 'Hatchling'],
+  enemies: ['Walker', 'Runner', 'Spitter', 'Bloater', 'Brute', 'The Box', 'Loot Runner', 'The Brood Mother', 'Egg', 'Hatchling', 'The Gravedigger'],
   enemyDescs: [
     'Slow and simple, but never alone.',
     'Fast. Zigzags as soon as it sees you.',
@@ -747,6 +748,7 @@ export const en = {
     'Slow, but she keeps away and lays eggs all over the map. Come too close and she takes a breath: her scream throws you back.',
     'Three hatchlings crawl out after 7 seconds. Shoot it or walk over it before that. When the Brood Mother dies, her eggs die with her.',
     'Small, quick and hungry. Carries no coins.',
+    'Digs in and comes after you as a mound of earth. When the ground cracks, get away. After that it is stuck and takes 50% more damage. Every third blow of its shovel raises the dead.',
   ],
 
   catalogue: {

@@ -2,8 +2,9 @@
  * What everything sounds like. Characters, their weapons, abilities and structures bring their own sounds along, see
  * src/render/looks. The tables here join them, so WEAPON_SOUNDS, ABILITY_SOUNDS and the rest know every sound there is.
  */
-import { ZOMBIES, Z_BROOD, Z_BRUTE, Z_EGG, isBoss, classOf, weapon, type AbilityId, type Feed, type PrizeClass, type UnitKind, type WeaponId } from './sim/content';
+import { ZOMBIES, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, isBoss, classOf, weapon, type AbilityId, type Feed, type PrizeClass, type UnitKind, type WeaponId } from './sim/content';
 import type { BroodDeed } from './sim/bosses/brood';
+import type { DiggerDeed } from './sim/bosses/digger';
 import type { CrateKind } from './sim/crates';
 import type { GENERATOR_NEWS } from './sim/generator';
 import type { GameEvent } from './sim/sim';
@@ -276,7 +277,7 @@ const kill = (f: number, len: number, trim: number, more: Omit<Effect, 'level' |
   s.grains(3, len * 0.5, 0.16, v, v * 2, len * 0.35, 3, 0.04);
 }, { trim, gate: 45, variants: 5, ...more });
 
-const KILLS: Record<'walker' | 'runner' | 'brute' | 'boss' | 'brood' | 'egg', Effect> = {
+const KILLS: Record<'walker' | 'runner' | 'brute' | 'boss' | 'brood' | 'egg' | 'digger', Effect> = {
   walker: kill(620, 0.34, 0),
   runner: kill(820, 0.28, -1),
   brute: kill(400, 0.55, 5, { room: 'near' }),
@@ -295,6 +296,12 @@ const KILLS: Record<'walker' | 'runner' | 'brute' | 'boss' | 'brood' | 'egg', Ef
     for (const at of [0.04, 0.2, 0.42, 0.7, 1.05]) s.squelch(0.36, 0.7, 520 - at * 160, at);
     s.grains(26, 1.6, 0.2, 260, 1300, 0.2, 6, 0.05);
   }, { room: 'far', deep: true }),
+  // It falls like a tree, the shovel rings, and earth trickles after it
+  digger: effect('blast', 2.6, (s) => {
+    s.driven(3.5, 0.9, (d) => { d.growl(150, 34, 1.5, 0.8, [300, 640, 1150], 0, 0.05); d.thump(105, 30, 1, 1.1, 0.3, 0.16); d.burst(0.8, 0.8, 'lowpass', 900, 70, 0.8, 0.3); });
+    s.knock([620, 1480, 2330], 0.5, 0.45, 0.75); s.knock([590, 1390, 2210], 0.4, 0.25, 1.05);
+    s.grains(40, 1.9, 0.3, 160, 900, 0.4, 5, 0.03);
+  }, { room: 'far', deep: true }),
   // A wet pop with a bit of shell
   egg: effect('kill', 0.42, (s) => {
     s.driven(2, 0.8, (d) => { d.thump(260, 80, 0.14, 0.8); d.burst(0.05, 0.8, 'lowpass', 2600, 500, 0.8); });
@@ -306,6 +313,7 @@ const KILLS: Record<'walker' | 'runner' | 'brute' | 'boss' | 'brood' | 'egg', Ef
 export const killSound = (type: number): Effect => {
   if (type === Z_BROOD) return KILLS.brood;
   if (type === Z_EGG) return KILLS.egg;
+  if (type === Z_DIGGER) return KILLS.digger;
   if (isBoss(type)) return KILLS.boss;
   if (type === Z_BRUTE) return KILLS.brute;
   return (ZOMBIES[type]?.radius ?? 0) < 13 ? KILLS.runner : KILLS.walker;
@@ -415,6 +423,28 @@ const BROOD_SOUNDS: Record<BroodDeed, Effect> = {
     s.burst(0.9, 0.4, 'bandpass', 2300, 800, 0.9, 0, 0.02);
     s.burst(0.7, 0.2, 'lowpass', 800, 160, 0.7, 0.2, 0.05);
   }, { room: 'far', trim: -1 }),
+};
+
+/** The Gravedigger: earth, stones and iron. What is below is deep and dull, what is announced rises. */
+const GRAVE_SOUNDS: Record<DiggerDeed, Effect> = {
+  dig: effect('body', 0.95, (s) => { for (const at of [0, 0.24, 0.48]) { s.burst(0.2, 0.7, 'lowpass', 1700, 260, 0.9, at, 0.01); s.grains(10, 0.2, 0.35, 260, 1500, at + 0.03, 5, 0.014); } s.driven(2, 0.7, (d) => d.growl(105, 48, 0.8, 0.6, [280, 640, 1200], 0.05, 0.1)); }, { gate: 200 }),
+  rumble: effect('body', 0.42, (s) => { s.driven(2, 0.8, (d) => { d.thump(62 * vary(0.1), 38, 0.3, 0.7); d.burst(0.34, 0.5, 'lowpass', 320, 90, 0.8, 0, 0.08); }); s.grains(7, 0.3, 0.22, 140, 620, 0, 5, 0.02); }, { gate: 110, variants: 5, trim: -3 }),
+  // Stone tears, more and more of it: this one says get away
+  crack: effect('heavy', 1.05, (s) => {
+    s.driven(2.5, 0.8, (d) => { d.burst(0.95, 0.7, 'lowpass', 180, 900, 1, 0, 0.8); d.growl(52, 104, 0.95, 0.5, [210, 480, 900], 0, 0.7); });
+    for (const [at, f] of [[0, 900], [0.22, 1100], [0.42, 1300], [0.58, 1500], [0.7, 1750], [0.8, 2000]] as const) { s.burst(0.05, 0.9, 'bandpass', f, f * 0.6, 1.6, at); s.grains(5, 0.07, 0.4, f * 0.6, f * 2, at, 5, 0.01); }
+  }, { gate: 200 }),
+  up: effect('blast', 1.5, (s) => {
+    s.driven(3.5, 0.9, (d) => { d.thump(130, 32, 0.8, 1.2, 0, 0.12); d.burst(0.5, 1, 'lowpass', 1900, 80, 0.8); d.growl(110, 200, 0.7, 0.6, [380, 860, 1600], 0.06, 0.05); });
+    s.grains(34, 1.1, 0.35, 200, 1500, 0.1, 5, 0.02);
+  }, { room: 'far', deep: true, trim: -1 }),
+  // The iron scrapes along as it is lifted
+  swing: effect('body', 0.72, (s) => { s.burst(0.6, 0.35, 'bandpass', 900, 2600, 3, 0, 0.5); s.driven(2, 0.7, (d) => d.growl(88, 138, 0.62, 0.7, [320, 740, 1500], 0, 0.35)); }, { gate: 200, trim: -1 }),
+  blow: effect('heavy', 0.8, (s) => { s.burst(0.16, 0.5, 'bandpass', 1500, 500, 1, 0, 0.03); s.driven(2.5, 0.8, (d) => d.thump(150, 48, 0.3, 1, 0.06)); s.knock([690, 1610, 2480], 0.4, 0.5, 0.07); s.grains(8, 0.3, 0.3, 240, 1200, 0.1, 5, 0.02); }, { gate: 120 }),
+  raise: effect('alarm', 1.4, (s) => {
+    for (const [at, f] of [[0, 92], [0.16, 116], [0.32, 78]] as const) s.growl(f, f * 1.5, 0.9, 0.35, [340, 720, 1300], at, 0.35);
+    s.knock([311, 742, 1190], 1, 0.4); s.grains(22, 1, 0.25, 180, 800, 0.1, 5, 0.03);
+  }, { room: 'far', trim: -2 }),
 };
 
 // ── The course of the game ─────────────────────────────────────────
@@ -677,6 +707,7 @@ export const EVENT_SOUNDS: Heard = {
   ignite: (e, say) => say(e.big ? IGNITE_BIG : IGNITE),
   wave: (e, say) => say(e.bosses.length ? BOSS : WAVE),
   brood: (e, say) => say(BROOD_SOUNDS[e.what]),
+  grave: (e, say) => say(GRAVE_SOUNDS[e.what]),
   cleared: (_, say) => say(CLEARED),
   goal: (_, say) => say(GOAL_REACHED),
   over: (_, say) => say(OVER),

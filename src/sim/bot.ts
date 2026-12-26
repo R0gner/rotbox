@@ -1,5 +1,5 @@
 import { ARENA, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
-  BLINK, DOG, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_EGG, Z_RUNNER, BROOD, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
+  BLINK, DOG, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type ItemId, type WeaponDef, type WeaponId,
   classOf, GENERATOR, SUPPLY,
 } from './content';
@@ -16,6 +16,7 @@ import { isClone } from './kits/ninja';
 import { fallen, dares } from './kits/medic';
 import { rising } from './corpses';
 import { ripeness } from './bosses/brood';
+import { DIGS, buried, stuck } from './bosses/digger';
 import { isLooter } from './looter';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { Rng } from './rng';
@@ -170,6 +171,10 @@ interface Enemy {
   comes?: boolean;
   /** Something is about to happen this far around it */
   blast?: number;
+  /** Only in this direction */
+  swings?: number;
+  /** The Gravedigger in its hole: the moment to hit it */
+  stuck?: boolean;
 }
 
 /** What the bot has decided, carried out after its reaction time */
@@ -492,6 +497,8 @@ class SkillBot implements Bot {
   private readonly flow = new Int16Array(COLS * ROWS);
   private side = { sign: 1, until: 0 };
   private felt = 0;
+  /** Where the Gravedigger is on its way below. open: it comes up there in a moment. */
+  private ground: { x: number; y: number; open: boolean }[] = [];
 
   constructor(private readonly pid: number, private readonly skill: BotSkill, private readonly rng: Rng) {
     this.limits = BOT_SKILLS[skill];
@@ -567,7 +574,9 @@ class SkillBot implements Bot {
   private decide(sim: Sim, p: Player): Plan {
     const l = this.limits, seen: Enemy[] = [], eggs: Nest[] = [];
     let thief: Enemy | null = null;
+    this.ground = [];
     for (let i = 0; i < sim.zn; i++) {
+      if (sim.zhp[i]! > 0 && buried(sim, i)) this.ground.push({ x: sim.zx[i]!, y: sim.zy[i]!, open: sim.zstate[i] === DIGS.crack });
       if (sim.zhp[i]! <= 0 || sim.zrise[i]! > 0) continue;
       const x = sim.zx[i]!, y = sim.zy[i]!, d = Math.hypot(x - p.x, y - p.y), type = sim.ztype[i]!;
       if (type === Z_EGG) { eggs.push({ x, y, d, left: (1 - ripeness(sim, i)) * BROOD.egg.seconds }); continue; }
@@ -580,7 +589,7 @@ class SkillBot implements Bot {
         if (!thief || d < thief.d) thief = { x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: null, player: false };
         continue;
       }
-      seen.push({ x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: sim.zstate[i] && type !== Z_BROOD ? rot : null, player: false, comes: towards && !sim.zstate[i], ...(type === Z_BROOD && sim.zstate[i] && { blast: BROOD.scream.radius }) });
+      seen.push({ x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: sim.zstate[i] && type !== Z_BROOD && type !== Z_DIGGER ? rot : null, player: false, comes: towards && !sim.zstate[i], ...(type === Z_BROOD && sim.zstate[i] && { blast: BROOD.scream.radius }), ...(type === Z_DIGGER && sim.zstate[i] === DIGS.blow && { blast: GRAVE.blow.reach, swings: sim.zrot[i]! }), ...(stuck(sim, i) && { stuck: true }) });
     }
     for (const o of sim.players) {
       if (!visible(o) || o.team === p.team || (sim.arena && !notices(sim, p, o))) continue;
@@ -592,8 +601,8 @@ class SkillBot implements Bot {
       if ((isClone(u.kind) || u.kind === 'image') && u.owner !== p.id && notices(sim, p, u)) seen.push({ x: u.x, y: u.y, d: Math.hypot(u.x - p.x, u.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: true });
     seen.sort((a, b) => a.d - b.d);
     // Opponents of the lab hunt the players and only care about zombies that get close
-    // Only when she is gone there are no more eggs: the Brood Mother comes before everybody who is not close
-    const worth = (e: Enemy) => (e.type === Z_BROOD ? Math.min(e.d, EGG.mother) : e.d) + (p.team && !e.player && e.d > 140 ? 2000 : 0);
+    // Only when she is gone there are no more eggs: the Brood Mother comes before everybody who is not close, and so does whoever is stuck in the ground
+    const worth = (e: Enemy) => (e.type === Z_BROOD || e.stuck ? Math.min(e.d, e.stuck ? DUG.stuck : EGG.mother) : e.d) + (p.team && !e.player && e.d > 140 ? 2000 : 0);
     let target: Enemy | null = null;
     for (const e of seen) {
       if ((target && worth(e) >= worth(target)) || !sim.map.lineOfSight(p.x, p.y, e.x, e.y)) continue;
@@ -783,11 +792,13 @@ class SkillBot implements Bot {
       const edge = Math.min(x, y, WORLD_W - x, WORLD_H - y);
       if (edge < 220 && sim.claim <= 0) score -= ((220 - edge) / 220) ** 2 * 6;
       for (const e of threats) {
+        // Stuck in the ground it hurts nobody
+        if (e.stuck) continue;
         const d = Math.hypot(x - e.x - e.vx * ahead, y - e.y - e.vy * ahead) - e.r, bold = !away && (e.player || def.kind === 'melee') ? Math.max(35, blade * 0.85) : keep;
         // Running away from whoever is faster only means being bitten in the back: stand and shoot
         const room = !e.player && Math.hypot(e.vx, e.vy) > speed ? Math.min(bold, SWIFT_ROOM) : bold;
         if (d < room) score -= ((room - d) / room) ** 2 * (isBig(e.type) ? 7 : e.type === Z_BLOATER ? 5 : 3);
-        if (e.blast && l.dodge) score -= l.dodge * 6 * Math.max(0, 1.25 - Math.hypot(x - e.x, y - e.y) / (e.blast + PLAYER_RADIUS));
+        if (e.blast && l.dodge) score -= l.dodge * 6 * (e.swings === undefined || Math.abs(angleDiff(Math.atan2(y - e.y, x - e.x), e.swings)) < GRAVE.blow.arc / 2 + 0.3 ? 1 : 0.2) * Math.max(0, 1.25 - Math.hypot(x - e.x, y - e.y) / (e.blast + PLAYER_RADIUS));
         // A charge comes in a straight line: step aside
         if (e.charge === null || !l.dodge) continue;
         const cx = Math.cos(e.charge), cy = Math.sin(e.charge), along = (x - e.x) * cx + (y - e.y) * cy, side = Math.abs((x - e.x) * cy - (y - e.y) * cx);
@@ -805,6 +816,8 @@ class SkillBot implements Bot {
         const inside = 1 - (Math.hypot(f.x - x, f.y - y) - 14) / f.r;
         if (inside > 0) score -= l.dodge * 8 * (0.5 + inside);
       }
+      // Away from the mound, and out of the circle as soon as the ground cracks
+      if (l.dodge) for (const h of this.ground) score -= l.dodge * (h.open ? 12 : 4) * Math.max(0, 1 - Math.hypot(h.x - x, h.y - y) / (h.open ? GRAVE.up.radius + DUG.room : DUG.mound));
       if (sim.drop) score -= Math.max(0, 1 - Math.hypot(sim.drop.x - x, sim.drop.y - y) / SUPPLY.push) * 6;
       if (loot) score += towards(p, loot, dx, dy) * LOOT.pull;
       if (there) score += towards(p, there, dx, dy) * place!.pull;
@@ -834,6 +847,8 @@ class SkillBot implements Bot {
 
 /** Crates and what is in them: worth it with nobody this close, shot at from this far, and how much they pull. chase: how far away a loot runner may be */
 const LOOT = { calm: 170, far: 330, pull: 2, chase: 1000 };
+/** The Gravedigger. mound: they keep so far away from it, room: so much further than the cracks reach, stuck: then it counts as at most this far away */
+const DUG = { mound: 190, room: 45, stuck: 120 };
 /** An egg of the Brood Mother. left: seconds until it hatches */
 interface Nest extends Point { d: number; left: number }
 /** Eggs: worth a walk with nobody this close and not further away than `far`, or than `beside` as long as their mother lives, who counts as at most this far away, how fast somebody gets there, and when they are shot: with the closest zombie further away than `free`, those that hatch within `soon` seconds also with one as close as `close` */

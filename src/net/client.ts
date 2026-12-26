@@ -374,6 +374,8 @@ export class NetGame {
       if (b && j !== undefined) { x = mix(x, b.zx[j]!); y = mix(y, b.zy[j]!); rot += angleDiff(b.zrot[j]!, rot) * f; }
       sim.zx[i] = sim.zpx[i] = x; sim.zy[i] = sim.zpy[i] = y; sim.zrot[i] = rot; sim.zid[i] = id;
       sim.ztype[i] = a.zkind[i]!; sim.zstate[i] = (fl >> 3) & 3; sim.zstun[i] = fl & 32 ? 1 : 0; sim.zflash[i] = fl & 64 ? 1 : 0; sim.zburn[i] = fl & 128 ? 1 : 0;
+      const digs = a.digging.get(id);
+      if (digs) { sim.zstate[i] = digs.state; sim.zt[i] = Math.max(0, digs.t - since); }
       sim.zwalk[i] = an & 3; const up = an >> 2, stands = up >= 32;
       sim.zrise[i] = stands ? 0 : Math.max(0, up / 30 - since);
       sim.zmark[i] = stands ? up & 3 : 0; sim.zchill[i] = stands && up & 4 ? 1 : 0; sim.zair[i] = stands && up & 8 ? 1 : 0; sim.zfly[i] = stands && up & 16 ? 1 : 0;

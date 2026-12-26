@@ -16,7 +16,7 @@ function inArena(all: Messages): Messages {
 }
 
 /** What these bosses are called, every name once */
-export const bossNames = (types: readonly number[]): string => [...new Set(types)].map((type) => t.enemies[type]!).reduce((all, next) => t.hud.bossAnd(all, next));
+export const bossNames = (types: readonly number[]): string => [...new Set(types)].map((type) => t.enemies[type]!).reduce((all, next, i, { length }) => t.hud.bossAnd(all, next, i === length - 1));
 
 /** All texts in the current language, as they are true in the arena or against zombies */
 export function words(arena: boolean): Messages {

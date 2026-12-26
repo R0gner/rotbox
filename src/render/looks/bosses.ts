@@ -1,19 +1,23 @@
 /**
  * What bosses have around them: a bar with their name and health, a mark at the edge of the picture, and how the Brood Mother, her eggs
- * and her young look. Rules in src/sim/bosses/. The Box itself is drawn in atlas.ts.
+ * and the Gravedigger look. Rules in src/sim/bosses/. The Box itself is drawn in atlas.ts.
  */
 import type { Graphics } from 'pixi.js';
 import { t } from '../../i18n';
 import { ripeness } from '../../sim/bosses/brood';
-import { BROOD, Z_BROOD, Z_EGG, Z_HATCHLING, ZOMBIES, isBoss } from '../../sim/content';
+import { BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_HATCHLING, ZOMBIES, isBoss } from '../../sim/content';
+import { DIGS, buried, progress, type DiggerDeed } from '../../sim/bosses/digger';
 import type { Sim } from '../../sim/sim';
 import { oval } from '../creatures';
-import { circle, rr, shade } from '../draw';
+import { circle, rr, shade, type Ctx } from '../draw';
 import { rand, type Renderer } from '../renderer';
 import type { Look } from './types';
 
 /** Eggs and everything that glows in the Brood Mother. No other mark has this colour. */
 export const TEAL = 0x45e6cf;
+/** The Gravedigger: old bone */
+export const BONE = 0xe6cfa0;
+const WEAK = 0xffe04a, EARTH = 0x9a6b42;
 const RIPE = 0xff5a3a, SKIN = 0xe0a3a8;
 
 /** Between two colours, k: 0..1 */
@@ -47,6 +51,60 @@ export function drawMother(r: Renderer, sim: Sim, i: number, x: number, y: numbe
   r.hud.circle(x, y, radius).fill({ color: RIPE, alpha: 0.08 + 0.06 * beat }).stroke({ width: 3.5, color: RIPE, alpha: 0.55 + 0.4 * beat });
 }
 
+/** Where the shovel was the last time it hit, so that it swings through and comes back */
+let struck = { x: 0, y: 0, at: -9 };
+/** Below the ground there is only earth to be seen. True if that is all. */
+export function drawDigger(r: Renderer, sim: Sim, i: number, x: number, y: number): boolean {
+  const A = r.atlas, state = sim.zstate[i]!, k = progress(sim, i), beat = 0.5 + 0.5 * Math.sin(r.time * 22), rot = sim.zrot[i]!, g = r.hud;
+  if (buried(sim, i)) {
+    const wobble = Math.sin(r.time * 17), open = state === DIGS.crack;
+    if (open) {
+      const { radius } = GRAVE.up, size = 0.35 + 0.65 * Math.min(1, k * 1.6);
+      r.things.put(A.extra.graveCracks!, x, y, 0, (radius / 118) * size, (radius / 118) * size);
+      r.glow.put(A.glow, x, y, 0, 3 * size, 3 * size, 0xff7a2a, 0.25 + 0.3 * k);
+      g.circle(x, y, radius).fill({ color: RIPE, alpha: 0.09 + 0.06 * beat }).stroke({ width: 4, color: RIPE, alpha: 0.6 + 0.4 * beat });
+      // It fills up until it breaks
+      g.circle(x, y, radius * k).stroke({ width: 3, color: RIPE, alpha: 0.75 });
+    }
+    r.shadows.put(A.shadow, x + 4, y + 8, 0, 2.4);
+    r.things.put(A.extra.graveMound!, x + (open ? wobble * 2.5 : 0), y, rot, 1 + 0.05 * wobble, 1 - 0.05 * wobble);
+    r.lights.put(A.glow, x, y, 0, 5, 5, BONE, 0.7);
+    return true;
+  }
+  if (sim.zrise[i]! > 0) return false;
+  const since = r.time - struck.at, fresh = since < 0.4 && Math.hypot(struck.x - x, struck.y - y) < 60, half = GRAVE.blow.arc / 2;
+  if (state === DIGS.stuck) {
+    r.things.put(A.extra.graveHole!, x, y, 0, 1, 1);
+    const top = -Math.PI / 2;
+    g.circle(x, y, 62).stroke({ width: 6, color: 0x000000, alpha: 0.4 }).moveTo(x, y - 62).arc(x, y, 62, top, top + Math.PI * 2 * Math.max(0.0001, 1 - k)).stroke({ width: 5, color: WEAK, alpha: 0.75 + 0.25 * beat });
+    r.lights.put(A.glow, x, y, 0, 7, 7, WEAK, 0.8);
+    for (let n = 0; n < 4; n++) { const a = r.time * 4 + (n / 4) * Math.PI * 2; r.glow.put(A.glow, x + Math.cos(a) * 36, y - 30 + Math.sin(a) * 11, 0, 0.32, 0.32, WEAK, 0.95); }
+  }
+  if (state === DIGS.blow) {
+    const { reach } = GRAVE.blow, from = rot - half, to = rot + half;
+    g.moveTo(x, y).arc(x, y, reach, from, to).lineTo(x, y).fill({ color: RIPE, alpha: 0.1 + 0.08 * beat }).stroke({ width: 3.5, color: RIPE, alpha: 0.55 + 0.4 * beat });
+    g.moveTo(x, y).arc(x, y, reach * k, from, to).lineTo(x, y).fill({ color: RIPE, alpha: 0.14 });
+  }
+  const swung = half * (1 - (since / 0.4) ** 2), lifted = state === DIGS.blow ? -half * Math.min(1, k * 1.4) : fresh ? swung : 0;
+  const carried = state === DIGS.stuck ? 2.2 : state === DIGS.dig ? 0.5 + 0.5 * Math.sin(r.time * 18) : lifted - (state === DIGS.blow || fresh ? 0 : 0.55), a = rot + carried;
+  r.things.put(A.extra.graveShovel!, x + Math.cos(a) * 66, y + Math.sin(a) * 66, a, 1, 1);
+  return false;
+}
+/** A sack of clods goes up from here. up: how fast. */
+function clods(r: Renderer, x: number, y: number, n: number, speed: number, spread = 12): void {
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, 6.28), v = rand(0.3, 1) * speed;
+    r.emit({ tex: r.atlas.extra.graveClod!, x: x + Math.cos(a) * rand(0, spread), y: y + Math.sin(a) * rand(0, spread), vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: a, vr: rand(-9, 9), life: rand(0.35, 0.8), size: rand(0.5, 1.3), drag: 3.5, stain: i % 4 === 0 });
+  }
+}
+/** A ragged round patch */
+function patch(g: Ctx, rx: number, ry: number, n: number, fill: string | CanvasGradient, line = ''): void {
+  g.beginPath();
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, k = 0.86 + ((i * 37) % 11) / 70 + (i % 2) * 0.07; g.lineTo(Math.cos(a) * rx * k, Math.sin(a) * ry * k); }
+  g.closePath(); g.fillStyle = fill; g.fill();
+  if (line) { g.lineWidth = 2.2; g.lineJoin = 'round'; g.strokeStyle = line; g.stroke(); }
+}
+
 /** Name and health above every boss. name: writes a text there. */
 export function drawBossBars(sim: Sim, g: Graphics, name: (n: number, text: string, x: number, y: number) => void): void {
   let n = 0;
@@ -59,14 +117,16 @@ export function drawBossBars(sim: Sim, g: Graphics, name: (n: number, text: stri
   }
 }
 
-export interface BossMark { at: { x: number; y: number }; kind: 'boss' | 'brood' | 'egg'; color?: number }
+export interface BossMark { at: { x: number; y: number }; kind: 'boss' | 'brood' | 'digger' | 'egg'; color?: number }
+const SIGNS: Partial<Record<number, BossMark['kind']>> = { [Z_BROOD]: 'brood', [Z_DIGGER]: 'digger' };
 /** Bosses and eggs, wherever they are */
 export function bossMarks(sim: Sim): BossMark[] {
   const all: BossMark[] = [];
   for (let i = 0; i < sim.zn; i++) {
     const type = sim.ztype[i]!, at = { x: sim.zx[i]!, y: sim.zy[i]! };
     if (type === Z_EGG && sim.zhp[i]! > 0) all.push({ at, kind: 'egg', color: eggColor(sim, i) });
-    if (isBoss(type) && sim.zrise[i]! <= 0) all.push({ at, kind: type === Z_BROOD ? 'brood' : 'boss' });
+    // Also the mound: whoever is below has to be seen coming
+    if (isBoss(type) && (sim.zrise[i]! <= 0 || buried(sim, i))) all.push({ at, kind: SIGNS[type] ?? 'boss' });
   }
   // Bosses on top of eggs
   return all.sort((a, b) => Number(b.kind === 'egg') - Number(a.kind === 'egg'));
@@ -77,6 +137,8 @@ export const BOSS_SIGNS: Record<BossMark['kind'], (g: Graphics, x: number, y: nu
   boss: (g, x, y, color) => { g.roundRect(x - 8, y - 8, 16, 16, 2.5).fill(color).rect(x - 5.5, y - 3.5, 4, 3.4).rect(x + 1.5, y - 3.5, 4, 3.4).rect(x - 5, y + 3, 10, 2).fill(EYES); },
   // The head in front of the bag
   brood: (g, x, y, color) => { g.circle(x, y + 2, 8).rect(x - 4, y - 9.5, 8, 7).fill(color).ellipse(x - 3, y + 1.5, 2, 2.6).ellipse(x + 3, y + 1.5, 2, 2.6).ellipse(x, y + 6, 2.4, 1.8).fill(EYES); },
+  // The hat above the eyes
+  digger: (g, x, y, color) => { g.roundRect(x - 6, y - 1, 12, 10, 2.5).fill(color).ellipse(x, y - 1.5, 11, 3).roundRect(x - 6, y - 9.5, 12, 8, 3).fill(color).rect(x - 6, y - 4.6, 12, 1.8).rect(x - 4, y + 3, 2.8, 2.8).rect(x + 1.2, y + 3, 2.8, 2.8).fill(EYES); },
   egg: (g, x, y, color) => { g.ellipse(x, y + 1, 6, 7.8).fill(color); },
 };
 
@@ -94,10 +156,38 @@ export const bosses: Look = {
       g.restore();
       oval(g, -5.5, -11, 3, 4.6, 0.5, 'rgba(255,255,255,.85)');
     }],
+    graveMound: [104, 96, (g) => {
+      patch(g, 45, 40, 22, shade(g, 50, '#a87a4c', '#4e3420'), 'rgba(8,8,12,.85)');
+      patch(g, 29, 25, 17, '#8a5f39');
+      g.save(); g.translate(5, -4); patch(g, 16, 13, 13, '#b98a58'); g.restore();
+      for (const [x, y, s] of [[-26, -13, 6], [-14, 24, 7], [22, 17, 6.5], [27, -13, 5], [-2, -28, 5.5], [-33, 9, 4.5]] as const) { g.save(); g.translate(x, y); patch(g, s, s * 0.85, 7, '#6e4a2c', 'rgba(8,8,12,.6)'); g.restore(); }
+      // A cross that it takes along
+      g.save(); g.translate(-7, 3); g.rotate(-0.35); rr(g, -4, -15, 8, 30, 2, '#d9ccb0', 'rgba(8,8,12,.9)', 2); rr(g, -12, -9, 24, 7, 2, '#d9ccb0', 'rgba(8,8,12,.9)', 2); rr(g, -3, -8, 6, 5, 0, '#d9ccb0', '', 0); g.restore();
+    }],
+    graveCracks: [244, 244, (g) => {
+      for (const [w, c] of [[9, 'rgba(12,8,6,.92)'], [3, 'rgba(255,134,50,.95)']] as const) for (let n = 0; n < 11; n++) {
+        const a = (n / 11) * Math.PI * 2, far = 88 + ((n * 47) % 30);
+        g.beginPath(); g.moveTo(Math.cos(a) * 20, Math.sin(a) * 20);
+        for (let s = 1; s <= 5; s++) { const b = a + (((n * 13 + s * 29) % 9) - 4) * 0.045, d = 20 + ((far - 20) * s) / 5; g.lineTo(Math.cos(b) * d, Math.sin(b) * d); }
+        g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = c; g.stroke();
+      }
+    }],
+    graveHole: [150, 144, (g) => {
+      patch(g, 70, 66, 26, shade(g, 70, '#8f6740', '#4a3220'), 'rgba(8,8,12,.7)'); patch(g, 52, 48, 19, '#1b120c');
+      for (const [x, y, s] of [[-58, -20, 9], [54, -28, 10], [40, 46, 9], [-42, 44, 11], [4, -61, 8]] as const) { g.save(); g.translate(x, y); patch(g, s, s * 0.85, 8, '#a87a4c', 'rgba(8,8,12,.7)'); g.restore(); }
+    }],
+    graveShovel: [136, 40, (g) => {
+      rr(g, -62, -3.6, 92, 7.2, 3, '#8d5f36'); rr(g, -58, -2.4, 84, 2, 1, 'rgba(255,225,170,.4)', '', 0); rr(g, -65, -11, 8, 22, 3.5, '#6e4527');
+      g.beginPath(); g.moveTo(24, -15); g.lineTo(44, -15); g.quadraticCurveTo(62, -9, 65, 0); g.quadraticCurveTo(62, 9, 44, 15); g.lineTo(24, 15); g.closePath();
+      g.fillStyle = shade(g, 22, '#dbe4ec', '#6b7683'); g.fill(); g.lineWidth = 2.4; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,8,12,.9)'; g.stroke();
+      rr(g, 18, -5, 24, 10, 4, '#8b96a3'); oval(g, 50, 5, 7, 4, 0.2, 'rgba(110,72,42,.85)');
+    }],
+    graveClod: [16, 14, (g) => { patch(g, 6.5, 5.5, 8, '#8a5f39', 'rgba(8,8,12,.7)'); }],
     eggShell: [14, 12, (g) => { g.beginPath(); g.moveTo(-6, 3); g.lineTo(-3, -4); g.lineTo(2, -4.5); g.lineTo(6, 2); g.lineTo(2, 1); g.lineTo(-1, 4.5); g.closePath(); g.fillStyle = '#a9f2e2'; g.fill(); g.lineWidth = 1.3; g.strokeStyle = '#123c3a'; g.stroke(); }],
   },
   events(r, _sim, e) {
     if (e.t === 'kill' && (e.type === Z_EGG || e.type === Z_HATCHLING)) { if (e.type === Z_EGG) shells(r, e.x, e.y, 12); return; }
+    if (e.t === 'grave') { GRAVE_FX[e.what](r, e); return; }
     if (e.t !== 'brood') return;
     const A = r.atlas;
     switch (e.what) {
@@ -125,6 +215,30 @@ export const bosses: Look = {
         break;
     }
   },
+};
+
+type Dug = { x: number; y: number; a: number };
+const GRAVE_FX: Record<DiggerDeed, (r: Renderer, e: Dug) => void> = {
+  dig: (r, e) => { clods(r, e.x, e.y, 24, 330, 30); r.puff(e.x, e.y); r.puff(e.x - 24, e.y + 10); r.shake = Math.min(20, r.shake + 4); },
+  rumble: (r, e) => { clods(r, e.x, e.y, 5, 170, 30); r.puff(e.x - Math.cos(e.a) * 26, e.y - Math.sin(e.a) * 26); },
+  crack: (r, e) => { clods(r, e.x, e.y, 14, 240, 60); r.shake = Math.min(20, r.shake + 6); r.light(e.x, e.y, 520, 0xff8a3a, 0.5); },
+  up: (r, e) => {
+    r.shake = Math.min(24, r.shake + 15);
+    r.light(e.x, e.y, 800, 0xffb070, 0.35);
+    clods(r, e.x, e.y, 60, 640, 50);
+    for (let n = 0; n < 8; n++) r.puff(e.x + Math.cos(n) * 60, e.y + Math.sin(n) * 60);
+    r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.32, size: 0.4, grow: 8, tint: EARTH, glow: true });
+  },
+  swing: () => {},
+  blow: (r, e) => {
+    struck = { x: e.x, y: e.y, at: r.time };
+    r.shake = Math.min(20, r.shake + 5);
+    for (let n = 0; n < 16; n++) {
+      const a = e.a + (n / 15 - 0.5) * GRAVE.blow.arc, d = GRAVE.blow.reach * rand(0.7, 0.98);
+      r.emit({ tex: r.atlas.bullet, x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d, vx: -Math.sin(a) * 180, vy: Math.cos(a) * 180, rot: a + Math.PI / 2, life: rand(0.14, 0.3), size: rand(1.2, 2.2), tint: 0xe6edf4, glow: true, drag: 3 });
+    }
+  },
+  raise: (r, e) => { r.light(e.x, e.y, 900, BONE, 0.7); r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.7, size: 0.4, grow: 12, tint: BONE, glow: true, alpha: 0.8 }); },
 };
 
 function shells(r: Renderer, x: number, y: number, n: number): void {

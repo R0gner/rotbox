@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ABILITIES, HOP, MASON, MAX_ABILITY_TIER, CROWDING, UNITS, WALL, ZOMBIES, ZONES, Z_BRUTE, Z_WALKER, abilityCooldown, buildSeconds, capacity, hopDistance, hopping, stockOf, weapon, weaponAt } from '../../../src/sim/content';
+import { ABILITIES, HOP, MASON, MAX_ABILITY_TIER, CROWDING, UNITS, WALL, ZOMBIES, ZONES, Z_BOSS, Z_BRUTE, Z_WALKER, abilityCooldown, buildSeconds, capacity, hopDistance, hopping, stockOf, weapon, weaponAt } from '../../../src/sim/content';
 import { TILE, WORLD_H, WORLD_W, wallSpot } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { BTN_ABILITY2, BTN_ABILITY1, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, Sim, abilityStock } from '../../../src/sim/sim';
@@ -261,7 +261,7 @@ describe('zombies and walls', () => {
     fortify(s);
     for (let n = 0; n < 6; n++) s.spawnZombie(Z_WALKER, 600 + n * 25, 725, 0);
     s.spawnZombie(Z_BRUTE, 1300, 900, 0);
-    s.spawnZombie(ZOMBIES.length - 1, 900, 300, 0); // the boss fits through the path finding too
+    s.spawnZombie(Z_BOSS, 900, 300, 0); // the boss fits through the path finding too
     const before = walls(s).length;
     let ticks = 0;
     while (p.hp === p.stats.maxHp && ticks < 60 * 90) { s.step([IDLE]); ticks++; }

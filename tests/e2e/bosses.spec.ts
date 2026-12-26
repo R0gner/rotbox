@@ -9,7 +9,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const BROOD = 7, EGG = 8, HATCHLING = 9;
+const BROOD = 7, EGG = 8, HATCHLING = 9, DIGGER = 10;
 /** An empty field in wave 10 with these around the player, [kind, dx, dy, how ripe an egg is] */
 const field = (page: Page, all: readonly (readonly [number, number, number, number?])[]) => page.evaluate((list) => {
   const s = (window as any).__ROTBOX__.sim, p = s.players[0];
@@ -21,7 +21,7 @@ const field = (page: Page, all: readonly (readonly [number, number, number, numb
 test('the announcement and the shop name the boss that comes', async ({ page }) => {
   await startRun(page);
   const announce = (bosses: number[]) => page.evaluate((b) => { (window as any).__ROTBOX__.sim.events.push({ t: 'wave', n: 10, bosses: b }); }, bosses);
-  for (const [bosses, text] of [[[5], 'The Box is coming!'], [[7], 'The Brood Mother is coming!'], [[7, 5, 5], 'The Brood Mother and The Box are coming!']] as const) {
+  for (const [bosses, text] of [[[5], 'The Box is coming!'], [[7], 'The Brood Mother is coming!'], [[7, 5, 5], 'The Brood Mother and The Box are coming!'], [[5, 7, 10], 'The Box, The Brood Mother and The Gravedigger are coming!']] as const) {
     await announce([...bosses]);
     await expect(page.locator('#banner')).toContainText(text);
   }
@@ -62,5 +62,32 @@ test.describe('with a picture', () => {
     await frames(page, 8);
     await shot(page, 'brood-marks');
     expect(await teal(930, 70)).toBeGreaterThan(edge + 60);
+  });
+
+  test('the Gravedigger: the mound, the cracks, the blow and being stuck all look different, and the mound is marked at the edge', async ({ page }) => {
+    await draws(page);
+    await startRun(page);
+    /** The state from DIGS and how long that still takes */
+    const pose = (all: readonly (readonly [number, number, number, number])[]) => page.evaluate((list) => {
+      const s = (window as any).__ROTBOX__.sim;
+      list.forEach(([state, t, rot, rise], i) => { s.zstate[i] = state; s.zt[i] = t; s.zrot[i] = rot; s.zrise[i] = rise; });
+    }, all);
+    const picture = async () => (await page.screenshot({ clip: { x: 300, y: 80, width: 400, height: 400 } })).toString('base64');
+    await field(page, [[DIGGER, -330, -90], [DIGGER, -90, 90], [DIGGER, 140, -90], [DIGGER, 330, 90]]);
+    await pose([[4, 5, 0, 1e6], [5, 0.3, 0, 1e6], [1, 0.25, 0.4, 0], [6, 1.6, Math.PI, 0]]);
+    await frames(page, 8);
+    await shot(page, 'digger');
+    const seen = new Set<string>();
+    await field(page, [[DIGGER, 0, -60]]);
+    for (const one of [[0, 0, 0, 0], [1, 0.3, 0, 0], [4, 5, 0, 1e6], [5, 0.3, 0, 1e6], [6, 1.6, 0, 0]] as const) {
+      await pose([one]);
+      await frames(page, 4);
+      seen.add(await picture());
+    }
+    expect(seen.size).toBe(5);
+    await field(page, [[DIGGER, 1000, 0], [5, -200, -80], [BROOD, 200, 120]]);
+    await pose([[4, 5, 0, 1e6]]);
+    await frames(page, 8);
+    await shot(page, 'digger-marks');
   });
 });

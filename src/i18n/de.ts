@@ -352,7 +352,7 @@ export const de: Messages = {
     downMedic: 'Am Boden, ein Sanitäter kann helfen', revived: 'Wieder auf den Beinen!', spared: 'Steht noch!',
     zombies: (n) => `${n} Zombies`,
     // Within a sentence only the first name keeps its big article
-    boss: (names, many) => `${names} ${many ? 'kommen' : 'kommt'}!`, bossAnd: (names, next) => `${names} und ${next.replace(/^D/, 'd')}`,
+    boss: (names, many) => `${names} ${many ? 'kommen' : 'kommt'}!`, bossAnd: (names, next, last) => `${names}${last ? ' und' : ','} ${next.replace(/^D/, 'd')}`,
     shopOpens: 'Der Shop öffnet', fury: 'Jetzt reicht’s ihnen', furyHint: 'Die Zombies werden schneller',
     player: (n) => `Spieler ${n}`,
     short: (n) => `S${n}`,
@@ -619,7 +619,7 @@ export const de: Messages = {
     heads: { levels: 'Höhere Stufen', blasts: 'Explosionen und Feuer', broken: 'Repariert und zerstört' },
     parts: { shot: 'Schuss', used: 'Benutzt', swing: 'Schwung', strike: 'Schwung und Treffer', reload: 'Beginn', insert: 'Ein Stück', reloaded: 'Fertig', again: 'Nochmal gedrückt', broken: 'Zerstört', unfinished: 'Beim Bauen zerstört', kill: 'Stirbt' },
     effects: {
-      hit: 'Treffer', crit: 'Kritischer Treffer', stab: 'Stich in den Rücken', spit: 'Spuckt', splash: 'Säure landet', windup: 'Holt zum Ansturm aus', broodLay: 'Legt ein Ei', broodHatch: 'Ein Ei schlüpft', broodBreath: 'Holt Luft', broodScream: 'Kreischt', acid: 'Platzer platzt',
+      hit: 'Treffer', crit: 'Kritischer Treffer', stab: 'Stich in den Rücken', spit: 'Spuckt', splash: 'Säure landet', windup: 'Holt zum Ansturm aus', broodLay: 'Legt ein Ei', broodHatch: 'Ein Ei schlüpft', broodBreath: 'Holt Luft', broodScream: 'Kreischt', graveDig: 'Gräbt sich ein', graveRumble: 'Wühlt sich durch die Erde', graveCrack: 'Der Boden reißt auf', graveUp: 'Bricht aus dem Boden', graveSwing: 'Hebt die Schaufel', graveBlow: 'Schlägt mit der Schaufel zu', graveRaise: 'Weckt die Toten', acid: 'Platzer platzt',
       smallBlast: 'Kleine Explosion', blast: 'Explosion', bigBlast: 'Große Explosion', fire: 'Fängt Feuer', bigFire: 'Großes Feuer', dry: 'Leere Waffe', drawn: 'Bogen ganz gespannt', chip: 'Repariert',
       hurt: 'Verletzt', down: 'Geht zu Boden', revived: 'Wiederbelebt', healed: 'Geheilt', spared: 'Adrenalin fängt einen tödlichen Treffer ab', touchdown: 'Landet nach einem Sprung', saved: 'Überlebt einen tödlichen Treffer', dodge: 'Weicht aus', appear: 'Wieder sichtbar', leech: 'Trinkt Blut',
       block: 'Schild blockt', perfect: 'Perfekt geblockt', shieldBroken: 'Schild zerbricht', coin: 'Münze', gathered: 'Münzen heilen',
@@ -666,7 +666,7 @@ export const de: Messages = {
     kills: 'Kills', damage: 'Schaden',
   },
 
-  enemies: ['Schlurfer', 'Läufer', 'Spucker', 'Platzer', 'Brocken', 'Der Kasten', 'Beutedieb', 'Die Brutmutter', 'Ei', 'Schlüpfling'],
+  enemies: ['Schlurfer', 'Läufer', 'Spucker', 'Platzer', 'Brocken', 'Der Kasten', 'Beutedieb', 'Die Brutmutter', 'Ei', 'Schlüpfling', 'Der Totengräber'],
   enemyDescs: [
     'Langsam und schlicht, aber nie allein.',
     'Schnell. Läuft im Zickzack, sobald er dich sieht.',
@@ -678,6 +678,7 @@ export const de: Messages = {
     'Langsam, aber sie hält Abstand und legt überall auf der Karte Eier. Kommst du ihr zu nah, holt sie Luft: Ihr Kreischen schleudert dich zurück.',
     'Nach 7 Sekunden kriechen drei Schlüpflinge heraus. Zerschieß es vorher oder lauf darüber. Stirbt die Brutmutter, sterben ihre Eier mit ihr.',
     'Klein, schnell und hungrig. Hat keine Münzen dabei.',
+    'Gräbt sich ein und kommt als Erdhügel hinter dir her. Reißt der Boden auf, dann weg da. Danach steckt er fest und nimmt 50 % mehr Schaden. Jeder dritte Schlag mit der Schaufel weckt Tote auf.',
   ],
 
   catalogue: {

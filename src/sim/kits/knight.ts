@@ -1,4 +1,5 @@
 /** Knight: see CHARACTERS in content.ts */
+import { halt } from '../bosses/digger';
 import { byTier, BASH, SHIELD, TAUNT, ZOMBIES, ZONES, Z_BRUTE, isBig, isBoss, levelPower, gearScale } from '../content';
 import { rulesOf } from '../levels';
 import { BTN_ABILITY1, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, TICK, angleDiff, type Player, type Sim } from '../sim';
@@ -167,7 +168,7 @@ function perfect(sim: Sim, p: Player, shield: Shield, a: number, biter: number, 
   if (acid) sim.spawnBullet(p.x + Math.cos(a) * 22, p.y + Math.sin(a) * 22, a, SHIELD.acidSpeed, 1, sim.damageOf(p, SHIELD.acid * levelPower(shield.id, shield.tier) * gearScale(sim.wave), 'melee'), 80, 1, 0, p.id, false, false, SOURCE[shield.id]);
   if (biter < 0) return;
   sim.zstun[biter] = Math.max(sim.zstun[biter]!, isBoss(sim.ztype[biter]!) ? SHIELD.stun / 3 : SHIELD.stun);
-  sim.zstate[biter] = 0;
+  halt(sim, biter);
   pushBack(sim, p, shield, biter, a);
 }
 
@@ -199,7 +200,7 @@ function ramThrough(sim: Sim, p: Player, reach: number, tier: number, power: num
     if (!inWay(x, y, ZOMBIES[type]!.radius)) return;
     if (!sim.replica) {
       sim.zstun[i] = Math.max(sim.zstun[i]!, isBoss(type) ? stun / 3 : type === Z_BRUTE ? stun * 0.7 : stun);
-      sim.zstate[i] = 0;
+      halt(sim, i);
     }
     hits.push(i);
     strong ||= isBig(type);

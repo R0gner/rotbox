@@ -52,3 +52,33 @@ export function young(g: Ctx, phase: number): void {
   g.fillStyle = '#c9fff3'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = 'rgba(20,66,66,.9)'; g.stroke();
   for (const s of [-1, 1]) { circle(g, 4.6, s * 3.7, 2.7, '#1a0d08'); circle(g, 5.2, s * 3.7, 1.6, '#7dffe8'); }
 }
+
+/** The Gravedigger: a wide round hat and a long torn coat that trails behind. The shovel is a picture of its own, because it swings. */
+export function digger(g: Ctx, phase: number): void {
+  const swing = Math.sin((phase / 4) * Math.PI * 2), ink = 'rgba(8,8,12,.88)';
+  // The coat, torn into strips at the end
+  g.beginPath(); g.moveTo(14, -30); g.bezierCurveTo(-6, -40, -28, -38, -40, -30 + swing * 3);
+  for (const [x, y] of [[-62, -27], [-47, -19], [-68, -12], [-50, -4], [-65, 6], [-49, 12], [-66, 21], [-46, 25], [-55, 34]] as const) g.lineTo(x + swing * (y > 0 ? 3 : -3), y);
+  g.lineTo(-38, 31 + swing * 3); g.bezierCurveTo(-26, 38, -6, 40, 14, 30); g.closePath();
+  g.fillStyle = shade(g, 60, '#5d5a72', '#24222f'); g.fill(); g.lineWidth = 2.4; g.lineJoin = 'round'; g.strokeStyle = ink; g.stroke();
+  g.lineWidth = 2; g.strokeStyle = 'rgba(12,12,20,.5)';
+  for (const y of [-20, -7, 8, 20]) { g.beginPath(); g.moveTo(-10, y * 0.8); g.quadraticCurveTo(-28, y + swing * 2, -44, y * 1.05); g.stroke(); }
+  // Earth sticks to it, and one patch
+  for (const [x, y, r] of [[-36, -14, 4], [-30, 18, 5], [-42, 4, 3], [-20, -25, 3.4]] as const) oval(g, x, y, r * 1.3, r, 0.5, 'rgba(122,84,48,.85)');
+  g.save(); g.translate(-24, 0); g.rotate(0.2); rr(g, -6, -6, 12, 12, 2, '#7a5a3a', ink, 1.6); g.restore();
+  // Broad shoulders and arms that hold something
+  for (const s of [-1, 1]) {
+    g.save(); g.translate(8, s * 28); g.rotate(-s * (0.42 + 0.06 * swing));
+    rr(g, -9, -8, 30, 16, 8, '#45425a'); rr(g, 16, -5.5, 20, 11, 5, '#8fa396'); circle(g, 37, 0, 7, '#b3c6b2', 1.8);
+    g.restore();
+  }
+  // The box head looks out below the hat
+  g.save(); g.translate(8, 0); g.rotate(swing * 0.05);
+  rr(g, -4, -17, 34, 34, 7, shade(g, 24, '#b6c9b4', '#66796d'));
+  for (const s of [-1, 1]) { circle(g, 23, s * 8, 4.6, '#160f0a'); circle(g, 24, s * 8, 2.9, '#ffb648'); }
+  oval(g, -4, 0, 27, 31, 0, shade(g, 34, '#4a3c33', '#1f1814'), ink, 2.4);
+  oval(g, -7, 0, 16, 18, 0, '#cf9a3e', ink, 1.6);
+  oval(g, -8, 0, 14.5, 16.5, 0, shade(g, 20, '#5a493d', '#2a201a'), ink, 1.4);
+  oval(g, -14, -9, 7, 3, -0.7, 'rgba(255,255,255,.16)');
+  g.restore();
+}

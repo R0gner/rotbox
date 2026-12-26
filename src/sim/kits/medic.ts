@@ -1,4 +1,5 @@
 /** Medic: see CHARACTERS in content.ts. The defibrillator is a tool, see tools.ts */
+import { halt } from '../bosses/digger';
 import {
   ADRENALINE, ARENA, BEDSIDE, DEFIB, MEDKIT_HEAL, PACK, REVIVE, ZOMBIES, ZONES, lifelineHealth, medkitShare, rescuer, reviveCooldown, reviveHealth, reviveSeconds, rushRadius, rushSeconds, shockOf, weapon,
 } from '../content';
@@ -132,7 +133,7 @@ export const medic: Kit = {
           sim.events.push({ t: 'bolt', x: from.x, y: from.y, tx: to.x, ty: to.y, n: to.n });
           if (to.i < 0) { sim.strike(sim.players[-to.i - 1]!, p.id, damage, from.x, from.y, { source: SOURCE.defib, knock, stun: sim.arena ? ARENA.shock : stun }); continue; }
           sim.zstun[to.i] = Math.max(sim.zstun[to.i]!, stun);
-          sim.zstate[to.i] = 0;
+          halt(sim, to.i);
           ids.push(sim.zid[to.i]!);
           sim.hurtZombie(to.i, damage, Math.cos(a) * knock, Math.sin(a) * knock, p.id, false, false, SOURCE.defib);
         }

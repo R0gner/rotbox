@@ -2,6 +2,7 @@
  * Bullet time of the gunner: Light Feet, Cut, Freeze Frame, High Noon. While it lasts, time runs slower for everything
  * hostile around its owner, wherever they go. The circles of several gunners do not add up. See docs/levels.md.
  */
+import { halt } from '../bosses/digger';
 import { MAX_ABILITY_TIER, isBoss, zombieHpScale, type AbilityId } from '../content';
 import { daze as stop, foes } from '../duel';
 import { SOURCE } from '../tally';
@@ -78,7 +79,7 @@ function cut(sim: Sim, p: Player, tier: number): void {
   const r = calmRadius(tier);
   sim.forNear(p.x, p.y, r, (z) => {
     if (!sim.zstate[z]) return;
-    sim.zstate[z] = 0;
+    halt(sim, z);
     sim.zcd[z] = Math.max(sim.zcd[z]!, CUT.again);
   });
   sim.shots = sim.shots.filter((s) => {

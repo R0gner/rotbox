@@ -1,4 +1,5 @@
 /** Bat, sledgehammer, chainsaw, ram, shockwave, dash and grenade. See docs/levels.md. */
+import { halt } from '../bosses/digger';
 import { DUEL, RAM, SHOCKWAVE, THROW, ZONES, Z_BRUTE, Z_EGG, isBig, isBoss, isLoose, abilityPower, byTier, grenadeRadius, type AbilityId, type WeaponId } from '../content';
 import { foes } from '../duel';
 import { PLAYER_RADIUS, TICK, angleDiff, type Grenade, type Player, type Sim } from '../sim';
@@ -265,7 +266,7 @@ function throwAside(sim: Sim, p: Player, tier: number, met?: Set<number>, catche
     met?.add(sim.zid[z]!);
     const caught = catches?.(z);
     sim.zstun[z] = RAM.stun;
-    sim.zstate[z] = 0;
+    halt(sim, z);
     // Out of the way, to the side they are on
     const side = Math.sign(angleDiff(Math.atan2(sim.zy[z]! - p.y, sim.zx[z]! - p.x), a)) || 1, push = caught ? 1 : RAM.knock;
     sim.hurtZombie(z, dmg, Math.cos(a + side * 0.6) * push, Math.sin(a + side * 0.6) * push, p.id, false, false, SOURCE.ram);
@@ -356,7 +357,7 @@ function stamp(sim: Sim, p: Player, tier: number, power: number): void {
   if (!sim.replica) sim.forNear(p.x, p.y, r, (z, d) => {
     const a = Math.atan2(sim.zy[z]! - p.y, sim.zx[z]! - p.x);
     sim.zstun[z] = Math.max(sim.zstun[z]!, stun);
-    sim.zstate[z] = 0;
+    halt(sim, z);
     if (tier >= 3 && d < r * UPHEAVAL.share) toss(sim, z, UPHEAVAL.air);
     sim.hurtZombie(z, dmg, Math.cos(a) * STAMP.knock, Math.sin(a) * STAMP.knock, p.id, false, false, SOURCE.shockwave);
   });

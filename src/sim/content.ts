@@ -745,7 +745,7 @@ export const UNITS = {
 } as const satisfies Record<string, UnitDef>;
 export type UnitKind = keyof typeof UNITS;
 /** What a dead zombie comes back as, by its type */
-export const RISEN: readonly UnitKind[] = ['risenWalker', 'risenRunner', 'risenSpitter', 'risenBloater', 'risenBrute', 'colossus', 'risenRunner', 'colossus', 'risenRunner', 'risenRunner'];
+export const RISEN: readonly UnitKind[] = ['risenWalker', 'risenRunner', 'risenSpitter', 'risenBloater', 'risenBrute', 'colossus', 'risenRunner', 'colossus', 'risenRunner', 'risenRunner', 'colossus'];
 /** What the dog is up to. The renderer poses it after this, so it is part of the snapshot. */
 export const DOG_STATE = { run: 0, leap: 1, hold: 2, hurt: 3, bite: 4, sit: 5 } as const;
 /** The hunter's dog. Its bites, speed and health are in UNITS. */
@@ -1047,12 +1047,12 @@ export function characterStats(id: CharacterId): Stats {
 }
 
 // ── Zombies ────────────────────────────────────────────────────────
-export const Z_WALKER = 0, Z_RUNNER = 1, Z_SPITTER = 2, Z_BLOATER = 3, Z_BRUTE = 4, Z_BOSS = 5, Z_LOOTER = 6, Z_BROOD = 7, Z_EGG = 8, Z_HATCHLING = 9;
+export const Z_WALKER = 0, Z_RUNNER = 1, Z_SPITTER = 2, Z_BLOATER = 3, Z_BRUTE = 4, Z_BOSS = 5, Z_LOOTER = 6, Z_BROOD = 7, Z_EGG = 8, Z_HATCHLING = 9, Z_DIGGER = 10;
 /** The kinds by name, in the same order */
-export const ENEMIES = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss', 'looter', 'brood', 'egg', 'hatchling'] as const;
+export const ENEMIES = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss', 'looter', 'brood', 'egg', 'hatchling', 'digger'] as const;
 export type EnemyId = (typeof ENEMIES)[number];
 /** Z_BOSS is only The Box. What goes for every boss asks this. */
-export const isBoss = (type: number): boolean => type === Z_BOSS || type === Z_BROOD;
+export const isBoss = (type: number): boolean => type === Z_BOSS || type === Z_BROOD || type === Z_DIGGER;
 /** Heavy ones: hard to push, to stop and to carry */
 export const isBig = (type: number): boolean => type === Z_BRUTE || isBoss(type);
 /** The usual crowd, which items change and can make elite */
@@ -1092,6 +1092,8 @@ export const ZOMBIES: readonly ZombieDef[] = [
   { hp: 850, speed: 58, vary: 0.05, haste: 0.3, damage: 11, radius: 46, coins: 45, push: 0.04, from: 99, weight: 0 }, // brood mother
   { hp: 24, speed: 0, vary: 0, haste: 0, damage: 0, radius: 17, coins: 0, push: 0, from: 99, weight: 0 }, // egg
   { hp: 7, speed: 230, vary: 0.08, haste: 0, damage: 1.6, radius: 9, coins: 0, push: 1.2, from: 99, weight: 0 }, // hatchling
+  // It bites nobody, damage is what the shovel does: everything it does is announced, see GRAVE
+  { hp: 1300, speed: 72, vary: 0.05, haste: 0.3, damage: 12, radius: 40, coins: 45, push: 0.04, from: 99, weight: 0 }, // gravedigger
 ];
 
 /**
@@ -1114,6 +1116,25 @@ export const BROOD = {
 };
 
 /**
+ * The Gravedigger comes from below: watch the ground, and hit it while it is stuck. Rules in bosses/digger.ts. damage is a share of what
+ * stands in ZOMBIES, units the share of their health that allies and what was built lose, windup how long it is announced.
+ */
+export const GRAVE = {
+  /** Seconds until it digs in for the first time, that this takes, and that it walks around after it was stuck */
+  first: 2.5, dig: 0.7, walk: 9,
+  /** The mound: px per second, how fast it turns in rad/s, how close to somebody the ground cracks, seconds until it does anyway, ticks between two rumbles */
+  under: { speed: 235, turn: 3.2, near: 34, most: 7, rumble: 9 },
+  /** Where it breaks out */
+  up: { windup: 0.95, radius: 118, damage: 1.35, push: 820, units: 0.5 },
+  /** In its own hole. taken: times the damage */
+  stuck: { seconds: 2.5, taken: 1.5 },
+  /** The shovel: whoever is within `near` gets it, in an arc of so many rad. rest: seconds between two */
+  blow: { near: 118, windup: 0.7, reach: 138, arc: 2.1, rest: 0.9, damage: 1, push: 520, units: 0.35 },
+  /** Every so many blows it wakes up to `most` of the dead within reach, with a share of their health, nobody closer than `room` to a player. after: seconds until it digs in then */
+  raise: { every: 3, most: 5, reach: 460, health: 0.6, room: 70, after: 1.2 },
+};
+
+/**
  * How many zombies a wave has: base + perWave * w + square * w².
  * For every further player there are perPlayer times as many on top, and the boss has bossPerPlayer times its health on top.
  */
@@ -1127,11 +1148,13 @@ export const GOAL = 20;
 export const BOSS_EVERY = 5;
 export const isBossWave = (w: number) => w % BOSS_EVERY === 0;
 /** Which bosses come up to the goal, one after the other. After that they take turns. */
-const BOSSES: Readonly<Record<number, readonly number[]>> = { 5: [Z_BOSS], 10: [Z_BROOD], 15: [Z_BOSS], 20: [Z_BOSS] };
-const TURNS = [Z_BOSS, Z_BROOD] as const;
+const BOSSES: Readonly<Record<number, readonly number[]>> = { 5: [Z_BOSS], 10: [Z_BROOD], 15: [Z_DIGGER], 20: [Z_BOSS, Z_BROOD, Z_DIGGER] };
+const TURNS = [Z_BOSS, Z_BROOD, Z_DIGGER] as const;
 export const bossesOf = (w: number): readonly number[] => (w > 0 && isBossWave(w) ? BOSSES[w] ?? [TURNS[(w / BOSS_EVERY) % TURNS.length]!] : []);
 /** Seconds until the first one comes, and from one to the next */
 export const BOSS_ENTRY = { first: 4, next: 15 };
+/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what it brings along */
+export const TOGETHER = { health: 1.5, coins: 1.5, damage: 1 };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
@@ -1143,7 +1166,7 @@ export const firstWave = (type: number): number => {
  */
 export const DEBUT = {
   /** Size of the wave compared to a usual one, with a new kind and with the first bosses */
-  size: 0.65, bossSize: [0.6, 0.65, 0.75],
+  size: 0.65, bossSize: [0.6, 0.65, 0.75, 0.6],
   /** Share of the new kind in its first wave, and at least so many */
   share: 0.14, least: 3,
   /** Share of its weight in the waves after that, then all of it */
@@ -1155,9 +1178,15 @@ export const DEBUT = {
 export const newKind = (w: number): number => Math.max(0, ZOMBIES.findIndex((z) => z.from === w && z.from > 1));
 /** Entry for the boss of this wave in a list for the first bosses, 1 for later ones and without a boss */
 const bossShare = (list: readonly number[], w: number): number => (isBossWave(w) ? (list[w / BOSS_EVERY - 1] ?? 1) : 1);
-export const bossHealth = (w: number): number => bossShare(DEBUT.boss, w);
+const stamina = (w: number): number => bossesOf(w).reduce((n, type) => n + ZOMBIES[type]!.hp * toughness(type, w), 0);
+/** Share of its health that a boss of this wave has */
+export const bossHealth = (w: number): number => (bossesOf(w).length > 1 ? (TOGETHER.health * bossHealth(w - BOSS_EVERY) * stamina(w - BOSS_EVERY)) / stamina(w) : bossShare(DEBUT.boss, w));
+/** Times the usual damage that a boss of this wave and whoever comes with it does */
+export const bossDamage = (w: number, type: number): number => (bossesOf(w).length > 1 && (isBoss(type) || type === Z_HATCHLING) ? TOGETHER.damage : 1);
+/** Share of its coins that a boss of this wave has */
+export const bossCoins = (w: number): number => { const n = bossesOf(w).length; return n > 1 ? TOGETHER.coins / n : 1; };
 /** The same for one that comes out of turn */
-export const guestHealth = (w: number): number => bossHealth(Math.ceil(w / BOSS_EVERY) * BOSS_EVERY) * GUEST.health;
+export const guestHealth = (w: number): number => bossShare(DEBUT.boss, Math.ceil(w / BOSS_EVERY) * BOSS_EVERY) * GUEST.health;
 
 const curve = ({ base, perWave, square }: { base: number; perWave: number; square: number }, w: number) => base + perWave * w + square * w * w;
 const usualCount = (w: number) => curve(WAVE, w);
@@ -1181,7 +1210,7 @@ export const COINS = {
 export const usualLoot = (w: number, players: number): number => {
   const weights = ZOMBIES.map((_, kind) => spawnWeight(kind, w)), all = weights.reduce((n, x) => n + x, 0), mean = weights.reduce((n, x, kind) => n + x * ZOMBIES[kind]!.coins, 0) / all;
   const kind = newKind(w), each = kind ? mean + (ZOMBIES[kind]!.coins - mean) * DEBUT.share : mean;
-  return (waveCount(w, players) * each + bossesOf(w).reduce((n, type) => n + ZOMBIES[type]!.coins, 0)) * coinShare(players, w);
+  return (waveCount(w, players) * each + bossesOf(w).reduce((n, type) => n + ZOMBIES[type]!.coins, 0) * bossCoins(w)) * coinShare(players, w);
 };
 /** Share of the full health that coins of this value give back. The team shares the value of one wave, so for each of them a coin does more. */
 export const coinHeal = (value: number, w: number, players: number): number => (COINS.heal * players * value) / usualLoot(w, players);
@@ -1462,7 +1491,7 @@ export const FURY = {
   speed: 270,
 };
 /** Seconds after the start of a wave when that begins */
-export const furyStart = (w: number) => waveSpawnSeconds(w) + FURY.after + FURY.perWave * w + (isBossWave(w) ? FURY.boss : 0);
+export const furyStart = (w: number) => waveSpawnSeconds(w) + FURY.after + FURY.perWave * w + (isBossWave(w) ? FURY.boss + BOSS_ENTRY.next * (bossesOf(w).length - 1) : 0);
 /** 0 = calm, 1 = full speed */
 export const waveFury = (w: number, seconds: number) => Math.min(1, Math.max(0, seconds - furyStart(w)) / FURY.rise);
 export const waveBonus = (w: number) => BONUS.base + BONUS.perWave * w;

@@ -1,4 +1,5 @@
 /** The dead of the last seconds, for whoever can raise them: see RAISE in content.ts and kits/necromancer.ts */
+import { digs } from './bosses/digger';
 import { RAISE, RISEN, ZOMBIES, raiseMost, raiseReach, raiseWindow, unit } from './content';
 import { TICK, type Player, type Sim } from './sim';
 
@@ -10,9 +11,9 @@ const raises = (p: Player): boolean => p.abilities[1].id === 'raise';
 const listens = (p: Player): boolean => p.weapons.some((w) => w.id === 'wand' && w.tier > 1);
 const LONGEST = Math.max(...RAISE.window);
 
-/** Remembers a dead zombie, as long as there is somebody who could raise or hear it */
+/** Remembers a dead zombie, as long as there is somebody who could raise or hear it, also among the bosses */
 export function bury(sim: Sim, x: number, y: number, type: number): void {
-  if (!sim.players.some((p) => raises(p) || listens(p))) return;
+  if (!sim.players.some((p) => raises(p) || listens(p)) && !digs(sim)) return;
   sim.corpses.push({ x, y, type, age: 0 });
   if (sim.corpses.length > RAISE.remember) sim.corpses.shift();
 }
