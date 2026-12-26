@@ -1282,17 +1282,19 @@ export class Sim {
     for (let i = 0; i < zn; i++) {
       const c = Math.min(HROWS - 1, Math.max(0, (zy[i]! / HC) | 0)) * HCOLS + Math.min(HCOLS - 1, Math.max(0, (zx[i]! / HC) | 0));
       zcell[i] = c;
-      cellStart[c + 1]!++;
+      cellStart[c]!++;
     }
-    for (let c = 0; c < HCOLS * HROWS; c++) cellStart[c + 1]! += cellStart[c]!;
-    // Insert backwards, using the end offsets
+    // From how many to where each cell ends
+    let end = 0;
+    for (let c = 0; c <= HCOLS * HROWS; c++) {
+      end += cellStart[c]!;
+      cellStart[c] = end;
+    }
+    // Insert backwards, what is left in cellStart is where each cell starts
     for (let i = zn - 1; i >= 0; i--) {
-      const c = zcell[i]!;
-      cellItems[--cellStart[c + 1]!] = i;
+      const at = --cellStart[zcell[i]!]!;
+      cellItems[at] = i;
     }
-    // cellStart[c+1] now points to the start of c, so shift left by one
-    for (let c = 0; c < HCOLS * HROWS; c++) cellStart[c] = cellStart[c + 1]!;
-    cellStart[HCOLS * HROWS] = zn;
   }
 
   /** Calls fn for every living zombie whose edge lies within the radius. */
@@ -1400,9 +1402,9 @@ export class Sim {
   }
 
   private stepZombies(): void {
-    const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map } = this;
+    const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map, cellStart, cellItems } = this;
     const usualDamage = zombieDamageScale(this.wave) * (1 + this.omen.damage / 100);
-    const kf = Math.exp(-7 * TICK);
+    const kf = Math.exp(-7 * TICK), bites = ZOMBIES.map((_, type) => biteOf(this.omen, type));
     const nights = this.arena ? [] : this.zones.filter((z) => z.kind === 'night');
     const lures = baits(this), dares = challenges(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
     for (let i = 0; i < zn; i++) {
@@ -1411,13 +1413,16 @@ export class Sim {
       if (zrise[i]! > 0) { zrise[i]! -= TICK; continue; }
       const flying = zfly[i]! > 0;
       if (frozen && !flying) { zkx[i] = zky[i] = 0; zstate[i] = 0; continue; }
-      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * biteOf(this.omen, type);
+      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * bites[type]!;
       let x = zx[i]!, y = zy[i]!;
       const runs = type === Z_LOOTER, blind = nights.length > 0 && nights.some((n) => Math.hypot(n.x - x, n.y - y) < n.r);
       let tp: Player | Unit | null = null, td = 1e9;
       for (const p of this.players) {
         if (runs || blind || !visible(p)) continue;
-        const d = Math.hypot(p.x - x, p.y - y);
+        const dx = p.x - x, dy = p.y - y;
+        // Farther than the one before. Math.hypot() is slow.
+        if (dx * dx + dy * dy > td * td * 1.0001) continue;
+        const d = Math.hypot(dx, dy);
         if (d < td) { td = d; tp = p; }
       }
       if (!runs && !blind) for (const u of lures) {
@@ -1529,21 +1534,25 @@ export class Sim {
 
       // Push each other apart
       const cell = this.zcell[i]!, cc = cell % HCOLS, cr = (cell / HCOLS) | 0;
+      const widest = (def.radius + MAX_RADIUS) ** 2;
       let ox = 0, oy = 0;
       for (let r = cr > 0 ? cr - 1 : 0; r <= cr + 1 && r < HROWS; r++)
         for (let c = cc > 0 ? cc - 1 : 0; c <= cc + 1 && c < HCOLS; c++) {
           const h = r * HCOLS + c;
-          for (let k = this.cellStart[h]!, e = this.cellStart[h + 1]!; k < e; k++) {
-            const j = this.cellItems[k]!;
-            if (j === i || zhp[j]! <= 0 || zfly[j]! > 0) continue;
-            const dx = x - zx[j]!, dy = y - zy[j]!, rj = ZOMBIES[ztype[j]!]!.radius, min = (def.radius + rj) * 0.92, d2 = dx * dx + dy * dy;
-            if (d2 >= min * min || d2 < 1e-4) continue;
+          for (let k = cellStart[h]!, e = cellStart[h + 1]!; k < e; k++) {
+            const j = cellItems[k]!, dx = x - zx[j]!, dy = y - zy[j]!, d2 = dx * dx + dy * dy;
+            // Most of a cell is out of reach
+            if (d2 >= widest || d2 < 1e-4 || j === i || zhp[j]! <= 0 || zfly[j]! > 0) continue;
+            const rj = ZOMBIES[ztype[j]!]!.radius, min = (def.radius + rj) * 0.92;
+            if (d2 >= min * min) continue;
             const d = Math.sqrt(d2), push = ((min - d) / d) * (rj / (rj + def.radius)) * 0.5;
             ox += dx * push; oy += dy * push;
           }
         }
-      const ol = Math.hypot(ox, oy);
-      if (ol > 5) { ox *= 5 / ol; oy *= 5 / ol; }
+      if (ox * ox + oy * oy > 24.9) {
+        const ol = Math.hypot(ox, oy);
+        if (ol > 5) { ox *= 5 / ol; oy *= 5 / ol; }
+      }
       const free = pushOut(this.units, map, x + ox, y + oy, def.radius);
       map.collide(free.x, free.y, Math.min(22, def.radius));
       zx[i] = map.ox;
