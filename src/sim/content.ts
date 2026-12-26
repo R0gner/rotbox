@@ -248,7 +248,7 @@ export const WEAPONS = {
   flaregun: { cat: 'fire', kind: 'ranged', rarity: 1, price: 34, damage: 26, cooldown: 0.6, knock: 60, move: 0.95, recoil: 28, pellets: 1, spread: 0.03, speed: 700, range: 420, pierce: 0, blast: 60, burst: 'embers', feed: 'rounds', capacity: 5, reload: 0.5 },
   sprayer: { cat: 'fire', kind: 'ranged', rarity: 0, price: 18, damage: 2.6, cooldown: 0.06, knock: 8, move: 0.88, pellets: 1, spread: 0.24, speed: 390, range: 115, pierce: 99, flame: true, feed: 'tank', capacity: 70, litres: 5, reload: 2 },
   molotov: { cat: 'thrown', kind: 'ranged', rarity: 1, price: 36, damage: 30, cooldown: 1.1, knock: 40, move: 1, pellets: 1, spread: 0.04, speed: 440, range: 330, pierce: 0, blast: 68, lob: true, burst: 'oil', feed: 'bottles', capacity: 3, reload: 0.95 },
-  dragon: { cat: 'fire', kind: 'ranged', rarity: 3, price: 105, damage: 46, cooldown: 0.75, knock: 90, move: 0.75, recoil: 280, pellets: 1, spread: 0.03, speed: 430, range: 340, pierce: 99, girth: 11, trail: 'napalm', burst: 'napalm', feed: 'tank', capacity: 12, litres: 12, reload: 2.8 },
+  dragon: { cat: 'fire', kind: 'ranged', rarity: 3, price: 105, damage: 46, cooldown: 0.75, knock: 90, move: 0.75, recoil: 280, pellets: 1, spread: 0.03, speed: 430, range: 340, pierce: 99, girth: 11, enters: true, trail: 'napalm', burst: 'napalm', feed: 'tank', capacity: 12, litres: 12, reload: 2.8 },
   // Vampire
   claws: { cat: 'blade', kind: 'melee', rarity: 0, price: 18, damage: 12, cooldown: 0.17, knock: 30, move: 0.9, range: 52, arc: 1.7 },
   scythe: { cat: 'blade', kind: 'melee', rarity: 2, price: 58, damage: 34, cooldown: 0.6, knock: 0, move: 0.7, range: 90, arc: 3.6, pull: 330 },
@@ -260,7 +260,7 @@ export const WEAPONS = {
   // Out of weapon crates, see PRIZES and crates.ts. Damage is that of the first wave, cratePower comes on top. Never reloaded: capacity is all there is.
   vulcan: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 10, cooldown: 0.035, knock: 50, move: 0.75, recoil: 30, pellets: 1, spread: 0.12, speed: 1050, range: 640, pierce: 2, feed: 'belt', capacity: 200 },
   bazooka: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 120, cooldown: 0.75, knock: 300, move: 0.85, recoil: 320, pellets: 1, spread: 0.01, speed: 640, range: 720, pierce: 0, blast: 150, feed: 'grenades', capacity: 8 },
-  railgun: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 160, cooldown: 0.7, knock: 260, move: 0.85, recoil: 260, pellets: 1, spread: 0, speed: 2400, range: 1500, pierce: 99, girth: 14, feed: 'rounds', capacity: 8 },
+  railgun: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 160, cooldown: 0.7, knock: 260, move: 0.85, recoil: 260, pellets: 1, spread: 0, speed: 2400, range: 1500, pierce: 99, girth: 14, enters: true, feed: 'rounds', capacity: 8 },
   firehose: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 7, cooldown: 0.04, knock: 16, move: 0.8, pellets: 1, spread: 0.2, speed: 620, range: 300, pierce: 99, flame: true, feed: 'tank', capacity: 200, litres: 20 },
   tesla: { cat: 'crate', kind: 'ranged', rarity: 2, price: 0, damage: 24, cooldown: 0.28, knock: 20, move: 0.95, pellets: 1, spread: 0.02, speed: 1500, range: 420, pierce: 0, feed: 'magazine', capacity: 26 },
   buzzsaw: { cat: 'crate', kind: 'ranged', rarity: 2, price: 0, damage: 32, cooldown: 0.42, knock: 60, move: 0.9, recoil: 60, pellets: 1, spread: 0.02, speed: 620, range: 560, pierce: 6, ricochet: 260, girth: 13, feed: 'rounds', capacity: 14 },

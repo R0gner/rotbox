@@ -548,7 +548,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   dragon: {
     levels: [
       {},
-      { stats: { girth: 22, enters: true }, power: 1.2 },
+      { stats: { girth: 22 }, power: 1.2 },
       { power: 1.5, reaped: hoard },
       {
         power: 1.7,
