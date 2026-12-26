@@ -8,7 +8,9 @@ import { calm, createOnline, frames, go, seats, shot, startLocal, state } from '
 /* eslint-disable @typescript-eslint/no-explicit-any */
 test.describe.configure({ mode: 'parallel', timeout: 120_000 });
 const PHONE = { hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } };
-const SIZES = [[667, 375], [740, 360], [832, 384], [844, 390], [932, 430], [1180, 820], [390, 844]] as const;
+// 832 x 300 and the like: the bar of the browser takes its part of a phone lying on its side
+const LOW = [[832, 328], [832, 300], [780, 280], [640, 280]] as const;
+const SIZES = [[667, 375], [740, 360], [832, 384], [844, 390], [932, 430], [1180, 820], [390, 844], ...LOW] as const;
 test.use(PHONE);
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -80,6 +82,13 @@ const problems = (page: Page): Promise<string[]> => page.evaluate(() => {
     if (r.left < -0.5 || r.right > w + 0.5 || (r.height <= h && (r.top < -0.5 || r.bottom > h + 0.5))) found.push(`${name(e)} is outside: ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
     const b = box?.getBoundingClientRect();
     if (b && r.height <= b.height && (r.top < b.top - 1 || r.bottom > b.bottom + 1)) found.push(`${name(e)} cannot be scrolled into sight`);
+    // Whatever cuts it off, and the window itself: after scrolling to it all of a button is there
+    if (e.matches('button')) for (let a = e.parentElement; a; a = a.parentElement) {
+      const c = a.getBoundingClientRect(), cuts = getComputedStyle(a).overflowY !== 'visible';
+      if (!cuts || (r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.left >= c.left - 1 && r.right <= c.right + 1)) continue;
+      found.push(`${name(e)} is cut off by ${a.id || a.className}: ${Math.round(Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top))} of ${Math.round(r.height)} px`);
+      break;
+    }
     // The middle belongs to it, except for the cards with a button on them
     const top = document.elementFromPoint((r.left + r.right) / 2, Math.min(h - 1, (Math.max(r.top, b?.top ?? 0) + Math.min(r.bottom, b?.bottom ?? h)) / 2));
     if (!top || !(e.contains(top) || top.contains(e))) found.push(`${name(e)} is below ${top ? name(top) : 'nothing'}`);
@@ -106,12 +115,25 @@ const problems = (page: Page): Promise<string[]> => page.evaluate(() => {
   }));
   return [...new Set(found)];
 });
+/** What goes on or back has to be there at once, before anybody has scrolled: these are never part of what scrolls away */
+const alwaysThere = (page: Page): Promise<string[]> => page.evaluate(() => {
+  for (const e of document.querySelectorAll('.list, .slots, .page, .change, #overText')) e.scrollTop = 0;
+  const all = [...document.querySelectorAll<HTMLElement>('#close, #shopMenu, .foot button, .hp button, .deal button, #setupList button:first-child, #lobbyList button:first-child, #overList button, #askList button, .screen > .list button:last-child, #pads > .back, #hold button')];
+  return all.filter((e) => e.checkVisibility({ visibilityProperty: true })).flatMap((e) => {
+    const r = e.getBoundingClientRect();
+    let top = 0, bottom = innerHeight;
+    for (let a = e.parentElement; a; a = a.parentElement) if (getComputedStyle(a).overflowY !== 'visible') { const c = a.getBoundingClientRect(); top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); }
+    const seen = Math.min(r.bottom, bottom) - Math.max(r.top, top);
+    return seen >= r.height - 1 ? [] : [`"${e.innerText.replace(/\s+/g, ' ').slice(0, 20) || e.id}" is not there at once: ${Math.max(0, Math.round(seen))} of ${Math.round(r.height)} px`];
+  });
+});
 async function measure(page: Page, screen: string): Promise<void> {
   const before = page.viewportSize()!;
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
     await frames(page, 4);
-    expect.soft(await problems(page), `${screen} at ${width} x ${height}`).toEqual([]);
+    const there = width > height ? await alwaysThere(page) : [];
+    expect.soft([...there, ...await problems(page)], `${screen} at ${width} x ${height}`).toEqual([]);
     await shot(page, `phone-${screen}-${width}`);
   }
   await page.setViewportSize(before);
