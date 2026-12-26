@@ -17,7 +17,7 @@ import { SOURCE, SOURCES, roundTally } from '../sim/tally';
 import { UNIT_KINDS, ZONE_KINDS, type Unit, type Zone } from '../sim/units';
 import type { HitKind } from '../sim/dealt';
 import type { Coin } from '../sim/coins';
-import { BTN_ALL, MODES, type GameEvent, type GameSetup, type Mode, type Phase, type Player, type PlayerInput, type Sim } from '../sim/sim';
+import { BTN_ALL, MODES, type BlockKind, type GameEvent, type GameSetup, type Mode, type Phase, type Player, type PlayerInput, type Sim } from '../sim/sim';
 
 /** The server sends a snapshot every n simulation ticks: 60 / 3 = 20 per second */
 export const SNAPSHOT_TICKS = 3;
@@ -304,7 +304,7 @@ function readEvent(r: Reader): GameEvent {
     case 'windup': return { t, x: r.coord(), y: r.coord(), r: r.u8() };
     case 'ignite': return { t, x: r.coord(), y: r.coord(), r: r.u8(), big: r.u8() === 1 };
     case 'spawn': return { t, x: r.coord(), y: r.coord(), type: r.u8() };
-    case 'block': return { t, player: r.u8(), how: r.u8() as 0 | 1 | 2 };
+    case 'block': return { t, player: r.u8(), how: r.u8() as BlockKind };
     case 'broken': return { t, kind: UNIT_KINDS[r.u8()]!, x: r.coord(), y: r.coord() };
     case 'wave': return { t, n: r.u16(), bosses: Array.from({ length: r.u8() }, () => r.u8()) };
     case 'brood': return { t, what: DEEDS[r.u8()]!, x: r.coord(), y: r.coord() };
@@ -322,7 +322,7 @@ function readEvent(r: Reader): GameEvent {
 // ── Snapshots ──────────────────────────────────────────────────────
 
 const PHASES: readonly Phase[] = ['wave', 'cleared', 'shop', 'goal', 'over'];
-const FAST = ['x', 'y', 'kx', 'ky', 'face', 'hp', 'dash', 'dashA', 'roll', 'windup', 'rage', 'ram', 'vanish', 'ambush', 'reel', 'guard', 'form', 'fly', 'flyOf', 'spotX', 'spotY', 'charge', 'souls', 'mend', 'mendCd', 'rush', 'rushTier', 'lifeline', 'dose', 'invuln', 'using', 'swap', 'reload', 'reload2', 'storm', 'slowmo', 'raise', 'stun', 'slow', 'follow', 'spring', 'backX', 'backY', 'burn', 'money'] as const;
+const FAST = ['x', 'y', 'kx', 'ky', 'face', 'hp', 'dash', 'dashA', 'roll', 'windup', 'rage', 'ram', 'vanish', 'ambush', 'reel', 'guard', 'form', 'fly', 'flyOf', 'spotX', 'spotY', 'charge', 'souls', 'mend', 'mendCd', 'rush', 'rushTier', 'lifeline', 'dose', 'invuln', 'using', 'swap', 'reload', 'reload2', 'storm', 'slowmo', 'raise', 'worn', 'stun', 'slow', 'follow', 'spring', 'backX', 'backY', 'burn', 'money'] as const;
 
 /** Bits above the buttons of a player in a snapshot */
 const ALIVE = 32, GONE = 64, MOVING = 128;

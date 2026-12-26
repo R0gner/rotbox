@@ -1,5 +1,5 @@
 import type { AbilityId, UnitKind, WeaponId, ZoneKind } from '../../sim/content';
-import type { GameEvent, Player, Sim } from '../../sim/sim';
+import type { BlockKind, GameEvent, Player, Sim } from '../../sim/sim';
 import type { Unit, Zone } from '../../sim/units';
 import type { Effect } from '../../voices';
 import type { CharacterArt, Ctx } from '../draw';
@@ -22,7 +22,7 @@ export interface Look {
   /** Instead of the usual drawing of something on the ground, every frame */
   zones?: Partial<Record<ZoneKind, (r: Renderer, z: Zone, sim: Sim) => void>>;
   /** A shield of this character took a hit, how: see the block event */
-  blocked?: (r: Renderer, p: Player, how: 0 | 1 | 2) => void;
+  blocked?: (r: Renderer, p: Player, how: BlockKind) => void;
   /** Effects at the moment an ability is used */
   /** strength: that of the event, above 0 also marks a second press that did something of its own (see Kit.recasts) */
   abilities?: Partial<Record<AbilityId, (r: Renderer, e: { x: number; y: number; strength?: number }, p: Player) => void>>;

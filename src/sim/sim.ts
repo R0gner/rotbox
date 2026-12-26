@@ -5,7 +5,7 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
+  byTier, charred, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
@@ -35,7 +35,7 @@ import { barrelsBeside, interrupt, planGenerator, posts, stepGenerator, type GEN
 import type { Drop } from './supply';
 import { beginClaim, endClaim, leaveTrophy, stepClaim, stepTrophies, type Trophy } from './spoils';
 import { hastenTools, isTool, stepTools } from './tools';
-import { burstShot, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn';
+import { burstShot, isFire, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn';
 import { stepFlight } from './flight';
 import { mourn, replayOf, rulesOf, stepCarried } from './levels';
 import { calms, lightFeet, paceAt } from './levels/bullettime';
@@ -133,6 +133,8 @@ export interface Player {
   slowmo: number;
   /** Shield: above 0 for so many seconds raised, otherwise counting up to the refill, see kits/knight.ts */
   raise: number;
+  /** Shield: seconds without being hit until it refills, see SHIELD.rest */
+  worn: number;
   using: number;
   swing: number;
   swingDir: number;
@@ -242,6 +244,8 @@ export interface SimInternals {
  */
 export interface FormEvent { t: 'form'; of: Source; tier: number; kind: number; x: number; y: number; a: number; n: number; player: number; seen: boolean }
 
+/** See the block event */
+export type BlockKind = 0 | 1 | 2 | 3;
 export type GameEvent =
   | FormEvent
   /** draw: how far a bow was drawn, 0..1. mode: what is special about it, see Strike in levels/types.ts */
@@ -271,8 +275,8 @@ export type GameEvent =
   /** Something of a player was destroyed or is over */
   | { t: 'broken'; kind: UnitKind; x: number; y: number }
   /** A structure was repaired with a hit */
-  /** A shield took a hit. how: 0 = blocked, 1 = perfectly, 2 = it broke */
-  | { t: 'block'; player: number; how: 0 | 1 | 2 }
+  /** A shield took a hit. how: 0 = blocked, 1 = perfectly, 2 = it broke. 3 = a broken one is back */
+  | { t: 'block'; player: number; how: BlockKind }
   /** A blade from behind. Clients work this out themselves, like 'hit'. */
   | { t: 'stab'; x: number; y: number; a: number; dmg: number }
   /** A hit was avoided, a deadly one was survived, an invisible player shows up again */
@@ -399,6 +403,8 @@ export class Sim {
   readonly zbown = new Uint8Array(MAX_ZOMBIES);
   readonly zbsrc = new Uint8Array(MAX_ZOMBIES);
   readonly zbgen = new Uint8Array(MAX_ZOMBIES);
+  /** Seconds it has burned for, see FIRE.char */
+  readonly zchar = new Float32Array(MAX_ZOMBIES);
   /** 1: tougher than the others and worth more, see ELITE */
   readonly zelite = new Uint8Array(MAX_ZOMBIES);
   /** Seconds until a boss does what only it does: the next eggs. Only the server knows. */
@@ -537,7 +543,7 @@ export class Sim {
     return {
       id, char, x, y, px: x, py: y, kx: 0, ky: 0, moving: false, face, hp: stats.maxHp, alive: true, invuln: 0,
       weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], aside: null, reel: 0, prize: null, weaponCd: [0, 0], active: 0, swap: 0, using: 0,
-      ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, slowmo: 0, raise: 0,
+      ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, slowmo: 0, raise: 0, worn: 0,
       swing: 0, swingDir: 1, abilities: [{ id: a1, tier: 1 }, { id: a2, tier: 1 }], abilityCd: [0, 0],
       dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, souls: 0, beat: [0, 0], stock: [0, 0], after: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, dose: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
       ready: false, kills: 0, damage: 0, round: newTally(), last: newTally(), total: newTally(), gone: false, team: 0, cpu: null, ex: 0, ey: 0,
@@ -1348,7 +1354,7 @@ export class Sim {
     this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = this.zwet[i] = this.zlop[i] = 0;
     this.znext[i] = type === Z_BROOD ? BROOD.first : type === Z_DIGGER ? GRAVE.first : 0;
     this.zblows[i] = this.zraised[i] = 0;
-    this.zburn[i] = this.zbdps[i] = this.zbown[i] = this.zbsrc[i] = this.zbgen[i] = 0;
+    this.zburn[i] = this.zbdps[i] = this.zbown[i] = this.zbsrc[i] = this.zbgen[i] = this.zchar[i] = 0;
     if (rise > 0) this.events.push({ t: 'spawn', x, y, type });
   }
 
@@ -1420,7 +1426,7 @@ export class Sim {
   private stepZombies(): void {
     const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map, cellStart, cellItems } = this;
     const usualDamage = zombieDamageScale(this.wave) * (1 + this.omen.damage / 100) * (this.arena || this.lab ? 1 : waveWrath(this.wave, this.phaseT - this.patience));
-    const kf = Math.exp(-7 * TICK), bites = ZOMBIES.map((_, type) => biteOf(this.omen, type) * bossDamage(this.wave, type));
+    const kf = Math.exp(-7 * TICK), bites = ZOMBIES.map((_, type) => biteOf(this.omen, type) * bossDamage(this.wave, type, this.headcount));
     const nights = this.arena ? [] : this.zones.filter((z) => z.kind === 'night');
     const lures = baits(this), dares = challenges(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
     for (let i = 0; i < zn; i++) {
@@ -1604,6 +1610,7 @@ export class Sim {
     dmg *= spotted(this, i) * exposed(this, i);
     if (p) dmg = KITS[p.char]?.deal?.(p, dmg, this.zburn[i]! > 0) ?? dmg;
     dmg *= 1 + this.zlit[i]!;
+    if (flame || isFire(source)) dmg *= charred(this.zchar[i]!);
     struck(this, i, owner, source);
     const dealt = Math.min(dmg, this.zhp[i]!);
     if (p) {
@@ -1667,7 +1674,7 @@ export class Sim {
       const l = --this.zn;
       if (l === i) continue;
       for (const a of [this.zx, this.zy, this.zpx, this.zpy, this.zkx, this.zky, this.zhp, this.zmax, this.zrot, this.zspd, this.zcd,
-        this.zflash, this.zstun, this.zrise, this.zstate, this.zt, this.ztype, this.zlos, this.zid, this.zwalk, this.zburn, this.zbdps, this.zbown, this.zbsrc, this.zbgen,
+        this.zflash, this.zstun, this.zrise, this.zstate, this.zt, this.ztype, this.zlos, this.zid, this.zwalk, this.zburn, this.zbdps, this.zbown, this.zbsrc, this.zbgen, this.zchar,
         this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zwet, this.zlit, this.zlop, this.znext, this.zblows, this.zraised]) a[i] = a[l]!;
     }
   }

@@ -10,8 +10,9 @@ import { bashing, shieldOf, thrown, type Shield } from './shield';
 import type { Kit } from './types';
 
 /*
- * The shield lives in two fields of the player, both saved and sent:
+ * The shield lives in three fields of the player, all saved and sent:
  *   guard   >= 0: strength left. < 0: broken, gone for that many seconds more
+ *   worn    seconds without being hit until it refills
  *   raise   > 0: raised for that many seconds. <= 0: lowered, refills once it has counted up to 0. Below -SHIELD.pause it is away, see thrown()
  * What its level counts is in p.beat of its slot. The bash has three fields:
  *   spring  > SPRING: still rushing. Then the seconds in which something can come of it, see src/sim/levels/shields.ts
@@ -50,18 +51,21 @@ export const knight: Kit = {
 
   wave(_sim, p) {
     p.guard = shieldOf(p)?.max ?? 0;
-    p.raise = p.spring = p.follow = 0;
+    p.raise = p.worn = p.spring = p.follow = 0;
     p.beat = [0, 0];
   },
 
   step(sim, p, input) {
     const shield = shieldOf(p);
     stepRush(sim, p, shield);
+    p.worn = Math.max(0, p.worn - TICK);
     if (!shield) { p.raise = 0; return; }
     if (p.guard < 0) {
       p.raise = 0;
       p.guard += TICK;
-      if (p.guard >= -TICK / 2) p.guard = shield.max * SHIELD.back;
+      if (p.guard < -TICK / 2) return;
+      p.guard = shield.max * SHIELD.back;
+      if (!sim.replica) sim.events.push({ t: 'block', player: p.id, how: 3 });
       return;
     }
     const held = !!(input.buttons & (shield.slot ? BTN_SECONDARY : BTN_PRIMARY));
@@ -73,7 +77,7 @@ export const knight: Kit = {
       return;
     }
     if (p.raise > 0) { p.raise = -SHIELD.pause; rules(shield).lowered?.(sim, p, shield); } else p.raise = Math.min(0, p.raise + TICK);
-    const refill = p.raise >= -TICK / 2 ? (shield.max * TICK) / SHIELD.refill : 0;
+    const refill = p.raise >= -TICK / 2 && p.worn <= 0 ? (shield.max * TICK) / SHIELD.refill : 0;
     p.guard = Math.min(shield.max, p.guard + refill);
   },
 
@@ -83,8 +87,9 @@ export const knight: Kit = {
   },
 
   hurt(sim, p, damage, fromX, fromY, by) {
+    const horde = by < 0 && !sim.arena;
     const rush = bashing(p), shield = rush || p.raise > 0 ? shieldOf(p) : null;
-    if (!shield || !inFront(p, fromX, fromY, rush ? BASH.arc : shield.def.arc!)) return damage;
+    if (!shield || !inFront(p, fromX, fromY, rush ? BASH.arc : shield.def.arc!)) { if (horde) p.worn = SHIELD.rest; return damage; }
     // Zombies bite in every tick: a blocked bite has to wait as long as one that hurts
     if (by < 0) p.invuln = Math.max(p.invuln, 0.38);
     const a = Math.atan2(fromY - p.y, fromX - p.x), biter = by < 0 ? zombieAt(sim, fromX, fromY) : -1;
@@ -95,8 +100,9 @@ export const knight: Kit = {
       stopped(1, damage);
       return 0;
     }
+    if (horde) p.worn = SHIELD.rest;
     const absorbed = Math.min(damage, p.guard);
-    p.guard -= damage;
+    p.guard -= horde ? Math.min(damage + shield.max * SHIELD.wear, shield.max * SHIELD.most) : damage;
     const broke = p.guard <= 0;
     if (broke) { p.guard = -SHIELD.broken; p.raise = 0; }
     block(sim, p, shield, broke ? 2 : 0, absorbed);

@@ -17,6 +17,7 @@ import { ARENA, BOT_SKILLS, FEEDS, GOAL, LOW_AMMO, abilityCooldown, rescuer, rev
 import { rising } from './sim/corpses';
 import { opposes } from './sim/lab';
 import { toolWait } from './sim/tools';
+import { LOW_GUARD, guardState } from './sim/kits/shield';
 import { abilityStock, abilityWait, akimbo, reloadOf, type Player, type Sim } from './sim/sim';
 
 const $ = byId;
@@ -423,11 +424,14 @@ export class Ui {
         if (w.id === 'defib') { reviving(sim, p, w.id, h.cells[n]!); text(h.cells[n]!.querySelector<HTMLElement>('.left')!, reviveLeft(p)); }
         const d = weaponOf(w), endless = p.stats.endless > 0 && !p.aside, left = p.ammo[p.aside ? 0 : n]!;
         const reload = reloadOf(p, n as 0 | 1), busy = !!d.feed && reload > 0, tool = d.kind === 'tool', wait = tool ? toolWait(w.id, w.tier, p.stats.cooldown) : d.reload ?? 0;
-        text(h.ammo[n]!, !d.feed ? (p.aside ? t.feeds.rounds.gauge(num(left), num(d.capacity!)) : '') : endless ? '∞' : t.feeds[d.feed].gauge(supply(d, left), fullSupply(d)));
+        const guard = d.kind === 'shield' && !p.aside ? guardState(p) : null, unfed = p.aside ? t.feeds.rounds.gauge(num(left), num(d.capacity!)) : '';
+        text(h.ammo[n]!, guard ? t.feeds.rounds.gauge(num(Math.ceil(guard.left)), num(guard.max)) : !d.feed ? unfed : endless ? '∞' : t.feeds[d.feed].gauge(supply(d, left), fullSupply(d)));
         text(h.names[n]!, busy && !tool ? t.feeds[d.feed!].reloading : title(nameOf(w.id), w.tier));
-        h.cells[n]!.classList.toggle('scarce', (!!d.feed || !!p.aside) && !endless && left <= d.capacity! * LOW_AMMO);
+        h.cells[n]!.classList.toggle('scarce', guard ? guard.left <= guard.max * LOW_GUARD : (!!d.feed || !!p.aside) && !endless && left <= d.capacity! * LOW_AMMO);
         // Single rounds fill the bar in steps, everything else in one long go. One more for a tool takes so long that it has a bar of its own.
-        const done = !busy ? 0 : FEEDS[d.feed!].single && !tool ? left / d.capacity! : 1 - reload / wait;
+        const loaded = !busy ? 0 : FEEDS[d.feed!].single && !tool ? left / d.capacity! : 1 - reload / wait;
+        // A broken shield comes back like a magazine
+        const done = guard && guard.back < 1 ? guard.back : loaded;
         // A tool without a supply recharges like an ability
         h.cds[n]!.style.transform = `scaleY(${toolShare(p, n as 0 | 1)})`;
         h.reloads[n]!.style.transform = `scaleX(${Math.min(1, Math.max(0, done))})`;

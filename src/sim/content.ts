@@ -869,6 +869,14 @@ export const SHIELD = {
   /** Seconds after lowering until it refills, and from empty to full */
   pause: 1,
   refill: 3,
+  /**
+   * Against zombies, not in the arena. wear: share of its full strength that every blocked hit costs on top of the damage, so that many
+   * small ones are what breaks it. most: a single hit never costs more than this share, however hard it is. rest: seconds without
+   * being hit until it refills.
+   */
+  wear: 0.08,
+  most: 0.5,
+  rest: 2.5,
   /** Seconds it is gone after breaking, and the share it comes back with */
   broken: 4,
   back: 0.35,
@@ -927,7 +935,15 @@ export const FIRE = {
   /** The fireproof do this much more damage to burning zombies, and take this share of a barrel or bloater */
   bonus: 1.3,
   proof: 0.3,
+  /**
+   * The longer a zombie burns, the less any fire does to it, no matter whose it is: good against many, not against one that lasts.
+   * after: seconds of burning that change nothing. Every further one takes `each` off, down to `least`. most: it never counts more seconds
+   * than this. cool: seconds it forgets in every second without flames.
+   */
+  char: { after: 1.5, each: 0.25, least: 0.25, most: 6, cool: 1 },
 };
+/** Share of the damage of fire that still counts for a zombie that has burned for so many seconds */
+export const charred = (seconds: number): number => Math.max(FIRE.char.least, 1 - FIRE.char.each * Math.max(0, seconds - FIRE.char.after));
 
 // ── Characters ─────────────────────────────────────────────────────
 /** What a character can do all the time, without a button. The effects are stats, so items can add to them. */
@@ -1115,6 +1131,8 @@ export const BROOD = {
   egg: { seconds: 5, brood: 4, away: 200, within: 780, apart: 230 },
   /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
   scream: { near: 150, windup: 0.9, radius: 215, push: 900, damage: 5, rest: 5 },
+  /** Times the damage of her and her brood in a wave that is hers alone, and so much more for every further player. With other bosses: TOGETHER */
+  fierce: { base: 1.3, perPlayer: 0.7 },
 };
 
 /**
@@ -1187,8 +1205,8 @@ const stamina = (w: number): number => bossesOf(w).reduce((n, type) => n + ZOMBI
 /** Share of its health that a boss of this wave has */
 export const bossHealth = (w: number): number => (bossesOf(w).length > 1 ? (TOGETHER.health * bossHealth(w - BOSS_EVERY) * stamina(w - BOSS_EVERY)) / stamina(w) : bossShare(DEBUT.boss, w));
 /** Times the usual damage that a boss of this wave and whoever comes with it does */
-export const bossDamage = (w: number, type: number): number => {
-  if (bossesOf(w).length < 2) return 1;
+export const bossDamage = (w: number, type: number, players = 1): number => {
+  if (bossesOf(w).length < 2) return type === Z_BROOD || type === Z_HATCHLING ? BROOD.fierce.base + BROOD.fierce.perPlayer * (players - 1) : 1;
   return isBoss(type) ? TOGETHER.damage : type === Z_HATCHLING ? TOGETHER.hatchling : 1;
 };
 /** Share of its coins that a boss of this wave has */

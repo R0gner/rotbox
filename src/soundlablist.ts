@@ -8,7 +8,7 @@ import { icon } from './icons';
 import { ABILITIES, CATEGORIES, ENEMIES, UNITS, WEAPONS, Z_BOSS, abilitySlot, isBoss, weapon, weaponAt, type AbilityId, type Feed, type UnitKind, type WeaponId } from './sim/content';
 import { LEVELS } from './render/levels';
 import { formIcon, levelName, soundName } from './levelwords';
-import type { GameEvent } from './sim/sim';
+import type { BlockKind, GameEvent } from './sim/sim';
 import { ABILITY_SOUNDS, EVENT_SOUNDS, FEED_SOUNDS, UI_SOUNDS, WEAPON_SOUNDS, brokenSound, killSound, type Say, type UiSound } from './sounds';
 import type { WeaponSound } from './render/looks/types';
 import type { Effect } from './voices';
@@ -161,7 +161,7 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
   const waves = () => t.arena.modes.waves, fire = () => t.soundlab.heads.blasts;
   const blast = (id: Name, picture: string, r: number): Example => ({ group: 'weapon', id, head: fire, icon: picture, event: ({ x, y }) => ({ t: 'explosion', x, y, r, acid: false }) });
   const own = (id: 'down' | 'dodge' | 'saved' | 'appear' | 'revived' | 'drawn' | 'touchdown' | 'spared', picture: string): Example => ({ group: 'player', id, icon: picture, event: ({ player }) => ({ t: id, player }) });
-  const block = (id: Name, picture: string, how: 0 | 1 | 2): Example => ({ group: 'player', id, icon: picture, event: ({ player }) => ({ t: 'block', player, how }) });
+  const block = (id: Name, picture: string, how: BlockKind): Example => ({ group: 'player', id, icon: picture, event: ({ player }) => ({ t: 'block', player, how }) });
   return {
     hit: [
       { group: 'enemy', id: 'hit', icon: icon('weapon', 'pistol'), every: 85, event: (at) => ({ t: 'hit', ...at, a: 0, dmg: 5, crit: false, flame: false }) },
@@ -191,7 +191,7 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
     dodge: [own('dodge', icon('item', 'feather'))],
     appear: [own('appear', icon('ability', 'vanish'))],
     leech: [{ group: 'player', id: 'leech', icon: icon('passive', 'thirst'), event: (at) => ({ t: 'leech', ...at }) }],
-    block: [block('block', icon('weapon', 'buckler'), 0), block('perfect', icon('weapon', 'kite'), 1), block('shieldBroken', icon('weapon', 'tower'), 2)],
+    block: [block('block', icon('weapon', 'buckler'), 0), block('perfect', icon('weapon', 'kite'), 1), block('shieldBroken', icon('weapon', 'tower'), 2), block('shieldBack', icon('weapon', 'spiked'), 3)],
     gathered: [{ group: 'player', id: 'gathered', icon: icon('thing', 'coin'), every: 150, event: ({ player }) => ({ t: 'gathered', player, hp: 1 }) }],
     coin: [{ group: 'player', id: 'coin', icon: icon('thing', 'coin'), every: 120, event: ({ x, y }) => ({ t: 'coin', id: 1, x, y, value: 1 }) }],
     wave: [false, true].map((boss): Example => ({ group: 'arena', id: boss ? 'bossWave' : 'wave', head: waves, icon: icon('enemy', boss ? 'boss' : 'walker'), event: () => ({ t: 'wave', n: 1, bosses: boss ? [Z_BOSS] : [] }) })),

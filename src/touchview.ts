@@ -9,6 +9,7 @@ import { byId, fill, supply, text } from './markup';
 import { FEEDS, LOW_AMMO, capacity, weaponOf } from './sim/content';
 import { isTool, toolWait } from './sim/tools';
 import { crowding } from './sim/units';
+import { LOW_GUARD, guardState } from './sim/kits/shield';
 import { abilityWait, akimbo, reloadOf, type Player, type Sim } from './sim/sim';
 import type { Touch } from './touch';
 import { STICK, type Finger } from './touchfingers';
@@ -164,6 +165,8 @@ export class TouchView {
   }
   private weapon(e: HTMLElement, sim: Sim, p: Player, n: 0 | 1): void {
     if (isTool(p, n)) { this.tool(e, sim, p, n); return; }
+    const guard = weaponOf(p.weapons[n]).kind === 'shield' && !p.aside ? guardState(p) : null;
+    if (guard) { this.shield(e, p, n, guard); return; }
     // One out of a crate is on both buttons, with one supply
     const { id, tier } = p.weapons[n], d = weaponOf(p.weapons[n]), left = p.ammo[p.aside ? 0 : n]!, guns = !!p.aside || (!!d.feed && p.stats.endless <= 0), reload = d.feed ? reloadOf(p, n) : 0;
     fill(e.querySelector('em')!, formIcon(id, tier));
@@ -172,6 +175,13 @@ export class TouchView {
     this.state(e, Math.min(1, wait), '', guns ? (d.feed ? supply(d, left) : String(left)) : '');
     e.classList.toggle('act', n === p.active || !!p.aside || akimbo(p));
     e.classList.toggle('scarce', guns && left <= d.capacity! * LOW_AMMO);
+  }
+  /** What is left of it, and dark until a broken one is back */
+  private shield(e: HTMLElement, p: Player, n: 0 | 1, { left, max, back }: NonNullable<ReturnType<typeof guardState>>): void {
+    fill(e.querySelector('em')!, formIcon(p.weapons[n].id, p.weapons[n].tier));
+    this.state(e, 1 - back, back < 1 ? String(Math.ceil(-p.guard)) : '', back < 1 ? '' : String(Math.ceil(left)));
+    e.classList.toggle('act', n === p.active);
+    e.classList.toggle('scarce', left <= max * LOW_GUARD);
   }
   /** With a supply it can be used until nothing is left, without one it recharges like an ability */
   private tool(e: HTMLElement, sim: Sim, p: Player, n: 0 | 1): void {
