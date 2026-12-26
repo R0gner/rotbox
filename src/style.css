@@ -185,7 +185,7 @@ h1 span { color: var(--red); }
 .bar, .hp { position: relative; flex: 1; height: 19px; border-radius: 6px; background: #2a1514; overflow: hidden; }
 .bar i, .hp i { position: absolute; inset: 0; background: linear-gradient(#f05a45, #b92a1d); transform-origin: left; }
 .bar i { transition: transform .12s; }
-.bar span, .hp span { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 19px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+.bar span, .hp > span { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 19px; font-weight: 800; text-shadow: 0 1px 2px #000; }
 .low .bar { animation: pulse .5s infinite alternate; }
 @keyframes pulse { to { box-shadow: 0 0 0 3px #ff3b2a; } }
 .cells { container: cells / inline-size; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 7px; }
@@ -369,8 +369,8 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .offer.cur { border-color: var(--c); background: color-mix(in srgb, var(--c) 17%, transparent); }
 .offer.sold > *, .offer.useless > * { opacity: .4; }
 /* Its room is always there. The words need all of the width, so it stands below the picture. For fingers it is at the end of the line, see phone.css. */
-body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(0, 1fr); align-content: center; row-gap: 1px; } body:not(.touch) .offer > .what { grid-area: 1 / 2 / 3 / 3; align-self: center; } body:not(.touch) .offer > .lock { height: 18px; } body:not(.touch) .offer > em { --icon: 40px; }
-.lock { flex: none; align-self: stretch; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--dim); font-size: 17px; }
+body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(0, 1fr); align-content: center; row-gap: 1px; } body:not(.touch) .offer > .what { grid-area: 1 / 2 / 3 / 3; align-self: center; } body:not(.touch) .offer > .lock { height: 18px; } body:not(.touch) .offer > em { --icon: 40px; align-self: start; }
+.lock { flex: none; align-self: stretch; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--dim); font-size: 17px; } .lock .icon { margin: 0; }
 .lock.on { color: #ffcf63; } .offer.locked { background: rgba(255, 207, 99, .1); } .offer.locked.cur { background: color-mix(in srgb, var(--c) 17%, transparent); }
 .mouse button.lock:hover { color: #fff; } .thing .lock { width: 34px; height: 44px; margin: 0; align-self: flex-start; font-size: 20px; }
 .offer.useless { filter: grayscale(1); } .offer.useless strong { font-size: 12.5px; }
