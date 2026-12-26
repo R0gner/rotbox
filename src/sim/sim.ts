@@ -7,7 +7,7 @@ import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
+  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, GOAL, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
@@ -305,10 +305,13 @@ export type GameEvent =
   /** A bet on the wave is decided */
   | { t: 'bet'; player: number; id: ItemId; won: boolean }
   | { t: 'shop' }
+  /** The last wave of the usual run is survived */
+  | { t: 'goal' }
   | { t: 'buy'; player: number; ok: boolean }
   | { t: 'over' };
 
-export type Phase = 'wave' | 'cleared' | 'shop' | 'over';
+/** goal: every wave of the usual run is survived, and somebody has to decide whether it goes on */
+export type Phase = 'wave' | 'cleared' | 'shop' | 'goal' | 'over';
 
 /** How fast the bullets of each source turn towards zombies, by place in SOURCES */
 let seeking: number[] | null = null;
@@ -330,6 +333,8 @@ export class Sim {
   /** Only for the stress test and the demo */
   god = false;
   friendlyFire: boolean;
+  /** The goal is behind them, or there never was one: nothing stops the run any more */
+  endless = false;
   /** Set in the lab: no waves, shop or game over, see lab.ts */
   lab: Lab | null = null;
   /** Set when players fight each other over a number of rounds, see arena.ts */
@@ -513,7 +518,7 @@ export class Sim {
     const p = this.newPlayer(pid, mate?.x ?? WORLD_W / 2, mate?.y ?? WORLD_H / 2, 0, char);
     // Latecomers get a good part of what the others could have earned so far
     let earned = 0;
-    for (let w = 1; w < this.wave + (this.phase === 'shop' ? 1 : 0); w++) earned += waveCount(w, 1) * 1.25 + waveBonus(w);
+    for (let w = 1; w < this.wave + (this.phase === 'shop' || this.phase === 'goal' ? 1 : 0); w++) earned += waveCount(w, 1) * 1.25 + waveBonus(w);
     p.money = Math.floor(earned * 0.6);
     p.invuln = 2.5;
     this.players[pid] = p;
@@ -597,7 +602,7 @@ export class Sim {
   }
 
   step(inputs: readonly PlayerInput[]): void {
-    if (this.phase === 'shop' || this.phase === 'over') return;
+    if (this.phase === 'shop' || this.phase === 'goal' || this.phase === 'over') return;
     this.tick++;
     this.time += TICK;
     this.zpx.set(this.zx.subarray(0, this.zn));
@@ -1882,9 +1887,32 @@ export class Sim {
       p.medkits = 0;
       p.ready = false;
     }
-    // Only now everybody's items of the last wave are gone
+    if (this.isLast) {
+      this.endless = true;
+      this.phase = 'goal';
+      this.events.push({ t: 'goal' });
+      return;
+    }
+    this.fillShop();
+  }
+  /** Only when everybody's items of the last wave are gone */
+  private fillShop(): void {
+    this.phase = 'shop';
     for (const p of this.players) if (!p.gone) this.rollOffers(p);
     this.events.push({ t: 'shop' });
+  }
+
+  /** The goal comes after this wave. Computer players among themselves have none. */
+  get isLast(): boolean {
+    return this.wave === GOAL && !this.endless && !this.arena && !this.lab && this.players.some((p) => !p.gone && !p.cpu);
+  }
+  /** On from the goal without an end, first into the shop */
+  goOn(): void {
+    if (this.phase === 'goal') this.fillShop();
+  }
+  /** The run ends at the goal. Nobody has fallen, so there is no event, and the round is closed already. */
+  stop(): void {
+    if (this.phase === 'goal') this.phase = 'over';
   }
 
   medkitPrice(p: Player): number {

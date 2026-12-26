@@ -34,7 +34,7 @@ export interface Situation {
   fight: boolean | null;
   /** Arena only: whether the ring has begun to close in this round. null: not in the arena. */
   ring: boolean | null;
-  /** Seconds since the end of the game */
+  /** Seconds since the end of the game, or since the goal */
   over: number;
 }
 /** The closing sound has this long for itself */
@@ -50,7 +50,7 @@ export function trackFor(s: Situation): Moment | null {
   if (s.fight !== null) return s.fight ? 'wave' : 'menu';
   switch (s.phase) {
     case 'wave': case 'cleared': return fightTrack(s);
-    case 'over': return s.over < OVER_SECONDS ? null : 'menu';
+    case 'goal': case 'over': return s.over < OVER_SECONDS ? null : 'menu';
     default: return 'menu';
   }
 }

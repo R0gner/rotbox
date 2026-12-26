@@ -1082,6 +1082,8 @@ export const WAVE = { base: 13, perWave: 2.7, square: 0.2, perPlayer: 1.5, bossP
 export const PURSE = { base: 11, perWave: 1.5, square: 0.06 };
 /** Seconds within which they appear: base + perWave * w, at most so many */
 export const PACE = { base: 13, perWave: 1.2, most: 38 };
+/** A run is won with this wave, whoever wants to goes on without an end */
+export const GOAL = 20;
 export const BOSS_EVERY = 5;
 export const isBossWave = (w: number) => w % BOSS_EVERY === 0;
 /**
