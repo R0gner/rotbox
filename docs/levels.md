@@ -173,37 +173,43 @@ Arena: a drawn cut does not move its owner more than 160.
 
 ### Shields
 
-**buckler**
+**buckler**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Quick Hand | A perfect block makes the next attack of the other hand twice as fast | a polished rim that flashes | a bright ring |
-| III | Discus | Letting go right after a perfect block throws it: it hits 3 and comes back | it flies flat and spinning | a humming disc |
-| IV | **Echo** | Every perfect block is stored, up to 3: a thrown buckler strikes a ringing wave at each stop per stored block | a silver mirror with up to 3 rings on it | the notes of the stored blocks, played as a chord |
+| II | Quick Hand | After a perfect block the other hand strikes at once, and the pause after that strike is half as long | a polished rim; light runs along the arm that is about to strike | a bright ring |
+| III | Discus | Letting go within half a second after a perfect block throws it: it hits up to 3 and is back after 0.48 s, until then it cannot be raised. With nobody in reach it stays on the arm | it flies flat and spinning; a bow of light runs out as long as it could be thrown | a humming disc, the hand that takes it |
+| IV | **Echo** | Every perfect block is stored, up to 3: a thrown buckler strikes a ring at each stop, stronger per stored block, that stuns for half a second | a silver mirror with up to 3 rings on it | the stored blocks as a chord of one, two or three notes |
 
-**kite**
+Arena: the disc and its rings do half the damage.
 
-| Level | Name | Rules | Sees | Hears |
-|---|---|---|---|---|
-| II | Standard | Friends behind the raised shield take a fifth less | a pennant; a soft blue wedge behind the shield | a flag in the wind |
-| III | Phalanx | Standing still with it raised for 1 s plants it: nothing pushes any more, and biters fall back twice as far | spikes at the bottom dig in | a dull ram into the ground |
-| IV | **Lionheart** | A planted shield stores what it blocks; letting go sends a lion of light ahead with half of it, 260 far | a golden lion on the shield whose eyes fill up | a roar |
-
-**spiked**
+**kite**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Barbs | Biters keep a spike: 3 s of damage, and they cannot be cured of it by falling back | small spikes stick in them | a snap |
-| III | Porcupine | After 8 blocked bites the spikes shoot out ahead as a fan | the spikes grow with every bite | a crossbow, many times |
-| IV | **Iron Maiden** | The bash closes the shield around the first one hit: held for 2 s, everything others do to it is done to its neighbours too, at a third | two halves of iron with a red glow inside | iron doors |
+| II | Standard | The knight and friends behind the raised shield take a fifth less, from all sides | a pennant; a soft blue wedge behind the shield | the cloth cracks when it goes up |
+| III | Phalanx | Standing still with it raised for 1 s plants it: nothing pushes any more, and biters fall back twice as far | three feet grow out at the bottom and dig in | a dull ram into the ground |
+| IV | **Lionheart** | A planted shield stores what it blocks. Letting go, walking on or a broken shield sends a lion of light ahead, 260 far, the fuller the harder. Below 15 % there is none | a golden lion whose eyes fill up, a bow shows how far | a roar |
 
-**tower**
+Arena: the lion does half the damage.
+
+**spiked**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Loophole | Raised, it lets own and friendly shots through and adds 15 % to them | a slit with light in it | a slide of metal |
-| III | Drawbridge | The bash throws it flat on the ground first: everybody in front lies under it for 1 s | it falls over like a gate | chains, then a crash |
-| IV | **Castle** | Raised for 2 s it grows walls to both sides, 60 each, which stay up to 6 s after moving on | two stone wings with battlements | stone on stone, a horn |
+| II | Barbs | Biters keep a spike: 3 s of damage, up to 3 at once | hooks on the spikes; one sticks in them | a snap |
+| III | Porcupine | Every eighth blocked hit, whatever it was, shoots 7 spikes ahead as a fan. They stick as well | the spikes grow with every hit | a crossbow, many times |
+| IV | **Iron Maiden** | The bash shuts in the closest one it hits: held for 2 s, and whatever is done to it is done to 8 neighbours too, at a third. The shield can be used meanwhile | two halves of black iron with a red glow inside | iron doors |
+
+Arena: whoever strikes the shield from close by takes the damage of a spike once. The iron maiden needs a crowd.
+
+**tower**, finished
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Loophole | Behind the raised shield the other hand is slowed less, and shots of friends that leave through the slit do 15 % more, once | a slit with light in it, a flash on the shot | a slide of metal |
+| III | Drawbridge | At the end of the bash it falls over ahead of the knight, 118 long: everybody under it lies there for 1.6 s | it falls over like a gate | chains, then a crash |
+| IV | **Castle** | Raised for 2 s it grows walls to both sides, two pieces each. They stop zombies, shots of friends pass over them, and they stay up to 6 s after moving on | stones that fill up, then two wings with battlements | stone on stone, a horn |
 
 Arena: the walls of the castle stay for 2 s.
 
@@ -503,14 +509,18 @@ Arena: the circle is 120 and only hides its owner.
 
 Arena: the roost is 2 bats.
 
-**bash**
+**bash**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Follow Through | The next cut within 1 s counts as the third one of a row | the blade glows after it | a drum roll |
-| III | Domino | Whoever is hit falls against others, up to 3 deep | a wedge that falls over | blows one after the other |
-| IV | Bounce Back | Ending at a wall or a brute throws the knight back to the start, shield full | a spring of light | a rebound |
-| V | **Siege Ram** | The bash drives a ram of light ahead, 200 beyond the knight, and leaves a lane friends walk faster in | a ram's head | a gate being broken |
+| II | Follow Through | The first strike within 1 s after it goes all the way around and does 15 % more. A sword that has a row ends it with that | light around the blade until it is made | a drum roll |
+| III | Domino | Whoever is hit falls against others, up to 3 rows deep, for 0.4 of the damage | they tip over row by row | blows one after the other |
+| IV | Bounce Back | Pressing again within 1 s leaps back to where it began. Ending at a wall, a brute, a boss or an opponent makes the shield whole, also a broken one | a dotted line and a ring show where it would lead; a spring of light | a rebound |
+| V | **Siege Ram** | The bash drives a ram of light ahead, 200 beyond the knight, and leaves a lane on which friends are 30 % faster | a ram's head | a gate being broken |
+
+Arena: nobody falls against anybody. The ram does half the damage.
+
+The way back of Bounce Back is a second press and never happens by itself: thrown back without wanting it, one ends up in the crowd one has just left. Follow Through is worth more the better the third cut of the sword is, so bash IV with a sword IV is about 13 % above what it was.
 
 **medpack**
 
@@ -595,14 +605,16 @@ Arena: opponents are a fifth slower for 0.6 s and nothing else. Freeze Frame goe
 
 Arena: the missed rounds do not come back.
 
-**taunt**
+**taunt**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Insult | Challenged ones bite each other in passing | small stars | a laugh |
-| III | Duel | The strongest one is marked: beating it gives the shield back | a gauntlet over it | a trumpet |
-| IV | Hold the Line | Every challenged one gives a point of armour, 12 at most | plates around the knight | metal per plate |
-| V | **King's Challenge** | A banner stays where it was called: friends near it share the knight's armour, fallen ones get up faster | a banner as high as a tree | a whole brass section |
+| II | Insult | Challenged ones bite each other in passing | sparks where they bite | angry voices |
+| III | Duel | The strongest one is marked, in the arena the opponent: when it falls, whoever did it, the shield is whole again | a gauntlet over it | a trumpet |
+| IV | Hold the Line | Every challenged one gives a point of armour, 10 at most | a plate around the knight for each | as before |
+| V | **King's Challenge** | A banner stays where it was called: friends near it share the armour of the challenge, and everybody there does 10 % more | a banner that stands in the ground | a whole brass section |
+
+Arena: nobody bites anybody, and one opponent is one point of armour.
 
 **clone**
 
@@ -732,6 +744,6 @@ One level is one entry at the same place of the list in each file of its package
 3. Texts, `src/i18n/levels/en/guns.ts` and `de/guns.ts`: `smg: [{}, { name: 'Hail', what: '...', sounds: { mode1: '...' } }]`. `arena` if it is something else there.
 4. Icon: a drawing in `tools/icons/drawings/levels_guns.py`, built as `src/icons/weapon-smg-2.svg`. Without a picture of its own a level shows the one before.
 5. `tests/unit/levels/guns.test.ts`: take the id off the list there once all of its levels are done, and test the rules with `scene.ts`. `check.ts` then wants a text in both languages, a picture and a difference besides damage for every level.
-6. Balance: `npx vite build --ssr tools/levels/measure.ts --outDir <somewhere>` and `node <somewhere>/server.mjs smg`. `power` should stay within 10 % of `baseline.json`, which holds the numbers before there were forms (of the spring plate, which never was without them: those it came with); `power` of the level is what to turn.
+6. Balance: `npx vite build --ssr tools/levels/measure.ts --outDir <somewhere>` and `node <somewhere>/server.mjs smg`. `power` should stay within 10 % of `baseline.json`, which holds the numbers before there were forms (of the spring plate, which never was without them: those it came with); `power` of the level is what to turn. Better than the baseline is `main` as it is now: build the same `measure.ts` there and compare. Shields, bash and taunt are carried by a knight with a sword of the same level, next to a friend and with spitters among the zombies: `lost` is what the knight loses, `kept` what the shield blocked, `mate` what the friend loses, `stops` how many are stunned. `--forms` counts how often each effect happens.
 
 The first three show all of it: `pistol.ts` marks, last rounds and shots that fly on, `sword.ts` combos, extra shots and ground, `turret.ts` structures that change what they do.
