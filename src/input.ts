@@ -18,6 +18,10 @@ export interface MenuInput {
   page: boolean;
   /** The shoulder buttons of a controller: the tab or page before and after */
   prev: boolean; next: boolean;
+  /** Opens the details of what is selected, and closes them again. The same button in every menu. */
+  details: boolean;
+  /** The button for extra is down. Whatever has to be held begins with a new press of it. */
+  holding: boolean;
   /** Explains what is selected, controllers only: the mouse simply rests on it */
   info: boolean;
   /** Right stick or its keys, -1 to 1: moves long contents */
@@ -30,18 +34,18 @@ export interface MenuInput {
  * The buttons of a menu by what they do. Hints ask the device what is printed on them with sign(), no menu writes a
  * letter itself: the same place has another letter on every kind of controller.
  */
-export type MenuButton = 'confirm' | 'alt' | 'back' | 'extra' | 'prev' | 'next' | 'info' | 'start' | 'page';
+export type MenuButton = 'confirm' | 'alt' | 'back' | 'extra' | 'prev' | 'next' | 'details' | 'info' | 'start' | 'page';
 
 /** Nothing is pressed */
 export const IDLE: Readonly<MenuInput> = {
-  up: false, down: false, left: false, right: false, confirm: false, alt: false, back: false, extra: false, start: false, enter: false, page: false, prev: false, next: false, info: false, scroll: 0, join: false,
+  up: false, down: false, left: false, right: false, confirm: false, alt: false, back: false, extra: false, start: false, enter: false, page: false, prev: false, next: false, details: false, holding: false, info: false, scroll: 0, join: false,
 };
 
 /** Only for menus, above the buttons of the simulation. SEAT is the press that joins: Space or A, whatever the keys have been changed to. */
 export const SEAT = 128;
 /** Opens the menu */
 export const START = 32;
-const ENTER = 64, PAGE = 256, PREV = 512, NEXT = 1024, INFO = 2048;
+const ENTER = 64, PAGE = 256, PREV = 512, NEXT = 1024, INFO = 2048, DETAILS = 4096;
 
 /** Pixels per frame that the right stick moves long contents when pushed all the way */
 export const SCROLL_SPEED = 22;
@@ -116,7 +120,7 @@ export abstract class Device {
     return {
       up: fire === 'u', down: fire === 'd', left: fire === 'l', right: fire === 'r',
       confirm: !!(hit & BTN_PRIMARY), alt: !!(hit & BTN_SECONDARY), back: !!(hit & BTN_ABILITY1), extra: !!(hit & BTN_ABILITY2), start: !!(hit & START), enter: !!(hit & ENTER), page: !!(hit & PAGE), join: !!(hit & SEAT),
-      prev: !!(hit & PREV), next: !!(hit & NEXT), info: !!(hit & INFO), scroll: this.menuScroll,
+      prev: !!(hit & PREV), next: !!(hit & NEXT), details: !!(hit & DETAILS), holding: !!(this.menuButtons & BTN_ABILITY2), info: !!(hit & INFO), scroll: this.menuScroll,
     };
   }
 
@@ -217,7 +221,7 @@ export class Keyboard extends Device {
   get pageLabel(): string { return keyLabel(PAGE_KEYS.keyboard); }
   sign(b: MenuButton): string {
     const [confirm, alt, back, extra] = this.menuLabels;
-    return { confirm, alt, back, extra, prev: '', next: '', info: '', start: 'Esc', page: this.pageLabel }[b];
+    return { confirm, alt, back, extra, prev: '', next: '', details: keyLabel(this.inMenu('reload')[0]!), info: '', start: 'Esc', page: this.pageLabel }[b];
   }
   get name(): string { return t.devices.keyboard; }
   protected override get menuMove(): readonly [number, number] { return this.move; }
@@ -265,6 +269,7 @@ export class Keyboard extends Device {
       if (this.inMenu(a).some(on)) this.menuBits |= bit;
     }
     if (l.reload!.some(on)) this.buttons |= BTN_RELOAD;
+    if (this.inMenu('reload').some(on)) this.menuBits |= DETAILS;
     if (on('Space') || tapped.has(SEAT_CLICK)) this.menuBits |= SEAT;
   }
   private readAim(now: number, x: number, y: number): void {
@@ -294,10 +299,14 @@ export class Keyboard extends Device {
   }
 }
 
-/** What the buttons do in menus. Nobody can change it, so nobody locks themselves out, and the triggers do nothing by accident. Nintendo has two of them the other way round, see inMenus(). */
+/**
+ * What the buttons do in menus. Nobody can change it, so nobody locks themselves out. Of the triggers only the right one
+ * does something: it opens and closes details, which nobody minds by accident. Nintendo has two of them the other way
+ * round, see inMenus(), and a controller without the right trigger has the left one instead, see Pad.button().
+ */
 const MENU_BUTTONS: Record<MenuButton, readonly [PadKey, number]> = {
   confirm: ['A', BTN_PRIMARY | SEAT], alt: ['X', BTN_SECONDARY], back: ['B', BTN_ABILITY1], extra: ['Y', BTN_ABILITY2],
-  prev: ['LB', PREV], next: ['RB', NEXT], info: ['R3', INFO], start: ['Start', START], page: [PAGE_KEYS.pad as PadKey, PAGE],
+  prev: ['LB', PREV], next: ['RB', NEXT], details: ['RT', DETAILS], info: ['R3', INFO], start: ['Start', START], page: [PAGE_KEYS.pad as PadKey, PAGE],
 };
 
 /** Dead zones: up to here a stick does nothing, and from "full" on it walks at full speed. Aiming needs a clear direction. */
@@ -329,7 +338,10 @@ export class Pad extends Device {
   protected override get menuButtons(): number { return this.menuBits; }
   private menuBits = 0;
   /** The button that does this in menus, by position */
-  button(b: MenuButton): PadKey { return inMenus(this.known.family, MENU_BUTTONS[b][0]); }
+  button(b: MenuButton): PadKey {
+    const k = inMenus(this.known.family, MENU_BUTTONS[b][0]);
+    return k === 'RT' && this.known.missing.includes(k) ? 'LT' : k;
+  }
   sign(b: MenuButton): string { return this.cap(this.button(b)); }
   /** What is printed on a button that has this name in the layouts */
   cap(key: string): string { return (this.known.labels as Partial<Record<string, string>>)[key] ?? key; }

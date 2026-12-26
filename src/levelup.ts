@@ -36,18 +36,17 @@ export class LevelUps {
   stop(): void {
     document.querySelectorAll('.levelup').forEach((e) => e.remove());
   }
-  /** Every time the column of a player is drawn. True if a moment has just begun. */
-  watch(p: Player, column: HTMLElement, arena: boolean): boolean {
+  /** Every time the column of a player is drawn */
+  watch(p: Player, column: HTMLElement, arena: boolean): void {
     const now = carried(p), before = this.had.get(p.id);
     this.had.set(p.id, now);
     const up = before && raised(before, now);
-    if (!up) return false;
+    if (!up) return;
     this.sound(up.last ? 'lastLevel' : 'level');
     this.show(p.id, up, column, arena);
-    return true;
   }
 
-  /** The column has changed, because its player goes on shopping: they have to see it */
+  /** Its player has pressed something and goes on shopping: they have to see the column */
   goOn(pid: number): void {
     const e = document.querySelector<HTMLElement>(`.levelup[data-of="${pid}"]:not(.leaves)`);
     if (!e) return;
