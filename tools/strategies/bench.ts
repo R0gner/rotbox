@@ -9,7 +9,7 @@ import { AutoAim } from '../../src/sim/autoaim';
 import { botInput, botShop } from '../../src/sim/bot';
 import { CHARACTERS, DEFAULT_CHARACTER, type CharacterId } from '../../src/sim/content';
 import { BTN_ABILITY1, BTN_ABILITY2, Sim, TICK, type PlayerInput } from '../../src/sim/sim';
-import { applyChanges, arg } from './options';
+import { applyChanges, arg, simulation } from './options';
 import type { Decision, Strategy } from './types';
 
 /** Ticks between two decisions, 0.15 s */
@@ -87,6 +87,7 @@ function report(name: string, runs: Run[]): void {
 }
 
 applyChanges();
+await simulation();
 const range = Array.from({ length: seeds }, (_, i) => first + i * 7919);
 if (!only.length || only.includes('game-bot')) report('game-bot', range.map((seed) => playGameBot(seed, char)));
 for (const s of strategies) if (!only.length || only.includes(s.name)) report(s.name, range.map((seed) => play(s, seed, char)));

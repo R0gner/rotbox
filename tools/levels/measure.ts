@@ -24,7 +24,7 @@ import { KITS } from '../../src/sim/kits';
 import { openLab } from '../../src/sim/lab';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, Sim, TICK, type Player } from '../../src/sim/sim';
 import { SOURCE, from } from '../../src/sim/tally';
-import { arg } from '../strategies/options';
+import { arg, simulation } from '../strategies/options';
 
 const FILE = 'tools/levels/baseline.json';
 const seconds = Number(arg('seconds', '40')), runs = Number(arg('runs', '4'));
@@ -124,6 +124,7 @@ const wish = args.filter((a) => !a.startsWith('--') && !values.has(a));
 const all = [...Object.keys(WEAPONS), ...Object.keys(ABILITIES)] as (WeaponId | AbilityId)[];
 let known: Record<string, Measured[]> = {};
 try { known = JSON.parse(readFileSync(FILE, 'utf8')) as typeof known; } catch { /* the first time */ }
+await simulation();
 const found: typeof known = {};
 for (const id of wish.length ? all.filter((x) => wish.includes(x)) : all) {
   const most = id in WEAPONS ? MAX_WEAPON_TIER : MAX_ABILITY_TIER;
