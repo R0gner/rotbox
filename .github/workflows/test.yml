@@ -3,6 +3,8 @@
 # Pull request: only the browser tests that matter for what it changes, see tests/e2e/affected.mjs.
 # Everything else means all of them: every merge into main, a release that has not been tested yet, and by hand
 # with Actions > Test > "Run workflow" or `gh workflow run test.yml --ref <branch>`.
+# `npm run test:remote` starts it with `changed`: what matters for the branch, as in a pull request. Never on main,
+# a release takes a green run there for a complete one.
 # On main it only reports: GitHub writes to whoever has merged when something is broken. Only a release needs it green.
 name: Test
 
@@ -11,6 +13,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      changed:
+        description: Only the browser tests that matter for what is different from main
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -31,13 +38,20 @@ jobs:
       of: ${{ steps.plan.outputs.of }}
       specs: ${{ steps.plan.outputs.specs }}
     steps:
-      # A pull request is checked out merged into its base, which is the first parent then
+      # A pull request is checked out merged into its base, which is the first parent then. A branch needs everything
+      # (0) to find out where it has left main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: ${{ !inputs.changed && 2 || 0 }}
       - id: plan
-        run: node scripts/plan-tests.mjs ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }} >> "$GITHUB_OUTPUT"
+        run: |
+          base=
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then base=HEAD^1; fi
+          if [ "$CHANGED" = true ] && [ "$GITHUB_REF" != refs/heads/main ]; then base=$(git merge-base origin/main HEAD); fi
+          node scripts/plan-tests.mjs $base >> "$GITHUB_OUTPUT"
+        env:
+          CHANGED: ${{ inputs.changed }}
 
   build:
     name: Types and build
@@ -106,6 +120,7 @@ jobs:
           for family in system-ui sans-serif "Arial Black"; do fc-match "$family" | grep -F 'NotoSans-Regular.ttf: "Noto Sans" "Regular"'; done
           dpkg-query -W fonts-noto-core
           sha256sum "$(fc-match -f '%{file}' system-ui)"
-      - run: npx playwright test $SPECS --shard=${{ matrix.part }}/${{ needs.plan.outputs.of }} --reporter=list
+      # github: what fails becomes an annotation, npm run test:remote reads them
+      - run: npx playwright test $SPECS --shard=${{ matrix.part }}/${{ needs.plan.outputs.of }} --reporter=list,github
         env:
           SPECS: ${{ needs.plan.outputs.specs }}
