@@ -26,6 +26,8 @@ describe('Which track plays', () => {
       [{ ring: false, wave: 4, phase: 'shop' }, 'menu', 'wave'],
       [{ ring: false, phase: 'over', over: 0.5 }, null, 'menu'],
       [{ phase: 'over', over: 0.5 }, null, 'menu'], // the closing sound
+      [{ phase: 'goal', wave: 20, over: 0.5 }, null, 'menu'],
+      [{ phase: 'goal', wave: 20, over: OVER_SECONDS }, 'menu', 'menu'],
       [{ phase: 'over', over: OVER_SECONDS }, 'menu', 'menu'],
     ];
     for (const [s, now, next] of cases) expect([trackFor(at(s)), trackAfter(at(s))], JSON.stringify(s)).toEqual([now, next]);

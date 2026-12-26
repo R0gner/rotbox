@@ -4,7 +4,7 @@
  */
 const LAYOUT = ['viewport', 'phone', 'icons', 'characters', 'levels'];
 /** Everything that runs over the server */
-const ONLINE = ['online', 'pause', 'medic', 'builder', 'arena'];
+const ONLINE = ['online', 'goal', 'pause', 'medic', 'builder', 'arena'];
 /** [files, specs without .spec.ts] */
 export const TABLE = [
   // Nothing that a browser shows
@@ -14,7 +14,7 @@ export const TABLE = [
   [/^tests\/e2e\/affected\.mjs$/, []],
   [/^tests\/e2e\/tour\.ts$/, ['controller']],
 
-  [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'pause', 'menus']],
+  [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'pause', 'menus']],
   [/^src\/icons(\.ts|\/)/, ['icons', 'viewport', 'phone']],
 
   [/^src\/render\/looks\/coins\.ts$|^src\/sim\/coins\.ts$/, ['coins', 'draws', 'lab', 'local', 'online']],
@@ -40,7 +40,7 @@ export const TABLE = [
 
   [/^src\/net\/|^server\//, [...ONLINE, 'levels', 'bots', 'back', 'touch', 'controller']],
   [/^src\/sim\/lab\.ts$|^src\/sim\/scenes\.ts$/, ['lab', 'controller', 'soundlab', 'draws']],
-  [/^src\/sim\/save\.ts$/, ['local', 'back', 'characters']],
+  [/^src\/sim\/save\.ts$/, ['local', 'goal', 'back', 'characters']],
   [/^src\/sim\/(arena|duel)\.ts$/, ['arena', 'online', 'music', 'draws']],
   [/^src\/sim\/bot\.ts$/, ['bots', 'arena', 'lab', 'local']],
   // Rules are the matter of the unit tests. Here: the abilities, prices and texts that the browser shows, and the prediction.

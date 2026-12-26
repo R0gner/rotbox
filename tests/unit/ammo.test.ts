@@ -351,6 +351,7 @@ describe('Endless supply', () => {
       for (let seed = 1; seed <= 600; seed++) {
         const s = new Sim(seed, 1), p = me(s);
         s.wave = 20;
+        s.endless = true; // otherwise the goal comes before the shop
         if (have) s.giveItem(p, 'supply');
         (s as unknown as { openShop: () => void }).openShop();
         n += p.offers.filter((o) => o.kind === 'item' && o.id === ('supply' satisfies ItemId)).length;

@@ -176,6 +176,19 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await mode(page).toBe('title');
 });
 
+test('the goal: every entry is reached, and going on leads to the shop', async ({ page }) => {
+  await open(page);
+  await join(page);
+  await play(page);
+  await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.wave = 20; s.openShop(); });
+  await mode(page).toBe('over');
+  await expect(page.locator('#overList .cur')).toBeVisible();
+  complete(await tour(page, [DOWN]), 'goal', 3);
+  await page.waitForTimeout(1000);
+  await pick(page, 'overList', 'Keep going');
+  await mode(page).toBe('shop');
+});
+
 test('touch controls: every setting and every button that can be arranged is reached, sizes change', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 }));
   await open(page);
