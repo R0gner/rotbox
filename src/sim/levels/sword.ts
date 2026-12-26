@@ -63,7 +63,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
         carried(_sim, p, slot) { if (p.weaponCd[slot] < -ROW.rest) p.beat[slot] = 0; },
       },
-      { power: 1.3, stats: { girth: 24 }, swung: crescent },
+      { power: 1.3, stats: { girth: 24, enters: true }, swung: crescent },
       {
         power: 1.32,
         swung(s) { crescent(s); if (s.mode === WHIRL) dawn(s); },
