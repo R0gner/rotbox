@@ -718,6 +718,8 @@ The files of a package `x`:
 | `tools/icons/drawings/levels_x.py`, `src/icons/<kind>-<id>-<level>.svg` | pictures |
 | `tests/unit/levels/x.test.ts` | the list of what is still open, and the tests of the rules |
 
+All pictures of the field share one texture, 4096 wide and as high as they need (`src/render/pack.ts`), never higher than 4096. `npx vitest run tests/unit/atlas.test.ts --reporter=default` says how full it is, and fails above 3072. Draw a picture as large as it is shown; empty borders cost room too.
+
 Shared places that a package may have to touch, one line each: a new kind of ground in `ZONES`, a new ally in `UNITS` (both in `content.ts`), when a bot uses something in `src/sim/bot.ts`. The kits of the characters stay where they are; what a level changes in them goes through the hooks.
 
 What several packages need and what is therefore built centrally: numbers per level with the level before as the default, the hooks of the rules, special shots (`mode`) and combos (`beat`) that clients can predict, marks and chill on zombies, splash, chains, throwing up, splitting and turning shots, the `form` event for effects, art per level on the atlas, sounds per level with their place in the sound lab, texts, icons, the cards of the shop, and the moment of the level up.
