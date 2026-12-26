@@ -27,6 +27,8 @@ export class GameMap {
   /** Distance of every tile to the closest player, -1 = unreachable */
   readonly dist = new Int16Array(COLS * ROWS);
   private queue = new Int32Array(COLS * ROWS);
+  /** The tiles that dist was worked out for, empty if there were walls */
+  private flowFor = '';
   /** Result of the last collide/steer call, avoids allocating an object per zombie */
   ox = 0;
   oy = 0;
@@ -119,6 +121,12 @@ export class GameMap {
   /** dist: where the result goes, for those who look for a way of their own */
   updateFlow(targets: readonly { x: number; y: number }[], dist = this.dist): void {
     const { queue, solid } = this;
+    if (dist === this.dist) {
+      // Mostly everybody is still on the same tile
+      const tiles = this.walls ? '' : targets.map((t) => Math.floor(t.y / TILE) * COLS + Math.floor(t.x / TILE)).join();
+      if (tiles && tiles === this.flowFor) return;
+      this.flowFor = tiles;
+    }
     dist.fill(-1);
     let head = 0, tail = 0;
     for (const t of targets) {
