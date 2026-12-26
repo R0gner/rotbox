@@ -12,6 +12,7 @@ import { MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type Coin, type EnemyShot, 
 import type { Arena } from './arena';
 import type { Corpse } from './corpses';
 import { CRATE_KINDS, FIND_KINDS, type Arrival, type Aside, type Crate, type Find } from './crates';
+import type { Due } from './levels/types';
 import { walls, type Unit, type Zone } from './units';
 
 /** One for each of four players in the arena, see sideOf */
@@ -19,16 +20,16 @@ const MAX_SIDES = 5;
 /** Raise it only when old saves can no longer be read. */
 export const SAVE_VERSION = 1;
 
-export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zmax', 'zrot', 'zspd', 'zcd', 'zflash', 'zstun', 'zrise', 'zstate', 'zt', 'ztype', 'zlos', 'zid', 'zwalk', 'zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite'] as const;
+export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zmax', 'zrot', 'zspd', 'zcd', 'zflash', 'zstun', 'zrise', 'zstate', 'zt', 'ztype', 'zlos', 'zid', 'zwalk', 'zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zlop'] as const;
 /** Older saves do not have these: nothing burns or is marked then, nobody is elite, and bullets are those of level I */
-const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'blevel', 'bmode', 'bcount']);
+const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zlop', 'blevel', 'bmode', 'bcount']);
 export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', 'bmax', 'bdmg', 'bknock', 'bpierce', 'bblast', 'bowner', 'bcrit', 'bflame', 'bsource', 'blevel', 'bmode', 'bcount'] as const;
 
 /** Parts of the result still point into the running sim, so turn it into JSON right away. Events are left out. */
 export function saveSim(sim: Sim) {
   const rows = <K extends (typeof ZOMBIE_ARRAYS | typeof BULLET_ARRAYS)[number]>(names: readonly K[], n: number) =>
     Object.fromEntries(names.map((k) => [k, Array.from(sim[k].subarray(0, n))])) as Record<K, number[]>;
-  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins } = sim;
+  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due } = sim;
   const { solid, props, lamps, dist } = sim.map;
   return {
     version: SAVE_VERSION,
@@ -38,7 +39,7 @@ export function saveSim(sim: Sim) {
     phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests,
     ...sim.internals,
     map: { solid: Array.from(solid), props, lamps, dist: Array.from(dist) },
-    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins,
+    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due,
     zombies: rows(ZOMBIE_ARRAYS, sim.zn),    bullets: rows(BULLET_ARRAYS, sim.bn),
     bulletHits: Array.from(sim.bulletHits.subarray(0, sim.bn * 4)),
   };
@@ -214,6 +215,7 @@ function read(data: unknown): Sim {
   // Older saves have turrets instead, which only lasted for seconds
   sim.units = list(shape<Unit>({ ...pos, px: num, py: num, id: int(1), kind: unitKind, owner, face: num, hp: num, max: num, life: num, cd: num, power: num, state: maybe(num), aim: maybe(num), mended: maybe(num) }))(o.units ?? []);
   sim.zones = list(shape<Zone>({ ...pos, kind: id(ZONES), owner, r: num, life: num, power: num }))(o.zones ?? []);
+  sim.due = list(shape<Due>({ t: num, of: oneOf(SOURCES), tier: int(1), kind: int(0), by: int(0, sim.players.length - 1), z: int(-99), x: num, y: num, dmg: num, n: num }))(o.due ?? []);
   sim.corpses = list(shape<Corpse>({ ...pos, type: int(0, ZOMBIES.length - 1), age: num }))(o.corpses ?? []);
   // Older saves only know the red ones, and no loot runner
   sim.barrels = list(shape<Barrel>({ ...pos, hp: num, kind: maybe(oneOf(BARREL_KINDS)), ...credit }))(o.barrels);

@@ -688,10 +688,11 @@ export const UNITS = {
   rampart: { hp: 150, radius: 15, solid: true, cover: false, bait: false, life: 6, limit: 4, source: 'wall' },
   // Zombies and players still walk through and shots fly over it, whoever fires them. One at a time, see finish. life: see WALL.seconds
   site: { hp: 400, radius: 25, solid: false, cover: false, bait: false, life: 4.5, becomes: 'wall', limit: Infinity, source: 'wall' },
-  decoy: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },
+  // More than one only at the last level, see levels/shadows.ts
+  decoy: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 3, source: 'clone' },
   // What a dash leaves behind at its last level, see src/sim/levels/heavy.ts
   image: { hp: 60, radius: 14, solid: false, cover: false, bait: true, life: 1.7, limit: 1, source: 'dash' },
-  // A shadow clone whose place has already been swapped, which works once
+  // A shadow clone whose place has been swapped as often as its level allows
   double: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },
   dog: { hp: 80, radius: 11, solid: false, cover: false, bait: false, life: 0, limit: 1, speed: 270, damage: 9, cooldown: 0.55, range: 240, source: 'sic' },
   // The raised dead. RAISE says how many there are and how fast their health runs down
@@ -749,7 +750,7 @@ export interface ZoneDef {
   damage: number;
   /** Zombies in it walk this much slower, 0..1 */
   slow: number;
-  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'trap' | 'sword' | 'wand';
+  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'trap' | 'sword' | 'wand' | 'shuriken' | 'axe';
   /** It moves with its owner, and every zombie in it goes for them */
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
@@ -789,6 +790,12 @@ export const ZONES = {
   note: { radius: 10, life: 7, damage: 0, slow: 0, source: 'wand' },
   // The pool of a blood nova from level III on, see levels/undead.ts
   redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
+  // A star that waits for the next throw, where one has hit somebody, and an axe in the ground, see levels/thrown.ts
+  star: { radius: 9, life: 5, damage: 0, slow: 0, source: 'shuriken' },
+  sign: { radius: 8, life: 3, damage: 0, slow: 0, source: 'shuriken' },
+  axe: { radius: 12, life: 7, damage: 0, slow: 0, source: 'axe' },
+  // Whoever stands in it sees nobody, see levels/shadows.ts
+  night: { radius: 220, life: 3.6, damage: 0, slow: 0, source: 'vanish' },
   // What a bullet storm leaves on the ground from level II on, see levels/guns.ts
   brass: { radius: 150, life: 6, damage: 0, slow: 0, source: 'storm' },
   // The ground a tank has broken, see levels/heavy.ts
