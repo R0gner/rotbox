@@ -44,8 +44,8 @@ async function openShop(page: Page): Promise<void> {
     for (const p of s.players) {
       p.money = 500;
       p.offers = [
-        { kind: 'medkit', price: 9, sold: false }, { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false },
-        { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false }, { kind: 'ability', id: 'blink', rarity: 2, price: 48, sold: false },
+        { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false },
+        { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false }, { kind: 'ability', id: 'blink', rarity: 2, price: 48, sold: false }, { kind: 'item', id: 'coffee', rarity: 0, price: 24, sold: false },
         // With a long text, on top of the usual offers, and a notice about the next wave above it all
         { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false },
       ];
@@ -285,6 +285,21 @@ for (const players of [1, 4])
     await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.startWave(); s.god = false; s.players.forEach((p: any) => s.hurtPlayer(p, 9999, 0, 0)); });
     await mode(page).toBe('over');
     await everySize(page, `over${players}`, seen(page));
+  });
+
+for (const players of [1, 4])
+  test(`the goal with ${players}, and a defeat after it`, async ({ page }) => {
+    await open(page);
+    await join(page, players);
+    await start(page);
+    await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.wave = 20; s.time = 2345; for (const p of s.players) { p.kills = 1234; p.damage = 234567; } });
+    await everySize(page, `counter${players}`);
+    await page.evaluate(() => (window as any).__ROTBOX__.sim.openShop());
+    await mode(page).toBe('over');
+    await everySize(page, `goal${players}`, seen(page));
+    await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.goOn(); s.startWave(); s.god = false; for (const p of s.players) { p.invuln = 0; s.hurtPlayer(p, 9999, 0, 0); } });
+    await expect(page.locator('#overText .goal')).toBeVisible();
+    await everySize(page, `after-goal${players}`, seen(page));
   });
 
 test('lab with panel and showcase', async ({ page }) => {

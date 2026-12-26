@@ -195,6 +195,7 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
     wave: [false, true].map((boss): Example => ({ group: 'arena', id: boss ? 'bossWave' : 'wave', head: waves, icon: icon('enemy', boss ? 'boss' : 'walker'), event: () => ({ t: 'wave', n: 1, boss }) })),
     fury: [{ group: 'arena', id: 'fury', head: waves, icon: icon('enemy', 'runner'), event: () => ({ t: 'fury' }) }],
     cleared: [{ group: 'arena', id: 'cleared', head: waves, icon: icon('ui', 'check'), event: () => ({ t: 'cleared', n: 1, lost: 0 }) }],
+    goal: [{ group: 'arena', id: 'goal', head: waves, icon: icon('ui', 'crown'), event: () => ({ t: 'goal' }) }],
     over: [{ group: 'arena', id: 'over', head: waves, icon: icon('ui', 'dead'), event: () => ({ t: 'over' }) }],
     crate: [
       { group: 'arena', id: 'crate', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ x, y }) => ({ t: 'crate', kind: 'weapon', x, y, open: false }) },

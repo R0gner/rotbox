@@ -28,7 +28,6 @@ const MOST_DEBT = -48;
 /** One effect that helps is enough. What an item takes away does not matter here. */
 export function helps(p: Player, o: Offer): boolean {
   switch (o.kind) {
-    case 'medkit': return p.hp < p.stats.maxHp;
     case 'item': {
       const { mods, next, grows, wins, coins } = item(o.id), all = [mods, next, grows, wins?.mods].flatMap((m) => Object.entries(m ?? {}) as [keyof Stats, number][]);
       return !!wins?.coins || (!!coins && p.stats.greed > MOST_DEBT) || all.some(([k, n]) => isGood(k, n) && (HELPS[k]?.(p) ?? true));

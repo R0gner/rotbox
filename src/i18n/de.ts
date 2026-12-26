@@ -250,7 +250,7 @@ export const de: Messages = {
 
   title: {
     play: 'Spielen',
-    best: (wave) => `Bestleistung: Welle ${wave}`,
+    best: (wave) => `Bestleistung: Welle ${wave}`, goal: (waves) => `alle ${waves} Wellen geschafft`,
     language: 'Sprache',
   },
   setup: {
@@ -341,7 +341,7 @@ export const de: Messages = {
     perfect: 'Parade!',
     shieldBroken: 'Schild zerbrochen!',
     seconds: (v) => `${v} s`,
-    wave: (n) => `Welle ${n}`,
+    wave: (n) => `Welle ${n}`, waveOf: (n, goal) => `Welle ${n} / ${goal}`,
     left: (n) => `${n} übrig`,
     cleared: 'Geschafft!', coinsLost: (n) => `${n} ${n === '1' ? 'Münze' : 'Münzen'} liegen gelassen und verloren`,
     down: 'Gefallen, zurück nach der Welle',
@@ -460,6 +460,8 @@ export const de: Messages = {
     timeLeft: (s) => `noch ${s} s`,
     health: (now, max) => `${now} / ${max} Leben`,
     reroll: 'Neu würfeln',
+    allLocked: 'Alles ist gesperrt',
+    lock: 'Sperren', unlock: 'Entsperren', heal: 'Heilen',
     ready: 'Bereit',
     waiting: 'Warte auf die anderen …',
     sold: 'Gekauft',
@@ -562,7 +564,7 @@ export const de: Messages = {
       nintendo: 'Nintendo Switch', bitdo: '8BitDo', unknown: 'Unbekannte Art',
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
-    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neu würfeln, Namen tippen', extra: 'Halten: bereit. Bot entfernen', details: 'Details und Übersicht', prev: 'Vorige Seite', next: 'Nächste Seite', info: 'Erklären', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
+    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neu würfeln, Namen tippen', extra: 'Halten: bereit. Bot entfernen', details: 'Details und Übersicht', lock: 'Angebot sperren', prev: 'Vorige Seite', next: 'Nächste Seite', info: 'Erklären', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
     nothing: 'nichts',
     rumble: 'Vibrieren', noRumble: 'Dieser Browser kann diesen Controller nicht vibrieren lassen.',
     labels: 'Beschriftung', auto: 'automatisch',
@@ -615,7 +617,7 @@ export const de: Messages = {
       smallBlast: 'Kleine Explosion', blast: 'Explosion', bigBlast: 'Große Explosion', fire: 'Fängt Feuer', bigFire: 'Großes Feuer', dry: 'Leere Waffe', drawn: 'Bogen ganz gespannt', chip: 'Repariert',
       hurt: 'Verletzt', down: 'Geht zu Boden', revived: 'Wiederbelebt', healed: 'Geheilt', spared: 'Adrenalin fängt einen tödlichen Treffer ab', touchdown: 'Landet nach einem Sprung', saved: 'Überlebt einen tödlichen Treffer', dodge: 'Weicht aus', appear: 'Wieder sichtbar', leech: 'Trinkt Blut',
       block: 'Schild blockt', perfect: 'Perfekt geblockt', shieldBroken: 'Schild zerbricht', coin: 'Münze', gathered: 'Münzen heilen',
-      wave: 'Eine Welle beginnt', bossWave: 'Der Kasten kommt', fury: 'Zombies werden schneller', cleared: 'Welle geschafft', over: 'Überrannt',
+      wave: 'Eine Welle beginnt', bossWave: 'Der Kasten kommt', fury: 'Zombies werden schneller', cleared: 'Welle geschafft', goal: 'Alle Wellen geschafft', over: 'Überrannt',
       freeze: 'Eisfass', discharge: 'Stromfass', looterComes: 'Ein Beutedieb taucht auf', looterGone: 'Ein Beutedieb entkommt', crate: 'Eine Waffenkiste kommt', medical: 'Eine Arzneikiste kommt', crateOpen: 'Eine Kiste bricht auf', reel: 'Nimmt das Fragezeichen', prizeGreat: 'Glücksfund', prizeFine: 'Brauchbarer Fund', prizeRubbish: 'Pech gehabt', spent: 'Die gefundene Waffe ist leer',
     },
     ui: {
@@ -647,9 +649,11 @@ export const de: Messages = {
   },
 
   over: {
-    title: 'Überrannt',
+    title: 'Überrannt', made: 'Geschafft',
     record: 'Neue Bestleistung: ',
     summary: (wave, time) => `Welle ${wave} nach ${time} Minuten Kampf`,
+    allWaves: (waves, time) => `alle ${waves} Wellen überlebt, in ${time} Minuten Kampf`, goal: (waves) => `Alle ${waves} Wellen geschafft`,
+    goOn: 'Endlos weiterspielen', decide: 'Geht es weiter?', hostDecides: 'Der Host entscheidet, ob es weitergeht.',
     kills: 'Kills', damage: 'Schaden',
   },
 

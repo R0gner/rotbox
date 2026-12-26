@@ -585,6 +585,8 @@ export const FAST_SECONDS = 14;
 export const STEADY = 0.25;
 /** Seconds that a wave may take for a bet on its speed */
 export const fastLimit = (w: number) => waveSpawnSeconds(w) + FAST_SECONDS;
+/** So many offers the shop has, without the one with a catch. First aid is no offer, see Sim.heal() */
+export const OFFERS = 5;
 /** Chance that the shop has something that changes the waves, on top of the usual offers. So it never takes the place of anything else. */
 export const ODD_OFFER = 0.6;
 
@@ -1084,6 +1086,8 @@ export const WAVE = { base: 13, perWave: 2.7, square: 0.2, perPlayer: 1.5, bossP
 export const PURSE = { base: 11, perWave: 1.5, square: 0.06 };
 /** Seconds within which they appear: base + perWave * w, at most so many */
 export const PACE = { base: 13, perWave: 1.2, most: 38 };
+/** A run is won with this wave, whoever wants to goes on without an end */
+export const GOAL = 20;
 export const BOSS_EVERY = 5;
 export const isBossWave = (w: number) => w % BOSS_EVERY === 0;
 /**

@@ -25,6 +25,7 @@ export interface Run { wave: number; kills: number; minutes: number; end: 'dead'
 
 export function play(strategy: Strategy, seed: number, char: CharacterId = strategy.char ?? DEFAULT_CHARACTER): Run {
   const sim = new Sim(seed, 1, { characters: [char] }), p = sim.players[0]!, mind = strategy.create(), aimer = new AutoAim();
+  sim.endless = true;
   const idle: Decision = { mx: 0, my: 0, buttons: 0 };
   const queue: { at: number; d: Decision }[] = [];
   let now = idle, fresh = false, waveStart = 0, wave = 1, spin = 0;
@@ -59,6 +60,7 @@ export function play(strategy: Strategy, seed: number, char: CharacterId = strat
 /** The computer player of the game, without the human limits, for comparison */
 function playGameBot(seed: number, char: CharacterId = DEFAULT_CHARACTER): Run {
   const sim = new Sim(seed, 1, { characters: [char] }), p = sim.players[0]!;
+  sim.endless = true;
   while (sim.phase !== 'over' && sim.wave <= MAX_WAVE) {
     if (sim.phase === 'shop') botShop(sim, 0);
     else sim.step([botInput(sim, 0)]);

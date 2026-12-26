@@ -390,10 +390,10 @@ test('language can be switched and is remembered', async ({ page }) => {
   await page.reload();
   await expect(page.locator('#titleList')).toContainText('Spielen');
   await startLocal(page);
-  await expect(page.locator('#wave')).toHaveText('Welle 1');
+  await expect(page.locator('#wave')).toHaveText('Welle 1 / 20');
   await openShop(page, 100);
   await expect(page.locator('#shopTitle')).toHaveText('Welle 1 überstanden');
-  await expect(page.locator('#shopCols')).toContainText('Verbandskasten');
+  await expect(page.locator('#shopCols')).toContainText('Leben ist voll');
 });
 
 test('lab: pick a weapon and an enemy with the mouse, attack with Space', async ({ page }) => {
