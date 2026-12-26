@@ -45,6 +45,15 @@ export const de: Messages = {
     scythe: { name: 'Sense', desc: 'Ein weiter Schwung, der Gegner zu dir zieht.' },
     trap: { name: 'Stachelfalle', desc: 'Jeder Druck legt Stacheln unter deine Füße, die verletzen und bremsen, wer darüber läuft. Nur dabei nutzen sie sich ab. Höchstens acht, eine auf einer alten erneuert diese.' },
     defib: { name: 'Defibrillator', desc: 'Drücken: Ein Blitz trifft, wer vor dir steht, springt von Zombie zu Zombie weiter und betäubt alle. Neben einem gefallenen Freund halten: holt ihn zurück, auch während du gebissen wirst. Beides lädt getrennt auf.' },
+    vulcan: { name: 'Vulcan-Kanone', desc: 'Zweihundert Schuss, und die sind schneller weg, als du denkst.' },
+    bazooka: { name: 'Raketenwerfer', desc: 'Acht Raketen. Was sie treffen, ist danach nicht mehr da.' },
+    railgun: { name: 'Railgun', desc: 'Geht durch alles hindurch, so weit du sehen kannst.' },
+    firehose: { name: 'Feuerwehrschlauch', desc: 'Ein Flammenwerfer für Leute ohne Nachbarn.' },
+    tesla: { name: 'Teslakanone', desc: 'Blitze, die von einem zum nächsten weiterspringen.' },
+    buzzsaw: { name: 'Sägeblattwerfer', desc: 'Die Blätter gehen durch manche hindurch und prallen zu anderen weiter.' },
+    blunderbuss: { name: 'Donnerbüchse', desc: 'Mit Schrott geladen. Aus der Nähe räumt sie die Straße.' },
+    waterpistol: { name: 'Wasserpistole', desc: 'Macht nass und ein bisschen langsamer. Das war es auch schon.' },
+    chicken: { name: 'Gummihuhn', desc: 'Quietscht. Tut kaum jemandem weh, stößt aber zurück.' },
   },
   abilities: {
     dash: { name: 'Sprint', desc: 'Blitzschneller Satz in Laufrichtung, dabei unverwundbar.' },
@@ -237,7 +246,7 @@ export const de: Messages = {
     primary: 'Primärwaffe', secondary: 'Sekundärwaffe', ability1: 'Hilfsfähigkeit', ability2: 'Spezialfähigkeit', reload: 'Nachladen',
   },
   rarity: ['Gewöhnlich', 'Selten', 'Episch', 'Legendär'],
-  categories: { gun: 'Schusswaffen', fire: 'Feuer', bow: 'Bögen', magic: 'Magie', thrown: 'Wurfwaffen', blade: 'Klingen', heavy: 'Schweres', shield: 'Schilde', tool: 'Werkzeug' },
+  categories: { gun: 'Schusswaffen', fire: 'Feuer', bow: 'Bögen', magic: 'Magie', thrown: 'Wurfwaffen', blade: 'Klingen', heavy: 'Schweres', shield: 'Schilde', tool: 'Werkzeug', crate: 'Aus Kisten' },
 
   title: {
     play: 'Spielen',
@@ -604,6 +613,7 @@ export const de: Messages = {
       hurt: 'Verletzt', down: 'Geht zu Boden', revived: 'Wiederbelebt', healed: 'Geheilt', spared: 'Adrenalin fängt einen tödlichen Treffer ab', touchdown: 'Landet nach einem Sprung', saved: 'Überlebt einen tödlichen Treffer', dodge: 'Weicht aus', appear: 'Wieder sichtbar', leech: 'Trinkt Blut',
       block: 'Schild blockt', perfect: 'Perfekt geblockt', shieldBroken: 'Schild zerbricht', coin: 'Münze',
       wave: 'Eine Welle beginnt', bossWave: 'Der Kasten kommt', fury: 'Zombies werden schneller', cleared: 'Welle geschafft', over: 'Überrannt',
+      crate: 'Eine Waffenkiste kommt', medical: 'Eine Arzneikiste kommt', crateOpen: 'Eine Kiste bricht auf', reel: 'Nimmt das Fragezeichen', prizeGreat: 'Glücksfund', prizeFine: 'Brauchbarer Fund', prizeRubbish: 'Pech gehabt', spent: 'Die gefundene Waffe ist leer',
     },
     ui: {
       move: 'Auswahl bewegt sich', ok: 'Bestätigt', no: 'Abgelehnt', buy: 'Gekauft', level: 'Stufe steigt', lastLevel: 'Letzte Stufe', start: 'Spiel beginnt', count: 'Countdown', fight: 'Runde beginnt', ring: 'Der Ring schließt sich', frag: 'Gegner besiegt',
@@ -656,6 +666,7 @@ export const de: Messages = {
     hint: 'Hoch und runter blättert, links und rechts wechselt den Bereich.',
     sections: { characters: 'Charaktere', weapons: 'Waffen', abilities: 'Fähigkeiten', items: 'Gegenstände', enemies: 'Gegner' },
     groups: { utility: 'Hilfsfähigkeiten', special: 'Spezialfähigkeiten' },
+    finds: { great: 'Glücksfund', fine: 'Brauchbarer Fund', rubbish: 'Pech gehabt' },
     carries: 'Kann tragen', nothingElse: 'Nichts anderes',
     notes: {
       characters: (health, crit) => `Alle starten mit ${health} Leben und ${crit} % Krit. Chance. Die Werte zeigen, was anders ist.`,

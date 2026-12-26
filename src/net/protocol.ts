@@ -6,6 +6,7 @@ import type { BotSkill } from '../sim/bot';
 import type { Arena } from '../sim/arena';
 import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
 import { rising, type Corpse } from '../sim/corpses';
+import { CRATE_KINDS, FIND_KINDS, type Crate, type Find } from '../sim/crates';
 import { SOURCE, SOURCES, roundTally } from '../sim/tally';
 import { UNIT_KINDS, ZONE_KINDS, type Unit, type Zone } from '../sim/units';
 import type { HitKind } from '../sim/dealt';
@@ -64,10 +65,10 @@ export type Statistics = Pick<Player, 'last' | 'total'>;
 export const statistics = (p: Player): Statistics => ({ last: roundTally(p.last), total: roundTally(p.total) });
 
 /** Player data that changes rarely. Sent as JSON only when it differs from the last version. */
-export type SlowState = Pick<Player, 'char' | 'weapons' | 'abilities' | 'stats' | 'items' | 'fresh' | 'grown' | 'offers' | 'rerolls' | 'medkits' | 'ready' | 'kills' | 'damage' | 'cpu'> & Partial<Statistics>;
+export type SlowState = Pick<Player, 'char' | 'weapons' | 'aside' | 'abilities' | 'stats' | 'items' | 'fresh' | 'grown' | 'offers' | 'rerolls' | 'medkits' | 'ready' | 'kills' | 'damage' | 'cpu'> & Partial<Statistics>;
 export function slowState(p: Player, withScore: boolean): SlowState {
   return {
-    char: p.char, weapons: p.weapons, abilities: p.abilities, stats: p.stats, items: p.items, fresh: p.fresh, grown: p.grown, offers: p.offers, rerolls: p.rerolls, medkits: p.medkits, ready: p.ready, cpu: p.cpu,
+    char: p.char, weapons: p.weapons, aside: p.aside, abilities: p.abilities, stats: p.stats, items: p.items, fresh: p.fresh, grown: p.grown, offers: p.offers, rerolls: p.rerolls, medkits: p.medkits, ready: p.ready, cpu: p.cpu,
     kills: withScore ? p.kills : 0, damage: withScore ? Math.round(p.damage) : 0,
   };
 }
@@ -201,7 +202,7 @@ const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** 'hit' and 'spark' are missing on purpose: clients create them themselves. */
-const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt'] as const;
+const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent'] as const;
 
 function writeEvent(w: Writer, e: GameEvent): boolean {
   const type = (EVENTS as readonly string[]).indexOf(e.t);
@@ -218,11 +219,12 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
     case 'tool': w.u8(e.player); w.u8(WEAPON_IDS.indexOf(e.weapon)); w.coord(e.x); w.coord(e.y); break;
     case 'leech': w.u8(e.player); w.coord(e.x); w.coord(e.y); break;
     case 'hurt': w.u8(e.player); w.u16(Math.min(65535, Math.round(e.dmg))); break;
-    case 'down': case 'dash': case 'dodge': case 'saved': case 'appear': case 'drawn': case 'revived': case 'touchdown': case 'spared': w.u8(e.player); break;
+    case 'down': case 'dash': case 'dodge': case 'saved': case 'appear': case 'drawn': case 'revived': case 'touchdown': case 'spared': case 'reel': case 'spent': w.u8(e.player); break;
+    case 'crate': w.u8(CRATE_KINDS.indexOf(e.kind) | (e.open ? 128 : 0)); w.coord(e.x); w.coord(e.y); break;
     case 'surge': w.u8(e.player); w.u8(e.by); break;
     case 'bolt': w.coord(e.x); w.coord(e.y); w.coord(e.tx); w.coord(e.ty); w.u8(e.n); break;
     case 'healed': w.u8(e.player); w.u8(Math.min(255, Math.round(e.hp))); break;
-    case 'reload': case 'insert': case 'reloaded': case 'dry': w.u8(e.player); w.u8(WEAPON_IDS.indexOf(e.weapon)); break;
+    case 'reload': case 'insert': case 'reloaded': case 'dry': case 'prize': w.u8(e.player); w.u8(WEAPON_IDS.indexOf(e.weapon)); break;
     case 'drop': w.u32(e.id); w.coord(e.x); w.coord(e.y); w.f32(e.vx); w.f32(e.vy); w.f32(e.value); break;
     case 'coin': w.u32(e.id); w.coord(e.x); w.coord(e.y); w.f32(e.value); break;
     case 'ability': w.u8(e.player); w.u8(ABILITY_IDS.indexOf(e.id)); w.coord(e.x); w.coord(e.y); w.u8(Math.round(e.strength * 255)); break;
@@ -264,11 +266,12 @@ function readEvent(r: Reader): GameEvent {
     case 'tool': return { t, player: r.u8(), weapon: WEAPON_IDS[r.u8()]!, x: r.coord(), y: r.coord() };
     case 'leech': return { t, player: r.u8(), x: r.coord(), y: r.coord() };
     case 'hurt': return { t, player: r.u8(), dmg: r.u16() };
-    case 'down': case 'dash': case 'dodge': case 'saved': case 'appear': case 'drawn': case 'revived': case 'touchdown': case 'spared': return { t, player: r.u8() };
+    case 'down': case 'dash': case 'dodge': case 'saved': case 'appear': case 'drawn': case 'revived': case 'touchdown': case 'spared': case 'reel': case 'spent': return { t, player: r.u8() };
+    case 'crate': { const kind = r.u8(); return { t, kind: CRATE_KINDS[kind & 127]!, x: r.coord(), y: r.coord(), open: kind > 127 }; }
     case 'surge': return { t, player: r.u8(), by: r.u8() };
     case 'bolt': return { t, x: r.coord(), y: r.coord(), tx: r.coord(), ty: r.coord(), n: r.u8() };
     case 'healed': return { t, player: r.u8(), hp: r.u8() };
-    case 'reload': case 'insert': case 'reloaded': case 'dry': return { t, player: r.u8(), weapon: WEAPON_IDS[r.u8()]! };
+    case 'reload': case 'insert': case 'reloaded': case 'dry': case 'prize': return { t, player: r.u8(), weapon: WEAPON_IDS[r.u8()]! };
     case 'drop': return { t, id: r.u32(), x: r.coord(), y: r.coord(), vx: r.f32(), vy: r.f32(), value: r.f32() };
     case 'coin': return { t, id: r.u32(), x: r.coord(), y: r.coord(), value: r.f32() };
     case 'ability': return { t, player: r.u8(), id: ABILITY_IDS[r.u8()]!, x: r.coord(), y: r.coord(), strength: r.u8() / 255 };
@@ -290,7 +293,7 @@ function readEvent(r: Reader): GameEvent {
 // ── Snapshots ──────────────────────────────────────────────────────
 
 const PHASES: readonly Phase[] = ['wave', 'cleared', 'shop', 'over'];
-const FAST = ['x', 'y', 'kx', 'ky', 'face', 'hp', 'dash', 'dashA', 'roll', 'windup', 'rage', 'ram', 'vanish', 'ambush', 'guard', 'form', 'fly', 'flyOf', 'spotX', 'spotY', 'charge', 'souls', 'mend', 'mendCd', 'rush', 'rushTier', 'lifeline', 'invuln', 'using', 'swap', 'reload', 'reload2', 'storm', 'slowmo', 'raise', 'stun', 'slow', 'burn', 'money'] as const;
+const FAST = ['x', 'y', 'kx', 'ky', 'face', 'hp', 'dash', 'dashA', 'roll', 'windup', 'rage', 'ram', 'vanish', 'ambush', 'reel', 'guard', 'form', 'fly', 'flyOf', 'spotX', 'spotY', 'charge', 'souls', 'mend', 'mendCd', 'rush', 'rushTier', 'lifeline', 'invuln', 'using', 'swap', 'reload', 'reload2', 'storm', 'slowmo', 'raise', 'stun', 'slow', 'burn', 'money'] as const;
 
 /** Bits above the buttons of a player in a snapshot */
 const ALIVE = 32, GONE = 64, MOVING = 128;
@@ -345,6 +348,8 @@ export interface Snapshot {
   elite: Set<number>;
   shots: { x: number; y: number; vx: number; vy: number }[];
   barrels: { x: number; y: number }[];
+  crates: Omit<Crate, 'hp'>[];
+  finds: Find[];
   units: Unit[];
   zones: Zone[];
   /** The dead that the receiver's own players could raise */
@@ -422,6 +427,10 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   for (const s of shots) { w.coord(s.x); w.coord(s.y); w.f32(s.vx); w.f32(s.vy); }
   w.u8(Math.min(255, sim.barrels.length));
   for (const o of sim.barrels.slice(0, 255)) { w.coord(o.x); w.coord(o.y); }
+  w.u8(sim.crates.length);
+  for (const o of sim.crates) { w.u8(CRATE_KINDS.indexOf(o.kind)); w.coord(o.x); w.coord(o.y); }
+  w.u8(sim.finds.length);
+  for (const o of sim.finds) { w.u8(FIND_KINDS.indexOf(o.kind)); w.coord(o.x); w.coord(o.y); w.u8(Math.min(255, Math.ceil(o.life * 10))); }
   w.u16(sim.units.length);
   for (const o of sim.units) { w.u8(UNIT_KINDS.indexOf(o.kind)); w.u16(o.id & 0xffff); w.u8(o.owner); w.coord(o.x); w.coord(o.y); w.angle(o.face); w.u8(Math.ceil((Math.max(0, o.hp) / o.max) * 255)); w.u8(Math.min(255, Math.ceil(Math.max(0, o.life) * 10))); w.u8(o.state ?? 0); }
   w.u8(Math.min(255, sim.zones.length));
@@ -470,7 +479,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const s: Snapshot = {
     frame, ack, phase, wave, remaining, time, shopLeft, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
     zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
-    index: new Map(), boss: new Map(), elite: new Set(), shots: [], barrels: [], units: [], zones: [], corpses: [], events: [],
+    index: new Map(), boss: new Map(), elite: new Set(), shots: [], barrels: [], crates: [], finds: [], units: [], zones: [], corpses: [], events: [],
   };
   for (let i = 0; i < zn; i++) {
     s.index.set((s.zid[i] = r.u16()), i);
@@ -482,6 +491,8 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   for (let n = r.u16(); n > 0; n--) s.elite.add(r.u16());
   for (let n = r.u8(); n > 0; n--) s.shots.push({ x: r.coord(), y: r.coord(), vx: r.f32(), vy: r.f32() });
   for (let n = r.u8(); n > 0; n--) s.barrels.push({ x: r.coord(), y: r.coord() });
+  for (let n = r.u8(); n > 0; n--) s.crates.push({ kind: CRATE_KINDS[r.u8()]!, x: r.coord(), y: r.coord() });
+  for (let n = r.u8(); n > 0; n--) s.finds.push({ kind: FIND_KINDS[r.u8()]!, x: r.coord(), y: r.coord(), life: r.u8() / 10 });
   // Health arrives as a share. Whatever only the server needs stays at a neutral value.
   for (let n = r.u16(); n > 0; n--) {
     const kind = UNIT_KINDS[r.u8()]!, id = r.u16(), owner = r.u8(), x = r.coord(), y = r.coord();

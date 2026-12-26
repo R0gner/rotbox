@@ -8,10 +8,10 @@ import { addUnit, addZone, reaches, type Unit, type Zone } from '../units';
 
 const inside = (o: { x: number; y: number }, x: number, y: number, pad: number) => Math.abs(o.x - x) < TILE / 2 + pad && Math.abs(o.y - y) < TILE / 2 + pad;
 
-/** Nothing is ever built into something solid, a barrel, a player or another building site */
+/** Nothing is ever built into something solid, a barrel, a crate, a player or another building site */
 function free(sim: Sim, x: number, y: number, self?: Unit): boolean {
   if (sim.map.isSolid(x, y)) return false;
-  if (sim.barrels.some((b) => inside(b, x, y, 10))) return false;
+  if ([...sim.barrels, ...sim.crates].some((b) => inside(b, x, y, 10))) return false;
   // Who hops over a site comes down somewhere else, so it does not have to wait for them
   if (sim.players.some((p) => p.alive && !(self && hopping(p)) && inside(p, x, y, PLAYER_RADIUS - 1))) return false;
   return !sim.units.some((u) => u !== self && (unit(u.kind).becomes ? inside(u, x, y, 0) : unit(u.kind).solid && reaches(u, x, y, TILE / 2 - 1)));

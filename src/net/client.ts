@@ -172,6 +172,9 @@ export class NetGame {
         sim.replica = true;
         sim.events = [];
         sim.barrels = [];
+        sim.crates = [];
+        sim.finds = [];
+        sim.arrivals = [];
         sim.coins = m.coins.map((c) => ({ ...c, px: c.x, py: c.y, vx: 0, vy: 0, age: 1, pull: false }));
         this.sim = sim;
         this.running = true;
@@ -377,6 +380,8 @@ export class NetGame {
       .map((s) => { const ahead = lead * paceAt(calm, s.x, s.y, sim.fury), x = s.x + s.vx * ahead, y = s.y + s.vy * ahead; return { id: 0, x, y, px: x, py: y, vx: s.vx, vy: s.vy, life: 1, damage: 0 }; })
       .filter((s) => !sim.map.isSolid(s.x, s.y));
     sim.barrels = a.barrels.map((o) => ({ ...o, hp: 1 }));
+    sim.crates = a.crates.map((o) => ({ ...o, hp: 1 }));
+    sim.finds = a.finds;
     const later = new Map(b?.units.map((u) => [u.id, u]));
     sim.units = a.units.map((u) => {
       const n = later.get(u.id), x = n ? mix(u.x, n.x) : u.x, y = n ? mix(u.y, n.y) : u.y;
@@ -389,7 +394,7 @@ export class NetGame {
 }
 
 function applyFast(p: Sim['players'][number], f: FastState): void {
-  p.x = f.x; p.y = f.y; p.kx = f.kx; p.ky = f.ky; p.face = f.face; p.hp = f.hp; p.dash = f.dash; p.dashA = f.dashA; p.roll = f.roll; p.windup = f.windup; p.rage = f.rage; p.ram = f.ram; p.vanish = f.vanish; p.ambush = f.ambush; p.guard = f.guard; p.form = f.form; p.fly = f.fly; p.flyOf = f.flyOf; p.spotX = f.spotX; p.spotY = f.spotY; p.charge = f.charge; p.souls = f.souls; p.mend = f.mend; p.mendCd = f.mendCd; p.rush = f.rush; p.rushTier = f.rushTier; p.lifeline = f.lifeline; p.invuln = f.invuln;
+  p.x = f.x; p.y = f.y; p.kx = f.kx; p.ky = f.ky; p.face = f.face; p.hp = f.hp; p.dash = f.dash; p.dashA = f.dashA; p.roll = f.roll; p.windup = f.windup; p.rage = f.rage; p.ram = f.ram; p.vanish = f.vanish; p.ambush = f.ambush; p.reel = f.reel; p.guard = f.guard; p.form = f.form; p.fly = f.fly; p.flyOf = f.flyOf; p.spotX = f.spotX; p.spotY = f.spotY; p.charge = f.charge; p.souls = f.souls; p.mend = f.mend; p.mendCd = f.mendCd; p.rush = f.rush; p.rushTier = f.rushTier; p.lifeline = f.lifeline; p.invuln = f.invuln;
   p.using = f.using; p.swap = f.swap; p.reload = f.reload; p.reload2 = f.reload2; p.storm = f.storm; p.slowmo = f.slowmo; p.raise = f.raise; p.stun = f.stun; p.slow = f.slow; p.burn = f.burn; p.money = f.money; p.buttons = f.buttons; p.alive = f.alive; p.gone = f.gone; p.moving = f.moving; p.active = f.active;
   p.ammo = [...f.ammo]; p.beat = [...f.beat]; p.weaponCd = [...f.weaponCd]; p.abilityCd = [...f.abilityCd];
 }

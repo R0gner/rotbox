@@ -2,9 +2,9 @@
  * What everything sounds like. Characters, their weapons, abilities and structures bring their own sounds along, see
  * src/render/looks. The tables here join them, so WEAPON_SOUNDS, ABILITY_SOUNDS and the rest know every sound there is.
  */
-import { ZOMBIES, Z_BOSS, Z_BRUTE, weapon, type AbilityId, type Feed, type UnitKind, type WeaponId } from './sim/content';
+import { ZOMBIES, Z_BOSS, Z_BRUTE, classOf, weapon, type AbilityId, type Feed, type PrizeClass, type UnitKind, type WeaponId } from './sim/content';
 import type { GameEvent } from './sim/sim';
-import { LOOKS } from './render/looks';
+import { ALL_LOOKS } from './render/looks';
 import { looksOf } from './render/levels';
 import { BLOCK_SOUNDS } from './render/looks/knight';
 import type { Look, WeaponSound } from './render/looks/types';
@@ -136,7 +136,7 @@ const SHARED_WEAPONS: Partial<Record<WeaponId, WeaponSound>> = {
 };
 
 const join = <K extends string, V>(shared: Partial<Record<K, V>>, own: (l: Look) => Partial<Record<K, V>> | undefined): Partial<Record<K, V>> =>
-  Object.assign({}, shared, ...Object.values(LOOKS).map(own)) as Partial<Record<K, V>>;
+  Object.assign({}, shared, ...ALL_LOOKS.map(own)) as Partial<Record<K, V>>;
 
 export const WEAPON_SOUNDS = join<WeaponId, WeaponSound>(SHARED_WEAPONS, (l) => l.weaponSounds);
 
@@ -480,6 +480,27 @@ const feed = (step: 'reload' | 'insert' | 'reloaded') => (e: { weapon: WeaponId 
   if (kind) say(looksOf(e.weapon, tier).sounds?.[step] ?? FEED_SOUNDS[kind][step]);
 };
 
+// ── Crates ─────────────────────────────────────────────────────────
+
+/** Something heavy lands on planks, and a horn says so to everybody */
+const CRATE_LANDS = effect('skill', 1, (s) => { s.thump(140, 52, 0.3, 0.9, 0, 0.06); s.knock([180, 420, 830], 0.14, 0.6, 0.01); horn(s, 294, 294, 0.3, 0.3, 0.1); horn(s, 440, 440, 0.5, 0.32, 0.26); }, { room: 'far' });
+/** The same with two bells instead, that is how to tell them apart without looking */
+const MEDCRATE_LANDS = effect('skill', 1, (s) => { s.thump(140, 52, 0.3, 0.7, 0, 0.06); s.knock([180, 420, 830], 0.14, 0.5, 0.01); bar(s, 880, 0.4, 0.5, 0.1); bar(s, 1175, 0.6, 0.5, 0.26); }, { room: 'far' });
+const CRATE_OPEN = effect('heavy', 0.5, (s) => {
+  s.crack(0.5, 1200);
+  s.driven(2.5, 0.8, (d) => { d.knock([230, 540, 910], 0.12, 1); d.burst(0.14, 0.8, 'lowpass', 2400, 300, 0.8); });
+  for (let i = 0; i < 5; i++) s.knock([320 + i * 90, 760 + i * 130], 0.05, 0.35, 0.05 + i * 0.045);
+}, { room: 'near', trim: -2 });
+/** As long as CRATES.reel, clicking past everything it could be and slower towards the end */
+const REEL = effect('skill', 0.66, (s) => { for (let i = 0, at = 0; i < 10; i++, at += 0.042 + i * 0.0045) { s.click(1500 + (i % 3) * 300, 0.6, at); bar(s, 520 + (i % 4) * 90, 0.06, 0.3, at); } });
+const PRIZE_SOUNDS: Record<PrizeClass, Effect> = {
+  great: effect('skill', 1.1, (s) => { [523, 659, 784, 1047].forEach((f, i) => horn(s, f, f, i === 3 ? 0.6 : 0.14, 0.35, i * 0.085, 0.015)); s.ring(2600, 0.7, 0.08, 0.26); }, { trim: 2 }),
+  fine: effect('skill', 0.6, (s) => { bar(s, 587, 0.25, 0.6); bar(s, 880, 0.45, 0.6, 0.1); }),
+  // A trombone that has no hope left
+  rubbish: effect('skill', 1.1, (s) => { [311, 294, 277].forEach((f, i) => horn(s, f, f * 0.985, 0.17, 0.4, i * 0.19, 0.02)); horn(s, 262, 196, 0.5, 0.42, 0.57, 0.02); }),
+};
+const SPENT = effect('load', 0.4, (s) => { s.click(1500, 0.6); s.click(1200, 0.5, 0.07); s.knock([260, 590], 0.14, 0.6, 0.15); }, { trim: 3 });
+
 /** null: can be seen but not heard, or is heard elsewhere */
 export const EVENT_SOUNDS: Heard = {
   // A bow that was hardly drawn: weak and low
@@ -498,6 +519,10 @@ export const EVENT_SOUNDS: Heard = {
   hurt: (e, say) => say(HURT, { gain: Math.min(1.3, 0.75 + e.dmg / 50) }),
   down: (_, say) => say(DOWN),
   coin: (_, say) => say(COIN),
+  crate: (e, say) => say(e.open ? CRATE_OPEN : e.kind === 'weapon' ? CRATE_LANDS : MEDCRATE_LANDS),
+  reel: (_, say) => say(REEL),
+  prize: (e, say) => say(PRIZE_SOUNDS[classOf(e.weapon)]),
+  spent: (_, say) => say(SPENT),
   dash: (_, say) => say(DASH),
   touchdown: (_, say) => say(TOUCHDOWN),
   tool: (e, say, tier) => say(weaponSound(e.weapon, tier).shot),

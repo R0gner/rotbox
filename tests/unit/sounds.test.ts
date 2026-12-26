@@ -91,6 +91,8 @@ const EVERY: GameEvent[] = [
   { t: 'spit', x: 0, y: 0 }, { t: 'splash', x: 0, y: 0 }, { t: 'chip', x: 0, y: 0 }, { t: 'hurt', player: 0, dmg: 5 }, { t: 'coin', id: 1, x: 0, y: 0, value: 1 }, { t: 'leech', player: 0, x: 0, y: 0 },
   { t: 'stab', ...at, dmg: 9 }, { t: 'healed', player: 0, hp: 9 }, { t: 'windup', x: 0, y: 0, r: 20 }, { t: 'fury' }, { t: 'cleared', n: 1 }, { t: 'over' },
   { t: 'tool', player: 0, weapon: 'trap', x: 0, y: 0 },
+  ...(['weapon', 'medical'] as const).flatMap((kind) => [false, true].map((open): GameEvent => ({ t: 'crate', kind, x: 0, y: 0, open }))),
+  ...(['railgun', 'tesla', 'chicken'] as const).map((id): GameEvent => ({ t: 'prize', player: 0, weapon: id })), { t: 'reel', player: 0 }, { t: 'spent', player: 0 },
   ...(['down', 'touchdown', 'dash', 'dodge', 'saved', 'appear', 'revived', 'spared', 'drawn'] as const).map((t): GameEvent => ({ t, player: 0 })),
 ];
 

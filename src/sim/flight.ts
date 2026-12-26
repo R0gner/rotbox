@@ -26,7 +26,7 @@ export function glide(sim: Sim, x: number, y: number, a: number, speed: number, 
 /** One can stand there, and no building site is waiting for the place to be left */
 function firm(sim: Sim, x: number, y: number): boolean {
   const pad = TILE / 2 + PLAYER_RADIUS - 1;
-  if (sim.barrels.some((b) => Math.hypot(b.x - x, b.y - y) < PLAYER_RADIUS * 2)) return false;
+  if ([...sim.barrels, ...sim.crates].some((b) => Math.hypot(b.x - x, b.y - y) < PLAYER_RADIUS * 2)) return false;
   if (sim.units.some((u) => unit(u.kind).becomes && Math.abs(u.x - x) < pad && Math.abs(u.y - y) < pad)) return false;
   const out = pushOut(sim.units, sim.map, x, y, PLAYER_RADIUS - 0.1);
   return out.x === x && out.y === y;

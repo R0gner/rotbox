@@ -11,7 +11,7 @@ export const SIGNS = [
   'ps-circle', 'ps-cross', 'ps-square', 'ps-triangle', 'reset', 'right', 'shield', 'shift', 'space', 'sparkle', 'swords', 'thumb-down', 'thumb-up', 'touch', 'up',
 ] as const;
 export type SignId = (typeof SIGNS)[number];
-export const THINGS = ['barrel', 'coin', 'medkit'] as const;
+export const THINGS = ['barrel', 'coin', 'crate', 'medcrate', 'medkit'] as const;
 
 /** What each kind of picture is identified by. The file is called <kind>-<id>.svg. */
 interface Ids {
@@ -72,6 +72,6 @@ export async function loadIcons(patience = 4000): Promise<void> {
 
 /** A weapon that stands for its whole category */
 const TYPICAL: Record<Category, WeaponId> = {
-  gun: 'pistol', fire: 'flamer', bow: 'bow', magic: 'wand', thrown: 'shuriken', blade: 'sword', heavy: 'hammer', shield: 'kite', tool: 'trap',
+  gun: 'pistol', fire: 'flamer', bow: 'bow', magic: 'wand', thrown: 'shuriken', blade: 'sword', heavy: 'hammer', shield: 'kite', tool: 'trap', crate: 'bazooka',
 };
 export const categoryIcon = (c: Category): string => icon('weapon', TYPICAL[c]);

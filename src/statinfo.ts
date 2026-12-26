@@ -3,6 +3,7 @@ import type { Messages } from './i18n/en';
 import {
   addMods, item, rerollFactor, takenFactor, AMBUSH_SECONDS, ARENA, DODGE_MAX, DUEL, REFUND, SECOND_WIND, THORNS, ZOMBIES, Z_WALKER, MIN_COOLDOWN, STAT_FACTOR, STAT_FLAG, STAT_LIMITS, STAT_PERCENT, abilityCooldown, arenaShare, armorFactor, attackRate, characterStats, damageBoost, heated, rarityWeights, weaponAt,
   levelPower, zombieDamageScale, zombieHpScale, type ItemId, type Stats, type WeaponId,
+  BASE_STATS, isPrize,
 } from './sim/content';
 import type { Player, Sim } from './sim/sim';
 
@@ -112,6 +113,8 @@ export const shareOf = (sim: Sim, p: Player): number | undefined => (sim.arena ?
 /** One attack, attacks per second and damage per second on a single target, critical hits included, without reloading. share: of the damage that gets through, see arenaShare */
 export function weaponPower(id: WeaponId, tier: number, stats: Stats, share = 1): { hit: number; pellets: number; rate: number; dps: number } {
   const d = weaponAt(id, tier), pellets = d.pellets ?? 1;
+  // Out of a crate, and the same for everybody
+  if (isPrize(id)) stats = BASE_STATS;
   const hit = share * d.damage * levelPower(id, tier) * damageBoost(stats.damage) * damageBoost(d.kind === 'ranged' ? stats.ranged : stats.melee);
   const rate = 1 / Math.max(MIN_COOLDOWN, (d.cooldown + (d.draw ?? 0)) / attackRate(stats.attackSpeed));
   return { hit, pellets, rate, dps: hit * pellets * rate * (1 + Math.min(1, plus(stats.crit) / 100)) };

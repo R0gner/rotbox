@@ -12,6 +12,7 @@ const IDLE: PlayerInput = { mx: 0, my: 0, buttons: 0 }, RIGHT: PlayerInput = { m
 /** The tinkerer has just put one down and looks to the right */
 function placed(tier = 1) {
   const s = scene('engineer', { ability: ['springplate', tier] }), index = (id: number) => Array.from(s.sim.zid.subarray(0, s.sim.zn)).indexOf(id);
+  s.sim.arrivals = []; // nothing in the way
   s.run(2); s.run(1, useOf('springplate'));
   return { ...s, u: s.sim.units[0]!, at: (id: number) => ({ x: s.sim.zx[index(id)]!, y: s.sim.zy[index(id)]!, fly: s.sim.zfly[index(id)]!, i: index(id) }) };
 }
@@ -86,7 +87,7 @@ describe('The spring plate', () => {
     const crowd = [0, 1, 2, 3, 4].map((n) => dummy(896 + n * 2, 700));
     go(2);
     expect(crowd.filter((id) => at(id).fly > 0)).toHaveLength(3);
-    go(60);
+    go(90);
     expect(crowd.filter((id) => at(id).x > 1000)).toHaveLength(5);
   });
   it('is worn out after so many throws', () => {

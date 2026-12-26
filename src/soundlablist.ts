@@ -194,6 +194,14 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
     fury: [{ group: 'arena', id: 'fury', head: waves, icon: icon('enemy', 'runner'), event: () => ({ t: 'fury' }) }],
     cleared: [{ group: 'arena', id: 'cleared', head: waves, icon: icon('ui', 'check'), event: () => ({ t: 'cleared', n: 1 }) }],
     over: [{ group: 'arena', id: 'over', head: waves, icon: icon('ui', 'dead'), event: () => ({ t: 'over' }) }],
+    crate: [
+      { group: 'arena', id: 'crate', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ x, y }) => ({ t: 'crate', kind: 'weapon', x, y, open: false }) },
+      { group: 'arena', id: 'medical', head: () => t.categories.crate, icon: icon('thing', 'medcrate'), event: ({ x, y }) => ({ t: 'crate', kind: 'medical', x, y, open: false }) },
+      { group: 'arena', id: 'crateOpen', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ x, y }) => ({ t: 'crate', kind: 'weapon', x, y, open: true }) },
+    ],
+    reel: [{ group: 'arena', id: 'reel', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ player }) => ({ t: 'reel', player }) }],
+    prize: ([['prizeGreat', 'bazooka'], ['prizeFine', 'tesla'], ['prizeRubbish', 'chicken']] as const).map(([id, weapon]): Example => ({ group: 'arena', id, head: () => t.categories.crate, icon: icon('weapon', weapon), event: ({ player }) => ({ t: 'prize', player, weapon }) })),
+    spent: [{ group: 'arena', id: 'spent', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ player }) => ({ t: 'spent', player }) }],
     // From the tables
     shot: null, swing: null, reload: null, insert: null, reloaded: null, tool: null, ability: null, dash: null, broken: null, kill: null,
     // Silent, or a sound of the screen

@@ -190,6 +190,9 @@ h1 span { color: var(--red); }
 .cell { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 4px 2px 5px; border-radius: 8px; background: rgba(255, 255, 255, .07); font-size: 11px; text-align: center; line-height: 1.2; }
 .cell em { --icon: 38px; margin-bottom: 2px; }
 .cell span { width: 100%; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+.cells.found .cell:first-child { grid-column: span 2; box-shadow: inset 0 0 0 2px #ffd23a; }
+.cells.found .cell:nth-child(2) { display: none; }
+.cell .both { display: flex; gap: 5px; margin-top: auto; }
 .cell.act { background: color-mix(in srgb, var(--c) 36%, transparent); }
 .cell .cd { will-change: transform; position: absolute; inset: 0; background: rgba(0, 0, 0, .68); transform: scaleY(0); transform-origin: bottom; }
 .cell .ammo { display: flex; align-items: center; gap: 3px; height: 16px; font-size: 12px; margin-bottom: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }

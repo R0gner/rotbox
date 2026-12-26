@@ -11,6 +11,7 @@ import { key, modifiers, named, num, sign } from './markup';
 import {
   BASE_STATS, CHARACTERS, ENEMIES, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, PASSIVES, STAT_FACTOR, STAT_FLAG, abilitySlot, characterStats, stockOf, weapon,
   type AbilityId, type Category, type CharacterId, type ItemId, type PassiveId, type Stats, type WeaponId,
+  classOf, isPrize,
 } from './sim/content';
 import { SCENES, type Scene, type SceneId } from './sim/scenes';
 import type { Player } from './sim/sim';
@@ -57,7 +58,7 @@ const weaponInfo: Describe = (at, owner, wanted, instead) => {
   // What is compared does not stand there a second time
   const versus = owner && old && comparable(old, next) ? weaponRows(old, next, owner.gear.stats, owner.through) : [], compared = [t.catalogue.values.dps, t.catalogue.values.range, t.catalogue.values.move];
   return {
-    picture: formIcon(id, tier), name: nameOf(id), tags: [...form(id, tier), t.shop[d.kind], t.shop.level(num(tier), num(MAX_WEAPON_TIER))], key: keyOf(owner, hand),
+    picture: formIcon(id, tier), name: nameOf(id), tags: [...form(id, tier), t.shop[d.kind], isPrize(id) ? t.catalogue.finds[classOf(id)] : t.shop.level(num(tier), num(MAX_WEAPON_TIER))], key: keyOf(owner, hand),
     desc: say(owner).weapons[id].desc, news: whatIsNew(id, tier, owner?.through !== undefined), rows: [...versus.map((r): [string, string] => [r.label, rowHtml(r)]), ...rows(versus.length ? values.filter((v) => !compared.includes(v.label)) : values, tier)],
   };
 };

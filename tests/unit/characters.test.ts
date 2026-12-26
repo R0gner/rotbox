@@ -29,7 +29,7 @@ function arena(char: CharacterId): Sim {
   run(s, 1);
   return s;
 }
-const roller = () => arena('acrobat');
+const roller = () => { const s = arena('acrobat'); s.players[0]!.stats.dodge = 0; return s; };
 /** How far the first ability carries, measured until the player stands again */
 function leap(char: CharacterId, tier = 3): number {
   const s = arena(char), p = s.players[0]!, x = p.x;

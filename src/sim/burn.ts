@@ -1,5 +1,5 @@
 /** Fire: burning zombies, and what fire weapons leave behind. Numbers in BURN, FIRE and ZONES in content.ts. */
-import { BURN, FIRE, WEAPONS, ZOMBIES, damageBoost, levelPower, weaponAt, zombieHpScale, type WeaponDef, type WeaponId } from './content';
+import { BURN, FIRE, WEAPONS, ZOMBIES, damageBoost, isPrize, levelPower, weaponAt, zombieHpScale, type WeaponDef, type WeaponId } from './content';
 import { SOURCE, SOURCES } from './tally';
 import { KITS } from './kits';
 import { stepScalds } from './duel';
@@ -24,8 +24,8 @@ export function struck(sim: Sim, i: number, owner: number, source: number): void
   if (searing) return;
   const id = SOURCES[source] as WeaponId, b = BURN[id], p = sim.players[owner];
   if (!b || !p) return;
-  const tier = p.weapons.find((w) => w.id === id)?.tier ?? 1;
-  ignite(sim, i, b.seconds, b.dps * (Object.hasOwn(WEAPONS, id) ? levelPower(id, tier) : 1) * damageBoost(p.stats.damage) * zombieHpScale(sim.wave), owner, source, FIRE.spread);
+  const tier = p.weapons.find((w) => w.id === id)?.tier ?? 1, own = Object.hasOwn(WEAPONS, id);
+  ignite(sim, i, b.seconds, b.dps * (own ? levelPower(id, tier) : 1) * (own && isPrize(id) ? 1 : damageBoost(p.stats.damage)) * zombieHpScale(sim.wave), owner, source, FIRE.spread);
 }
 
 /** The damage being dealt right now is that of the burning itself. Only ever set during one call. */
@@ -97,6 +97,7 @@ export function burstShot(sim: Sim, i: number, def: WeaponDef): boolean {
     sim.hurtZombie(z, dmg * f, Math.cos(a) * def.knock, Math.sin(a) * def.knock, owner, false, true, source);
   });
   for (const b of sim.barrels) if (Math.hypot(b.x - x, b.y - y) < r) { b.hp -= dmg; if (!b.keg) b.by = owner; }
+  for (const c of sim.crates) if (Math.hypot(c.x - x, c.y - y) < r) c.hp -= dmg;
   for (const p of sim.players) if (KITS[p.char]?.fireproof === undefined && Math.hypot(p.x - x, p.y - y) < r) sim.strike(p, owner, dmg * 0.6, x, y, { source, knock: def.knock });
   addZone(sim, sim.players[owner]!, def.burst!, x, y, weaponPower(sim, i));
   sim.events.push({ t: 'ignite', x, y, r, big: source !== SOURCE.flaregun });

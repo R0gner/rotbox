@@ -148,13 +148,15 @@ export interface Chain {
   dmg: number;
   stun?: number;
   duel?: number;
+  /** Id of a zombie that has had its share already */
+  skip?: number;
   /** Whoever this is true for is hit first */
   first?: (z: number) => boolean;
 }
 /** Lightning from one to the next, always to the closest that has not been hit. Its looks and sound are the event 'bolt'. Returns how many it hit. */
 export function chain(sim: Sim, c: Chain): number {
   if (sim.replica) return 0;
-  const met = new Set<number>(), p = sim.players[c.by]!, source = SOURCE[c.of];
+  const met = new Set<number>(c.skip === undefined ? [] : [c.skip]), p = sim.players[c.by]!, source = SOURCE[c.of];
   let { x, y } = c, dmg = c.dmg, n = 0;
   for (; n < c.most; n++) {
     let best = n ? c.jump : c.range, i = -1, who: Player | null = null;

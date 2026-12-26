@@ -38,7 +38,7 @@ export const sign = (k: keyof Stats, v: number) => (STAT_FLAG.has(k) ? '' : `${v
 export const supply = (d: WeaponDef, shots: number) => supplyAmount(d, shots).toLocaleString(t.locale, { minimumFractionDigits: d.litres ? 1 : 0, maximumFractionDigits: 1 });
 export const fullSupply = (d: WeaponDef) => num(supplyAmount(d, d.capacity!));
 /** What a gun is fed with and how long it takes to reload */
-export const feedText = (d: WeaponDef) => (d.feed ? `${icon('ammo', d.feed)}&nbsp;${t.feeds[d.feed].amount(fullSupply(d))}, ${(FEEDS[d.feed].single ? t.shop.perRound : t.shop.reloadTime)(num(d.reload!, 2))}` : '');
+export const feedText = (d: WeaponDef) => (d.feed ? `${icon('ammo', d.feed)}&nbsp;${t.feeds[d.feed].amount(fullSupply(d))}${d.reload ? `, ${(FEEDS[d.feed].single ? t.shop.perRound : t.shop.reloadTime)(num(d.reload, 2))}` : ''}` : '');
 /** Changes of the stats, good ones green and bad ones red. said: the words of the arena, where they are true */
 export const modifiers = (mods: Partial<Stats>, said = t) => (Object.entries(mods) as [keyof Stats, number][]).map(([k, v]) => `<span class="${isGood(k, v) ? 'pos' : 'neg'}">${`${sign(k, v)} ${said.stats[k]}`.trim()}</span>`);
 

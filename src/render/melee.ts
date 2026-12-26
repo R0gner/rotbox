@@ -6,11 +6,11 @@
  *
  * Everything is in the frame of the player: x ahead, y to their right, angles clockwise.
  */
-import { MIN_COOLDOWN, rushRate, WEAPONS, attackRate, weaponAt, type WeaponId } from '../sim/content';
+import { MIN_COOLDOWN, rushRate, WEAPONS, attackRate, isPrize, weaponAt, type WeaponId } from '../sim/content';
 import { PLAYER_RADIUS, type Player } from '../sim/sim';
 import { KITS } from '../sim/kits';
 
-export type MeleeId = 'bat' | 'machete' | 'sledge' | 'chainsaw' | 'katana' | 'sword' | 'hammer' | 'torch' | 'claws' | 'scythe';
+export type MeleeId = 'bat' | 'machete' | 'sledge' | 'chainsaw' | 'katana' | 'sword' | 'hammer' | 'torch' | 'claws' | 'scythe' | 'chicken';
 export const isMelee = (id: WeaponId): id is MeleeId => WEAPONS[id].kind === 'melee';
 
 export interface Pose {
@@ -134,6 +134,9 @@ const CLAWS = pose({ x: 14, y: 14, a: -0.4, lean: 3, free: 1, fx: 14, fy: -14, f
 /** Upright at the right side with the blade above the head. Reaps everything from the right to the left and drags it in. */
 const SCYTHE = pose({ x: 13, y: 17, a: 0.4, len: 0.18, lift: 0.95, twist: 0.2, right: 16, left: -4, lean: -1 });
 
+/** Dangles over to the left, head down */
+const CHICKEN = pose({ x: 13, y: 5, a: -1.3, len: 0.95, lift: 0.3, twist: -0.1, right: 1, free: 1, fx: 12, fy: -14 });
+
 /** The strike of the other hand */
 function mirrored(keys: readonly (readonly [number, Partial<Pose>])[]): (readonly [number, Partial<Pose>])[] {
   const flip = (v: number | undefined) => (v === undefined ? undefined : -v);
@@ -150,6 +153,17 @@ const RAKE: readonly (readonly [number, Partial<Pose>])[] = [
 ];
 
 const MOVES: Record<Exclude<MeleeId, 'chainsaw'>, Move> = {
+  // Whirled around by its feet, once all the way round
+  chicken: {
+    rest: CHICKEN, pace: 0.34, trail: { look: 'bat', from: 14, to: 47, keep: 0.06, alpha: 0.5 },
+    strikes: [strike(CHICKEN, { end: 0.32, lands: 0.045, trail: [0.004, 0.082], turn: 1 }, [
+      [0.02, { x: 19, y: -9, a: -0.98, len: 1, lift: 0.3, twist: -0.4, lean: 4 }],
+      [0.045, { x: 29, y: 1, a: 0, len: 1.04, lift: 0.1, twist: 0, lean: 8, step: 6 }],
+      [0.075, { x: 21, y: 13, a: 1.05, len: 1, lift: 0.3, twist: 0.45, lean: 5 }],
+      [0.13, { x: 9, y: 18, a: 2.3, len: 0.85, lift: 0.8, twist: 0.5, lean: 1 }],
+      [0.22, { x: 5, y: 5, a: 3.9, len: 0.7, lift: 1, twist: 0.05, lean: -2, step: 2 }],
+    ])],
+  },
   bat: {
     rest: BAT, pace: 0.8, trail: { look: 'bat', from: 16, to: 46, keep: 0.08, alpha: 0.6 },
     strikes: [strike(BAT, { end: 0.72, lands: 0.05, trail: [0.02, 0.092], turn: -1 }, [
@@ -285,7 +299,9 @@ export const restPose = (id: MeleeId): Readonly<Pose> => (id === 'chainsaw' ? SA
 /** Seconds between two attacks of a player with this weapon, like in the simulation */
 export function attackInterval(p: Player, id: WeaponId): number {
   const tier = p.weapons.find((w) => w.id === id)?.tier ?? 1;
-  return Math.max(MIN_COOLDOWN, weaponAt(id, tier).cooldown / (attackRate(p.stats.attackSpeed) * (p.rage > 0 ? 1.4 : 1) * rushRate(p) * (KITS[p.char]?.haste?.(p) ?? 1)));
+  // Weapons out of crates are as fast in everybody's hands
+  const own = isPrize(id) ? 1 : attackRate(p.stats.attackSpeed) * (KITS[p.char]?.haste?.(p) ?? 1);
+  return Math.max(MIN_COOLDOWN, weaponAt(id, tier).cooldown / (own * (p.rage > 0 ? 1.4 : 1) * rushRate(p)));
 }
 
 // ── The animation of one player ────────────────────────────────────

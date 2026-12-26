@@ -26,6 +26,7 @@ import {
   PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
+import { CRATE_COLORS, drawCrates, drawSign, marked } from './looks/crates';
 import { names } from '../markup';
 import { ringCloses, ringRadius, type Arena } from '../sim/arena';
 import { opposes } from '../sim/lab';
@@ -167,6 +168,8 @@ export class Renderer {
   private damaged: { x: number; y: number; left: number; soul: boolean }[] = [];
   private cam = { x: WORLD_W / 2, y: WORLD_H / 2, zoom: 1, init: false };
   time = 0;
+  /** Seconds since the last frame, 0 while the game is held */
+  passed = 0;
   /** Where the players were drawn in the last frame */
   private drawn: readonly { x: number; y: number }[] = [];
   shakeOn = true;
@@ -734,6 +737,7 @@ export class Renderer {
   /** alpha: fraction between the last and the next simulation step */
   render(sim: Sim, alpha: number, dt: number): void {
     this.time += dt;
+    this.passed = dt;
     const A = this.atlas, lerp = (a: number, b: number) => a + (b - a) * alpha;
     this.addViews(sim);
     const pos = sim.players.map((p) => ({ x: lerp(p.px, p.x) + p.ex, y: lerp(p.py, p.y) + p.ey }));
@@ -771,6 +775,7 @@ export class Renderer {
       this.glow.put(A.glow, x, y, 0, 0.16, 0.16, 0xffc93a, 0.35);
     }
     for (const b of sim.barrels) { this.shadows.put(A.shadow, b.x + 6, b.y + 8, 0, 0.75); this.things.put(A.barrel, b.x, b.y); }
+    drawCrates(this, sim);
     for (const z of sim.zones) (LEVEL_ZONES[z.kind] ?? ZONE_LOOKS[z.kind] ?? ((_, zone) => this.drawZone(zone)))(this, z, sim);
     for (const u of sim.units) {
       const x = lerp(u.px, u.x), y = lerp(u.py, u.y), d = unit(u.kind), left = u.hp / u.max;
@@ -1083,14 +1088,21 @@ export class Renderer {
 
   /** Arrows at the edge of the screen point to teammates out of sight, in the arena only to the middle of the closing ring. */
   private drawPointers(sim: Sim, pos: { x: number; y: number }[], v: { l: number; r: number; t: number; b: number }): void {
-    if (!this.focus) return;
     const m = 34 / this.cam.zoom, bottom = this.thumbs ? m : 150 / this.cam.zoom, cx = (v.l + v.r) / 2, cy = (v.t + v.b) / 2;
-    const point = (q: { x: number; y: number }, color: number) => {
+    const point = (q: { x: number; y: number }, color: number, sign?: (x: number, y: number) => void) => {
       if (q.x > v.l && q.x < v.r && q.y > v.t && q.y < v.b) return;
       const x = Math.min(v.r - m, Math.max(v.l + m, q.x)), y = Math.min(v.b - bottom, Math.max(v.t + m, q.y)), a = Math.atan2(q.y - cy, q.x - cx);
       const at = (d: number, o: number) => [x + Math.cos(a + o) * d, y + Math.sin(a + o) * d] as const;
+      if (sign) {
+        // A coin with the sign on it and a tip that points there
+        this.hud.poly([...at(25, 0), ...at(15, 0.85), ...at(15, -0.85)]).fill({ color, alpha: 0.95 }).circle(x, y, 14.5).fill({ color: 0x14151c, alpha: 0.88 }).stroke({ width: 2.5, color, alpha: 0.95 });
+        sign(x, y);
+        return;
+      }
       this.hud.poly([...at(17, 0), ...at(14, 2.4), ...at(5, Math.PI), ...at(14, -2.4)]).fill({ color, alpha: 0.95 }).stroke({ width: 2, color: 0x000000, alpha: 0.6 });
     };
+    for (const { at, kind } of marked(sim)) point(at, CRATE_COLORS[kind], (x, y) => drawSign(this.hud, kind, x, y));
+    if (!this.focus) return;
     if (sim.arena) { if (ringCloses(sim.arena)) point(sim.arena, RING); return; }
     sim.players.forEach((p, i) => { if (p.alive && !opposes(p) && !this.focus!.has(p.id) && p.vanish <= 0) point(pos[i]!, PLAYER_COLORS[i]!); });
   }

@@ -1,6 +1,7 @@
 import { effect } from '../../voices';
 import { FEEDS, STORM, weapon } from '../../sim/content';
 import { reloadOf } from '../../sim/sim';
+import { ownArms } from '../../sim/crates';
 import { stormAngle } from '../../sim/kits/gunner';
 import { S, circle, eyes, face, rr, shade, type Ctx } from '../draw';
 import { LAYER } from '../figure';
@@ -38,7 +39,9 @@ export const gunner: Look = {
   character: { build: [14, 15, 0], head: hat },
   // A gun in each hand, all the time. The first is in the right one.
   frame(r, _sim, p, v, x, y) {
-    const storming = p.storm > 0, spin = storming ? stormAngle(p) : 0;
+    const storming = p.storm > 0, spin = storming ? stormAngle(p) : 0, { weapons } = ownArms(p);
+    // One out of a crate needs both hands. The storm goes with the own guns all the same.
+    if (p.aside && !storming) return;
     v.off.visible = v.weapon.visible;
     v.off.zIndex = LAYER.weapon;
     v.body.rotation = 0;
@@ -50,7 +53,7 @@ export const gunner: Look = {
       for (const turn of [0, Math.PI]) r.glow.put(r.atlas.slash, x, y, spin + turn - 0.7, 1, 1, 0xffd27a, 0.45);
     }
     for (const slot of [0, 1] as const) {
-      const sprite = slot ? v.off : v.weapon, side = slot ? -1 : 1, w = p.weapons[slot], gun = weapon(w.id), texture = weaponPicture(r.atlas, w.id, w.tier);
+      const sprite = slot ? v.off : v.weapon, side = slot ? -1 : 1, w = weapons[slot], gun = weapon(w.id), texture = weaponPicture(r.atlas, w.id, w.tier);
       if (sprite.texture !== texture) sprite.texture = texture;
       // Held out and drawn large, so that both are seen from far above
       sprite.scale.set(1.3 / S);

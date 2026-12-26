@@ -11,7 +11,7 @@ const MELEE = (Object.keys(WEAPONS) as WeaponId[]).filter(isMelee);
 const STRIKING = MELEE.filter((id) => id !== 'chainsaw');
 const GUN = gunPose();
 /** About the middle of the part that hits */
-const LENGTH: Record<MeleeId, number> = { bat: 46, machete: 43, sledge: 68, chainsaw: 52, katana: 75, sword: 64, hammer: 42, torch: 44, claws: 27, scythe: 80 };
+const LENGTH: Record<MeleeId, number> = { bat: 46, machete: 43, sledge: 68, chainsaw: 52, katana: 75, sword: 64, hammer: 42, torch: 44, claws: 27, scythe: 80, chicken: 45 };
 
 const ready = (id: WeaponId): Motion => { const m = createMotion(); advance(m, id, 0, GUN); return m; };
 const run = (m: Motion, id: WeaponId, seconds: number, dt = 1 / 240) => { for (let t = 0; t < seconds - 1e-9; t += dt) advance(m, id, dt, GUN); };
@@ -38,7 +38,7 @@ function sweep(id: MeleeId, turn = 0, seconds = 0.1, interval: number = WEAPONS[
 
 describe('melee animations', () => {
   it('there is one for every melee weapon', () => {
-    expect(MELEE.toSorted()).toEqual(['bat', 'chainsaw', 'claws', 'hammer', 'katana', 'machete', 'scythe', 'sledge', 'sword', 'torch']);
+    expect(MELEE.toSorted()).toEqual(['bat', 'chainsaw', 'chicken', 'claws', 'hammer', 'katana', 'machete', 'scythe', 'sledge', 'sword', 'torch']);
     for (const id of MELEE) expect(places(ready(id).pose), id).toEqual(places(restPose(id) as Pose).map((v) => expect.closeTo(v, id === 'chainsaw' ? -0.4 : 6)));
   });
 
@@ -164,7 +164,7 @@ describe('the strike belongs to the hit', () => {
   });
 
   it('is over before the next attack, also for faster weapons', () => {
-    for (const id of ['bat', 'machete', 'sledge', 'sword', 'hammer', 'torch', 'claws', 'scythe'] as const)
+    for (const id of ['bat', 'machete', 'sledge', 'sword', 'hammer', 'torch', 'claws', 'scythe', 'chicken'] as const)
       for (let tier = 1; tier <= 4; tier++)
         for (const faster of [1, 1.3, 2]) {
           const interval = weaponAt(id, tier).cooldown / faster, m = ready(id), rest = places(m.pose);
