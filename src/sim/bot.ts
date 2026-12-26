@@ -515,7 +515,8 @@ class SkillBot implements Bot {
       }
     }
     buttons |= KITS[p.char]?.bot?.(sim, p, face) ?? 0;
-    return { mx: plan.mx, my: plan.my, ax: Math.cos(face), ay: Math.sin(face), buttons };
+    const still = KITS[p.char]?.stands?.(sim, p);
+    return { mx: still ? 0 : plan.mx, my: still ? 0 : plan.my, ax: Math.cos(face), ay: Math.sin(face), buttons };
   }
 
   /** Looks around and makes up its mind */

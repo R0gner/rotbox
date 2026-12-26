@@ -1,11 +1,12 @@
 import { byTier, BASH, SHIELD, ZOMBIES, type WeaponId } from '../../sim/content';
-import { bashing, raised, shieldOf } from '../../sim/kits/shield';
+import { bashing, raised, shieldOf, thrown } from '../../sim/kits/shield';
 import type { Player } from '../../sim/sim';
 import { PLATE } from '../../synth';
 import { effect, type Effect } from '../../voices';
 import { t } from '../../i18n';
-import { weaponPicture } from '../levels';
-import { S, circle, rr, shade, type Ctx } from '../draw';
+import { looksOf, weaponPicture } from '../levels';
+import { rampart } from '../levels/shields';
+import { S, circle, plate, rr, shade, type Ctx } from '../draw';
 import { LAYER } from '../figure';
 import { createGuard, stepGuard, type Guard } from '../guard';
 import type { Renderer } from '../renderer';
@@ -17,17 +18,6 @@ const STEEL = 0x9fd4ff, GOLD = 0xffd45a;
 /** Where the shield of each player is. Only for the display. */
 const guards = new WeakMap<Player, Guard>();
 const guardOf = (p: Player): Guard => guards.get(p) ?? guards.set(p, createGuard()).get(p)!;
-
-/** A shield held up, seen from above: a bent plate across the front. h: half its width */
-function plate(g: Ctx, h: number, thick: number, face: string, rim: string): void {
-  g.beginPath();
-  g.moveTo(-1, -h);
-  g.quadraticCurveTo(thick * 2.3, 0, -1, h);
-  g.quadraticCurveTo(-thick * 0.5, 0, -1, -h);
-  g.fillStyle = face; g.fill();
-  g.lineWidth = 3.6; g.strokeStyle = 'rgba(8,8,12,.9)'; g.stroke();
-  g.lineWidth = 1.6; g.strokeStyle = rim; g.stroke();
-}
 
 function helmet(g: Ctx): void {
   circle(g, 1, 0, 10.5, shade(g, 14, '#eef3fa', '#636d7e'), 1.8);
@@ -73,7 +63,7 @@ export const knight: Look = {
     tower: (g) => { plate(g, 14, 8, '#a9b6cb', '#f2f6fc'); rr(g, 4, -10, 3.4, 20, 1, '#c33a35', '', 0); rr(g, 2.5, -1.7, 7, 3.4, 1, '#c33a35', '', 0); },
   },
 
-  frame(r, _sim, p, v, x, y, dt) {
+  frame(r, sim, p, v, x, y, dt) {
     const shield = shieldOf(p);
     if (!shield) return;
     const guard = guardOf(p), broken = p.guard < 0, up = raised(p);
@@ -89,13 +79,14 @@ export const knight: Look = {
     const arc = shield.def.arc!;
     if (guard.held > 0) {
       v.off.texture = weaponPicture(r.atlas, shield.id, shield.tier);
-      v.off.visible = v.head.visible;
+      v.off.visible = v.head.visible && !thrown(p);
       // On top of everything, so that it is always seen
       v.off.zIndex = LAYER.shield;
       v.off.position.set(guard.x, guard.y);
       v.off.rotation = guard.a;
       v.off.scale.set(guard.size / S, (guard.size * (1 + (arc - 2) * 0.25 * guard.up)) / S);
     }
+    looksOf(shield.id, shield.tier).frame?.(r, sim, p, v, x, y, dt);
     const g = r.hud;
     const see = p.vanish > 0 ? 0.25 : 1;
     if (broken) {
@@ -157,6 +148,7 @@ export const knight: Look = {
     r.shake = Math.min(18, r.shake + 9);
   },
 
+  units: { rampart },
   zones: {
     // The challenge: a red banner on the ground around the knight, and a mark over everybody who took it up
     challenge(r, z, sim) {
