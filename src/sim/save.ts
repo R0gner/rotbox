@@ -22,9 +22,9 @@ const MAX_SIDES = 5;
 /** Raise it only when old saves can no longer be read. */
 export const SAVE_VERSION = 1;
 
-export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zmax', 'zrot', 'zspd', 'zcd', 'zflash', 'zstun', 'zrise', 'zstate', 'zt', 'ztype', 'zlos', 'zid', 'zwalk', 'zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop'] as const;
+export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zmax', 'zrot', 'zspd', 'zcd', 'zflash', 'zstun', 'zrise', 'zstate', 'zt', 'ztype', 'zlos', 'zid', 'zwalk', 'zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop', 'znext'] as const;
 /** Older saves do not have these: nothing burns or is marked then, nobody is elite, and bullets are those of level I */
-const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop', 'blevel', 'bmode', 'bcount']);
+const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop', 'znext', 'blevel', 'bmode', 'bcount']);
 export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', 'bmax', 'bdmg', 'bknock', 'bpierce', 'bblast', 'bowner', 'bcrit', 'bflame', 'bsource', 'blevel', 'bmode', 'bcount'] as const;
 
 /** Parts of the result still point into the running sim, so turn it into JSON right away. Events are left out. */
@@ -212,7 +212,7 @@ function read(data: unknown): Sim {
   const pos = { x: num, y: num }, moving = { ...pos, px: num, py: num, vx: num, vy: num };
   sim.internals = {
     nextId: int(1)(o.nextId), nextShot: int(1)(o.nextShot), nextCoin: int(1)(o.nextCoin), nextUnit: int(1)(o.nextUnit ?? 1),
-    spawnTotal: int(0)(o.spawnTotal), spawnAcc: num(o.spawnAcc), bossPending: bool(o.bossPending), phaseT: num(o.phaseT),
+    spawnTotal: int(0)(o.spawnTotal), spawnAcc: num(o.spawnAcc), bossPending: int(0)(typeof o.bossPending === 'boolean' ? Number(o.bossPending) : o.bossPending), phaseT: num(o.phaseT),
     fuses: list(shape<Fuse>({ ...pos, t: num, r: num, damage: num, owner: int(-1, saved.length - 1), hurts: bool, acid: bool, kind: maybe(oneOf(BARREL_KINDS)), ...credit }))(o.fuses),
   };
   sim.shots = list(shape<EnemyShot>({ ...moving, id: int(1), life: num, damage: num }))(o.shots);

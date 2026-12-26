@@ -4,7 +4,7 @@
  * Reaper's Due, Last Harvest. Wraith Form: Cold Touch, Collector, Possession, Banshee. Bat Form: Blood Trail, Scatter, Roost,
  * Night Court. Blood Nova: Clot, Red Tide, Transfusion, Blood Moon. See docs/levels.md.
  */
-import { RISEN, SOULS, UNITS, Z_BOSS, Z_BRUTE, abilityPower, abilitySlot, batSeconds, raiseSeconds, shareOf, unit, weaponAt, levelPower, zombieHpScale, ghost, type AbilityId, type WeaponId } from '../content';
+import { RISEN, SOULS, UNITS, Z_EGG, isBig, isBoss, abilityPower, abilitySlot, batSeconds, raiseSeconds, shareOf, unit, weaponAt, levelPower, zombieHpScale, ghost, type AbilityId, type WeaponId } from '../content';
 import { rising } from '../corpses';
 import { daze as stop, foes } from '../duel';
 import { KIT_ENDS } from '../kits';
@@ -483,7 +483,7 @@ function reap(s: Strike): number {
   let n = 0, souls = 0;
   sim.forNear(p.x, p.y, def.range! + PLAYER_RADIUS, (z, d) => {
     const left = sim.zhp[z]!, a = Math.atan2(sim.zy[z]! - p.y, sim.zx[z]! - p.x);
-    if (sim.ztype[z] === Z_BRUTE || sim.ztype[z] === Z_BOSS || left >= sim.zmax[z]! * DUE.share || (d > 34 && Math.abs(off(a - p.face)) > half) || sim.map.walled(p.x, p.y, sim.zx[z]!, sim.zy[z]!)) return;
+    if (isBig(sim.ztype[z]!) || left >= sim.zmax[z]! * DUE.share || (d > 34 && Math.abs(off(a - p.face)) > half) || sim.map.walled(p.x, p.y, sim.zx[z]!, sim.zy[z]!)) return;
     souls += usual(sim, z);
     if (n++ < DUE.shown) show(sim, 'scythe', tier, REAPER.due, { x: sim.zx[z]!, y: sim.zy[z]!, a: a + Math.PI, n: Math.min(255, d / 2), player: p.id });
     sim.hurtZombie(z, left + 1, -Math.cos(a), -Math.sin(a), p.id, false, false, SOURCE.scythe);
@@ -542,7 +542,7 @@ function haunt(sim: Sim, p: Player, collects: boolean): void {
 }
 function possess(sim: Sim, p: Player, tier: number): void {
   let best = 1e9, z = -1;
-  sim.forNear(p.x, p.y, POSSESS.near, (i, d) => { if (d < best && sim.ztype[i] !== Z_BOSS) { best = d; z = i; } });
+  sim.forNear(p.x, p.y, POSSESS.near, (i, d) => { if (d < best && !isBoss(sim.ztype[i]!) && sim.ztype[i] !== Z_EGG) { best = d; z = i; } });
   if (z < 0) return;
   const type = sim.ztype[z]!, x = sim.zx[z]!, y = sim.zy[z]!, raise = p.abilities[1].id === 'raise' ? p.abilities[1].tier : 1;
   sim.hurtZombie(z, sim.zhp[z]! + 1, 1, 0, p.id, false, false, SOURCE.wraith);

@@ -11,14 +11,15 @@ import { circle, rr, shade, type Ctx } from '../draw';
 import { rand, type Renderer } from '../renderer';
 import { runners } from './field';
 import { VIOLET } from './spoils';
+import { BOSS_SIGNS, TEAL, bossMarks, type BossMark } from './bosses';
 import type { Look } from './types';
 import type { Graphics } from 'pixi.js';
 
 export const GOLD = 0xffc53a, ROSE = 0xff5f7a;
 export const CRATE_COLORS: Record<CrateKind, number> = { weapon: GOLD, medical: ROSE };
 /** What has a mark at the edge of the picture */
-export type MarkKind = CrateKind | 'sack' | 'present';
-export const MARK_COLORS: Record<MarkKind, number> = { ...CRATE_COLORS, sack: 0x9be86a, present: VIOLET };
+export type MarkKind = CrateKind | 'sack' | 'present' | BossMark['kind'];
+export const MARK_COLORS: Record<MarkKind, number> = { ...CRATE_COLORS, sack: 0x9be86a, present: VIOLET, egg: TEAL, brood: 0xff7a70, boss: 0xff5a4a };
 /** The name over the head tells at once how lucky it was */
 const LUCK: Record<PrizeClass, number> = { great: 0xffd23a, fine: 0x9fd8ff, rubbish: 0xc9b8c4 };
 const ALL: readonly WeaponId[] = PRIZE_CLASSES.flatMap((c) => PRIZES[c]);
@@ -351,13 +352,13 @@ export function drawCrates(r: Renderer, sim: Sim): void {
 }
 
 /** What deserves a mark at the edge of the picture as long as it is out of sight. Hearts are gone too soon. */
-export function marked(sim: Sim): { at: { x: number; y: number }; kind: MarkKind }[] {
-  return [...sim.trophies.map((at) => ({ at, kind: 'present' as const })), ...runners(sim).map((at) => ({ at, kind: 'sack' as const })), ...sim.crates.map((c) => ({ at: c, kind: c.kind })), ...sim.finds.filter((f: Find) => f.kind === 'prize').map((f) => ({ at: f, kind: 'weapon' as const }))];
+export function marked(sim: Sim): { at: { x: number; y: number }; kind: MarkKind; color?: number }[] {
+  return [...bossMarks(sim), ...sim.trophies.map((at) => ({ at, kind: 'present' as const })), ...runners(sim).map((at) => ({ at, kind: 'sack' as const })), ...sim.crates.map((c) => ({ at: c, kind: c.kind })), ...sim.finds.filter((f: Find) => f.kind === 'prize').map((f) => ({ at: f, kind: 'weapon' as const }))];
 }
 
 /** What is in there, on the mark at the edge */
-export function drawSign(g: Graphics, kind: MarkKind, x: number, y: number): void {
-  const color = MARK_COLORS[kind];
+export function drawSign(g: Graphics, kind: MarkKind, x: number, y: number, color = MARK_COLORS[kind]): void {
+  if (kind === 'egg' || kind === 'brood' || kind === 'boss') { BOSS_SIGNS[kind](g, x, y, color); return; }
   if (kind === 'sack') { g.circle(x, y + 2.4, 6.2).poly([x - 4.6, y - 8.4, x + 4.6, y - 8.4, x + 1.8, y - 3, x - 1.8, y - 3]).fill(color); return; }
   if (kind === 'present') {
     g.rect(x - 8, y - 4.6, 7, 3.8).rect(x + 1, y - 4.6, 7, 3.8).rect(x - 6.8, y + 0.8, 5.8, 7.6).rect(x + 1, y + 0.8, 5.8, 7.6).ellipse(x - 3.6, y - 7.2, 3.4, 1.9).ellipse(x + 3.6, y - 7.2, 3.4, 1.9).fill(color);

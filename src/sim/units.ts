@@ -1,6 +1,6 @@
 /** Allies, structures and effects on the ground. Only the server and local games run this, clients get the result. */
 import {
-  BURN, CROWDING, FIRE, GNAW, RAISE, UNITS, ZOMBIES, ZONES, Z_BOSS, biteOf, flight, unit, weapon, zombieDamageScale, zombieHpScale,
+  BURN, CROWDING, FIRE, GNAW, RAISE, UNITS, ZOMBIES, ZONES, isBoss, biteOf, flight, unit, weapon, zombieDamageScale, zombieHpScale,
   type AbilityId, type UnitKind, type WeaponId, type ZoneDef, type ZoneKind,
 } from './content';
 import { SOURCE } from './tally';
@@ -283,7 +283,7 @@ export function stepZones(sim: Sim): void {
     // A lane or a banner does nothing to them
     if (!d.slow && !bite) continue;
     sim.forNear(z.x, z.y, z.r, (i) => {
-      sim.zslow[i] = Math.max(sim.zslow[i]!, sim.ztype[i] === Z_BOSS ? d.slow / 2 : d.slow);
+      sim.zslow[i] = Math.max(sim.zslow[i]!, isBoss(sim.ztype[i]!) ? d.slow / 2 : d.slow);
       if (bite) z.life -= (d.wear ?? 0) / z.power;
       if (bite && d.burns) ignite(sim, i, BURN[d.source]!.seconds, sim.damageOf(p, d.damage * z.power * zombieHpScale(sim.wave), 'other'), z.owner, SOURCE[d.source], 1);
       if (bite && !d.burns) sim.hurtZombie(i, sim.damageOf(p, d.damage * z.power * zombieHpScale(sim.wave) * 8 * TICK, 'other'), 0, 0, z.owner, false, false, SOURCE[d.source]);

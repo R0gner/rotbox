@@ -4,10 +4,10 @@
  */
 import type { BotSkill } from '../sim/bot';
 import type { Arena } from '../sim/arena';
-import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, Z_BOSS, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
+import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, Z_EGG, Z_LOOTER, isBoss, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
 import { rising, type Corpse } from '../sim/corpses';
 import { BARREL_KINDS, type BarrelKind } from '../sim/barrels';
-import { isLooter } from '../sim/looter';
+import type { BroodDeed } from '../sim/bosses/brood';
 import type { Trophy } from '../sim/spoils';
 import { CRATE_KINDS, FIND_KINDS, type Crate, type Find } from '../sim/crates';
 import { SOURCE, SOURCES, roundTally } from '../sim/tally';
@@ -210,7 +210,9 @@ const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** 'hit' and 'spark' are missing on purpose: clients create them themselves. */
-const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'goal', 'trophy', 'award', 'claim'] as const;
+const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'goal', 'trophy', 'award', 'claim', 'brood'] as const;
+
+const DEEDS: readonly BroodDeed[] = ['lay', 'hatch', 'breath', 'scream'];
 
 function writeEvent(w: Writer, e: GameEvent): boolean {
   const type = (EVENTS as readonly string[]).indexOf(e.t);
@@ -244,7 +246,8 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
     case 'spawn': w.coord(e.x); w.coord(e.y); w.u8(e.type); break;
     case 'block': w.u8(e.player); w.u8(e.how); break;
     case 'broken': w.u8(UNIT_KINDS.indexOf(e.kind)); w.coord(e.x); w.coord(e.y); break;
-    case 'wave': w.u16(e.n); w.u8(e.boss ? 1 : 0); break;
+    case 'wave': w.u16(e.n); w.u8(e.bosses.length); for (const b of e.bosses) w.u8(b); break;
+    case 'brood': w.u8(DEEDS.indexOf(e.what)); w.coord(e.x); w.coord(e.y); break;
     case 'cleared': w.u16(e.n); w.f32(e.lost); break;
     case 'gathered': w.u8(e.player); w.f32(e.hp); break;
     case 'bet': w.u8(e.player); w.u8(ITEM_IDS.indexOf(e.id)); w.u8(e.won ? 1 : 0); break;
@@ -295,7 +298,8 @@ function readEvent(r: Reader): GameEvent {
     case 'spawn': return { t, x: r.coord(), y: r.coord(), type: r.u8() };
     case 'block': return { t, player: r.u8(), how: r.u8() as 0 | 1 | 2 };
     case 'broken': return { t, kind: UNIT_KINDS[r.u8()]!, x: r.coord(), y: r.coord() };
-    case 'wave': return { t, n: r.u16(), boss: r.u8() === 1 };
+    case 'wave': return { t, n: r.u16(), bosses: Array.from({ length: r.u8() }, () => r.u8()) };
+    case 'brood': return { t, what: DEEDS[r.u8()]!, x: r.coord(), y: r.coord() };
     case 'cleared': return { t, n: r.u16(), lost: r.f32() };
     case 'gathered': return { t, player: r.u8(), hp: r.f32() };
     case 'bet': return { t, player: r.u8(), id: ITEM_IDS[r.u8()]!, won: r.u8() === 1 };
@@ -358,7 +362,9 @@ export interface Snapshot {
   arena: Standings | null;
   zn: number;
   zid: Uint16Array; zx: Float32Array; zy: Float32Array; zrot: Float32Array;
-  /** type | state << 3 | stunned << 5 | flash << 6 | burning << 7 */
+  /** What kind each of them is, see ENEMIES */
+  zkind: Uint8Array;
+  /** type | state << 3 | stunned << 5 | flash << 6 | burning << 7. The type is RARE for those that need more than three bits, they stand in a list of their own */
   zflags: Uint8Array;
   /** walk phase | rise << 2, below 32 while it rises, see above() */
   zanim: Uint8Array;
@@ -396,9 +402,12 @@ export interface SnapshotInfo {
 }
 
 /** Sent wherever they happen: coins must always arrive, and the others are worth a walk or loud. Everything else that is out of sight does not matter. */
-const AFAR: ReadonlySet<GameEvent['t']> = new Set<GameEvent['t']>(['drop', 'coin', 'explosion', 'barrel', 'crate', 'looter', 'trophy', 'award']);
+const AFAR: ReadonlySet<GameEvent['t']> = new Set<GameEvent['t']>(['drop', 'coin', 'explosion', 'barrel', 'crate', 'looter', 'trophy', 'award', 'brood']);
 /** Corpses this far out of reach are sent as well, because the prediction is ahead */
 const CORPSE_SLACK = 40;
+
+/** From this type on the three bits for it are not enough */
+const RARE = 7;
 
 const PREDICTED = new Set(['shot', 'swing', 'dash', 'appear', 'ability', 'reload', 'insert', 'reloaded', 'dry', 'drawn', 'touchdown', 'tool']);
 
@@ -428,19 +437,20 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
     for (const p of sim.players) w.u8(arena.wins[p.id] ?? 0);
   }
 
-  const at = w.pos, bosses: number[] = [], elites: number[] = [], wet: number[] = [];
+  const at = w.pos, bosses: number[] = [], elites: number[] = [], rare: number[] = [], wet: number[] = [];
   let n = 0;
   w.u16(0);
   for (let i = 0; i < sim.zn; i++) {
-    // The loot runner has a mark at the edge of the picture, wherever it is
-    const boss = sim.ztype[i] === Z_BOSS;
-    if (!boss && !isLooter(sim, i) && !inside(sim.zx[i]!, sim.zy[i]!)) continue;
+    // Bosses, the loot runner and eggs have a mark at the edge of the picture, wherever they are
+    const type = sim.ztype[i]!, boss = isBoss(type);
+    if (!boss && type !== Z_LOOTER && type !== Z_EGG && !inside(sim.zx[i]!, sim.zy[i]!)) continue;
     n++;
     w.u16(sim.zid[i]! & 0xffff); w.coord(sim.zx[i]!); w.coord(sim.zy[i]!);
     w.u8(Math.round((((sim.zrot[i]! % TAU) + TAU) % TAU) / TAU * 256) & 255);
-    w.u8(sim.ztype[i]! | (sim.zstate[i]! << 3) | (sim.zstun[i]! > 0 ? 32 : 0) | (sim.zflash[i]! > 0 ? 64 : 0) | (sim.zburn[i]! > 0 ? 128 : 0));
+    w.u8(Math.min(RARE, type) | (sim.zstate[i]! << 3) | (sim.zstun[i]! > 0 ? 32 : 0) | (sim.zflash[i]! > 0 ? 64 : 0) | (sim.zburn[i]! > 0 ? 128 : 0));
     w.u8(((sim.zwalk[i]! | 0) & 3) | (above(sim, i) << 2));
     if (boss) bosses.push(i);
+    if (type >= RARE) rare.push(i);
     if (sim.zelite[i]) elites.push(i);
     if (sim.zwet[i]! > 0) wet.push(i);
   }
@@ -448,6 +458,8 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   w.u8(bosses.length);
   for (const i of bosses) { w.u16(sim.zid[i]! & 0xffff); w.u16(Math.round(Math.max(0, sim.zhp[i]! / sim.zmax[i]!) * 65535)); }
 
+  w.u16(rare.length);
+  for (const i of rare) { w.u16(sim.zid[i]! & 0xffff); w.u8(sim.ztype[i]!); }
   for (const some of [elites, wet]) {
     w.u16(some.length);
     for (const i of some) w.u16(sim.zid[i]! & 0xffff);
@@ -512,7 +524,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const zn = r.u16();
   const s: Snapshot = {
     frame, ack, phase, wave, endless, remaining, time, shopLeft, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
-    zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
+    zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zkind: new Uint8Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
     index: new Map(), boss: new Map(), elite: new Set(), wet: new Set(), shots: [], barrels: [], crates: [], finds: [], trophies: [], claim: 0, units: [], zones: [], corpses: [], events: [],
   };
   for (let i = 0; i < zn; i++) {
@@ -520,8 +532,10 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
     s.zx[i] = r.coord(); s.zy[i] = r.coord();
     s.zrot[i] = (r.u8() / 256) * TAU;
     s.zflags[i] = r.u8(); s.zanim[i] = r.u8();
+    s.zkind[i] = s.zflags[i]! & RARE;
   }
   for (let n = r.u8(); n > 0; n--) { const id = r.u16(); s.boss.set(id, r.u16() / 65535); }
+  for (let n = r.u16(); n > 0; n--) { const id = r.u16(), kind = r.u8(); s.zkind[s.index.get(id)!] = kind; }
   for (let n = r.u16(); n > 0; n--) s.elite.add(r.u16());
   for (let n = r.u16(); n > 0; n--) s.wet.add(r.u16());
   for (let n = r.u8(); n > 0; n--) s.shots.push({ x: r.coord(), y: r.coord(), vx: r.f32(), vy: r.f32() });

@@ -3,7 +3,7 @@
  * Only a Sim opened with openLab() is affected. Everything here changes the simulation from the outside.
  */
 import type { BotSkill } from './bot';
-import { ZOMBIES, Z_BOSS, Z_RUNNER, abilitySlot, capacity, characterStats, isPrize, rescuer, shareOf, zombieHpScale, type AbilityId, type CharacterId, type ItemId, type WeaponId } from './content';
+import { ZOMBIES, Z_RUNNER, abilitySlot, capacity, characterStats, isCommon, isPrize, rescuer, shareOf, zombieHpScale, type AbilityId, type CharacterId, type ItemId, type WeaponId } from './content';
 import { dig, rising } from './corpses';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { endCrates, lend, stepLoan, takeBack } from './crates';
@@ -180,7 +180,7 @@ export function spawnGroup(sim: Sim, pid: number, type: number, amount: number):
   const n = Math.min(Math.round(amount * (1 + sim.omen.count / 100) / shareOf(sim.omen, type)), MAX_ZOMBIES - sim.zn);
   for (let k = 0; k < n; k++) {
     const ring = Math.floor(k / perRing), inRing = Math.min(perRing, n - ring * perRing);
-    const kind = type !== Z_BOSS && sim.omen.runners > 0 && sim.rng.next() * 100 < sim.omen.runners ? Z_RUNNER : type;
+    const kind = isCommon(type) && sim.omen.runners > 0 && sim.rng.next() * 100 < sim.omen.runners ? Z_RUNNER : type;
     place(sim, p, p.face + ((k % perRing) / inRing + ring / (2 * perRing)) * Math.PI * 2, 260 + ring * 55, kind);
     sim.lab!.want[kind]!++;
   }

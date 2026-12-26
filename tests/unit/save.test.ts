@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addUnit } from '../../src/sim/units';
 import { botInput, botShop } from '../../src/sim/bot';
-import { BASE_STATS } from '../../src/sim/content';
+import { BASE_STATS, ZOMBIES } from '../../src/sim/content';
 import { WORLD_W } from '../../src/sim/map';
 import { BULLET_ARRAYS, SAVE_VERSION, ZOMBIE_ARRAYS, loadSim, saveSim } from '../../src/sim/save';
 import { Sim } from '../../src/sim/sim';
@@ -165,7 +165,7 @@ describe('Saved runs', () => {
       (d) => (d.players[0].items = { cake: 1 }),
       (d) => (d.players[0].offers = [{ kind: 'item', id: 'cake', rarity: 0, price: 1, sold: false }]),
       (d) => (d.players[0].offers = [{ kind: 'pet', price: 1, sold: false }]),
-      (d) => (d.zombies.ztype[0] = 7),
+      (d) => (d.zombies.ztype[0] = ZOMBIES.length),
       (d) => d.zombies.zx.pop(),
       (d) => delete d.zombies.zwalk,
       (d) => d.bulletHits.pop(),

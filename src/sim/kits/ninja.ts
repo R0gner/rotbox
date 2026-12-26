@@ -1,5 +1,5 @@
 /** Ninja: see CHARACTERS in content.ts */
-import { BACKSTAB, CLONE, Z_BOSS, abilityPower, unit, zombieHpScale, type UnitKind } from '../content';
+import { BACKSTAB, CLONE, abilityPower, isBoss, unit, zombieHpScale, type UnitKind } from '../content';
 import { foes } from '../duel';
 import { SOURCE } from '../tally';
 import { PLAYER_RADIUS, angleDiff, moving, type Sim } from '../sim';
@@ -14,7 +14,7 @@ export const isClone = (kind: UnitKind) => kind === 'decoy' || kind === 'double'
 function burst(sim: Sim, u: Unit): void {
   const p = sim.players[u.owner]!, level = unitLevel(sim, u, 'clone'), share = level > 4 && !sim.arena ? THREE.burst : 1, dmg = sim.damageOf(p, CLONE.damage * u.power, 'other') * share;
   sim.forNear(u.x, u.y, CLONE.radius, (i) => {
-    const a = Math.atan2(sim.zy[i]! - u.y, sim.zx[i]! - u.x), boss = sim.ztype[i] === Z_BOSS;
+    const a = Math.atan2(sim.zy[i]! - u.y, sim.zx[i]! - u.x), boss = isBoss(sim.ztype[i]!);
     sim.zstun[i] = Math.max(sim.zstun[i]!, CLONE.stun * u.power * (boss ? 0.35 : 1));
     sim.zstate[i] = 0;
     sim.hurtZombie(i, dmg * zombieHpScale(sim.wave), Math.cos(a) * CLONE.knock, Math.sin(a) * CLONE.knock, u.owner, false, false, SOURCE.clone);

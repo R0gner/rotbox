@@ -1,5 +1,5 @@
 import { ARENA, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
-  BLINK, DOG, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_RUNNER, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
+  BLINK, DOG, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_EGG, Z_RUNNER, BROOD, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type ItemId, type WeaponDef, type WeaponId,
   classOf,
 } from './content';
@@ -14,6 +14,7 @@ import { isTool, toolReady, toolSlot } from './tools';
 import { isClone } from './kits/ninja';
 import { fallen, dares } from './kits/medic';
 import { rising } from './corpses';
+import { ripeness } from './bosses/brood';
 import { isLooter } from './looter';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { Rng } from './rng';
@@ -166,6 +167,8 @@ interface Enemy {
   way?: boolean;
   /** A zombie on its way to this bot */
   comes?: boolean;
+  /** Something is about to happen this far around it */
+  blast?: number;
 }
 
 /** What the bot has decided, carried out after its reaction time */
@@ -216,7 +219,7 @@ const TOOLS: Partial<Record<WeaponId, (s: Pick<Scene, 'sim' | 'p' | 'crowd' | 't
     const old = underfoot(s.sim, s.p), foe = s.target;
     if (old && old.life > ZONES.spikes.life * 0.4) return false;
     if (!s.sim.arena && foe && foe.d < 330 && s.p.ammo[toolSlot(s.p)!] >= capacity('trap')) return true;
-    return s.crowd >= 2 || (!!foe && foe.d < 200 && (foe.player || foe.type === Z_BRUTE || foe.type === Z_BOSS));
+    return s.crowd >= 2 || (!!foe && foe.d < 200 && (foe.player || isBig(foe.type)));
   },
   // Often: as soon as the bolt has a few to jump to, or somebody gets too close. Reviving is up to Kit.bot.
   defib({ sim, p, crowd, target }) {
@@ -226,7 +229,7 @@ const TOOLS: Partial<Record<WeaponId, (s: Pick<Scene, 'sim' | 'p' | 'crowd' | 't
       const o = sim.players.find((q) => q.x === target.x && q.y === target.y);
       return target.d < reach && (!o || (o.invuln <= 0 && o.stun >= 0));
     }
-    if (crowd >= 2 || (!!target && target.d < reach && (target.type === Z_BRUTE || target.type === Z_BOSS))) return true;
+    if (crowd >= 2 || (!!target && target.d < reach && (isBig(target.type)))) return true;
     let n = 0;
     sim.forNear(p.x, p.y, reach, () => { n++; });
     return n >= 3;
@@ -269,8 +272,8 @@ const USE: Record<AbilityId, (s: Scene) => boolean> = {
   vanish: (s) => s.danger || s.crowd >= 5 || (s.crowd >= 2 && (s.near < 45 || s.dry || s.health < 0.5)),
   ram: (s) => escape(s) || s.crowd >= 3,
   // They spread, so only up close several of them hit. Best together with the bonus of an ambush.
-  knives: (s) => !!s.target && s.target.d < 230 && (s.cluster >= 3 || s.crowd >= 3 || s.target.type === Z_BRUTE || s.target.type === Z_BOSS || s.target.player || (s.p.ambush > 0 && s.cluster >= 2)),
-  grenade: (s) => !!s.target && s.target.d > 90 && s.target.d < throwDistance(1) + 60 && (s.cluster >= 4 || s.target.type === Z_BOSS || s.target.player) && !friendNear(s.sim, s.p, s.target.x, s.target.y, 170),
+  knives: (s) => !!s.target && s.target.d < 230 && (s.cluster >= 3 || s.crowd >= 3 || isBig(s.target.type) || s.target.player || (s.p.ambush > 0 && s.cluster >= 2)),
+  grenade: (s) => !!s.target && s.target.d > 90 && s.target.d < throwDistance(1) + 60 && (s.cluster >= 4 || isBoss(s.target.type) || s.target.player) && !friendNear(s.sim, s.p, s.target.x, s.target.y, 170),
   shockwave: (s) => s.crowd >= 4 || (s.crowd >= 2 && s.p.hp < s.p.stats.maxHp * 0.4),
   mine: (s) => s.crowd >= 3,
   rage: (s) => s.around >= 7 || (s.boss && s.near < 400),
@@ -279,7 +282,7 @@ const USE: Record<AbilityId, (s: Scene) => boolean> = {
   // The one with the flames reaches nobody who is not close already
   turret: (s) => (flames(s) ? s.crowd >= 3 || (s.boss && s.near < 200) : s.around >= 5 || s.boss),
   // It goes where the bot looks: into whoever stands in front
-  bash: (s) => !!s.target && s.target.d < 150 && (s.crowd >= 2 || s.danger || s.target.type === Z_BRUTE || s.target.type === Z_BOSS || s.target.player),
+  bash: (s) => !!s.target && s.target.d < 150 && (s.crowd >= 2 || s.danger || isBig(s.target.type) || s.target.player),
   // Before they are here, because it takes a while. Never more than a few around, so that there is always a way out.
   wall: (s) => !s.boss && s.near > 90 && s.around >= 2 && built(s, 1e9).every((u) => u.kind === 'wall') && built(s, 140).length < 3,
   hop: (s) => escape(s) || s.crowd >= 4 || (s.crowd >= 2 && s.health < 0.5),
@@ -541,11 +544,12 @@ class SkillBot implements Bot {
 
   /** Looks around and makes up its mind */
   private decide(sim: Sim, p: Player): Plan {
-    const l = this.limits, seen: Enemy[] = [];
+    const l = this.limits, seen: Enemy[] = [], eggs: Nest[] = [];
     let thief: Enemy | null = null;
     for (let i = 0; i < sim.zn; i++) {
       if (sim.zhp[i]! <= 0 || sim.zrise[i]! > 0) continue;
       const x = sim.zx[i]!, y = sim.zy[i]!, d = Math.hypot(x - p.x, y - p.y), type = sim.ztype[i]!;
+      if (type === Z_EGG) { eggs.push({ x, y, d, left: (1 - ripeness(sim, i)) * BROOD.egg.seconds }); continue; }
       if (d > (isLooter(sim, i) ? LOOT.chase : 700)) continue;
       // A runner zigzags: whoever led every turn of it would miss, on the whole it comes straight on
       const home = Math.atan2(p.y - y, p.x - x), towards = Math.abs(angleDiff(home, sim.zrot[i]!)) < 0.8, rot = type === Z_RUNNER && towards ? home : sim.zrot[i]!;
@@ -555,7 +559,7 @@ class SkillBot implements Bot {
         if (!thief || d < thief.d) thief = { x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: null, player: false };
         continue;
       }
-      seen.push({ x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: sim.zstate[i] ? rot : null, player: false, comes: towards && !sim.zstate[i] });
+      seen.push({ x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: sim.zstate[i] && type !== Z_BROOD ? rot : null, player: false, comes: towards && !sim.zstate[i], ...(type === Z_BROOD && sim.zstate[i] && { blast: BROOD.scream.radius }) });
     }
     for (const o of sim.players) {
       if (!visible(o) || o.team === p.team || (sim.arena && !notices(sim, p, o))) continue;
@@ -580,11 +584,11 @@ class SkillBot implements Bot {
     const threats = seen.filter((e) => e.d < 330).slice(0, 40);
     const near = seen[0]?.d ?? 1e9;
     // Only when nothing presses, and not away from a friend who needs help
-    const calm = !sim.arena && (sim.claim > 0 || (near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length))), loot = calm ? thief ?? booty(sim, p) : null;
+    const calm = !sim.arena && (sim.claim > 0 || (near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length))), egg = eggs.length ? this.nextEgg(sim, p, eggs, near) : null, loot = calm || egg ? egg ?? thief ?? booty(sim, p) : null;
     // Nobody to shoot at: the crate, as soon as it is close enough
     const crate = !thief && loot && 'shut' in loot && loot.shut && (!target || target.d > LOOT.far) && Math.hypot(loot.x - p.x, loot.y - p.y) < LOOT.far && sim.map.lineOfSight(p.x, p.y, loot.x, loot.y)
       ? { x: loot.x, y: loot.y, d: Math.hypot(loot.x - p.x, loot.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: false } : null;
-    const prey: Enemy | null = calm && thief && (!target || target.d > LOOT.far) && sim.map.lineOfSight(p.x, p.y, thief.x, thief.y) ? thief : (this.trigger(sim, p, slot, seen) ?? (crate || null));
+    const prey: Enemy | null = calm && thief && (!target || target.d > LOOT.far) && sim.map.lineOfSight(p.x, p.y, thief.x, thief.y) ? thief : (this.shell(sim, p, slot, eggs, target) ?? this.trigger(sim, p, slot, seen) ?? (crate || null));
     if (p.vanish > 0) return this.hide(sim, p, target, threats, slot, near);
     let move: Way & { danger: boolean } = this.walk(sim, p, useless(p) && !goal?.way ? null : prey ?? goal, threats, slot, useless(p), loot && this.route(sim, p, loot));
     const hit = !!sim.arena && p.hp < this.felt - p.stats.maxHp * 0.06;
@@ -593,7 +597,7 @@ class SkillBot implements Bot {
       sim, p, slot, target, near, danger: move.danger || hit,
       crowd: threats.filter((e) => e.d < 170).length, around: threats.length,
       cluster: target ? seen.filter((e) => Math.hypot(e.x - target.x, e.y - target.y) < 110).length : 0,
-      boss: threats.some((e) => e.type === Z_BOSS),
+      boss: threats.some((e) => isBoss(e.type)),
       health: p.hp / p.stats.maxHp, dry: unready(p, slot),
     };
     let press = 0;
@@ -637,6 +641,26 @@ class SkillBot implements Bot {
   private leftover(sim: Sim, p: Player): Enemy | null {
     const last = closest(Array.from({ length: sim.zn }, (_, i) => ({ x: sim.zx[i]!, y: sim.zy[i]!, runs: isLooter(sim, i) })).filter((z) => !z.runs), p, 1e9);
     return last && this.route(sim, p, last);
+  }
+
+  /** The egg that is worth the walk: close enough to get there in time, and with nobody at the heels */
+  private nextEgg(sim: Sim, p: Player, eggs: readonly Nest[], near: number): Nest | null {
+    if (near < EGG.calm) return null;
+    // Somebody else on this side is closer already
+    const mine = eggs.filter((e) => e.d / EGG.walk < e.left && !mates(sim, p).some((o) => Math.hypot(o.x - e.x, o.y - e.y) < e.d - 40));
+    return closest(mine, p, EGG.far);
+  }
+
+  /** An egg in the line of fire: when nobody is close, or when it is about to hatch */
+  private shell(sim: Sim, p: Player, slot: 0 | 1, eggs: readonly Nest[], target: Enemy | null): Enemy | null {
+    const def = weaponOf(p.weapons[slot]), reach = def.kind === 'melee' ? def.range! + 40 : def.range! * 0.9;
+    let best: Nest | null = null;
+    for (const e of eggs) {
+      const soon = e.left < EGG.soon;
+      if (e.d > reach || (best && best.left <= e.left) || (target && target.d < (soon ? EGG.close : EGG.free)) || !sim.map.lineOfSight(p.x, p.y, e.x, e.y)) continue;
+      best = e;
+    }
+    return best && { x: best.x, y: best.y, d: best.d, type: Z_EGG, r: ZOMBIES[Z_EGG]!.radius, vx: 0, vy: 0, charge: null, player: false };
   }
 
   /** A barrel with a crowd around it, and neither this bot nor a friend. Not in the arena, where everybody else is one alone. */
@@ -698,7 +722,7 @@ class SkillBot implements Bot {
     if (ranged < 0) return melee as 0 | 1;
     const r = p.weapons[ranged as 0 | 1], m = p.weapons[melee as 0 | 1];
     // Melee only when it is about to be bitten anyway. Never a swing at a bloater, which explodes.
-    const big = target?.type === Z_BRUTE || target?.type === Z_BOSS, bite = target?.player ? 75 : (!big && KITS[p.char]?.bite) || 45;
+    const big = !!target && isBig(target.type), bite = target?.player ? 75 : (!big && KITS[p.char]?.bite) || 45;
     const close = !!target && target.d - target.r < bite && target.type !== Z_BLOATER && (isEmpty(p, ranged as 0 | 1) || might(p, m.id, m.tier) >= might(p, r.id, r.tier));
     return (close ? melee : ranged) as 0 | 1;
   }
@@ -737,7 +761,8 @@ class SkillBot implements Bot {
         const d = Math.hypot(x - e.x - e.vx * ahead, y - e.y - e.vy * ahead) - e.r, bold = !away && (e.player || def.kind === 'melee') ? Math.max(35, blade * 0.85) : keep;
         // Running away from whoever is faster only means being bitten in the back: stand and shoot
         const room = !e.player && Math.hypot(e.vx, e.vy) > speed ? Math.min(bold, SWIFT_ROOM) : bold;
-        if (d < room) score -= ((room - d) / room) ** 2 * (e.type === Z_BRUTE || e.type === Z_BOSS ? 7 : e.type === Z_BLOATER ? 5 : 3);
+        if (d < room) score -= ((room - d) / room) ** 2 * (isBig(e.type) ? 7 : e.type === Z_BLOATER ? 5 : 3);
+        if (e.blast && l.dodge) score -= l.dodge * 6 * Math.max(0, 1.25 - Math.hypot(x - e.x, y - e.y) / (e.blast + PLAYER_RADIUS));
         // A charge comes in a straight line: step aside
         if (e.charge === null || !l.dodge) continue;
         const cx = Math.cos(e.charge), cy = Math.sin(e.charge), along = (x - e.x) * cx + (y - e.y) * cy, side = Math.abs((x - e.x) * cy - (y - e.y) * cx);
@@ -769,7 +794,7 @@ class SkillBot implements Bot {
       if (!goal) score += towards(p, { x: WORLD_W / 2, y: WORLD_H / 2 }, dx, dy) * 0.3;
       if (score > best) { best = score; bx = dx; by = dy; }
     }
-    if (l.dodge && threats.some((e) => e.charge !== null && e.d < 200)) danger = true;
+    if (l.dodge && threats.some((e) => (e.charge !== null && e.d < 200) || (e.blast && e.d < e.blast))) danger = true;
     this.heading = { x: bx, y: by };
     return { x: bx, y: by, danger };
   }
@@ -781,6 +806,10 @@ class SkillBot implements Bot {
 
 /** Crates and what is in them: worth it with nobody this close, shot at from this far, and how much they pull. chase: how far away a loot runner may be */
 const LOOT = { calm: 170, far: 330, pull: 2, chase: 1000 };
+/** An egg of the Brood Mother. left: seconds until it hatches */
+interface Nest extends Point { d: number; left: number }
+/** Eggs: worth a walk with nobody this close and not further away than that, how fast somebody gets there, and when they are shot: with the closest zombie further away than `free`, those that hatch within `soon` seconds also with one as close as `close` */
+const EGG = { calm: 120, far: 750, walk: 170, free: 260, soon: 2.5, close: 130 };
 /** Coins: how far away they are noticed, more so with nobody close and a reason to want them, and how much they pull. On top of that the health that is missing, and a magnet. */
 const COIN = { near: 450, far: 700, pull: 0.7, calm: 0.3, hurt: 1.6, magnet: 0.5 };
 /** When a barrel is worth a shot: so many zombies this close to it, and everybody else at least this far away */

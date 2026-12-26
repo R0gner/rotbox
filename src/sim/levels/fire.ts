@@ -1,5 +1,5 @@
 /** Flamethrower, torch, flare gun, sprayer, molotov, dragon cannon, fire dash and inferno. See docs/levels.md. */
-import { DUEL, FIRE, ZONES, Z_BOSS, byTier, abilityPower, levelPower, weaponAt, zombieHpScale, type AbilityId, type WeaponId, type ZoneKind } from '../content';
+import { DUEL, FIRE, ZONES, byTier, isBoss, abilityPower, levelPower, weaponAt, zombieHpScale, type AbilityId, type WeaponId, type ZoneKind } from '../content';
 import { sear } from '../burn';
 import { foes } from '../duel';
 import { scorch } from '../kits/pyro';
@@ -486,7 +486,7 @@ function shine(sim: Sim, p: Player, slot: 0 | 1): void {
   const { tier } = p.abilities[slot], x = who ? who.x : sim.zx[z]!, y = who ? who.y : sim.zy[z]!, dmg = blaze(sim, p, RAYS.damage, abilityPower(tier));
   show(sim, 'inferno', tier, SUN.ray, { x, y, player: p.id });
   if (who) sim.strike(who, p.id, dmg * RAYS.duel, p.x, p.y, { source: SOURCE.inferno });
-  else sear(sim, z, dmg * (sim.ztype[z] === Z_BOSS ? RAYS.boss : 1), p.id, SOURCE.inferno);
+  else sear(sim, z, dmg * (isBoss(sim.ztype[z]!) ? RAYS.boss : 1), p.id, SOURCE.inferno);
 }
 
 // ─────────────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@ import {
   Application, BitmapText, Container, Graphics, Mesh, MeshGeometry, Particle, ParticleContainer, RenderTexture, Sprite, TextStyle, Texture, type RenderOptions,
 } from 'pixi.js';
 import { t } from '../i18n';
-import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
+import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_EGG, Z_LOOTER, isBoss, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
 import { WORLD_H, WORLD_W } from '../sim/map';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { shieldOf } from '../sim/kits/shield';
@@ -27,6 +27,7 @@ import {
   PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
+import { drawBossBars, drawEgg, drawMother } from './looks/bosses';
 import { MARK_COLORS, drawCrates, drawSign, marked } from './looks/crates';
 import { drawTrophies } from './looks/spoils';
 import { drawCoins } from './looks/coins';
@@ -91,6 +92,9 @@ interface Fx {
 }
 interface Light { x: number; y: number; r: number; tint: number; life: number; max: number }
 /** pop: how much bigger it is when it appears, 0 = not at all */
+/** How far in front of the middle the eyes of the big ones are */
+const EYES_AT: Partial<Record<number, number>> = { [Z_BRUTE]: 11, [Z_BOSS]: 16, [Z_BROOD]: 34 };
+
 interface Label { text: BitmapText; life: number; scale: number; pop: number }
 const POP_SECONDS = 0.18;
 const LABEL_STYLE = new TextStyle({ fontFamily: 'Arial Black, Arial, sans-serif', fontWeight: '900', fontSize: 40, fill: 0xffffff, stroke: { color: 0x000000, width: 6 } });
@@ -162,6 +166,8 @@ export class Renderer {
   private flashes: Light[] = [];
   private labels: Label[] = [];
   private readonly spareLabels: BitmapText[] = [];
+  /** Above the health of the bosses, used again every frame */
+  private readonly bossNames: BitmapText[] = [];
   shake = 0;
   /** Where the ground was broken since the last fading */
   private cracks: { x: number; y: number }[] = [];
@@ -399,7 +405,7 @@ export class Renderer {
             const a = e.a + rand(-1, 1), v = rand(60, 120 + e.force * 0.5);
             this.emit({ tex: A.gib[(Math.random() * 3) | 0]!, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vr: rand(-16, 16), life: rand(0.35, 0.7), drag: 4, size: Math.min(1.8, k), stain: true });
           }
-          if (e.type === Z_BOSS) { this.shake = 26; this.light(e.x, e.y, 900, 0xff5a3a, 0.8); }
+          if (isBoss(e.type)) { this.shake = 26; this.light(e.x, e.y, 900, 0xff5a3a, 0.8); }
           break;
         }
         case 'explosion': {
@@ -759,6 +765,7 @@ export class Renderer {
     for (let i = 0; i < sim.zn; i++) {
       const x = lerp(sim.zpx[i]!, sim.zx[i]!), y = lerp(sim.zpy[i]!, sim.zy[i]!), type = sim.ztype[i]!, size = Math.cbrt(shareOf(sim.omen, type)), r = ZOMBIES[type]!.radius * size;
       if (x < view.l - 70 || x > view.r + 70 || y < view.t - 70 || y > view.b + 70) continue;
+      if (type === Z_EGG) { drawEgg(this, sim, i, x, y); continue; }
       const rise = sim.zrise[i]!, up = rise > 0 ? Math.max(0.15, 1 - rise / 0.8) : 1, rot = sim.zrot[i]!;
       const flash = sim.zflash[i]! > 0, wind = sim.zstate[i] === 1 ? 1 + 0.07 * Math.sin(this.time * 50) : 1;
       const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * size * (flash ? 1.1 : 1);
@@ -767,9 +774,10 @@ export class Renderer {
       const tint = flash ? 0xff9a90 : sim.zchill[i]! > 0 ? CHILLED : sim.zstun[i]! > 0 ? 0x9cc8ff : sim.zstate[i] ? 0xffa090 : sim.zburn[i]! > 0 ? 0xffa45c : sim.zelite[i] ? 0xffd84a : calm.length && paceAt(calm, x, y) < 1 ? SLOWED : 0xffffff;
       const turned = rot + (sim.zstun[i]! > 0 ? twitch(this, x, y, r, sim.zid[i]!) : 0);
       this.zombies.put(A.zombies[type]![(sim.zwalk[i]! | 0) & 3]!, x, top, turned, s * (1 + high / 130), s * (1 + high / 130), tint, up);
-      const h = (type === Z_BOSS ? 16 : type === Z_BRUTE ? 11 : 7) * size;
+      const h = (EYES_AT[type] ?? 7) * size;
       if (up === 1) this.glow.put(A.eyes, x + Math.cos(rot) * h, top + Math.sin(rot) * h, rot, h / 7, h / 7, type === 2 ? 0xb8ff30 : sim.zstate[i] ? 0xff2010 : 0xff9a20, 0.75);
       if (sim.zelite[i] && up === 1) this.glow.put(A.glow, x, top, 0, r / 13, r / 13, 0xffc020, 0.45);
+      if (type === Z_BROOD && up === 1) drawMother(this, sim, i, x, y);
       if (type === Z_LOOTER && up === 1) drawLooter(this, x, y, rot);
       if (flash) this.glow.put(A.glow, x, top, 0, r / 42, r / 42, 0xffffff, 0.35);
       if (sim.zburn[i]! > 0 && up === 1) burning(this, x, y, r, sim.zid[i]!);
@@ -1009,12 +1017,12 @@ export class Renderer {
       g.rect(x - 17, y, 34, 5).fill({ color: 0x000000, alpha: soul ? 0.9 : 0.65 }).rect(x - 16, y + 1, 32 * Math.max(0, left), 3).fill(color);
     }
     this.damaged = [];
-    // Boss health above the head
-    for (let i = 0; i < sim.zn; i++) {
-      if (sim.ztype[i] !== Z_BOSS || sim.zrise[i]! > 0) continue;
-      const x = sim.zx[i]!, y = sim.zy[i]! - 64, f = Math.max(0, sim.zhp[i]! / sim.zmax[i]!);
-      g.rect(x - 52, y, 104, 9).fill({ color: 0x000000, alpha: 0.7 }).rect(x - 50, y + 2, 100 * f, 5).fill(0xe03a2a);
-    }
+    for (const o of this.bossNames) o.visible = false;
+    drawBossBars(sim, g, (n, text, bx, by) => {
+      const o = this.bossNames[n] ??= this.above.addChild(new BitmapText({ text, style: LABEL_STYLE, anchor: 0.5 }));
+      if (o.text !== text) o.text = text;
+      o.visible = true; o.scale.set(15 / 40); o.tint = 0xffd9c8; o.position.set(bx, by);
+    });
   }
 
   /** The higher the weapon, the further away its shadow. Guns are held so low that they need none. */
@@ -1104,7 +1112,7 @@ export class Renderer {
       }
       this.hud.poly([...at(17, 0), ...at(14, 2.4), ...at(5, Math.PI), ...at(14, -2.4)]).fill({ color, alpha: 0.95 }).stroke({ width: 2, color: 0x000000, alpha: 0.6 });
     };
-    for (const { at, kind } of marked(sim)) point(at, MARK_COLORS[kind], (x, y) => drawSign(this.hud, kind, x, y));
+    for (const { at, kind, color = MARK_COLORS[kind] } of marked(sim)) point(at, color, (x, y) => drawSign(this.hud, kind, x, y, color));
     if (!this.focus) return;
     if (sim.arena) { if (ringCloses(sim.arena)) point(sim.arena, RING); return; }
     sim.players.forEach((p, i) => { if (p.alive && !opposes(p) && !this.focus!.has(p.id) && p.vanish <= 0) point(pos[i]!, PLAYER_COLORS[i]!); });

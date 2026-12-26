@@ -24,7 +24,8 @@ A top-down zombie roguelike for 1 to 4 players, on one screen, online or both at
 - Melee swats acid balls away, barrels go off when they are shot.
 - Not every barrel explodes. The one with a snowflake freezes everybody around it for a moment, the one with a bolt sends lightning from one to the next. Both do it to you, too.
 - Now and then a loot runner shows up: it harms nobody, runs across the map with a sack and loses coins with every hit. After 15 seconds it is gone, and nobody has to catch it.
-- The Box is worth fighting for: it leaves a present that everybody can see from afar. Whoever walks over it picks it up for the team, and one of all players gets a rare item that suits them. After a wave with The Box there are ten seconds to collect everything before the shop opens, and nobody can be hurt in them.
+- Bosses ask for different things. The Box charges and has to be dodged. The Brood Mother of wave 10 keeps away and lays eggs all over the map: whoever neither shoots them nor walks over them in time has her brood at their heels.
+- A boss is worth fighting for: it leaves a present that everybody can see from afar. Whoever walks over it picks it up for the team, and one of all players gets a rare item that suits them. After a wave with a boss there are ten seconds to collect everything before the shop opens, and nobody can be hurt in them.
 - Crates give reasons to move. A weapon crate, shot open, leaves something with a question mark: whoever takes it has it on both buttons until it is empty, and it may be great or rubbish. A medical crate, now and then, leaves three hearts that heal whoever picks them up and are gone after ten seconds.
 - The Knight carries only blades and shields. Holding the button of a shield raises it: it takes what comes from the front until it breaks, and refills while lowered. Raised just in time it costs nothing, stuns the biter and throws acid back.
 

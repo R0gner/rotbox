@@ -1,5 +1,5 @@
 /** Spring Plate: Domino Plate, Quake Plate, Clay Pigeons, Launch Pad. How players fly is in src/sim/flight.ts. See docs/levels.md. */
-import { SPRING, Z_BRUTE, abilityPower, byTier, type AbilityId } from '../content';
+import { SPRING, Z_BRUTE, abilityPower, byTier, isLoose, type AbilityId } from '../content';
 import { holdStill } from '../flight';
 import type { Sim } from '../sim';
 import { SOURCE } from '../tally';
@@ -76,7 +76,7 @@ function spring(sim: Sim, u: Unit, way: Way): void {
   u.state = tier | (u.cd > EVERY - 0.3 ? SPRUNG : 0);
   if (u.cd > 0) return;
   const on: number[] = [];
-  sim.forNear(u.x, u.y, SPRING.step - 5, (z) => { if (on.length < MOST_AT_ONCE && !(sim.zair[z]! > 0) && sim.ztype[z]! <= Z_BRUTE) on.push(z); });
+  sim.forNear(u.x, u.y, SPRING.step - 5, (z) => { if (on.length < MOST_AT_ONCE && !(sim.zair[z]! > 0) && isLoose(sim.ztype[z]!)) on.push(z); });
   if (!on.length) return;
   const to = way(sim, u, tier);
   for (const z of on) {

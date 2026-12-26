@@ -1,0 +1,66 @@
+import { expect, test, type Page } from '@playwright/test';
+import { draws, frames, shot, startRun } from './helpers';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+let errors: string[] = [];
+test.beforeEach(({ page }) => {
+  errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+const BROOD = 7, EGG = 8, HATCHLING = 9;
+/** An empty field in wave 10 with these around the player, [kind, dx, dy, how ripe an egg is] */
+const field = (page: Page, all: readonly (readonly [number, number, number, number?])[]) => page.evaluate((list) => {
+  const s = (window as any).__ROTBOX__.sim, p = s.players[0];
+  s.wave = 10; s.arrivals = []; s.loot = 0; s.barrels = []; s.map.solid.fill(0); s.zn = 0; s.bossPending = 0; s.toSpawn = 1; s.spawnStep = () => {}; s.stepZombies = () => {}; s.god = true;
+  p.x = p.px = 1100; p.y = p.py = 800;
+  for (const [type, dx, dy, ripe = 0] of list) { s.spawnZombie(type, p.x + dx, p.y + dy, 0); if (ripe) s.zrot[s.zn - 1] = ripe * 6; }
+}, all);
+
+test('the announcement and the shop name the boss that comes', async ({ page }) => {
+  await startRun(page);
+  const announce = (bosses: number[]) => page.evaluate((b) => { (window as any).__ROTBOX__.sim.events.push({ t: 'wave', n: 10, bosses: b }); }, bosses);
+  for (const [bosses, text] of [[[5], 'The Box is coming!'], [[7], 'The Brood Mother is coming!'], [[7, 5, 5], 'The Brood Mother and The Box are coming!']] as const) {
+    await announce([...bosses]);
+    await expect(page.locator('#banner')).toContainText(text);
+  }
+  await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.wave = 9; s.zn = 0; s.toSpawn = 0; s.spawnStep = () => {}; s.arrivals = []; s.loot = 0; });
+  await expect(page.locator('#shop')).toContainText('Up next: The Brood Mother.');
+});
+
+test.describe('with a picture', () => {
+  test.use({ viewport: { width: 1000, height: 560 } });
+  test('eggs, the mother and the marks at the edge are drawn', async ({ page }) => {
+    await draws(page);
+    await startRun(page);
+    /** How much teal there is in a part of the picture */
+    const teal = async (x: number, width: number) => {
+      const png = (await page.screenshot({ clip: { x, y: 120, width, height: 320 } })).toString('base64');
+      return page.evaluate(async (data) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${data}`;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d')!;
+        g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 1]! > 130 && d[i + 1]! > d[i]! + 60 && d[i + 2]! > d[i]! + 40) n++;
+        return n;
+      }, png);
+    };
+    await field(page, []);
+    await frames(page, 30);
+    const [none, edge] = [await teal(540, 380), await teal(930, 70)];
+    await field(page, [[EGG, 150, -40, 0.1], [EGG, 230, 90, 0.9], [BROOD, -230, 0], [HATCHLING, 90, 130], [HATCHLING, 60, 160], [HATCHLING, 120, 165]]);
+    await frames(page, 8);
+    await shot(page, 'brood');
+    expect(await teal(540, 380)).toBeGreaterThan(none + 300);
+    await field(page, [[EGG, 1000, -40], [BROOD, 1000, 120], [EGG, -900, 0, 0.8]]);
+    await frames(page, 8);
+    await shot(page, 'brood-marks');
+    expect(await teal(930, 70)).toBeGreaterThan(edge + 60);
+  });
+});

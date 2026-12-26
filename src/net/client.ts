@@ -3,7 +3,7 @@
  * - own players are predicted immediately and corrected as soon as the server answers
  * - everything else is shown slightly in the past, interpolated between two snapshots
  */
-import type { CharacterId } from '../sim/content';
+import { isBoss, type CharacterId } from '../sim/content';
 import { leaps } from '../sim/levels/blades';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { gather } from '../sim/omens';
@@ -356,13 +356,13 @@ export class NetGame {
       let x = a.zx[i]!, y = a.zy[i]!, rot = a.zrot[i]!;
       if (b && j !== undefined) { x = mix(x, b.zx[j]!); y = mix(y, b.zy[j]!); rot += angleDiff(b.zrot[j]!, rot) * f; }
       sim.zx[i] = sim.zpx[i] = x; sim.zy[i] = sim.zpy[i] = y; sim.zrot[i] = rot; sim.zid[i] = id;
-      sim.ztype[i] = fl & 7; sim.zstate[i] = (fl >> 3) & 3; sim.zstun[i] = fl & 32 ? 1 : 0; sim.zflash[i] = fl & 64 ? 1 : 0; sim.zburn[i] = fl & 128 ? 1 : 0;
+      sim.ztype[i] = a.zkind[i]!; sim.zstate[i] = (fl >> 3) & 3; sim.zstun[i] = fl & 32 ? 1 : 0; sim.zflash[i] = fl & 64 ? 1 : 0; sim.zburn[i] = fl & 128 ? 1 : 0;
       sim.zwalk[i] = an & 3; const up = an >> 2, stands = up >= 32;
       sim.zrise[i] = stands ? 0 : Math.max(0, up / 30 - since);
       sim.zmark[i] = stands ? up & 3 : 0; sim.zchill[i] = stands && up & 4 ? 1 : 0; sim.zair[i] = stands && up & 8 ? 1 : 0; sim.zfly[i] = stands && up & 16 ? 1 : 0;
       sim.zelite[i] = a.elite.has(id) ? 1 : 0;
       sim.zwet[i] = a.wet.has(id) ? 1 : 0;
-      sim.zmax[i] = 1; sim.zhp[i] = (fl & 7) === 5 ? Math.max(0.001, a.boss.get(id) ?? 1) : 1;
+      sim.zmax[i] = 1; sim.zhp[i] = isBoss(a.zkind[i]!) ? Math.max(0.001, a.boss.get(id) ?? 1) : 1;
     }
     sim.toSpawn = Math.max(0, a.remaining - sim.remaining);
     // A teleport is a jump, however short it was: nobody must be shown sliding there

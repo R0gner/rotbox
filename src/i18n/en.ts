@@ -94,7 +94,7 @@ const abilities: Record<AbilityId, Described> = {
   rage: { name: 'Rage', desc: 'Move and attack faster for a few seconds.' },
   storm: { name: 'Bullet Storm', desc: 'Stand still and fire all around for a few seconds, without using ammunition. Only a quarter of the damage gets through to you meanwhile, and both weapons come out full.' },
   turret: { name: 'Turret', desc: 'Sets up a turret that stays until it is destroyed. Zombies attack it, and your own shots hit it, too. The more there are, the longer the next one takes.' },
-  bullettime: { name: 'Bullet Time', desc: 'Time runs slower for everything hostile around you, even for acid in the air, and both weapons are loaded at once. You and your friends stay as fast as ever. The Box is slowed less.' },
+  bullettime: { name: 'Bullet Time', desc: 'Time runs slower for everything hostile around you, even for acid in the air, and both weapons are loaded at once. You and your friends stay as fast as ever. Bosses are slowed less.' },
   springplate: { name: 'Spring Plate', desc: 'Throws everybody close by away from you and stays there. Zombies that step on it fly where you were aiming, you and your friends where you are walking. It wears out with every zombie. The more there are, the longer the next one takes.' },
   bash: { name: 'Shield Bash', desc: 'Rush to where you are aiming and stun whoever is in the way. Nothing can hurt you from the front meanwhile.' },
   hop: { name: 'Wall Hop', desc: 'A leap where you are walking, over your own walls and building sites and over zombies. One piece of wall is always possible. Nothing can hurt you in the air, but trucks and the walls of others are too high.' },
@@ -482,7 +482,7 @@ export const en = {
     award: (who: string, what: string) => `${who} gets ${what}`,
     down: 'Down, back after the wave', downMedic: 'Down, a medic can help', revived: 'Back on their feet!', spared: 'Still standing!',
     zombies: (n: number) => `${n} zombies`,
-    boss: 'The Box is coming!',
+    boss: (names: string, many: boolean) => `${names} ${many ? 'are' : 'is'} coming!`, bossAnd: (names: string, next: string) => `${names} and ${next}`,
     shopOpens: 'The shop is opening', fury: 'They have had enough', furyHint: 'Zombies are getting faster',
     player: (n: number) => `Player ${n}`,
     short: (n: number) => `P${n}`,
@@ -517,7 +517,7 @@ export const en = {
   shop: {
     title: (wave: number) => `Wave ${wave} survived`,
     next: (wave: number) => `Up next: wave ${wave}`,
-    nextBoss: 'Up next: The Box. Gear up well.',
+    nextBoss: (names: string) => `Up next: ${names}. Gear up well.`,
     timeLeft: (s: number) => `${s} s left`,
     health: (now: number, max: number) => `${now} / ${max} health`,
     reroll: 'Reroll',
@@ -673,7 +673,7 @@ export const en = {
   soundlab: {
     title: 'Sound lab',
     sections: { music: 'Music', fight: 'Fight', weapon: 'Weapons', ability: 'Abilities', enemy: 'Enemies', player: 'Players', arena: 'Waves and arena', menu: 'Menus' },
-    tracks: { menu: 'Menu, shop and lab', wave: 'Waves', boss: 'The Box, and the ring in the arena' },
+    tracks: { menu: 'Menu, shop and lab', wave: 'Waves', boss: 'Bosses, and the ring in the arena' },
     play: 'Play', pause: 'Pause',
     seam: (seconds: number) => `Hear the loop point (${seconds} s before)`,
     changes: 'How the game changes the music',
@@ -683,11 +683,11 @@ export const en = {
     heads: { levels: 'Higher levels', blasts: 'Explosions and fire', broken: 'Repaired and destroyed' },
     parts: { shot: 'Shot', used: 'Used', swing: 'Swing', strike: 'Swing and hit', reload: 'Start', insert: 'One piece', reloaded: 'Ready', again: 'Pressed again', broken: 'Destroyed', unfinished: 'Destroyed while building', kill: 'Dies' },
     effects: {
-      hit: 'Hit', crit: 'Critical hit', stab: 'Stab in the back', spit: 'Spits', splash: 'Acid lands', windup: 'Winds up to charge', acid: 'Bloater bursts',
+      hit: 'Hit', crit: 'Critical hit', stab: 'Stab in the back', spit: 'Spits', splash: 'Acid lands', windup: 'Winds up to charge', broodLay: 'Lays an egg', broodHatch: 'An egg hatches', broodBreath: 'Takes a breath', broodScream: 'Screams', acid: 'Bloater bursts',
       smallBlast: 'Small explosion', blast: 'Explosion', bigBlast: 'Big explosion', fire: 'Catches fire', bigFire: 'Big fire', dry: 'Empty weapon', drawn: 'Bow fully drawn', chip: 'Repaired',
       hurt: 'Hurt', down: 'Goes down', revived: 'Revived', healed: 'Healed', spared: 'Adrenaline blocks a deadly hit', touchdown: 'Lands after a jump', saved: 'Survives a deadly hit', dodge: 'Dodges', appear: 'Visible again', leech: 'Drinks blood',
       block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', coin: 'Coin', gathered: 'Coins heal',
-      wave: 'A wave begins', bossWave: 'The Box is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', goal: 'All waves survived', over: 'Overrun', trophy: 'The Box leaves a present', claim: 'Time to collect', award: 'A present is opened',
+      wave: 'A wave begins', bossWave: 'A boss is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', goal: 'All waves survived', over: 'Overrun', trophy: 'A boss leaves a present', claim: 'Time to collect', award: 'A present is opened',
       freeze: 'Ice barrel', discharge: 'Electric barrel', looterComes: 'A loot runner shows up', looterGone: 'A loot runner gets away', crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
     },
     ui: {
@@ -730,7 +730,7 @@ export const en = {
   },
 
   /** Same order as ZOMBIES in src/sim/content.ts */
-  enemies: ['Walker', 'Runner', 'Spitter', 'Bloater', 'Brute', 'The Box', 'Loot Runner'],
+  enemies: ['Walker', 'Runner', 'Spitter', 'Bloater', 'Brute', 'The Box', 'Loot Runner', 'The Brood Mother', 'Egg', 'Hatchling'],
   enemyDescs: [
     'Slow and simple, but never alone.',
     'Fast. Zigzags as soon as it sees you.',
@@ -739,6 +739,9 @@ export const en = {
     'Stops, takes aim and charges. Hard to push back.',
     'Charges like a Brute, then sprays acid all around.',
     'Harms nobody and runs. Every hit costs it coins, its death the rest of the sack. After 15 seconds it is gone.',
+    'Slow, but she keeps away and lays eggs all over the map. Come too close and she takes a breath: her scream throws you back.',
+    'Three hatchlings crawl out after 7 seconds. Shoot it or walk over it before that. When the Brood Mother dies, her eggs die with her.',
+    'Small, quick and hungry. Carries no coins.',
   ],
 
   catalogue: {

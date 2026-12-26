@@ -41,6 +41,7 @@ import { OPACITIES, SIZES, readTouch, type TouchSettings } from './touchlayout';
 import { Arranger, TouchView } from './touchview';
 import { Ui, type LocalPlayer, type Screen, type Team } from './ui';
 import { shareOf } from './statinfo';
+import { bossNames } from './words';
 
 declare const __BUILD__: string;
 
@@ -1369,7 +1370,7 @@ async function boot(): Promise<void> {
         case 'wave': {
           claimed = 0;
           const omens = notice(sim);
-          if (!sim.arena) ui.banner(t.hud.wave(e.n), `${e.boss ? t.hud.boss : t.hud.zombies(sim.remaining)}${omens && `<i>${omens}</i>`}`);
+          if (!sim.arena) ui.banner(t.hud.wave(e.n), `${e.bosses.length ? t.hud.boss(bossNames(e.bosses), new Set(e.bosses).size > 1) : t.hud.zombies(sim.remaining)}${omens && `<i>${omens}</i>`}`);
           break;
         }
         case 'bet': if (own.some((l) => l.pid === e.player)) { ui.toast((e.won ? t.omens.won : t.omens.lost)(t.items[e.id])); sound.ui(e.won ? 'won' : 'no'); } break;

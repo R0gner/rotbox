@@ -1,5 +1,5 @@
 /** Bow, crossbow, triple bow, leap, the dog and the dive roll. See docs/levels.md. */
-import { DOG, DUEL, LEAP, ROLL, WEAPONS, ZOMBIES, Z_BRUTE, abilityPower, byTier, levelPower, unit, type AbilityId, type WeaponId } from '../content';
+import { DOG, DUEL, LEAP, ROLL, WEAPONS, ZOMBIES, Z_LOOTER, abilityPower, byTier, isHeavy, levelPower, unit, type AbilityId, type WeaponId } from '../content';
 import { ignite } from '../burn';
 import { foes } from '../duel';
 import { PLAYER_RADIUS, TICK, angleDiff, tumbling, type Player, type Sim } from '../sim';
@@ -151,7 +151,7 @@ function haul(sim: Sim, b: number): void {
   let stop = false;
   sim.forNear(x, y, HAUL.behind + step + 30, (z) => {
     if (sim.zhp[z]! <= 0 || sim.zrise[z]! > 0) return;
-    const r = radiusOf(sim, z), heavy = sim.ztype[z]! >= Z_BRUTE && sim.ztype[z]! <= Z_BRUTE + 1, { on, off } = along(x, y, cx, cy, sim.zx[z]!, sim.zy[z]!);
+    const r = radiusOf(sim, z), heavy = isHeavy(sim.ztype[z]!) && sim.ztype[z] !== Z_LOOTER, { on, off } = along(x, y, cx, cy, sim.zx[z]!, sim.zy[z]!);
     if (Math.abs(off) > HAUL.half + r) return;
     if (on < r * 0.6) {
       // Already hanging on it
@@ -203,7 +203,7 @@ const crossbow: WeaponLevels = {
       hit(sim, b, z, dead) {
         const p = sim.players[sim.bowner[b]!], mode = sim.bmode[b]!;
         if (!p || mode === SPENT) return false;
-        const heavy = sim.ztype[z]! >= Z_BRUTE;
+        const heavy = isHeavy(sim.ztype[z]!);
         if (mode === CARGO) {
           const first = placeOf(sim, sim.lastMet(b, 1));
           sim.bmode[b] = SPENT;
@@ -400,7 +400,7 @@ export const HEADS = { more: 2, r: 90, first: 0.6, share: 0.27, breath: { range:
 /** Everybody the dog has bitten walks slower from now on */
 export function hamstring(sim: Sim, p: Player, z: number): void {
   if (sim.replica || !rulesFor(p, 'sic').hamstrings || sim.zhp[z]! <= 0) return;
-  const type = sim.ztype[z]!, most = ZOMBIES[type]!.speed * (type >= Z_BRUTE ? LIMP.big : LIMP.small);
+  const type = sim.ztype[z]!, most = ZOMBIES[type]!.speed * (isHeavy(type) ? LIMP.big : LIMP.small);
   if (sim.zspd[z]! <= most) return;
   sim.zspd[z] = most;
   show(sim, 'sic', 3, DOGGY.limp, { x: sim.zx[z]!, y: sim.zy[z]!, player: p.id });

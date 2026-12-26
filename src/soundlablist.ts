@@ -5,7 +5,7 @@
  */
 import { t } from './i18n';
 import { icon } from './icons';
-import { ABILITIES, CATEGORIES, ENEMIES, UNITS, WEAPONS, abilitySlot, weapon, weaponAt, type AbilityId, type Feed, type UnitKind, type WeaponId } from './sim/content';
+import { ABILITIES, CATEGORIES, ENEMIES, UNITS, WEAPONS, Z_BOSS, abilitySlot, isBoss, weapon, weaponAt, type AbilityId, type Feed, type UnitKind, type WeaponId } from './sim/content';
 import { LEVELS } from './render/levels';
 import { formIcon, levelName, soundName } from './levelwords';
 import type { GameEvent } from './sim/sim';
@@ -139,7 +139,7 @@ const broken = (): Sample[] => byEffect(idsOf(UNITS), brokenSound).map((kinds: U
 const KILL_EVERY = 220;
 const kills = (): Sample[] => byEffect(ENEMIES.map((_, i) => i), killSound).map((types) => sample({
   group: 'enemy', id: `kill:${ENEMIES[types[0]!]}`, icon: icon('enemy', ENEMIES[types[0]!]!), name: () => together(types.map((i) => t.enemies[i]!)), what: () => t.soundlab.parts.kill,
-  every: ENEMIES[types[0]!] === 'boss' ? undefined : KILL_EVERY, play: { event: (at) => ({ t: 'kill', ...at, a: 0, type: types[0]!, force: 100 }) },
+  every: isBoss(types[0]!) ? undefined : KILL_EVERY, play: { event: (at) => ({ t: 'kill', ...at, a: 0, type: types[0]!, force: 100 }) },
 }));
 
 const UI_ICONS: Record<UiSound, string> = {
@@ -171,6 +171,7 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
     spit: [{ group: 'enemy', id: 'spit', icon: icon('enemy', 'spitter'), every: 350, event: ({ x, y }) => ({ t: 'spit', x, y }) }],
     splash: [{ group: 'enemy', id: 'splash', icon: icon('enemy', 'spitter'), every: 350, event: ({ x, y }) => ({ t: 'splash', x, y }) }],
     windup: [{ group: 'enemy', id: 'windup', icon: icon('enemy', 'brute'), event: ({ x, y }) => ({ t: 'windup', x, y, r: 22 }) }],
+    brood: ([['broodLay', 'egg', 'lay'], ['broodHatch', 'hatchling', 'hatch'], ['broodBreath', 'brood', 'breath'], ['broodScream', 'brood', 'scream']] as const).map(([id, picture, what]): Example => ({ group: 'enemy', id, icon: icon('enemy', picture), event: ({ x, y }) => ({ t: 'brood', what, x, y }) })),
     explosion: [
       blast('smallBlast', icon('weapon', 'flaregun'), 60), blast('blast', icon('weapon', 'launcher'), 95), blast('bigBlast', icon('thing', 'barrel'), 150),
       { group: 'enemy', id: 'acid', icon: icon('enemy', 'bloater'), event: ({ x, y }) => ({ t: 'explosion', x, y, r: 95, acid: true }) },
@@ -192,7 +193,7 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
     block: [block('block', icon('weapon', 'buckler'), 0), block('perfect', icon('weapon', 'kite'), 1), block('shieldBroken', icon('weapon', 'tower'), 2)],
     gathered: [{ group: 'player', id: 'gathered', icon: icon('thing', 'coin'), every: 150, event: ({ player }) => ({ t: 'gathered', player, hp: 1 }) }],
     coin: [{ group: 'player', id: 'coin', icon: icon('thing', 'coin'), every: 120, event: ({ x, y }) => ({ t: 'coin', id: 1, x, y, value: 1 }) }],
-    wave: [false, true].map((boss): Example => ({ group: 'arena', id: boss ? 'bossWave' : 'wave', head: waves, icon: icon('enemy', boss ? 'boss' : 'walker'), event: () => ({ t: 'wave', n: 1, boss }) })),
+    wave: [false, true].map((boss): Example => ({ group: 'arena', id: boss ? 'bossWave' : 'wave', head: waves, icon: icon('enemy', boss ? 'boss' : 'walker'), event: () => ({ t: 'wave', n: 1, bosses: boss ? [Z_BOSS] : [] }) })),
     fury: [{ group: 'arena', id: 'fury', head: waves, icon: icon('enemy', 'runner'), event: () => ({ t: 'fury' }) }],
     cleared: [{ group: 'arena', id: 'cleared', head: waves, icon: icon('ui', 'check'), event: () => ({ t: 'cleared', n: 1, lost: 0 }) }],
     trophy: [{ group: 'arena', id: 'trophy', head: waves, icon: icon('enemy', 'boss'), event: ({ x, y }) => ({ t: 'trophy', x, y }) }],

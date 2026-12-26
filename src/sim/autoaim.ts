@@ -1,4 +1,4 @@
-import { AUTO_AIM } from './content';
+import { AUTO_AIM, Z_EGG } from './content';
 import { TICK, angleDiff, type PlayerInput, type Sim } from './sim';
 
 /** onlyZombies: never helps against other players. sees: what is out of sight does not count, e.g. outside of the window */
@@ -30,10 +30,12 @@ export class AutoAim {
       if (mine) { cur = id; curDist = d; curX = x; curY = y; }
       if (d < best) { best = d; near = id; nearX = x; nearY = y; }
     };
-    for (let i = 0; i < sim.zn; i++) if (sim.zhp[i]! > 0 && sim.zrise[i]! <= 0) consider(sim.zid[i]!, sim.zx[i]!, sim.zy[i]!);
+    for (let i = 0; i < sim.zn; i++) if (sim.zhp[i]! > 0 && sim.zrise[i]! <= 0 && sim.ztype[i] !== Z_EGG) consider(sim.zid[i]!, sim.zx[i]!, sim.zy[i]!);
     if (!this.how.onlyZombies) for (const o of sim.players) if (o.alive && o.team !== p.team) consider(-2 - o.id, o.x, o.y);
     // A crate only when nobody else is there, or right next to it. It has no id, so its place stands for it.
     const free = near === -1;
+    // The same goes for an egg, which has all the time in the world compared with whoever is already here
+    for (let i = 0; i < sim.zn; i++) if (sim.ztype[i] === Z_EGG && sim.zhp[i]! > 0 && sim.zrise[i]! <= 0 && (free || Math.hypot(sim.zx[i]! - p.x, sim.zy[i]! - p.y) < AUTO_AIM.crate)) consider(sim.zid[i]!, sim.zx[i]!, sim.zy[i]!);
     for (const c of sim.crates) if (free || Math.hypot(c.x - p.x, c.y - p.y) < AUTO_AIM.crate) consider(-100 - Math.round(c.x + c.y * 4096), c.x, c.y);
     if (near === -1) { this.target = -1; return input; }
     // Stick with a target until another one is clearly closer, otherwise the aim jitters back and forth

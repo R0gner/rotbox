@@ -17,7 +17,7 @@ const clear = (page: Page, wave: number) => page.evaluate((n) => {
   s.wave = n - 1;
   s.startWave();
   s.zn = s.toSpawn = s.guests = 0;
-  s.internals = { ...s.internals, bossPending: false };
+  s.internals = { ...s.internals, bossPending: 0 };
 }, wave);
 
 test('the counter shows the goal, a held button chooses nothing there, and it goes on without an end', async ({ page }) => {

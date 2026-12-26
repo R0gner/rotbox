@@ -29,7 +29,6 @@ const MAX_WAVE = 40;
 const MAX_WAVE_SECONDS = 1200;
 /** Nobody is close when no zombie is within this distance, about half the screen */
 const CLOSE = 500;
-const KINDS = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss'] as const;
 
 interface Round {
   wave: number;
@@ -70,6 +69,9 @@ interface Round {
   /** Presents that bosses left, and those that were picked up */
   presents: number;
   awards: number;
+  /** Eggs of the Brood Mother that were laid, and that hatched */
+  eggs?: number;
+  hatched?: number;
 }
 interface Run { skill: BotSkill; seed: number; chars: CharacterId[]; wave: number; minutes: number; rounds: Round[]; killer: string; bought: number; won: number; downs: number }
 
@@ -77,7 +79,7 @@ const cast = listed('chars', Object.keys(CHARACTERS) as CharacterId[]);
 
 /** The kind that stands next to a hurt player, where the hit came from */
 function culprit(sim: Sim, x: number, y: number): string {
-  for (let i = 0; i < sim.zn; i++) if (sim.zx[i] === x && sim.zy[i] === y) return KINDS[sim.ztype[i]!]!;
+  for (let i = 0; i < sim.zn; i++) if (sim.zx[i] === x && sim.zy[i] === y) return ENEMIES[sim.ztype[i]!]!;
   return 'other';
 }
 
@@ -122,6 +124,8 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
       if (e.t === 'barrel') now.barrels++;
       if (e.t === 'trophy') now.presents++;
       if (e.t === 'award') now.awards++;
+      if (e.t === 'brood' && e.what === 'lay') now.eggs = (now.eggs ?? 0) + 1;
+      if (e.t === 'brood' && e.what === 'hatch') now.hatched = (now.hatched ?? 0) + 1;
       if (e.t === 'prize') now.taken++;
       if (e.t === 'healed') now.hearts++;
       if (e.t === 'coin' && fighting) now.picked += e.value;
@@ -178,8 +182,8 @@ function report(skill: string, runs: Run[]): void {
     const all = runs.flatMap((r) => r.rounds.filter((x) => x.wave === wave && x.wave < r.wave)), died = runs.filter((r) => r.wave === wave).length;
     if (!all.length) continue;
     const col = (f: (r: Round) => number, digits = 0) => mean(all.map(f)).toFixed(digits);
-    const by = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss', 'other'].map((k) => `${k} ${col((r) => 100 * (r.by[k] ?? 0))}`).join(' ');
-    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  coins ${col((r) => r.coins)}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k]!, 1)).join(' ')}`);
+    const by = [...ENEMIES.filter((k) => k !== 'looter' && k !== 'egg'), 'other'].map((k) => `${k} ${col((r) => 100 * (r.by[k] ?? 0))}`).join(' ');
+    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  coins ${col((r) => r.coins)}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k] ?? 0, 1)).join(' ')}${all.some((r) => r.eggs) ? `  eggs hatched ${col((r) => r.hatched ?? 0, 1)} of ${col((r) => r.eggs ?? 0, 1)}` : ''}`);
   }
 }
 

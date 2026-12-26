@@ -1,5 +1,5 @@
 /** Knight: see CHARACTERS in content.ts */
-import { byTier, BASH, SHIELD, TAUNT, ZOMBIES, ZONES, Z_BOSS, Z_BRUTE, levelPower, zombieHpScale } from '../content';
+import { byTier, BASH, SHIELD, TAUNT, ZOMBIES, ZONES, Z_BRUTE, isBig, isBoss, levelPower, zombieHpScale } from '../content';
 import { rulesOf } from '../levels';
 import { BTN_ABILITY1, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, TICK, angleDiff, type Player, type Sim } from '../sim';
 import { foes } from '../duel';
@@ -166,7 +166,7 @@ function perfect(sim: Sim, p: Player, shield: Shield, a: number, biter: number, 
   block(sim, p, shield, 1, 0);
   if (acid) sim.spawnBullet(p.x + Math.cos(a) * 22, p.y + Math.sin(a) * 22, a, SHIELD.acidSpeed, 1, sim.damageOf(p, SHIELD.acid * levelPower(shield.id, shield.tier) * zombieHpScale(sim.wave), 'melee'), 80, 1, 0, p.id, false, false, SOURCE[shield.id]);
   if (biter < 0) return;
-  sim.zstun[biter] = Math.max(sim.zstun[biter]!, sim.ztype[biter] === Z_BOSS ? SHIELD.stun / 3 : SHIELD.stun);
+  sim.zstun[biter] = Math.max(sim.zstun[biter]!, isBoss(sim.ztype[biter]!) ? SHIELD.stun / 3 : SHIELD.stun);
   sim.zstate[biter] = 0;
   pushBack(sim, p, shield, biter, a);
 }
@@ -198,11 +198,11 @@ function ramThrough(sim: Sim, p: Player, reach: number, tier: number, power: num
     const x = sim.zx[i]!, y = sim.zy[i]!, type = sim.ztype[i]!;
     if (!inWay(x, y, ZOMBIES[type]!.radius)) return;
     if (!sim.replica) {
-      sim.zstun[i] = Math.max(sim.zstun[i]!, type === Z_BOSS ? stun / 3 : type === Z_BRUTE ? stun * 0.7 : stun);
+      sim.zstun[i] = Math.max(sim.zstun[i]!, isBoss(type) ? stun / 3 : type === Z_BRUTE ? stun * 0.7 : stun);
       sim.zstate[i] = 0;
     }
     hits.push(i);
-    strong ||= type === Z_BOSS || type === Z_BRUTE;
+    strong ||= isBig(type);
     const a = aside(x, y);
     sim.hurtZombie(i, dmg, Math.cos(a) * knock, Math.sin(a) * knock, p.id, false, false, SOURCE.bash);
   });

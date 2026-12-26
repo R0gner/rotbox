@@ -21,7 +21,7 @@ function empty(wave = 5, players = 1, seed = 3): Sim {
   s.wave = wave - 1;
   s.startWave();
   Object.assign(s, { barrels: [], arrivals: [], loot: 0, toSpawn: 0, guests: 0 });
-  s.internals = { ...s.internals, bossPending: false };
+  s.internals = { ...s.internals, bossPending: 0 };
   for (const p of s.players) { p.x = p.px = 600 + p.id * 40; p.y = p.py = 600; p.stats.regen = 0; }
   s.events = [];
   return s;
@@ -278,7 +278,7 @@ describe('Computer players', () => {
       const s = new Sim(seed, 2), bots = new Bots(seed);
       s.wave = 4; s.startWave();
       Object.assign(s, { barrels: [], arrivals: [], loot: 0, toSpawn: 0 });
-      s.internals = { ...s.internals, bossPending: false };
+      s.internals = { ...s.internals, bossPending: 0 };
       for (const p of s.players) p.cpu = 'normal';
       const { x, y } = s.players[0]!;
       killBoss(s, x + 650, y - 380);

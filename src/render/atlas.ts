@@ -1,7 +1,8 @@
 /** Draws all graphics onto one texture at startup. No external files, one draw call per layer. */
 import { Rectangle, Texture } from 'pixi.js';
-import { CHARACTERS, WEAPONS, ZOMBIES, type CharacterId, type WeaponId } from '../sim/content';
+import { CHARACTERS, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_EGG, Z_HATCHLING, type CharacterId, type WeaponId } from '../sim/content';
 import { ARM, GRIP, S, WEAPON_H, WEAPON_W, circle, eyes, face, rr, shade, type CharacterArt, type Ctx } from './draw';
+import { mother, young } from './creatures';
 import { ALL_LOOKS, LOOKS as KIT_LOOKS } from './looks';
 import { LEVEL_LOOKS } from './levels';
 import type { TrailLook } from './melee';
@@ -56,6 +57,10 @@ export interface Atlas {
 }
 
 interface Look { skin: [string, string]; shirt: [string, string]; pants: string; head: number; body: [number, number]; arms: number; hair: string; extra?: (g: Ctx) => void }
+/** Kinds that are not built like the others */
+const OWN: Partial<Record<number, (g: Ctx, phase: number) => void>> = { [Z_BROOD]: mother, [Z_HATCHLING]: young, [Z_EGG]: () => {} };
+/** Side of their picture, all others are as big as a walker */
+const SIDE: Partial<Record<number, number>> = { [Z_BRUTE]: 78, [Z_BOSS]: 130, [Z_BROOD]: 156, [Z_EGG]: 2, [Z_HATCHLING]: 34 };
 const LOOKS: Look[] = [
   { skin: ['#a3bd78', '#6d8a4d'], shirt: ['#6b7280', '#3f4551'], pants: '#2c3340', head: 15, body: [13, 24], arms: 17, hair: '#33402a' },
   { skin: ['#c9b48a', '#93774f'], shirt: ['#a8483d', '#6b241f'], pants: '#3a2a2a', head: 13, body: [11, 19], arms: 15, hair: '#5b2b1c' },
@@ -284,8 +289,8 @@ export function buildAtlas(): Atlas {
   };
 
   const zombies = ZOMBIES.map((_, type) => {
-    const size = type === 5 ? 130 : type === 4 ? 78 : 58;
-    return [0, 1, 2, 3].map((ph) => add(size, size, (c) => zombie(c, type, ph)));
+    const size = SIDE[type] ?? 58, own = OWN[type];
+    return [0, 1, 2, 3].map((ph) => add(size, size, (c) => (own ? own(c, ph) : zombie(c, type, ph))));
   });
   const kits = ALL_LOOKS, weaponArt = Object.assign({}, WEAPON_ART, ...kits.map((k) => k.weapons)) as Record<WeaponId, (g: Ctx) => void>;
   const extra: Record<string, Texture> = {};

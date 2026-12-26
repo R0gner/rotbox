@@ -14,7 +14,7 @@ import { byId, clock, coins, fill, key, name, named, num, playerName, roman, rou
 import { fightsFor, type Wanted } from './measure';
 import { allowed, fightsOf, healBox, healed, lockable, needsSlot, offerBox, offerLine, offerPage, reason, target } from './offers';
 import { PLAYER_CSS } from './render/renderer';
-import { ABILITIES, CHARACTERS, STAT_FLAG, WEAPONS, abilityCooldown, isBossWave, isGood, item, weapon, type AbilityId, type ItemId, type WeaponId } from './sim/content';
+import { ABILITIES, CHARACTERS, STAT_FLAG, WEAPONS, abilityCooldown, bossesOf, isBossWave, isGood, item, weapon, type AbilityId, type ItemId, type WeaponId } from './sim/content';
 import { isExtra } from './sim/arena';
 import type { Player, Sim } from './sim/sim';
 import type { Source, SourceTally, Tally } from './sim/tally';
@@ -24,7 +24,7 @@ import { shieldStrength } from './sim/kits/shield';
 import { percent, shareOf, statLevel, statTable, weaponPower, type StatRow } from './statinfo';
 import type { LocalPlayer } from './ui';
 import { weaponValues } from './values';
-import { words } from './words';
+import { bossNames, words } from './words';
 
 /** Where shop actions go: straight into the local simulation or to the server */
 export interface ShopActions {
@@ -377,7 +377,7 @@ export class Shop {
 function upNext(sim: Sim): string {
   const next = sim.wave + 1;
   if (sim.arena) return isExtra(sim.arena, next) ? t.arena.nextExtra : t.arena.next(next, sim.arena.rounds);
-  return isBossWave(next) ? t.shop.nextBoss : t.shop.next(next);
+  return isBossWave(next) ? t.shop.nextBoss(bossNames(bossesOf(next))) : t.shop.next(next);
 }
 
 const place = (v: View) => `${v.page} ${v.page === 'offers' ? `${v.detail} ${v.row}` : v.run}`;

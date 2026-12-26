@@ -68,7 +68,7 @@ export const de: Messages = {
     rage: { name: 'Raserei', desc: 'Ein paar Sekunden schneller laufen und angreifen.' },
     storm: { name: 'Kugelhagel', desc: 'Du stehst fest und schießt ein paar Sekunden rundum, ohne Munition zu verbrauchen. Solange kommt nur ein Viertel des Schadens bei dir an, und danach sind beide Waffen voll.' },
     turret: { name: 'Geschütz', desc: 'Stellt ein Geschütz auf, das bleibt, bis es zerstört wird. Zombies greifen es an, und auch eigene Schüsse treffen es. Je mehr es gibt, desto länger dauert das nächste.' },
-    bullettime: { name: 'Zeitlupe', desc: 'Für alles Feindliche um dich herum läuft die Zeit langsamer, sogar für Säure in der Luft, und beide Waffen sind sofort geladen. Du und deine Freunde bleiben so schnell wie immer. Der Kasten wird weniger gebremst.' },
+    bullettime: { name: 'Zeitlupe', desc: 'Für alles Feindliche um dich herum läuft die Zeit langsamer, sogar für Säure in der Luft, und beide Waffen sind sofort geladen. Du und deine Freunde bleiben so schnell wie immer. Bosse werden weniger gebremst.' },
     springplate: { name: 'Sprungplatte', desc: 'Schleudert alle in der Nähe von dir weg und bleibt liegen. Zombies, die drauftreten, fliegen dorthin, wohin du gezielt hast, du und deine Freunde in Laufrichtung. Jeder Zombie nutzt sie ab. Je mehr es gibt, desto länger dauert die nächste.' },
     bash: { name: 'Schildstoß', desc: 'Stürmt dorthin, wohin du zielst, und betäubt, wer im Weg steht. Von vorn kann dich dabei nichts verletzen.' },
     hop: { name: 'Mauersprung', desc: 'Ein Satz in Laufrichtung, über eigene Mauern und Baustellen und über Zombies. Ein Mauerstück schaffst du immer. In der Luft kann dich nichts verletzen, aber Lastwagen und fremde Mauern sind zu hoch.' },
@@ -349,7 +349,8 @@ export const de: Messages = {
     down: 'Gefallen, zurück nach der Welle',
     downMedic: 'Am Boden, ein Sanitäter kann helfen', revived: 'Wieder auf den Beinen!', spared: 'Steht noch!',
     zombies: (n) => `${n} Zombies`,
-    boss: 'Der Kasten kommt!',
+    // Within a sentence only the first name keeps its big article
+    boss: (names, many) => `${names} ${many ? 'kommen' : 'kommt'}!`, bossAnd: (names, next) => `${names} und ${next.replace(/^D/, 'd')}`,
     shopOpens: 'Der Shop öffnet', fury: 'Jetzt reicht’s ihnen', furyHint: 'Die Zombies werden schneller',
     player: (n) => `Spieler ${n}`,
     short: (n) => `S${n}`,
@@ -458,7 +459,7 @@ export const de: Messages = {
   shop: {
     title: (wave) => `Welle ${wave} überstanden`,
     next: (wave) => `Als Nächstes: Welle ${wave}`,
-    nextBoss: 'Als Nächstes: Der Kasten. Rüste dich gut.',
+    nextBoss: (names) => `Als Nächstes: ${names}. Rüste dich gut.`,
     timeLeft: (s) => `noch ${s} s`,
     health: (now, max) => `${now} / ${max} Leben`,
     reroll: 'Neu würfeln',
@@ -605,7 +606,7 @@ export const de: Messages = {
   soundlab: {
     title: 'Tonlabor',
     sections: { music: 'Musik', fight: 'Kampf', weapon: 'Waffen', ability: 'Fähigkeiten', enemy: 'Gegner', player: 'Spieler', arena: 'Wellen und Arena', menu: 'Menüs' },
-    tracks: { menu: 'Menü, Shop und Labor', wave: 'Wellen', boss: 'Der Kasten, und der Ring in der Arena' },
+    tracks: { menu: 'Menü, Shop und Labor', wave: 'Wellen', boss: 'Bosse, und der Ring in der Arena' },
     play: 'Abspielen', pause: 'Pause',
     seam: (seconds) => `Übergang anhören (${seconds} s davor)`,
     changes: 'Wie das Spiel die Musik verändert',
@@ -615,11 +616,11 @@ export const de: Messages = {
     heads: { levels: 'Höhere Stufen', blasts: 'Explosionen und Feuer', broken: 'Repariert und zerstört' },
     parts: { shot: 'Schuss', used: 'Benutzt', swing: 'Schwung', strike: 'Schwung und Treffer', reload: 'Beginn', insert: 'Ein Stück', reloaded: 'Fertig', again: 'Nochmal gedrückt', broken: 'Zerstört', unfinished: 'Beim Bauen zerstört', kill: 'Stirbt' },
     effects: {
-      hit: 'Treffer', crit: 'Kritischer Treffer', stab: 'Stich in den Rücken', spit: 'Spuckt', splash: 'Säure landet', windup: 'Holt zum Ansturm aus', acid: 'Platzer platzt',
+      hit: 'Treffer', crit: 'Kritischer Treffer', stab: 'Stich in den Rücken', spit: 'Spuckt', splash: 'Säure landet', windup: 'Holt zum Ansturm aus', broodLay: 'Legt ein Ei', broodHatch: 'Ein Ei schlüpft', broodBreath: 'Holt Luft', broodScream: 'Kreischt', acid: 'Platzer platzt',
       smallBlast: 'Kleine Explosion', blast: 'Explosion', bigBlast: 'Große Explosion', fire: 'Fängt Feuer', bigFire: 'Großes Feuer', dry: 'Leere Waffe', drawn: 'Bogen ganz gespannt', chip: 'Repariert',
       hurt: 'Verletzt', down: 'Geht zu Boden', revived: 'Wiederbelebt', healed: 'Geheilt', spared: 'Adrenalin fängt einen tödlichen Treffer ab', touchdown: 'Landet nach einem Sprung', saved: 'Überlebt einen tödlichen Treffer', dodge: 'Weicht aus', appear: 'Wieder sichtbar', leech: 'Trinkt Blut',
       block: 'Schild blockt', perfect: 'Perfekt geblockt', shieldBroken: 'Schild zerbricht', coin: 'Münze', gathered: 'Münzen heilen',
-      wave: 'Eine Welle beginnt', bossWave: 'Der Kasten kommt', fury: 'Zombies werden schneller', cleared: 'Welle geschafft', goal: 'Alle Wellen geschafft', over: 'Überrannt', trophy: 'Der Kasten hinterlässt ein Geschenk', claim: 'Zeit zum Einsammeln', award: 'Ein Geschenk wird geöffnet',
+      wave: 'Eine Welle beginnt', bossWave: 'Ein Boss kommt', fury: 'Zombies werden schneller', cleared: 'Welle geschafft', goal: 'Alle Wellen geschafft', over: 'Überrannt', trophy: 'Ein Boss hinterlässt ein Geschenk', claim: 'Zeit zum Einsammeln', award: 'Ein Geschenk wird geöffnet',
       freeze: 'Eisfass', discharge: 'Stromfass', looterComes: 'Ein Beutedieb taucht auf', looterGone: 'Ein Beutedieb entkommt', crate: 'Eine Waffenkiste kommt', medical: 'Eine Arzneikiste kommt', crateOpen: 'Eine Kiste bricht auf', reel: 'Nimmt das Fragezeichen', prizeGreat: 'Glücksfund', prizeFine: 'Brauchbarer Fund', prizeRubbish: 'Pech gehabt', spent: 'Die gefundene Waffe ist leer',
     },
     ui: {
@@ -660,7 +661,7 @@ export const de: Messages = {
     kills: 'Kills', damage: 'Schaden',
   },
 
-  enemies: ['Schlurfer', 'Läufer', 'Spucker', 'Platzer', 'Brocken', 'Der Kasten', 'Beutedieb'],
+  enemies: ['Schlurfer', 'Läufer', 'Spucker', 'Platzer', 'Brocken', 'Der Kasten', 'Beutedieb', 'Die Brutmutter', 'Ei', 'Schlüpfling'],
   enemyDescs: [
     'Langsam und schlicht, aber nie allein.',
     'Schnell. Läuft im Zickzack, sobald er dich sieht.',
@@ -669,6 +670,9 @@ export const de: Messages = {
     'Bleibt stehen, zielt und stürmt los. Lässt sich kaum wegstoßen.',
     'Stürmt los wie ein Brocken und spritzt dann Säure in alle Richtungen.',
     'Tut niemandem etwas und rennt weg. Jeder Treffer kostet ihn Münzen, sein Tod den Rest aus dem Sack. Nach 15 Sekunden ist er weg.',
+    'Langsam, aber sie hält Abstand und legt überall auf der Karte Eier. Kommst du ihr zu nah, holt sie Luft: Ihr Kreischen schleudert dich zurück.',
+    'Nach 7 Sekunden kriechen drei Schlüpflinge heraus. Zerschieß es vorher oder lauf darüber. Stirbt die Brutmutter, sterben ihre Eier mit ihr.',
+    'Klein, schnell und hungrig. Hat keine Münzen dabei.',
   ],
 
   catalogue: {

@@ -1,6 +1,6 @@
 /** Hunter: see CHARACTERS in content.ts */
 import type { Kit } from './types';
-import { byTier, LEAP, DOG, DOG_STATE, DUEL, UNITS, ZOMBIES, Z_BOSS, Z_BRUTE, zombieHpScale } from '../content';
+import { byTier, LEAP, DOG, DOG_STATE, DUEL, UNITS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, isBig, zombieHpScale } from '../content';
 import { TICK, angleDiff, visible, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { rulesOf } from '../levels';
@@ -136,7 +136,7 @@ function leaping(sim: Sim, u: Unit): void {
 }
 
 /** Share of the hold during which this kind cannot move */
-const STUN: Partial<Record<number, number>> = { [Z_BRUTE]: DOG.bruteStun, [Z_BOSS]: DOG.bossStun };
+const STUN: Partial<Record<number, number>> = { [Z_BRUTE]: DOG.bruteStun, [Z_BOSS]: DOG.bossStun, [Z_BROOD]: DOG.bossStun };
 
 /** The other heads of a Cerberus take whoever stands next to the first one, or all bite that one. They breathe fire at a fourth. */
 function others(sim: Sim, u: Unit, t: Prey, biting: boolean): boolean {
@@ -147,7 +147,7 @@ function others(sim: Sim, u: Unit, t: Prey, biting: boolean): boolean {
   near.sort((a, b) => a.d - b.d);
   for (let n = 0; n < more; n++) {
     const i = near[n]?.i;
-    if (i !== undefined && sim.ztype[i]! < Z_BRUTE) daze(sim, i, 0.1);
+    if (i !== undefined && !isBig(sim.ztype[i]!)) daze(sim, i, 0.1);
     if (biting) bite(sim, u, i === undefined ? t : { x: sim.zx[i]!, y: sim.zy[i]!, r: 14, i }, DOG.bite * HEADS.share, 0);
   }
   const { range, half, damage, burn, most } = HEADS.breath, at = near[more];

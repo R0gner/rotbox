@@ -570,7 +570,7 @@ export const OMEN_LEAST: Readonly<Omen> = { ...NO_OMEN, shift: -3 };
 export const SHIFT = { step: 1.25, bite: 0.6 };
 export const crowdOf = (omen: Readonly<Omen>): number => SHIFT.step ** omen.shift;
 /** What one zombie of this kind counts for, compared with a usual one */
-export const shareOf = (omen: Readonly<Omen>, type: number): number => (type >= Z_BOSS ? 1 : SHIFT.step ** -omen.shift);
+export const shareOf = (omen: Readonly<Omen>, type: number): number => (isCommon(type) ? SHIFT.step ** -omen.shift : 1);
 /** The same for how hard it bites */
 export const biteOf = (omen: Readonly<Omen>, type: number): number => shareOf(omen, type) ** SHIFT.bite;
 /** An elite zombie compared with a usual one of its kind */
@@ -741,7 +741,7 @@ export const UNITS = {
 } as const satisfies Record<string, UnitDef>;
 export type UnitKind = keyof typeof UNITS;
 /** What a dead zombie comes back as, by its type */
-export const RISEN: readonly UnitKind[] = ['risenWalker', 'risenRunner', 'risenSpitter', 'risenBloater', 'risenBrute', 'colossus', 'risenRunner'];
+export const RISEN: readonly UnitKind[] = ['risenWalker', 'risenRunner', 'risenSpitter', 'risenBloater', 'risenBrute', 'colossus', 'risenRunner', 'colossus', 'risenRunner', 'risenRunner'];
 /** What the dog is up to. The renderer poses it after this, so it is part of the snapshot. */
 export const DOG_STATE = { run: 0, leap: 1, hold: 2, hurt: 3, bite: 4, sit: 5 } as const;
 /** The hunter's dog. Its bites, speed and health are in UNITS. */
@@ -1043,10 +1043,20 @@ export function characterStats(id: CharacterId): Stats {
 }
 
 // ── Zombies ────────────────────────────────────────────────────────
-export const Z_WALKER = 0, Z_RUNNER = 1, Z_SPITTER = 2, Z_BLOATER = 3, Z_BRUTE = 4, Z_BOSS = 5, Z_LOOTER = 6;
+export const Z_WALKER = 0, Z_RUNNER = 1, Z_SPITTER = 2, Z_BLOATER = 3, Z_BRUTE = 4, Z_BOSS = 5, Z_LOOTER = 6, Z_BROOD = 7, Z_EGG = 8, Z_HATCHLING = 9;
 /** The kinds by name, in the same order */
-export const ENEMIES = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss', 'looter'] as const;
+export const ENEMIES = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss', 'looter', 'brood', 'egg', 'hatchling'] as const;
 export type EnemyId = (typeof ENEMIES)[number];
+/** Z_BOSS is only The Box. What goes for every boss asks this. */
+export const isBoss = (type: number): boolean => type === Z_BOSS || type === Z_BROOD;
+/** Heavy ones: hard to push, to stop and to carry */
+export const isBig = (type: number): boolean => type === Z_BRUTE || isBoss(type);
+/** The usual crowd, which items change and can make elite */
+export const isCommon = (type: number): boolean => type <= Z_BRUTE;
+/** Too heavy, or stuck to the ground */
+export const isHeavy = (type: number): boolean => isBig(type) || type === Z_LOOTER || type === Z_EGG;
+/** Can be thrown, carried and taken over: neither a boss nor an egg, and the loot runner is too quick */
+export const isLoose = (type: number): boolean => type === Z_BRUTE || !isHeavy(type);
 export interface ZombieDef {
   hp: number;
   speed: number;
@@ -1073,7 +1083,30 @@ export const ZOMBIES: readonly ZombieDef[] = [
   { hp: 1500, speed: 66, vary: 0.15, haste: 0.3, damage: 13, radius: 44, coins: 45, push: 0.04, from: 99, weight: 0 }, // boss, "The Box"
   // Bites nobody and comes by itself, see LOOTER. Its coins are in the sack.
   { hp: 70, speed: 165, vary: 0, haste: 0, damage: 0, radius: 14, coins: 0, push: 0.5, from: 99, weight: 0 }, // loot runner
+  // The Brood Mother and what comes from her, see BROOD. Only she has coins, so that nobody gets rich by waiting.
+  { hp: 1500, speed: 58, vary: 0.05, haste: 0.3, damage: 11, radius: 46, coins: 45, push: 0.04, from: 99, weight: 0 }, // brood mother
+  { hp: 24, speed: 0, vary: 0, haste: 0, damage: 0, radius: 17, coins: 0, push: 0, from: 99, weight: 0 }, // egg
+  { hp: 7, speed: 245, vary: 0.08, haste: 0, damage: 2.5, radius: 9, coins: 0, push: 1.2, from: 99, weight: 0 }, // hatchling
 ];
+
+/**
+ * The Brood Mother keeps away and lays eggs all over the map: walk or shoot, and decide what comes first. Whoever ignores the eggs has
+ * her brood around them soon. Rules in bosses/brood.ts.
+ */
+export const BROOD = {
+  /** She stays between these distances from the closest player, and this share closer when the wave has become furious */
+  near: 300, far: 450, furious: 0.85,
+  /** So far she stays away from the border, where nobody could get around her */
+  edge: 300,
+  /** Seconds until her first eggs and between two clutches, how many she lays, and one more for every further player */
+  first: 2.5, every: 6, clutch: 3, clutchPerPlayer: 1,
+  /** Never more eggs than this, and for every further player */
+  most: 9, mostPerPlayer: 3,
+  /** Seconds until an egg hatches, and how many come out. away, within: how far from the closest player it is laid. apart: from the next egg. */
+  egg: { seconds: 7, brood: 3, away: 200, within: 780, apart: 230 },
+  /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
+  scream: { near: 150, windup: 0.9, radius: 215, push: 900, damage: 5, rest: 5 },
+};
 
 /**
  * How many zombies a wave has: base + perWave * w + square * w².
@@ -1088,6 +1121,17 @@ export const PACE = { base: 13, perWave: 1.2, most: 38 };
 export const GOAL = 20;
 export const BOSS_EVERY = 5;
 export const isBossWave = (w: number) => w % BOSS_EVERY === 0;
+/** Which bosses come up to the goal, one after the other. After that they take turns. */
+const BOSSES: Readonly<Record<number, readonly number[]>> = { 5: [Z_BOSS], 10: [Z_BROOD], 15: [Z_BOSS], 20: [Z_BOSS] };
+const TURNS = [Z_BOSS, Z_BROOD] as const;
+export const bossesOf = (w: number): readonly number[] => (w > 0 && isBossWave(w) ? BOSSES[w] ?? [TURNS[(w / BOSS_EVERY) % TURNS.length]!] : []);
+/** Seconds until the first one comes, and from one to the next */
+export const BOSS_ENTRY = { first: 4, next: 15 };
+/** The first wave in which this kind comes, whoever brings it along */
+export const firstWave = (type: number): number => {
+  const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
+  return isBoss(boss) ? Number(Object.keys(BOSSES).find((w) => BOSSES[Number(w)]!.includes(boss))) : ZOMBIES[type]!.from;
+};
 /**
  * A new kind is met gently: in its first wave only a few come, one at a time, and the whole wave is smaller.
  * After that it needs some waves to become as common as its weight says.
@@ -1128,11 +1172,11 @@ export const COINS = {
   /** Share of the full health that all coins of a usual wave give back together. Nobody gets all of them. */
   heal: 0.4,
 };
-/** What a usual wave drops: every kind as often as it comes, and the boss */
-const usualLoot = (w: number, players: number): number => {
+/** What a usual wave drops: every kind as often as it comes, and the bosses */
+export const usualLoot = (w: number, players: number): number => {
   const weights = ZOMBIES.map((_, kind) => spawnWeight(kind, w)), all = weights.reduce((n, x) => n + x, 0), mean = weights.reduce((n, x, kind) => n + x * ZOMBIES[kind]!.coins, 0) / all;
   const kind = newKind(w), each = kind ? mean + (ZOMBIES[kind]!.coins - mean) * DEBUT.share : mean;
-  return (waveCount(w, players) * each + (isBossWave(w) ? ZOMBIES[Z_BOSS]!.coins : 0)) * coinShare(players, w);
+  return (waveCount(w, players) * each + bossesOf(w).reduce((n, type) => n + ZOMBIES[type]!.coins, 0)) * coinShare(players, w);
 };
 /** Share of the full health that coins of this value give back. The team shares the value of one wave, so for each of them a coin does more. */
 export const coinHeal = (value: number, w: number, players: number): number => (COINS.heal * players * value) / usualLoot(w, players);
@@ -1147,7 +1191,7 @@ export const newcomer = (w: number, n: number, total: number): number => {
   const share = Math.max(DEBUT.share, DEBUT.least / total), turn = (at: number) => Math.floor(at * share + 0.5);
   return turn(n) > turn(n - 1) ? newKind(w) : 0;
 };
-/** The ring of acid at the end of every charge of the boss */
+/** The ring of acid at the end of every charge of The Box */
 export const BOSS_RING = { shots: 14, speed: 210, damage: 5 };
 export const waveSpawnSeconds = (w: number) => Math.min(PACE.most, PACE.base + PACE.perWave * w);
 /** Walking sideways or backwards is this much slower, otherwise shooting on the run would be too strong. In between it depends on the angle to the aim. */

@@ -2,7 +2,7 @@
  * Bullet time of the gunner: Light Feet, Cut, Freeze Frame, High Noon. While it lasts, time runs slower for everything
  * hostile around its owner, wherever they go. The circles of several gunners do not add up. See docs/levels.md.
  */
-import { MAX_ABILITY_TIER, Z_BOSS, zombieHpScale, type AbilityId } from '../content';
+import { MAX_ABILITY_TIER, isBoss, zombieHpScale, type AbilityId } from '../content';
 import { daze as stop, foes } from '../duel';
 import { SOURCE } from '../tally';
 import { PLAYER_RADIUS, TICK, type Player, type Sim } from '../sim';
@@ -43,7 +43,7 @@ const inside = (p: Player, x: number, y: number, more = 0) => Math.hypot(p.x - x
 export const calms = (sim: { players: readonly Player[] }): Player[] => sim.players.filter((p) => p.alive && p.slowmo > 0);
 /** How fast time runs for a zombie of this type at this place, or for acid if left out: 1 = as always */
 export function paceAt(calm: readonly Player[], x: number, y: number, fury = 0, type = -1): number {
-  return calm.some((p) => inside(p, x, y)) ? 1 - (type === Z_BOSS ? CALM.boss : CALM.slow) * (1 - CALM.fury * fury) : 1;
+  return calm.some((p) => inside(p, x, y)) ? 1 - (isBoss(type) ? CALM.boss : CALM.slow) * (1 - CALM.fury * fury) : 1;
 }
 /** Shooting and walking sideways slow nobody down who has light feet right now */
 export const lightFeet = (p: Player): boolean => p.slowmo > 0 && !!rulesOf('bullettime', tierOf(p)).lightFeet;

@@ -1,5 +1,5 @@
 /** Bat, sledgehammer, chainsaw, ram, shockwave, dash and grenade. See docs/levels.md. */
-import { DUEL, RAM, SHOCKWAVE, THROW, ZONES, Z_BOSS, Z_BRUTE, abilityPower, byTier, grenadeRadius, type AbilityId, type WeaponId } from '../content';
+import { DUEL, RAM, SHOCKWAVE, THROW, ZONES, Z_BRUTE, Z_EGG, isBig, isBoss, isLoose, abilityPower, byTier, grenadeRadius, type AbilityId, type WeaponId } from '../content';
 import { foes } from '../duel';
 import { PLAYER_RADIUS, TICK, angleDiff, type Grenade, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
@@ -210,9 +210,9 @@ export const waltzing = (p: Player, slot: 0 | 1): boolean => p.weapons[slot].id 
 
 let gripped = 0;
 function grip(s: Strike, z: number): number {
-  const { sim } = s, big = sim.ztype[z]! === Z_BRUTE || sim.ztype[z]! === Z_BOSS;
+  const { sim } = s, big = isBig(sim.ztype[z]!);
   // A boss is too strong to be held
-  if (sim.ztype[z] !== Z_BOSS && gripped++ < (s.mode === WALTZ ? BITE.spinning : BITE.most)) daze(sim, z, BITE.seconds);
+  if (!isBoss(sim.ztype[z]!) && gripped++ < (s.mode === WALTZ ? BITE.spinning : BITE.most)) daze(sim, z, BITE.seconds);
   if (big && s.tier >= 3) labour(s);
   return 1;
 }
@@ -280,7 +280,7 @@ function plough(sim: Sim, p: Player, tier: number): void {
   if (sim.replica) return;
   const { ids: load, met } = loads.get(p) ?? loads.set(p, { ids: [], met: new Set() }).get(p)!, cx = Math.cos(p.dashA), cy = Math.sin(p.dashA);
   throwAside(sim, p, tier, met, (z) => {
-    if (load.length >= PLOUGH.most || sim.ztype[z]! > (tier >= 5 ? Z_BRUTE : Z_BRUTE - 1)) return false;
+    if (load.length >= PLOUGH.most || !isLoose(sim.ztype[z]!) || (tier < 5 && sim.ztype[z] === Z_BRUTE)) return false;
     load.push(sim.zid[z]!);
     return true;
   });
@@ -304,7 +304,7 @@ function stopped(sim: Sim, p: Player, tier: number): boolean {
   sim.map.collide(x, y, PLAYER_RADIUS);
   if (Math.hypot(sim.map.ox - p.x, sim.map.oy - p.y) < step * 0.4) return true;
   let big = false;
-  sim.forNear(p.x, p.y, PLAYER_RADIUS + RAM.reach / 2, (z) => { big ||= sim.zhp[z]! > 0 && (sim.ztype[z] === Z_BOSS || (tier < 5 && sim.ztype[z] === Z_BRUTE)); });
+  sim.forNear(p.x, p.y, PLAYER_RADIUS + RAM.reach / 2, (z) => { big ||= sim.zhp[z]! > 0 && (isBoss(sim.ztype[z]!) || (tier < 5 && sim.ztype[z] === Z_BRUTE)); });
   return big;
 }
 function wreck(sim: Sim, p: Player, tier: number): void {
@@ -545,7 +545,7 @@ function hover(sim: Sim, g: Grenade, tier: number): boolean {
   show(sim, 'grenade', tier, GRENADE.ring + 1 + ticks / every, { x: g.x, y: g.y, player: g.owner });
   let n = 0;
   if (!sim.replica) sim.forNear(g.x, g.y, HOLY.r, (z, d) => {
-    if (n >= MOST || d < HOLY.near || sim.ztype[z] === Z_BOSS || sim.map.walled(g.x, g.y, sim.zx[z]!, sim.zy[z]!)) return;
+    if (n >= MOST || d < HOLY.near || isBoss(sim.ztype[z]!) || sim.ztype[z] === Z_EGG || sim.map.walled(g.x, g.y, sim.zx[z]!, sim.zy[z]!)) return;
     n++;
     const pull = (HOLY.pull * (sim.ztype[z] === Z_BRUTE ? 0.5 : 1)) / d;
     sim.zkx[z] = (g.x - sim.zx[z]!) * pull; sim.zky[z] = (g.y - sim.zy[z]!) * pull;
