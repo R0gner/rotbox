@@ -7,8 +7,8 @@ import type { WeaponSound } from '../looks/types';
 import type { Strike, TrailStyle } from '../melee';
 import type { PlayerView, Renderer } from '../renderer';
 
-/** What flies, to draw it. k: 0 = just fired, 1 = at the end of its way. mode: that of its shot, see src/sim/levels/types.ts */
-export interface Flying { x: number; y: number; a: number; k: number; mode: number; i: number }
+/** What flies, to draw it. k: 0 = just fired, 1 = at the end of its way. mode: that of its shot, see src/sim/levels/types.ts. blast: it explodes */
+export interface Flying { x: number; y: number; a: number; k: number; mode: number; i: number; blast?: boolean }
 /** used: an ability */
 export interface LevelSounds extends WeaponSound { reload?: Effect; insert?: Effect; reloaded?: Effect; used?: Effect }
 

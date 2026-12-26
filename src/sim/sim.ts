@@ -7,7 +7,7 @@ import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, SHOCKWAVE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, grenadeRadius, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
+  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, grenadeRadius, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, plainPower, drawnAt, zombieDamageScale, zombieHpScale,
   ADRENALINE, rushPace, rushRate, medkitShare, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights,
   cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
@@ -32,10 +32,11 @@ import { burstShot, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn
 import { stepFlight } from './flight';
 import { mourn, replayOf, rulesOf, stepCarried } from './levels';
 import { calms, lightFeet, paceAt } from './levels/bullettime';
+import { spotted } from './levels/guns';
 import { inTheAir } from './levels/springplate';
 import { rallied, sheltered } from './levels/shields';
 import { CHILL, stepStatus } from './levels/toolbox';
-import type { Strike } from './levels/types';
+import { STORMING, type Strike } from './levels/types';
 
 export const TICK = 1 / 60;
 export const MAX_ZOMBIES = 2600;
@@ -845,12 +846,12 @@ export class Sim {
     // Almost half a tick of slack, so that the rounded numbers of a snapshot end in the same tick. Not exactly half: adrenaline
     // takes away one and a half at a time, and what is left would then be right on the edge
     if (p[timer] > TICK * 0.47) return;
-    const { id, tier } = p.weapons[slot], def = weaponAt(id, tier);
+    const { id, tier } = p.weapons[slot], def = weaponAt(id, tier), had = p.ammo[slot];
     p.ammo[slot] = FEEDS[def.feed!].single ? p.ammo[slot] + 1 : size;
     const full = p.ammo[slot] >= size;
     p[timer] = full ? 0 : def.reload!;
     this.events.push({ t: full ? 'reloaded' : 'insert', player: p.id, weapon: id });
-    rulesOf(id, tier).loaded?.(this, p, slot, full);
+    rulesOf(id, tier).loaded?.(this, p, slot, full, had);
   }
 
   /** An empty weapon is reloaded by itself, as soon as nothing else is going on. asked = by the reload button. */
@@ -870,10 +871,10 @@ export class Sim {
     return base * (p.ambush > 0 ? 1 + s.ambush / 100 : 1) * rallied(this, p) * damageBoost(s.damage) * damageBoost(k);
   }
 
-  attack(p: Player, slot: 0 | 1 = p.active, { gun = p.weapons[slot], angle, side = 0, widen = 1, boost = 1, source: from }: Aim = {}): void {
+  attack(p: Player, slot: 0 | 1 = p.active, { gun = p.weapons[slot], angle, side = 0, widen = 1, boost = 1, source: from, level = gun.tier, mode: how = 0 }: Aim = {}): void {
     const w = gun, base = drawnAt(weaponAt(w.id, w.tier), p.charge), s = p.stats;
     if (base.kind === 'shield' || base.kind === 'tool') return; // see kits/knight.ts and tools.ts
-    const strike: Strike = { sim: this, p, slot, id: w.id, tier: w.tier, def: { ...base, ...(widen !== 1 && { spread: base.spread! * widen }) }, boost, power: levelPower(w.id, w.tier), mode: 0, left: capacity(w.id) && (s.endless <= 0 || p.aside) ? p.ammo[slot] : 0 };
+    const strike: Strike = { sim: this, p, slot, id: w.id, tier: w.tier, def: { ...base, ...(widen !== 1 && { spread: base.spread! * widen }) }, boost, power: from === undefined ? levelPower(w.id, w.tier) : plainPower(w.id, w.tier), mode: how, left: capacity(w.id) && (s.endless <= 0 || p.aside) ? p.ammo[slot] : 0 };
     // What a level does with the weapon belongs to the weapon in the hand, not to an ability that fires it
     const rules = from === undefined ? rulesOf(w.id, w.tier) : {}, { def } = strike;
     if (def.kind === 'melee' && p.follow > 0) rulesOf(p.abilities[0].id, p.abilities[0].tier).follows?.(strike);
@@ -894,7 +895,7 @@ export class Sim {
     // Muzzle: in front of the body, or of the hand that holds the gun
     const to = angle ?? p.face, cx = Math.cos(to), cy = Math.sin(to), mx = p.x - cy * side, my = p.y + cx * side;
     this.countUse(p, source);
-    this.volley(p, def, aim, dmg, knock, mx + cx * 22, my + cy * 22, source, w.tier, mode);
+    this.volley(p, def, aim, dmg, knock, mx + cx * 22, my + cy * 22, source, level, mode);
     this.events.push({ t: 'shot', x: mx + cx * 30, y: my + cy * 30, a: aim, weapon: w.id, player: p.id, ...(def.draw && { draw: p.charge }), ...(mode && { mode }) });
   }
 
@@ -1513,6 +1514,7 @@ export class Sim {
     const def = ZOMBIES[this.ztype[i]!]!;
     const p = this.players[owner];
     if (this.zfly[i]! > 0) dmg *= inTheAir(this, i, source);
+    dmg *= spotted(this, i);
     if (p) dmg = KITS[p.char]?.deal?.(p, dmg, this.zburn[i]! > 0) ?? dmg;
     struck(this, i, owner, source);
     const dealt = Math.min(dmg, this.zhp[i]!);
@@ -1584,7 +1586,7 @@ export class Sim {
     for (let i = this.bn - 1; i >= 0; i--) {
       this.bpx[i] = this.bx[i]!; this.bpy[i] = this.by[i]!;
       this.blife[i]! -= TICK;
-      let gone = this.blife[i]! <= 0;
+      let gone = this.blife[i]! <= 0, why: 'spent' | 'wall' | 'hit' = gone ? 'spent' : 'hit';
       const flame = this.bflame[i] === 1, blast = this.bblast[i]!;
       const def = shotDef(this.bsource[i]!, this.blevel[i]!), rules = rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!);
       const boomerang = !!def?.returns;
@@ -1609,7 +1611,7 @@ export class Sim {
         if (this.map.isSolid(x, y) && !(back && thrower?.alive)) {
           // Off a wall on the way out: turn around early
           if (boomerang && !back) { this.blife[i] = this.bmax[i]! - wayOut(def); break; }
-          gone = true;
+          gone = true; why = 'wall';
           if (!flame && !blast) this.events.push({ t: 'spark', x, y, a });
           if (this.isArrow(i)) this.events.push({ t: 'landed', x: x - Math.cos(a) * 8, y: y - Math.sin(a) * 8, a });
           break;
@@ -1619,12 +1621,12 @@ export class Sim {
         if (wall) {
           hurtUnit(this, wall, this.bdmg[i]!);
           if (boomerang && !back) { this.blife[i] = this.bmax[i]! - wayOut(def); break; }
-          gone = true;
+          gone = true; why = 'wall';
           if (!flame && !blast) this.events.push({ t: 'spark', x, y, a });
           if (this.isArrow(i)) this.events.push({ t: 'landed', x: x - Math.cos(a) * 8, y: y - Math.sin(a) * 8, a });
           break;
         }
-        if (def?.lob) continue;
+        if (def?.lob || rules.clears?.(this, i)) continue;
         // What flies out and back stops nowhere, and hits once on entering
         const px = x - this.bvx[i]! * TICK * 0.5, py = y - this.bvy[i]! * TICK * 0.5, first = this.bmax[i]! - this.blife[i]! < TICK * 1.5 && !step;
         const entered = (tx: number, ty: number, r: number) => !boomerang || first || Math.hypot(px - tx, py - ty) > r;
@@ -1653,6 +1655,7 @@ export class Sim {
         });
       }
       if (!gone) { if (def?.trail) shotTrail(this, i, def); continue; }
+      if (rules.stops?.(this, i, why)) continue;
       if (this.blife[i]! <= 0 && this.isArrow(i)) this.events.push({ t: 'landed', x: this.bx[i]!, y: this.by[i]!, a });
       if (this.goOff(i, blast, def)) this.countBulletHit(i);
       rules.ends?.(this, i);
@@ -1720,13 +1723,19 @@ export class Sim {
   }
 
   /** Bullet i has already met a zombie */
-  private hasHit(i: number): boolean {
+  hasHit(i: number): boolean {
     for (let k = i * 4; k < i * 4 + 4; k++) if (this.blast[k]! > 0) return true;
     return false;
   }
   private countBulletHit(i: number): void {
     if (!this.replica) from(this.players[this.bowner[i]!]!.round, this.bsource[i]!).hits++;
   }
+
+  /** Bullet i may hit everybody once more */
+  forget(i: number): void { this.blast.fill(0, i * 4, i * 4 + 4); }
+
+  /** Bullet i has had this zombie already */
+  meet(i: number, id: number): void { this.firstContact(i, id); }
 
   /** Remembers who bullet i has hit, so that it hits everybody only once. Players count as -(id + 1). */
   private firstContact(i: number, id: number): boolean {
@@ -2072,7 +2081,13 @@ export class Sim {
     switch (e.t) {
       case 'shot': {
         // Towers and the raised shoot what level I does
-        const p = this.players[e.player] ?? this.players[0]!, lvl = this.players[e.player]?.weapons.find((w) => w.id === e.weapon)?.tier ?? 1, { def } = this.shown(p, { id: e.weapon, tier: lvl }, e.mode, e.draw);
+        const p = this.players[e.player] ?? this.players[0]!;
+        if (e.mode === STORMING) {
+          const { id, tier } = p.abilities[1], def = weaponAt(e.weapon, 1);
+          this.volley(p, def, e.a, 0, def.knock, e.x, e.y, SOURCE.storm, id === 'storm' ? tier : 1, e.mode);
+          break;
+        }
+        const lvl = this.players[e.player]?.weapons.find((w) => w.id === e.weapon)?.tier ?? 1, { def } = this.shown(p, { id: e.weapon, tier: lvl }, e.mode, e.draw);
         this.volley(p, def, e.a, def.damage * levelPower(e.weapon, lvl), def.knock, e.x, e.y, SOURCE[e.weapon], lvl, e.mode);
         break;
       }
@@ -2178,7 +2193,7 @@ const supply = (p: Player, slot: 0 | 1): number => ((p.stats.endless > 0 && !p.a
 const BOTH = BTN_PRIMARY | BTN_SECONDARY;
 /** How much what is being used slows down */
 function handling(p: Player, buttons: number): number {
-  const held = akimbo(p) ? buttons & BOTH : 0, move = (n: 0 | 1) => weaponOf(p.weapons[n]).move;
+  const held = akimbo(p) ? buttons & BOTH : 0, move = (n: 0 | 1) => (rulesOf(p.weapons[n].id, p.weapons[n].tier).brisk?.(p, n) ? 1 : weaponOf(p.weapons[n]).move);
   if (held === BOTH) return move(0) * move(1) * AKIMBO.move;
   return move(held === BTN_SECONDARY ? 1 : p.active);
 }
@@ -2204,7 +2219,7 @@ function recoil(p: Player, buttons: number, rage: number): number {
 }
 
 /** How an attack differs from the usual one out of the hand: another gun, a fixed direction, the other hand, ... */
-export interface Aim { gun?: { id: WeaponId; tier: number }; angle?: number; side?: number; widen?: number; boost?: number; source?: number }
+export interface Aim { gun?: { id: WeaponId; tier: number }; angle?: number; side?: number; widen?: number; boost?: number; source?: number; level?: number; mode?: number }
 
 /** In the air part of a dive roll, before getting up */
 export const tumbling = (p: Player): boolean => p.roll > ROLL.recovery;

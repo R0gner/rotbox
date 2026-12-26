@@ -288,7 +288,8 @@ export const weapon = (id: WeaponId): WeaponDef => WEAPONS[id];
 /** What a level may change about a weapon. Its slot, price and kind of ammunition stay. */
 export type LevelStats = Partial<Omit<WeaponDef, 'cat' | 'kind' | 'rarity' | 'price' | 'feed' | 'litres' | 'tiers'>>;
 /** The numbers of one level, see src/sim/levels. power: instead of weaponTierFactor */
-export interface LevelNumbers { stats?: LevelStats; power?: number }
+/** plain: factor on the damage when an ability fires the weapon, which leaves out all rules of its level. The same as power if left out. */
+export interface LevelNumbers { stats?: LevelStats; power?: number; plain?: number }
 let levelsOf: ((id: WeaponId) => readonly LevelNumbers[]) | null = null;
 /** src/sim/levels hands its numbers over here, because this file must not import anything of the simulation */
 export const setLevels = (read: NonNullable<typeof levelsOf>): void => { levelsOf = read; };
@@ -307,6 +308,8 @@ export function weaponAt(id: WeaponId, tier: number): WeaponDef {
 }
 /** Factor on the damage of a weapon at a tier */
 export const levelPower = (id: WeaponId, tier: number): number => numbersOf(id).slice(0, tier).reduce((n, l) => l.power ?? n, weaponTierFactor(tier));
+/** The same for what an ability fires, see LevelNumbers */
+export const plainPower = (id: WeaponId, tier: number): number => numbersOf(id).slice(0, tier).reduce((n, l) => l.plain ?? n, 0) || levelPower(id, tier);
 /** A weapon somebody carries */
 export const weaponOf = (w: { id: WeaponId; tier: number }): WeaponDef => weaponAt(w.id, w.tier);
 /** Shots of a full weapon, 0 for melee weapons, which never run empty. Out of a crate they do: so many blows and it is worn out. */
@@ -419,7 +422,7 @@ export const AKIMBO = { spread: 1.5, move: 0.92, recoil: 0.6, hand: 9 };
  * time between two shots. turn: radians per second. damage: share of hits that gets through meanwhile. power: damage of a
  * bullet compared with a usual shot, level by level: more at the start than other abilities, where the guns are weak too.
  */
-export const STORM = { seconds: 3.5, perTier: 0.75, rate: 0.45, turn: 13, damage: 0.25, power: [0.75, 0.95, 1.2, 1.55, 1.9] };
+export const STORM = { seconds: 3.5, perTier: 0.75, rate: 0.45, turn: 13, damage: 0.25, power: [0.75, 1.03, 1.16, 1.4, 1.52] };
 /** Damage of a bullet of the storm at a level */
 export const stormPower = (tier: number, arena = false) => (arena ? abilityPower(tier) * ARENA.storm.power : nth(STORM.power, tier));
 /** Share of hits that gets through to somebody in a storm */
@@ -784,6 +787,8 @@ export const ZONES = {
   note: { radius: 10, life: 7, damage: 0, slow: 0, source: 'wand' },
   // The pool of a blood nova from level III on, see levels/undead.ts
   redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
+  // What a bullet storm leaves on the ground from level II on, see levels/guns.ts
+  brass: { radius: 150, life: 6, damage: 0, slow: 0, source: 'storm' },
   challenge: { radius: 340, life: 5, damage: 0, slow: 0, source: 'taunt', lure: true, armor: 8 },
   medpack: { radius: 26, life: 20, damage: 0, slow: 0, source: 'medpack', heals: 30 },
 } as const satisfies Record<string, ZoneDef>;
