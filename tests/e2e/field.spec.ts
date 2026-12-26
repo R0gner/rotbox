@@ -1,6 +1,6 @@
 /** Barrels and the loot runner on the field. */
 import { expect, test, type Page } from '@playwright/test';
-import { draws, frames, shot } from './helpers';
+import { draws, frames, shot, startRun } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -14,12 +14,7 @@ test.use({ viewport: { width: 900, height: 520 } });
 /** A wave for one player in which nothing comes by itself, with everything but the field hidden */
 async function start(page: Page): Promise<void> {
   await draws(page);
-  await page.goto('/?seed=5');
-  await expect(page.locator('body')).toHaveClass(/loaded/, { timeout: 45_000 });
-  await page.keyboard.press('Space', { delay: 60 });
-  await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await page.keyboard.press('Enter', { delay: 60 });
-  await expect.poll(() => page.evaluate(() => (window as any).__ROTBOX__.mode)).toBe('game');
+  await startRun(page);
   await page.evaluate(() => {
     const s = (window as any).__ROTBOX__.sim, p = s.players[0];
     s.god = true; s.arrivals = []; s.loot = 0; s.toSpawn = 1e6; s.spawnStep = () => {}; s.map.solid.fill(0); s.barrels = []; s.zn = 0;

@@ -1,17 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { draws, shot } from './helpers';
+import { draws, shot, startRun } from './helpers';
+
+test.use({ viewport: { width: 900, height: 520 } });
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 test('coins fill the health bar, and the end of a wave says what was left lying', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await draws(page);
-  await page.goto('/?seed=5');
-  await expect(page.locator('body')).toHaveClass(/loaded/, { timeout: 45_000 });
-  await page.keyboard.press('Space', { delay: 60 });
-  await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await page.keyboard.press('Enter', { delay: 60 });
-  await expect.poll(() => page.evaluate(() => (window as any).__ROTBOX__.mode)).toBe('game');
+  await startRun(page);
   await page.evaluate(() => {
     const s = (window as any).__ROTBOX__.sim, p = s.players[0];
     s.arrivals = []; s.toSpawn = 1e6; s.spawnStep = () => {}; s.map.solid.fill(0); s.barrels = []; s.zn = 0;

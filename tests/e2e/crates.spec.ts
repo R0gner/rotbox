@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { draws, frames, shot } from './helpers';
+import { draws, frames, shot, startRun } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -11,12 +11,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 /** A wave for one player on the left half of the map, in which nothing comes by itself */
 async function start(page: Page, path = '/?seed=5'): Promise<void> {
-  await page.goto(path);
-  await expect(page.locator('body')).toHaveClass(/loaded/, { timeout: 45_000 });
-  await page.keyboard.press('Space', { delay: 60 });
-  await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await page.keyboard.press('Enter', { delay: 60 });
-  await expect.poll(() => page.evaluate(() => (window as any).__ROTBOX__.mode)).toBe('game');
+  await startRun(page, path);
   await page.evaluate(() => {
     const s = (window as any).__ROTBOX__.sim, p = s.players[0];
     s.god = true; s.arrivals = []; s.toSpawn = 1e6; s.spawnStep = () => {}; s.map.solid.fill(0); s.barrels = [];

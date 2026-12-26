@@ -107,6 +107,20 @@ export async function startLocal(page: Page): Promise<void> {
   await hit(page, '#setupList [data-i="0"]');
   await inMode(page, 'game');
 }
+/**
+ * Opens the game and starts a run for one player at the keyboard. Where the field is drawn without a graphics card, a
+ * frame of a large window takes a second as soon as other tests draw as well, and every look at the page waits for the
+ * next one. So this waits much longer than usual. A test that draws should take a small window.
+ */
+export async function startRun(page: Page, path = '/?seed=5'): Promise<void> {
+  const timeout = 45_000;
+  await page.goto(path);
+  await expect(page.locator('body')).toHaveClass(/loaded/, { timeout });
+  await page.keyboard.press('Space', { delay: 60 });
+  await expect(page.locator('#slots .slot.on')).toHaveCount(1, { timeout });
+  await page.keyboard.press('Enter', { delay: 60 });
+  await expect.poll(async () => (await state(page)).mode, { timeout }).toBe('game');
+}
 /** From the title screen into a new lobby: with the mouse, or with so many controllers */
 export async function createOnline(page: Page, pads = 0): Promise<void> {
   await hit(page, '#titleList [data-i="1"]');
