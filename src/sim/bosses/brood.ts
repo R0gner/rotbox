@@ -8,7 +8,7 @@
  * is, because that is what clients get to see of it, see ripeness().
  */
 import { BROOD, Z_BROOD, Z_EGG, Z_HATCHLING, ZOMBIES } from '../content';
-import { reaching } from '../crates';
+import { reaching, standing } from '../crates';
 import { COLS, TILE, WORLD_H, WORLD_W } from '../map';
 import { PLAYER_RADIUS, TICK, angleDiff, visible, type Sim } from '../sim';
 
@@ -34,13 +34,14 @@ const border = (x: number, y: number): number => Math.min(x, y, WORLD_W - x, WOR
 
 // ── Eggs ───────────────────────────────────────────────────────────
 
-/** Somewhere in the open: not on top of anybody, not too far for everybody, and not next to another egg */
+/** Somewhere in the open: not on top of anybody or anything, not too far for everybody, and not next to another egg */
 function nest(sim: Sim, eggs: readonly Way[]): Way | null {
-  const { away, within, apart } = BROOD.egg, { map, rng } = sim, near = sim.players.filter((p) => p.alive);
+  const { away, within, apart } = BROOD.egg, { map, rng } = sim, near = sim.players.filter((p) => p.alive), taken = standing(sim);
   for (let n = 0; n < 40; n++) {
     map.collide(rng.range(90, WORLD_W - 90), rng.range(90, WORLD_H - 90), ZOMBIES[Z_EGG]!.radius);
     const at = { x: map.ox, y: map.oy }, d = Math.min(...near.map((p) => Math.hypot(p.x - at.x, p.y - at.y)));
     if (d < away || d > within || map.isSolid(at.x, at.y) || map.isBlocked(at.x, at.y)) continue;
+    if (taken.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < TILE * 1.5)) continue;
     // Where nobody gets to it is no use
     if (map.dist[Math.floor(at.y / TILE) * COLS + Math.floor(at.x / TILE)]! < 0) continue;
     if (eggs.every((o) => Math.hypot(o.x - at.x, o.y - at.y) >= apart)) return at;

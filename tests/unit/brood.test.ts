@@ -6,13 +6,15 @@ import { AutoAim } from '../../src/sim/autoaim';
 import { Bots } from '../../src/sim/bot';
 import { ripeness } from '../../src/sim/bosses/brood';
 import {
-  BROOD, ENEMIES, GOAL, RISEN, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_EGG, Z_HATCHLING, Z_LOOTER, Z_WALKER, bossesOf, firstWave, isBoss, isBossWave, isCommon, isLoose,
+  BROOD, ENEMIES, GOAL, RISEN, SUPPLY, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_EGG, Z_HATCHLING, Z_LOOTER, Z_WALKER, bossesOf, firstWave, isBoss, isBossWave, isCommon, isLoose,
   levelPower, usualLoot, zombieHpScale,
 } from '../../src/sim/content';
 import { openLab, spawnGroup } from '../../src/sim/lab';
 import { hurl } from '../../src/sim/levels/toolbox';
 import { WORLD_H, WORLD_W } from '../../src/sim/map';
 import { loadSim, saveSim } from '../../src/sim/save';
+import { standing } from '../../src/sim/crates';
+import { stepSupply } from '../../src/sim/supply';
 import { PLAYER_RADIUS, Sim, TICK, type GameEvent, type PlayerInput } from '../../src/sim/sim';
 
 const still: PlayerInput = { mx: 0, my: 0, buttons: 0 }, SECOND = Math.round(1 / TICK);
@@ -65,6 +67,15 @@ describe('Bosses', () => {
     }
     expect(ZOMBIES[Z_BROOD]!.coins).toBe(ZOMBIES[Z_BOSS]!.coins);
     expect(usualLoot(10, 1)).toBeGreaterThan(0);
+  });
+
+  it('lose a share of their health to a supply drop, whichever they are', () => {
+    for (const type of [Z_BOSS, Z_BROOD]) {
+      const s = empty(), i = put(s, type, 1200, 700), hp = (s.zhp[i] = s.zmax[i] = 1e4);
+      s.drop = { x: 1200, y: 700, t: TICK / 2 };
+      stepSupply(s);
+      expect(s.zhp[i], ENEMIES[type]).toBeCloseTo(hp * (1 - SUPPLY.boss), 0);
+    }
   });
 
   it('an invited one is The Box, next to whoever comes anyway', () => {
@@ -133,6 +144,24 @@ describe('The Brood Mother', () => {
         }
       }
     }
+  });
+
+  it('lays none on what stands on the field', () => {
+    const s = empty(1, 5, true), things: { x: number; y: number }[] = [];
+    // Everything but a few places is taken
+    for (let x = 100; x < WORLD_W; x += 100) for (let y = 100; y < WORLD_H; y += 100) if ((x / 100 + y / 100) % 9) things.push({ x, y });
+    s.crates = things.map((at) => ({ ...at, hp: 50, kind: 'weapon' }));
+    s.generator = { x: 900, y: 900, state: 'idle', t: 0, by: -1, face: 0, cd: 0 };
+    s.drop = { x: 1000, y: 500, t: 99 };
+    put(s, Z_BROOD, 1000, 800);
+    let laid = 0;
+    for (let n = 0; n < 30 * SECOND; n++) for (const e of step(s)) {
+      if (e.t !== 'brood' || e.what !== 'lay') continue;
+      laid++;
+      expect(ripeness(s, s.zn - 1)).toBe(0);
+      for (const o of standing(s)) expect(Math.hypot(o.x - e.x, o.y - e.y)).toBeGreaterThanOrEqual(60);
+    }
+    expect(laid).toBeGreaterThan(3);
   });
 
   it('an egg ripens and hatches in time, and what comes out is worth nothing', () => {

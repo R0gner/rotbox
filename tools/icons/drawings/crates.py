@@ -32,6 +32,22 @@ def medical_crate():
     return k
 
 
+@icon('thing-supply')
+def supply_drop():
+    k = Icon('thing-supply')
+    with k.at(rot=-5):
+        # A parachute that is too small for what hangs on it
+        k.line('M-50,-22L-22,26M50,-22L22,26M0,-22L0,26', 'bone-', 6)
+        k.part('M-60,-18C-60,-78 60,-78 60,-18C48,-30 30,-30 20,-18C10,-28 -10,-28 -20,-18C-30,-30 -48,-30 -60,-18Z', 'bone', lo=8)
+        k.on('M-20,-18C-26,-46 -14,-62 0,-64C14,-62 26,-46 20,-18C10,-28 -10,-28 -20,-18Z', 'red')
+        k.part(box(-42, 8, 84, 60, 6), 'orange', lo=9)
+        k.hi('M-36,13L30,13L30,19L-36,19Z')
+        for x in (-30, 30):
+            k.part(box(x - 6, 8, 12, 60, 2), 'gun', line=3)
+        k.part(star(5, 20, 9, x=0, y=39), 'bone+', line=3)
+    return k
+
+
 @icon('weapon-vulcan')
 def vulcan():
     k = Icon('weapon-vulcan')

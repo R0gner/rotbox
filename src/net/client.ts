@@ -176,6 +176,8 @@ export class NetGame {
         sim.crates = [];
         sim.finds = [];
         sim.arrivals = [];
+        sim.drop = null;
+        sim.generator = null;
         sim.coins = m.coins.map((c) => ({ ...c, px: c.x, py: c.y, vx: 0, vy: 0, age: 1, pull: false }));
         this.sim = sim;
         this.running = true;
@@ -387,6 +389,9 @@ export class NetGame {
     sim.barrels = a.barrels.map((o) => ({ ...o, hp: 1 }));
     sim.crates = a.crates.map((o) => ({ ...o, hp: 1 }));
     sim.finds = a.finds;
+    sim.drop = a.drop && { ...a.drop, t: Math.max(0, a.drop.t - since) };
+    const g = a.generator, n = b?.generator;
+    sim.generator = g && n && n.state === g.state ? { ...g, t: mix(g.t, n.t), face: g.face + angleDiff(n.face, g.face) * f } : g;
     sim.trophies = a.trophies;
     const later = new Map(b?.units.map((u) => [u.id, u]));
     sim.units = a.units.map((u) => {

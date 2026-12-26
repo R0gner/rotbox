@@ -5,7 +5,7 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, OFFERS, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
+  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GENERATOR, GUEST, ODD_OFFER, OFFERS, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
   BROOD, Z_BROOD, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossesOf, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, GOAL, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
@@ -26,10 +26,12 @@ import { fadeDose, hearten } from './levels/support';
 import { bury, stepCorpses, type Corpse } from './corpses';
 import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
 import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
-import { barrelCount, drawBarrel, goesOff, type BarrelKind } from './barrels';
+import { drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
 import { hatching, orphan, tend, type BroodDeed } from './bosses/brood';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
+import { barrelsBeside, interrupt, planGenerator, posts, stepGenerator, type GENERATOR_NEWS, type Generator } from './generator';
+import type { Drop } from './supply';
 import { beginClaim, endClaim, leaveTrophy, stepClaim, stepTrophies, type Trophy } from './spoils';
 import { hastenTools, isTool, stepTools } from './tools';
 import { burstShot, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn';
@@ -304,6 +306,9 @@ export type GameEvent =
   | { t: 'barrel'; kind: BarrelKind; x: number; y: number; r: number }
   /** The loot runner comes, or is gone with what is left in its sack */
   | { t: 'looter'; x: number; y: number; gone: boolean }
+  /** Smoke goes up where a supply drop will come down, or nobody has opened it and it is gone. In between it is a 'crate'. */
+  | { t: 'supply'; x: number; y: number; gone: boolean }
+  | { t: 'generator'; x: number; y: number; how: (typeof GENERATOR_NEWS)[number] }
   /** A boss leaves a present. Somebody has picked it up, and this player gets this item. The time to collect begins. See spoils.ts */
   | { t: 'trophy'; x: number; y: number }
   | { t: 'award'; player: number; id: ItemId; x: number; y: number }
@@ -461,6 +466,10 @@ export class Sim {
   arrivals: Arrival[] = [];
   /** Seconds until the loot runner comes, 0: none. Clients do not know it. */
   loot = 0;
+  /** See supply.ts and generator.ts. told: somebody has been near a generator in this run */
+  drop: Drop | null = null;
+  generator: Generator | null = null;
+  told = false;
   coins: Coin[] = [];
   /** What bosses have left, and the seconds left to collect it and the coins after their wave, see spoils.ts */
   trophies: Trophy[] = [];
@@ -593,10 +602,11 @@ export class Sim {
       // The buy button from the shop must not shoot or throw right away
       p.buttons = BTN_ALL;
     }
+    planGenerator(this);
     // A few explosive barrels as a tactical element
-    while (this.barrels.length < barrelCount(this.wave)) {
+    while (this.barrels.length < barrelsBeside(this)) {
       const c = this.rng.int(2, COLS - 3), r = this.rng.int(2, ROWS - 3), x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
-      if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => Math.hypot(p.x - x, p.y - y) < 170)) continue;
+      if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => Math.hypot(p.x - x, p.y - y) < 170) || posts(this).some((o) => Math.hypot(o.x - x, o.y - y) < GENERATOR.room)) continue;
       this.barrels.push({ x, y, hp: 12, kind: drawBarrel(this) });
     }
     for (const p of this.players) if (!p.gone) KITS[p.char]?.wave?.(this, p);
@@ -653,6 +663,7 @@ export class Sim {
     if (this.arena) { arenaStep(this); return; }
     stepCrates(this);
     stepLooter(this);
+    stepGenerator(this);
     stepTrophies(this);
 
     switch (this.phase) {
@@ -803,7 +814,7 @@ export class Sim {
     const f = Math.exp(-9 * TICK);
     p.kx *= f; p.ky *= f;
     let nx = p.x + (vx + p.kx) * TICK, ny = p.y + (vy + p.ky) * TICK;
-    if (!airborne) for (const list of [this.barrels, this.crates]) for (const b of list) {
+    if (!airborne) for (const list of [this.barrels, this.crates, posts(this)]) for (const b of list) {
       const dx = nx - b.x, dy = ny - b.y, d = Math.hypot(dx, dy);
       if (d < 28 && d > 0.01) { nx = b.x + (dx / d) * 28; ny = b.y + (dy / d) * 28; }
     }
@@ -1239,6 +1250,7 @@ export class Sim {
       p.ky = ((p.y - fy) / d) * push;
     }
     this.events.push({ t: 'hurt', player: p.id, dmg: real });
+    interrupt(this, p);
     if (by < 0 && !seeping && p.stats.thorns > 0)
       this.forNear(p.x, p.y, THORNS.radius, (i) => {
         const away = Math.atan2(this.zy[i]! - p.y, this.zx[i]! - p.x);
@@ -1322,7 +1334,9 @@ export class Sim {
     const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * shareOf(omen, type) * zombieHpScale(this.wave) * (isBoss(type) ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
     this.zhp[i] = this.zmax[i] = hp;
     this.zspd[i] = d.speed * this.rng.range(1 - d.vary, 1 + d.vary) * (1 + Math.min(d.haste, this.wave * 0.01)) * (1 + (type === Z_LOOTER ? 0 : omen.speed) / 100);
-    this.zrot[i] = this.rng.range(-3, 3);
+    const facing = this.rng.range(-3, 3);
+    // An egg would look half ripe otherwise, see ripeness()
+    this.zrot[i] = type === Z_EGG ? 0 : facing;
     this.zcd[i] = this.rng.range(0.5, 2);
     this.zflash[i] = 0; this.zstun[i] = 0; this.zrise[i] = rise; this.zstate[i] = 0; this.zt[i] = 0;
     this.ztype[i] = type; this.zlos[i] = 0; this.zid[i] = this.nextId++; this.zwalk[i] = this.rng.next() * 4;

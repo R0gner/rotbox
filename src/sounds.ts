@@ -4,6 +4,8 @@
  */
 import { ZOMBIES, Z_BROOD, Z_BRUTE, Z_EGG, isBoss, classOf, weapon, type AbilityId, type Feed, type PrizeClass, type UnitKind, type WeaponId } from './sim/content';
 import type { BroodDeed } from './sim/bosses/brood';
+import type { CrateKind } from './sim/crates';
+import type { GENERATOR_NEWS } from './sim/generator';
 import type { GameEvent } from './sim/sim';
 import { ALL_LOOKS } from './render/looks';
 import { looksOf } from './render/levels';
@@ -541,6 +543,36 @@ const feed = (step: 'reload' | 'insert' | 'reloaded') => (e: { weapon: WeaponId 
 const CRATE_LANDS = effect('skill', 1, (s) => { s.thump(140, 52, 0.3, 0.9, 0, 0.06); s.knock([180, 420, 830], 0.14, 0.6, 0.01); horn(s, 294, 294, 0.3, 0.3, 0.1); horn(s, 440, 440, 0.5, 0.32, 0.26); }, { room: 'far' });
 /** The same with two bells instead, that is how to tell them apart without looking */
 const MEDCRATE_LANDS = effect('skill', 1, (s) => { s.thump(140, 52, 0.3, 0.7, 0, 0.06); s.knock([180, 420, 830], 0.14, 0.5, 0.01); bar(s, 880, 0.4, 0.5, 0.1); bar(s, 1175, 0.6, 0.5, 0.26); }, { room: 'far' });
+/** Four engines from far away, over the head and off again, and the whistle of what falls out. As long as SUPPLY.fall. */
+const PLANE = effect('skill', 5, (s) => {
+  for (const [i, f] of [82, 85, 123, 164].entries()) { s.tone('sawtooth', f * 1.12, f, 3.7, 0.16 - i * 0.02, 0, { attack: 3.1 }); s.tone('sawtooth', f, f * 0.8, 1.2, 0.17 - i * 0.02, 3.6, { attack: 0.05 }); }
+  s.burst(4.6, 0.3, 'bandpass', 260, 620, 0.8, 0, 3.2);
+  s.tone('sine', 1500, 520, 1, 0.22, 3.95, { attack: 0.25 });
+}, { room: 'far', trim: 2 });
+/** Heavier than the other crates, with a horn of three notes */
+const SUPPLY_LANDS = effect('heavy', 1.4, (s) => {
+  s.driven(3, 0.9, (d) => { d.thump(150, 44, 0.45, 1.2, 0, 0.09); d.knock([150, 340, 720], 0.2, 0.9, 0.01); d.burst(0.3, 0.8, 'lowpass', 1600, 180, 0.8); });
+  s.burst(0.8, 0.25, 'lowpass', 900, 200, 0.7, 0.08, 0.05);
+  [294, 392, 587].forEach((f, i) => horn(s, f, f, i === 2 ? 0.5 : 0.14, 0.28, 0.3 + i * 0.13));
+}, { room: 'far' });
+const LANDS: Record<CrateKind, Effect> = { weapon: CRATE_LANDS, medical: MEDCRATE_LANDS, supply: SUPPLY_LANDS };
+const SUPPLY_GONE = effect('skill', 0.8, (s) => { horn(s, 392, 370, 0.16, 0.3); horn(s, 294, 262, 0.4, 0.3, 0.2); s.burst(0.4, 0.25, 'lowpass', 1200, 300, 0.8, 0.1, 0.06); });
+const GENERATOR_SOUNDS: Record<(typeof GENERATOR_NEWS)[number], Effect | undefined> = {
+  near: undefined,
+  // The rope, a cough, then it runs and the lamps snap on
+  starts: effect('heavy', 1.8, (s) => {
+    s.burst(0.22, 0.6, 'bandpass', 700, 2400, 2, 0, 0.1);
+    s.driven(3, 0.8, (d) => { for (let i = 0, at = 0.24; i < 14; i++, at += Math.max(0.055, 0.17 - i * 0.014)) d.thump(120 + i * 4, 62 + i * 2, 0.09, 0.8, at, 0.02); });
+    for (const f of [98, 147]) s.tone('sawtooth', f * 0.6, f, 1, 0.12, 0.6, { attack: 0.5 });
+    s.click(2400, 0.7, 0.85); s.ring(1760, 0.6, 0.12, 0.87);
+  }, { room: 'near' }),
+  stopped: effect('skill', 0.5, (s) => { s.driven(3, 0.7, (d) => { d.thump(130, 50, 0.16, 0.9, 0, 0.03); d.thump(100, 40, 0.2, 0.7, 0.14, 0.03); }); s.burst(0.25, 0.4, 'bandpass', 1900, 500, 1.2, 0.03, 0.02); }, { room: 'near', trim: 2 }),
+  out: effect('heavy', 1.6, (s) => {
+    s.driven(3, 0.7, (d) => { for (let i = 0, at = 0; i < 7; i++, at += 0.07 + i * 0.03) d.thump(140 - i * 10, 60 - i * 4, 0.1, 0.8, at, 0.02); });
+    for (const f of [98, 147]) s.tone('sawtooth', f, f * 0.35, 0.95, 0.13, 0, { attack: 0.02 });
+    s.crack(0.4, 1500, 1.05, 0.02); s.burst(0.5, 0.3, 'lowpass', 1400, 200, 0.8, 1.05, 0.03);
+  }, { room: 'near' }),
+};
 /** Frost that shoots through everything: a crack, then glass that settles */
 const FREEZE = effect('blast', 1.5, (s) => {
   s.crack(0.9, 5200, 0, 0.02);
@@ -607,7 +639,10 @@ export const EVENT_SOUNDS: Heard = {
   down: (_, say) => say(DOWN),
   coin: (_, say) => say(COIN),
   gathered: (e, say) => say(GATHERED, { rate: risen(e.player, performance.now()) }),
-  crate: (e, say) => say(e.open ? CRATE_OPEN : e.kind === 'weapon' ? CRATE_LANDS : MEDCRATE_LANDS),
+  crate: (e, say) => say(e.open ? CRATE_OPEN : LANDS[e.kind]),
+  supply: (e, say) => say(e.gone ? SUPPLY_GONE : PLANE),
+  // Coming near is only read
+  generator: (e, say) => say(GENERATOR_SOUNDS[e.how]),
   barrel: (e, say) => say(e.kind === 'ice' ? FREEZE : DISCHARGE),
   looter: (e, say) => say(e.gone ? LOOTER_GONE : LOOTER_COMES),
   reel: (_, say) => say(REEL),
