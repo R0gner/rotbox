@@ -35,8 +35,10 @@ import { calms, lightFeet, paceAt } from './levels/bullettime';
 import { COOKED, COOKED_FUSE, COOKED_SPEED, pinOf } from './levels/heavy';
 import { inTheAir } from './levels/springplate';
 import { rallied, sheltered } from './levels/shields';
-import { CHILL, stepStatus } from './levels/toolbox';
-import type { Strike } from './levels/types';
+import { LOPPED } from './levels/blades';
+import { prick } from './levels/thrown';
+import { CHILL, stepDue, stepStatus } from './levels/toolbox';
+import type { Due, Strike } from './levels/types';
 
 export const TICK = 1 / 60;
 export const MAX_ZOMBIES = 2600;
@@ -362,6 +364,8 @@ export class Sim {
   readonly zbgen = new Uint8Array(MAX_ZOMBIES);
   /** 1: tougher than the others and worth more, see ELITE */
   readonly zelite = new Uint8Array(MAX_ZOMBIES);
+  /** Has lost an arm to a machete and bites half as hard */
+  readonly zlop = new Uint8Array(MAX_ZOMBIES);
   // What levels do to them, see levels/toolbox.ts: seconds in the air and of being chilled, marks (how many, seconds left, from whom and with what)
   readonly zair = new Float32Array(MAX_ZOMBIES);
   readonly zchill = new Float32Array(MAX_ZOMBIES);
@@ -412,6 +416,8 @@ export class Sim {
   zones: Zone[] = [];
   /** Where zombies died a moment ago, see corpses.ts. On clients only what their own players could raise. */
   corpses: Corpse[] = [];
+  /** What levels have put off for a moment, see later() in levels/toolbox.ts */
+  due: Due[] = [];
   barrels: Barrel[] = [];
   /** See crates.ts. arrivals: those still to come, clients do not know them */
   crates: Crate[] = [];
@@ -528,6 +534,7 @@ export class Sim {
     if (this.arena) startRound(this);
     this.shots = [];
     this.corpses = [];
+    this.due = [];
     planCrates(this);
     planLooter(this);
     refitUnits(this);
@@ -591,6 +598,7 @@ export class Sim {
     stepZones(this);
     stepBurn(this);
     stepStatus(this);
+    stepDue(this);
     this.stepZombies();
     this.stepBullets();
     this.stepShots();
@@ -703,6 +711,7 @@ export class Sim {
 
     let sp = 208 * (1 + s.speed / 100) * (1 + 0.3 * rage) * (p.vanish > 0 ? VANISH.speed : 1) * (ghost(p) ? WRAITH.speed : 1) * rushPace(p);
     sp *= KITS[p.char]?.speed?.(this, p) ?? 1;
+    sp *= rulesOf(p.weapons[p.active].id, p.weapons[p.active].tier).pace?.(p, p.active) ?? 1;
     sp *= 1 - p.slow;
     const usual = sp, light = lightFeet(p);
     if (p.using > 0 && !light) sp *= handling(p, attack);
@@ -758,7 +767,7 @@ export class Sim {
 
   /** The utility key uses the ability. While invisible it means showing up again, which also happens when the time is over. */
   private stepUtility(p: Player, pressed: number, walk: number): void {
-    if (p.vanish > 0 && ((p.vanish -= TICK) <= 0 || pressed & BTN_ABILITY1)) { this.appear(p); return; }
+    if (p.vanish > 0 && ((p.vanish -= TICK) <= 0 || pressed & BTN_ABILITY1 || rulesOf(p.abilities[0].id, p.abilities[0].tier).lapses?.(p, pressed))) { this.appear(p); return; }
     if (pressed & BTN_ABILITY1 && this.startAbility(p, 0, walk)) stopReload(p);
   }
 
@@ -890,6 +899,7 @@ export class Sim {
       this.countUse(p, source, 1, hits ? 1 : 0);
       this.events.push({ t: 'swing', player: p.id, weapon: w.id, hits, ...(mode && { mode }) });
       rules.swung?.(strike, hits);
+      if (from === undefined) this.echo(strike, dmg);
       return;
     }
     const aim = angle ?? this.assist(p, def.range!);
@@ -898,6 +908,12 @@ export class Sim {
     this.countUse(p, source);
     this.volley(p, def, aim, dmg, knock, mx + cx * 22, my + cy * 22, source, w.tier, mode);
     this.events.push({ t: 'shot', x: mx + cx * 30, y: my + cy * 30, a: aim, weapon: w.id, player: p.id, ...(def.draw && { draw: p.charge }), ...(mode && { mode }) });
+    if (from === undefined) this.echo(strike, dmg);
+  }
+
+  /** What the abilities of whoever has just attacked do with it */
+  private echo(s: Strike, dmg: number): void {
+    if (!this.replica) for (const a of s.p.abilities) rulesOf(a.id, a.tier).strikes?.(s, dmg);
   }
 
   /** Statistics only. The prediction on a client repeats steps, so only the server counts. */
@@ -922,6 +938,7 @@ export class Sim {
       const target = { x: this.zx[i]!, y: this.zy[i]!, face: this.zrot[i]!, r: ZOMBIES[this.ztype[i]!]!.radius, factor: BACKSTAB.factor };
       const full = dmg * (crit ? 2 : 1) * (KITS[p.char]?.melee?.(this, p, def, target, dmg * (crit ? 2 : 1)) ?? 1) * (cut?.(i) ?? 1);
       this.hurtZombie(i, full, Math.cos(a) * push, Math.sin(a) * push, p.id, crit, false, source);
+      if (def.cat === 'blade') prick(this, p, i);
       hits++;
     });
     if (this.replica) return hits;
@@ -1084,6 +1101,7 @@ export class Sim {
     }
     KITS[p.char]?.used?.(this, p, id, tier);
     rules.used?.(this, p, tier, pow);
+    if (!slot && !this.replica) for (const n of [0, 1] as const) rulesOf(p.weapons[n].id, p.weapons[n].tier).dodged?.(this, p, n);
     // Where it began: a jump ends somewhere else
     this.events.push({ t: 'ability', player: p.id, id, x, y, strength: id === 'grenade' ? windupStrength(p) : 0 });
     return true;
@@ -1252,7 +1270,7 @@ export class Sim {
     this.zcd[i] = this.rng.range(0.5, 2);
     this.zflash[i] = 0; this.zstun[i] = 0; this.zrise[i] = rise; this.zstate[i] = 0; this.zt[i] = 0;
     this.ztype[i] = type; this.zlos[i] = 0; this.zid[i] = this.nextId++; this.zwalk[i] = this.rng.next() * 4;
-    this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = 0;
+    this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = this.zlop[i] = 0;
     this.zburn[i] = this.zbdps[i] = this.zbown[i] = this.zbsrc[i] = this.zbgen[i] = 0;
     if (rise > 0) this.events.push({ t: 'spawn', x, y, type });
   }
@@ -1325,6 +1343,7 @@ export class Sim {
     const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map } = this;
     const usualDamage = zombieDamageScale(this.wave) * (1 + this.omen.damage / 100);
     const kf = Math.exp(-7 * TICK);
+    const nights = this.arena ? [] : this.zones.filter((z) => z.kind === 'night');
     const lures = baits(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
     for (let i = 0; i < zn; i++) {
       if (zhp[i]! <= 0) continue;
@@ -1334,19 +1353,19 @@ export class Sim {
       if (frozen && !flying) { zkx[i] = zky[i] = 0; zstate[i] = 0; continue; }
       const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = this.zelite[i] ? usualDamage * ELITE.damage : usualDamage;
       let x = zx[i]!, y = zy[i]!;
-      const runs = type === Z_LOOTER;
+      const runs = type === Z_LOOTER, blind = nights.length > 0 && nights.some((n) => Math.hypot(n.x - x, n.y - y) < n.r);
       let tp: Player | Unit | null = null, td = 1e9;
       for (const p of this.players) {
-        if (runs || !visible(p)) continue;
+        if (runs || blind || !visible(p)) continue;
         const d = Math.hypot(p.x - x, p.y - y);
         if (d < td) { td = d; tp = p; }
       }
-      if (!runs) for (const u of lures) {
+      if (!runs && !blind) for (const u of lures) {
         const d = Math.hypot(u.x - x, u.y - y);
         if (d < td) { td = d; tp = u; }
       }
       // A challenge beats everything closer by
-      const challenger = runs ? null : lurer(this, x, y);
+      const challenger = runs || blind ? null : lurer(this, x, y);
       if (challenger) { tp = challenger; td = Math.hypot(challenger.x - x, challenger.y - y); }
       // Slower time: walking, winding up, charging and biting
       const pace = calm.length ? paceAt(calm, x, y, fury, type) : 1;
@@ -1427,7 +1446,7 @@ export class Sim {
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
-        if (td < reach && !afraid && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1), x, y);
+        if (td < reach && !afraid && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y);
         if (td < reach - 3 && !afraid && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
       }
       // Nobody to be seen: they look around for whoever was just there
@@ -1549,7 +1568,7 @@ export class Sim {
       if (l === i) continue;
       for (const a of [this.zx, this.zy, this.zpx, this.zpy, this.zkx, this.zky, this.zhp, this.zmax, this.zrot, this.zspd, this.zcd,
         this.zflash, this.zstun, this.zrise, this.zstate, this.zt, this.ztype, this.zlos, this.zid, this.zwalk, this.zburn, this.zbdps, this.zbown, this.zbsrc, this.zbgen,
-        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite]) a[i] = a[l]!;
+        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zlop]) a[i] = a[l]!;
     }
   }
 
@@ -1562,8 +1581,8 @@ export class Sim {
       let gone = this.blife[i]! <= 0;
       const flame = this.bflame[i] === 1, blast = this.bblast[i]!;
       const def = shotDef(this.bsource[i]!, this.blevel[i]!), rules = rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!);
-      const boomerang = !!def?.returns;
-      const hitR = flame ? 7 + 16 * (1 - this.blife[i]! / this.bmax[i]!) : boomerang ? 20 : (def?.girth ?? 5);
+      const boomerang = !!def?.returns, bulk = rules.bulk?.(this.bmode[i]!) ?? 0, once = boomerang || bulk > 0;
+      const hitR = flame ? 7 + 16 * (1 - this.blife[i]! / this.bmax[i]!) : boomerang ? 20 : bulk || (def?.girth ?? 5);
       const back = boomerang && this.bmax[i]! - this.blife[i]! >= wayOut(def);
       const thrower = this.players[this.bowner[i]!];
       if (back && thrower?.alive) {
@@ -1602,11 +1621,11 @@ export class Sim {
         if (def?.lob) continue;
         // What flies out and back stops nowhere, and hits once on entering
         const px = x - this.bvx[i]! * TICK * 0.5, py = y - this.bvy[i]! * TICK * 0.5, first = this.bmax[i]! - this.blife[i]! < TICK * 1.5 && !step;
-        const entered = (tx: number, ty: number, r: number) => !boomerang || first || Math.hypot(px - tx, py - ty) > r;
+        const entered = (tx: number, ty: number, r: number) => !once || first || Math.hypot(px - tx, py - ty) > r;
         for (const b of this.barrels)
-          if (b.hp > 0 && Math.hypot(b.x - x, b.y - y) < 14 + hitR && entered(b.x, b.y, 14 + hitR)) { if (!this.replica) hitBarrel(b, this.bdmg[i]!, this.bowner[i]!); if (!flame && !boomerang) gone = true; }
+          if (b.hp > 0 && Math.hypot(b.x - x, b.y - y) < 14 + hitR && entered(b.x, b.y, 14 + hitR)) { if (!this.replica) hitBarrel(b, this.bdmg[i]!, this.bowner[i]!); if (!flame && !once) gone = true; }
         for (const c of this.crates)
-          if (c.hp > 0 && Math.hypot(c.x - x, c.y - y) < 14 + hitR && entered(c.x, c.y, 14 + hitR)) { if (!this.replica) c.hp -= this.bdmg[i]!; if (!flame && !boomerang) gone = true; }
+          if (c.hp > 0 && Math.hypot(c.x - x, c.y - y) < 14 + hitR && entered(c.x, c.y, 14 + hitR)) { if (!this.replica) c.hp -= this.bdmg[i]!; if (!flame && !once) gone = true; }
         for (const u of this.units) {
           // Flames lick at it and go on
           if (unit(u.kind).block || unit(u.kind).becomes || !this.shootable(u, this.bowner[i]!) || !reaches(u, x, y, 4) || !entered(u.x, u.y, unit(u.kind).radius + 4)) continue;
@@ -1618,7 +1637,7 @@ export class Sim {
         this.forNear(x, y, hitR, (z) => {
           if (gone || bounced || this.zhp[z]! <= 0 || !entered(step ? this.zx[z]! : this.zpx[z]!, step ? this.zy[z]! : this.zpy[z]!, hitR + ZOMBIES[this.ztype[z]!]!.radius)) return;
           const fresh = !this.hasHit(i);
-          if (!this.firstContact(i, this.zid[z]!) && !boomerang) return;
+          if (!this.firstContact(i, this.zid[z]!) && !once) return;
           if (blast) { gone = true; return; }
           if (fresh) this.countBulletHit(i);
           this.hurtZombie(z, this.bdmg[i]!, Math.cos(a) * this.bknock[i]!, Math.sin(a) * this.bknock[i]!, this.bowner[i]!, this.bcrit[i] === 1, flame, this.bsource[i]!);
@@ -1721,6 +1740,7 @@ export class Sim {
       if (this.bflame[i] && KITS[p.char]?.fireproof !== undefined) continue;
       this.strike(p, owner, this.bdmg[i]!, x - this.bvx[i]! * 0.1, y - this.bvy[i]! * 0.1, { source: this.bsource[i]!, crit: this.bcrit[i] === 1, knock: this.bknock[i]! });
       if (foes(p, this.players[owner]!)) this.countBulletHit(i);
+      if (foes(p, this.players[owner]!)) rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!).meets?.(this, i, p);
       if (--this.bpierce[i]! < 0) return true;
     }
     return false;

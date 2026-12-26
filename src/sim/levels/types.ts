@@ -1,6 +1,7 @@
 import type { LevelNumbers, WeaponDef, WeaponId } from '../content';
 import type { Shield } from '../kits/shield';
 import type { FormEvent, Grenade, Player, Sim } from '../sim';
+import type { Source } from '../tally';
 import type { Unit } from '../units';
 
 /** Whom a unit is after. i: zombie, or -(player + 1). r: how wide it is */
@@ -26,6 +27,9 @@ export interface Strike {
   /** Rounds in the weapon, this one included. 0 if it never runs empty. */
   left: number;
 }
+
+/** Something that happens a moment later, to somebody or somewhere. z: id of a zombie, or -(player + 1). kind and n are up to the level. */
+export interface Due { t: number; of: Source; tier: number; kind: number; by: number; z: number; x: number; y: number; dmg: number; n: number }
 
 /** Something a shield has just stopped. how: 0 = blocked, 1 = perfect, 2 = the shield broke. z: the zombie that bit, by: the player, -1 for nobody. a: where it came from */
 export interface Blocked { how: 0 | 1 | 2; kept: number; z: number; by: number; a: number }
@@ -77,6 +81,16 @@ export interface WeaponRules extends ShieldRules, RushRules {
   fly?: ((sim: Sim, b: number) => void) | null;
   /** The way of bullet b is over, before it is taken away */
   ends?: ((sim: Sim, b: number) => void) | null;
+  /** How wide a bullet of this mode is, for those that roll through everybody. Whoever it touches is hit once. */
+  bulk?: ((mode: number) => number) | null;
+  /** Bullet b has just hit player o of another side, see hit */
+  meets?: ((sim: Sim, b: number, o: Player) => void) | null;
+  /** What later() of toolbox.ts has put off is due. Server and local games only. */
+  due?: ((sim: Sim, d: Due) => void) | null;
+  /** Factor on the walking speed while it is in the hand. Only from the player: also part of the prediction. */
+  pace?: ((p: Player, slot: 0 | 1) => number) | null;
+  /** Its owner has just used the ability of the first key. Server and local games only. */
+  dodged?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** A step of reloading is done. full: the last one */
   loaded?: ((sim: Sim, p: Player, slot: 0 | 1, full: boolean) => void) | null;
   /** Every tick for whoever carries it, in the hand or not */
@@ -113,6 +127,12 @@ export interface AbilityRules extends RushRules {
   act?: ((sim: Sim, u: Unit) => void) | null;
   /** The way of one of its projectiles is over, see WeaponRules */
   ends?: WeaponRules['ends'];
+  /** What later() of toolbox.ts has put off, see WeaponRules */
+  due?: WeaponRules['due'];
+  /** Its owner has just attacked with whatever is in the hand. dmg: of one hit. Server and local games only. */
+  strikes?: ((s: Strike, dmg: number) => void) | null;
+  /** Vanish: these buttons went down. True: its owner shows up now. Also part of the prediction. */
+  lapses?: ((p: Player, pressed: number) => boolean) | null;
   /** The key is pressed, ready or not. True if that did something of its own, see Kit.recasts. walk: where the feet want to go. Runs as prediction too. */
   recast?: ((sim: Sim, p: Player, tier: number, walk: number) => boolean) | null;
   /** Somebody has just killed a zombie, see WeaponRules */

@@ -143,23 +143,25 @@ Arena: opponents are neither held nor pushed away, and nothing revs it up.
 
 Arena: the great sword does 60 % and only dazes as long as `daze()` allows.
 
-**machete**
+**machete**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Path Cutter | Cutting while walking forward makes one faster, 5 % per cut up to 20 % | a green cord; leaves fly | the cuts come closer to each other |
-| III | Lopper | A cut against somebody below a quarter of their health takes the arm off: they bite only half as hard | a jagged back; the arm flies | a wet chop |
-| IV | **Jungle King** | At full speed a leap to the next zombie in reach comes with every cut, up to 90 far | a black blade with a green edge that leaves leaves of light | a drum with every leap |
+| II | Path Cutter | Every cut that hits while walking ahead makes one 5 % faster, up to 20 %. 0.8 s without a cut end it | a green cord; a leaf circles the feet for every cut that counts | the cuts come closer to each other |
+| III | Lopper | A cut that leaves somebody with less than half of their health takes an arm off: they bite only half as hard. At a quarter hardly anybody was left alive to notice | a jagged back; the arm flies off and stays on the ground | a wet chop |
+| IV | **Jungle King** | At full speed every cut leaps about 40 ahead and reaches further. Only while walking ahead: whoever stands or walks back is never moved | a black blade with a green edge that leaves leaves of light | a drum with every leap |
 
-**katana**
+Arena: nobody loses an arm, the rest is the same.
+
+**katana**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Clean Cut | Cuts show their damage half a second late: until then the victim stands still | a thin white line on the zombie, then two halves | silence, then the cut |
-| III | Sheath | After 1.5 s without a cut the next one is drawn: three times as far, a straight line, and its owner is at the other end | the blade is in its sheath, light at the guard when ready | a click of the guard, the draw |
-| IV | **Thousand Petals** | Everybody a drawn cut has touched is cut again once for every other one it has touched, at most 6 times | blossoms that fall slowly and become the cuts | a flute note, then many small cuts |
+| II | Clean Cut | Whoever is cut stands still for 0.45 s, then the cut opens and does 55 % of the first once more. The same one again after 1.8 s. The first damage shows at once: a cut that does nothing for half a second felt like a miss | a thin white line on the zombie that comes apart | silence, then the cut |
+| III | Sheath | After 1.5 s without a cut the next one is drawn: three times as far, a straight line. Whoever walks ahead is at its other end afterwards, whoever stands stays | the blade is in its sheath, light at the guard when ready, and a line on the ground shows its owner where it goes | the draw |
+| IV | **Thousand Petals** | The sheath is ready after 1 s. Everybody a drawn cut has touched is cut again, by 16 % for every other one it has touched, 6 at most | blossoms that fall slowly and become the cuts | a flute note, then many small cuts |
 
-Arena: a drawn cut does not move its owner more than 160.
+Arena: a drawn cut does not move its owner more than 160, and nothing opens a second time.
 
 **claws**, finished
 
@@ -225,39 +227,43 @@ Arena: the walls of the castle stay for 2 s.
 
 ### Thrown weapons
 
-**shuriken**
+**shuriken**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Return to Sender | A star that has hit two comes back into the hand, its shot is not used up | a red cord; a curved way back | a small catch |
-| III | Star Chart | Stars that hit a wall stay there for 5 s; a new throw past them makes them fly at the same target | they glitter in the wall | a chime when they come loose |
-| IV | **Constellation** | Every fifth throw draws lines between all stars that hit something in the last 3 s: whoever stands on a line is cut | thin lines of blue light with the stars at their corners | a string plucked per line |
+| III | Star Chart | Stars that find nobody stay for 5 s where they end, in a wall or on the ground, 8 at most. A throw past them makes up to 4 fly at the same target. Only walls would have meant that it does nothing in the open | they glitter | a chime when they come loose |
+| IV | **Constellation** | Every fifth throw draws lines between the last 6 places where stars have hit somebody in the last 3 s: whoever stands on a line is cut. It waits until there are two places | thin lines of blue light with the stars at their corners | a string plucked per line |
 
-**kunai**
+Arena: the lines do 40 %.
 
-| Level | Name | Rules | Sees | Hears |
-|---|---|---|---|---|
-| II | Pinned | Two in the same body pin it to the ground for 1 s | they stick out of the zombie | a double thud |
-| III | Paper Seals | Every kunai carries a seal: hitting a sealed one with a blade sets it off, 70 around | a small sheet flutters on it, it glows when a blade is near | paper, then a pop |
-| IV | **Flying Thunder** | Vanishing while a sealed one is alive comes out behind it, and all seals go off one after the other | yellow seals with lightning, a line from place to place | a tear, then a quick row of pops |
-
-Arena: coming out behind somebody works up to 300 away and not again for 6 s.
-
-**axe**
+**kunai**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Splitting Axe | It stays in the ground where it ends; picking it up loads it at once | it sticks out of the ground, its handle shakes | wood humming |
-| III | Berserk | Every axe in the hand less makes the next one 15 % harder | the hands glow | a deeper breath with every throw |
-| IV | **Ragnarok** | The last axe is as big as its owner: it rolls through everybody, and at its end all axes in the ground fly back to the owner | a giant axe of ice and iron, a furrow in the ground | a horn, then many whistles |
+| II | Pinned | Two in the same body pin it to the ground for 0.9 s | they stick out of the zombie | a double thud |
+| III | Paper Seals | Every kunai carries a seal, which sticks for 5 s. The third in one body sets them off, 70 around; any blade of the team does so at once and 60 % harder. Without the third one nobody but the ninja would have had anything of it | a small sheet flutters on it for every seal | paper, then a pop |
+| IV | **Flying Thunder** | The ability on the first key sets off all seals within 640, one after the other. Vanishing while looking at a sealed one within 420 also comes out behind it: whoever wants to get away looks away | yellow seals with lightning, a line from place to place | a tear, then a quick row of pops |
 
-**fuma**
+Arena: two hold for half as long, seals do half, and coming out behind somebody works up to 300 away and not again for 6 s.
+
+**axe**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Hover | It stays at its farthest point for 0.6 s and cuts there | a grey disc that stands still | the hum holds its note |
-| III | Dance | Walking bends its way: it follows the thrower's side steps | the way is drawn as a thin curve | the hum follows the curve |
-| IV | **Black Moon** | While it is out, a shadow of it circles its owner, 70 away; catching it makes both strike once more | black with a white rim like an eclipse | two hums that beat against each other |
+| II | Splitting Axe | It stays in the ground for 7 s where it ends, 6 at most. Walking over it puts it back into the hand | it sticks out of the ground, its handle shakes | wood humming |
+| III | Berserk | Every axe missing in the hand makes the next one 15 % harder. Whoever never runs out goes round in threes | the hands glow | a deeper breath with every throw |
+| IV | **Ragnarok** | The last axe is as big as its owner: it rolls through 4, and at its end all axes fly back into the hand, through everybody on the way | a giant axe of ice and iron, a furrow in the ground | a horn, then many whistles |
+
+**fuma**, finished
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Hover | It stays at its farthest point for 0.6 s and cuts three times there | a grey disc that stands still | the hum holds its note |
+| III | Dance | It follows the steps of its owner: to the side while it flies, everywhere while it hovers | its trail shows the curve | the hum follows the curve |
+| IV | **Black Moon** | While it is out, a shadow of it circles its owner, 70 away; catching it cuts everybody within 96 | black with a white rim like an eclipse | two hums that beat against each other |
+
+Arena: hovering, the shadow and the catch do half.
 
 **molotov**
 
@@ -492,16 +498,16 @@ Arena: nobody is pushed along, the quake and the explosion do half.
 | IV | Smoke Screen | Whoever chases through the trail loses sight for 1.5 s | grey smoke over the ground, low | a hiss of water |
 | V | **Comet** | The dash can be bent, and the trail explodes from start to end afterwards | a head of white fire | a fuse running, then the row |
 
-**vanish**
+**vanish**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Smoke Bomb | Zombies at the start fall over each other for 0.8 s | a purple ball of smoke | a soft pop |
-| III | Footsteps | Walking past somebody marks them for the ambush, up to 3: it hits all of them | a small blade over them | a heartbeat per mark |
-| IV | Borrowed Time | A kill out of hiding hides again for 1 s | a shadow closes and opens | a reversed breath |
-| V | **Night Falls** | It becomes night around the ninja: within 220 nobody sees anything, and every hit there counts as from behind | a dark circle with stars, zombies as outlines | crickets, muffled steps |
+| II | Smoke Bomb | Everybody within 115 of the start is stunned for 0.8 s | a purple ball of smoke | a soft pop |
+| III | Footsteps | Walking past somebody marks them, up to 3: the first blow out of hiding hits all of them, whatever weapon it is and wherever they are | a small blade over them, and over the ninja one for each | a heartbeat per mark |
+| IV | Borrowed Time | A kill out of hiding hides again for 1 s, twice at most. Attacking ends it early | a shadow closes and opens | a reversed breath |
+| V | **Night Falls** | It becomes night where the ninja vanishes, for 3.6 s: whoever stands within 220 sees nobody, neither friends nor clones, and every blade of the ninja hits them as from behind | a dark circle with stars, zombies as outlines | crickets, muffled steps |
 
-Arena: the circle is 120 and only hides its owner.
+Arena: the circle is 120, and smoke stuns nobody.
 
 **wraith**, finished
 
@@ -636,14 +642,14 @@ Arena: the missed rounds do not come back.
 
 Arena: nobody bites anybody, and one opponent is one point of armour.
 
-**clone**
+**clone**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Shadow Boxing | It strikes when its owner strikes, at a quarter | a black twin that moves along | an echo |
+| II | Shadow Boxing | It strikes when its owner strikes, at a quarter, whatever is in the hand. Of thrown weapons it throws one | a black twin that moves along | an echo |
 | III | Parting Gift | It bursts into 6 stars | stars in a ring | paper and steel |
-| IV | Two Places | Swapping works twice | a thread between both | two breaths |
-| V | **Three Shadows** | Three of them, each with the owner's blade at a third, and none can tell who is real | three twins with red eyes | whispering all around |
+| IV | Two Places | Swapping works twice, and it strikes a little harder | a thread between both, two of them while it still works twice | two breaths |
+| V | **Three Shadows** | Three of them, each with the blade of its owner at a fifth and 4 stars. Together they burst like one. The swap goes to the one closest to where one looks | three twins with red eyes | whispering all around |
 
 Arena: one shadow, at a quarter.
 
@@ -761,11 +767,11 @@ One level is one entry at the same place of the list in each file of its package
    };
    ```
 
-   `src/sim/levels/types.ts` lists all hooks with what they may do as prediction, `toolbox.ts` has splash, chain, toss, chill, mark, extra shots and `show()` for the `form` event.
+   `src/sim/levels/types.ts` lists all hooks with what they may do as prediction, `toolbox.ts` has splash, chain, toss, chill, mark, extra shots and `show()` for the `form` event. What happens a moment later goes through `later()` and comes back in `due`; `sever()` cuts along a line, `placeOf()` finds a zombie again. `pace` is how fast one walks with it, `bulk` makes a shot roll through everybody, `meets` is a hit on an opponent. `strikes` tells an ability that its owner has attacked, `dodged` tells a weapon that the ability on the first key was used, `lapses` ends hiding early.
 2. Looks and sounds, `src/render/levels/guns.ts`: `smg: [{}, { art: (g) => ..., bullet: (r, b) => ..., modes: { 1: { shot: effect(...) } } }]`, see `src/render/levels/types.ts`. Every sound shows up in the sound lab by itself.
 3. Texts, `src/i18n/levels/en/guns.ts` and `de/guns.ts`: `smg: [{}, { name: 'Hail', what: '...', sounds: { mode1: '...' } }]`. `arena` if it is something else there.
 4. Icon: a drawing in `tools/icons/drawings/levels_guns.py`, built as `src/icons/weapon-smg-2.svg`. Without a picture of its own a level shows the one before.
 5. `tests/unit/levels/guns.test.ts`: take the id off the list there once all of its levels are done, and test the rules with `scene.ts`. `check.ts` then wants a text in both languages, a picture and a difference besides damage for every level.
-6. Balance: `npx vite build --ssr tools/levels/measure.ts --outDir <somewhere>` and `node <somewhere>/server.mjs smg`. `power` should stay within 10 % of `baseline.json`, which holds the numbers before there were forms (of the spring plate, which never was without them: those it came with); `power` of the level is what to turn. Better than the baseline is `main` as it is now: build the same `measure.ts` there and compare. Shields, bash and taunt are carried by a knight with a sword of the same level, next to a friend and with spitters among the zombies: `lost` is what the knight loses, `kept` what the shield blocked, `mate` what the friend loses, `stops` how many are stunned. `--forms` counts how often each effect happens.
+6. Balance: `npx vite build --ssr tools/levels/measure.ts --outDir <somewhere>` and `node <somewhere>/server.mjs smg`. `power` should stay within 10 % of `baseline.json`, which holds the numbers before there were forms (of the spring plate, which never was without them: those it came with); `power` of the level is what to turn. Better than the baseline is `main` as it is now: build the same `measure.ts` there and compare. Shields, bash and taunt are carried by a knight with a sword of the same level, next to a friend and with spitters among the zombies: `lost` is what the knight loses, `kept` what the shield blocked, `mate` what the friend loses, `stops` how many are stunned. `--forms` counts how often each effect happens. What vanish and clone are worth to a whole ninja, `lost` and `alive` included, says `tools/levels/ninja.ts`.
 
 The first three show all of it: `pistol.ts` marks, last rounds and shots that fly on, `sword.ts` combos, extra shots and ground, `turret.ts` structures that change what they do.

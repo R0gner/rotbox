@@ -563,7 +563,7 @@ export const EVENT_SOUNDS: Heard = {
   reloaded: feed('reloaded'),
   dry: (_, say) => say(DRY),
   drawn: (_, say) => say(DRAWN),
-  ability(e, say, tier) { const sound = ABILITY_SOUNDS[e.id]; say((e.strength > 0 && sound?.again) || looksOf(e.id, tier).sounds?.used || sound); },
+  ability(e, say, tier) { const sound = ABILITY_SOUNDS[e.id], own = looksOf(e.id, tier).sounds?.used; say((e.strength > 0 && (own?.again ?? sound?.again)) || own || sound); },
   form: (e, say) => say(looksOf(e.of, e.tier).formSounds?.[e.kind]),
   windup: (_, say) => say(WINDUP),
   ignite: (e, say) => say(e.big ? IGNITE_BIG : IGNITE),

@@ -113,6 +113,7 @@ function levels(): Sample[] {
       ...Object.entries(look.modes ?? {}).flatMap(([mode, sound]) => attacks(sound, Number(mode))),
       ...(['reload', 'insert', 'reloaded'] as const).filter((step) => look.sounds?.[step]).map((step) => one(step, () => `${t.actions.reload}, ${t.soundlab.parts[step]}`, ({ player }) => ({ t: step, player, weapon: wid }))),
       ...(look.sounds?.used ? [one('used', () => t.soundlab.parts.used, (at) => ({ t: 'ability', ...at, id: id as AbilityId, strength: 0 }))] : []),
+      ...(look.sounds?.used?.again ? [one('again', () => t.soundlab.parts.again, (at) => ({ t: 'ability', ...at, id: id as AbilityId, strength: 1 }))] : []),
       ...Object.keys(look.formSounds ?? {}).map((kind) => one(`form${kind}`, () => own(`form${kind}`), (at) => ({ t: 'form', ...at, of: id, tier, kind: Number(kind), a: 0, n: 0, seen: false }))),
     ];
   }));
