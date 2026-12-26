@@ -12,6 +12,7 @@ import { shieldStrength } from '../../src/sim/kits/shield';
 import { BTN_PRIMARY, Sim, TICK } from '../../src/sim/sim';
 import { rulesOf } from '../../src/sim/levels';
 import { towerDps, towerRange } from '../../src/sim/levels/turret';
+import { worth } from '../../src/sim/levels/undead';
 
 // The catalogue is part of the interface. Nothing of the browser is needed to build its rows, only to load the modules.
 vi.mock('../../src/render/renderer', () => ({ PLAYER_CSS: [] }));
@@ -73,7 +74,7 @@ describe('Values of the catalogue', () => {
       expect(at('grenade', tier).damage / at('grenade', 1).damage).toBeCloseTo(pow / abilityPower(1));
       expect(at('wall', tier)).toMatchObject({ count: 1, stock: stockOf('wall', tier), health: UNITS.wall.hp * pow });
       expect(at('raise', tier)).toMatchObject({ count: raiseMost(tier), radius: raiseReach(tier), window: raiseWindow(tier), range: 0 });
-      expect(at('raise', tier).health).toBeCloseTo(UNITS.risenWalker.hp * pow);
+      expect(at('raise', tier).health).toBeCloseTo(UNITS.risenWalker.hp * worth(tier) * pow);
       expect(at('raise', tier).seconds).toBeCloseTo(raiseSeconds(tier));
       expect(at('medpack', tier).mends).toBeCloseTo(ZONES.medpack.heals * pow);
       expect(at('firedash', tier).seconds).toBeCloseTo(byTier(ZONES.trail.life, FIRE.trailPerTier, tier), 1);

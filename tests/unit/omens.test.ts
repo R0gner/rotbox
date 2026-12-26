@@ -3,7 +3,7 @@ import { Writer, decodeSnapshot, encodeSnapshot, slowState } from '../../src/net
 import { helps } from '../../src/sim/benefit';
 import { botInput, botShop } from '../../src/sim/bot';
 import {
-  ARENA, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ELITE, FEATS, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, SHIFT, SOULS, REROLL_LEAST, Z_BLOATER, Z_BOSS, Z_RUNNER, Z_WALKER, abilityCooldown, addMods, biteOf, characterStats, crowdOf, fastLimit, isGood, item, payout, rerollFactor, shareOf,
+  ARENA, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ELITE, FEATS, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, SHIFT, SOULS, REROLL_LEAST, Z_BLOATER, Z_BOSS, Z_LOOTER, Z_RUNNER, Z_WALKER, abilityCooldown, addMods, biteOf, characterStats, crowdOf, fastLimit, isGood, item, payout, rerollFactor, shareOf,
   unit, waveCount, waveSpawnSeconds, type CharacterId, type ItemId, type Stats,
 } from '../../src/sim/content';
 import { KITS } from '../../src/sim/kits';
@@ -239,9 +239,9 @@ describe('Many weak ones or few tough ones', () => {
     }
   });
 
-  it('a boss stays what it is', () => {
-    for (const shift of [-3, 3]) {
-      const s = kill(shift, 'survivor', undefined, Z_BOSS), plain = kill(0, 'survivor', undefined, Z_BOSS);
+  it('a boss and the loot runner stay what they are', () => {
+    for (const shift of [-3, 3]) for (const type of [Z_BOSS, Z_LOOTER]) {
+      const s = kill(shift, 'survivor', undefined, type), plain = kill(0, 'survivor', undefined, type);
       expect(s.zmax[0]).toBe(plain.zmax[0]);
       expect(s.coins.map((c) => c.value)).toEqual(plain.coins.map((c) => c.value));
     }

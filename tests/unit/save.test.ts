@@ -146,7 +146,7 @@ describe('Saved runs', () => {
       (d) => (d.players[0].items = { cake: 1 }),
       (d) => (d.players[0].offers = [{ kind: 'item', id: 'cake', rarity: 0, price: 1, sold: false }]),
       (d) => (d.players[0].offers = [{ kind: 'pet', price: 1, sold: false }]),
-      (d) => (d.zombies.ztype[0] = 6),
+      (d) => (d.zombies.ztype[0] = 7),
       (d) => d.zombies.zx.pop(),
       (d) => delete d.zombies.zwalk,
       (d) => d.bulletHits.pop(),
@@ -172,7 +172,7 @@ describe('Saved runs', () => {
   it('know every field of the simulation', () => {
     const saved = [
       'rng', 'map', 'players', 'phase', 'wave', 'tick', 'time', 'god', 'friendlyFire', 'arena', 'toSpawn', 'spawnTotal', 'spawnAcc', 'bossPending', 'omen', 'guests', 'phaseT',
-      'nextId', 'nextShot', 'nextCoin', 'nextUnit', 'zn', 'bn', ...ZOMBIE_ARRAYS, ...BULLET_ARRAYS, 'blast', 'shots', 'grenades', 'units', 'zones', 'corpses', 'barrels', 'coins', 'fuses', 'crates', 'finds', 'arrivals',
+      'nextId', 'nextShot', 'nextCoin', 'nextUnit', 'zn', 'bn', ...ZOMBIE_ARRAYS, ...BULLET_ARRAYS, 'blast', 'shots', 'grenades', 'units', 'zones', 'corpses', 'barrels', 'coins', 'fuses', 'crates', 'finds', 'arrivals', 'loot',
     ];
     // Pending events, the online flag, the lab, and the collision grid that every step rebuilds
     const ignored = ['events', 'dealt', 'replica', 'lab', 'cellStart', 'cellItems', 'zcell', 'zslow'];

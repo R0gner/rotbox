@@ -67,6 +67,8 @@ function appear(w: number, players = 1): { kinds: number[]; s: Sim } {
   s.god = true;
   s.wave = w - 1;
   s.startWave();
+  // The loot runner does not belong to the wave
+  s.loot = 0;
   for (let t = 0; t < 120 / TICK && s.remaining > s.zn; t++) {
     s.events = [];
     s.step(s.players.map(() => ({ mx: 0, my: 0, buttons: 0 })));

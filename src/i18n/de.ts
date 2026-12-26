@@ -336,6 +336,8 @@ export const de: Messages = {
 
   hud: {
     dodged: 'Ausgewichen!',
+    frozen: 'Eingefroren!',
+    escaped: 'Entwischt!',
     perfect: 'Parade!',
     shieldBroken: 'Schild zerbrochen!',
     seconds: (v) => `${v} s`,
@@ -500,7 +502,7 @@ export const de: Messages = {
     wave: (n) => `Welle ${n}`,
     run: 'Ganzer Lauf',
     damage: 'Schaden', kills: 'Kills', dps: 'pro Sekunde',
-    sources: { thorns: 'Stacheln', barrel: 'Rote Fässer', bloater: 'Geplatzte Platzer' },
+    sources: { thorns: 'Stacheln', barrel: 'Fässer', bloater: 'Geplatzte Platzer' },
     killed: (n) => `${n} Kills`,
     shots: (n) => `${n} ${n === '1' ? 'Schuss' : 'Schüsse'}`,
     swings: (n) => `${n} ${n === '1' ? 'Hieb' : 'Hiebe'}`,
@@ -613,7 +615,7 @@ export const de: Messages = {
       hurt: 'Verletzt', down: 'Geht zu Boden', revived: 'Wiederbelebt', healed: 'Geheilt', spared: 'Adrenalin fängt einen tödlichen Treffer ab', touchdown: 'Landet nach einem Sprung', saved: 'Überlebt einen tödlichen Treffer', dodge: 'Weicht aus', appear: 'Wieder sichtbar', leech: 'Trinkt Blut',
       block: 'Schild blockt', perfect: 'Perfekt geblockt', shieldBroken: 'Schild zerbricht', coin: 'Münze',
       wave: 'Eine Welle beginnt', bossWave: 'Der Kasten kommt', fury: 'Zombies werden schneller', cleared: 'Welle geschafft', over: 'Überrannt',
-      crate: 'Eine Waffenkiste kommt', medical: 'Eine Arzneikiste kommt', crateOpen: 'Eine Kiste bricht auf', reel: 'Nimmt das Fragezeichen', prizeGreat: 'Glücksfund', prizeFine: 'Brauchbarer Fund', prizeRubbish: 'Pech gehabt', spent: 'Die gefundene Waffe ist leer',
+      freeze: 'Eisfass', discharge: 'Stromfass', looterComes: 'Ein Beutedieb taucht auf', looterGone: 'Ein Beutedieb entkommt', crate: 'Eine Waffenkiste kommt', medical: 'Eine Arzneikiste kommt', crateOpen: 'Eine Kiste bricht auf', reel: 'Nimmt das Fragezeichen', prizeGreat: 'Glücksfund', prizeFine: 'Brauchbarer Fund', prizeRubbish: 'Pech gehabt', spent: 'Die gefundene Waffe ist leer',
     },
     ui: {
       move: 'Auswahl bewegt sich', ok: 'Bestätigt', no: 'Abgelehnt', buy: 'Gekauft', level: 'Stufe steigt', lastLevel: 'Letzte Stufe', start: 'Spiel beginnt', count: 'Countdown', fight: 'Runde beginnt', ring: 'Der Ring schließt sich', frag: 'Gegner besiegt',
@@ -650,7 +652,7 @@ export const de: Messages = {
     kills: 'Kills', damage: 'Schaden',
   },
 
-  enemies: ['Schlurfer', 'Läufer', 'Spucker', 'Platzer', 'Brocken', 'Der Kasten'],
+  enemies: ['Schlurfer', 'Läufer', 'Spucker', 'Platzer', 'Brocken', 'Der Kasten', 'Beutedieb'],
   enemyDescs: [
     'Langsam und schlicht, aber nie allein.',
     'Schnell. Läuft im Zickzack, sobald er dich sieht.',
@@ -658,6 +660,7 @@ export const de: Messages = {
     'Platzt, wenn er stirbt, und verletzt alle in der Nähe, auch Zombies.',
     'Bleibt stehen, zielt und stürmt los. Lässt sich kaum wegstoßen.',
     'Stürmt los wie ein Brocken und spritzt dann Säure in alle Richtungen.',
+    'Tut niemandem etwas und rennt weg. Jeder Treffer kostet ihn Münzen, sein Tod den Rest aus dem Sack. Nach 15 Sekunden ist er weg.',
   ],
 
   catalogue: {

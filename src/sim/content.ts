@@ -554,14 +554,14 @@ export const OMEN_MOST: Readonly<Omen> = { count: 150, speed: 30, health: 80, da
 export const OMEN_LEAST: Readonly<Omen> = { ...NO_OMEN, shift: -3 };
 /**
  * Every step of Omen.shift means so many times the zombies, and as many times less of what one of them is: health, coins and whatever
- * its death gives. So the wave as a whole stays what it was, and a step back undoes a step forward exactly. Bosses stay as they are.
+ * its death gives. So the wave as a whole stays what it was, and a step back undoes a step forward exactly. Bosses and the loot runner come apart from the others and stay as they are.
  * bite: exponent of the same for their bites. Not all of a crowd gets to bite at once, so with 1 many would be the easier wave, and with
  * 0 by far the harder one. In between, three steps are about as bad for the average character in both directions.
  */
 export const SHIFT = { step: 1.25, bite: 0.6 };
 export const crowdOf = (omen: Readonly<Omen>): number => SHIFT.step ** omen.shift;
 /** What one zombie of this kind counts for, compared with a usual one */
-export const shareOf = (omen: Readonly<Omen>, type: number): number => (type === Z_BOSS ? 1 : SHIFT.step ** -omen.shift);
+export const shareOf = (omen: Readonly<Omen>, type: number): number => (type >= Z_BOSS ? 1 : SHIFT.step ** -omen.shift);
 /** The same for how hard it bites */
 export const biteOf = (omen: Readonly<Omen>, type: number): number => shareOf(omen, type) ** SHIFT.bite;
 /** An elite zombie compared with a usual one of its kind */
@@ -710,10 +710,12 @@ export const UNITS = {
   risenBrute: { hp: 170, radius: 22, solid: false, cover: false, bait: true, life: 0, drains: true, limit: 12, speed: 80, damage: 42, cooldown: 1.1, range: 420, source: 'raise' },
   // What is left of a boss
   colossus: { hp: 320, radius: 20, solid: false, cover: false, bait: true, life: 0, drains: true, limit: 1, speed: 105, damage: 45, cooldown: 0.9, range: 420, source: 'raise' },
+  // Six of them in one body, see HYDRA in src/sim/levels/undead.ts. Every head bites for itself
+  hydra: { hp: 260, radius: 26, solid: false, cover: false, bait: true, life: 0, drains: true, limit: 1, speed: 110, damage: 11, cooldown: 0.5, range: 420, source: 'raise' },
 } as const satisfies Record<string, UnitDef>;
 export type UnitKind = keyof typeof UNITS;
 /** What a dead zombie comes back as, by its type */
-export const RISEN: readonly UnitKind[] = ['risenWalker', 'risenRunner', 'risenSpitter', 'risenBloater', 'risenBrute', 'colossus'];
+export const RISEN: readonly UnitKind[] = ['risenWalker', 'risenRunner', 'risenSpitter', 'risenBloater', 'risenBrute', 'colossus', 'risenRunner'];
 /** What the dog is up to. The renderer poses it after this, so it is part of the snapshot. */
 export const DOG_STATE = { run: 0, leap: 1, hold: 2, hurt: 3, bite: 4, sit: 5 } as const;
 /** The hunter's dog. Its bites, speed and health are in UNITS. */
@@ -755,7 +757,7 @@ export interface ZoneDef {
   damage: number;
   /** Zombies in it walk this much slower, 0..1 */
   slow: number;
-  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'trap' | 'sword';
+  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'trap' | 'sword' | 'wand';
   /** It moves with its owner, and every zombie in it goes for them */
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
@@ -785,6 +787,9 @@ export const ZONES = {
   caltrops: { radius: 55, life: 5, damage: 8, slow: 0.6, source: 'leap' },
   // Where the great sword of a Dawnbringer came down, see levels/sword.ts
   hallow: { radius: 80, life: 3, damage: 0, slow: 0.35, source: 'sword' },
+  // Where the bolt of a raised spitter burst, and a bolt of the Bone Conductor that waits to be played, see levels/undead.ts
+  bile: { radius: 40, life: 2, damage: 3, slow: 0.25, source: 'raise' },
+  note: { radius: 10, life: 7, damage: 0, slow: 0, source: 'wand' },
   challenge: { radius: 340, life: 5, damage: 0, slow: 0, source: 'taunt', lure: true, armor: 8 },
   medpack: { radius: 26, life: 20, damage: 0, slow: 0, source: 'medpack', heals: 30 },
 } as const satisfies Record<string, ZoneDef>;
@@ -970,9 +975,9 @@ export function characterStats(id: CharacterId): Stats {
 }
 
 // ── Zombies ────────────────────────────────────────────────────────
-export const Z_WALKER = 0, Z_RUNNER = 1, Z_SPITTER = 2, Z_BLOATER = 3, Z_BRUTE = 4, Z_BOSS = 5;
+export const Z_WALKER = 0, Z_RUNNER = 1, Z_SPITTER = 2, Z_BLOATER = 3, Z_BRUTE = 4, Z_BOSS = 5, Z_LOOTER = 6;
 /** The kinds by name, in the same order */
-export const ENEMIES = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss'] as const;
+export const ENEMIES = ['walker', 'runner', 'spitter', 'bloater', 'brute', 'boss', 'looter'] as const;
 export type EnemyId = (typeof ENEMIES)[number];
 export interface ZombieDef {
   hp: number;
@@ -998,6 +1003,8 @@ export const ZOMBIES: readonly ZombieDef[] = [
   { hp: 48, speed: 60, vary: 0.15, haste: 0.3, damage: 10, radius: 19, coins: 2, push: 0.7, from: 4, weight: 0.8 }, // bloater
   { hp: 190, speed: 56, vary: 0.15, haste: 0.3, damage: 13, radius: 25, coins: 6, push: 0.25, from: 9, weight: 0.4 }, // brute
   { hp: 1500, speed: 66, vary: 0.15, haste: 0.3, damage: 13, radius: 44, coins: 45, push: 0.04, from: 99, weight: 0 }, // boss, "The Box"
+  // Bites nobody and comes by itself, see LOOTER. Its coins are in the sack.
+  { hp: 70, speed: 165, vary: 0, haste: 0, damage: 0, radius: 14, coins: 0, push: 0.5, from: 99, weight: 0 }, // loot runner
 ];
 
 /**
@@ -1271,4 +1278,24 @@ export const furyStart = (w: number) => waveSpawnSeconds(w) + FURY.after + FURY.
 /** 0 = calm, 1 = full speed */
 export const waveFury = (w: number, seconds: number) => Math.min(1, Math.max(0, seconds - furyStart(w)) / FURY.rise);
 export const waveBonus = (w: number) => BONUS.base + BONUS.perWave * w;
+
+/** Barrels at the start of a wave: base, one more every so many waves, at most so many more. Shares of them that are cold and electric. */
+export const BARRELS = { base: 4, more: 4, every: 3, ice: 0.25, volt: 0.25 };
+/** The cold one: how far, how long zombies cannot move (the big ones less, see daze) and are slower afterwards. player: as a stun of the arena, with its limit */
+export const ICE = { radius: 150, seconds: 2, after: 1.5, player: 1.2 };
+/** The electric one: how far the first bolt goes and the others, how many it hits, and what is left of the damage every time. player: damage to those, who stand in its way */
+export const VOLT = { range: 190, jump: 170, most: 9, fade: 0.93, damage: 50, stun: 0.5, player: 12 };
+
+/**
+ * The loot runner. at: when it comes, as shares of the time in which zombies appear. away: at least this far from everybody.
+ * purse: what is in the sack, as a share of everything the wave pays, and byHits: how much of that falls out before its death.
+ * fear: it does not care about anybody further away than that, so that it crosses their view instead of staying out of it.
+ * It turns around for somebody within scare, and looks for that every so many ticks.
+ */
+export const LOOTER = {
+  from: 3, chance: 0.4, at: [0.2, 0.6], away: 400, seconds: 15, perPlayer: 0.6,
+  purse: 0.2, coins: 20, byHits: 0.5, fear: 420, scare: 200, look: 20, arrived: 90,
+} as const;
+/** Like every coin it counts for the whole team, so it does not depend on how many they are */
+export const lootPurse = (w: number): number => LOOTER.purse * (curve(PURSE, w) + waveBonus(w));
 export const priceScale = (w: number) => 1 + GROWTH.price * (w - 1) + LATE.price * late(w);

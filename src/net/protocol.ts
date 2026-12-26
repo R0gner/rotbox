@@ -4,8 +4,10 @@
  */
 import type { BotSkill } from '../sim/bot';
 import type { Arena } from '../sim/arena';
-import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
+import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, Z_BOSS, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
 import { rising, type Corpse } from '../sim/corpses';
+import { BARREL_KINDS, type BarrelKind } from '../sim/barrels';
+import { isLooter } from '../sim/looter';
 import { CRATE_KINDS, FIND_KINDS, type Crate, type Find } from '../sim/crates';
 import { SOURCE, SOURCES, roundTally } from '../sim/tally';
 import { UNIT_KINDS, ZONE_KINDS, type Unit, type Zone } from '../sim/units';
@@ -202,7 +204,7 @@ const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** 'hit' and 'spark' are missing on purpose: clients create them themselves. */
-const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent'] as const;
+const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter'] as const;
 
 function writeEvent(w: Writer, e: GameEvent): boolean {
   const type = (EVENTS as readonly string[]).indexOf(e.t);
@@ -217,6 +219,8 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
     case 'explosion': w.coord(e.x); w.coord(e.y); w.u16(e.r); w.u8(e.acid ? 1 : 0); break;
     case 'spit': case 'splash': case 'chip': w.coord(e.x); w.coord(e.y); break;
     case 'tool': w.u8(e.player); w.u8(WEAPON_IDS.indexOf(e.weapon)); w.coord(e.x); w.coord(e.y); break;
+    case 'barrel': w.u8(BARREL_KINDS.indexOf(e.kind)); w.coord(e.x); w.coord(e.y); w.u16(e.r); break;
+    case 'looter': w.coord(e.x); w.coord(e.y); w.u8(e.gone ? 1 : 0); break;
     case 'leech': w.u8(e.player); w.coord(e.x); w.coord(e.y); break;
     case 'hurt': w.u8(e.player); w.u16(Math.min(65535, Math.round(e.dmg))); break;
     case 'down': case 'dash': case 'dodge': case 'saved': case 'appear': case 'drawn': case 'revived': case 'touchdown': case 'spared': case 'reel': case 'spent': w.u8(e.player); break;
@@ -268,6 +272,8 @@ function readEvent(r: Reader): GameEvent {
     case 'hurt': return { t, player: r.u8(), dmg: r.u16() };
     case 'down': case 'dash': case 'dodge': case 'saved': case 'appear': case 'drawn': case 'revived': case 'touchdown': case 'spared': case 'reel': case 'spent': return { t, player: r.u8() };
     case 'crate': { const kind = r.u8(); return { t, kind: CRATE_KINDS[kind & 127]!, x: r.coord(), y: r.coord(), open: kind > 127 }; }
+    case 'barrel': return { t, kind: BARREL_KINDS[r.u8()]!, x: r.coord(), y: r.coord(), r: r.u16() };
+    case 'looter': return { t, x: r.coord(), y: r.coord(), gone: r.u8() === 1 };
     case 'surge': return { t, player: r.u8(), by: r.u8() };
     case 'bolt': return { t, x: r.coord(), y: r.coord(), tx: r.coord(), ty: r.coord(), n: r.u8() };
     case 'healed': return { t, player: r.u8(), hp: r.u8() };
@@ -347,7 +353,7 @@ export interface Snapshot {
   /** Ids of the elite zombies among them */
   elite: Set<number>;
   shots: { x: number; y: number; vx: number; vy: number }[];
-  barrels: { x: number; y: number }[];
+  barrels: { x: number; y: number; kind: BarrelKind }[];
   crates: Omit<Crate, 'hp'>[];
   finds: Find[];
   units: Unit[];
@@ -370,6 +376,8 @@ export interface SnapshotInfo {
   own: ReadonlySet<number>;
 }
 
+/** Sent wherever they happen: coins must always arrive, and the others are worth a walk or loud. Everything else that is out of sight does not matter. */
+const AFAR: ReadonlySet<GameEvent['t']> = new Set<GameEvent['t']>(['drop', 'coin', 'explosion', 'barrel', 'crate', 'looter']);
 /** Corpses this far out of reach are sent as well, because the prediction is ahead */
 const CORPSE_SLACK = 40;
 
@@ -405,8 +413,9 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   let n = 0;
   w.u16(0);
   for (let i = 0; i < sim.zn; i++) {
-    const boss = sim.ztype[i] === 5;
-    if (!boss && !inside(sim.zx[i]!, sim.zy[i]!)) continue;
+    // The loot runner has a mark at the edge of the picture, wherever it is
+    const boss = sim.ztype[i] === Z_BOSS;
+    if (!boss && !isLooter(sim, i) && !inside(sim.zx[i]!, sim.zy[i]!)) continue;
     n++;
     w.u16(sim.zid[i]! & 0xffff); w.coord(sim.zx[i]!); w.coord(sim.zy[i]!);
     w.u8(Math.round((((sim.zrot[i]! % TAU) + TAU) % TAU) / TAU * 256) & 255);
@@ -426,7 +435,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   w.u8(shots.length);
   for (const s of shots) { w.coord(s.x); w.coord(s.y); w.f32(s.vx); w.f32(s.vy); }
   w.u8(Math.min(255, sim.barrels.length));
-  for (const o of sim.barrels.slice(0, 255)) { w.coord(o.x); w.coord(o.y); }
+  for (const o of sim.barrels.slice(0, 255)) { w.u8(BARREL_KINDS.indexOf(o.kind ?? 'fire')); w.coord(o.x); w.coord(o.y); }
   w.u8(sim.crates.length);
   for (const o of sim.crates) { w.u8(CRATE_KINDS.indexOf(o.kind)); w.coord(o.x); w.coord(o.y); }
   w.u8(sim.finds.length);
@@ -448,8 +457,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
     if (PREDICTED.has(e.t) && info.own.has((e as { player: number }).player)) continue;
     if (e.t === 'form' && e.seen && info.own.has(e.player)) continue;
     if (e.t === 'buy' && !info.own.has(e.player)) continue;
-    // Coins must always arrive, everything else that is out of sight does not matter
-    if ('x' in e && e.t !== 'drop' && e.t !== 'coin' && e.t !== 'explosion' && !inside(e.x, e.y)) continue;
+    if ('x' in e && !AFAR.has(e.t) && !inside(e.x, e.y)) continue;
     if (writeEvent(w, e)) ev++;
   }
   w.patch16(evAt, ev);
@@ -490,7 +498,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   for (let n = r.u8(); n > 0; n--) { const id = r.u16(); s.boss.set(id, r.u16() / 65535); }
   for (let n = r.u16(); n > 0; n--) s.elite.add(r.u16());
   for (let n = r.u8(); n > 0; n--) s.shots.push({ x: r.coord(), y: r.coord(), vx: r.f32(), vy: r.f32() });
-  for (let n = r.u8(); n > 0; n--) s.barrels.push({ x: r.coord(), y: r.coord() });
+  for (let n = r.u8(); n > 0; n--) s.barrels.push({ kind: BARREL_KINDS[r.u8()]!, x: r.coord(), y: r.coord() });
   for (let n = r.u8(); n > 0; n--) s.crates.push({ kind: CRATE_KINDS[r.u8()]!, x: r.coord(), y: r.coord() });
   for (let n = r.u8(); n > 0; n--) s.finds.push({ kind: FIND_KINDS[r.u8()]!, x: r.coord(), y: r.coord(), life: r.u8() / 10 });
   // Health arrives as a share. Whatever only the server needs stays at a neutral value.

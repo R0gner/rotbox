@@ -3,7 +3,7 @@ import {
   Application, BitmapText, Container, Graphics, Mesh, MeshGeometry, Particle, ParticleContainer, RenderTexture, Sprite, TextStyle, Texture, type RenderOptions,
 } from 'pixi.js';
 import { t } from '../i18n';
-import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BRUTE, abilityPower, grenadeRadius, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
+import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, abilityPower, grenadeRadius, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
 import { WORLD_H, WORLD_W } from '../sim/map';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { shieldOf } from '../sim/kits/shield';
@@ -26,7 +26,8 @@ import {
   PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
-import { CRATE_COLORS, drawCrates, drawSign, marked } from './looks/crates';
+import { MARK_COLORS, drawCrates, drawSign, marked } from './looks/crates';
+import { drawBarrels, drawLooter } from './looks/field';
 import { names } from '../markup';
 import { ringCloses, ringRadius, type Arena } from '../sim/arena';
 import { opposes } from '../sim/lab';
@@ -763,6 +764,7 @@ export class Renderer {
       const h = (type === Z_BOSS ? 16 : type === Z_BRUTE ? 11 : 7) * size;
       if (up === 1) this.glow.put(A.eyes, x + Math.cos(rot) * h, top + Math.sin(rot) * h, rot, h / 7, h / 7, type === 2 ? 0xb8ff30 : sim.zstate[i] ? 0xff2010 : 0xff9a20, 0.75);
       if (sim.zelite[i] && up === 1) this.glow.put(A.glow, x, top, 0, r / 13, r / 13, 0xffc020, 0.45);
+      if (type === Z_LOOTER && up === 1) drawLooter(this, x, y, rot);
       if (flash) this.glow.put(A.glow, x, top, 0, r / 42, r / 42, 0xffffff, 0.35);
       if (sim.zburn[i]! > 0 && up === 1) burning(this, x, y, r, sim.zid[i]!);
     }
@@ -774,7 +776,7 @@ export class Renderer {
       this.things.put(A.coin, x, y, 0, Math.abs(Math.cos(this.time * 4 + c.x)) * 0.7 + 0.3, 1);
       this.glow.put(A.glow, x, y, 0, 0.16, 0.16, 0xffc93a, 0.35);
     }
-    for (const b of sim.barrels) { this.shadows.put(A.shadow, b.x + 6, b.y + 8, 0, 0.75); this.things.put(A.barrel, b.x, b.y); }
+    drawBarrels(this, sim);
     drawCrates(this, sim);
     for (const z of sim.zones) (LEVEL_ZONES[z.kind] ?? ZONE_LOOKS[z.kind] ?? ((_, zone) => this.drawZone(zone)))(this, z, sim);
     for (const u of sim.units) {
@@ -1101,7 +1103,7 @@ export class Renderer {
       }
       this.hud.poly([...at(17, 0), ...at(14, 2.4), ...at(5, Math.PI), ...at(14, -2.4)]).fill({ color, alpha: 0.95 }).stroke({ width: 2, color: 0x000000, alpha: 0.6 });
     };
-    for (const { at, kind } of marked(sim)) point(at, CRATE_COLORS[kind], (x, y) => drawSign(this.hud, kind, x, y));
+    for (const { at, kind } of marked(sim)) point(at, MARK_COLORS[kind], (x, y) => drawSign(this.hud, kind, x, y));
     if (!this.focus) return;
     if (sim.arena) { if (ringCloses(sim.arena)) point(sim.arena, RING); return; }
     sim.players.forEach((p, i) => { if (p.alive && !opposes(p) && !this.focus!.has(p.id) && p.vanish <= 0) point(pos[i]!, PLAYER_COLORS[i]!); });

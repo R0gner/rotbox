@@ -8,11 +8,13 @@ import { KIT_ENDS } from './kits';
 import { ignite } from './burn';
 import { foes, passRing, tread } from './duel';
 import type { GameMap } from './map';
+import type { Prey } from './levels/types';
 import { TICK, visible, type Player, type Sim } from './sim';
 import { actDog } from './kits/hunter';
 import { pickUp } from './kits/medic';
 import { finish } from './kits/builder';
 import { renew, rulesOf, unitLevel } from './levels';
+import { climb, climbing } from './levels/undead';
 import { slowOpponents } from './levels/bullettime';
 
 /** A wave that takes too long: furious zombies tear structures down this much faster, so nobody waits it out behind walls */
@@ -146,7 +148,7 @@ export function pushOut(units: readonly Unit[], map: GameMap, x: number, y: numb
 export function stepUnits(sim: Sim): void {
   const scale = zombieDamageScale(sim.wave) * (1 + sim.omen.damage / 100) * (1 + FURY_BITE * sim.fury);
   for (const u of sim.units) {
-    const d = unit(u.kind), bite = scale * (d.source === 'wall' ? GNAW : 1);
+    const d = unit(u.kind), rules = rulesOf(d.source, unitLevel(sim, u, d.source)), bite = scale * (d.source === 'wall' ? GNAW : 1) * (rules.bears?.(sim, u) ?? 1);
     u.px = u.x; u.py = u.y;
     if (d.life) u.life -= TICK;
     u.cd -= TICK;
@@ -158,7 +160,10 @@ export function stepUnits(sim: Sim): void {
     });
     ACT[u.kind]?.(sim, u);
   }
-  for (const u of sim.units) if (u.hp <= 0 || (unit(u.kind).life && u.life <= 0)) removeUnit(sim, u);
+  for (const u of sim.units) {
+    const { life, source } = unit(u.kind);
+    if ((u.hp <= 0 || (life && u.life <= 0)) && !rulesOf(source, unitLevel(sim, u, source)).rises?.(sim, u)) removeUnit(sim, u);
+  }
 }
 
 /** What the kinds do on their own. Walls and decoys just stand there. */
@@ -173,11 +178,12 @@ const ACT: Partial<Record<UnitKind, (sim: Sim, u: Unit) => void>> = {
   risenBloater: risen,
   risenBrute: risen,
   colossus: risen,
+  hydra: risen,
 };
 
-/** state: ticks until it has climbed out of the ground, nothing to do before that */
+/** Nothing to do before it has climbed out of the ground */
 function risen(sim: Sim, u: Unit): void {
-  if (u.state) { u.state--; return; }
+  if (climbing(u)) { climb(u); return; }
   u.hp -= (u.max * TICK) / Math.max(TICK, u.life);
   if (u.hp <= 0) return;
   hunt(sim, u);
@@ -195,7 +201,9 @@ function risen(sim: Sim, u: Unit): void {
 /** Goes to the closest zombie around the owner and attacks it, otherwise stays with the owner */
 function hunt(sim: Sim, u: Unit): void {
   const d = unit(u.kind), p = sim.players[u.owner]!, prey = nearest(sim, u, p.x, p.y, d.range!), to = prey ?? p;
-  const dist = Math.hypot(to.x - u.x, to.y - u.y), gun = d.shoots && weapon(d.shoots), touch = prey ? d.radius + prey.r : 55;
+  const dist = Math.hypot(to.x - u.x, to.y - u.y), level = unitLevel(sim, u, d.source);
+  if (rulesOf(d.source, level).hunts?.(sim, u, prey, dist)) return;
+  const gun = d.shoots && weapon(d.shoots), touch = prey ? d.radius + prey.r : 55;
   if (dist > (prey && gun ? gun.range! * RAISE.aimed : touch)) {
     const step = Math.min(dist, d.speed! * TICK);
     sim.map.collide(u.x + ((to.x - u.x) / dist) * step, u.y + ((to.y - u.y) / dist) * step, d.radius);
@@ -209,7 +217,7 @@ function hunt(sim: Sim, u: Unit): void {
   if (d.shoots && gun) {
     u.face = Math.atan2(prey.y - u.y, prey.x - u.x);
     const x = u.x + Math.cos(u.face) * d.radius, y = u.y + Math.sin(u.face) * d.radius;
-    sim.spawnBullet(x, y, u.face, gun.speed!, flight(gun), sim.damageOf(p, d.damage! * u.power * zombieHpScale(sim.wave), 'other'), gun.knock, 0, 0, u.owner, false, false, SOURCE[d.source]);
+    sim.spawnBullet(x, y, u.face, gun.speed!, flight(gun), sim.damageOf(p, d.damage! * u.power * zombieHpScale(sim.wave), 'other'), gun.knock, 0, 0, u.owner, false, false, SOURCE[d.source], level);
     sim.events.push({ t: 'shot', x, y, a: u.face, weapon: d.shoots, player: -1 });
     return;
   }
@@ -218,8 +226,8 @@ function hunt(sim: Sim, u: Unit): void {
 }
 
 /** Closest zombie or enemy that this unit can see. i: zombie, or -(player + 1) */
-export function nearest(sim: Sim, u: Unit, x: number, y: number, range: number): { x: number; y: number; r: number; i: number } | null {
-  let best = 1e9, found: { x: number; y: number; r: number; i: number } | null = null;
+export function nearest(sim: Sim, u: Unit, x: number, y: number, range: number): Prey | null {
+  let best = 1e9, found: Prey | null = null;
   const consider = (tx: number, ty: number, r: number, i: number) => {
     const d = Math.hypot(tx - u.x, ty - u.y);
     if (d < best && sim.map.lineOfSight(u.x, u.y, tx, ty)) { best = d; found = { x: tx, y: ty, r, i }; }
