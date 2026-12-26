@@ -164,10 +164,12 @@ describe('Vanish', () => {
 describe('Ram and knives', () => {
   it('the ram runs ahead, hits everybody in the way once and takes no damage', () => {
     const s = arena('tank'), p = s.players[0]!, x = p.x;
-    for (const d of [60, 110, 160]) s.spawnZombie(Z_BRUTE, p.x + d, p.y + 4, 0);
+    // From level III on somebody big is where it ends, see tests/unit/levels/heavy.test.ts
+    p.abilities[0].tier = 2;
+    for (const d of [60, 90, 120]) s.spawnZombie(Z_BRUTE, p.x + d, p.y + 4, 0);
     const hits = run(s, 40, UTILITY).filter((e) => e.t === 'hit');
     expect(hits).toHaveLength(3);
-    expect(p.x).toBeGreaterThan(x + 180);
+    expect(p.x).toBeGreaterThan(x + 150);
     expect(p.hp).toBe(p.stats.maxHp);
   });
 

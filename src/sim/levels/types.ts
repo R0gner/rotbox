@@ -1,6 +1,6 @@
 import type { LevelNumbers, WeaponDef, WeaponId } from '../content';
 import type { Shield } from '../kits/shield';
-import type { FormEvent, Player, Sim } from '../sim';
+import type { FormEvent, Grenade, Player, Sim } from '../sim';
 import type { Unit } from '../units';
 
 /** Whom a unit is after. i: zombie, or -(player + 1). r: how wide it is */
@@ -97,6 +97,14 @@ export interface AbilityRules extends RushRules {
   lightFeet?: boolean;
   /** The first swing after it, as long as p.follow says, before the rules of the blade itself */
   follows?: ((s: Strike) => void) | null;
+  /** Every shot and swing as long as p.follow says. Also on every client that shows somebody else's, so it changes nothing but def and boost there. */
+  rides?: ((s: Strike) => void) | null;
+  /** Every tick of a ram, before it moves on. It may end it with p.ram = 0. Also part of the prediction. */
+  rams?: ((sim: Sim, p: Player, tier: number) => void) | null;
+  /** The time of a grenade is up, and every tick from then on. True: it stays for now. On clients it is only decoration. */
+  bursts?: ((sim: Sim, g: Grenade, tier: number) => boolean) | null;
+  /** Grenades: held for the longest throw, one goes off the moment it arrives, and wider */
+  cooks?: boolean;
   /** Extra armour while its effect on the ground lasts */
   armour?: ((sim: Sim, p: Player) => number) | null;
   /** Every tick for whoever has it */
@@ -105,8 +113,8 @@ export interface AbilityRules extends RushRules {
   act?: ((sim: Sim, u: Unit) => void) | null;
   /** The way of one of its projectiles is over, see WeaponRules */
   ends?: WeaponRules['ends'];
-  /** The key is pressed, ready or not. True if that did something of its own, see Kit.recasts. Runs as prediction too. */
-  recast?: ((sim: Sim, p: Player, tier: number) => boolean) | null;
+  /** The key is pressed, ready or not. True if that did something of its own, see Kit.recasts. walk: where the feet want to go. Runs as prediction too. */
+  recast?: ((sim: Sim, p: Player, tier: number, walk: number) => boolean) | null;
   /** Somebody has just killed a zombie, see WeaponRules */
   reaped?: WeaponRules['reaped'];
   /** A hit is about to hurt its owner. True: it does nothing. Server and local games only. */
