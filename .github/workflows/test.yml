@@ -121,8 +121,6 @@ jobs:
           dpkg-query -W fonts-noto-core
           sha256sum "$(fc-match -f '%{file}' system-ui)"
       # github: what fails becomes an annotation, npm run test:remote reads them
-      - run: npx playwright test tests/e2e/drop.spec.ts --repeat-each=10 --retries=0 --reporter=list,github
-      - if: matrix.part == 1
-        run: npx playwright test tests/e2e/diag.spec.ts --retries=0 --reporter=list
+      - run: npx playwright test $SPECS --shard=${{ matrix.part }}/${{ needs.plan.outputs.of }} --reporter=list,github
         env:
           SPECS: ${{ needs.plan.outputs.specs }}
