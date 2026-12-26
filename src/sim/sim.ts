@@ -22,9 +22,10 @@ import { gather, isOdd, judge, settle, tooMuch } from './omens';
 import { FORMS, KITS, KIT_ABILITIES, KIT_LASTING, KIT_RECASTS, KIT_STEPS, KIT_USABLE } from './kits';
 import { plan } from './kits/builder';
 import { spare } from './kits/medic';
+import { fadeDose, hearten } from './levels/support';
 import { bury, stepCorpses, type Corpse } from './corpses';
 import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
-import { baits, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, challenges, lurer, zoneArmor, type Unit, type Zone } from './units';
+import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
 import { barrelCount, drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
@@ -163,6 +164,8 @@ export interface Player {
   rush: number;
   rushTier: number;
   lifeline: number;
+  /** A shield of first aid that was more than needed, in health. It fades by itself. */
+  dose: number;
   /** What players of other sides have done to them, see duel.ts. stun: seconds left, below 0 until it can happen again. slow: share of the speed that is missing on this ground, below 0 on the lane of a siege ram */
   stun: number;
   slow: number;
@@ -494,7 +497,7 @@ export class Sim {
       weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], aside: null, reel: 0, prize: null, weaponCd: [0, 0], active: 0, swap: 0, using: 0,
       ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, slowmo: 0, raise: 0,
       swing: 0, swingDir: 1, abilities: [{ id: a1, tier: 1 }, { id: a2, tier: 1 }], abilityCd: [0, 0],
-      dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, souls: 0, beat: [0, 0], stock: [0, 0], after: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
+      dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, souls: 0, beat: [0, 0], stock: [0, 0], after: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, dose: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
       ready: false, kills: 0, damage: 0, round: newTally(), last: newTally(), total: newTally(), gone: false, team: 0, cpu: null, ex: 0, ey: 0,
     };
   }
@@ -558,7 +561,7 @@ export class Sim {
       p.rage = p.storm = p.slowmo = 0;
       p.roll = 0;
       p.windup = 0;
-      p.ram = p.vanish = p.ambush = p.winds = p.form = p.fly = p.charge = p.mend = p.mendCd = p.rush = p.lifeline = 0;
+      p.ram = p.vanish = p.ambush = p.winds = p.form = p.fly = p.charge = p.mend = p.mendCd = p.rush = p.lifeline = p.dose = 0;
       // The buy button from the shop must not shoot or throw right away
       p.buttons = BTN_ALL;
     }
@@ -688,6 +691,7 @@ export class Sim {
     KITS[p.char]?.step?.(this, p, inp, pressed);
     for (const a of p.abilities) KIT_STEPS[a.id]?.(this, p, inp, pressed);
     stepCarried(this, p);
+    fadeDose(p);
     if (stepFlight(this, p, inp, walk)) {
       stepTools(this, p, 0, 0);
       for (const lasting of KIT_LASTING) lasting(this, p);
@@ -765,7 +769,7 @@ export class Sim {
       const dx = nx - b.x, dy = ny - b.y, d = Math.hypot(dx, dy);
       if (d < 28 && d > 0.01) { nx = b.x + (dx / d) * 28; ny = b.y + (dy / d) * 28; }
     }
-    if (!airborne) ({ x: nx, y: ny } = pushOut(this.units, this.map, nx, ny, PLAYER_RADIUS, true));
+    if (!airborne) ({ x: nx, y: ny } = pushOut(barring(this, p), this.map, nx, ny, PLAYER_RADIUS, true));
     this.map.collide(nx, ny, PLAYER_RADIUS);
     p.x = this.map.ox;
     p.y = this.map.oy;
@@ -970,7 +974,7 @@ export class Sim {
       if (d >= reach || (d > 34 && Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) >= half) || this.map.walled(p.x, p.y, x, y)) continue;
       // Walls take hits from everybody, whoever built them. Other units only from enemies, or with friendly fire on.
       if (!block && this.players[u.owner]?.team === p.team && !(this.friendlyFire && unit(u.kind).cover)) continue;
-      hurtUnit(this, u, dmg);
+      if (!block || this.players[u.owner]?.team !== p.team || !rulesOf(p.weapons[p.active].id, p.weapons[p.active].tier).gentle) hurtUnit(this, u, dmg);
       if (block) this.events.push({ t: 'chip', x, y });
     }
     // Good timing pays off: melee swats acid balls away
@@ -1181,7 +1185,10 @@ export class Sim {
     }
     const rest = (seeping ? undefined : KITS[p.char]?.hurt?.(this, p, dmg, fx, fy, by)) ?? dmg;
     if (rest <= 0) return 0;
-    const real = Math.max(1, rest * armorFactor(p.stats.armor + zoneArmor(this, p)) * (p.storm > 0 ? stormTaken(!!this.arena) : 1) * (seeping ? 1 : takenFactor(p.stats.taken) * sheltered(this, p)));
+    let real = Math.max(1, rest * armorFactor(p.stats.armor + zoneArmor(this, p)) * (p.storm > 0 ? stormTaken(!!this.arena) : 1) * (seeping ? 1 : takenFactor(p.stats.taken) * sheltered(this, p)));
+    const kept = Math.min(p.dose, real);
+    p.dose -= kept;
+    real -= kept;
     if (this.lab && by >= 0) labDuel(this, p, by, Math.min(real, p.hp));
     p.round.taken += Math.min(real, p.hp);
     p.round.hurt++;
@@ -1200,7 +1207,7 @@ export class Sim {
         this.hurtZombie(i, (THORNS.damage * zombieHpScale(this.wave) * p.stats.thorns) / 100, Math.cos(away) * 60, Math.sin(away) * 60, p.id, false, false, SOURCE.thorns);
       });
     // Before the second wind: that one lasts for the whole wave
-    if (p.hp <= 0 && spare(this, p)) return real;
+    if (p.hp <= 0 && (spare(this, p) || hearten(this, p))) return real;
     if (p.hp <= 0 && p.winds < p.stats.secondWind) {
       p.winds++;
       p.hp = p.stats.maxHp * SECOND_WIND.health;
@@ -1212,7 +1219,7 @@ export class Sim {
       p.hp = 0;
       p.alive = false;
       p.round.downs++;
-      p.ram = p.vanish = p.ambush = p.form = p.fly = p.charge = p.storm = p.slowmo = p.mend = p.rush = p.lifeline = p.spring = p.follow = 0;
+      p.ram = p.vanish = p.ambush = p.form = p.fly = p.charge = p.storm = p.slowmo = p.mend = p.rush = p.lifeline = p.spring = p.follow = p.dose = 0;
       p.roll = 0;
       p.windup = 0;
       p.stock = [0, 0];

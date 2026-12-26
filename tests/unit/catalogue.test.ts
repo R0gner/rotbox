@@ -3,7 +3,7 @@ import { de } from '../../src/i18n/de';
 import { en } from '../../src/i18n/en';
 import {
   ABILITIES, AMBUSH_SECONDS, ARENA, BACKSTAB, BATS, CHARACTERS, DOG, ENEMIES, FIRE, ITEMS, KNIVES, MAX_ABILITY_TIER, MAX_WEAPON_TIER, MEDKIT_HEAL, NOVA, PASSIVES, ROLL, SOULS, STORM, stormPower, TRAPS, UNITS, WEAPONS, WRAITH, ZOMBIES, ZONES, byTier, raiseMost, raiseReach, raiseSeconds, raiseWindow, stockOf,
-  abilityCooldown, abilityPower, grenadeRadius, weapon, weaponAt, wraithSeconds, type AbilityId, type CharacterId, type ItemId, type WeaponId,
+  abilityCooldown, abilityPower, packShare, grenadeRadius, weapon, weaponAt, wraithSeconds, type AbilityId, type CharacterId, type ItemId, type WeaponId,
   classOf, isPrize,
 } from '../../src/sim/content';
 import { abilityEffect as at, shotRange, weaponDps } from '../../src/measure';
@@ -71,11 +71,12 @@ describe('Values of the catalogue', () => {
       expect(at('roll', tier).invulnerable).toBeCloseTo(byTier(ROLL.invuln, ROLL.invulnPerTier, tier));
       expect(at('turret', tier)).toMatchObject({ dps: towerDps(tier, pow), range: towerRange(tier) });
       expect(at('turret', tier).health).toBeCloseTo(UNITS.turret.hp * pow);
-      expect(at('wall', tier)).toMatchObject({ count: 1, stock: stockOf('wall', tier), health: UNITS.wall.hp * pow });
+      expect(at('wall', tier)).toMatchObject({ count: 1, stock: stockOf('wall', tier) });
+      expect(at('wall', tier).health).toBeCloseTo(UNITS.wall.hp * pow * (rulesOf('wall', tier).sturdy ?? 1));
       expect(at('raise', tier)).toMatchObject({ count: raiseMost(tier), radius: raiseReach(tier), window: raiseWindow(tier), range: 0 });
       expect(at('raise', tier).health).toBeCloseTo(UNITS.risenWalker.hp * worth(tier) * pow);
       expect(at('raise', tier).seconds).toBeCloseTo(raiseSeconds(tier));
-      expect(at('medpack', tier).mends).toBeCloseTo(ZONES.medpack.heals * pow);
+      expect(at('medpack', tier).mends).toBeCloseTo(ZONES.medpack.heals * pow * packShare(tier));
       expect(at('firedash', tier).seconds).toBeCloseTo(byTier(ZONES.trail.life, FIRE.trailPerTier, tier), 1);
       expect(at('wraith', tier).seconds).toBeCloseTo(wraithSeconds(tier), 1);
       expect(at('storm', tier).weapons).toBeCloseTo(stormPower(tier));

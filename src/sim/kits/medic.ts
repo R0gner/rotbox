@@ -3,6 +3,7 @@ import {
   ADRENALINE, ARENA, BEDSIDE, DEFIB, MEDKIT_HEAL, PACK, REVIVE, ZOMBIES, ZONES, lifelineHealth, medkitShare, rescuer, reviveCooldown, reviveHealth, reviveSeconds, rushRadius, rushSeconds, shockOf, weapon,
 } from '../content';
 import { BTN_ALL, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, TICK, angleDiff, visible, type Player, type Sim } from '../sim';
+import { rulesOf } from '../levels';
 import { SOURCE } from '../tally';
 import { addZone, type Zone } from '../units';
 import type { Kit } from './types';
@@ -32,18 +33,28 @@ function revive(sim: Sim, p: Player, o: Player, tier: number): void {
   // What is held down at that moment must not shoot or throw right away
   o.buttons = BTN_ALL;
   sim.events.push({ t: 'revived', player: o.id });
+  rulesOf('defib', tier).revives?.(sim, p, o, tier);
 }
 
-/** The first friend in need who steps on a first aid pack uses it up. Server and local games only. */
-export function pickUp(sim: Sim, z: Zone): void {
-  const team = sim.players[z.owner]!.team;
-  const o = sim.players.find((q) => q.alive && q.team === team && q.hp < q.stats.maxHp * PACK.full && Math.hypot(q.x - z.x, q.y - z.y) <= z.r + PLAYER_RADIUS);
-  if (!o) return;
-  const hp = o.hp;
-  o.hp = Math.min(o.stats.maxHp, hp + ZONES.medpack.heals * z.power * (o.id === z.owner ? PACK.self : 1) * (medkitShare(o.char) / MEDKIT_HEAL));
+/** The first friend in need who stands on this pack */
+export function needy(sim: Sim, z: Zone): Player | undefined {
+  const { team } = sim.players[z.owner]!;
+  return sim.players.find((q) => q.alive && q.team === team && q.hp < q.stats.maxHp * PACK.full && Math.hypot(q.x - z.x, q.y - z.y) <= z.r + PLAYER_RADIUS);
+}
+/** What is in a pack goes to somebody. share: a part of it, which happens without a sign */
+export function treat(sim: Sim, z: Zone, o: Player, share = 1): void {
+  const { hp } = o, all = ZONES.medpack.heals * z.power * share * (o.id === z.owner ? PACK.self : 1) * (medkitShare(o.char) / MEDKIT_HEAL), { tier } = sim.players[z.owner]!.abilities[0];
+  o.hp = Math.min(o.stats.maxHp, hp + all);
   o.round.medkit += o.hp - hp;
+  if (share === 1) sim.events.push({ t: 'healed', player: o.id, hp: o.hp - hp });
+  if (all > o.hp - hp) rulesOf('medpack', tier).spare?.(sim, o, tier, all - (o.hp - hp));
+}
+/** Whoever steps on a pack uses it up. Server and local games only. */
+export function pickUp(sim: Sim, z: Zone): void {
+  const o = needy(sim, z);
+  if (!o) return;
   z.life = 0;
-  sim.events.push({ t: 'healed', player: o.id, hp: o.hp - hp });
+  treat(sim, z, o);
 }
 
 /** Somebody the lightning can hit. i: zombie, or below 0 the player with the id -i - 1. n: how many it has hit before */
@@ -80,9 +91,9 @@ function lightning(sim: Sim, p: Player, reach: number, most: number): [Conductor
 }
 
 /** False for whoever has it already, or had it a moment ago: otherwise two medics could take turns forever */
-function rush(sim: Sim, o: Player, tier: number): boolean {
+export function rush(sim: Sim, o: Player, tier: number, share = 1): boolean {
   if (o.rush !== 0) return false;
-  Object.assign(o, { rush: rushSeconds(tier, !!sim.arena), rushTier: tier, lifeline: lifelineHealth(tier) > 0 ? 1 : 0 });
+  Object.assign(o, { rush: rushSeconds(tier, !!sim.arena) * share, rushTier: tier, lifeline: lifelineHealth(tier) > 0 ? 1 : 0 });
   return true;
 }
 /** Adrenaline blocks a killing blow. False if there is none, or if it has done so already. */
@@ -93,6 +104,7 @@ export function spare(sim: Sim, p: Player): boolean {
   p.hp = p.stats.maxHp * health;
   p.invuln = Math.max(p.invuln, invuln);
   sim.events.push({ t: 'spared', player: p.id });
+  rulesOf('adrenaline', p.rushTier).spared?.(sim, p, p.rushTier);
   return true;
 }
 
@@ -114,15 +126,17 @@ export const medic: Kit = {
     defib: {
       tap(sim, p, tier) {
         if (sim.replica) return true;
-        const { reach, targets, damage: full, stun } = shockOf(tier), damage = sim.damageOf(p, full, 'other'), { knock } = weapon('defib');
+        const { reach, targets, damage: full, stun } = shockOf(tier), damage = sim.damageOf(p, full, 'other'), { knock } = weapon('defib'), ids: number[] = [];
         for (const [from, to] of lightning(sim, p, reach, targets)) {
           const a = Math.atan2(to.y - from.y, to.x - from.x);
           sim.events.push({ t: 'bolt', x: from.x, y: from.y, tx: to.x, ty: to.y, n: to.n });
           if (to.i < 0) { sim.strike(sim.players[-to.i - 1]!, p.id, damage, from.x, from.y, { source: SOURCE.defib, knock, stun: sim.arena ? ARENA.shock : stun }); continue; }
           sim.zstun[to.i] = Math.max(sim.zstun[to.i]!, stun);
           sim.zstate[to.i] = 0;
+          ids.push(sim.zid[to.i]!);
           sim.hurtZombie(to.i, damage, Math.cos(a) * knock, Math.sin(a) * knock, p.id, false, false, SOURCE.defib);
         }
+        rulesOf('defib', tier).shocks?.(sim, p, tier, ids, damage);
         return true;
       },
       // Next to somebody who is down the button revives, as long as it is held
@@ -137,13 +151,14 @@ export const medic: Kit = {
     },
   },
   // Half a tick of slack, so that the rounded numbers of a snapshot end in the same tick
-  lasting(_sim, p) {
+  lasting(sim, p) {
     if (p.rush === 0) return;
     if (p.rush < 0) { p.rush = p.rush > -TICK * 1.5 ? 0 : p.rush + TICK; return; }
     p.rush -= TICK;
     if (p.rush > TICK / 2) return;
     p.rush = -ADRENALINE.rest;
     p.lifeline = 0;
+    rulesOf('adrenaline', p.rushTier).over?.(sim, p, p.rushTier);
   },
   step(sim, p) {
     if (sim.replica) return;

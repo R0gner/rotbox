@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PACK, WEAPONS, Z_WALKER, ZONES, abilityPower, reviveCooldown, reviveHealth, reviveSeconds, shockOf } from '../../../src/sim/content';
+import { PACK, WEAPONS, Z_WALKER, ZONES, abilityPower, packShare, reviveCooldown, reviveHealth, reviveSeconds, shockOf } from '../../../src/sim/content';
 import { Bots } from '../../../src/sim/bot';
 import { openLab } from '../../../src/sim/lab';
 import { playScene } from '../../../src/sim/scenes';
@@ -224,7 +224,7 @@ describe('first aid', () => {
     expect(s.zones).toHaveLength(1);
     o!.hp = 50;
     run(s, 1 / 60);
-    expect(o!.hp).toBeGreaterThanOrEqual(50 + ZONES.medpack.heals);
+    expect(o!.hp).toBeGreaterThanOrEqual(50 + ZONES.medpack.heals * packShare(3));
     expect([s.zones.length, p!.hp]).toEqual([0, p!.stats.maxHp]);
   });
   it('gives the medic half, and little at first', () => {
@@ -233,10 +233,11 @@ describe('first aid', () => {
       p.hp = 20; p.stats.regen = 0;
       run(s, 1 / 60, { ...IDLE, buttons: BTN_ABILITY1 });
       p.x = 960;
-      run(s, 1 / 60);
+      // From level II on it is thrown, and to nobody else than the medic here
+      run(s, 0.25);
       return p.hp - 20;
     };
-    for (const tier of [1, 3, 5]) expect(got(tier)).toBeCloseTo(ZONES.medpack.heals * abilityPower(tier) * PACK.self, 1);
+    for (const tier of [1, 3, 4]) expect(got(tier)).toBeCloseTo(ZONES.medpack.heals * abilityPower(tier) * packShare(tier) * PACK.self, 1);
   });
   it('friends close by slowly heal', () => {
     const s = arena(), o = s.players[1]!;

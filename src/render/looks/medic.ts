@@ -1,12 +1,14 @@
 import { effect } from '../../voices';
 import { DEFIB, REVIVE, rescuer, reviveSeconds, rushRadius, rushSeconds } from '../../sim/content';
 import { fallen, patient } from '../../sim/kits/medic';
+import { DOSE } from '../../sim/levels/support';
 import type { Player } from '../../sim/sim';
 import { t } from '../../i18n';
 import { ARM, circle, eyes, face, rr, type Ctx } from '../draw';
 import type { Renderer } from '../renderer';
 import { addBolt, charge } from '../shock';
 import { beat, drawPulses, pulse, worn } from '../rush';
+import { drawPack } from '../firstaid';
 import type { Look } from './types';
 
 const HEAL = 0x5dff9a, SPARK = 0x9fe4ff, ALARM = 0xff4a3a, RED = '#d8222e', LIMP = 0x8a8f9a;
@@ -106,13 +108,7 @@ export const medic: Look = {
     }, { room: 'near', trim: -3 }) },
   },
   zones: {
-    medpack(r, z) {
-      const A = r.atlas, left = Math.min(1, z.life / 3), beat = 0.5 + 0.5 * Math.sin(r.time * 4);
-      r.shadows.put(A.shadow, z.x + 3, z.y + 5, 0, 0.6);
-      r.things.put(A.extra.medicPack!, z.x, z.y, 0, 1, 1, 0xffffff, z.life > 3 || r.time % 0.3 < 0.2 ? 1 : 0.45);
-      r.glow.put(A.glow, z.x, z.y, 0, 0.6 + 0.1 * beat, undefined, HEAL, 0.25 * left);
-      r.lights.put(A.glow, z.x, z.y, 0, 2.4, 2.4, 0xb8ffd0, 0.6 * left);
-    },
+    medpack: drawPack,
   },
   events(r, sim, e) {
     const A = r.atlas;
@@ -143,6 +139,8 @@ export const medic: Look = {
     }
   },
   every(r, sim, p, _v, x, y, dt) {
+    // What was too much of a pack: a white rim that gets thinner as it fades
+    if (p.dose > 0.5) r.hud.circle(x, y, 21).stroke({ width: 1.5 + 3.5 * (p.dose / DOSE.most), color: 0xffffff, alpha: 0.75 });
     drawPulses(r, sim, p, x, y, dt);
     if (p.rush > 0 && (p.vanish <= 0 || r.isOwn(p))) worn(r, p, x, y, Math.min(1, p.rush / rushSeconds(p.rushTier, !!sim.arena)), dt);
   },

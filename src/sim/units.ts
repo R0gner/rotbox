@@ -13,7 +13,7 @@ import { TICK, visible, type Player, type Sim } from './sim';
 import { actDog } from './kits/hunter';
 import { pickUp } from './kits/medic';
 import { finish } from './kits/builder';
-import { renew, rulesOf, unitLevel } from './levels';
+import { levelIn, renew, rulesOf, unitLevel } from './levels';
 import { climb, climbing } from './levels/undead';
 import { slowOpponents } from './levels/bullettime';
 
@@ -35,7 +35,11 @@ export interface Unit {
   /** Health it got back so far, where there is a limit to that */
   mended?: number;
 }
-export interface Zone { kind: ZoneKind; owner: number; x: number; y: number; r: number; life: number; power: number }
+export interface Zone {
+  kind: ZoneKind; owner: number; x: number; y: number; r: number; life: number; power: number;
+  /** What it is doing, for those that do something. 0 to 255, clients know it. */
+  n?: number;
+}
 
 const strength = (sim: Sim, u: { kind: UnitKind; power: number }) => unit(u.kind).hp * u.power * zombieDamageScale(sim.wave, !!sim.arena);
 
@@ -161,6 +165,10 @@ export function pushOut(units: readonly Unit[], map: GameMap, x: number, y: numb
   return { x, y };
 }
 
+/** What is in the way of this player: friends walk through a gate */
+export const barring = (sim: Sim, p: Player): readonly Unit[] => (sim.units.some((u) => opens(sim, u, p)) ? sim.units.filter((u) => !opens(sim, u, p)) : sim.units);
+export const opens = (sim: Sim, u: Unit, p: Player): boolean => u.kind === 'wall' && sim.players[u.owner]?.team === p.team && !!rulesOf('wall', unitLevel(sim, u, 'wall')).gate;
+
 export function stepUnits(sim: Sim): void {
   const scale = zombieDamageScale(sim.wave) * (1 + sim.omen.damage / 100) * (1 + FURY_BITE * sim.fury);
   for (const u of sim.units) {
@@ -182,9 +190,10 @@ export function stepUnits(sim: Sim): void {
   }
 }
 
-/** What the kinds do on their own. Walls and decoys just stand there. */
+/** What the kinds do on their own. Decoys just stand there. */
 const ACT: Partial<Record<UnitKind, (sim: Sim, u: Unit) => void>> = {
   turret: (sim, u) => rulesOf('turret', unitLevel(sim, u, 'turret')).act?.(sim, u),
+  wall: (sim, u) => rulesOf('wall', unitLevel(sim, u, 'wall')).act?.(sim, u),
   springplate: (sim, u) => rulesOf('springplate', unitLevel(sim, u, 'springplate')).act?.(sim, u),
   site: (sim, u) => finish(sim, u),
   dog: (sim, u) => actDog(sim, u),
@@ -262,6 +271,8 @@ export function stepZones(sim: Sim): void {
   for (const z of sim.zones) {
     const d: ZoneDef = ZONES[z.kind], p = sim.players[z.owner]!;
     if (!d.stays) z.life -= TICK;
+    const tier = levelIn(p, d.source);
+    if (rulesOf(d.source, tier).lies?.(sim, z, tier)) continue;
     if (d.heals) { pickUp(sim, z); continue; }
     if (d.grow) { sweepRing(sim, z, p, d); continue; }
     if (d.lure) { z.x = p.x; z.y = p.y; if (!p.alive) z.life = 0; }

@@ -4,12 +4,14 @@ import { HOP, MASON, WALL, ZOMBIES, ZONES, buildSeconds, hopDistance, hopping, t
 import { TILE, wallSpot } from '../map';
 import { PLAYER_RADIUS, TICK, type Player, type Sim } from '../sim';
 import { foreign, glide, planLeap } from '../flight';
+import { rulesOf } from '../levels';
+import { takeoff } from '../levels/support';
 import { addUnit, addZone, reaches, type Unit, type Zone } from '../units';
 
 const inside = (o: { x: number; y: number }, x: number, y: number, pad: number) => Math.abs(o.x - x) < TILE / 2 + pad && Math.abs(o.y - y) < TILE / 2 + pad;
 
 /** Nothing is ever built into something solid, a barrel, a crate, a player or another building site */
-function free(sim: Sim, x: number, y: number, self?: Unit): boolean {
+export function free(sim: Sim, x: number, y: number, self?: Unit): boolean {
   if (sim.map.isSolid(x, y)) return false;
   if ([...sim.barrels, ...sim.crates].some((b) => inside(b, x, y, 10))) return false;
   // Who hops over a site comes down somewhere else, so it does not have to wait for them
@@ -27,7 +29,7 @@ export function plan(sim: Sim, p: Player): { x: number; y: number; ok: boolean }
  * Zombies standing where a block went up are shoved to its far side, or to another one where that is taken:
  * wedged between a block and a truck they would never get out again.
  */
-function shove(sim: Sim, x: number, y: number, fx: number, fy: number): void {
+export function shove(sim: Sim, x: number, y: number, fx: number, fy: number): void {
   const out = TILE / 2 + 16, sides: [number, number][] = [[fx, fy], [fy, fx], [-fy, -fx], [-fx, -fy]];
   const [dx, dy] = sides.find(([sx, sy]) => !sim.map.isSolid(x + sx * TILE, y + sy * TILE) && !sim.map.isBlocked(x + sx * TILE, y + sy * TILE)) ?? sides[0]!;
   sim.forNear(x, y, TILE / 2, (i) => {
@@ -61,7 +63,7 @@ export function finish(sim: Sim, u: Unit): void {
 }
 
 /** How a hop in this direction would go: the ticks in the air and where it ends. null: there is no place to come down. */
-export const planHop = (sim: Sim, p: Player, a: number) => planLeap(sim, p, a, { ...HOP, distance: hopDistance(p.abilities[0].tier) });
+export const planHop = (sim: Sim, p: Player, a: number) => planLeap(sim, p, a, { ...HOP, distance: hopDistance(p.abilities[0].tier) * takeoff(sim, p, p.abilities[0].tier) });
 
 /** The own traps, and the one somebody stands on: laying one there renews it */
 const trapsOf = (sim: Sim, p: Player): Zone[] => sim.zones.filter((z) => z.kind === 'spikes' && z.owner === p.id);
@@ -89,7 +91,7 @@ export const builder: Kit = {
       p.kx = p.ky = 0;
     },
     wall(sim, p, tier, power) {
-      const s = plan(sim, p), u = s.ok ? addUnit(sim, p, 'site', s.x, s.y, power) : null;
+      const s = plan(sim, p), u = s.ok ? addUnit(sim, p, 'site', s.x, s.y, power * (rulesOf('wall', tier).sturdy ?? 1)) : null;
       if (!u) return;
       u.life = buildSeconds(tier);
       u.state = tier;
@@ -104,6 +106,7 @@ export const builder: Kit = {
       if (p.form > TICK) return;
       p.form = 0;
       sim.events.push({ t: 'touchdown', player: p.id });
+      rulesOf('hop', p.abilities[0].tier).landed?.(sim, p, p.dashA, false);
     },
   },
   // Mason: what stands close by slowly repairs itself, but not while a zombie is at it

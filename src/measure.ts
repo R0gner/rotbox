@@ -5,7 +5,7 @@
 import { rulesOf } from './sim/levels';
 import { CALM, calmRadius } from './sim/levels/bullettime';
 import {
-  BASE_STATS, CLONE, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
+  BASE_STATS, CLONE, packShare, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
   type AbilityId, type Stats, type WeaponId, type ZoneDef,
 } from './sim/content';
 import { HEARTS, NOVAS, worth } from './sim/levels/undead';
@@ -161,7 +161,7 @@ const SPECIAL: Partial<Record<AbilityId, (tier: number, power: number) => Partia
   springplate: (tier, power) => ({ damage: burstDamage(power), radius: burstRadius, distance: plateRange(tier), throws: plateUses(tier), count: 0, health: 0 }),
   // The last level has three that burst, each of them weaker
   clone: (tier, power) => (tier > 4 ? { damage: CLONE.damage * power * THREE.burst * 3 } : {}),
-  medpack: (_, power) => ({ mends: ZONES.medpack.heals * power }),
+  medpack: (tier, power) => ({ mends: ZONES.medpack.heals * power * packShare(tier) }),
   sic: (tier, power) => ({ ...tryDog(tier), damage: DOG.pounce * power, dps: (DOG.bite * power) / DOG.biteEvery, range: DOG.range, count: 0, health: 0 }),
 };
 

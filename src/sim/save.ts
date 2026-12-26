@@ -215,7 +215,7 @@ function read(data: unknown): Sim {
   sim.grenades = list(shape<Grenade>({ ...moving, t: num, power: num, owner, mode: maybe(int(0, 2)) }))(o.grenades);
   // Older saves have turrets instead, which only lasted for seconds
   sim.units = list(shape<Unit>({ ...pos, px: num, py: num, id: int(1), kind: unitKind, owner, face: num, hp: num, max: num, life: num, cd: num, power: num, state: maybe(num), aim: maybe(num), mended: maybe(num) }))(o.units ?? []);
-  sim.zones = list(shape<Zone>({ ...pos, kind: id(ZONES), owner, r: num, life: num, power: num }))(o.zones ?? []);
+  sim.zones = list(shape<Zone>({ ...pos, kind: id(ZONES), owner, r: num, life: num, power: num, n: maybe(int(0, 255)) }))(o.zones ?? []);
   sim.due = list(shape<Due>({ t: num, of: oneOf(SOURCES), tier: int(1), kind: int(0), by: int(0, sim.players.length - 1), z: int(-99), x: num, y: num, dmg: num, n: num }))(o.due ?? []);
   sim.corpses = list(shape<Corpse>({ ...pos, type: int(0, ZOMBIES.length - 1), age: num }))(o.corpses ?? []);
   // Older saves only know the red ones, and no loot runner
