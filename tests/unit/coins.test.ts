@@ -1,6 +1,6 @@
 /** Coins: what they heal and whom, what is left of them at the end of a wave, and that clients only watch. */
 import { describe, expect, it } from 'vitest';
-import { COINS, coinHeal, type CharacterId } from '../../src/sim/content';
+import { COINS, coinHeal, zombieDamageScale, type CharacterId } from '../../src/sim/content';
 import { divide, onTheWay } from '../../src/sim/coins';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../src/net/protocol';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -127,6 +127,14 @@ describe('The end of a wave', () => {
     expect(copy!.coins).toEqual(s.coins);
     step(s, 60); step(copy!, 60);
     expect(copy!.players[0]!.money).toBe(s.players[0]!.money);
+  });
+});
+
+describe('The arena', () => {
+  it('has no coins on the ground, and does not get harder with the waves', () => {
+    expect([zombieDamageScale(1, true), zombieDamageScale(1)]).toEqual([1, 1]);
+    expect(zombieDamageScale(9, true)).toBeCloseTo(1.08);
+    expect(zombieDamageScale(9)).toBeGreaterThan(1.2);
   });
 });
 

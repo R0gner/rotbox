@@ -37,7 +37,7 @@ export interface Unit {
 }
 export interface Zone { kind: ZoneKind; owner: number; x: number; y: number; r: number; life: number; power: number }
 
-const strength = (sim: Sim, u: { kind: UnitKind; power: number }) => unit(u.kind).hp * u.power * zombieDamageScale(sim.wave);
+const strength = (sim: Sim, u: { kind: UnitKind; power: number }) => unit(u.kind).hp * u.power * zombieDamageScale(sim.wave, !!sim.arena);
 
 export function addUnit(sim: Sim, p: Player, kind: UnitKind, x: number, y: number, power: number): Unit | null {
   if (sim.replica) return null;

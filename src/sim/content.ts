@@ -1223,15 +1223,15 @@ export const BOT_SKILLS = {
  * After wave `from`, health and damage of the zombies and the prices grow by this much more, times the square of the waves since.
  */
 export const LATE = { from: 17, hp: 0.07, damage: 0.035, price: 0.04 };
-/** What every wave adds, from the first one on */
-export const GROWTH = { hp: 0.035, damage: 0.01, price: 0.06 };
+/** What every wave adds, from the first one on. damage makes up for the health that coins give back, duel is the same for every round in the arena, where there are none. */
+export const GROWTH = { hp: 0.035, damage: 0.03, duel: 0.01, price: 0.06 };
 /** Coins for surviving a wave: base + perWave * w */
 export const BONUS = { base: 10, perWave: 3 };
 const late = (w: number) => Math.max(0, w - LATE.from) ** 2;
 export const zombieHpScale = (w: number) => 1 + GROWTH.hp * (w - 1) + LATE.hp * late(w);
 /** What weapons out of crates do in a wave compared with the first one: as much more as the zombies endure. Nothing else makes them better or worse. */
 export const cratePower = zombieHpScale;
-export const zombieDamageScale = (w: number) => 1 + GROWTH.damage * (w - 1) + LATE.damage * late(w);
+export const zombieDamageScale = (w: number, arena = false) => 1 + (arena ? GROWTH.duel : GROWTH.damage) * (w - 1) + LATE.damage * late(w);
 /** Weapon crates and medical crates, see crates.ts */
 export const CRATES = {
   /** A few shots of any weapon, also in late waves */

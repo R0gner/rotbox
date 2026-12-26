@@ -34,7 +34,7 @@ export function goesOff(sim: Sim, { x, y, kind = 'fire', by = -1 }: Fuse): boole
   if (kind === 'ice') { freeze(sim, x, y); return true; }
   chain(sim, {
     of: 'barrel', by: -1, credit: by, x, y, range: VOLT.range, jump: VOLT.jump, most: VOLT.most, fade: VOLT.fade,
-    dmg: VOLT.damage * zombieHpScale(sim.wave), stun: VOLT.stun, wild: VOLT.player * zombieDamageScale(sim.wave),
+    dmg: VOLT.damage * zombieHpScale(sim.wave), stun: VOLT.stun, wild: VOLT.player * zombieDamageScale(sim.wave, !!sim.arena),
   });
   return true;
 }

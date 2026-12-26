@@ -1775,7 +1775,7 @@ export class Sim {
       const proof = KITS[p.char]?.fireproof;
       const f = 1 - 0.5 * Math.min(1, d / r);
       if (hurts && this.arena && this.players[credit] && credit !== p.id) this.arena.hits[p.id] = { by: credit, at: this.arena.t };
-      if (hurts) { this.hurtPlayer(p, 16 * zombieDamageScale(this.wave) * (proof ?? 1), x, y); continue; }
+      if (hurts) { this.hurtPlayer(p, 16 * zombieDamageScale(this.wave, !!this.arena) * (proof ?? 1), x, y); continue; }
       if (proof === undefined) this.strike(p, owner, dmg * f, x, y, { source, knock: 520 * f });
     }
     return hit;
