@@ -353,7 +353,7 @@ export const FAULT = { long: 300, half: 24, most: 6, damage: 0.8, stun: 0.7, due
 const TECTONIC = { every: 55, r: 88, damage: 0.32, stun: 0.35, knock: 120, duel: 0.3 };
 
 function stamp(sim: Sim, p: Player, tier: number, power: number): void {
-  const r = byTier(SHOCKWAVE.radius, SHOCKWAVE.perTier, tier), dmg = stamped(sim, p, tier), stun = SHOCKWAVE.stun * power;
+  const r = byTier(SHOCKWAVE.radius, SHOCKWAVE.perTier, tier), dmg = stamped(sim, p, tier), stun = SHOCKWAVE.stun * power * (1 - (1 - SHOCKWAVE.furious) * sim.fury);
   if (!sim.replica) sim.forNear(p.x, p.y, r, (z, d) => {
     const a = Math.atan2(sim.zy[z]! - p.y, sim.zx[z]! - p.x);
     sim.zstun[z] = Math.max(sim.zstun[z]!, stun);

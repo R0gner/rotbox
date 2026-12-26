@@ -415,7 +415,8 @@ export const DASH = { seconds: 0.17, perTier: 0.03 };
 export const RAGE = { seconds: 5, perTier: 1.5 };
 /** Leaping back. spread: how much wider the caltrops lie with every further tier */
 export const LEAP = { dash: 0.22, perTier: 0.03, spread: 0.15 };
-export const SHOCKWAVE = { radius: 210, perTier: 20, stun: 0.9 };
+/** furious: share of the stun that is left when the zombies are furious. With enough cooldown it would otherwise hold them until the end of time. */
+export const SHOCKWAVE = { radius: 210, perTier: 20, stun: 0.9, furious: 0.2 };
 export const rollTumble = (tier: number) => byTier(ROLL.tumble, ROLL.tumblePerTier, tier);
 
 /**
