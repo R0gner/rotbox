@@ -77,6 +77,16 @@ const LOOKS: Look[] = [
       g.strokeStyle = '#f2b14a'; g.lineWidth = 3; g.beginPath(); g.moveTo(-20, -18); g.lineTo(-20, 18); g.stroke();
     },
   },
+  {
+    // A burglar with a striped shirt, a cap and a sack on the back that is bigger than the rest
+    skin: ['#a3bd78', '#6d8a4d'], shirt: ['#f0ede2', '#b9b4a6'], pants: '#23262e', head: 13, body: [13, 22], arms: 13, hair: '#1d2028',
+    extra: (g) => {
+      for (const y of [-8, -2.6, 2.8, 8.2]) rr(g, -7, y - 1.2, 13, 2.4, 0.6, '#23262e', '', 0);
+      circle(g, -14, 0, 12.5, shade(g, 26, '#e0b06a', '#8a5a2c'), 2);
+      rr(g, -4, -4, 5, 8, 2, '#8a5a2c');
+      circle(g, -15, 0, 5.4, '#ffd84a', 1.4); circle(g, -15, 0, 2.6, '#c98d1c');
+    },
+  },
 ];
 
 function zombie(g: Ctx, type: number, phase: number): void {

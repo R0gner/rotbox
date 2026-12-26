@@ -147,7 +147,7 @@ describe('zombies that see nobody', () => {
   const vanished = () => {
     const s = arena(), p = s.players[0]!;
     s.startWave();
-    s.toSpawn = 0;
+    s.toSpawn = s.loot = 0;
     s.map.solid.fill(0);
     for (let n = 0; n < 24; n++) s.spawnZombie(0, p.x + Math.cos(n) * 220, p.y + Math.sin(n) * 220, 0);
     for (let i = 0; i < s.zn; i++) s.zstun[i] = 0;

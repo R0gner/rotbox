@@ -10,12 +10,13 @@ import { vampire } from './vampire';
 import { medic } from './medic';
 import { engineer } from './engineer';
 import { crates } from './crates';
+import { field } from './field';
 import type { Look } from './types';
 
 /** Characters without an entry are drawn in atlas.ts */
 export const LOOKS: Partial<Record<CharacterId, Look>> = { knight, ninja, gunner, builder, necromancer, hunter, pyro, vampire, medic, engineer };
-/** Together with what belongs to nobody: the weapons out of crates */
-export const ALL_LOOKS: readonly Look[] = [...Object.values(LOOKS), crates];
+/** Together with what belongs to nobody: the weapons out of crates, barrels and the loot runner */
+export const ALL_LOOKS: readonly Look[] = [...Object.values(LOOKS), crates, field];
 /** Abilities and units belong to whoever has them, not only to the character they were made for. Sounds are joined the same way in src/sounds.ts. */
 export const ABILITY_LOOKS: NonNullable<Look['abilities']> = Object.assign({}, ...ALL_LOOKS.map((l) => l.abilities)) as NonNullable<Look['abilities']>;
 export const SHOT_LOOKS: NonNullable<Look['shots']> = Object.assign({}, ...ALL_LOOKS.map((l) => l.shots)) as NonNullable<Look['shots']>;

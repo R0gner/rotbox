@@ -199,6 +199,8 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
       { group: 'arena', id: 'medical', head: () => t.categories.crate, icon: icon('thing', 'medcrate'), event: ({ x, y }) => ({ t: 'crate', kind: 'medical', x, y, open: false }) },
       { group: 'arena', id: 'crateOpen', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ x, y }) => ({ t: 'crate', kind: 'weapon', x, y, open: true }) },
     ],
+    barrel: ([['freeze', 'icebarrel', 'ice'], ['discharge', 'voltbarrel', 'volt']] as const).map(([id, picture, kind]): Example => ({ group: 'weapon', id, head: fire, icon: icon('thing', picture), event: ({ x, y }) => ({ t: 'barrel', kind, x, y, r: 150 }) })),
+    looter: [false, true].map((gone): Example => ({ group: 'enemy', id: gone ? 'looterGone' : 'looterComes', icon: icon('enemy', 'looter'), event: ({ x, y }) => ({ t: 'looter', x, y, gone }) })),
     reel: [{ group: 'arena', id: 'reel', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ player }) => ({ t: 'reel', player }) }],
     prize: ([['prizeGreat', 'bazooka'], ['prizeFine', 'tesla'], ['prizeRubbish', 'chicken']] as const).map(([id, weapon]): Example => ({ group: 'arena', id, head: () => t.categories.crate, icon: icon('weapon', weapon), event: ({ player }) => ({ t: 'prize', player, weapon }) })),
     spent: [{ group: 'arena', id: 'spent', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ player }) => ({ t: 'spent', player }) }],
