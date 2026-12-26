@@ -108,6 +108,8 @@ export const rarityWeights = (wave: number, luckPercent: number): [number, numbe
 };
 /** Share of the full health a first aid kit restores */
 export const MEDKIT_HEAL = 0.35;
+/** Its price in the first shop, and how much more every further one costs in the same shop */
+export const MEDKIT = { price: 9, more: 0.6 };
 
 /** Stats that are either there or not, so they are shown without a number */
 export const STAT_FLAG = new Set<keyof Stats>(['endless']);
