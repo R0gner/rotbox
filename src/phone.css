@@ -6,7 +6,7 @@
 .touch { --edge-t: max(8px, env(safe-area-inset-top)); --edge-r: max(8px, env(safe-area-inset-right)); --edge-b: max(8px, env(safe-area-inset-bottom)); --edge-l: max(8px, env(safe-area-inset-left)); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 .touch :is(#title, .screen) { padding: var(--edge-t) var(--edge-r) var(--edge-b) var(--edge-l); }
 .touch .screen, .touch #hold { touch-action: none; }
-.touch :is(.list, .slots, .exact, .page, .entries, .cards, .what, #lab, #showcase, #overText) { touch-action: pan-y; }
+.touch :is(.list, .slots, .exact, .page, .entries, .cards, .change, #lab, #showcase, #overText) { touch-action: pan-y; }
 .touch :is(#catalogue .entries, .pad-card .raw > span) { user-select: none; }
 
 .touch :is(#lab, #showcase, #hold, .screen) button:not(.osk *) { min-width: 44px; min-height: 44px; }
@@ -56,16 +56,13 @@
 #shopMenu { position: absolute; z-index: 6; top: var(--edge-t); right: var(--edge-r); width: 48px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
 #shopMenu .icon { width: 20px; height: 20px; margin: 0; }
 .touch #shop h2 { display: flex; align-items: center; min-height: 44px; padding: 0 56px; text-align: center; }
-.touch :is(.col nav, .scope, .places, .foot) { gap: 8px; }
-.touch :is(.foot .row, #shop .page .row) { min-height: 44px; }
+.touch :is(.col nav, .scope, .places, .foot, .acts) { gap: 8px; }
+.touch .col { --box: 120px; gap: 8px; } .touch .col :is(.foot, .acts) { height: 44px; } .touch .col .foot { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 .touch #shop .page { gap: 8px; }
 .touch #shopNews { overflow: hidden auto; } .touch #shopNews, .touch #shopNews.long { font-size: 12.5px; line-height: 15px; } .touch #shopNews.long p { font-size: 12px; line-height: 15px; }
-.touch #shop :is(.row small, .places button, .buy small, .big, .sheet .top > span, .sheet .items small) { font-size: 12px; }
-.touch .change { display: flex; flex-direction: column; gap: 6px; }
-.touch :is(#shop, .col) .change:not(:empty) { height: 160px; }
-.touch .what { flex: 1; min-height: 0; overflow: hidden auto; }
-.buy { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: #2f8f43; color: #fff; font-size: 15px; font-weight: 800; line-height: 1.2; }
-.buy small { font-size: 11.5px; font-weight: 600; }
+.touch #shop :is(.offer small, .offer p i, .places button, .btn.go small, .big, .sheet .top > span, .sheet .items small, .change) { font-size: 12px; }
+.touch .change { overflow: hidden auto; }
+.touch .acts > button { justify-content: center; background: #1d2129; text-align: center; } .touch .acts > button[data-buy] { background: #2f8f43; }
 
 /* Catalog */
 .touch #catalogue nav { gap: 8px; }
@@ -172,11 +169,10 @@
   .touch .col:only-child { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr) var(--side); }
   .touch .col:only-child nav button { flex: 1 0 min-content; padding: 2px; white-space: normal; font-size: 12px; line-height: 1.15; }
   .touch .col:only-child > header { margin-top: calc(var(--over) + var(--news, 0px)); }
-  .touch #shop .col:only-child .page { gap: 6px; } .touch .col:only-child .load { row-gap: 0; } .touch .col:only-child .load em { --icon: 24px; }
-  .touch .col:only-child .page:not(.stats) .lines { display: block; columns: 2; column-gap: 8px; }
-  .touch .col:only-child .page .lines > * { break-inside: avoid; margin-bottom: 8px; }
-  .touch .col:only-child .page .lines .row { gap: 8px; padding-block: 2px; } .touch .col:only-child .page .lines .row > em { --icon: 36px; } .touch .col:only-child .page .lines .row small { white-space: normal; }
-  .touch :is(#shop, .col:only-child) .change:not(:empty) { height: auto; min-height: 0; }
+  /* The offers in two columns next to each other */
+  .touch #shop .col:only-child .page.offers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: var(--high); gap: 8px; align-content: start; }
+  .touch .col:only-child { --high: 57px; --lift: 22px; } .touch .col:only-child .offer { gap: 5px; padding: 0 6px 0 5px; } .touch .col:only-child .offer .what { column-gap: 5px; } .touch .col:only-child .offer > em { --icon: 30px; } .touch .col:only-child .offer b { font-size: 13.5px; } .touch .col:only-child .offer p i { padding: 0 4px; }
+  .touch .col:only-child .page.round { display: block; columns: 2; column-gap: 8px; } .touch .col:only-child .page.round > * { break-inside: avoid; margin-bottom: 8px; }
   .touch #catalogue > header { grid-template-columns: minmax(0, 1fr) auto; }
   .touch #catalogue h2 { display: none; }
   .touch #catalogue nav { grid-area: 1 / 1; }

@@ -9,7 +9,7 @@ import type { Labels } from './input';
 import { formIcon, formName, nameOf, whatIsNew } from './levelwords';
 import { key, modifiers, named, num, sign } from './markup';
 import {
-  BASE_STATS, CHARACTERS, ENEMIES, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, PASSIVES, STAT_FACTOR, STAT_FLAG, abilitySlot, characterStats, stockOf, weapon,
+  BASE_STATS, CHARACTERS, ENEMIES, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, PASSIVES, STAT_FACTOR, STAT_FLAG, abilitySlot, characterStats, weapon,
   type AbilityId, type Category, type CharacterId, type ItemId, type PassiveId, type Stats, type WeaponId,
   classOf, isPrize,
 } from './sim/content';
@@ -18,7 +18,7 @@ import type { Player } from './sim/sim';
 import { itemEffects } from './omentext';
 import { brief, given } from './sim/omens';
 import { counted, explain, statLevel } from './statinfo';
-import { abilityValues, cooldownText, enemyValues, weaponValues, type Value } from './values';
+import { abilityValues, cooldownValue, enemyValues, weaponValues, type Value } from './values';
 import { words } from './words';
 
 /** note: a button whose name alone does not say enough, scene: a scene of the showcase */
@@ -65,11 +65,10 @@ const weaponInfo: Describe = (at, owner, wanted, instead) => {
 
 const abilityInfo: Describe = (at, owner, wanted) => {
   const id = at as AbilityId, slot = abilitySlot(id), own = owner?.gear.abilities[slot], has = own?.id === id, tier = wanted ?? (has ? own.tier : 1);
-  const wait = stockOf(id, tier) > 1 ? t.info.refill : t.shop.cooldownName;
   return {
     picture: formIcon(id, tier), name: nameOf(id), tags: [...form(id, tier), slot ? t.actions.ability2 : t.actions.ability1, t.shop.level(num(tier), num(MAX_ABILITY_TIER))],
     key: keyOf(owner, has ? slot + 2 : -1), desc: say(owner).abilities[id].desc, news: whatIsNew(id, tier, owner?.through !== undefined),
-    rows: [[wait, cooldownText(id, tier, owner?.gear.stats.cooldown)], ...rows(abilityValues(id, owner?.through).slice(0, MOST_VALUES), tier)],
+    rows: rows([cooldownValue(id, owner?.gear.stats.cooldown ?? 0), ...abilityValues(id, owner?.through).slice(0, MOST_VALUES)], tier),
     more: owner && Object.keys(owner.gear.items).length ? `<p class="dim">${t.info.plain}</p>` : '',
   };
 };

@@ -217,7 +217,7 @@ test('nothing moves and everything fits on a phone, lying and upright', async ({
 });
 
 test('the page of a card is turned by mouse, keyboard and controller, and stays open for other characters', async ({ browser }) => {
-  const page = await visit(browser, { locale: 'en-US' }, 1), LB = 4, RB = 5, BACK = 8, UP = 12, RIGHT = 15;
+  const page = await visit(browser, { locale: 'en-US' }, 1), LB = 4, RB = 5, RT = 7, BACK = 8, UP = 12, RIGHT = 15;
   const own = page.locator('#slots .slot').nth(0), pad = page.locator('#slots .slot').nth(1), bot = page.locator('#slots .slot.bot');
   const details = async (...all: boolean[]) => { for (const [i, open] of all.entries()) await expect(page.locator('#slots .slot').nth(i).locator('.exact'), `card ${i}`).toHaveCount(open ? 1 : 0); };
   const tab = async () => { await page.keyboard.press('Tab', { delay: 60 }); await frames(page); };
@@ -231,7 +231,7 @@ test('the page of a card is turned by mouse, keyboard and controller, and stays 
   // Mouse: each card on its own
   await own.locator('.turn').click();
   await details(true, false, false);
-  await expect(own.locator('.turn')).toHaveText('TabOverview');
+  await expect(own.locator('.turn')).toHaveText('ROverview');
   await bot.locator('.turn').click();
   await details(true, false, true);
   await own.locator('[data-step="1"]').click();
@@ -239,44 +239,47 @@ test('the page of a card is turned by mouse, keyboard and controller, and stays 
   await details(true, false, true);
   await bot.locator('.turn').click();
 
-  // Keyboard: Tab does not move the focus, and in the name field it does nothing to the card
+  // Keyboard: R turns it, Tab does nothing, not even to the focus. In the name field it is a letter.
+  await page.keyboard.press('KeyR', { delay: 60 }); await frames(page);
+  await details(false, false, false);
   await tab();
   await details(false, false, false);
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
   await own.locator('.name').click();
-  await page.keyboard.type('Max');
+  await page.keyboard.type('Mrx');
   await tab();
   await details(false, false, false);
-  await expect(own.locator('.name')).toHaveValue('Max');
+  await expect(own.locator('.name')).toHaveValue('Mrx');
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
 
-  // Controller: both shoulder buttons and the page button, and the line of hints says so
-  await expect(pad.locator('.turn kbd')).toHaveText('RB');
-  await press(page, 0, RB);
+  // Controller: the right trigger and nothing else, and the line of hints says so
+  await expect(pad.locator('.turn kbd')).toHaveText('RT');
+  for (const b of [LB, RB, BACK]) { await press(page, 0, b); await details(false, false, false); }
+  await press(page, 0, RT);
   await details(false, true, false);
-  await expect(page.locator('.guide')).toContainText('LB RB Overview');
+  await expect(page.locator('.guide')).toContainText('RT Overview');
   await press(page, 0, RIGHT);
   await details(false, true, false);
-  await press(page, 0, LB);
+  await press(page, 0, RT);
   await details(false, false, false);
-  await expect(page.locator('.guide')).toContainText('LB RB Details');
-  await press(page, 0, BACK);
+  await expect(page.locator('.guide')).toContainText('RT Details');
+  await press(page, 0, RT);
   await details(false, true, false);
   // At a bot it is the card of the bot. Its page stays with the character as well.
   await press(page, 0, UP); await press(page, 0, UP);
   await expect(bot).toHaveClass(/cur/);
-  await expect(bot.locator('.turn kbd')).toHaveText('RB');
+  await expect(bot.locator('.turn kbd')).toHaveText('RT');
   await expect(pad.locator('.turn kbd')).toHaveCount(0);
-  await press(page, 0, RB);
+  await press(page, 0, RT);
   await details(false, true, true);
   await press(page, 0, RIGHT);
   await details(false, true, true);
-  await expect(page.locator('.guide')).toContainText('LB RB Overview');
+  await expect(page.locator('.guide')).toContainText('RT Overview');
   // At the button for another bot there is no page to turn, and no hint
   await press(page, 0, 13);
   await expect(page.locator('#slots .add.cur')).toHaveCount(1);
-  await expect(page.locator('.guide')).not.toContainText('RB');
-  await press(page, 0, RB);
+  await expect(page.locator('.guide')).not.toContainText('RT');
+  await press(page, 0, RT);
   await details(false, true, true);
 
   // Whoever comes next starts with the overview
@@ -292,6 +295,26 @@ test('the page of a card is turned by mouse, keyboard and controller, and stays 
   await page.context().close();
 });
 
+test('a trigger that is still held when the cards open turns no card', async ({ browser }) => {
+  const page = await visit(browser, { locale: 'en-US' }, 1), trigger = (on: boolean) => page.evaluate((v) => { (window as unknown as { pads: { buttons: { pressed: boolean }[] }[] }).pads[0]!.buttons[7]!.pressed = v; }, on);
+  await press(page, 0, 0);
+  await expect(page.locator('#slots .slot.on')).toHaveCount(1);
+  await press(page, 0, 1);
+  await trigger(true);
+  await frames(page);
+  await press(page, 0, 0);
+  if (!(await page.locator('#slots .slot.on').count())) await press(page, 0, 0);
+  await expect(page.locator('#slots .slot.on')).toHaveCount(1);
+  await frames(page, 20);
+  await expect(page.locator('#slots .exact')).toHaveCount(0);
+  await trigger(false);
+  await frames(page);
+  await expect(page.locator('#slots .exact')).toHaveCount(0);
+  await press(page, 0, 7);
+  await expect(page.locator('#slots .exact')).toHaveCount(1);
+  await page.context().close();
+});
+
 test('the details scroll with keyboard, wheel and controller, each on its own card, and the keys are named', async ({ browser }) => {
   const page = await visit(browser, { locale: 'en-US' }, 1), card = (i: number) => page.locator('#slots .slot').nth(i);
   const top = (i: number) => card(i).locator('.exact').evaluate((e) => Math.round(e.scrollTop));
@@ -300,8 +323,8 @@ test('the details scroll with keyboard, wheel and controller, each on its own ca
   await press(page, 0, 0);
   await expect(page.locator('#slots .slot.on')).toHaveCount(2);
   await expect(page.locator('#slots .scrolls')).toHaveCount(0);
-  await page.keyboard.press('Tab', { delay: 60 });
-  await press(page, 0, 5);
+  await page.keyboard.press('KeyR', { delay: 60 });
+  await press(page, 0, 7);
   await expect(card(0).locator('.scrolls')).toHaveText('Page up Page down Scroll');
   await expect(card(1).locator('.scrolls')).toHaveText('Right stick Scroll');
   await expect(card(1).locator('.scrolls')).toBeVisible();

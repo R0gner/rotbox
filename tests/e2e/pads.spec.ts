@@ -45,18 +45,18 @@ async function openTest(page: Page): Promise<void> {
 const card = (page: Page, i = 0) => page.locator('.pad-card').nth(i);
 const lit = (page: Page, i = 0) => card(page, i).locator('.pad-art [data-b].on').evaluateAll((all) => all.map((e) => (e as SVGElement).dataset.b));
 
-/** right, lower: the buttons that confirm and go back. trigger: the right one, by its number. top: what is printed on the upper one, and its number. panel: what the player panel names for both weapons and both abilities */
+/** right, lower: the buttons that confirm and go back. trigger: the right one, by its number. reroll: the number of the left one, and what is printed on it. panel: what the player panel names for both weapons and both abilities */
 const SHOPPERS = [
-  { name: 'Switch Pro Controller', kind: { id: PRO }, confirm: 1, back: 0, start: 9, trigger: 7, top: 3, label: 'X', leave: 'B', panel: ['ZR', 'ZL', 'L', 'R'] },
-  { name: 'Switch Pro Controller in Firefox on Linux without mapping', kind: { id: PRO_LINUX, raw: { buttons: 14, axes: 6 } }, confirm: 1, back: 0, start: 10, trigger: 8, top: 2, label: 'X', leave: 'B', panel: ['ZR', 'ZL', 'L', 'R'] },
-  { name: 'Xbox controller', kind: { id: XBOX }, confirm: 0, back: 1, start: 9, trigger: 7, top: 3, label: 'Y', leave: 'B', panel: ['RT', 'LT', 'LB', 'RB'] },
-  { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, back: 1, start: 9, trigger: 7, top: 3, label: 'Triangle', leave: 'Circle', panel: ['R2', 'L2', 'L1', 'R1'] },
+  { name: 'Switch Pro Controller', kind: { id: PRO }, confirm: 1, back: 0, start: 9, trigger: 7, reroll: 2, label: 'Y', leave: 'B', panel: ['ZR', 'ZL', 'L', 'R'] },
+  { name: 'Switch Pro Controller in Firefox on Linux without mapping', kind: { id: PRO_LINUX, raw: { buttons: 14, axes: 6 } }, confirm: 1, back: 0, start: 10, trigger: 8, reroll: 3, label: 'Y', leave: 'B', panel: ['ZR', 'ZL', 'L', 'R'] },
+  { name: 'Xbox controller', kind: { id: XBOX }, confirm: 0, back: 1, start: 9, trigger: 7, reroll: 2, label: 'X', leave: 'B', panel: ['RT', 'LT', 'LB', 'RB'] },
+  { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, back: 1, start: 9, trigger: 7, reroll: 2, label: 'Square', leave: 'Circle', panel: ['R2', 'L2', 'L1', 'R1'] },
 ] as const;
-/** press: the numbers of the shoulder buttons and of the page button */
+/** press: the number of the right trigger, there and back */
 const TURNERS = [
-  { name: 'Switch Pro Controller', kind: { id: PRO }, confirm: 1, label: 'R', press: [5, 4, 8] },
-  { name: 'Switch Pro Controller in Firefox on Linux without mapping', kind: { id: PRO_LINUX, raw: { buttons: 14, axes: 6 } }, confirm: 1, label: 'R', press: [6, 5, 9] },
-  { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, label: 'R1', press: [5, 4, 8] },
+  { name: 'Switch Pro Controller', kind: { id: PRO }, confirm: 1, label: 'ZR', press: [7, 7] },
+  { name: 'Switch Pro Controller in Firefox on Linux without mapping', kind: { id: PRO_LINUX, raw: { buttons: 14, axes: 6 } }, confirm: 1, label: 'ZR', press: [8, 8] },
+  { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, label: 'R2', press: [7, 7] },
 ] as const;
 for (const s of TURNERS)
   test(`the button that turns the page of a card is on it from the start and works: ${s.name}`, async ({ page }) => {
@@ -104,7 +104,7 @@ for (const s of SHOPPERS)
     await frames(page);
     const hint = page.locator('.col .foot kbd').first();
     expect(await hint.getAttribute('aria-label') ?? await hint.textContent()).toBe(s.label);
-    await press(page, 0, s.top);
+    await press(page, 0, s.reroll);
     await expect.poll(async () => (await state(page)).players[0].money).toBeLessThan(500);
     await press(page, 0, s.start);
     await mode(page).toBe('pause');

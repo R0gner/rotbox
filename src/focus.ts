@@ -67,6 +67,12 @@ export const isShown = (e: Element) => e.checkVisibility({ visibilityProperty: t
 /** Something is longer than the room it has */
 export const canScroll = (e: Element) => e.scrollHeight > e.clientHeight + 1;
 
+/** Texts that scroll without a bar: only what is longer than its room says so, and has a soft edge until the end is reached. See .exact in style.css */
+export function softEdge(e: Element): void {
+  e.classList.toggle('long', canScroll(e));
+  e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 1);
+}
+
 function stopOf(e: HTMLElement, scrollers: Element[]): Stop {
   const box = e.closest(SCROLLERS), rect = e.getBoundingClientRect();
   if (!box || box === e) return { rect, scroller: -1, seen: true };

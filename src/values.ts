@@ -5,7 +5,7 @@ import { icon } from './icons';
 import { coins, feedText, num } from './markup';
 import { abilityEffect, meleeRange, shotRange, walkingSpeed, weaponDps, type Effect } from './measure';
 import {
-  ARENA, BASE_STATS, BURN, DUEL, MAX_ABILITY_TIER, PACK, CROWDING, ZOMBIES, ZONES, Z_BOSS, abilityCooldown, isBossWave, raiseMost, reviveCooldown, reviveHealth, reviveSeconds, shockOf, throwDistance, trapPower, weapon, weaponAt, levelPower, stormPower,
+  ARENA, BASE_STATS, BURN, DUEL, MAX_ABILITY_TIER, MAX_WEAPON_TIER, RECOIL, PACK, CROWDING, ZOMBIES, ZONES, Z_BOSS, abilityCooldown, isBossWave, stockOf, raiseMost, reviveCooldown, reviveHealth, reviveSeconds, shockOf, throwDistance, trapPower, weapon, weaponAt, levelPower, stormPower,
   damageBoost, type AbilityId, type Stats, type WeaponDef, type WeaponId, type ZoneDef,
 } from './sim/content';
 import { shieldStrength } from './sim/kits/shield';
@@ -14,12 +14,14 @@ import { percent, weaponPower } from './statinfo';
 import { words } from './words';
 
 /** A value for every tier. minor: only for lists with a lot of room */
-/** raw: the plain number, where more is better. A new form can have less of something. */
-export interface Value { label: string; at: (tier: number) => string; minor?: true; raw?: (tier: number) => number }
+/** raw: the plain number, where more or less of it is better. A new form can be worse in something. less: less is better */
+export interface Value { label: string; at: (tier: number) => string; minor?: true; raw?: (tier: number) => number; less?: true }
 
 export const seconds = (v: number) => t.shop.seconds(num(v, v < 1 ? 2 : 1));
 const degrees = (rad: number) => `${num((rad * 180) / Math.PI, 0)}°`;
 const share = (v: number) => percent(t, v * 100);
+/** Where one thing has a value and the other has none */
+export const NONE = '–';
 const change = (v: number) => `<span class="${v < 0 ? 'neg' : 'pos'}">${v > 0 ? '+' : ''}${share(v)}</span>`;
 /** Damage at every tier with a decimal place if it starts small, otherwise as a whole number */
 const amount = (first: number) => (v: number) => num(v, first < 10 ? 1 : 0);
@@ -27,14 +29,14 @@ const times = (n: number) => (n > 1 ? ` × ${n}` : '');
 const list = (all: readonly (Value | false | undefined | 0 | '')[]): Value[] => all.filter((v): v is Value => !!v);
 
 const TRAITS = ['seek', 'ricochet', 'returns', 'lob', 'pull', 'trail'] as const;
-const traits = (d: WeaponDef, arena: boolean) => TRAITS.filter((k) => d[k]).map((k) => words(arena).catalogue.traits[k]).join(', ');
+const traits = (d: WeaponDef, arena: boolean) => [...TRAITS.filter((k) => d[k]).map((k) => words(arena).catalogue.traits[k]), ...((d.recoil ?? 0) >= RECOIL.heavy ? [t.shop.kicks] : [])].join(', ');
 
 function shieldValues(id: WeaponId, d: WeaponDef, stats: Stats, arena: boolean): Value[] {
   const v = t.catalogue.values;
   return list([
-    { label: v.block, at: (n) => num(shieldStrength(id, n), 0) },
-    d.spikes && !arena && { label: v.biters, at: (n) => num(weaponPower(id, n, stats).hit, 0) },
-    { label: t.stats.knock, at: (n) => num(weaponAt(id, n).knock, 0), minor: true },
+    { label: v.block, at: (n) => num(shieldStrength(id, n), 0), raw: (n) => shieldStrength(id, n) },
+    d.spikes && !arena && { label: v.biters, at: (n) => num(weaponPower(id, n, stats).hit, 0), raw: (n) => weaponPower(id, n, stats).hit },
+    { label: t.stats.knock, at: (n) => num(weaponAt(id, n).knock, 0), raw: (n) => weaponAt(id, n).knock, minor: true },
     { label: v.guard, at: () => degrees(d.arc!) },
     { label: v.raised, at: () => change(d.move - 1) },
   ]);
@@ -48,7 +50,7 @@ const TOOL_VALUES: Partial<Record<WeaponId, (stats: Stats, through?: number) => 
   trap: (stats, through) => {
     const v = t.catalogue.values, spikes = ZONES.spikes;
     return [
-      { label: v.dps, at: (n) => num(trapDamage(n, stats) * (through ?? 1), 0) },
+      { label: v.dps, at: (n) => num(trapDamage(n, stats) * (through ?? 1), 0), raw: (n) => trapDamage(n, stats) },
       { label: v.slow, at: () => share(spikes.slow * (through === undefined ? 1 : DUEL.slow)) },
       { label: v.crowding, at: () => `+${share(CROWDING.trap)}` },
       { label: v.radius, at: () => num(spikes.radius), minor: true },
@@ -59,25 +61,25 @@ const TOOL_VALUES: Partial<Record<WeaponId, (stats: Stats, through?: number) => 
     const v = t.catalogue.values, part = through === undefined ? 1 : through * (ARENA.share.defib ?? 1);
     const stun = (n: number) => (through === undefined ? shockOf(n).stun : ARENA.shock * DUEL.stun);
     return [
-      { label: t.stats.damage, at: (n) => num(shockOf(n).damage * damageBoost(stats.damage) * part, 0) },
-      { label: v.targets, at: (n) => num(shockOf(n).targets) },
-      { label: v.stun, at: (n) => seconds(stun(n)) },
-      { label: v.range, at: (n) => num(shockOf(n).reach), minor: true },
+      { label: t.stats.damage, at: (n) => num(shockOf(n).damage * damageBoost(stats.damage) * part, 0), raw: (n) => shockOf(n).damage },
+      { label: v.targets, at: (n) => num(shockOf(n).targets), raw: (n) => shockOf(n).targets },
+      { label: v.stun, at: (n) => seconds(stun(n)), raw: stun },
+      { label: v.range, at: (n) => num(shockOf(n).reach), raw: (n) => shockOf(n).reach, minor: true },
       ...(through === undefined ? [
-        { label: v.revive, at: (n: number) => seconds(reviveSeconds(n)) },
-        { label: v.revived, at: (n: number) => share(reviveHealth(n)) },
-        { label: v.again, at: (n: number) => seconds(reviveCooldown(n, stats.cooldown)) },
+        { label: v.revive, at: (n: number) => seconds(reviveSeconds(n)), raw: reviveSeconds, less: true as const },
+        { label: v.revived, at: (n: number) => share(reviveHealth(n)), raw: reviveHealth },
+        { label: v.again, at: (n: number) => seconds(reviveCooldown(n, stats.cooldown)), raw: (n: number) => reviveCooldown(n, stats.cooldown), less: true as const },
       ] : []),
     ];
   },
 };
 function toolValues(id: WeaponId, d: WeaponDef, stats: Stats, through?: number): Value[] {
-  const v = t.catalogue.values, wait = (n: number) => seconds(toolWait(id, n, stats.cooldown));
+  const v = t.catalogue.values, wait = (n: number) => toolWait(id, n, stats.cooldown), waits = { at: (n: number) => seconds(wait(n)), raw: wait, less: true } as const;
   return list([
-    !d.feed && { label: t.shop.cooldownName, at: wait },
+    !d.feed && { label: t.shop.cooldownName, ...waits },
     ...(TOOL_VALUES[id]?.(stats, through) ?? []),
     d.feed && { label: v.hoard, at: () => `${icon('ammo', d.feed!)}&nbsp;${t.feeds[d.feed!].amount(num(d.capacity!))}` },
-    d.feed && { label: v.another, at: wait },
+    d.feed && { label: v.another, ...waits },
   ]);
 }
 
@@ -86,35 +88,40 @@ export const rangeOf = (id: WeaponId, tier: number) => (weapon(id).kind === 'ran
 
 /** stats: those of whoever holds it. Without them the values are without items and critical hits. through: in the arena, see shareOf */
 export function weaponValues(id: WeaponId, stats?: Stats, through?: number): Value[] {
-  const d = weapon(id), v = t.catalogue.values, burn = BURN[id], ground = d.burst && (ZONES[d.burst] as ZoneDef), special = traits(d, through !== undefined), part = through ?? 1;
+  const d = weapon(id), v = t.catalogue.values, burn = BURN[id], ground = d.burst && (ZONES[d.burst] as ZoneDef), part = through ?? 1;
   if (d.kind === 'shield') return shieldValues(id, d, stats ?? BASE_STATS, through !== undefined);
   if (d.kind === 'tool') return toolValues(id, d, stats ?? BASE_STATS, through);
   const power = (n: number) => weaponPower(id, n, stats ?? BASE_STATS, part);
+  // A level can change any of the numbers, not only the damage
+  const own = (n: number) => weaponAt(id, n), special = (n: number) => traits(own(n), through !== undefined);
   return list([
-    { label: t.stats.damage, at: (n) => `${amount(d.damage * part)(power(n).hit)}${times(power(n).pellets)}` },
-    { label: v.dps, at: (n) => num(stats ? power(n).dps : part * weaponDps(id, n), 0) },
-    d.feed && d.reload && { label: v.dpsReloading, at: (n) => num(part * weaponDps(id, n, true), 0), minor: true },
-    burn && { label: v.burning, at: (n) => num(part * burn.dps * levelPower(id, n), 0) },
-    ground && { label: v.ground, at: (n) => num(part * ground.damage * levelPower(id, n), 0) },
-    { label: v.rate, at: (n) => num(power(n).rate) },
-    d.draw && { label: v.draw, at: () => seconds(d.draw!) },
-    { label: t.stats.knock, at: (n) => num(weaponAt(id, n).knock, 0), minor: true },
-    d.feed ? { label: v.supply, at: () => feedText(d) } : d.capacity && { label: v.supply, at: () => num(d.capacity!) },
-    { label: v.range, at: (n) => num(rangeOf(id, n), 0) },
-    d.spread && { label: v.spread, at: () => `±${degrees(d.spread!)}`, minor: true },
-    d.arc && { label: v.arc, at: () => degrees(d.arc!), minor: true },
-    d.pierce && { label: t.stats.pierce, at: () => (d.pierce! >= 99 ? t.catalogue.all : num(d.pierce!)) },
-    d.blast && { label: v.blast, at: () => num(d.blast!) },
+    { label: t.stats.damage, at: (n) => `${amount(d.damage * part)(power(n).hit)}${times(power(n).pellets)}`, raw: (n) => power(n).hit * power(n).pellets },
+    { label: v.dps, at: (n) => num(stats ? power(n).dps : part * weaponDps(id, n), 0), raw: (n) => power(n).dps },
+    d.feed && d.reload && { label: v.dpsReloading, at: (n) => num(part * weaponDps(id, n, true), 0), raw: (n) => weaponDps(id, n, true), minor: true },
+    burn && { label: v.burning, at: (n) => num(part * burn.dps * levelPower(id, n), 0), raw: (n) => levelPower(id, n) },
+    ground && { label: v.ground, at: (n) => num(part * ground.damage * levelPower(id, n), 0), raw: (n) => levelPower(id, n) },
+    { label: v.rate, at: (n) => num(power(n).rate), raw: (n) => power(n).rate },
+    d.draw && { label: v.draw, at: (n) => seconds(own(n).draw!) },
+    { label: t.stats.knock, at: (n) => num(weaponAt(id, n).knock, 0), raw: (n) => weaponAt(id, n).knock, minor: true },
+    d.feed ? { label: v.supply, at: (n) => feedText(own(n)) } : d.capacity && { label: v.supply, at: (n) => num(own(n).capacity!) },
+    { label: v.range, at: (n) => num(rangeOf(id, n), 0), raw: (n) => rangeOf(id, n) },
+    d.spread && { label: v.spread, at: (n) => `±${degrees(own(n).spread!)}`, minor: true },
+    d.arc && { label: v.arc, at: (n) => degrees(own(n).arc!), minor: true },
+    d.pierce && { label: t.stats.pierce, at: (n) => (own(n).pierce! >= 99 ? t.catalogue.all : num(own(n).pierce!)) },
+    d.blast && { label: v.blast, at: (n) => num(own(n).blast!) },
     burn && { label: v.burns, at: () => seconds(burn.seconds), minor: true },
     ground && { label: v.groundTime, at: () => seconds(ground.life), minor: true },
     ground && ground.slow > 0 && { label: v.slow, at: () => share(ground.slow), minor: true },
     // Without a color: it says nothing about whether another weapon is better
-    d.move !== 1 && { label: v.move, at: () => share(d.move) },
-    special && { label: v.special, at: () => special },
+    d.move !== 1 && { label: v.move, at: (n) => share(own(n).move) },
+    special(MAX_WEAPON_TIER) && { label: v.special, at: (n) => special(n) || NONE },
   ]);
 }
 
 export const cooldownText = (id: AbilityId, tier: number, recharge = 0) => seconds(abilityCooldown(id, tier, recharge));
+/** The waiting time as a value like the others, but with the recharge speed of whoever has it */
+export const cooldownValue = (id: AbilityId, recharge: number): Value =>
+  ({ label: stockOf(id, MAX_ABILITY_TIER) > 1 ? t.info.refill : t.shop.cooldownName, at: (n) => cooldownText(id, n, recharge), raw: (n) => abilityCooldown(id, n, recharge), less: true });
 
 /** The same effect on other players. through: see shareOf */
 function amongPlayers(id: AbilityId, tier: number, through: number): Effect {
@@ -136,24 +143,24 @@ function amongPlayers(id: AbilityId, tier: number, through: number): Effect {
 /** Measured, without items and without the cooldown. The most important ones first. through: in the arena, see shareOf */
 export function abilityValues(id: AbilityId, through?: number): Value[] {
   const effect = (n: number) => (through === undefined ? abilityEffect(id, n) : amongPlayers(id, n, through)), v = t.catalogue.values, first = effect(1);
-  const shown = (key: keyof Effect, label: string, format: (x: number) => string): Value | false => first[key] > 0 && { label, at: (n) => format(effect(n)[key]), raw: (n) => effect(n)[key] };
+  const shown = (key: keyof Effect, label: string, format: (x: number) => string, less?: true): Value | false => first[key] > 0 && { label, at: (n) => format(effect(n)[key]), raw: (n) => effect(n)[key], ...(less && { less }) };
   const whole = (x: number) => num(x, 0), more = (x: number) => change(x);
   return list([
     shown('mends', v.mends, whole),
     shown('stock', v.stock, whole),
     shown('throws', v.throws, whole),
-    shown('builds', v.builds, seconds),
-    first.damage > 0 && { label: t.stats.damage, at: (n) => `${amount(first.damage)(effect(n).damage)}${times(first.health ? 1 : first.count)}` },
+    shown('builds', v.builds, seconds, true),
+    first.damage > 0 && { label: t.stats.damage, at: (n) => `${amount(first.damage)(effect(n).damage)}${times(first.health ? 1 : effect(n).count)}`, raw: (n) => effect(n).damage * (first.health ? 1 : effect(n).count) },
     shown('weapons', v.weapons, share),
     shown('dps', v.dps, whole),
-    first.health > 0 && effect(MAX_ABILITY_TIER).count > 1 && { label: v.count, at: (n) => whole(effect(n).count) },
+    first.health > 0 && effect(MAX_ABILITY_TIER).count > 1 && { label: v.count, at: (n) => whole(effect(n).count), raw: (n) => effect(n).count },
     shown('health', v.health, whole),
     Object.hasOwn(CROWDING, id) && { label: v.crowding, at: () => `+${share(CROWDING[id as keyof typeof CROWDING])}` },
     shown('seconds', v.duration, seconds),
     shown('window', v.window, seconds),
     shown('heal', v.heal, share),
     // The upper levels of adrenaline
-    effect(MAX_ABILITY_TIER).lifeline > 0 && { label: v.lifeline, at: (n) => { const left = effect(n).lifeline; return left ? share(left) : t.catalogue.never; } },
+    effect(MAX_ABILITY_TIER).lifeline > 0 && { label: v.lifeline, at: (n) => { const left = effect(n).lifeline; return left ? share(left) : t.catalogue.never; }, raw: (n) => effect(n).lifeline },
     shown('stun', v.stun, seconds),
     shown('radius', v.radius, whole),
     shown('distance', v.distance, whole),
