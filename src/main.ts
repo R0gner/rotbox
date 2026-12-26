@@ -1307,6 +1307,8 @@ async function boot(): Promise<void> {
     else startsIn = Math.max(0, startsIn - dt);
   }
 
+  /** The last wave after which there was time to collect: its end has been announced already */
+  let claimed = 0;
   /** Passes game events on to graphics, sound, rumble and banners. */
   function react(events: readonly GameEvent[]): void {
     if (!events.length) return;
@@ -1317,12 +1319,15 @@ async function boot(): Promise<void> {
     for (const e of events) {
       switch (e.t) {
         case 'wave': {
+          claimed = 0;
           const omens = notice(sim);
           if (!sim.arena) ui.banner(t.hud.wave(e.n), `${e.boss ? t.hud.boss : t.hud.zombies(sim.remaining)}${omens && `<i>${omens}</i>`}`);
           break;
         }
         case 'bet': if (own.some((l) => l.pid === e.player)) { ui.toast((e.won ? t.omens.won : t.omens.lost)(t.items[e.id])); sound.ui(e.won ? 'won' : 'no'); } break;
-        case 'cleared': if (sim.arena) ui.banner(roundWinner(sim), '', true); else ui.banner(t.hud.cleared, `${t.hud.shopOpens}${e.lost >= 0.5 ? `<i>${t.hud.coinsLost(num(e.lost, 0))}</i>` : ''}`); break;
+        case 'claim': claimed = sim.wave; ui.banner(t.hud.cleared, t.hud.claim); break;
+        case 'award': ui.award(e.player, e.id); break;
+        case 'cleared': if (sim.arena) ui.banner(roundWinner(sim), '', true); else ui.banner(claimed === sim.wave ? t.hud.shopOpens : t.hud.cleared, `${claimed === sim.wave ? '' : t.hud.shopOpens}${e.lost >= 0.5 ? `<i>${t.hud.coinsLost(num(e.lost, 0))}</i>` : ''}`); break;
         case 'gathered': ui.fed(e.player); break;
         case 'frag': ui.frag(e.player, e.by, own.some((l) => l.pid === e.by) ? e.gold : 0); break;
         case 'fury': ui.banner(t.hud.fury, t.hud.furyHint); break;

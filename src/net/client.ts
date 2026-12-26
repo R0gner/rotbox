@@ -329,6 +329,7 @@ export class NetGame {
       sim.bn = 0; sim.grenades = []; sim.coins = []; }
     if (sim.phase !== s.phase || sim.wave !== s.wave) this.pending = [];
     sim.phase = s.phase;
+    sim.claim = s.claim;
     sim.wave = s.wave;
     sim.time = s.time;
     // The server counts the bosses, here it is only about what everybody sees
@@ -385,6 +386,7 @@ export class NetGame {
     sim.barrels = a.barrels.map((o) => ({ ...o, hp: 1 }));
     sim.crates = a.crates.map((o) => ({ ...o, hp: 1 }));
     sim.finds = a.finds;
+    sim.trophies = a.trophies;
     const later = new Map(b?.units.map((u) => [u.id, u]));
     sim.units = a.units.map((u) => {
       const n = later.get(u.id), x = n ? mix(u.x, n.x) : u.x, y = n ? mix(u.y, n.y) : u.y;

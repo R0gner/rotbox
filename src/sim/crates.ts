@@ -97,7 +97,7 @@ function burst(sim: Sim, { x, y, kind }: Crate): void {
 }
 
 /** Neither in the middle of a revival nor as a ghost, as bats or in the air */
-const reaching = (p: Player): boolean => p.alive && !p.team && p.mend <= 0 && p.form <= 0 && !hopping(p);
+export const reaching = (p: Player): boolean => p.alive && !p.team && p.mend <= 0 && p.form <= 0 && !hopping(p);
 
 /** The closest one who can use it has it */
 function taken(sim: Sim, f: Find): boolean {

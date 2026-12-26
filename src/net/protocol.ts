@@ -8,6 +8,7 @@ import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, Z_BOSS, type ItemId, toCh
 import { rising, type Corpse } from '../sim/corpses';
 import { BARREL_KINDS, type BarrelKind } from '../sim/barrels';
 import { isLooter } from '../sim/looter';
+import type { Trophy } from '../sim/spoils';
 import { CRATE_KINDS, FIND_KINDS, type Crate, type Find } from '../sim/crates';
 import { SOURCE, SOURCES, roundTally } from '../sim/tally';
 import { UNIT_KINDS, ZONE_KINDS, type Unit, type Zone } from '../sim/units';
@@ -205,7 +206,7 @@ const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** 'hit' and 'spark' are missing on purpose: clients create them themselves. */
-const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered'] as const;
+const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'trophy', 'award', 'claim'] as const;
 
 function writeEvent(w: Writer, e: GameEvent): boolean {
   const type = (EVENTS as readonly string[]).indexOf(e.t);
@@ -218,7 +219,7 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
     case 'dealt': w.u8(e.player); w.coord(e.x); w.coord(e.y); w.u16(Math.min(65535, e.dmg)); w.u8(e.how); break;
     case 'kill': w.coord(e.x); w.coord(e.y); w.angle(e.a); w.u8(e.type); w.u16(Math.min(65535, e.force)); break;
     case 'explosion': w.coord(e.x); w.coord(e.y); w.u16(e.r); w.u8(e.acid ? 1 : 0); break;
-    case 'spit': case 'splash': case 'chip': w.coord(e.x); w.coord(e.y); break;
+    case 'spit': case 'splash': case 'chip': case 'trophy': w.coord(e.x); w.coord(e.y); break;
     case 'tool': w.u8(e.player); w.u8(WEAPON_IDS.indexOf(e.weapon)); w.coord(e.x); w.coord(e.y); break;
     case 'barrel': w.u8(BARREL_KINDS.indexOf(e.kind)); w.coord(e.x); w.coord(e.y); w.u16(e.r); break;
     case 'looter': w.coord(e.x); w.coord(e.y); w.u8(e.gone ? 1 : 0); break;
@@ -226,6 +227,7 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
     case 'hurt': w.u8(e.player); w.u16(Math.min(65535, Math.round(e.dmg))); break;
     case 'down': case 'dash': case 'dodge': case 'saved': case 'appear': case 'drawn': case 'revived': case 'touchdown': case 'spared': case 'reel': case 'spent': w.u8(e.player); break;
     case 'crate': w.u8(CRATE_KINDS.indexOf(e.kind) | (e.open ? 128 : 0)); w.coord(e.x); w.coord(e.y); break;
+    case 'award': w.u8(e.player); w.u8(ITEM_IDS.indexOf(e.id)); w.coord(e.x); w.coord(e.y); break;
     case 'surge': w.u8(e.player); w.u8(e.by); break;
     case 'bolt': w.coord(e.x); w.coord(e.y); w.coord(e.tx); w.coord(e.ty); w.u8(e.n); break;
     case 'healed': w.u8(e.player); w.u8(Math.min(255, Math.round(e.hp))); break;
@@ -268,7 +270,7 @@ function readEvent(r: Reader): GameEvent {
     case 'dealt': return { t, player: r.u8(), x: r.coord(), y: r.coord(), dmg: r.u16(), how: r.u8() as HitKind };
     case 'kill': return { t, x: r.coord(), y: r.coord(), a: r.angle(), type: r.u8(), force: r.u16() };
     case 'explosion': return { t, x: r.coord(), y: r.coord(), r: r.u16(), acid: r.u8() === 1 };
-    case 'spit': case 'splash': case 'chip': return { t, x: r.coord(), y: r.coord() };
+    case 'spit': case 'splash': case 'chip': case 'trophy': return { t, x: r.coord(), y: r.coord() };
     case 'tool': return { t, player: r.u8(), weapon: WEAPON_IDS[r.u8()]!, x: r.coord(), y: r.coord() };
     case 'leech': return { t, player: r.u8(), x: r.coord(), y: r.coord() };
     case 'hurt': return { t, player: r.u8(), dmg: r.u16() };
@@ -276,6 +278,7 @@ function readEvent(r: Reader): GameEvent {
     case 'crate': { const kind = r.u8(); return { t, kind: CRATE_KINDS[kind & 127]!, x: r.coord(), y: r.coord(), open: kind > 127 }; }
     case 'barrel': return { t, kind: BARREL_KINDS[r.u8()]!, x: r.coord(), y: r.coord(), r: r.u16() };
     case 'looter': return { t, x: r.coord(), y: r.coord(), gone: r.u8() === 1 };
+    case 'award': return { t, player: r.u8(), id: ITEM_IDS[r.u8()]!, x: r.coord(), y: r.coord() };
     case 'surge': return { t, player: r.u8(), by: r.u8() };
     case 'bolt': return { t, x: r.coord(), y: r.coord(), tx: r.coord(), ty: r.coord(), n: r.u8() };
     case 'healed': return { t, player: r.u8(), hp: r.u8() };
@@ -292,7 +295,7 @@ function readEvent(r: Reader): GameEvent {
     case 'cleared': return { t, n: r.u16(), lost: r.f32() };
     case 'gathered': return { t, player: r.u8(), hp: r.f32() };
     case 'bet': return { t, player: r.u8(), id: ITEM_IDS[r.u8()]!, won: r.u8() === 1 };
-    case 'shop': case 'over': case 'fury': return { t };
+    case 'shop': case 'over': case 'fury': case 'claim': return { t };
     case 'buy': return { t, player: r.u8(), ok: r.u8() === 1 };
     case 'frag': return { t, player: r.u8(), by: r.i8(), gold: r.u16() };
     default: throw new Error('Unknown event');
@@ -363,6 +366,9 @@ export interface Snapshot {
   barrels: { x: number; y: number; kind: BarrelKind }[];
   crates: Omit<Crate, 'hp'>[];
   finds: Find[];
+  trophies: Trophy[];
+  /** Seconds left to collect after a wave with a boss, 0: it is not that time */
+  claim: number;
   units: Unit[];
   zones: Zone[];
   /** The dead that the receiver's own players could raise */
@@ -384,7 +390,7 @@ export interface SnapshotInfo {
 }
 
 /** Sent wherever they happen: coins must always arrive, and the others are worth a walk or loud. Everything else that is out of sight does not matter. */
-const AFAR: ReadonlySet<GameEvent['t']> = new Set<GameEvent['t']>(['drop', 'coin', 'explosion', 'barrel', 'crate', 'looter']);
+const AFAR: ReadonlySet<GameEvent['t']> = new Set<GameEvent['t']>(['drop', 'coin', 'explosion', 'barrel', 'crate', 'looter', 'trophy', 'award']);
 /** Corpses this far out of reach are sent as well, because the prediction is ahead */
 const CORPSE_SLACK = 40;
 
@@ -450,6 +456,8 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   for (const o of sim.crates) { w.u8(CRATE_KINDS.indexOf(o.kind)); w.coord(o.x); w.coord(o.y); }
   w.u8(sim.finds.length);
   for (const o of sim.finds) { w.u8(FIND_KINDS.indexOf(o.kind)); w.coord(o.x); w.coord(o.y); w.u8(Math.min(255, Math.ceil(o.life * 10))); }
+  w.u8(Math.ceil(sim.claim * 10)); w.u8(sim.trophies.length);
+  for (const o of sim.trophies) { w.coord(o.x); w.coord(o.y); }
   w.u16(sim.units.length);
   for (const o of sim.units) { w.u8(UNIT_KINDS.indexOf(o.kind)); w.u16(o.id & 0xffff); w.u8(o.owner); w.coord(o.x); w.coord(o.y); w.angle(o.face); w.u8(Math.ceil((Math.max(0, o.hp) / o.max) * 255)); w.u8(Math.min(255, Math.ceil(Math.max(0, o.life) * 10))); w.u8(o.state ?? 0); }
   w.u16(sim.zones.length);
@@ -499,7 +507,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const s: Snapshot = {
     frame, ack, phase, wave, remaining, time, shopLeft, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
     zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
-    index: new Map(), boss: new Map(), elite: new Set(), wet: new Set(), shots: [], barrels: [], crates: [], finds: [], units: [], zones: [], corpses: [], events: [],
+    index: new Map(), boss: new Map(), elite: new Set(), wet: new Set(), shots: [], barrels: [], crates: [], finds: [], trophies: [], claim: 0, units: [], zones: [], corpses: [], events: [],
   };
   for (let i = 0; i < zn; i++) {
     s.index.set((s.zid[i] = r.u16()), i);
@@ -514,6 +522,8 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   for (let n = r.u8(); n > 0; n--) s.barrels.push({ kind: BARREL_KINDS[r.u8()]!, x: r.coord(), y: r.coord() });
   for (let n = r.u8(); n > 0; n--) s.crates.push({ kind: CRATE_KINDS[r.u8()]!, x: r.coord(), y: r.coord() });
   for (let n = r.u8(); n > 0; n--) s.finds.push({ kind: FIND_KINDS[r.u8()]!, x: r.coord(), y: r.coord(), life: r.u8() / 10 });
+  s.claim = r.u8() / 10;
+  for (let n = r.u8(); n > 0; n--) s.trophies.push({ x: r.coord(), y: r.coord() });
   // Health arrives as a share. Whatever only the server needs stays at a neutral value.
   for (let n = r.u16(); n > 0; n--) {
     const kind = UNIT_KINDS[r.u8()]!, id = r.u16(), owner = r.u8(), x = r.coord(), y = r.coord();

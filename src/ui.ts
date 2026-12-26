@@ -13,7 +13,7 @@ import type { Osk } from './osk';
 import { CODE_LENGTH, MAX_PLAYERS, NAME_LENGTH, isOpen, type BotChoice, type Pause, type Profile, type Seat } from './net/protocol';
 import { PLAYER_CSS } from './render/renderer';
 import { Shop } from './shop';
-import { ARENA, BOT_SKILLS, FEEDS, LOW_AMMO, abilityCooldown, rescuer, reviveSeconds, stockOf, weapon, weaponOf, type AbilityId, type CharacterId, type WeaponId } from './sim/content';
+import { ARENA, BOT_SKILLS, FEEDS, LOW_AMMO, abilityCooldown, rescuer, reviveSeconds, stockOf, weapon, weaponOf, type AbilityId, type CharacterId, type WeaponId, type ItemId } from './sim/content';
 import { rising } from './sim/corpses';
 import { opposes } from './sim/lab';
 import { toolWait } from './sim/tools';
@@ -435,7 +435,22 @@ export class Ui {
     fill($('score'), sim.arena ? list.map((p) => `<span class="${p.alive ? '' : 'out'}">${colored(p.id)}${p.alive ? '' : icon('ui', 'dead')} ${sim.arena!.wins[p.id] ?? 0}${icon('ui', 'crown')}</span>`).join('') : '');
     text($('wave'), sim.arena ? roundName(sim) : t.hud.wave(sim.wave));
     if (sim.arena) fill($('left'), roundState(sim));
-    else text($('left'), sim.phase === 'cleared' ? t.hud.cleared : t.hud.left(sim.remaining));
+    else text($('left'), this.claimText(sim) || (sim.phase === 'cleared' ? t.hud.cleared : t.hud.left(sim.remaining)));
+    $('waveBox').classList.toggle('claim', sim.claim > 0);
+  }
+
+  /** How long the prize of a boss can still be collected, empty when it is not that time */
+  private claimText(sim: Sim): string {
+    return sim.claim > 0 ? t.hud.claimLeft(Math.ceil(sim.claim)) : '';
+  }
+
+  /** What was in the present of a boss, and who has it now */
+  award(player: number, id: ItemId): void {
+    const e = document.createElement('div');
+    e.className = 'award';
+    e.innerHTML = `${icon('item', id)}<span>${t.hud.award(colored(player), `<strong>${t.items[id]}</strong>`)}</span>`;
+    $('feed').append(e);
+    setTimeout(() => e.remove(), 6000);
   }
 
   /** small: in the middle of a fight, where it must not cover anybody */

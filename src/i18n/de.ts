@@ -344,6 +344,8 @@ export const de: Messages = {
     wave: (n) => `Welle ${n}`,
     left: (n) => `${n} übrig`,
     cleared: 'Geschafft!', coinsLost: (n) => `${n} ${n === '1' ? 'Münze' : 'Münzen'} liegen gelassen und verloren`,
+    claim: 'Sammelt ein, was noch liegt!', claimLeft: (s) => `Einsammeln: ${s} s`,
+    award: (who, what) => `${who} bekommt ${what}`,
     down: 'Gefallen, zurück nach der Welle',
     downMedic: 'Am Boden, ein Sanitäter kann helfen', revived: 'Wieder auf den Beinen!', spared: 'Steht noch!',
     zombies: (n) => `${n} Zombies`,
@@ -615,7 +617,7 @@ export const de: Messages = {
       smallBlast: 'Kleine Explosion', blast: 'Explosion', bigBlast: 'Große Explosion', fire: 'Fängt Feuer', bigFire: 'Großes Feuer', dry: 'Leere Waffe', drawn: 'Bogen ganz gespannt', chip: 'Repariert',
       hurt: 'Verletzt', down: 'Geht zu Boden', revived: 'Wiederbelebt', healed: 'Geheilt', spared: 'Adrenalin fängt einen tödlichen Treffer ab', touchdown: 'Landet nach einem Sprung', saved: 'Überlebt einen tödlichen Treffer', dodge: 'Weicht aus', appear: 'Wieder sichtbar', leech: 'Trinkt Blut',
       block: 'Schild blockt', perfect: 'Perfekt geblockt', shieldBroken: 'Schild zerbricht', coin: 'Münze', gathered: 'Münzen heilen',
-      wave: 'Eine Welle beginnt', bossWave: 'Der Kasten kommt', fury: 'Zombies werden schneller', cleared: 'Welle geschafft', over: 'Überrannt',
+      wave: 'Eine Welle beginnt', bossWave: 'Der Kasten kommt', fury: 'Zombies werden schneller', cleared: 'Welle geschafft', over: 'Überrannt', trophy: 'Der Kasten hinterlässt ein Geschenk', claim: 'Zeit zum Einsammeln', award: 'Ein Geschenk wird geöffnet',
       freeze: 'Eisfass', discharge: 'Stromfass', looterComes: 'Ein Beutedieb taucht auf', looterGone: 'Ein Beutedieb entkommt', crate: 'Eine Waffenkiste kommt', medical: 'Eine Arzneikiste kommt', crateOpen: 'Eine Kiste bricht auf', reel: 'Nimmt das Fragezeichen', prizeGreat: 'Glücksfund', prizeFine: 'Brauchbarer Fund', prizeRubbish: 'Pech gehabt', spent: 'Die gefundene Waffe ist leer',
     },
     ui: {

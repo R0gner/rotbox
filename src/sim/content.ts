@@ -1302,6 +1302,18 @@ export const zombieHpScale = (w: number) => 1 + GROWTH.hp * (w - 1) + LATE.hp * 
 /** What weapons out of crates do in a wave compared with the first one: as much more as the zombies endure. Nothing else makes them better or worse. */
 export const cratePower = zombieHpScale;
 export const zombieDamageScale = (w: number, arena = false) => 1 + (arena ? GROWTH.duel : GROWTH.damage) * (w - 1) + LATE.damage * late(w);
+/** What every boss leaves besides its coins, and the time to pick it all up, see spoils.ts */
+export const SPOILS = {
+  /** Seconds after a wave with a boss until the rest of the coins is divided. Over earlier when nothing lies there any more. */
+  seconds: 10,
+  /** How close somebody has to come to the present, apart from their own size */
+  reach: 20,
+  /** Chance of the rarest kind instead of the one below: in wave 5, for every wave after it, and at most. Luck multiplies it like in the shop. */
+  rarest: { base: 0.15, perWave: 0.02, most: 0.6 },
+} as const;
+/** The chance that a present for somebody with so much luck is of the rarest kind */
+export const rarestChance = (w: number, luckPercent: number): number =>
+  Math.min(SPOILS.rarest.most, (SPOILS.rarest.base + SPOILS.rarest.perWave * Math.max(0, w - BOSS_EVERY)) * Math.max(LEAST.luck, 1 + luckPercent / 100));
 /** Weapon crates and medical crates, see crates.ts */
 export const CRATES = {
   /** A few shots of any weapon, also in late waves */

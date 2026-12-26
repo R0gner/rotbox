@@ -13,6 +13,7 @@ import { MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type EnemyShot, type Fuse, 
 import type { Arena } from './arena';
 import type { Corpse } from './corpses';
 import { CRATE_KINDS, FIND_KINDS, type Arrival, type Aside, type Crate, type Find } from './crates';
+import type { Trophy } from './spoils';
 import type { Due } from './levels/types';
 import { walls, type Unit, type Zone } from './units';
 
@@ -30,7 +31,7 @@ export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', '
 export function saveSim(sim: Sim) {
   const rows = <K extends (typeof ZOMBIE_ARRAYS | typeof BULLET_ARRAYS)[number]>(names: readonly K[], n: number) =>
     Object.fromEntries(names.map((k) => [k, Array.from(sim[k].subarray(0, n))])) as Record<K, number[]>;
-  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due } = sim;
+  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, trophies, claim, due } = sim;
   const { solid, props, lamps, dist } = sim.map;
   return {
     version: SAVE_VERSION,
@@ -40,7 +41,7 @@ export function saveSim(sim: Sim) {
     phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests,
     ...sim.internals,
     map: { solid: Array.from(solid), props, lamps, dist: Array.from(dist) },
-    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due,
+    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, trophies, claim, due,
     zombies: rows(ZOMBIE_ARRAYS, sim.zn),    bullets: rows(BULLET_ARRAYS, sim.bn),
     bulletHits: Array.from(sim.bulletHits.subarray(0, sim.bn * 4)),
   };
@@ -226,6 +227,9 @@ function read(data: unknown): Sim {
   sim.finds = list(shape<Find>({ ...pos, kind: oneOf(FIND_KINDS), life: num }))(o.finds ?? []);
   sim.arrivals = list(shape<Arrival>({ kind: oneOf(CRATE_KINDS), wait: num }))(o.arrivals ?? []);
   sim.coins = list(shape<Coin>({ ...moving, id: int(1), value: num, age: num, pull: bool, out: maybe(num) }))(o.coins);
+  // Older saves are from when bosses left only coins
+  sim.trophies = list(shape<Trophy>(pos))(o.trophies ?? []);
+  sim.claim = o.claim === undefined ? 0 : num(o.claim);
 
   const map = obj(o.map), tiles = COLS * ROWS;
   sim.map.solid.set(list(int(0, 1), tiles, tiles)(map.solid));
