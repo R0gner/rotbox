@@ -113,7 +113,7 @@ interface Drop { x: number; y: number; vx: number; vy: number; age: number }
 const flows = new WeakMap<Player, Drop[]>();
 const MAX_DROPS = 40;
 
-function bleed(p: Player, x: number, y: number, n: number): void {
+export function bleed(p: Player, x: number, y: number, n: number): void {
   let list = flows.get(p);
   if (!list) flows.set(p, (list = []));
   for (let k = 0; k < n && list.length < MAX_DROPS; k++) {
@@ -161,7 +161,7 @@ function flow(r: Renderer, p: Player, x: number, y: number, dt: number): void {
 }
 
 /** Seven bats around the place the player is at, spreading out from it in the first moments */
-function swarm(r: Renderer, p: Player, x: number, y: number): void {
+export function swarm(r: Renderer, p: Player, x: number, y: number): void {
   const since = Math.max(0, batSeconds(p.abilities[0].tier) - p.form), spread = Math.min(1, 0.25 + since * 5);
   const heading = p.moving ? p.dashA : p.face, t = r.time;
   for (let i = 0; i < 6; i++) {
@@ -174,7 +174,7 @@ function swarm(r: Renderer, p: Player, x: number, y: number): void {
   }
 }
 
-function burstOfBats(r: Renderer, x: number, y: number): void {
+export function burstOfBats(r: Renderer, x: number, y: number): void {
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * 6.28 + rand(-0.3, 0.3), v = rand(150, 320);
     r.emit({ tex: r.atlas.extra[i % 2 ? 'vampireBat' : 'vampireBatUp']!, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: a, life: rand(0.3, 0.5), size: rand(0.6, 0.9), drag: 4 });

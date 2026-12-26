@@ -7,10 +7,12 @@ import { WORLD_H, WORLD_W } from '../map';
 import { PLAYER_RADIUS, TICK, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { pushOut } from '../units';
+import { rulesOf } from '../levels';
+import { NOVAS, TIDE, chosen, inTide } from '../levels/undead';
 import type { Kit } from './types';
 
 /** Healing by blood counts as lifesteal in the statistics */
-function heal(p: Player, amount: number): void {
+export function heal(p: Player, amount: number): void {
   const hp = p.hp;
   p.hp = Math.min(p.stats.maxHp, p.hp + amount);
   p.round.lifesteal += p.hp - hp;
@@ -45,7 +47,12 @@ function fly(sim: Sim, p: Player, mx: number, my: number): void {
   p.invuln = Math.max(p.invuln, TICK * 4);
   p.kx = p.ky = 0;
   const step = BATS.speed * TICK, over = p.form <= TICK / 2;
-  if (over && free(sim, p.x, p.y)) { p.form = 0; return; }
+  const { tier } = p.abilities[0], rules = rulesOf('bats', tier);
+  if (over && free(sim, p.x, p.y)) {
+    p.form = 0;
+    if (!sim.replica) rules.over?.(sim, p, tier);
+    return;
+  }
   if (over) {
     p.form = TICK;
     const to = landing(sim, p), d = Math.hypot(to.x - p.x, to.y - p.y), k = d > step ? step / d : 1;
@@ -55,12 +62,13 @@ function fly(sim: Sim, p: Player, mx: number, my: number): void {
   }
   p.x = Math.min(WORLD_W - PLAYER_RADIUS, Math.max(PLAYER_RADIUS, p.x + mx * step));
   p.y = Math.min(WORLD_H - PLAYER_RADIUS, Math.max(PLAYER_RADIUS, p.y + my * step));
+  if (!sim.replica) rules.passes?.(sim, p, tier);
 }
 
-/** Everybody around loses blood, is pulled closer and feeds the one in the middle. It costs some health first. */
-function nova(sim: Sim, p: Player, tier: number, power: number): void {
-  const radius = byTier(NOVA.radius, NOVA.perTier, tier), dmg = sim.damageOf(p, NOVA.damage * power, 'other');
-  if (!sim.replica) p.hp -= p.hp * NOVA.cost;
+export const novaRadius = (tier: number): number => byTier(NOVA.radius, NOVA.perTier, tier);
+/** Everybody around loses blood and is pulled closer. Returns how many it were. */
+export function suck(sim: Sim, p: Player, tier: number, power: number): number {
+  const radius = novaRadius(tier), dmg = sim.damageOf(p, NOVA.damage * power, 'other');
   let victims = 0;
   const drain = (x: number, y: number) => {
     victims++;
@@ -77,7 +85,16 @@ function nova(sim: Sim, p: Player, tier: number, power: number): void {
     drain(o.x, o.y);
     sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.bloodnova, knock: -NOVA.pull });
   }
-  if (!sim.replica) heal(p, Math.min(victims, Math.round(byTier(NOVA.victims, NOVA.victimsPerTier, tier))) * NOVA.heal * p.stats.maxHp);
+  return victims;
+}
+/** Their blood feeds the one in the middle. It costs some health first. */
+function nova(sim: Sim, p: Player, tier: number, power: number): void {
+  if (!sim.replica) p.hp -= p.hp * NOVA.cost;
+  const victims = suck(sim, p, tier, power * NOVAS.first[tier - 1]!);
+  if (sim.replica) return;
+  const blood = Math.min(victims, Math.round(byTier(NOVA.victims, NOVA.victimsPerTier, tier))) * NOVA.heal * p.stats.maxHp, room = p.stats.maxHp - p.hp;
+  heal(p, blood);
+  if (blood > room) rulesOf('bloodnova', tier).spills?.(sim, p, tier, blood - room, novaRadius(tier));
 }
 
 export const vampire: Kit = {
@@ -94,7 +111,11 @@ export const vampire: Kit = {
   recasts: {
     bats(_sim, p) {
       if (p.form <= 0 || p.abilities[0].id !== 'bats') return false;
-      if (p.form <= batSeconds(p.abilities[0].tier) - BATS.minimum) p.form = TICK;
+      if (p.form > batSeconds(p.abilities[0].tier) - BATS.minimum) return true;
+      const at = chosen(p);
+      p.x = Math.min(WORLD_W - PLAYER_RADIUS, Math.max(PLAYER_RADIUS, at.x));
+      p.y = Math.min(WORLD_H - PLAYER_RADIUS, Math.max(PLAYER_RADIUS, at.y));
+      p.form = TICK;
       return true;
     },
   },
@@ -110,7 +131,7 @@ export const vampire: Kit = {
     sim.events.push({ t: 'leech', player: p.id, x, y });
   },
   // The less is left, the faster and stronger
-  speed: (_sim, p) => 1 + THIRST.speed * bloodlust(p),
+  speed: (_sim, p) => (1 + THIRST.speed * bloodlust(p)) * (inTide(p) ? TIDE.speed : 1),
   haste: (p) => 1 + THIRST.attack * bloodlust(p),
   deal: (p, damage) => damage * (1 + THIRST.damage * bloodlust(p)),
 };

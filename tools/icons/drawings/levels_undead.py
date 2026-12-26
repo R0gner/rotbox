@@ -1,4 +1,6 @@
-"""Levels of the necromancer: Bone Wand, Skull Staff, Soul Storm, Raise Dead"""
+"""Levels of the necromancer and the vampire: Bone Wand, Skull Staff, Soul Storm, Raise Dead, Claws, Scythe, Wraith Walk, Bat Form, Blood Nova"""
+import math
+
 from kit import SOULFIRE, Icon, box, ell, flame, icon, poly, star, sweep, tube
 
 BONE = 'M-8,-2C-7,8 -7,30 -8,40C-18,38 -22,50 -14,55C-14,64 -3,66 0,59C3,66 14,64 14,55C22,50 18,38 8,40C7,30 7,8 8,-2Z'
@@ -244,4 +246,292 @@ def king():
     k.part(poly([(42, 14, 2), (37, -14, 2), (52, -2, 2), (64, -22, 2), (76, -2, 2), (91, -14, 2), (86, 14, 2)]), 'gold', lo=5, hi=4)
     head(k, 64, 38, 0, .8, 'gold')
     earth(k)
+    return k
+
+
+# --- Claws ----------------------------------------------------------------------------------------------
+def drop(k, x, y, s=1., rot=0, ramp='red', line=3):
+    with k.at(x, y, rot, s):
+        k.part('M0,-20C10,-6 14,0 14,7C14,16 8,21 0,21C-8,21 -14,16 -14,7C-14,0 -10,-6 0,-20Z', ramp, lo=5, hi=3, line=line)
+
+
+def nails(k, nail, tip, glove, cuff, long=1.):
+    """The hand of the claws as on level I"""
+    for x, y, a, s in ((-25, -6, -27, .86), (25, -4, 27, .8), (-9, -12, -9, 1), (10, -12, 9, 1)):
+        with k.at(x, y, a, s):
+            with k.at(sx=1, sy=long):
+                k.part('M-11,-14C-14,-40 -6,-64 10,-82C13,-56 15,-34 11,-14Z', nail, lo=4)
+                k.on('M-20,-50C-8,-46 -4,-54 1,-46C4,-41 6,-50 20,-46L30,-100L-20,-100Z', tip)
+            k.part(poly([(-11, 8), (-11, -20), (11, -20), (11, 8)], 8), glove, lo=6)
+    k.part('M-12,46C-30,36 -38,14 -32,-2C-26,-10 26,-10 32,0C38,16 28,38 12,46Z', glove, lo=10)
+    k.part(poly([(-24, 40, 6), (24, 40, 6), (30, 62, 5), (-30, 62, 5)]), cuff, lo=8, hi=3)
+
+
+@icon('weapon-claws-2')
+def wounds():
+    k = Icon('weapon-claws-2')
+    # Four long wounds, and they run
+    for i, (x, y) in enumerate(((22, 8), (50, 0), (78, 4), (106, 14))):
+        with k.at(x, y, 14):
+            k.part('M0,0C11,22 13,52 4,86C-9,56 -11,24 0,0Z', 'red', lo=4)
+            k.on('M1,14C5,30 6,48 3,66C-3,46 -3,30 1,14Z', 'blood-')
+    for x, y, s in ((8, 106, .82), (38, 104, 1), (68, 112, .72), (94, 116, .95)):
+        drop(k, x, y, s)
+    return k
+
+
+@icon('weapon-claws-3')
+def feast():
+    k = Icon('weapon-claws-3')
+    with k.at(rot=42):
+        nails(k, 'soot', 'red', 'violet', 'red')
+        # The palm has a mouth
+        k.part('M-25,14C-14,0 14,0 25,14C18,34 -18,34 -25,14Z', 'blood-', line=3)
+        for x in (-13, 0, 13):
+            k.part(poly([(x - 6, 6, 1), (x + 6, 6, 1), (x, 19, 1)]), 'bone', line=2.4)
+    return k
+
+
+@icon('weapon-claws-4')
+def elder():
+    k = Icon('weapon-claws-4')
+    with k.at(rot=42):
+        # A second hand of blood behind the first
+        with k.at(0, -20, 0, 1.2):
+            for x, y, a, s in ((-28, -6, -36, .9), (28, -4, 36, .86), (0, -16, 0, 1.06)):
+                with k.at(x, y, a, s):
+                    k.part('M-14,0C-17,-40 -8,-66 8,-88C15,-56 18,-30 14,0Z', 'red', lo=6, hi=4)
+        nails(k, 'blood', 'red+', 'soot', 'gold', .78)
+    return k
+
+
+# --- Scythe ---------------------------------------------------------------------------------------------
+def scythe(k, wood, steel, edge, bind):
+    k.limb('M22,120C40,92 62,74 84,24', 13, wood, lo=4, hi=2.4)
+    k.limb('M51,84L67,97', 10, wood, lo=4, hi=2)
+    k.part('M98,16C70,-8 14,-2 -10,58C16,34 48,28 84,42Z', steel, lo=5)
+    k.on('M-14,62C12,28 50,18 90,33L84,60L-10,70Z', edge)
+    with k.at(88, 25, 24):
+        k.part(poly([(-11, -18), (11, -18), (11, 18), (-11, 18)], 5), bind, lo=6, hi=2.4)
+
+
+@icon('weapon-scythe-2')
+def harvest():
+    k = Icon('weapon-scythe-2')
+    # A sheaf in front of the blade
+    scythe(k, 'wood', 'steel', 'gold', 'gold')
+    for x, a in ((74, -26), (110, 26), (92, 0)):
+        with k.at(x, 118, a):
+            k.limb('M0,0L0,-36', 5, 'gold', line=3)
+            for y in (-30, -42):
+                for s in (-1, 1):
+                    k.part(ell(s * 6, y, 5.4, 8), 'gold', lo=3, line=2.6)
+            k.part(ell(0, -54, 5.4, 9), 'gold', lo=3, line=2.6)
+    k.part(poly([(78, 98, 4), (106, 98, 4), (106, 109, 4), (78, 109, 4)]), 'red', lo=4, line=3)
+    return k
+
+
+@icon('weapon-scythe-3')
+def due():
+    k = Icon('weapon-scythe-3')
+    # The skull that hangs over whoever is next
+    scythe(k, 'soot', 'night', 'bone', 'violet')
+    head(k, 92, 86, 8, .92, 'red')
+    return k
+
+
+@icon('weapon-scythe-4')
+def last_harvest():
+    k = Icon('weapon-scythe-4')
+    # A moon that has become a blade, and souls that follow it round
+    k.part('M96,0C48,-14 -4,16 -6,66C-8,112 34,136 76,128C46,116 28,92 32,62C36,32 62,10 96,0Z', 'pink', lo=9, hi=6)
+    k.on('M96,0C62,10 36,32 32,62C28,92 46,116 76,128L70,128C38,112 20,90 25,60C30,32 58,10 96,0Z', 'red')
+    for x, y, r, s in ((92, 34, -62, .9), (98, 74, -96, .8), (92, 112, -128, .68)):
+        spirit(k, x, y, r, s, 'pink')
+    return k
+
+
+# --- Wraith Walk ----------------------------------------------------------------------------------------
+def bony_hand(k, ramp='bone'):
+    for d in ([(26, 60, 15), (18, 38, 13), (14, 18, 11)], [(42, 54, 15), (40, 28, 13), (40, 4, 11)], [(58, 54, 15), (62, 28, 13), (66, 6, 11)], [(72, 62, 15), (82, 42, 13), (90, 24, 11)], [(30, 82, 15), (8, 74, 13), (-6, 62, 11)]):
+        k.part(tube(d), ramp, line=3)
+    k.part(poly([(20, 58, 9), (76, 58, 9), (68, 100, 8), (34, 100, 8)]), ramp, lo=7, hi=4)
+
+
+@icon('ability-wraith-2')
+def cold_touch():
+    k = Icon('ability-wraith-2')
+    # A hand of bones, and ice where it touches
+    bony_hand(k)
+    k.part(poly([(24, 94, 5), (78, 94, 5), (90, 126, 5), (12, 126, 5)]), 'violet', lo=7, hi=4)
+    with k.at(94, 76):
+        for a in (0, 60, 120):
+            k.limb(poly_line(a, 29), 8, 'glass', line=3)
+        for a in range(0, 360, 60):
+            with k.at(0, 0, a):
+                k.limb('M12,-8L19,0L12,8', 5, 'glass', line=2.6)
+    return k
+
+
+def poly_line(a, r):
+    x, y = r * math.cos(math.radians(a)), r * math.sin(math.radians(a))
+    return f'M{-x:.1f},{-y:.1f}L{x:.1f},{y:.1f}'
+
+
+@icon('ability-wraith-3')
+def collector():
+    k = Icon('ability-wraith-3')
+    # Three it has already, in a lantern
+    k.limb('M38,24C38,-10 90,-10 90,24', 9, 'gun', lo=3)
+    k.part(poly([(28, 22, 5), (100, 22, 5), (108, 36, 4), (20, 36, 4)]), 'violet', lo=5, hi=3)
+    k.part(poly([(28, 34, 4), (100, 34, 4), (96, 110, 4), (32, 110, 4)]), 'night-', line=3.4)
+    for x, y, r, s in ((60, 54, -14, .74), (72, 76, 194, .74), (58, 97, -10, .62)):
+        spirit(k, x, y, r, s)
+    for x in (34, 94):
+        k.limb(f'M{x},36L{x},108', 7, 'violet', line=3)
+    k.part(poly([(20, 106, 4), (108, 106, 4), (114, 124, 5), (14, 124, 5)]), 'violet', lo=6, hi=3)
+    return k
+
+
+@icon('ability-wraith-4')
+def possession():
+    k = Icon('ability-wraith-4')
+    # Somebody else looks out of the zombie
+    k.part('M24,34C4,30 -4,6 14,-8C16,8 30,10 40,18ZM104,34C124,30 132,6 114,-8C112,8 98,10 88,18Z', 'soul', lo=4, hi=3)
+    k.part('M64,8C96,8 108,28 106,56C104,76 98,84 94,92L92,116L36,116L34,92C30,84 24,76 22,56C20,28 32,8 64,8Z', 'zombie', lo=10, hi=5)
+    k.part('M22,42C22,16 38,2 64,2C90,2 106,16 106,42C94,30 86,36 78,26C70,34 56,34 48,26C42,36 32,30 22,42Z', 'hair', lo=5, hi=3)
+    for s in (-1, 1):
+        k.part(ell(64 + s * 20, 56, 13, 14), 'ink', line=3)
+        k.part(ell(64 + s * 20, 57, 8, 9), 'soul', line=0)
+    k.part(poly([(42, 84, 5), (86, 84, 5), (82, 104, 5), (46, 104, 5)]), 'soul-', line=3)
+    for x in (52, 64, 76):
+        k.part(poly([(x - 5, 84, 1), (x + 5, 84, 1), (x, 94, 1)]), 'bone', line=2.4)
+    return k
+
+
+@icon('ability-wraith-5')
+def banshee():
+    k = Icon('ability-wraith-5')
+    # Nothing but hair and scream
+    k.part('M64,-4C104,-6 118,24 114,56C112,82 128,96 122,126C108,118 104,108 98,104C96,116 90,124 80,130C80,118 74,112 64,112C54,112 48,118 48,130C38,124 32,116 30,104C24,108 20,118 6,126C0,96 16,82 14,56C10,24 24,-6 64,-4Z', 'glass', lo=9, hi=6)
+    k.part('M64,12C88,12 98,28 94,54C92,82 80,106 64,106C48,106 36,82 34,54C30,28 40,12 64,12Z', 'pale', lo=8, hi=4)
+    for s in (-1, 1):
+        k.part(f'M{64 + s * 7},46C{64 + s * 10},30 {64 + s * 24},28 {64 + s * 24},40C{64 + s * 23},52 {64 + s * 12},56 {64 + s * 7},46Z', 'ink', line=0)
+        k.part(ell(64 + s * 16, 42, 4), 'glass+', line=0)
+    k.part(ell(64, 80, 11, 19), 'night-', line=3)
+    return k
+
+
+# --- Bat Form -------------------------------------------------------------------------------------------
+def bat(k, x, y, a, s, wing='red', body='gun', eye='gold+', fangs=False, line=3):
+    with k.at(x, y, a, s):
+        for side_ in (-1, 1):
+            with k.at(0, 0, 0, side_):
+                k.part('M6,-2C16,-10 22,-24 26,-46C46,-42 60,-20 62,14C54,4 48,4 42,14C38,4 30,6 26,18C22,10 14,10 6,16Z', wing, lo=5, line=line)
+        k.part('M-19,-20L-19,-42L-6,-29L6,-29L19,-42L19,-20C24,-4 18,16 0,25C-18,16 -24,-4 -19,-20Z', body, lo=5, line=line)
+        for side_ in (-1, 1):
+            k.on(f'M{side_ * 2},-9L{side_ * 17},-19C{side_ * 19},-4 {side_ * 6},2 {side_ * 2},-9Z', eye, free=True)
+        if fangs:
+            k.on('M-9,5L9,5L6.5,15L3,8L-3,8L-6.5,15Z', 'bone+', free=True)
+
+
+@icon('ability-bats-2')
+def blood_trail():
+    k = Icon('ability-bats-2')
+    # A trail of drops leads up to it
+    for x, y, s, a in ((14, 114, .95, 40), (34, 88, .75, 40), (6, 82, .55, 40)):
+        drop(k, x, y, s, a)
+    bat(k, 76, 46, 16, 1.02, 'blood', 'gun', 'red+', True, 3.6)
+    return k
+
+
+@icon('ability-bats-3')
+def scatter():
+    k = Icon('ability-bats-3')
+    # Three ways at once
+    bat(k, 20, 84, -30, .8, 'blood')
+    bat(k, 108, 84, 30, .8, 'blood')
+    bat(k, 64, 34, 0, 1.0, fangs=True)
+    return k
+
+
+@icon('ability-bats-4')
+def roost():
+    k = Icon('ability-bats-4')
+    # Two of them hang from a branch, wrapped in their wings
+    k.limb('M-4,18C30,6 88,26 134,8', 13, 'wood', lo=4, hi=3)
+    k.limb('M100,16L118,34', 8, 'wood', lo=3)
+    for x, s in ((36, 1), (88, .86)):
+        with k.at(x, 26, 0, s):
+            k.limb('M-8,-6L-8,8M8,-6L8,8', 6, 'gun', line=3)
+            k.part('M0,76L-6,74C-14,86 -18,88 -20,98L-6,90L6,90L20,98C18,88 14,86 6,74Z', 'gun', line=3)
+            k.part(ell(0, 74, 17, 16), 'gun', lo=5)
+            for t in (-1, 1):
+                k.on(ell(t * 7, 78, 4.4, 4), 'red+')
+                k.part(f'M{t * 1},4C{t * 26},2 {t * 34},34 {t * 22},70C{t * 14},60 {t * 6},62 {t * 1},68Z', 'red', lo=6, line=3)
+    return k
+
+
+@icon('ability-bats-5')
+def night_court():
+    k = Icon('ability-bats-5')
+    # The one with the crown, the moon behind, the court around
+    k.part(ell(64, 56, 54), 'violet', lo=9, hi=6)
+    for x, y, r in ((36, 34, 8), (92, 78, 10), (86, 26, 5)):
+        k.on(ell(x, y, r), 'violet-')
+    for x, y, a in ((8, 22, -24), (120, 22, 24)):
+        bat(k, x, y, a, .36, 'soot', 'gun', 'violet+')
+    bat(k, 64, 76, 0, .98, 'red', 'gun', 'gold+', True, 3.6)
+    k.part(poly([(44, 42, 2), (39, 17, 2), (54, 28, 2), (64, 10, 2), (74, 28, 2), (89, 17, 2), (84, 42, 2)]), 'gold', lo=5, hi=4)
+    return k
+
+
+# --- Blood Nova -----------------------------------------------------------------------------------------
+@icon('ability-bloodnova-2')
+def clot():
+    k = Icon('ability-bloodnova-2')
+    # A drop as hard as a shield
+    k.part('M64,-6C88,28 106,48 106,76C106,104 88,122 64,122C40,122 22,104 22,76C22,48 40,28 64,-6Z', 'red', lo=11, hi=6)
+    k.part(poly([(64, 38, 3), (90, 48, 6), (88, 80, 10), (64, 104, 4), (40, 80, 10), (38, 48, 6)]), 'blood', lo=7, line=3.4)
+    k.on('M64,38L90,48L88,80L64,104Z', 'blood-')
+    for x, y, s in ((8, 28, .6), (120, 28, .6)):
+        drop(k, x, y, s)
+    return k
+
+
+@icon('ability-bloodnova-3')
+def red_tide():
+    k = Icon('ability-bloodnova-3')
+    # A pool with waves that run outwards, and it is still filling
+    k.part(ell(64, 88, 66, 34), 'blood', lo=8, hi=5)
+    k.part(ell(64, 86, 47, 22), 'red', lo=5, hi=4, line=3)
+    k.part(ell(64, 84, 26, 11), 'blood', lo=0, line=3)
+    k.part('M38,82C44,70 48,72 50,62C54,72 58,66 64,54C70,66 74,72 78,62C80,72 84,70 90,82C80,92 48,92 38,82Z', 'red', lo=5, hi=3, line=3)
+    drop(k, 64, 16, 1.25)
+    for x, y in ((30, 48), (98, 48)):
+        drop(k, x, y, .6)
+    return k
+
+
+@icon('ability-bloodnova-4')
+def transfusion():
+    k = Icon('ability-bloodnova-4')
+    # Two hearts on one thread
+    k.limb('M34,70C28,122 98,128 98,92', 8, 'red', lo=3)
+    for x, y, s, ramp in ((38, 40, .92, 'red'), (98, 78, .62, 'pink')):
+        with k.at(x, y, -8, s):
+            k.part('M0,44C-20,30 -46,10 -46,-14C-46,-32 -34,-42 -21,-42C-11,-42 -3,-36 0,-27C3,-36 11,-42 21,-42C34,-42 46,-32 46,-14C46,10 20,30 0,44Z', ramp, lo=9, hi=6)
+    drop(k, 98, 26, .8)
+    return k
+
+
+@icon('ability-bloodnova-5')
+def blood_moon():
+    k = Icon('ability-bloodnova-5')
+    # A full moon that drips, a bat in front of it
+    k.part(ell(64, 54, 58), 'orange', lo=12, hi=7)
+    for x, y, r in ((36, 30, 12), (92, 40, 9), (62, 14, 6), (98, 72, 6)):
+        k.on(ell(x, y, r), 'orange-')
+    k.part('M8,70C20,78 30,70 42,78C54,86 72,70 86,78C98,84 108,74 120,70C116,92 104,96 100,96C98,112 88,112 88,98C84,100 78,102 74,102C74,130 58,130 58,103C50,103 44,101 40,98C38,114 27,112 28,92C18,86 10,80 8,70Z', 'red', lo=6, hi=3)
+    bat(k, 64, 56, 0, .62, 'soot', 'gun', 'red+')
     return k
