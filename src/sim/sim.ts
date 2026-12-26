@@ -5,7 +5,7 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS,
+  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS,
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
@@ -1310,7 +1310,7 @@ export class Sim {
     this.zkx[i] = this.zky[i] = 0;
     const { omen } = this, elite = type < Z_BOSS && omen.elites > 0 && this.rng.next() * 100 < omen.elites;
     this.zelite[i] = elite ? 1 : 0;
-    const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * shareOf(omen, type) * zombieHpScale(this.wave) * (type === Z_BOSS ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
+    const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * shareOf(omen, type) * toughness(type, this.wave) * (type === Z_BOSS ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
     this.zhp[i] = this.zmax[i] = hp;
     this.zspd[i] = d.speed * this.rng.range(1 - d.vary, 1 + d.vary) * (1 + Math.min(d.haste, this.wave * 0.01)) * (1 + (type === Z_LOOTER ? 0 : omen.speed) / 100);
     this.zrot[i] = this.rng.range(-3, 3);

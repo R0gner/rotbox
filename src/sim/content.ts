@@ -1303,8 +1303,8 @@ export const BOT_SKILLS = {
 export const LATE = { from: 10, hp: 0.2, damage: 0.02, price: 0.008 };
 /** What every wave adds, from the first one on. Three or four new things after every wave are the reason for hp. damage makes up for armor and for the health that coins give back, duel is the same for every round in the arena, where there are none. */
 export const GROWTH = { hp: 0.18, damage: 0.05, duel: 0.01, price: 0.065 };
-/** Exponent of gearScale: 0 = always the same, 1 = as much more as the zombies endure */
-export const GEAR = { keeps: 0.5 };
+/** How much of the growing health of the zombies others keep up with, as an exponent: 0 = always the same, 1 = all of it. gear: see gearScale, boss: see toughness */
+export const KEEPS = { gear: 0.5, boss: 0.85 };
 /** Coins for surviving a wave: base + perWave * w */
 export const BONUS = { base: 24, perWave: 3 };
 const late = (w: number) => Math.max(0, w - LATE.from) ** 2;
@@ -1316,7 +1316,9 @@ export const leechShare = (w: number) => 1 / zombieHpScale(w);
  * halfway: what the player buys makes them stronger on top, and whoever has nothing but guns has to buy all of it.
  * What nobody can make stronger, like barrels, thorns and weapons out of crates, keeps up completely.
  */
-export const gearScale = (w: number) => zombieHpScale(w) ** GEAR.keeps;
+export const gearScale = (w: number) => zombieHpScale(w) ** KEEPS.gear;
+/** The same for the zombies themselves by kind. The boss is one alone and has more health with every player already: with all of it nobody would get it down before the others are furious. */
+export const toughness = (type: number, w: number) => zombieHpScale(w) ** (type === Z_BOSS ? KEEPS.boss : 1);
 /** What weapons out of crates do in a wave compared with the first one: as much more as the zombies endure. Nothing else makes them better or worse. */
 export const cratePower = zombieHpScale;
 export const zombieDamageScale = (w: number, arena = false) => 1 + (arena ? GROWTH.duel : GROWTH.damage) * (w - 1) + LATE.damage * late(w);

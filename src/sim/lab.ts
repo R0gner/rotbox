@@ -3,7 +3,7 @@
  * Only a Sim opened with openLab() is affected. Everything here changes the simulation from the outside.
  */
 import type { BotSkill } from './bot';
-import { ZOMBIES, Z_BOSS, Z_RUNNER, abilitySlot, capacity, characterStats, isPrize, rescuer, shareOf, zombieHpScale, type AbilityId, type CharacterId, type ItemId, type WeaponId } from './content';
+import { ZOMBIES, Z_BOSS, Z_RUNNER, abilitySlot, capacity, characterStats, isPrize, rescuer, shareOf, toughness, type AbilityId, type CharacterId, type ItemId, type WeaponId } from './content';
 import { dig, rising } from './corpses';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { endCrates, lend, stepLoan, takeBack } from './crates';
@@ -210,8 +210,8 @@ export function setEndless(sim: Sim, on: boolean): void {
 /** The wave scales health, damage and speed of enemies, also of those already there. */
 export function setWave(sim: Sim, wave: number): void {
   const next = Math.min(MAX_LAB_WAVE, Math.max(1, wave)), pace = (w: number) => 1 + Math.min(0.3, w * 0.01);
-  const hp = zombieHpScale(next) / zombieHpScale(sim.wave), speed = pace(next) / pace(sim.wave);
-  for (let i = 0; i < sim.zn; i++) { sim.zhp[i]! *= hp; sim.zmax[i]! *= hp; sim.zspd[i]! *= speed; }
+  const speed = pace(next) / pace(sim.wave);
+  for (let i = 0; i < sim.zn; i++) { const type = sim.ztype[i]!, hp = toughness(type, next) / toughness(type, sim.wave); sim.zhp[i]! *= hp; sim.zmax[i]! *= hp; sim.zspd[i]! *= speed; }
   sim.wave = next;
 }
 
