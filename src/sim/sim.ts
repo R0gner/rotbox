@@ -336,7 +336,7 @@ const seekOf = (source: number) => (seeking ??= SOURCES.map((s) => (WEAPONS as P
 
 const HC = 40; // tile size of the collision grid
 const HCOLS = Math.ceil(WORLD_W / HC), HROWS = Math.ceil(WORLD_H / HC);
-const MAX_RADIUS = 44;
+const MAX_RADIUS = Math.max(...ZOMBIES.map((z) => z.radius));
 
 export class Sim {
   readonly rng: Rng;
