@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeSnapshot, encodeSnapshot, Writer } from '../../src/net/protocol';
 import {
-  BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, ZOMBIES, Z_BOSS, Z_SPITTER, Z_WALKER, COINS, bossHealth, coinHeal, coinShare, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, zombieDamageScale, zombieHpScale,
+  BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, ZOMBIES, Z_BOSS, Z_SPITTER, Z_WALKER, COINS, bossHealth, coinHeal, coinShare, toughness, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, zombieDamageScale, zombieHpScale,
 } from '../../src/sim/content';
 import { openLab } from '../../src/sim/lab';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -127,7 +127,7 @@ describe('New kinds', () => {
   });
 
   it('the first bosses have less health', () => {
-    const boss = (w: number) => { const { s } = appear(w); return s.zmax[s.ztype.indexOf(Z_BOSS)]! / zombieHpScale(w) / ZOMBIES[Z_BOSS]!.hp; };
+    const boss = (w: number) => { const { s } = appear(w); return s.zmax[s.ztype.indexOf(Z_BOSS)]! / toughness(Z_BOSS, w) / ZOMBIES[Z_BOSS]!.hp; };
     expect(boss(5)).toBeCloseTo(DEBUT.boss[0]!);
     expect(boss(10)).toBeCloseTo(DEBUT.boss[1]!);
     expect(bossHealth(50)).toBe(1);

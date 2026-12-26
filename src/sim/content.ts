@@ -1083,7 +1083,7 @@ export const ZOMBIES: readonly ZombieDef[] = [
  * How many zombies a wave has: base + perWave * w + square * w².
  * For every further player there are perPlayer times as many on top, and the boss has bossPerPlayer times its health on top.
  */
-export const WAVE = { base: 13, perWave: 2.7, square: 0.28, perPlayer: 1.5, bossPerPlayer: 1.5 };
+export const WAVE = { base: 13, perWave: 2.7, square: 0.28, perPlayer: 1.5, bossPerPlayer: 1.2 };
 /** What all of them together are worth, in coins of a walker. Apart from their number, so that bigger waves make nobody richer. */
 export const PURSE = { base: 17, perWave: 1.5, square: 0.06 };
 /** Seconds within which they appear: base + perWave * w, at most so many */
@@ -1300,11 +1300,11 @@ export const BOT_SKILLS = {
  * What the players buy adds up and multiplies: without this, a run that got past the first ten waves could not be lost any more.
  * After wave `from`, health and damage of the zombies and the prices grow by this much more, times the square of the waves since.
  */
-export const LATE = { from: 10, hp: 0.2, damage: 0.02, price: 0.008 };
-/** What every wave adds, from the first one on. Three or four new things after every wave are the reason for hp. damage makes up for armor and for the health that coins give back, duel is the same for every round in the arena, where there are none. */
+export const LATE = { from: 10, hp: 0.4, damage: 0.033, price: 0.008 };
+/** What every wave adds, from the first one on. Three or four new things after every wave and the presents of the bosses are the reason for hp. damage makes up for armor and for the health that coins give back, duel is the same for every round in the arena, where there are none. */
 export const GROWTH = { hp: 0.18, damage: 0.05, duel: 0.01, price: 0.065 };
 /** How much of the growing health of the zombies others keep up with, as an exponent: 0 = always the same, 1 = all of it. gear: see gearScale, boss: see toughness */
-export const KEEPS = { gear: 0.5, boss: 0.85 };
+export const KEEPS = { gear: 0.5, boss: 0.8 };
 /** Coins for surviving a wave: base + perWave * w */
 export const BONUS = { base: 24, perWave: 3 };
 const late = (w: number) => Math.max(0, w - LATE.from) ** 2;
