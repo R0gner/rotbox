@@ -88,13 +88,24 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # The layouts are measured to the pixel with this font, others are wider
+      # The layouts are measured to the pixel with this font, others are wider. The servers of Ubuntu sometimes take minutes
+      # for it, so its packages are kept in the cache, until the system or the font has another version.
+      - id: font
+        run: echo "key=font-$ImageOS-$(apt-cache policy fonts-noto-core | awk '/Candidate:/ { print $2 }')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/font/*.deb
+          key: ${{ steps.font.outputs.key }}
       - name: Install the font
         run: |
-          sudo apt-get install -y --no-install-recommends fonts-noto-core > /dev/null || (sudo apt-get update > /dev/null && sudo apt-get install -y --no-install-recommends fonts-noto-core > /dev/null)
-          mkdir -p ~/.config/fontconfig
+          mkdir -p ~/.cache/font/partial ~/.config/fontconfig
+          install() { sudo apt-get install -y --no-install-recommends -o Dir::Cache::archives="$HOME/.cache/font" -o APT::Keep-Downloaded-Packages=true fonts-noto-core > /dev/null; }
+          if ls ~/.cache/font/*.deb && sudo dpkg -i ~/.cache/font/*.deb; then echo "From the cache"; else install || (sudo apt-get update > /dev/null && install); fi
           echo '<fontconfig><alias binding="same"><family>system-ui</family><prefer><family>Noto Sans</family></prefer></alias><alias binding="same"><family>sans-serif</family><prefer><family>Noto Sans</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
-          fc-match system-ui && fc-match Arial && fc-match "Arial Black"
+          fc-match Arial
+          for family in system-ui sans-serif "Arial Black"; do fc-match "$family" | grep -F 'NotoSans-Regular.ttf: "Noto Sans" "Regular"'; done
+          dpkg-query -W fonts-noto-core
+          sha256sum "$(fc-match -f '%{file}' system-ui)"
       - run: npx playwright test $SPECS --shard=${{ matrix.part }}/${{ needs.plan.outputs.of }} --reporter=list
         env:
           SPECS: ${{ needs.plan.outputs.specs }}

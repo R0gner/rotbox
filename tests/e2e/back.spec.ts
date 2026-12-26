@@ -242,7 +242,8 @@ test.describe('at a computer', () => {
     await back(page, 'lobby');
     expect(page.url()).toContain(`#${code}`);
     await entry(page, 'lobbyList', 'Start game').click();
-    await mode(guest).toBe('game');
+    // Either of them may be the first to hear of it, and a step back in the lobby is another one
+    for (const p of [guest, page]) await mode(p).toBe('game');
     await back(page, 'pause');
     expect(page.url()).toContain(`#${code}`);
     await back(page, 'game');
