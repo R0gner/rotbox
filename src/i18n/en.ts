@@ -381,7 +381,7 @@ export const en = {
 
   title: {
     play: 'Play',
-    best: (wave: number) => `Personal best: wave ${wave}`,
+    best: (wave: number) => `Personal best: wave ${wave}`, goal: (waves: number) => `all ${waves} waves survived`,
     language: 'Language',
   },
   setup: {
@@ -474,7 +474,7 @@ export const en = {
     perfect: 'Perfect!',
     shieldBroken: 'Shield broken!',
     seconds: (v: string) => `${v} s`,
-    wave: (n: number) => `Wave ${n}`,
+    wave: (n: number) => `Wave ${n}`, waveOf: (n: number, goal: number) => `Wave ${n} / ${goal}`,
     left: (n: number) => `${n} left`,
     cleared: 'Cleared!', coinsLost: (n: string) => `${n} ${n === '1' ? 'coin' : 'coins'} left lying and lost`,
     claim: 'Pick up what is left!', claimLeft: (s: number) => `Collect: ${s} s`,
@@ -521,6 +521,9 @@ export const en = {
     timeLeft: (s: number) => `${s} s left`,
     health: (now: number, max: number) => `${now} / ${max} health`,
     reroll: 'Reroll',
+    /** In place of rerolling, when there is nothing to reroll */
+    allLocked: 'Everything is locked',
+    lock: 'Lock', unlock: 'Unlock', heal: 'Heal',
     ready: 'Ready',
     waiting: 'Waiting for the others …',
     sold: 'Sold',
@@ -630,7 +633,7 @@ export const en = {
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
     /** What the buttons do in menus */
-    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details and overview', prev: 'Previous page', next: 'Next page', info: 'Explain', start: 'Open or close the menu', page: 'Turn the page' },
+    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details and overview', lock: 'Lock an offer', prev: 'Previous page', next: 'Next page', info: 'Explain', start: 'Open or close the menu', page: 'Turn the page' },
     nothing: 'nothing',
     rumble: 'Vibrate', noRumble: 'This browser cannot make this controller vibrate.',
     labels: 'Labels', auto: 'automatic',
@@ -684,7 +687,7 @@ export const en = {
       smallBlast: 'Small explosion', blast: 'Explosion', bigBlast: 'Big explosion', fire: 'Catches fire', bigFire: 'Big fire', dry: 'Empty weapon', drawn: 'Bow fully drawn', chip: 'Repaired',
       hurt: 'Hurt', down: 'Goes down', revived: 'Revived', healed: 'Healed', spared: 'Adrenaline blocks a deadly hit', touchdown: 'Lands after a jump', saved: 'Survives a deadly hit', dodge: 'Dodges', appear: 'Visible again', leech: 'Drinks blood',
       block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', coin: 'Coin', gathered: 'Coins heal',
-      wave: 'A wave begins', bossWave: 'The Box is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', over: 'Overrun', trophy: 'The Box leaves a present', claim: 'Time to collect', award: 'A present is opened',
+      wave: 'A wave begins', bossWave: 'The Box is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', goal: 'All waves survived', over: 'Overrun', trophy: 'The Box leaves a present', claim: 'Time to collect', award: 'A present is opened',
       freeze: 'Ice barrel', discharge: 'Electric barrel', looterComes: 'A loot runner shows up', looterGone: 'A loot runner gets away', crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
     },
     ui: {
@@ -717,9 +720,11 @@ export const en = {
   },
 
   over: {
-    title: 'Overrun',
+    title: 'Overrun', made: 'You made it',
     record: 'New personal best: ',
     summary: (wave: number, time: string) => `wave ${wave} after ${time} minutes of fighting`,
+    allWaves: (waves: number, time: string) => `all ${waves} waves survived in ${time} minutes of fighting`, goal: (waves: number) => `All ${waves} waves survived`,
+    goOn: 'Keep going without an end', decide: 'Does it go on?', hostDecides: 'The host decides whether it goes on.',
     kills: 'Kills', damage: 'Damage',
   },
 

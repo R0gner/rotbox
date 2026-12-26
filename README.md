@@ -8,7 +8,7 @@ A top-down zombie roguelike for 1 to 4 players, on one screen, online or both at
 
 ## How it plays
 
-- Survive waves of zombies. Every fifth wave brings a boss.
+- Survive 20 waves of zombies. Every fifth wave brings a boss. Whoever has made it can go on without an end.
 - Running away forever does not work: when a wave takes too long, the zombies become faster than you.
 - Moving and aiming are separate: you can walk sideways or backwards and keep shooting, but you are only at full speed towards where you look. Attacking slows you too, the more the heavier the weapon, and strong guns push you away from where you aim. If you do not aim, you face where you walk. Nobody aims for you, except for a little help when playing by touch.
 - You carry two weapons (melee or ranged, depending on the character), a utility that gets you out of trouble and a special that does the damage, both with a cooldown. Each character also has a passive that works all the time.

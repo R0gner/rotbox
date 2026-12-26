@@ -325,12 +325,13 @@ export class NetGame {
       sim.replayEvent(e);
       if (known) this.events.push(e);
     }
-    if (sim.phase !== s.phase && (s.phase === 'shop' || s.phase === 'over')) {
+    if (sim.phase !== s.phase && (s.phase === 'shop' || s.phase === 'goal' || s.phase === 'over')) {
       sim.bn = 0; sim.grenades = []; sim.coins = []; }
     if (sim.phase !== s.phase || sim.wave !== s.wave) this.pending = [];
     sim.phase = s.phase;
     sim.claim = s.claim;
     sim.wave = s.wave;
+    sim.endless = s.endless;
     sim.time = s.time;
     // The server counts the bosses, here it is only about what everybody sees
     sim.omen = gather(sim);

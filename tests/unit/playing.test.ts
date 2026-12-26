@@ -47,6 +47,7 @@ describe('Room.playing', () => {
     expect(counts(() => send({ mx: 1 }))).toBe(false); // something lies on the key
     expect(counts(() => send({ mx: 1, buttons: BTN_PRIMARY }))).toBe(true);
     expect(counts(() => send())).toBe(true); // let go
+    for (const msg of [{ t: 'lock', pid: 0, index: 0, on: true }, { t: 'heal', pid: 0 }] as const) expect(counts(() => room.message(m, msg)), msg.t).toBe(true);
     expect(counts(() => room.message(m, { t: 'ready', pid: 0, on: true }))).toBe(true);
   });
 

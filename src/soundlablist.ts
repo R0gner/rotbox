@@ -198,6 +198,7 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
     trophy: [{ group: 'arena', id: 'trophy', head: waves, icon: icon('enemy', 'boss'), event: ({ x, y }) => ({ t: 'trophy', x, y }) }],
     claim: [{ group: 'arena', id: 'claim', head: waves, icon: icon('thing', 'coin'), event: () => ({ t: 'claim' }) }],
     award: [{ group: 'arena', id: 'award', head: waves, icon: icon('item', 'exo'), event: (at) => ({ t: 'award', id: 'exo', ...at }) }],
+    goal: [{ group: 'arena', id: 'goal', head: waves, icon: icon('ui', 'crown'), event: () => ({ t: 'goal' }) }],
     over: [{ group: 'arena', id: 'over', head: waves, icon: icon('ui', 'dead'), event: () => ({ t: 'over' }) }],
     crate: [
       { group: 'arena', id: 'crate', head: () => t.categories.crate, icon: icon('thing', 'crate'), event: ({ x, y }) => ({ t: 'crate', kind: 'weapon', x, y, open: false }) },

@@ -164,6 +164,7 @@ h1 span { color: var(--red); }
 .note { color: var(--dim); font-size: 14px; max-width: 640px; text-align: center; }
 .note:empty, #best:empty { display: none; }
 #best { color: #ffc845; font-size: 18px; font-weight: 700; }
+#best small { font-size: 14px; }
 .keys { border-collapse: collapse; font-size: 13px; color: #c9ced6; background: rgba(16, 18, 23, .66); border-radius: 10px; }
 .keys th { color: var(--dim); font-weight: 600; }
 .keys th, .keys td { padding: 5px 13px; text-align: center; }
@@ -185,7 +186,7 @@ h1 span { color: var(--red); }
 .bar, .hp { position: relative; flex: 1; height: 19px; border-radius: 6px; background: #2a1514; overflow: hidden; }
 .bar i, .hp i { position: absolute; inset: 0; background: linear-gradient(#f05a45, #b92a1d); transform-origin: left; }
 .bar i { transition: transform .12s; }
-.bar span, .hp span { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 19px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+.bar span, .hp > span { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 19px; font-weight: 800; text-shadow: 0 1px 2px #000; }
 .low .bar { animation: pulse .5s infinite alternate; }
 @keyframes pulse { to { box-shadow: 0 0 0 3px #ff3b2a; } }
 .cells { container: cells / inline-size; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 7px; }
@@ -343,6 +344,12 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .col header b { color: var(--c); }
 .col strong { color: #ffd763; white-space: nowrap; }
 .hp { flex: none; }
+/* First aid: the bar with the health is its button, and shows how much it would be afterwards */
+.hp.heals { height: 26px; border-radius: 8px; }
+.hp button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 100%; padding: 0 8px; overflow: hidden; border: 2px solid transparent; border-radius: 8px; background: #2a1514; color: #fff; font-size: 13px; line-height: 1; white-space: nowrap; text-shadow: 0 1px 2px #000; cursor: pointer; }
+.hp button i.then { background: #2f7d43; } .hp button :is(b, strong) { position: relative; } .hp button small { margin-right: 6px; font-size: inherit; } .hp button b .icon { width: .8em; height: .8em; margin: -.15em .2em 0; }
+.hp button.cur { border-color: #fff; background: #4a2320; } .mouse .hp button:hover { border-color: rgba(255, 255, 255, .6); }
+.hp .poor strong { color: #ffb3a8; } .hp .off { cursor: default; } .hp .off strong { color: #fff; font-weight: 600; } .col.ready .hp.heals { opacity: .62; }
 /* An offer: --high is the height of a line, whatever it says, --chip that of a label. Two rows of labels always have room. */
 .col { --high: 68px; --chip: 18px; --box: 128px; --text: 13px; }
 .row { --r: #8b93a0; border: 2px solid transparent; border-radius: 10px; background: rgba(255, 255, 255, .05); }
@@ -363,9 +370,16 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .offer p { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 5px; max-height: calc(2 * var(--chip) + 2px); overflow: hidden; }
 .offer p span { display: flex; gap: 5px; max-width: 100%; }
 .offer p i { overflow: hidden; text-overflow: ellipsis; padding: 0 5px; border-radius: 5px; background: rgba(0, 0, 0, .28); font-size: 11.5px; line-height: var(--chip); font-weight: 700; font-style: normal; }
+/* The line of a chip is low, a coin that is lifted there as elsewhere stands too high */
+.offer p .coins .icon { margin-top: 0; }
 .offer p i.lead { flex: none; padding: 0; background: none; color: #ffcf63; } .offer p i.news { color: #ffcf63; }
 .offer.cur { border-color: var(--c); background: color-mix(in srgb, var(--c) 17%, transparent); }
 .offer.sold > *, .offer.useless > * { opacity: .4; }
+/* Its room is always there. The words need all of the width, so it stands below the picture. For fingers it is at the end of the line, see phone.css. */
+body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(0, 1fr); align-content: center; row-gap: 1px; } body:not(.touch) .offer > .what { grid-area: 1 / 2 / 3 / 3; align-self: center; } body:not(.touch) .offer > .lock { height: 18px; } body:not(.touch) .offer > em { --icon: 40px; align-self: start; }
+.lock { flex: none; align-self: stretch; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--dim); font-size: 17px; } .lock .icon { margin: 0; }
+.lock.on { color: #ffcf63; } .offer.locked { background: rgba(255, 207, 99, .1); } .offer.locked.cur { background: color-mix(in srgb, var(--c) 17%, transparent); }
+.mouse button.lock:hover { color: #fff; } .thing .lock { width: 34px; height: 44px; margin: 0; align-self: flex-start; font-size: 20px; }
 .offer.useless { filter: grayscale(1); } .offer.useless strong { font-size: 12.5px; }
 :is(.offer, .thing).poor strong, .row.poor.btn b { color: #ff6d5c; }
 .col nav, .scope { display: flex; gap: 4px; align-items: center; }
@@ -396,6 +410,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .deal:empty { display: none; }
 .deal:not(:empty) { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; height: 28px; }
 .deal > * { min-width: 0; display: flex; align-items: center; gap: 7px; overflow: hidden; padding: 0 8px; border: 0; border-radius: 8px; background: none; font-size: 14px; font-weight: 700; line-height: 1.1; text-align: left; }
+.deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) var(--lock, 128px) 118px; } .deal [data-lock] .icon { display: none; }
 .deal > span { color: var(--dim); font-size: 13px; }
 .mouse .deal button:hover { background: rgba(255, 255, 255, .09); }
 .line { padding: 4px 8px; border-radius: 8px; border: 2px solid transparent; background: rgba(255, 255, 255, .04); font-size: 14px; }
@@ -488,7 +503,10 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 @media (max-height: 900px) { #lobby { gap: 10px; } #lobbyList { gap: 5px; } #lobbyList button { padding: 6px; font-size: 15px; } #lobbyCode { font-size: 80px; } }
 #overText { text-align: center; }
 #overText h2 { padding-top: .15em; font-size: clamp(48px, 8vw, 100px); color: var(--red); }
+#overText .made { color: #ffcf63; }
 #overText p { margin: 14px 0; font-size: 19px; }
+#overText .goal { color: #ffcf63; font-weight: 700; } #overText .goal .icon { margin-right: .4em; }
+#overText .waits { color: var(--dim); font-size: 16px; }
 #overText table { margin: auto; border-spacing: 26px 4px; font-size: 17px; }
 #overText td b { color: var(--c); }
 #overText .champion { color: var(--c); } #overText .champion .icon { width: .8em; height: .8em; margin-right: .2em; color: #ffcf63; }
@@ -575,9 +593,10 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
   #shopNews.long { font-size: 10px; line-height: 10px; } #shopNews.long p { font-size: 10px; line-height: 10px; }
   .col { --high: 55px; --chip: 15px; --box: 99px; --text: 12px; padding: 8px; gap: 4px; } .col header { font-size: 15px; line-height: 18px; }
   :where(#catalogue) .row { padding: 4px 8px; }
-  .page { gap: 4px; } .offer > em { --icon: 38px; } .offer .what { line-height: 18px; row-gap: 1px; }
+  .page { gap: 4px; } body:not(.touch) .offer > em { --icon: 34px; } .touch .offer > em { --icon: 38px; } body:not(.touch) .offer > .lock { height: 15px; font-size: 14px; } .offer .what { line-height: 18px; row-gap: 1px; }
   .change { padding: 4px 8px; font-size: 12px; line-height: 1.25; } .places { margin-bottom: 3px; } .places button { padding: 0 5px; }
   .page.about { padding: 7px 9px; font-size: 12.5px; line-height: 1.32; } .thing { margin-bottom: 5px; } .thing > em { --icon: 56px; } .thing b { font-size: 16px; }
+  .hp.heals { height: 19px; } .hp button { font-size: 12px; border-width: 1px; }
   .deal { height: 22px; } .deal > * { font-size: 13px; } .foot { height: 28px; } .col nav button { padding-block: 3px; } .row.btn { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { #banner.go { animation-duration: 2.3s; } .low .bar, .cell.scarce .ammo, #hold b { animation: none; } }
@@ -639,7 +658,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
   /* What stands in it must not push the buttons next to it */
   .col:only-child > .change { grid-area: 5 / 1 / 8 / 2; height: 0; min-height: 100%; }
   .col.detail:only-child:has(> .steps) > .page { grid-row: 1 / 7; } .col:only-child > .change.steps { grid-row: 7; }
-  .col:only-child > .deal { grid-row: 6; } .col:only-child > .foot { grid-row: 7; }
+  .col:only-child > .deal { grid-row: 6; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); } .deal [data-lock] span, .deal .also { display: none; } .deal [data-lock] .icon { display: inline-block; } .deal > * { gap: 4px; padding: 0 3px; } .col:only-child > .foot { grid-row: 7; }
   .col:only-child nav { gap: 3px; } .col:only-child nav button { min-width: min-content; padding: 3px 1px; font-size: 11px; white-space: normal; line-height: 1.1; }
   .col:not(:only-child) { --box: 40px; gap: 2px; } .col:not(:only-child) > .foot { height: 44px; }
   #lab { bottom: 110px; }
@@ -662,10 +681,12 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .col:not(:only-child) { container: col / inline-size; }
 @container col (max-width: 330px) {
   .col nav button { padding: 4px 2px; font-size: 11px; } nav kbd { flex: none; font-size: 10.5px; }
-  .offer { gap: 7px; padding: 0 6px; } .offer > em { --icon: 32px; } .offer .what { column-gap: 5px; } .offer b { font-size: 13px; } .offer small { font-size: 11px; } .offer p { gap: 2px 3px; } .offer p i { padding: 0 4px; font-size: 11px; } .offer.useless strong { font-size: 11px; }
+  .offer { column-gap: 7px; padding: 0 6px; } body .offer.offer > em { --icon: 32px; } .offer .what { column-gap: 5px; } .offer b { font-size: 13px; } .offer small { font-size: 11px; } .offer p { gap: 2px 3px; } .offer p i { padding: 0 4px; font-size: 11px; } .offer.useless strong { font-size: 11px; }
   .change { font-size: 11.5px; } .places button { font-size: 11px; } .places .icon { width: 20px; height: 20px; margin-right: 3px; } .pairs { column-gap: 7px; }
   .page.about { padding: 7px 8px; font-size: 12.5px; } .thing { gap: 8px; } .thing > em { --icon: 48px; } .thing b { font-size: 15px; }
   .deal > * { gap: 5px; padding: 0 3px; font-size: 12.5px; } .deal .also { display: none; }
+  .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1.1fr) 50px minmax(0, 1fr); } .deal [data-lock] span { display: none; } .deal [data-lock] .icon { display: inline-block; }
+  .lock { font-size: 14px; } .hp button { gap: 4px; padding: 0 5px; font-size: 12px; }
   .row.btn { gap: 5px; padding: 0 3px; font-size: 12.5px; } .btn.go small { font-size: 11px; }
   .line .top { gap: 5px; } .line .top b { --icon: 20px; font-size: 12px; } .line .top .icon { margin-right: 4px; } .line u { width: auto; min-width: 2.4em; }
 }
@@ -674,9 +695,10 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
   header { font-size: 13px; } header b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .col nav { gap: 2px; } .col nav button { white-space: normal; line-height: 1.1; min-width: min-content; padding: 2px 0; font-size: 10px; } nav kbd, .places > span, .btn.go small { display: none; }
   .line .top { flex-wrap: wrap; gap: 0 6px; }
-  .offer > em { --icon: 26px; } .offer .what { grid-template-columns: minmax(0, 1fr) auto; } .offer b { grid-column: 1 / -1; } .offer p { max-height: var(--chip); }
+  body .offer.offer.offer > em { --icon: 26px; } .offer .what { grid-template-columns: minmax(0, 1fr) auto; } .offer b { grid-column: 1 / -1; } .offer p { max-height: var(--chip); }
   .change { flex-basis: min(62px, var(--box)); } .pairs { grid-template-columns: 1fr auto auto; } .pair > :first-child { grid-column: 1 / -1; } .pair > :nth-child(2) { text-align: left; }
   .thing { display: block; } .thing > em { float: left; --icon: 34px; margin-right: 6px; } .thing strong { float: none; display: block; margin: 0; } .page.about { overflow-wrap: anywhere; }
-  .deal > * { font-size: 11px; gap: 3px; padding: 0; } .foot { grid-template-columns: minmax(0, 1fr); gap: 3px; height: 51px; } .row.btn { font-size: 12px; }
+  .hp button { font-size: 11px; padding: 0 3px; } .hp button small { display: none; }
+  .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); gap: 3px; } .deal > * { font-size: 11px; gap: 3px; padding: 0; } .foot { grid-template-columns: minmax(0, 1fr); gap: 3px; height: 51px; } .row.btn { font-size: 12px; }
 }
-@container col (max-width: 160px) { .deal kbd { min-width: 0; padding: 0 .2em; font-size: 9px; } .deal > * { font-size: 10.5px; } }
+@container col (max-width: 160px) { .deal kbd { min-width: 0; padding: 0 .2em; font-size: 9px; } .deal > * { font-size: 10.5px; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); } }

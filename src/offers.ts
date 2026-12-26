@@ -18,7 +18,7 @@ import {
 } from './sim/content';
 import { tooMuch } from './sim/omens';
 import type { Offer, Player, Sim } from './sim/sim';
-import { counted, explain, percent, shareOf, statsWith } from './statinfo';
+import { counted, explain, shareOf, statsWith } from './statinfo';
 import { NONE, abilityValues, cooldownValue, growing, weaponValues, type Value } from './values';
 import { words } from './words';
 
@@ -46,8 +46,11 @@ export const target = (o: Offer, p: Player, chosen: Slot): Slot => (o.kind !== '
 export const allowed = (sim: Sim, p: Player, o: Offer) => helps(p, o) && !(o.kind === 'item' && tooMuch(sim, o.id));
 export function reason(p: Player, o: Offer): string {
   if (o.kind === 'item' && helps(p, o)) return t.omens.full;
-  return o.kind === 'medkit' ? t.shop.fullHealth : t.shop.useless;
+  return t.shop.useless;
 }
+
+/** Whether it can be kept for later. The same rules as in Sim.lock */
+export const lockable = (p: Player, o: Offer | undefined): boolean => !!o && !p.ready && !o.sold && helps(p, o);
 
 /** The level that is for sale: one more than the own one, or the first. What has been bought is the own one. */
 function tierOf(o: Offer, own: { tier: number } | undefined, most: number): number {
@@ -127,8 +130,10 @@ function itemLines(sim: Sim, id: ItemId, p: Player): Line[] {
   return [...keys(mods).map((k) => line(k, false)), ...keys(next).filter((k) => !(k in mods)).map((k) => line(k, true))];
 }
 
+/** Health now, and after first aid */
+export const healed = (p: Player): readonly [now: number, next: number] => [Math.ceil(p.hp), Math.ceil(Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * medkitShare(p.char)))];
 function medkitLine(p: Player): Line {
-  const now = Math.ceil(p.hp), next = Math.ceil(Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * medkitShare(p.char)));
+  const [now, next] = healed(p);
   return { label: t.shop.medkit.tag, now: num(now, 0), next: num(next, 0), by: next > now ? `+${num(next - now, 0)}` : '', mood: next > now ? 'pos' : '' };
 }
 
@@ -136,7 +141,6 @@ function medkitLine(p: Player): Line {
 function mainLines(sim: Sim, o: Offer, p: Player, slot: Slot): Line[] {
   const through = shareOf(sim, p);
   switch (o.kind) {
-    case 'medkit': return [medkitLine(p)];
     case 'item': return itemLines(sim, o.id, p);
     case 'ability': return changed(skillLines(o, p, through, false));
     case 'weapon': {
@@ -171,7 +175,6 @@ function chipsOf(sim: Sim, o: Offer, p: Player, slot: Slot): Chip[] {
   /** Whoever goes up a level gets something new as well, that is worth more than the third number */
   const better = (id: WeaponId | AbilityId, tier: number, chips: Chip[]): Chip[] => (whatIsNew(id, tier, arena) ? [{ text: t.shop.news, mood: 'news' as const }, ...chips] : chips).slice(0, MOST_CHIPS);
   switch (o.kind) {
-    case 'medkit': return [{ text: `+${percent(t, medkitShare(p.char) * 100)} ${t.shop.medkit.tag}`, mood: 'pos' }];
     case 'item': return itemChips(sim, o.id);
     case 'ability': {
       if (o.sold) return [];
@@ -194,10 +197,6 @@ interface Card { picture: string; name: string; tag: string; short: string; desc
 function cardOf(sim: Sim, o: Offer, p: Player, slot: Slot): Card {
   const said = words(!!sim.arena), all = (...parts: string[]) => parts.filter(Boolean).join(' · ');
   switch (o.kind) {
-    case 'medkit': {
-      const share = medkitShare(p.char), { name, tag, desc } = t.shop.medkit;
-      return { picture: icon('thing', 'medkit'), name, tag, short: tag, desc: share < MEDKIT_HEAL ? t.shop.medkitWeak(num(share * 100)) : desc, info: '', rarity: 0 };
-    }
     case 'item': {
       const rarity = t.rarity[o.rarity]!, n = p.items[o.id] ?? 0;
       return { picture: icon('item', o.id), name: t.items[o.id], tag: all(rarity, n ? t.lab.show.have(n) : ''), short: rarity, desc: said.itemDescs[o.id], info: about('item', o.id, p.id), rarity: o.rarity };
@@ -223,13 +222,20 @@ function priceOf(sim: Sim, o: Offer, p: Player, poor: boolean): string {
   return poor ? t.shop.poor : coins(o.price);
 }
 /** Its state as classes */
-const stateOf = (sim: Sim, o: Offer, p: Player) => [o.sold && 'sold', !o.sold && !allowed(sim, p, o) && 'useless', !o.sold && o.price > p.money && 'poor'].filter(Boolean).join(' ');
+const stateOf = (sim: Sim, o: Offer, p: Player) => [o.sold && 'sold', !o.sold && !allowed(sim, p, o) && 'useless', !o.sold && o.price > p.money && 'poor', o.locked && 'locked'].filter(Boolean).join(' ');
 const chipHtml = ({ text, mood, lead }: Chip) => `<span>${lead ? `<i class="lead">${lead}</i>` : ''}<i class="${mood}">${text}</i></span>`;
+
+/** At the end of the line, for the mouse and for fingers. Its room is always there. Whoever waits only sees what is locked. */
+function lockHtml(o: Offer, p: Player, row: number): string {
+  const picture = icon('ui', o.locked ? 'locked' : 'unlocked'), look = `lock${o.locked ? ' on' : ''}`;
+  if (!lockable(p, o)) return `<span class="${look}">${o.locked ? picture : ''}</span>`;
+  return `<button tabindex="-1" class="${look}" data-lock="${row}" data-pad="lock" aria-label="${o.locked ? t.shop.unlock : t.shop.lock}">${picture}</button>`;
+}
 
 /** One offer in the overview. Whatever it is, it is as high as all others, see .offer in style.css */
 export function offerLine(sim: Sim, o: Offer, p: Player, slot: Slot, row: number, poor: boolean): string {
   const c = cardOf(sim, o, p, slot);
-  return `<div class="row offer r${c.rarity} ${stateOf(sim, o, p)}" data-row="${row}"${c.info}><em>${c.picture}</em><div class="what"><b>${c.name}</b><small>${c.short}</small><strong>${priceOf(sim, o, p, poor)}</strong><p>${chipsOf(sim, o, p, slot).map(chipHtml).join('')}</p></div></div>`;
+  return `<div class="row offer r${c.rarity} ${stateOf(sim, o, p)}" data-row="${row}"${c.info}><em>${c.picture}</em><div class="what"><b>${c.name}</b><small>${c.short}</small><strong>${priceOf(sim, o, p, poor)}</strong><p>${chipsOf(sim, o, p, slot).map(chipHtml).join('')}</p></div>${lockHtml(o, p, row)}</div>`;
 }
 
 // ── The box and the page ───────────────────────────────────────────
@@ -255,6 +261,13 @@ export function offerBox(sim: Sim, o: Offer | undefined, p: Player, slot: Slot):
   if (!allowed(sim, p, o)) return `<p class="dim">${reason(p, o)}</p>`;
   const lines = mainLines(sim, o, p, slot).map(({ why: _, info: __, ...l }) => l);
   return `${places(o, p, slot)}${table(lines)}${o.kind === 'item' && !sim.arena ? notes(catches(o.id, sim.wave)) : ''}`;
+}
+
+/** The same for first aid, which is always there */
+export function healBox(p: Player): string {
+  const share = medkitShare(p.char), { name, desc } = t.shop.medkit;
+  if (p.hp >= p.stats.maxHp) return `<p class="dim">${t.shop.fullHealth}</p>`;
+  return `<b>${name}</b>${table([medkitLine(p)])}<p>${share < MEDKIT_HEAL ? t.shop.medkitWeak(num(share * 100)) : desc}</p>`;
 }
 
 const section = (title: string, html: string) => (html ? `<section><h4>${title}</h4>${html}</section>` : '');
@@ -296,10 +309,10 @@ function itemPage(sim: Sim, o: Offer & { kind: 'item' }, p: Player): string {
 }
 
 const PAGE: { [K in Offer['kind']]: (sim: Sim, o: Offer & { kind: K }, p: Player, slot: Slot) => string } = {
-  medkit: (_sim, _o, p) => section(t.shop.changes, table([medkitLine(p)])), item: itemPage, weapon: weaponPage, ability: abilityPage,
+  item: itemPage, weapon: weaponPage, ability: abilityPage,
 };
 /** Everything about one offer. It scrolls where it is longer than its room. */
-export function offerPage(sim: Sim, o: Offer, p: Player, slot: Slot, poor: boolean): string {
+export function offerPage(sim: Sim, o: Offer, p: Player, slot: Slot, poor: boolean, row = 0): string {
   const c = cardOf(sim, o, p, slot), page = PAGE[o.kind] as (sim: Sim, o: Offer, p: Player, slot: Slot) => string;
-  return `<div class="thing r${c.rarity} ${stateOf(sim, o, p)}"${c.info}><em>${c.picture}</em><div><strong>${priceOf(sim, o, p, poor)}</strong><b>${c.name}</b><small>${c.tag}</small><p>${c.desc}</p></div></div>${places(o, p, slot)}${page(sim, o, p, slot)}`;
+  return `<div class="thing r${c.rarity} ${stateOf(sim, o, p)}"${c.info}><em>${c.picture}</em><div><strong>${priceOf(sim, o, p, poor)}</strong><b>${c.name}</b><small>${c.tag}</small><p>${c.desc}</p></div>${lockHtml(o, p, row)}</div>${places(o, p, slot)}${page(sim, o, p, slot)}`;
 }

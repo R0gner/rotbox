@@ -89,7 +89,7 @@ const EVERY: GameEvent[] = [
     { t: 'hit', ...at, dmg: 5, crit: yes, flame: false }, { t: 'explosion', x: 0, y: 0, r: yes ? 60 : 200, acid: yes }, { t: 'ignite', x: 0, y: 0, r: 40, big: yes }, { t: 'wave', n: 1, boss: yes },
   ]),
   { t: 'spit', x: 0, y: 0 }, { t: 'splash', x: 0, y: 0 }, { t: 'chip', x: 0, y: 0 }, { t: 'hurt', player: 0, dmg: 5 }, { t: 'coin', id: 1, x: 0, y: 0, value: 1 }, { t: 'leech', player: 0, x: 0, y: 0 },
-  { t: 'stab', ...at, dmg: 9 }, { t: 'healed', player: 0, hp: 9 }, { t: 'windup', x: 0, y: 0, r: 20 }, { t: 'fury' }, { t: 'cleared', n: 1, lost: 0 }, { t: 'gathered', player: 0, hp: 3 }, { t: 'over' },
+  { t: 'stab', ...at, dmg: 9 }, { t: 'healed', player: 0, hp: 9 }, { t: 'windup', x: 0, y: 0, r: 20 }, { t: 'fury' }, { t: 'cleared', n: 1, lost: 0 }, { t: 'gathered', player: 0, hp: 3 }, { t: 'goal' }, { t: 'over' },
   ...(['ice', 'volt'] as const).map((kind): GameEvent => ({ t: 'barrel', kind, x: 0, y: 0, r: 150 })), ...[false, true].map((gone): GameEvent => ({ t: 'looter', x: 0, y: 0, gone })),
   { t: 'tool', player: 0, weapon: 'trap', x: 0, y: 0 },
   ...(['weapon', 'medical'] as const).flatMap((kind) => [false, true].map((open): GameEvent => ({ t: 'crate', kind, x: 0, y: 0, open }))),

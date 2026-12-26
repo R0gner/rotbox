@@ -156,10 +156,10 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   complete(await tour(page, [DOWN]), 'pause', 4, CLOSE);
   await quick(page, 0, B); await mode(page).toBe('game');
   await openShop(page);
-  // Three offers, a slot choice, three pages and the switch of the statistics. Everything else has its button, the next test presses them.
+  // Three offers, the button that heals, a slot choice, three pages and the switch of the statistics. Everything else has its button, the next test presses them.
   // The way ends on another page than the offers, only those have the buttons to buy and for details.
   const BUTTONS = ['.row: alt', '.row: extra'];
-  await expect(page.locator('#shop .deal [data-pad=confirm], #shop .deal [data-pad=details]')).toHaveCount(2);
+  await expect(page.locator('#shop .deal [data-pad=confirm], #shop .deal [data-pad=lock], #shop .deal [data-pad=details]')).toHaveCount(3);
   complete(await tour(page, [DOWN, RIGHT, LEFT, RB, UP]), 'shop', 9, BUTTONS);
   await quick(page, 0, RT);
   complete(await tour(page, [RIGHT, LEFT, DOWN, RB]), 'shop details', 5, BUTTONS);
@@ -174,6 +174,19 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await page.waitForTimeout(1000);
   await pick(page, 'overList', 1);
   await mode(page).toBe('title');
+});
+
+test('the goal: every entry is reached, and going on leads to the shop', async ({ page }) => {
+  await open(page);
+  await join(page);
+  await play(page);
+  await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.wave = 20; s.openShop(); });
+  await mode(page).toBe('over');
+  await expect(page.locator('#overList .cur')).toBeVisible();
+  complete(await tour(page, [DOWN]), 'goal', 3);
+  await page.waitForTimeout(1000);
+  await pick(page, 'overList', 'Keep going');
+  await mode(page).toBe('shop');
 });
 
 test('touch controls: every setting and every button that can be arranged is reached, sizes change', async ({ page }) => {
@@ -751,6 +764,35 @@ for (const kind of Object.keys(KINDS) as Kind[])
       expect.soft(await lookOf(page), `ready: ${l} "${h.what}"`).not.toBe(before);
       if (h.what === 'Info') await quick(page, 0, number(l));
     }
+  });
+
+for (const kind of Object.keys(KINDS) as Kind[])
+  test(`shop: one button locks and unlocks, and first aid is bought like an offer (${kind})`, async ({ page }) => {
+    const confirm = kind === 'nintendo' ? B : A, label = (at: string) => page.locator(at).evaluate((e) => e.getAttribute('aria-label') ?? e.textContent!);
+    await open(page, '/?seed=5', 1, [kind]);
+    await quick(page, 0, confirm);
+    await play(page);
+    await openShop(page);
+    const me = () => page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; return { locked: p.offers.map((o: any) => !!o.locked), first: p.offers[0].id, hp: p.hp, money: p.money }; });
+    expect(await label('.deal [data-lock] kbd')).toBe({ xbox: 'LT', playstation: 'L2', nintendo: 'ZL' }[kind]);
+    const lock = buttonOf(kind, await label('.deal [data-lock] kbd')), reroll = buttonOf(kind, await label('.foot .btn:first-child kbd'));
+    await quick(page, 0, lock);
+    expect((await me()).locked).toEqual([true, false, false]);
+    await expect(page.locator('.offer.cur .lock')).toHaveClass(/on/);
+    await quick(page, 0, reroll);
+    expect(await me()).toMatchObject({ first: 'vest' });
+    await quick(page, 0, lock);
+    expect((await me()).locked).not.toContain(true);
+    // Everything locked: the button has no key any more, and says why
+    for (let i = 0; i < (await me()).locked.length; i++) { await quick(page, 0, lock); await quick(page, 0, DOWN); }
+    await expect(page.locator('[data-reroll]')).toHaveText('Everything is locked');
+    // Down from the last offer leads to first aid, which cannot be locked
+    await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.hp = 20; p.money = 500; });
+    await expect(page.locator('[data-heal]')).toHaveClass(/cur/);
+    await expect(page.locator('.deal [data-lock], .deal [data-details]')).toHaveCount(0);
+    await quick(page, 0, confirm);
+    expect(await me()).toMatchObject({ hp: 55 });
+    expect((await me()).money).toBeLessThan(500);
   });
 
 test('two at one screen: the shop belongs to each, explanations stay inside of the own column', async ({ page }) => {

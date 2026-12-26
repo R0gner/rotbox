@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { quantizeInput } from '../../src/net/protocol';
 import { AutoAim } from '../../src/sim/autoaim';
 import { botInput, botShop } from '../../src/sim/bot';
-import { ITEMS, STRAFE_SLOW, WEAPONS, Z_BOSS, Z_WALKER, coinShare, waveCount, weaponAt, type WeaponDef } from '../../src/sim/content';
+import { ITEMS, OFFERS, STRAFE_SLOW, WEAPONS, Z_BOSS, Z_WALKER, coinShare, waveCount, weaponAt, type WeaponDef } from '../../src/sim/content';
 import { COLS, GameMap, ROWS, TILE } from '../../src/sim/map';
 import { Rng } from '../../src/sim/rng';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, Sim, type PlayerInput } from '../../src/sim/sim';
@@ -228,24 +228,27 @@ describe('Shop', () => {
     return s;
   }
 
-  it('offers a first aid kit and four more things', () => {
+  it('offers five things, without first aid', () => {
     for (let seed = 1; seed < 40; seed++) {
       const s = new Sim(seed, 1);
       (s as unknown as { openShop: () => void }).openShop();
-      expect(usual(s.players[0]!)).toHaveLength(5);
-      expect(s.players[0]!.offers[0]!.kind).toBe('medkit');
+      expect(usual(s.players[0]!)).toHaveLength(OFFERS);
     }
   });
 
   it('sells health and gets more expensive', () => {
     const s = shop(500), p = s.players[0]!;
     p.hp = 20;
-    const price = p.offers[0]!.price;
-    expect(s.buy(0, 0)).toBe(true);
-    expect(p.hp).toBeCloseTo(55);
-    expect(p.offers[0]!.price).toBeGreaterThan(price);
-    p.hp = 100;
-    expect(s.buy(0, 0)).toBe(false);
+    const price = s.medkitPrice(p);
+    expect(s.heal(0)).toBe(true);
+    expect([p.hp, p.money]).toEqual([55, 500 - price]);
+    expect(s.medkitPrice(p)).toBeGreaterThan(price);
+    p.money = 1;
+    expect(s.heal(0)).toBe(false);
+    p.money = 500; p.ready = true;
+    expect(s.heal(0)).toBe(false);
+    p.ready = false; p.hp = 100;
+    expect([s.heal(0), p.money]).toEqual([false, 500]);
   });
 
   it('items change stats, nothing works without money', () => {

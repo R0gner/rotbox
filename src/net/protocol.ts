@@ -92,7 +92,11 @@ export type ClientMessage =
   | { t: 'char'; pid: number; char: CharacterId }
   | { t: 'settings'; settings: MatchSettings }
   | { t: 'start' }
+  /** Only the host, at the goal: the run goes on without an end */
+  | { t: 'goOn' }
   | { t: 'buy'; pid: number; index: number; slot: 0 | 1 }
+  | { t: 'lock'; pid: number; index: number; on: boolean }
+  | { t: 'heal'; pid: number }
   | { t: 'reroll'; pid: number }
   | { t: 'ready'; pid: number; on: boolean }
   /** This player has opened or closed their menu */
@@ -206,7 +210,7 @@ const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** 'hit' and 'spark' are missing on purpose: clients create them themselves. */
-const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'trophy', 'award', 'claim'] as const;
+const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'goal', 'trophy', 'award', 'claim'] as const;
 
 function writeEvent(w: Writer, e: GameEvent): boolean {
   const type = (EVENTS as readonly string[]).indexOf(e.t);
@@ -295,7 +299,7 @@ function readEvent(r: Reader): GameEvent {
     case 'cleared': return { t, n: r.u16(), lost: r.f32() };
     case 'gathered': return { t, player: r.u8(), hp: r.f32() };
     case 'bet': return { t, player: r.u8(), id: ITEM_IDS[r.u8()]!, won: r.u8() === 1 };
-    case 'shop': case 'over': case 'fury': case 'claim': return { t };
+    case 'shop': case 'goal': case 'over': case 'fury': case 'claim': return { t };
     case 'buy': return { t, player: r.u8(), ok: r.u8() === 1 };
     case 'frag': return { t, player: r.u8(), by: r.i8(), gold: r.u16() };
     default: throw new Error('Unknown event');
@@ -304,7 +308,7 @@ function readEvent(r: Reader): GameEvent {
 
 // ── Snapshots ──────────────────────────────────────────────────────
 
-const PHASES: readonly Phase[] = ['wave', 'cleared', 'shop', 'over'];
+const PHASES: readonly Phase[] = ['wave', 'cleared', 'shop', 'goal', 'over'];
 const FAST = ['x', 'y', 'kx', 'ky', 'face', 'hp', 'dash', 'dashA', 'roll', 'windup', 'rage', 'ram', 'vanish', 'ambush', 'reel', 'guard', 'form', 'fly', 'flyOf', 'spotX', 'spotY', 'charge', 'souls', 'mend', 'mendCd', 'rush', 'rushTier', 'lifeline', 'dose', 'invuln', 'using', 'swap', 'reload', 'reload2', 'storm', 'slowmo', 'raise', 'stun', 'slow', 'follow', 'spring', 'backX', 'backY', 'burn', 'money'] as const;
 
 /** Bits above the buttons of a player in a snapshot */
@@ -341,8 +345,10 @@ export interface Snapshot {
   ack: number;
   phase: Phase;
   wave: number;
+  endless: boolean;
   remaining: number;
   time: number;
+  /** Seconds left in the shop, or to decide at the goal */
   shopLeft: number;
   pause: Pause | null;
   /** Pause messages of the receiver that the server has dealt with on this connection, modulo 256 */
@@ -404,7 +410,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   const { l, r, t, b } = info.area, inside = (x: number, y: number) => x > l && x < r && y > t && y < b;
   w.pos = 0;
   w.u32(info.frame); w.u32(info.ack);
-  w.u8(PHASES.indexOf(sim.phase)); w.u16(sim.wave); w.u16(Math.min(65535, sim.remaining)); w.f32(sim.time); w.u8(info.shopLeft);
+  w.u8(PHASES.indexOf(sim.phase)); w.u16(sim.wave); w.u8(sim.endless ? 1 : 0); w.u16(Math.min(65535, sim.remaining)); w.f32(sim.time); w.u8(info.shopLeft);
   w.u8(info.pause ? info.pause.by : RUNNING); w.u8(info.pause ? info.pause.countdown : 0); w.u8(info.pause ? info.pause.wait : 0); w.u8(info.asked);
 
   w.u8(sim.players.length);
@@ -484,7 +490,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
 
 export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const r = new Reader(data);
-  const frame = r.u32(), ack = r.u32(), phase = PHASES[r.u8()]!, wave = r.u16(), remaining = r.u16(), time = r.f32(), shopLeft = r.u8();
+  const frame = r.u32(), ack = r.u32(), phase = PHASES[r.u8()]!, wave = r.u16(), endless = r.u8() === 1, remaining = r.u16(), time = r.f32(), shopLeft = r.u8();
   const by = r.u8(), countdown = r.u8(), wait = r.u8(), asked = r.u8();
   const players: FastState[] = [];
   for (let n = r.u8(); n > 0; n--) {
@@ -505,7 +511,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const arena = rounds ? { rounds, winner: r.i8(), t: r.f32(), x: r.coord(), y: r.coord(), wins: players.map(() => r.u8()) } : null;
   const zn = r.u16();
   const s: Snapshot = {
-    frame, ack, phase, wave, remaining, time, shopLeft, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
+    frame, ack, phase, wave, endless, remaining, time, shopLeft, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
     zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
     index: new Map(), boss: new Map(), elite: new Set(), wet: new Set(), shots: [], barrels: [], crates: [], finds: [], trophies: [], claim: 0, units: [], zones: [], corpses: [], events: [],
   };

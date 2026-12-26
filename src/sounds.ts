@@ -401,6 +401,14 @@ const CLEARED = effect('alarm', 1.7, (s) => {
   horn(s, 261.6, 261.6, 1.2, 0.09, 0.3, 0.05); horn(s, 164.8, 164.8, 1.2, 0.09, 0.3, 0.05);
   s.thump(120, 66, 0.3, 0.6, 0.3);
 }, { room: 'far', variants: 1, trim: -2 });
+/** Every wave survived: the sun comes up. A chord that opens slowly, with bells far above it */
+const GOAL_REACHED = effect('alarm', 4, (s) => {
+  s.burst(1.2, 0.12, 'bandpass', 400, 2600, 0.8, 0, 0.7);
+  for (const [i, f] of [146.8, 220, 293.7, 370].entries()) horn(s, f, f, 3 - i * 0.35, 0.16, i * 0.35, 0.16);
+  for (const [i, f] of [587.3, 740, 880, 1174.7].entries()) bar(s, f, 1.1, 0.34, 1.1 + i * 0.22);
+  s.ring(1174.7, 1.8, 0.08, 1.8, STEEL);
+  drum(s, 0.6, 1.1);
+}, { room: 'far', variants: 1 });
 const OVER = effect('alarm', 3.2, (s) => {
   for (const [i, f] of [220, 196, 164.8, 110].entries()) { horn(s, f, f * (i > 2 ? 0.97 : 1), i > 2 ? 1.8 : 0.5, 0.3, i * 0.36, 0.05); horn(s, f * 1.2, f * 1.2, i > 2 ? 1.6 : 0.45, 0.12, i * 0.36, 0.07); }
   drum(s, 1, 1.08);
@@ -600,6 +608,7 @@ export const EVENT_SOUNDS: Heard = {
   ignite: (e, say) => say(e.big ? IGNITE_BIG : IGNITE),
   wave: (e, say) => say(e.boss ? BOSS : WAVE),
   cleared: (_, say) => say(CLEARED),
+  goal: (_, say) => say(GOAL_REACHED),
   over: (_, say) => say(OVER),
   // The lightning crackles in the sound of the defibrillator
   bolt: null,

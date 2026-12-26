@@ -5,9 +5,9 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
+  byTier, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, OFFERS, addMods, guestHealth, item, payout, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER,
   Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, isBossWave, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
+  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, GOAL, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
@@ -76,11 +76,20 @@ export interface GameSetup {
   rounds: number;
 }
 
-export type Offer =
-  | { kind: 'medkit'; price: number; sold: boolean }
-  | { kind: 'item'; id: ItemId; rarity: Rarity; price: number; sold: boolean }
-  | { kind: 'weapon'; id: WeaponId; rarity: Rarity; price: number; sold: boolean }
-  | { kind: 'ability'; id: AbilityId; rarity: Rarity; price: number; sold: boolean };
+/** locked: stays when the others are rerolled, and for the next shop. level: what the player had of it then, 0 is nothing */
+interface Priced { rarity: Rarity; price: number; sold: boolean; locked?: { level: number } }
+export type Offer = Priced & (
+  | { kind: 'item'; id: ItemId }
+  | { kind: 'weapon'; id: WeaponId }
+  | { kind: 'ability'; id: AbilityId });
+
+/** The level that a player has of what is offered, 0 without it and for items */
+const levelOf = (p: Player, o: Offer): number => (o.kind === 'item' ? 0 : (o.kind === 'weapon' ? p.weapons : p.abilities).find((x) => x.id === o.id)?.tier ?? 0);
+/** What the own level does to the price: upgrades get more expensive with every one */
+function levelShare(kind: Offer['kind'], level: number): number {
+  if (!level) return 1;
+  return kind === 'weapon' ? upgradePrice(level) : levelPrice(level);
+}
 
 /** Choices made before a run starts. Everything left out keeps its default. */
 export interface GameSetup {
@@ -310,10 +319,13 @@ export type GameEvent =
   /** A bet on the wave is decided */
   | { t: 'bet'; player: number; id: ItemId; won: boolean }
   | { t: 'shop' }
+  /** The last wave of the usual run is survived */
+  | { t: 'goal' }
   | { t: 'buy'; player: number; ok: boolean }
   | { t: 'over' };
 
-export type Phase = 'wave' | 'cleared' | 'shop' | 'over';
+/** goal: every wave of the usual run is survived, and somebody has to decide whether it goes on */
+export type Phase = 'wave' | 'cleared' | 'shop' | 'goal' | 'over';
 
 /** How fast the bullets of each source turn towards zombies, by place in SOURCES */
 let seeking: number[] | null = null;
@@ -335,6 +347,8 @@ export class Sim {
   /** Only for the stress test and the demo */
   god = false;
   friendlyFire: boolean;
+  /** The goal is behind them, or there never was one: nothing stops the run any more */
+  endless = false;
   /** Set in the lab: no waves, shop or game over, see lab.ts */
   lab: Lab | null = null;
   /** Set when players fight each other over a number of rounds, see arena.ts */
@@ -521,7 +535,7 @@ export class Sim {
     const p = this.newPlayer(pid, mate?.x ?? WORLD_W / 2, mate?.y ?? WORLD_H / 2, 0, char);
     // Latecomers get a good part of what the others could have earned so far
     let earned = 0;
-    for (let w = 1; w < this.wave + (this.phase === 'shop' ? 1 : 0); w++) earned += waveCount(w, 1) * 1.25 + waveBonus(w);
+    for (let w = 1; w < this.wave + (this.phase === 'shop' || this.phase === 'goal' ? 1 : 0); w++) earned += waveCount(w, 1) * 1.25 + waveBonus(w);
     p.money = Math.floor(earned * 0.6);
     p.invuln = 2.5;
     this.players[pid] = p;
@@ -605,7 +619,7 @@ export class Sim {
   }
 
   step(inputs: readonly PlayerInput[]): void {
-    if (this.phase === 'shop' || this.phase === 'over') return;
+    if (this.phase === 'shop' || this.phase === 'goal' || this.phase === 'over') return;
     this.tick++;
     this.time += TICK;
     this.zpx.set(this.zx.subarray(0, this.zn));
@@ -1902,9 +1916,32 @@ export class Sim {
       p.medkits = 0;
       p.ready = false;
     }
-    // Only now everybody's items of the last wave are gone
+    if (this.isLast) {
+      this.endless = true;
+      this.phase = 'goal';
+      this.events.push({ t: 'goal' });
+      return;
+    }
+    this.fillShop();
+  }
+  /** Only when everybody's items of the last wave are gone */
+  private fillShop(): void {
+    this.phase = 'shop';
     for (const p of this.players) if (!p.gone) this.rollOffers(p);
     this.events.push({ t: 'shop' });
+  }
+
+  /** The goal comes after this wave. Computer players among themselves have none. */
+  get isLast(): boolean {
+    return this.wave === GOAL && !this.endless && !this.arena && !this.lab && this.players.some((p) => !p.gone && !p.cpu);
+  }
+  /** On from the goal without an end, first into the shop */
+  goOn(): void {
+    if (this.phase === 'goal') this.fillShop();
+  }
+  /** The run ends at the goal. Nobody has fallen, so there is no event, and the round is closed already. */
+  stop(): void {
+    if (this.phase === 'goal') this.phase = 'over';
   }
 
   medkitPrice(p: Player): number {
@@ -1914,21 +1951,25 @@ export class Sim {
     return Math.round((3 + this.wave * 0.7) * (1 + 0.6 * p.rerolls) * rerollFactor(p.stats.reroll));
   }
 
+  /** New offers for all places but those that are locked */
   private rollOffers(p: Player): void {
-    // Every round in the arena begins with full health
-    p.offers = this.arena ? [] : [{ kind: 'medkit', price: this.medkitPrice(p), sold: false }];
+    this.settleLocks(p);
+    const places: (Offer | undefined)[] = p.offers.map((o) => (o.locked ? o : undefined)), kept = places.filter((o) => o !== undefined);
+    const odd = kept.some((o) => o.kind === 'item' && isOdd(o.id));
+    const put = (o: Offer) => { const free = places.findIndex((x) => !x); places[free < 0 ? places.length : free] = o; };
+    let missing = OFFERS - kept.length + (odd ? 1 : 0);
     const scale = priceScale(this.wave), weights = rarityWeights(this.wave, p.stats.luck);
-    const used = new Set<string>();
+    const used = new Set<string>(kept.map((o) => o.id));
     // The abilities and the tool belong to the character, the shop makes them better: one of them in every offer until all are perfect
     const tool = p.weapons.find((w) => weapon(w.id).kind === 'tool' && w.tier < MAX_WEAPON_TIER);
     const better = [...p.abilities.filter((a) => a.tier < MAX_ABILITY_TIER), ...(tool ? [tool] : [])];
-    if (better.length) {
+    if (missing > 0 && better.length && !kept.some((o) => o.kind === 'ability' || (o.kind === 'weapon' && weapon(o.id).kind === 'tool'))) {
       const own = this.rng.pick(better), isTool = own === tool, d = isTool ? weapon(tool!.id) : ABILITIES[own.id as AbilityId];
-      const price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * (isTool ? upgradePrice(own.tier) : levelPrice(own.tier)));
-      p.offers.push({ kind: isTool ? 'weapon' : 'ability', id: own.id, rarity: d.rarity, price, sold: false } as Offer);
+      const price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * levelShare(isTool ? 'weapon' : 'ability', own.tier));
+      put({ kind: isTool ? 'weapon' : 'ability', id: own.id, rarity: d.rarity, price, sold: false } as Offer);
+      missing--;
     }
-    while (p.offers.length < 5) {
-      const before = p.offers.length;
+    for (; missing > 0; missing--) {
       for (let tries = 0; tries < 40; tries++) {
         const kind = this.rng.next() < 0.67 ? 'item' : 'weapon';
         let roll = this.rng.next() * weights.reduce((a, b) => a + b, 0), rarity = 0;
@@ -1943,15 +1984,38 @@ export class Sim {
         const [id, d] = this.rng.pick(ids);
         used.add(id);
         // Upgrades of owned weapons get more expensive per tier, like those of abilities
-        const own = kind === 'weapon' ? p.weapons.find((w) => w.id === id) : undefined;
-        const price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * (own ? upgradePrice(own.tier) : 1));
-        p.offers.push({ kind, id, rarity: rarity as Rarity, price, sold: false } as Offer);
+        const o = { kind, id, rarity: rarity as Rarity, price: 0, sold: false } as Offer;
+        o.price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * levelShare(kind, levelOf(p, o)));
+        put(o);
         break;
       }
-      if (p.offers.length === before) break;
     }
-    this.oddOffer(p, scale, weights);
+    p.offers = places.filter((o) => o !== undefined);
+    if (!odd) this.oddOffer(p, scale, weights);
   }
+
+  /** A locked offer that does not help any more gives its place back. One for another level than before gets the price of that level. */
+  private settleLocks(p: Player): void {
+    for (const o of p.offers) {
+      if (!o.locked) continue;
+      if (o.sold || !helps(p, o)) { delete o.locked; continue; }
+      const { level } = o.locked, now = levelOf(p, o);
+      if (now === level) continue;
+      o.price = Math.round(o.price * levelShare(o.kind, now) / levelShare(o.kind, level));
+      o.locked = { level: now };
+    }
+  }
+
+  /** Keeps an offer for later, or lets it go again */
+  lock(pid: number, index: number, on: boolean): boolean {
+    const p = this.players[pid], o = p?.offers[index];
+    if (this.phase !== 'shop' || !p || !o || p.ready || o.sold || !helps(p, o)) return false;
+    if (!on) delete o.locked;
+    else o.locked ??= { level: levelOf(p, o) };
+    return true;
+  }
+  /** Nothing would be different: every offer is locked */
+  allLocked(p: Player): boolean { return p.offers.length > 0 && p.offers.every((o) => o.locked); }
 
   /** Now and then something with a catch comes on top, see omens.ts */
   private oddOffer(p: Player, scale: number, weights: readonly number[]): void {
@@ -1970,8 +2034,25 @@ export class Sim {
     const ok = this.phase === 'shop' && !!p && !!o && !p.ready && !o.sold && p.money >= o.price && helps(p, o) && !(o.kind === 'item' && tooMuch(this, o.id)) && this.apply(p, o, slot);
     if (ok) {
       p!.money -= o!.price;
-      if (o!.kind === 'medkit') { p!.medkits++; o!.price = this.medkitPrice(p!); }
-      else o!.sold = true;
+      o!.sold = true;
+      this.settleLocks(p!);
+    }
+    this.events.push({ t: 'buy', player: pid, ok });
+    return ok;
+  }
+
+  /** Buys first aid, as often as there is money for it. Every round in the arena begins with full health, so there is none. */
+  heal(pid: number): boolean {
+    const p = this.players[pid];
+    const ok = this.phase === 'shop' && !this.arena && !!p && !p.ready && p.hp < p.stats.maxHp && p.money >= this.medkitPrice(p);
+    if (ok) {
+      p!.money -= this.medkitPrice(p!);
+      p!.medkits++;
+      const hp = p!.hp;
+      p!.hp = Math.min(p!.stats.maxHp, hp + p!.stats.maxHp * medkitShare(p!.char));
+      // The wave is over, but this is where the player looks at its numbers
+      p!.last.medkit += p!.hp - hp;
+      p!.total.medkit += p!.hp - hp;
     }
     this.events.push({ t: 'buy', player: pid, ok });
     return ok;
@@ -1979,15 +2060,6 @@ export class Sim {
 
   private apply(p: Player, o: Offer, slot: 0 | 1): boolean {
     switch (o.kind) {
-      case 'medkit': {
-        if (p.hp >= p.stats.maxHp) return false;
-        const hp = p.hp;
-        p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * medkitShare(p.char));
-        // The wave is over, but this is where the player looks at its numbers
-        p.last.medkit += p.hp - hp;
-        p.total.medkit += p.hp - hp;
-        break;
-      }
       case 'item': this.giveItem(p, o.id); p.money += payout(item(o.id).coins ?? 0, this.wave); break;
       case 'weapon': {
         const own = p.weapons.find((w) => w.id === o.id);
@@ -2025,7 +2097,7 @@ export class Sim {
 
   reroll(pid: number): boolean {
     const p = this.players[pid];
-    const ok = this.phase === 'shop' && !!p && !p.ready && p.money >= this.rerollPrice(p);
+    const ok = this.phase === 'shop' && !!p && !p.ready && !this.allLocked(p) && p.money >= this.rerollPrice(p);
     if (ok) {
       p!.money -= this.rerollPrice(p!);
       p!.rerolls++;

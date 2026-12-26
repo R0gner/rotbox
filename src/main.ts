@@ -30,7 +30,7 @@ import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen
 import { PLAYER_CSS, Renderer } from './render/renderer';
 import { Bots, botInput, botShop } from './sim/bot';
 import { leaders, ringCloses } from './sim/arena';
-import { ARENA, BOT_SKILLS, CHARACTERS, arenaShare, toCharacter, type CharacterId } from './sim/content';
+import { ARENA, BOT_SKILLS, CHARACTERS, GOAL, arenaShare, toCharacter, type CharacterId } from './sim/content';
 import { openLab, opponents } from './sim/lab';
 import { calms, paceAt } from './sim/levels/bullettime';
 import { loadSim, saveSim } from './sim/save';
@@ -107,7 +107,9 @@ async function boot(): Promise<void> {
   let acc = 0, last = performance.now(), savedAt = last;
   /** Seed of the arena on screen, the renderer paints the ground from it */
   let seed = 0;
-  let best = Number(store.get('best')) || 0, record = false, overAt = 0, shopWave = 0;
+  let best = Number(store.get('best')) || 0, record = false, overAt = 0, ending: 'goal' | 'over' = 'over', shopWave = 0;
+  /** Whether the goal was ever reached. Whoever got further before there was one has made it as well. */
+  let made = store.get('goal') === '1' || best > GOAL;
   let settings = storedSettings();
   /** Who has moved the cursor of the menu last. On the card of a bot it listens only to them, the others keep their own cards. */
   let cursorOf: Device | null = null;
@@ -395,7 +397,7 @@ async function boot(): Promise<void> {
   function startDemo(): void {
     demo = true;
     newSim(2);
-    sim.god = true;
+    sim.god = sim.endless = true;
     for (let i = 0; i < 3; i++) sim.startWave(); // some life in the background
   }
   /** Ends whatever is going on, the demo runs behind the menus again */
@@ -446,6 +448,7 @@ async function boot(): Promise<void> {
     const mates = plain ? [] : team();
     const enlist = (s: Sim) => mates.forEach((b, i) => { s.players[joined.length + i]!.cpu = b.skill; });
     newSim(joined.length + mates.length, enlist, { characters: [...choices(), ...mates.map((b) => b.char)], friendlyFire: !plain && settings.friendlyFire, ...(plain ? {} : { mode: settings.mode, rounds: settings.rounds }) });
+    sim.endless = plain;
     if (stress) {
       sim.god = true;
       sim.toSpawn = 0;
@@ -637,6 +640,8 @@ async function boot(): Promise<void> {
 
   const act: ShopActions = {
     buy: (pid, index, slot) => (net ? net.send({ t: 'buy', pid, index, slot }) : void sim.buy(pid, index, slot)),
+    lock: (pid, index, on) => (net ? net.send({ t: 'lock', pid, index, on }) : void sim.lock(pid, index, on)),
+    heal: (pid) => (net ? net.send({ t: 'heal', pid }) : void sim.heal(pid)),
     reroll: (pid) => (net ? net.send({ t: 'reroll', pid }) : void sim.reroll(pid)),
     ready: (pid, on) => (net ? net.send({ t: 'ready', pid, on }) : sim.setReady(pid, on)),
   };
@@ -989,13 +994,21 @@ async function boot(): Promise<void> {
         ...(question === 'quit' ? [[t.ask.yes, quit] satisfies Entry] : []),
         ...(question === 'leave' ? [[t.online.leave, leaveOnline] satisfies Entry] : []),
       ];
-      case 'over': return [
+      case 'over': return sim.phase === 'goal' ? atGoal() : [
         [sim.arena ? t.arena.rematch : t.menu.again, () => (net ? startOnline() : startLocal())],
         net ? [t.online.leave, leaveOnline] : [t.menu.toTitle, quitRun],
       ];
       default: return [];
     }
   }
+  /** Online only the host decides. Whoever leaves the others behind is asked first: there is nothing else to press. */
+  function atGoal(): Entry[] {
+    const leave: Entry = net ? [t.online.leave, leaveGame] : [t.menu.toTitle, quitRun];
+    if (net && !net.host) return [leave];
+    return [[t.over.goOn, () => (net ? net.send({ t: 'goOn' }) : sim.goOn())], [t.menu.again, () => (net ? startOnline() : startLocal())], leave];
+  }
+  /** Below the result while the others wait for the host */
+  const goalNote = () => (net && sim.phase === 'goal' ? `${net.host ? t.over.decide : t.over.hostDecides} ${t.shop.timeLeft(net.shopLeft)}` : '');
   /** Whoever confirms takes part. Clicking without anybody there means: play with the keyboard, or by touch after a tap. */
   function withPlayer(run: () => void): (by?: Device) => void {
     return (by) => {
@@ -1219,7 +1232,7 @@ async function boot(): Promise<void> {
       ui.menuHead(menuOf && locals().length > 1 ? locals()[menuOf.seat]!.pid : null, !net || demo ? '' : ui.pauseNote(net.pause, net.own, net.seats, waitingHere()));
     }
     switch (mode) {
-      case 'title': ui.title(best, labels, TITLE_ENTRIES); break;
+      case 'title': ui.title(best, made, labels, TITLE_ENTRIES); break;
       case 'setup': ui.setup(joined, inputs.devices, choices(), shown(), labels, layouts, { text: lonely() ? t.arena.needTwo : settings.mode === 'arena' ? t.arena.about : touch.active ? t.setup.hold : t.setup.othersJoin, urgent: lonely() }); break;
       case 'online': ui.list('onlineList', labels); break;
       case 'dev': ui.list('devList', labels); break;
@@ -1236,27 +1249,41 @@ async function boot(): Promise<void> {
       case 'touch': ui.touch(labels); break;
       case 'sound': ui.soundMenu(labels); break;
       case 'controls': ui.controls(editing, layouts, asking, labels[0]!, labels.slice(-2)); break;
-      case 'over': ui.over(sim, record, labels); break;
+      case 'over': ui.over(sim, record, labels, goalNote()); break;
       case 'ask': ui.ask(t.ask[question], question === 'quit' && store.get('run') && !throwaway ? `${t.ask.saved} ${t.ask.quitText}` : t.ask[`${question}Text`], labels); break;
     }
   }
 
-  /** Switches between fighting, shop and game over to match the state of the game. */
+  /** The screen at the end is open, or the question whether to leave it. At the goal the host can go on, or let the time run out. */
+  function followEnd(): void {
+    const asked = mode === 'ask' && askedFrom === 'over';
+    if (demo || (mode !== 'over' && !asked)) return;
+    if (sim.phase !== 'goal' && sim.phase !== 'over') { if (asked) stay(); setMode('game'); return; }
+    // Other entries stand there now, so nothing that was meant for the old ones may count
+    if (sim.phase !== ending) { ending = sim.phase; overAt = performance.now(); if (!asked) ui.menuIndex = 0; }
+  }
+  /** Switches between fighting, shop and the end to match the state of the game. */
   function followPhase(): void {
+    followEnd();
     if (demo || (mode !== 'game' && mode !== 'shop')) return;
     switch (sim.phase) {
       case 'shop':
-        if (shopWave !== sim.wave) { shopWave = sim.wave; shopSince = performance.now(); ui.shop.open(sim, locals()); }
+        if (shopWave !== sim.wave) { shopWave = sim.wave; shopSince = performance.now(); ui.shop.open(locals()); }
         if (mode !== 'shop') { releaseKeys(); setMode('shop'); }
         break;
-      case 'over':
+      case 'goal': case 'over': {
         // With computer players helping it would not be the same record
-        record = sim.wave > best && !stress && !sim.arena && !isLabRun() && !sim.players.some((p) => p.cpu);
+        const counts = !stress && !sim.arena && !isLabRun() && !sim.players.some((p) => p.cpu);
+        record = counts && sim.wave > best;
         if (record) { best = sim.wave; store.set('best', String(best)); }
+        if (counts && sim.phase === 'goal') { made = true; store.set('goal', '1'); }
+        ending = sim.phase;
         overAt = performance.now();
-        forgetRun();
+        saveRun(); // at the goal it can still go on
+        if (sim.phase === 'over') forgetRun();
         setMode('over');
         break;
+      }
       default:
         if (mode === 'shop') setMode('game');
     }
@@ -1327,7 +1354,12 @@ async function boot(): Promise<void> {
         case 'bet': if (own.some((l) => l.pid === e.player)) { ui.toast((e.won ? t.omens.won : t.omens.lost)(t.items[e.id])); sound.ui(e.won ? 'won' : 'no'); } break;
         case 'claim': claimed = sim.wave; ui.banner(t.hud.cleared, t.hud.claim); break;
         case 'award': ui.award(e.player, e.id); break;
-        case 'cleared': if (sim.arena) ui.banner(roundWinner(sim), '', true); else ui.banner(claimed === sim.wave ? t.hud.shopOpens : t.hud.cleared, `${claimed === sim.wave ? '' : t.hud.shopOpens}${e.lost >= 0.5 ? `<i>${t.hud.coinsLost(num(e.lost, 0))}</i>` : ''}`); break;
+        case 'cleared': {
+          // Said already before the time to collect
+          const shopNext = claimed === sim.wave && !sim.isLast;
+          if (sim.arena) ui.banner(roundWinner(sim), '', true); else ui.banner(shopNext ? t.hud.shopOpens : t.hud.cleared, `${sim.isLast || shopNext ? '' : t.hud.shopOpens}${e.lost >= 0.5 ? `<i>${t.hud.coinsLost(num(e.lost, 0))}</i>` : ''}`);
+          break;
+        }
         case 'gathered': ui.fed(e.player); break;
         case 'frag': ui.frag(e.player, e.by, own.some((l) => l.pid === e.by) ? e.gold : 0); break;
         case 'fury': ui.banner(t.hud.fury, t.hud.furyHint); break;
@@ -1398,7 +1430,7 @@ async function boot(): Promise<void> {
       b.blur(); // Space and Enter belong to the game, not to the button clicked last
       const i = Number(b.dataset.i), change = touch.active && stepsBack(e) ? entries()[i]?.[2] : undefined;
       // Whoever was still tapping when the game ended has not chosen anything
-      if (mode === 'over' && touch.active && performance.now() - overAt < TAP_LOCK_MS) return;
+      if (mode === 'over' && (touch.active || sim.phase === 'goal') && performance.now() - overAt < TAP_LOCK_MS) return;
       if (SEATED.has(mode)) { pick(i); return; }
       if (!mayClick()) return;
       ui.menuIndex = i; // go on from there with the keys

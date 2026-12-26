@@ -92,9 +92,9 @@ const medkitBelow = (p: Player, usual: number) => (medkitShare(p.char) < MEDKIT_
 export function botShop(sim: Sim, pid: number): void {
   const p = sim.players[pid]!;
   for (let guard = 0; guard < 40; guard++) {
-    if (p.hp < p.stats.maxHp * medkitBelow(p, 0.7) && sim.buy(pid, 0)) continue;
+    if (p.hp < p.stats.maxHp * medkitBelow(p, 0.7) && sim.heal(pid)) continue;
     const wanted = (o: Offer) => {
-      if (o.sold || !helps(p, o) || refuses(o) || o.kind === 'medkit' || o.price > p.money) return false;
+      if (o.sold || !helps(p, o) || refuses(o) || o.price > p.money) return false;
       return o.kind !== 'weapon' || better(p, o.id);
     };
     // Whoever has a tool has only one weapon, and that comes first
@@ -857,8 +857,8 @@ function weaponShare(p: Player, kind: WeaponDef['kind']): number {
   return main ? 110 : 20;
 }
 
+const healWorth = (p: Player): number => Math.max(0, medkitBelow(p, 0.75) - p.hp / p.stats.maxHp) * 400 * (medkitShare(p.char) / MEDKIT_HEAL);
 function worth(p: Player, o: Offer): number {
-  if (o.kind === 'medkit') return Math.max(0, medkitBelow(p, 0.75) - p.hp / p.stats.maxHp) * 400 * (medkitShare(p.char) / MEDKIT_HEAL);
   if (o.kind === 'item') return ITEM_WORTH[o.id];
   if (o.kind === 'ability') return 30;
   const share = weaponShare(p, WEAPONS[o.id].kind), own = p.weapons.findIndex((w) => w.id === o.id);
@@ -889,9 +889,9 @@ const SHOP: Record<BotSkill, (sim: Sim, pid: number, rng: Rng) => void> = {
   // Buys something it likes the look of, and forgets the rest of its money
   easy(sim, pid, rng) {
     const p = sim.players[pid]!;
-    if (p.hp < p.stats.maxHp * 0.4) sim.buy(pid, 0);
+    if (p.hp < p.stats.maxHp * 0.4) sim.heal(pid);
     for (let n = rng.int(1, 2); n > 0; n--) {
-      const can = p.offers.map((o, i) => ({ o, i })).filter(({ o }) => !o.sold && !refuses(o) && helps(p, o) && o.kind !== 'medkit' && o.price <= p.money);
+      const can = p.offers.map((o, i) => ({ o, i })).filter(({ o }) => !o.sold && !refuses(o) && helps(p, o) && o.price <= p.money);
       if (!can.length) break;
       const { o, i } = rng.pick(can);
       sim.buy(pid, i, slotFor(p, o));
@@ -903,12 +903,14 @@ const SHOP: Record<BotSkill, (sim: Sim, pid: number, rng: Rng) => void> = {
   hard(sim, pid) {
     const p = sim.players[pid]!;
     for (let guard = 0; guard < 30; guard++) {
-      let best = -1, value = 0.35;
+      const price = sim.medkitPrice(p), aid = sim.arena || price > p.money ? 0 : healWorth(p) / Math.max(1, price);
+      let best = -1, value = Math.max(0.35, aid);
       p.offers.forEach((o, i) => {
         const v = o.sold || !helps(p, o) || o.price > p.money ? 0 : worth(p, o) / Math.max(1, o.price);
         if (v > value) { value = v; best = i; }
       });
       if (best >= 0) { if (sim.buy(pid, best, slotFor(p, p.offers[best]!))) continue; break; }
+      if (aid > 0.35 && sim.heal(pid)) continue;
       if (p.money > sim.rerollPrice(p) * 5 && sim.reroll(pid)) continue;
       break;
     }

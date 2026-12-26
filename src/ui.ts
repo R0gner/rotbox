@@ -13,7 +13,7 @@ import type { Osk } from './osk';
 import { CODE_LENGTH, MAX_PLAYERS, NAME_LENGTH, isOpen, type BotChoice, type Pause, type Profile, type Seat } from './net/protocol';
 import { PLAYER_CSS } from './render/renderer';
 import { Shop } from './shop';
-import { ARENA, BOT_SKILLS, FEEDS, LOW_AMMO, abilityCooldown, rescuer, reviveSeconds, stockOf, weapon, weaponOf, type AbilityId, type CharacterId, type WeaponId, type ItemId } from './sim/content';
+import { ARENA, BOT_SKILLS, FEEDS, GOAL, LOW_AMMO, abilityCooldown, rescuer, reviveSeconds, stockOf, weapon, weaponOf, type AbilityId, type CharacterId, type WeaponId, type ItemId } from './sim/content';
 import { rising } from './sim/corpses';
 import { opposes } from './sim/lab';
 import { toolWait } from './sim/tools';
@@ -22,6 +22,7 @@ import { abilityStock, abilityWait, akimbo, reloadOf, type Player, type Sim } fr
 const $ = byId;
 /** v0.1.0 for a release, dev and the commit for everything else, see vite.config.ts */
 declare const __VERSION__: string;
+const isPastGoal = (sim: Sim) => sim.endless || sim.wave > GOAL;
 /** Abilities that last a while, with the seconds that are left of them */
 const LASTING: Partial<Record<AbilityId, (p: Player) => number>> = { vanish: (p) => p.vanish, ram: (p) => p.ram, rage: (p) => p.rage, storm: (p) => p.storm, bullettime: (p) => p.slowmo, adrenaline: (p) => p.rush };
 /** The second use of the defibrillator recharges on its own: a heart that is lit while somebody can be revived, otherwise the seconds until then */
@@ -277,9 +278,9 @@ export class Ui {
 
   // ── Title, players and lobby ──────────────────────────────────────────────
 
-  /** inList: so many entries are in the middle, the others stand apart in the corners */
-  title(best: number, entries: readonly string[], inList: number): void {
-    text($('best'), best ? t.title.best(best) : '');
+  /** made: whether the goal was ever reached. inList: so many entries are in the middle, the others stand apart in the corners */
+  title(best: number, made: boolean, entries: readonly string[], inList: number): void {
+    fill($('best'), best ? `${t.title.best(best)}${made ? ` <small>· ${t.title.goal(GOAL)}</small>` : ''}` : '');
     this.list('titleList', entries.slice(0, inList));
     this.set('titleCorners', `${this.buttons(entries.slice(inList), inList)}<span id="version">${__VERSION__}</span>`);
   }
@@ -433,9 +434,9 @@ export class Ui {
       });
     }
     fill($('score'), sim.arena ? list.map((p) => `<span class="${p.alive ? '' : 'out'}">${colored(p.id)}${p.alive ? '' : icon('ui', 'dead')} ${sim.arena!.wins[p.id] ?? 0}${icon('ui', 'crown')}</span>`).join('') : '');
-    text($('wave'), sim.arena ? roundName(sim) : t.hud.wave(sim.wave));
+    text($('wave'), sim.arena ? roundName(sim) : sim.lab || isPastGoal(sim) ? t.hud.wave(sim.wave) : t.hud.waveOf(sim.wave, GOAL));
     if (sim.arena) fill($('left'), roundState(sim));
-    else text($('left'), this.claimText(sim) || (sim.phase === 'cleared' ? t.hud.cleared : t.hud.left(sim.remaining)));
+    else text($('left'), this.claimText(sim) || (sim.phase === 'cleared' || sim.phase === 'goal' ? t.hud.cleared : t.hud.left(sim.remaining)));
     $('waveBox').classList.toggle('claim', sim.claim > 0);
   }
 
@@ -547,10 +548,12 @@ export class Ui {
     this.list('askList', entries);
   }
 
-  over(sim: Sim, record: boolean, entries: readonly string[]): void {
+  /** The end of a run, by defeat or at the goal. note: what is being waited for */
+  over(sim: Sim, record: boolean, entries: readonly string[], note = ''): void {
     if (sim.arena) { this.finalStanding(sim, entries); return; }
-    const summary = t.over.summary(sim.wave, clock(sim.time));
-    this.set('overText', `<h2>${t.over.title}</h2><p>${record ? t.over.record + summary : summary[0]!.toUpperCase() + summary.slice(1)}</p><table><tr><th></th><th>${t.over.kills}</th><th>${t.over.damage}</th></tr>${
+    // Nobody has decided at the goal: it is still no defeat
+    const made = sim.phase === 'goal' || (sim.endless && sim.wave === GOAL), summary = (made ? t.over.allWaves : t.over.summary)(sim.wave, clock(sim.time));
+    this.set('overText', `${made ? `<h2 class="made">${t.over.made}</h2>` : `<h2>${t.over.title}</h2>`}<p>${record ? t.over.record + summary : summary[0]!.toUpperCase() + summary.slice(1)}</p>${!made && isPastGoal(sim) ? `<p class="goal">${icon('ui', 'crown')}${t.over.goal(GOAL)}</p>` : ''}${note ? `<p class="waits">${note}</p>` : ''}<table><tr><th></th><th>${t.over.kills}</th><th>${t.over.damage}</th></tr>${
       sim.players.filter((p) => !p.gone && !opposes(p)).map((p) => `<tr style="--c:${PLAYER_CSS[p.id]}"><td><b>${name(p)}</b></td><td>${p.kills}</td><td>${num(p.damage, 0)}</td></tr>`).join('')}</table>`);
     this.list('overList', entries);
   }

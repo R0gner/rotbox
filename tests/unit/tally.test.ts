@@ -110,7 +110,7 @@ describe('Statistics', () => {
     expect(p.round).toEqual(newTally());
     p.money = 999;
     p.hp = 10;
-    s.buy(0, 0);
+    s.heal(0);
     expect(p.last.medkit).toBeCloseTo(35, 5);
   });
 

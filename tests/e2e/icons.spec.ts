@@ -161,10 +161,12 @@ for (const lang of ['en', 'de'] as const) {
       }
       s.openShop();
       s.players[1].money = 0;
-      s.players[0].offers = [{ kind: 'medkit', price: 9, sold: false }, { kind: 'item', id: 'vest', rarity: 1, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false }, { kind: 'ability', id: s.players[0].abilities[0].id, rarity: 0, price: 48, sold: true }];
+      s.players[0].offers = [{ kind: 'item', id: 'vest', rarity: 1, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false }, { kind: 'ability', id: s.players[0].abilities[0].id, rarity: 0, price: 48, sold: true }];
+      s.players[1].offers[0] = { kind: 'item', id: 'iou', rarity: 0, price: 0, sold: false }; // coins in a chip
       return s.players[0].offers.length;
     });
     await mode(page).toBe('shop');
+    await expect(page.locator('.col').first().locator('[data-info^="weapon:katana"]')).toBeVisible(); // these offers, not the ones before
     await expect(page.locator('.offer', { hasText: '…' })).toHaveCount(0); // what the weapons do is still being tried out
     await check(page, 'shop-offers', offers * 2);
     // The mouse on the picture itself: that lets it through to what is explained
@@ -242,7 +244,7 @@ test('icons keep their place with four players in a small window', async ({ page
   await page.evaluate(() => {
     const s = (window as any).__ROTBOX__.sim;
     s.openShop();
-    for (const p of s.players) p.offers = [{ kind: 'medkit', price: 109, sold: false }, { kind: 'weapon', id: 'hammer', rarity: 1, price: 148, sold: false }, { kind: 'ability', id: 'medpack', rarity: 1, price: 134, sold: false }, { kind: 'weapon', id: 'flamer', rarity: 2, price: 160, sold: false }];
+    for (const p of s.players) p.offers = [{ kind: 'weapon', id: 'hammer', rarity: 1, price: 148, sold: false }, { kind: 'ability', id: 'medpack', rarity: 1, price: 134, sold: false }, { kind: 'weapon', id: 'flamer', rarity: 2, price: 160, sold: false }];
   });
   await mode(page).toBe('shop');
   for (const name of ['offers', 'stats', 'round']) {
