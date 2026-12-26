@@ -52,6 +52,8 @@ export interface Kit {
   speed?: (sim: Sim, p: Player) => number;
   /** Buttons a computer player holds besides the attack. face: where it is looking */
   bot?: (sim: Sim, p: Player, face: number) => number;
+  /** A computer player stands still for now */
+  stands?: (sim: Sim, p: Player) => boolean;
   /** A computer player goes for zombies this close with the blade, and does not wait until they are about to bite */
   bite?: number;
   /** Both weapons at once, one button each, each with its own reload (reload and reload2 of the player) */

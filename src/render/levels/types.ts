@@ -31,7 +31,7 @@ export interface LevelLook {
   trail?: Partial<TrailStyle>;
   /** Strikes that move differently, by mode. Made with strike() of melee.ts. */
   moves?: Record<number, Strike>;
-  /** Every frame, a weapon only while it is in the hand */
+  /** Every frame, a weapon only while it is in the hand, a shield always */
   frame?: ((r: Renderer, sim: Sim, p: Player, v: PlayerView, x: number, y: number, dt: number) => void) | null;
   /** The moment an ability is used, see Look.abilities */
   used?: ((r: Renderer, e: { x: number; y: number; strength?: number }, p: Player) => void) | null;
