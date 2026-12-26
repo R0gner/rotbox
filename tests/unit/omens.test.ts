@@ -397,6 +397,22 @@ describe('For good, growing, and bets', () => {
       expect(next(s).omen).toEqual(NO_OMEN);
     }
   });
+  it('the oath: alone it is about a quarter of the health, in a team about nobody going down', () => {
+    for (const players of [1, 2]) for (const share of [0.3, 0.2]) {
+      const s = shop(players), p = s.players[0]!;
+      buy(s, 'oath');
+      next(s);
+      s.arrivals = []; s.toSpawn = 1; s.zn = 0;
+      p.stats.regen = 0;
+      p.hp = p.stats.maxHp * share;
+      s.step([]);
+      // Healed in time does not help any more
+      p.hp = p.stats.maxHp;
+      s.step([]);
+      expect(p.round.weak).toBe(share < 0.25 ? 1 : 0);
+      expect(finish(s).filter((e) => e.t === 'bet')).toEqual([{ t: 'bet', player: 0, id: 'oath', won: players > 1 || share > 0.25 }]);
+    }
+  });
   it('there is a bet about everything that can be', () => expect(new Set(bets.map(([id]) => item(id).wins!.when))).toEqual(new Set(FEATS)));
 });
 

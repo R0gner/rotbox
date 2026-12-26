@@ -1,5 +1,5 @@
 /** Vanish: Smoke Bomb, Footsteps, Borrowed Time, Night Falls. Clone: Shadow Boxing, Parting Gift, Two Places, Three Shadows. See docs/levels.md. */
-import { BACKSTAB, CLONE, zombieHpScale, type AbilityId } from '../content';
+import { BACKSTAB, CLONE, gearScale, type AbilityId } from '../content';
 import { foes } from '../duel';
 import { SOURCE, SOURCES } from '../tally';
 import { BTN_PRIMARY, BTN_SECONDARY, visible, type Player, type Sim } from '../sim';
@@ -90,7 +90,7 @@ const box = (share: number) => (s: Strike, dmg: number): void => {
 /** Stars that fly out of the bursting clone */
 const GIFT = { stars: 6, each: 4, speed: 640, range: 270, damage: 0.45 };
 const gift = (stars: number, share: number) => (sim: Sim, u: Unit): void => {
-  const p = sim.players[u.owner]!, tier = unitLevel(sim, u, 'clone'), dmg = sim.damageOf(p, CLONE.damage * u.power * zombieHpScale(sim.wave), 'other') * GIFT.damage * share;
+  const p = sim.players[u.owner]!, tier = unitLevel(sim, u, 'clone'), dmg = sim.damageOf(p, CLONE.damage * u.power * gearScale(sim.wave), 'other') * GIFT.damage * share;
   show(sim, 'clone', tier, CLONED.gift, { x: u.x, y: u.y, a: u.face, n: stars, player: u.owner });
   for (let n = 0; n < stars; n++) shoot(sim, { of: 'clone', tier, by: u.owner, x: u.x, y: u.y, a: u.face + (n / stars) * Math.PI * 2, speed: GIFT.speed, range: GIFT.range, dmg, knock: 60, pierce: 1 });
 };

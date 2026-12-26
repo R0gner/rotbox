@@ -4,7 +4,7 @@
  * Reaper's Due, Last Harvest. Wraith Form: Cold Touch, Collector, Possession, Banshee. Bat Form: Blood Trail, Scatter, Roost,
  * Night Court. Blood Nova: Clot, Red Tide, Transfusion, Blood Moon. See docs/levels.md.
  */
-import { RISEN, SOULS, UNITS, Z_BOSS, Z_BRUTE, abilityPower, abilitySlot, batSeconds, raiseSeconds, shareOf, unit, weaponAt, levelPower, zombieHpScale, ghost, type AbilityId, type WeaponId } from '../content';
+import { RISEN, SOULS, UNITS, Z_BOSS, Z_BRUTE, abilityPower, abilitySlot, batSeconds, raiseSeconds, shareOf, unit, weaponAt, levelPower, gearScale, ghost, type AbilityId, type WeaponId } from '../content';
 import { rising } from '../corpses';
 import { daze as stop, foes } from '../duel';
 import { KIT_ENDS } from '../kits';
@@ -82,7 +82,7 @@ const AGAIN = { health: 0.5 };
 export const HYDRA = { heads: 6, reach: 92, most: 3 };
 
 const isRaised = (u: Unit) => UNITS[u.kind].source === 'raise';
-const own = (sim: Sim, u: Unit, share = 1) => sim.damageOf(sim.players[u.owner]!, unit(u.kind).damage! * share * u.power * zombieHpScale(sim.wave), 'other');
+const own = (sim: Sim, u: Unit, share = 1) => sim.damageOf(sim.players[u.owner]!, unit(u.kind).damage! * share * u.power * gearScale(sim.wave), 'other');
 /** The others of the same player that stand close, for the rules and for the picture */
 export const shoulders = (units: readonly Unit[], u: Unit): Unit[] =>
   units.filter((o) => o !== u && o.owner === u.owner && isRaised(o) && !climbing(o) && Math.abs(o.x - u.x) < BEARERS.near && Math.hypot(o.x - u.x, o.y - u.y) < BEARERS.near);

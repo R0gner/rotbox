@@ -247,7 +247,7 @@ describe('Computer players', () => {
 
   it('get further the more skilled they are', async () => {
     // Capped, so that this stays quick: the bosses and what comes between them tell them apart
-    const CAP = 26, SEEDS = 20;
+    const CAP = 32, SEEDS = 20;
     const games = SKILLS.flatMap((skill) => Array.from({ length: SEEDS }, (_, i) => ({ skill, seed: i + 1, cap: CAP })));
     const sum: Record<string, number> = {};
     // Sixty games are most of the time of all tests, so several threads share them
