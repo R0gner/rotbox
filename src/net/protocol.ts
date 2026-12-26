@@ -92,6 +92,8 @@ export type ClientMessage =
   | { t: 'settings'; settings: MatchSettings }
   | { t: 'start' }
   | { t: 'buy'; pid: number; index: number; slot: 0 | 1 }
+  | { t: 'lock'; pid: number; index: number; on: boolean }
+  | { t: 'heal'; pid: number }
   | { t: 'reroll'; pid: number }
   | { t: 'ready'; pid: number; on: boolean }
   /** This player has opened or closed their menu */

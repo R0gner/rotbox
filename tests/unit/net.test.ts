@@ -416,6 +416,32 @@ describe('Online game', () => {
     expect(a.net.sim!.phase).toBe('wave');
   });
 
+  it('shop: everybody locks and heals for themselves, and sees it at once', () => {
+    const w = new World(40), a = w.client(), b = w.client();
+    a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
+    const s = w.room.sim!, [p, q] = s.players as [Player, Player];
+    s.openShop();
+    for (const x of [p, q]) { x.money = 100; x.hp = 20; }
+    w.run(0.5);
+    a.net.send({ t: 'lock', pid: 0, index: 1, on: true }); a.net.send({ t: 'heal', pid: 0 });
+    a.net.send({ t: 'lock', pid: 1, index: 0, on: true }); a.net.send({ t: 'heal', pid: 1 }); // not mine
+    a.net.send({ t: 'lock', pid: 0, index: 99, on: true });
+    w.run(0.4);
+    expect(a.me.offers.map((o) => !!o.locked)).toEqual(p.offers.map((_, i) => i === 1));
+    expect(a.me.offers).toEqual(p.offers);
+    expect([a.me.hp > 50, a.me.medkits, q.hp, q.money, q.offers.some((o) => o.locked)]).toEqual([true, 1, 20, 100, false]);
+    const kept = p.offers[1]!;
+    a.net.send({ t: 'reroll', pid: 0 }); w.run(0.4);
+    expect(a.me.offers[1]).toEqual(kept);
+    a.net.send({ t: 'lock', pid: 0, index: 1, on: false }); w.run(0.4);
+    expect(a.me.offers.some((o) => o.locked)).toBe(false);
+    // Neither while somebody has paused the game
+    b.net.setMenu(1); w.run(0.5);
+    const { hp } = p;
+    a.net.send({ t: 'lock', pid: 0, index: 1, on: true }); a.net.send({ t: 'heal', pid: 0 }); w.run(0.5);
+    expect([p.offers.some((o) => o.locked), p.hp]).toEqual([false, hp]);
+  });
+
   it('an item that changes the next wave: everybody knows who bought it, and everybody gets the zombies', () => {
     const w = new World(40), a = w.client(), b = w.client();
     a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);

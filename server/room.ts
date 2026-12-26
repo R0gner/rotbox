@@ -265,6 +265,8 @@ export class Room {
       case 'buy':
         if (!this.pause && mine(msg.pid) && Number.isInteger(msg.index)) this.sim?.buy(msg.pid, msg.index, msg.slot === 1 ? 1 : 0);
         break;
+      case 'lock': if (!this.pause && mine(msg.pid) && Number.isInteger(msg.index)) this.sim?.lock(msg.pid, msg.index, !!msg.on); break;
+      case 'heal': if (!this.pause && mine(msg.pid)) this.sim?.heal(msg.pid); break;
       case 'reroll': if (!this.pause && mine(msg.pid)) this.sim?.reroll(msg.pid); break;
       case 'ready': if (!this.pause && mine(msg.pid)) this.sim?.setReady(msg.pid, !!msg.on); break;
       case 'pause':

@@ -518,6 +518,9 @@ export const en = {
     timeLeft: (s: number) => `${s} s left`,
     health: (now: number, max: number) => `${now} / ${max} health`,
     reroll: 'Reroll',
+    /** In place of rerolling, when there is nothing to reroll */
+    allLocked: 'Everything is locked',
+    lock: 'Lock', unlock: 'Unlock', heal: 'Heal',
     ready: 'Ready',
     waiting: 'Waiting for the others …',
     sold: 'Sold',
@@ -627,7 +630,7 @@ export const en = {
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
     /** What the buttons do in menus */
-    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details and overview', prev: 'Previous page', next: 'Next page', info: 'Explain', start: 'Open or close the menu', page: 'Turn the page' },
+    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details and overview', lock: 'Lock an offer', prev: 'Previous page', next: 'Next page', info: 'Explain', start: 'Open or close the menu', page: 'Turn the page' },
     nothing: 'nothing',
     rumble: 'Vibrate', noRumble: 'This browser cannot make this controller vibrate.',
     labels: 'Labels', auto: 'automatic',

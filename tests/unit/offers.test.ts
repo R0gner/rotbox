@@ -7,7 +7,7 @@ vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
 vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [] });
 const { currentLang, nextLang, t } = await import('../../src/i18n');
 const { fightKnown, fightsFor, weaponFight } = await import('../../src/measure');
-const { fightsOf, needsSlot, offerBox, offerLine, offerPage, places, target } = await import('../../src/offers');
+const { fightsOf, needsSlot, offerBox, offerLine, offerPage, healBox, lockable, places, target } = await import('../../src/offers');
 const { statTotal } = await import('../../src/info');
 const { ABILITIES, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, abilitySlot, fits, isPrize, item } = await import('../../src/sim/content');
 const { Sim } = await import('../../src/sim/sim');
@@ -135,11 +135,34 @@ describe('An offer in the shop', () => {
   it('has a page for everything in both languages, without anything left open', () => {
     const { sim, p } = shop();
     languages(() => {
-      for (const o of [{ kind: 'medkit', price: 9, sold: false } as Offer, ...ITEM_IDS.map(itemOffer), ...ABILITY_IDS.map(abilityOffer)]) for (const sold of [false, true]) {
+      for (const o of [...ITEM_IDS.map(itemOffer), ...ABILITY_IDS.map(abilityOffer)]) for (const sold of [false, true]) {
         const html = offerLine(sim, { ...o, sold }, p, 0, 0, false) + offerPage(sim, { ...o, sold }, p, 0, false) + offerBox(sim, { ...o, sold }, p, 0);
         expect(html, JSON.stringify(o)).not.toMatch(/undefined|NaN|Infinity|\[object/);
       }
     });
+  });
+});
+
+describe('What stands next to the offers', () => {
+  it('first aid says what it does, or that nothing is missing', () => {
+    const { p } = shop();
+    p.hp = p.stats.maxHp;
+    expect(text(healBox(p))).toBe(t.shop.fullHealth);
+    p.hp = 20;
+    expect(values(healBox(p))).toEqual([{ label: t.shop.medkit.tag, now: '20', next: '55', mood: 'pos', by: '+35' }]);
+    expect(healBox(p)).toContain(t.shop.medkit.desc);
+  });
+  it('a line has a lock where it can be locked, and shows a locked one to whoever waits', () => {
+    const { sim, p } = shop(), o = itemOffer('vest'), line = () => offerLine(sim, o, p, 0, 3, false);
+    expect(line()).toContain(`data-lock="3" data-pad="lock" aria-label="${t.shop.lock}"`);
+    o.locked = { level: 0 };
+    expect(line()).toContain(t.shop.unlock);
+    expect(line()).toMatch(/class="row offer r\d [^"]*locked"/);
+    p.ready = true;
+    expect(lockable(p, o)).toBe(false);
+    expect(line()).toContain('<span class="lock on"><svg');
+    p.ready = false;
+    expect(lockable(p, { ...o, sold: true })).toBe(false);
   });
 });
 

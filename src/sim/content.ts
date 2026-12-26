@@ -583,6 +583,8 @@ export type Feat = (typeof FEATS)[number];
 export const FAST_SECONDS = 14;
 /** Seconds that a wave may take for a bet on its speed */
 export const fastLimit = (w: number) => waveSpawnSeconds(w) + FAST_SECONDS;
+/** So many offers the shop has, without the one with a catch. First aid is no offer, see Sim.heal() */
+export const OFFERS = 5;
 /** Chance that the shop has something that changes the waves, on top of the usual offers. So it never takes the place of anything else. */
 export const ODD_OFFER = 0.6;
 

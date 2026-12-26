@@ -85,9 +85,7 @@ describe('thirst', () => {
     const s = arena(), p = s.players[0]!;
     s.phase = 'shop';
     p.money = 100; p.hp = 50;
-    p.offers = [{ kind: 'medkit', price: 5, sold: false }];
-    expect(helps(p, p.offers[0]!)).toBe(true);
-    expect(s.buy(0, 0)).toBe(true);
+    expect(s.heal(0)).toBe(true);
     expect(p.hp).toBeCloseTo(50 + p.stats.maxHp * medkitShare('vampire'));
     expect(medkitShare('vampire')).toBeLessThan(MEDKIT_HEAL / 2);
   });
