@@ -456,6 +456,7 @@ export const en = {
     othersIn: (time: string) => `The others can do so in ${time}.`,
     othersNow: 'The others can do so now, too.',
     continued: (who: string) => `${who} continued the game`,
+    others: (who: string) => `${who} wants to play with other characters`,
     goesOn: 'Get ready',
     errors: {
       notFound: 'There is no game with this code.',
@@ -710,7 +711,7 @@ export const en = {
 
   menu: {
     pause: 'Paused', whose: (who: string) => `Menu of ${who}`, device: 'Play with', resume: 'Resume', shake: 'Screen shake', fps: 'FPS counter', fullscreen: 'Fullscreen', noFullscreen: 'The browser only allows this with a click or a key. F11 works, too.', homeScreen: 'To fill the screen, open this page in Safari, tap Share, then "Add to Home Screen", and start the game from there.', toTitle: 'Main menu',
-    on: 'on', off: 'off', again: 'Play again',
+    on: 'on', off: 'off', again: 'Play again', others: 'Other characters',
   },
 
   /** Before the app ends, or an online game goes on without us */
@@ -719,6 +720,8 @@ export const en = {
     last: 'Go back once more to quit.', lastText: 'Your phone or browser does not let the game close itself.',
     leave: 'Leave the online game?', leaveText: 'The others stay in it.',
     stop: 'End this run?', stopText: 'It could still go on, without an end.',
+    others: 'Play with other characters?', othersText: 'This run ends, then you choose again.',
+    all: 'Play with other characters?', allText: 'The run ends for everybody, then all of you choose again.',
     stay: 'Stay', yes: 'Quit', close: 'Close',
   },
 

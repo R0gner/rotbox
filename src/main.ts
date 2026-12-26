@@ -107,7 +107,7 @@ async function boot(): Promise<void> {
   let acc = 0, last = performance.now(), savedAt = last;
   /** Seed of the arena on screen, the renderer paints the ground from it */
   let seed = 0;
-  let best = Number(store.get('best')) || 0, record = false, overAt = 0, ending: 'goal' | 'over' = 'over', shopWave = 0;
+  let best = Number(store.get('best')) || 0, record = false, overAt = 0, reopenedAt = -Infinity, ending: 'goal' | 'over' = 'over', shopWave = 0;
   /** Whether the goal was ever reached. Whoever got further before there was one has made it as well. */
   let made = store.get('goal') === '1' || best > GOAL;
   let settings = storedSettings();
@@ -137,10 +137,10 @@ async function boot(): Promise<void> {
 
   // ── Going back ───────────────────────────────────────────────────
 
-  /** What the question on the screen is about. quit: the app, last: it could not end itself, stop: a run that could go on after the goal */
-  let question: 'quit' | 'last' | 'leave' | 'stop' = 'quit', askedFrom: Screen = 'title';
+  /** What the question on the screen is about. quit: the app, last: it could not end itself, stop: a run that could go on after the goal, others: the same for other characters, all: online, where it ends for everybody */
+  let question: 'quit' | 'last' | 'leave' | 'stop' | 'others' | 'all' = 'quit', askedFrom: Screen = 'title';
   const gesture = new BackGesture({ back: goBack, stays: stay }, { watches: isHandheld(), off: isApp() });
-  function ask(what: 'quit' | 'leave' | 'stop'): void {
+  function ask(what: Exclude<typeof question, 'last'>): void {
     question = what;
     askedFrom = mode;
     setMode('ask');
@@ -166,6 +166,9 @@ async function boot(): Promise<void> {
     steps[mode].back();
   }
 
+  /** The menu of a running game, whatever is open in it. A question that was asked from there belongs to it. */
+  const pauses = (m: Screen) => PAUSED.has(m) || (m === 'ask' && PAUSED.has(askedFrom));
+  const inPause = () => pauses(mode);
   const setMode = (m: Screen) => {
     inputs.cancel();
     // A name being typed is kept, and the keys go back to the game
@@ -173,14 +176,14 @@ async function boot(): Promise<void> {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     // Whichever way it is left, the game gets its sound back
     if (mode === 'soundlab' && m !== mode) soundLab.close();
-    if (!PAUSED.has(m)) { menuOf = null; lent = null; }
+    if (!pauses(m)) { menuOf = null; lent = null; }
     mode = m;
     ui.show(m);
     document.body.classList.toggle('closable', !!steps[m].menu);
   };
   const playing = () => !demo;
   /** The game stands still. Online the server decides that. */
-  const held = () => playing() && (net ? !!net.pause : PAUSED.has(mode) || startsIn > 0);
+  const held = () => playing() && (net ? !!net.pause : inPause() || startsIn > 0);
   /** Lab runs are for trying things out: they never count as a record and are nothing to keep. */
   const isLabRun = () => sim.lab !== null;
   const inCalm = (ears: { x: number; y: number } | null) => { const calm = calms(sim); return !!ears && calm.length > 0 && paceAt(calm, ears.x, ears.y) < 1; };
@@ -340,7 +343,7 @@ async function boot(): Promise<void> {
     if (padMenu.keyboardOf(d)) return [on('confirm', h.type)];
     if (padMenu.isLooking(d)) return [[['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight'], h.look], on('back', h.close)];
     if (inputs.asking) return [on('start', h.cancel)];
-    const own = joined.includes(d), acts = PAUSED.has(mode) && !demo ? hands().includes(d) || (!menuOf && seatFor(d) >= 0) : own || demo;
+    const own = joined.includes(d), acts = inPause() && !demo ? hands().includes(d) || (!menuOf && seatFor(d) >= 0) : own || demo;
     switch (mode) {
       case 'title': return [on('confirm', changing.has(entries()[ui.menuIndex]!) ? h.change : h.select)];
       case 'setup': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : mayLeave(d) ? [on('back', joined.length > 1 ? t.setup.leave : h.back)] : []), ...info] : joined.length < MAX_PLAYERS ? [on('confirm', h.join)] : [];
@@ -416,6 +419,22 @@ async function boot(): Promise<void> {
     endGame();
     setMode('title');
   }
+  /** The run is over, and everybody can choose again. Seats, characters, bots and options stay as they were. */
+  function chooseOthers(): void {
+    forgetRun();
+    endGame();
+    setMode('setup');
+  }
+  /** Asks first if the run could still go on */
+  function wantOthers(by?: Device): void {
+    if (sim.phase !== 'over') ask(net ? 'all' : 'others'); else playOthers(by);
+  }
+  /** Online the server leads everybody back to the lobby */
+  function playOthers(by?: Device): void {
+    if (net) net.send({ t: 'lobby', pid: net.own[Math.max(0, by ? seatFor(by) : menuSeat())]! }); else chooseOthers();
+  }
+  /** Online the run belongs to everybody: the host decides, after a defeat anybody. In the lab characters are changed without it. */
+  const othersEntry = (): Entry[] => (isLabRun() || (net && !net.host && sim.phase !== 'over') ? [] : [[t.menu.others, wantOthers]]);
   const isInvited = () => invited.length === CODE_LENGTH;
   /** Where online games begin, also after one that did not come about */
   function openOnlineMenu(at: Entry): void {
@@ -506,12 +525,18 @@ async function boot(): Promise<void> {
         shopWave = 0;
         sound.ui('start');
         sound.tracks.rewind();
-        if (!PAUSED.has(mode)) setMode('game');
+        if (!inPause()) setMode('game');
+      },
+      lobby: () => {
+        startDemo();
+        releaseKeys();
+        reopenedAt = performance.now();
+        setMode('lobby');
       },
       notice: (kind, pid) => {
         ui.toast((kind === 'dropped' && game.sim?.arena ? t.arena : t.online)[kind as 'dropped'](names.of(pid) || t.hud.player(pid + 1)));
         // Somebody has ended our pause: the menu goes with it, otherwise it would ask for the next one
-        if (kind === 'continued' && !demo && PAUSED.has(mode)) setMode('game');
+        if (kind === 'continued' && !demo && inPause()) setMode('game');
       },
       status: (s) => ui.status(s === 'reconnecting' ? t.online.reconnecting : null),
       end: (error) => {
@@ -940,6 +965,7 @@ async function boot(): Promise<void> {
         ...(menuSeat() < 0 ? [] : [deviceEntry(menuSeat(), t.menu.device)]),
         ...(touch.active && isPhone() && couldFill() ? [[t.menu.fullscreen, fullscreen] satisfies Entry] : []),
         openSettings,
+        ...othersEntry(),
         net ? [t.online.leave, leaveOnline] : [t.menu.toTitle, quitRun],
       ];
       case 'settings': return [
@@ -1007,9 +1033,11 @@ async function boot(): Promise<void> {
         ...(question === 'quit' ? [[t.ask.yes, quit] satisfies Entry] : []),
         ...(question === 'leave' ? [[t.online.leave, leaveOnline] satisfies Entry] : []),
         ...(question === 'stop' ? [[t.menu.toTitle, quitRun] satisfies Entry] : []),
+        ...(question === 'others' || question === 'all' ? othersEntry().map(([name]): Entry => [name, playOthers]) : []),
       ];
       case 'over': return sim.phase === 'goal' ? atGoal() : [
         [sim.arena ? t.arena.rematch : t.menu.again, () => (net ? startOnline() : startLocal())],
+        ...othersEntry(),
         net ? [t.online.leave, leaveOnline] : [t.menu.toTitle, quitRun],
       ];
       default: return [];
@@ -1019,7 +1047,7 @@ async function boot(): Promise<void> {
   function atGoal(): Entry[] {
     const leave: Entry = [net ? t.online.leave : t.menu.toTitle, leaveEnd];
     if (net && !net.host) return [leave];
-    return [[t.over.goOn, () => (net ? net.send({ t: 'goOn' }) : sim.goOn())], [t.menu.again, () => (net ? startOnline() : startLocal())], leave];
+    return [[t.over.goOn, () => (net ? net.send({ t: 'goOn' }) : sim.goOn())], [t.menu.again, () => (net ? startOnline() : startLocal())], ...othersEntry(), leave];
   }
   /** Below the result while the others wait for the host */
   const goalNote = () => (net && sim.phase === 'goal' ? `${net.host ? t.over.decide : t.over.hostDecides} ${t.shop.timeLeft(net.shopLeft)}` : '');
@@ -1094,6 +1122,8 @@ async function boot(): Promise<void> {
     for (const d of devices) if (read(d).confirm) continueFor(net?.own[seatFor(d)]);
   }
 
+  /** Somebody else has just ended the run: what is pressed now was meant for the fight, and must neither start a game nor give up a seat */
+  const justReopened = () => mode === 'lobby' && performance.now() - reopenedAt < TAP_LOCK_MS;
   /** What every device has pressed in this frame, for the menus */
   type Pressed = ReadonlyMap<Device, MenuInput>;
   /** Escape is no button to start with, on controllers Start is */
@@ -1195,7 +1225,7 @@ async function boot(): Promise<void> {
     switch (mode) {
       case 'title': titleMenu(read); break;
       case 'setup': setupMenu(read); break;
-      case 'lobby': if (net) lobbyMenu(read, net); break;
+      case 'lobby': if (net && !justReopened()) lobbyMenu(read, net); break;
       case 'code': codeMenu(read); return;
       case 'catalogue':
         if (operators().some((d) => !padMenu.isLooking(d) && catalogue.input(read.get(d)!))) steps.catalogue.back(); else catalogue.update(now);
@@ -1205,7 +1235,8 @@ async function boot(): Promise<void> {
     }
 
     if (mode === 'connecting') { if ([...read.values()].some((m) => m.back || (m.start && !m.enter))) steps.connecting.back(); return; }
-    const step = steps[mode], ingame = PAUSED.has(mode) && !demo;
+    if (justReopened()) { draw(); return; }
+    const step = steps[mode], ingame = inPause() && !demo;
     if (ingame && !menuOf) {
       const first = inputs.devices.find((d) => pressed(read.get(d)!) && seatFor(d) >= 0);
       if (first) claim(first); // and the press counts already
@@ -1248,7 +1279,7 @@ async function boot(): Promise<void> {
     forgetPages();
     const inMenu = mode === 'setup' || mode === 'lobby' ? entries().slice(0, menuLength()) : entries(), labels = inMenu.map((e) => e[0]);
     const shown = (): Team => ({ bots: team(), change: mayChangeBots(), at: mayChangeBots() ? cursorAtBot() : -1, by: cursorOf });
-    if (PAUSED.has(mode)) {
+    if (inPause()) {
       // Online the others can have paused before us. Then closing this menu does not continue the game.
       ui.menuHead(menuOf && locals().length > 1 ? locals()[menuOf.seat]!.pid : null, !net || demo ? '' : ui.pauseNote(net.pause, net.own, net.seats, waitingHere()));
     }
@@ -1313,8 +1344,8 @@ async function boot(): Promise<void> {
   /** Online: tells the server about our menu, closes it when the game goes on without us, and shows who has paused. */
   function followPause(): void {
     if (!net || demo) { ui.hold(!demo && startsIn > 0 && mode === 'game' ? { by: 0, countdown: Math.ceil(startsIn), wait: 0 } : null, [], startText()); return; }
-    if (net.menuOver && PAUSED.has(mode)) setMode('game');
-    const open = PAUSED.has(mode), missing = joined.findIndex((d) => !d.connected), { own, pause } = net;
+    if (net.menuOver && inPause()) setMode('game');
+    const open = inPause(), missing = joined.findIndex((d) => !d.connected), { own, pause } = net;
     // A menu without an owner stands for the player whose controller is missing
     net.setMenu(open ? own[menuOf?.seat ?? Math.max(0, missing)] ?? null : null);
     ui.hold(pause && (pause.countdown || !(open || own.includes(pause.by))) ? pause : null, waitingHere(), startText());
@@ -1402,7 +1433,7 @@ async function boot(): Promise<void> {
     const own = locals().map((l) => sim.players[l.pid]), { arena } = sim;
     const down = !demo && sim.phase === 'wave' && own.length > 0 && own.every((p) => p && !p.alive);
     // Whoever changes the volume wants to hear the music as it is
-    return { track: trackFor(s), next: trackAfter(s), intensity: arena ? roundIntensity() : 0.15 + sim.remaining / 90, muffled: mode !== 'sound' && ((held() && !countOf()) || (!demo && PAUSED.has(mode)) || down) };
+    return { track: trackFor(s), next: trackAfter(s), intensity: arena ? roundIntensity() : 0.15 + sim.remaining / 90, muffled: mode !== 'sound' && ((held() && !countOf()) || (!demo && inPause()) || down) };
   }
 
   // ── Browser events ───────────────────────────────────────────────
@@ -1452,6 +1483,7 @@ async function boot(): Promise<void> {
       const i = Number(b.dataset.i), change = touch.active && stepsBack(e) ? entries()[i]?.[2] : undefined;
       // Whoever was still tapping when the game ended has not chosen anything
       if (mode === 'over' && (touch.active || sim.phase === 'goal') && performance.now() - overAt < TAP_LOCK_MS) return;
+      if (justReopened()) return;
       if (SEATED.has(mode)) { pick(i); return; }
       if (!mayClick()) return;
       ui.menuIndex = i; // go on from there with the keys
@@ -1482,7 +1514,7 @@ async function boot(): Promise<void> {
   for (const id of ['slots', 'lobbySeats'])
     document.getElementById(id)!.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-do]');
-      if (!b) return;
+      if (!b || justReopened()) return;
       b.blur();
       if (b.dataset.do !== 'seat') sound.ui('ok');
       cardButtons[b.dataset.do!]!(b.dataset);
@@ -1527,7 +1559,7 @@ async function boot(): Promise<void> {
   });
   closeButton.addEventListener('click', () => {
     closeButton.blur();
-    if (PAUSED.has(mode) && !mayClick()) return;
+    if (inPause() && !mayClick()) return;
     sound.ui('ok');
     goBack();
   });

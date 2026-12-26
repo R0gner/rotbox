@@ -173,7 +173,7 @@ test('a restored run belongs to the first one who presses something', async ({ p
   await twoPads(page);
   await reload(page);
   await mode(page).toBe('pause');
-  await expect(page.locator('#pauseList button')).toHaveCount(3);
+  await expect(page.locator('#pauseList button')).toHaveCount(4);
   await expect(cursor(page)).toHaveText('Resume');
   await pads(page, 2);
   await press(page, 1, DOWN);

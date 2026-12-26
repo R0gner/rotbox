@@ -43,7 +43,7 @@ test('the counter shows the goal, a held button chooses nothing there, and it go
   expect(phase).toBe('goal');
   await page.keyboard.up('KeyJ');
   await expect(page.locator('#overText h2')).toHaveText('You made it');
-  await expect(entries(page)).toHaveText(['Keep going without an end', 'Play again', 'Main menu']);
+  await expect(entries(page)).toHaveText(['Keep going without an end', 'Play again', 'Other characters', 'Main menu']);
   await expect(page.locator('#overText .waits')).toHaveCount(0);
 
   await page.waitForTimeout(1000);
@@ -58,7 +58,7 @@ test('the counter shows the goal, a held button chooses nothing there, and it go
   await mode(page).toBe('over');
   await expect(page.locator('#overText h2')).toHaveText('Overrun');
   await expect(page.locator('#overText .goal')).toHaveText('All 20 waves survived');
-  await expect(entries(page)).toHaveCount(2);
+  await expect(entries(page)).toHaveCount(3);
   await page.waitForTimeout(1000);
   await go(page, 'Main menu');
   await expect(page.locator('#best')).toHaveText('Personal best: wave 21 · all 20 waves survived');
@@ -128,7 +128,7 @@ test('online the host decides, the others see what they are waiting for and are 
   for (const p of [a, b]) await mode(p).toBe('game');
   bend.phase = GOAL;
   for (const p of [a, b]) await mode(p).toBe('over');
-  await expect(entries(a)).toHaveText(['Keep going without an end', 'Play again', 'Leave game']);
+  await expect(entries(a)).toHaveText(['Keep going without an end', 'Play again', 'Other characters', 'Leave game']);
   await expect(entries(b)).toHaveText(['Leave game']);
   await expect(a.locator('#overText .waits')).toHaveText('Does it go on? 42 s left');
   await expect(b.locator('#overText .waits')).toHaveText('The host decides whether it goes on. 42 s left');

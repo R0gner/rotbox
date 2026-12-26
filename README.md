@@ -115,6 +115,8 @@ The game lives on the server. If somebody drops out, a bot plays their character
 
 Opening the menu pauses the game for everybody. The others see who it was and can use their own menu meanwhile, but at first only that player can continue. After a minute anybody else can, too: the overlay counts down to that and then shows the button. Then a countdown from 3 runs for everybody.
 
+"Other characters" in the menu and at the end of a run leads back to the choice of characters, with the same people, bots and options. Online the code stays the same. While a run could still go on only the host has it, after a defeat everybody.
+
 ## Development
 
 ```bash

@@ -335,6 +335,11 @@ test('menus at a glance: short lists do not scroll, long ones say so, everything
   await startLocal(page);
   await page.locator('#thumbs [data-do=menu]').tap();
   await look('pause');
+  await entry(page, 'pauseList', 'Other characters').tap();
+  await look('ask');
+  await measure(page, 'ask-others');
+  await entry(page, 'askList', 'Stay').tap();
+  await mode(page).toBe('pause');
   await entry(page, 'pauseList', 'Resume').tap();
   await mode(page).toBe('game');
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.wave = 20; s.openShop(); });
@@ -416,8 +421,8 @@ test('shop: the first tap shows, the second one or the button buys, scrolling bu
   await mode(page).toBe('over');
   await measure(page, 'over');
   await page.waitForTimeout(700);
-  await entry(page, 'overList', 'Main menu').tap();
-  await mode(page).toBe('title');
+  await entry(page, 'overList', 'Other characters').tap();
+  await mode(page).toBe('setup');
 });
 
 test('shop: a tap on the lock locks and buys nothing, first aid needs a second tap', async ({ page }) => {
@@ -680,6 +685,13 @@ test('the first game takes the whole screen once, and whoever has left it finds 
   await page.evaluate(() => (window as any).leaveFull());
   await expect(button).toBeVisible();
   await measure(page, 'pause-bar');
+  // More entries there never are
+  await expect(page.locator('#pauseList button')).toHaveCount(6);
+  for (const [width, height] of [[832, 384], [832, 300]] as const) {
+    await page.setViewportSize({ width, height });
+    await frames(page);
+    expect.soft(await atAGlance(page, false), `six entries at ${width} x ${height}`).toEqual([]);
+  }
   await entry(page, 'pauseList', 'Resume').tap();
   await mode(page).toBe('game');
   expect(await asked()).toBe(1);

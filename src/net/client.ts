@@ -29,6 +29,8 @@ export interface NetCallbacks {
   seats(): void;
   /** A new run starts or we entered a running one */
   run(sim: Sim, seed: number): void;
+  /** The run is over and everybody is back in the lobby. Comes after seats(). */
+  lobby(): void;
   notice(kind: NoticeKind, pid: number): void;
   status(s: 'connected' | 'reconnecting'): void;
   /** The session is over for us */
@@ -70,6 +72,7 @@ export class NetGame {
   private play = 0;
   private arrived = 0;
   private late = 0;
+  /** Goes on in the next run: inputs of the last one may still be on their way, and the server only takes higher numbers */
   private seq = 0;
   private pending: { seq: number; inputs: PlayerInput[]; at: number }[] = [];
   private acc = 0;
@@ -166,7 +169,7 @@ export class NetGame {
         this.running = m.running;
         this.settings = m.settings;
         this.host = m.host;
-        this.cb.seats();
+        if (!m.running && this.sim) { this.reopen(); this.cb.seats(); this.cb.lobby(); } else this.cb.seats();
         break;
       case 'run': {
         const sim = new Sim(m.seed, m.count, { mode: m.mode, rounds: m.rounds, friendlyFire: m.friendlyFire });
@@ -183,7 +186,6 @@ export class NetGame {
         this.running = true;
         this.buffer = [];
         this.pending = [];
-        this.seq = 0;
         this.play = 0;
         this.acc = 0;
         this.started = false;
@@ -198,6 +200,19 @@ export class NetGame {
       case 'notice': this.cb.notice(m.kind, m.pid); break;
       case 'error': this.finish(m.code); break;
     }
+  }
+
+  /** Nothing of the last run is left. An open menu is closed for the server as well, before the next run can begin. */
+  private reopen(): void {
+    this.setMenu(null);
+    this.sim = null;
+    this.buffer = [];
+    this.pending = [];
+    this.events = [];
+    this.bots = new Set();
+    this.pause = null;
+    this.shopLeft = 0;
+    this.started = this.back = false;
   }
 
   private grow(count: number): void {

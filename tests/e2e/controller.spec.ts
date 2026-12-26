@@ -153,7 +153,7 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await play(page);
   await quick(page, 0, START);
   await mode(page).toBe('pause');
-  complete(await tour(page, [DOWN]), 'pause', 4, CLOSE);
+  complete(await tour(page, [DOWN]), 'pause', 5, CLOSE);
   await quick(page, 0, B); await mode(page).toBe('game');
   await openShop(page);
   // Three offers, the button that heals, a slot choice, three pages and the switch of the statistics. Everything else has its button, the next test presses them.
@@ -170,9 +170,9 @@ test('game over, pause and shop: every element can be reached', async ({ page })
     expect((await state(page)).mode).toBe('over');
   }).toPass();
   await expect(page.locator('#overList .cur')).toBeVisible(); // the list comes one frame later
-  complete(await tour(page, [DOWN]), 'over', 2);
+  complete(await tour(page, [DOWN]), 'over', 3);
   await page.waitForTimeout(1000);
-  await pick(page, 'overList', 1);
+  await pick(page, 'overList', 'Main menu');
   await mode(page).toBe('title');
 });
 
@@ -183,7 +183,7 @@ test('the goal: every entry is reached, and going on leads to the shop', async (
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.wave = 20; s.openShop(); });
   await mode(page).toBe('over');
   await expect(page.locator('#overList .cur')).toBeVisible();
-  complete(await tour(page, [DOWN]), 'goal', 3);
+  complete(await tour(page, [DOWN]), 'goal', 4);
   await page.waitForTimeout(1000);
   await pick(page, 'overList', 'Keep going');
   await mode(page).toBe('shop');

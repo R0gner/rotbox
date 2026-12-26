@@ -382,6 +382,10 @@ test('a phone, by tapping only: menus, a fight, the shop and the lab', async ({ 
   await page.locator('#shopMenu').tap();
   await mode(page).toBe('pause');
   await check('pause');
+  await entry(page, 'pauseList', 'Other characters').tap();
+  await mode(page).toBe('ask');
+  await check('ask');
+  await entry(page, 'askList', 'Stay').tap();
   await entry(page, 'pauseList', 'Main menu').tap();
   await go(page, 'Dev', 'Lab');
   await mode(page).toBe('game');
