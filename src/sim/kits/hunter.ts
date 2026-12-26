@@ -1,6 +1,6 @@
 /** Hunter: see CHARACTERS in content.ts */
 import type { Kit } from './types';
-import { byTier, LEAP, DOG, DOG_STATE, DUEL, UNITS, ZOMBIES, Z_BOSS, Z_BRUTE, gearScale } from '../content';
+import { byTier, LEAP, DOG, DOG_STATE, DUEL, UNITS, ZOMBIES, Z_BOSS, Z_BRUTE, zombieHpScale } from '../content';
 import { TICK, angleDiff, visible, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { rulesOf } from '../levels';
@@ -87,7 +87,7 @@ function aimedAt(sim: Sim, p: Player): number | null {
 function bite(sim: Sim, u: Unit, t: Prey, damage: number, knock: number): void {
   const p = sim.players[u.owner]!, a = Math.atan2(t.y - u.y, t.x - u.x);
   if (t.i < 0) { sim.strike(sim.players[-t.i - 1]!, u.owner, damage * u.power, u.x, u.y, { source: SOURCE.sic, stun: damage === DOG.pounce ? DUEL.pounce / DUEL.stun : 0 }); return; }
-  sim.hurtZombie(t.i, sim.damageOf(p, damage * u.power * gearScale(sim.wave), 'other'), Math.cos(a) * knock, Math.sin(a) * knock, u.owner, false, false, SOURCE.sic);
+  sim.hurtZombie(t.i, sim.damageOf(p, damage * u.power * zombieHpScale(sim.wave), 'other'), Math.cos(a) * knock, Math.sin(a) * knock, u.owner, false, false, SOURCE.sic);
   tear(sim, p, t.i);
   hamstring(sim, p, t.i);
 }
@@ -152,7 +152,7 @@ function others(sim: Sim, u: Unit, t: Prey, biting: boolean): boolean {
   }
   const { range, half, damage, burn, most } = HEADS.breath, at = near[more];
   if (!biting || !at) return true;
-  const a = Math.atan2(sim.zy[at.i]! - u.y, sim.zx[at.i]! - u.x), strength = u.power * gearScale(sim.wave);
+  const a = Math.atan2(sim.zy[at.i]! - u.y, sim.zx[at.i]! - u.x), strength = u.power * zombieHpScale(sim.wave);
   show(sim, 'sic', 5, DOGGY.breath, { x: u.x, y: u.y, a, player: u.owner });
   splash(sim, { of: 'sic', by: u.owner, x: u.x, y: u.y, r: range, cone: [a, half], most, flame: true, dmg: sim.damageOf(p, damage * strength, 'other'), burn: [burn[0], sim.damageOf(p, burn[1] * strength, 'other')] });
   return true;

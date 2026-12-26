@@ -3,7 +3,7 @@
  * balancing comes from content.ts of whatever version loads the save.
  */
 import {
-  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId,
+  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId,
 } from './content';
 import { COLS, ROWS, type Prop } from './map';
 import { SOURCES, readTally, type Tally } from './tally';
@@ -13,7 +13,6 @@ import { MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type EnemyShot, type Fuse, 
 import type { Arena } from './arena';
 import type { Corpse } from './corpses';
 import { CRATE_KINDS, FIND_KINDS, type Arrival, type Aside, type Crate, type Find } from './crates';
-import type { Trophy } from './spoils';
 import type { Due } from './levels/types';
 import { walls, type Unit, type Zone } from './units';
 
@@ -31,17 +30,17 @@ export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', '
 export function saveSim(sim: Sim) {
   const rows = <K extends (typeof ZOMBIE_ARRAYS | typeof BULLET_ARRAYS)[number]>(names: readonly K[], n: number) =>
     Object.fromEntries(names.map((k) => [k, Array.from(sim[k].subarray(0, n))])) as Record<K, number[]>;
-  const { phase, wave, tick, time, god, friendlyFire, endless, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, trophies, claim, due } = sim;
+  const { phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due } = sim;
   const { solid, props, lamps, dist } = sim.map;
   return {
     version: SAVE_VERSION,
     // Without it: from when abilities had three levels and began with what is level III now
     levels: MAX_ABILITY_TIER,
     rng: sim.rng.state,
-    phase, wave, tick, time, god, friendlyFire, endless, toSpawn, arena, omen, guests,
+    phase, wave, tick, time, god, friendlyFire, toSpawn, arena, omen, guests,
     ...sim.internals,
     map: { solid: Array.from(solid), props, lamps, dist: Array.from(dist) },
-    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, trophies, claim, due,
+    players, shots, grenades, units, zones, corpses, barrels, crates, finds, arrivals, loot, coins, due,
     zombies: rows(ZOMBIE_ARRAYS, sim.zn),    bullets: rows(BULLET_ARRAYS, sim.bn),
     bulletHits: Array.from(sim.bulletHits.subarray(0, sim.bn * 4)),
   };
@@ -92,7 +91,8 @@ const unitKind: Check<UnitKind> = (v) => (v === 'skeleton' ? 'risenWalker' : id(
 const gear = <T extends object>(table: T, maxTier: number) => shape<{ id: keyof T & string; tier: number }>({ id: id(table), tier: (v) => Math.min(maxTier, int(1)(v)) });
 
 const offer: Check<Offer> = (v) => {
-  const o = obj(v), base = { price: num(o.price), sold: bool(o.sold), ...(o.locked !== undefined && { locked: shape<{ level: number }>({ level: int(0) })(o.locked) }) };
+  const o = obj(v), base = { price: num(o.price), sold: bool(o.sold) };
+  if (o.kind === 'medkit') return { kind: 'medkit', ...base };
   const rarity = int(0, 3)(o.rarity) as 0 | 1 | 2 | 3;
   if (o.kind === 'item') return { kind: 'item', id: id(ITEMS)(o.id), rarity, ...base };
   if (o.kind === 'weapon') return { kind: 'weapon', id: id(WEAPONS)(o.id), rarity, ...base };
@@ -148,9 +148,7 @@ function player(v: unknown, fresh: Player, more: number): Player {
     active: (a) => int(0, 1)(a) as 0 | 1,
     aside: (a) => (a === null ? null : shape<Aside>({ weapons: pair(gear(WEAPONS, MAX_WEAPON_TIER)), ammo: pair(int(0)), reload: num, reload2: num, weaponCd: pair(num), beat: pair(int(0, 65535)), active: (n) => int(0, 1)(n) as 0 | 1 })(a)),
     prize: (w) => (w === null ? null : id(WEAPONS)(w)),
-    stats: stats(characterStats(char)), items, fresh: items, grown: items, 
-    // First aid was an offer once
-    offers: (all) => list(offer)(Array.isArray(all) ? all.filter((v) => obj(v).kind !== 'medkit') : all),
+    stats: stats(characterStats(char)), items, fresh: items, grown: items, offers: list(offer),
     team: int(0, MAX_SIDES), rushTier: int(0, MAX_ABILITY_TIER), lifeline: int(0, 1),
     cpu: (c) => (c === null ? null : id(BOT_SKILLS)(c)),
   };
@@ -193,7 +191,7 @@ function read(data: unknown): Sim {
   if (old) for (const p of sim.players) for (const a of p.abilities) a.tier = Math.min(MAX_ABILITY_TIER, a.tier + 2);
 
   sim.rng.state = int(0, 0xffffffff)(o.rng);
-  sim.phase = id({ wave: 0, cleared: 0, shop: 0, goal: 0, over: 0 } satisfies Record<Phase, 0>)(o.phase);
+  sim.phase = id({ wave: 0, cleared: 0, shop: 0, over: 0 } satisfies Record<Phase, 0>)(o.phase);
   sim.wave = int(1)(o.wave);
   sim.tick = int(0)(o.tick);
   sim.time = num(o.time);
@@ -201,8 +199,6 @@ function read(data: unknown): Sim {
   // Older saves do not have it
   sim.friendlyFire = o.friendlyFire === undefined ? false : bool(o.friendlyFire);
   sim.arena = arena(saved.length)(o.arena);
-  // Older saves are from before there was a goal: whoever is past it goes on
-  sim.endless = o.endless === undefined ? !sim.arena && (sim.wave > GOAL || (sim.wave === GOAL && sim.phase === 'shop')) : bool(o.endless);
   sim.toSpawn = int(0)(o.toSpawn);
   // Older saves are from before items could change a wave, or not in every way yet
   sim.omen = o.omen === undefined ? { ...NO_OMEN } : shape<Omen>(Object.fromEntries((Object.keys(NO_OMEN) as OmenId[]).map((k) => [k, (v: unknown) => (v === undefined ? 0 : int(OMEN_LEAST[k], OMEN_MOST[k])(v))])) as Shape<Omen>)(o.omen);
@@ -230,9 +226,6 @@ function read(data: unknown): Sim {
   sim.finds = list(shape<Find>({ ...pos, kind: oneOf(FIND_KINDS), life: num }))(o.finds ?? []);
   sim.arrivals = list(shape<Arrival>({ kind: oneOf(CRATE_KINDS), wait: num }))(o.arrivals ?? []);
   sim.coins = list(shape<Coin>({ ...moving, id: int(1), value: num, age: num, pull: bool, out: maybe(num) }))(o.coins);
-  // Older saves are from when bosses left only coins
-  sim.trophies = list(shape<Trophy>(pos))(o.trophies ?? []);
-  sim.claim = o.claim === undefined ? 0 : num(o.claim);
 
   const map = obj(o.map), tiles = COLS * ROWS;
   sim.map.solid.set(list(int(0, 1), tiles, tiles)(map.solid));

@@ -1,5 +1,5 @@
 /** Flamethrower, torch, flare gun, sprayer, molotov, dragon cannon, fire dash and inferno. See docs/levels.md. */
-import { DUEL, FIRE, ZONES, Z_BOSS, byTier, abilityPower, levelPower, weaponAt, gearScale, type AbilityId, type WeaponId, type ZoneKind } from '../content';
+import { DUEL, FIRE, ZONES, Z_BOSS, byTier, abilityPower, levelPower, weaponAt, zombieHpScale, type AbilityId, type WeaponId, type ZoneKind } from '../content';
 import { sear } from '../burn';
 import { foes } from '../duel';
 import { scorch } from '../kits/pyro';
@@ -27,7 +27,7 @@ const worth = (sim: Sim, p: Player, id: WeaponId, tier: number, share = 1): numb
   return sim.damageOf(p, def.damage * levelPower(id, tier) * share, def.kind === 'melee' ? 'melee' : 'ranged');
 };
 /** Like the ring of an inferno: grows with the health of the zombies */
-const blaze = (sim: Sim, p: Player, damage: number, power: number): number => sim.damageOf(p, damage * power * gearScale(sim.wave), 'other');
+const blaze = (sim: Sim, p: Player, damage: number, power: number): number => sim.damageOf(p, damage * power * zombieHpScale(sim.wave), 'other');
 const slotOf = (p: Player, id: WeaponId): 0 | 1 => (p.weapons[0].id === id ? 0 : 1);
 const ticks = (seconds: number) => Math.round(seconds / TICK);
 

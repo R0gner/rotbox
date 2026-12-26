@@ -114,10 +114,11 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     if (p.hp < hp) now.by[who] = (now.by[who] ?? 0) + (hp - p.hp) / p.stats.maxHp / chars.length;
     if (!p.alive) killer = who;
   };
-  const buy = sim.buy.bind(sim), reroll = sim.reroll.bind(sim), heal = sim.heal.bind(sim);
+  const buy = sim.buy.bind(sim), reroll = sim.reroll.bind(sim), heal = (pid: number) => buy(pid, 0);
   sim.buy = (pid, index, slot) => {
     const o = sim.players[pid]!.offers[index], price = o?.price ?? 0, ok = buy(pid, index, slot), t = now.shop?.[pid];
     if (!ok || !o || !t) return ok;
+    if ((o.kind as string) === 'medkit') { t.healing += price; return ok; }
     t.spent += price;
     t.bought++;
     return ok;
@@ -183,7 +184,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
 }
 
 function till(sim: Sim, p: Player): Till {
-  const prices = p.offers.map((o) => o.price).sort((a, b) => a - b);
+  const prices = p.offers.filter((o) => (o.kind as string) !== 'medkit').map((o) => o.price).sort((a, b) => a - b);
   const pay = (money: number) => {
     let left = money - sim.medkitPrice(p), n = 0;
     for (const price of prices) if ((left -= price) >= 0) n++;

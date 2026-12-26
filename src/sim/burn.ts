@@ -1,5 +1,5 @@
 /** Fire: burning zombies, and what fire weapons leave behind. Numbers in BURN, FIRE and ZONES in content.ts. */
-import { BURN, FIRE, WEAPONS, ZOMBIES, damageBoost, isPrize, levelPower, weaponAt, cratePower, gearScale, type WeaponDef, type WeaponId } from './content';
+import { BURN, FIRE, WEAPONS, ZOMBIES, damageBoost, isPrize, levelPower, weaponAt, zombieHpScale, type WeaponDef, type WeaponId } from './content';
 import { SOURCE, SOURCES } from './tally';
 import { KITS } from './kits';
 import { rulesOf } from './levels';
@@ -28,7 +28,7 @@ export function struck(sim: Sim, i: number, owner: number, source: number): void
   const id = SOURCES[source] as WeaponId, b = BURN[id], p = sim.players[owner];
   if (!b || !p) return;
   const tier = p.weapons.find((w) => w.id === id)?.tier ?? 1, own = Object.hasOwn(WEAPONS, id);
-  ignite(sim, i, b.seconds, b.dps * (own ? levelPower(id, tier) : 1) * (own && isPrize(id) ? 1 : damageBoost(p.stats.damage)) * (own && isPrize(id) ? cratePower(sim.wave) : gearScale(sim.wave)), owner, source, FIRE.spread);
+  ignite(sim, i, b.seconds, b.dps * (own ? levelPower(id, tier) : 1) * (own && isPrize(id) ? 1 : damageBoost(p.stats.damage)) * zombieHpScale(sim.wave), owner, source, FIRE.spread);
 }
 
 /** The damage being dealt right now is that of the burning itself. Only set until the hit has arrived. */

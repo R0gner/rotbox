@@ -1,4 +1,4 @@
-/** Statistics for the shop. Only ever written by the simulation, nothing in the game depends on them but bets, see judge() in omens.ts. */
+/** Statistics for the shop. Only ever written by the simulation, nothing in the game depends on them. */
 import { ABILITIES, WEAPONS, type AbilityId, type WeaponId } from './content';
 
 /** Everything damage can come from. barrel: those of the arena, bloater: zombies that burst */
@@ -25,8 +25,6 @@ const ZERO = {
   crits: 0, biggest: 0,
   /** Health lost, hits that hurt, hits avoided */
   taken: 0, hurt: 0, dodged: 0, downs: 0,
-  /** 1 = there was a moment with less than STEADY of the full health. Only a bet asks for it. */
-  weak: 0,
   /** Health that came back, by where it came from */
   lifesteal: 0, regen: 0, medkit: 0, gathered: 0,
   coins: 0,

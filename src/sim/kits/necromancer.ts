@@ -1,5 +1,5 @@
 /** Necromancer: see CHARACTERS in content.ts */
-import { RISEN, SOULS, WRAITH, raiseMost, raiseSeconds, shareOf, unit, wraithSeconds, gearScale } from '../content';
+import { RISEN, SOULS, WRAITH, raiseMost, raiseSeconds, shareOf, unit, wraithSeconds, zombieHpScale } from '../content';
 import { rising } from '../corpses';
 import { BTN_ABILITY1, TICK, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
@@ -37,7 +37,7 @@ export const necromancer: Kit = {
   ends: {
     risenBloater(sim, u) {
       const d = unit(u.kind), p = sim.players[u.owner]!;
-      sim.explode(u.x, u.y, d.bursts!, sim.damageOf(p, d.damage! * u.power * gearScale(sim.wave), 'other'), u.owner, false, SOURCE.raise, true);
+      sim.explode(u.x, u.y, d.bursts!, sim.damageOf(p, d.damage! * u.power * zombieHpScale(sim.wave), 'other'), u.owner, false, SOURCE.raise, true);
     },
   },
   steps: {

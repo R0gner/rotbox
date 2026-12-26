@@ -58,8 +58,6 @@ export const STAT_LESS = new Set<keyof Stats>(['taken', 'reroll']);
 export const isGood = (k: keyof Stats, v: number): boolean => (STAT_LESS.has(k) ? v < 0 : v > 0);
 /** Rerolling never gets cheaper than this, in percent */
 export const REROLL_LEAST = -70;
-/** What other offers cost: base + perWave * w, and so much more for every further look in the same shop */
-export const REROLL = { base: 3, perWave: 0.4, more: 0.6 };
 export const rerollFactor = (percent: number) => 1 + Math.max(REROLL_LEAST, percent) / 100;
 /** Nor does a hit ever hurt less than this because of it */
 const TAKEN_LEAST = -80;
@@ -209,56 +207,56 @@ export interface WeaponDef {
 }
 
 export const WEAPONS = {
-  pistol: { cat: 'gun', kind: 'ranged', rarity: 0, price: 9, damage: 11, cooldown: 0.25, knock: 70, move: 0.95, recoil: 24, pellets: 1, spread: 0.03, speed: 900, range: 340, pierce: 0, feed: 'magazine', capacity: 12, reload: 1.3 },
-  smg: { cat: 'gun', kind: 'ranged', rarity: 0, price: 14, damage: 6, cooldown: 0.085, knock: 35, move: 0.88, recoil: 18, pellets: 1, spread: 0.13, speed: 880, range: 400, pierce: 0, feed: 'magazine', capacity: 30, reload: 1.9 },
-  shotgun: { cat: 'gun', kind: 'ranged', rarity: 1, price: 19, damage: 9, cooldown: 0.72, knock: 190, move: 0.85, recoil: 300, pellets: 8, spread: 0.3, speed: 820, range: 290, pierce: 0, feed: 'shells', capacity: 6, reload: 0.43 },
-  rifle: { cat: 'gun', kind: 'ranged', rarity: 1, price: 21, damage: 42, cooldown: 0.6, knock: 160, move: 0.85, recoil: 240, pellets: 1, spread: 0.01, speed: 1250, range: 1000, pierce: 4, feed: 'rounds', capacity: 5, reload: 0.46 },
-  flamer: { cat: 'fire', kind: 'ranged', rarity: 2, price: 31, damage: 4.2, cooldown: 0.045, knock: 12, move: 0.75, pellets: 1, spread: 0.24, speed: 430, range: 140, pierce: 99, flame: true, feed: 'tank', capacity: 100, litres: 10, reload: 2.8 },
-  launcher: { cat: 'gun', kind: 'ranged', rarity: 2, price: 34, damage: 46, cooldown: 0.9, knock: 300, move: 0.8, recoil: 340, pellets: 1, spread: 0.03, speed: 560, range: 480, pierce: 0, blast: 92, feed: 'grenades', capacity: 4, reload: 0.75 },
-  minigun: { cat: 'gun', kind: 'ranged', rarity: 3, price: 50, damage: 9, cooldown: 0.045, knock: 45, move: 0.55, recoil: 40, pellets: 1, spread: 0.15, speed: 980, range: 560, pierce: 1, feed: 'belt', capacity: 150, reload: 4.2 },
+  pistol: { cat: 'gun', kind: 'ranged', rarity: 0, price: 14, damage: 11, cooldown: 0.25, knock: 70, move: 0.95, recoil: 24, pellets: 1, spread: 0.03, speed: 900, range: 340, pierce: 0, feed: 'magazine', capacity: 12, reload: 1.3 },
+  smg: { cat: 'gun', kind: 'ranged', rarity: 0, price: 24, damage: 6, cooldown: 0.085, knock: 35, move: 0.88, recoil: 18, pellets: 1, spread: 0.13, speed: 880, range: 400, pierce: 0, feed: 'magazine', capacity: 30, reload: 1.9 },
+  shotgun: { cat: 'gun', kind: 'ranged', rarity: 1, price: 34, damage: 9, cooldown: 0.72, knock: 190, move: 0.85, recoil: 300, pellets: 8, spread: 0.3, speed: 820, range: 290, pierce: 0, feed: 'shells', capacity: 6, reload: 0.43 },
+  rifle: { cat: 'gun', kind: 'ranged', rarity: 1, price: 38, damage: 42, cooldown: 0.6, knock: 160, move: 0.85, recoil: 240, pellets: 1, spread: 0.01, speed: 1250, range: 1000, pierce: 4, feed: 'rounds', capacity: 5, reload: 0.46 },
+  flamer: { cat: 'fire', kind: 'ranged', rarity: 2, price: 58, damage: 4.2, cooldown: 0.045, knock: 12, move: 0.75, pellets: 1, spread: 0.24, speed: 430, range: 140, pierce: 99, flame: true, feed: 'tank', capacity: 100, litres: 10, reload: 2.8 },
+  launcher: { cat: 'gun', kind: 'ranged', rarity: 2, price: 64, damage: 46, cooldown: 0.9, knock: 300, move: 0.8, recoil: 340, pellets: 1, spread: 0.03, speed: 560, range: 480, pierce: 0, blast: 92, feed: 'grenades', capacity: 4, reload: 0.75 },
+  minigun: { cat: 'gun', kind: 'ranged', rarity: 3, price: 98, damage: 9, cooldown: 0.045, knock: 45, move: 0.55, recoil: 40, pellets: 1, spread: 0.15, speed: 980, range: 560, pierce: 1, feed: 'belt', capacity: 150, reload: 4.2 },
 
-  bat: { cat: 'heavy', kind: 'melee', rarity: 0, price: 7, damage: 22, cooldown: 0.8, knock: 0, move: 0.65, range: 64, arc: 1.9,
+  bat: { cat: 'heavy', kind: 'melee', rarity: 0, price: 12, damage: 22, cooldown: 0.8, knock: 0, move: 0.65, range: 64, arc: 1.9,
     tiers: [{ cooldown: 0.68, knock: 120 }, { cooldown: 0.56, knock: 240 }, { cooldown: 0.45, knock: 360 }] },
-  machete: { cat: 'blade', kind: 'melee', rarity: 0, price: 13, damage: 19, cooldown: 0.23, knock: 90, move: 0.9, range: 60, arc: 1.6 },
-  sledge: { cat: 'heavy', kind: 'melee', rarity: 1, price: 22, damage: 85, cooldown: 0.9, knock: 620, move: 0.4, range: 84, arc: 2.7 },
-  chainsaw: { cat: 'heavy', kind: 'melee', rarity: 2, price: 32, damage: 9, cooldown: 0.07, knock: 30, move: 0.6, range: 66, arc: 1.0 },
-  katana: { cat: 'blade', kind: 'melee', rarity: 3, price: 47, damage: 62, cooldown: 0.34, knock: 120, move: 0.85, range: 92, arc: 2.5 },
+  machete: { cat: 'blade', kind: 'melee', rarity: 0, price: 22, damage: 19, cooldown: 0.23, knock: 90, move: 0.9, range: 60, arc: 1.6 },
+  sledge: { cat: 'heavy', kind: 'melee', rarity: 1, price: 40, damage: 85, cooldown: 0.9, knock: 620, move: 0.4, range: 84, arc: 2.7 },
+  chainsaw: { cat: 'heavy', kind: 'melee', rarity: 2, price: 60, damage: 9, cooldown: 0.07, knock: 30, move: 0.6, range: 66, arc: 1.0 },
+  katana: { cat: 'blade', kind: 'melee', rarity: 3, price: 92, damage: 62, cooldown: 0.34, knock: 120, move: 0.85, range: 92, arc: 2.5 },
   // Knight
-  sword: { cat: 'blade', kind: 'melee', rarity: 1, price: 20, damage: 40, cooldown: 0.5, knock: 170, move: 0.75, range: 80, arc: 2.2 },
+  sword: { cat: 'blade', kind: 'melee', rarity: 1, price: 36, damage: 40, cooldown: 0.5, knock: 170, move: 0.75, range: 80, arc: 2.2 },
   // Shields: damage counts for the bash and for spikes, knock pushes biters back
-  buckler: { cat: 'shield', kind: 'shield', rarity: 0, price: 11, damage: 6, cooldown: 0.5, knock: 260, move: 0.82, block: 60, arc: 2.0 },
-  kite: { cat: 'shield', kind: 'shield', rarity: 1, price: 21, damage: 10, cooldown: 0.6, knock: 320, move: 0.72, block: 115, arc: 2.6 },
-  spiked: { cat: 'shield', kind: 'shield', rarity: 2, price: 31, damage: 16, cooldown: 0.6, knock: 200, move: 0.76, block: 100, arc: 2.2, spikes: true },
-  tower: { cat: 'shield', kind: 'shield', rarity: 3, price: 46, damage: 14, cooldown: 0.8, knock: 480, move: 0.56, block: 230, arc: 3.4 },
+  buckler: { cat: 'shield', kind: 'shield', rarity: 0, price: 18, damage: 6, cooldown: 0.5, knock: 260, move: 0.82, block: 60, arc: 2.0 },
+  kite: { cat: 'shield', kind: 'shield', rarity: 1, price: 38, damage: 10, cooldown: 0.6, knock: 320, move: 0.72, block: 115, arc: 2.6 },
+  spiked: { cat: 'shield', kind: 'shield', rarity: 2, price: 58, damage: 16, cooldown: 0.6, knock: 200, move: 0.76, block: 100, arc: 2.2, spikes: true },
+  tower: { cat: 'shield', kind: 'shield', rarity: 3, price: 90, damage: 14, cooldown: 0.8, knock: 480, move: 0.56, block: 230, arc: 3.4 },
   // Ninja
-  shuriken: { cat: 'thrown', kind: 'ranged', rarity: 0, price: 11, damage: 11, cooldown: 0.28, knock: 40, move: 1, pellets: 1, spread: 0.04, speed: 760, range: 360, pierce: 1, ricochet: 230, feed: 'blades', capacity: 8, reload: 0.28 },
-  kunai: { cat: 'thrown', kind: 'ranged', rarity: 2, price: 30, damage: 16, cooldown: 0.42, knock: 60, move: 1, pellets: 3, spread: 0.16, speed: 820, range: 420, pierce: 1, feed: 'blades', capacity: 6, reload: 0.4 },
-  axe: { cat: 'thrown', kind: 'ranged', rarity: 1, price: 20, damage: 62, cooldown: 0.85, knock: 430, move: 0.95, pellets: 1, spread: 0.02, speed: 640, range: 340, pierce: 0, feed: 'blades', capacity: 3, reload: 0.75 },
-  fuma: { cat: 'thrown', kind: 'ranged', rarity: 3, price: 48, damage: 36, cooldown: 1.25, knock: 70, move: 0.95, pellets: 1, spread: 0.01, speed: 640, range: 350, pierce: 99, returns: true },
+  shuriken: { cat: 'thrown', kind: 'ranged', rarity: 0, price: 18, damage: 11, cooldown: 0.28, knock: 40, move: 1, pellets: 1, spread: 0.04, speed: 760, range: 360, pierce: 1, ricochet: 230, feed: 'blades', capacity: 8, reload: 0.28 },
+  kunai: { cat: 'thrown', kind: 'ranged', rarity: 2, price: 56, damage: 16, cooldown: 0.42, knock: 60, move: 1, pellets: 3, spread: 0.16, speed: 820, range: 420, pierce: 1, feed: 'blades', capacity: 6, reload: 0.4 },
+  axe: { cat: 'thrown', kind: 'ranged', rarity: 1, price: 36, damage: 62, cooldown: 0.85, knock: 430, move: 0.95, pellets: 1, spread: 0.02, speed: 640, range: 340, pierce: 0, feed: 'blades', capacity: 3, reload: 0.75 },
+  fuma: { cat: 'thrown', kind: 'ranged', rarity: 3, price: 94, damage: 36, cooldown: 1.25, knock: 70, move: 0.95, pellets: 1, spread: 0.01, speed: 640, range: 350, pierce: 99, returns: true },
   // Builder
-  hammer: { cat: 'heavy', kind: 'melee', rarity: 0, price: 11, damage: 28, cooldown: 0.5, knock: 160, move: 0.8, range: 62, arc: 1.8 },
+  hammer: { cat: 'heavy', kind: 'melee', rarity: 0, price: 18, damage: 28, cooldown: 0.5, knock: 160, move: 0.8, range: 62, arc: 1.8 },
   // Necromancer
-  wand: { cat: 'magic', kind: 'ranged', rarity: 0, price: 10, damage: 14, cooldown: 0.38, knock: 40, move: 0.95, pellets: 1, spread: 0.03, speed: 520, range: 380, pierce: 0, seek: 1.8, feed: 'mana', capacity: 12, reload: 0.2 },
-  skullstaff: { cat: 'magic', kind: 'ranged', rarity: 2, price: 32, damage: 34, cooldown: 0.65, knock: 80, move: 0.9, pellets: 1, spread: 0.02, speed: 480, range: 460, pierce: 3, seek: 1.4, feed: 'mana', capacity: 8, reload: 0.34 },
-  soulstorm: { cat: 'magic', kind: 'ranged', rarity: 3, price: 49, damage: 16, cooldown: 0.42, knock: 30, move: 0.92, pellets: 4, spread: 0.5, speed: 430, range: 500, pierce: 0, seek: 6, feed: 'mana', capacity: 10, reload: 0.3 },
+  wand: { cat: 'magic', kind: 'ranged', rarity: 0, price: 16, damage: 14, cooldown: 0.38, knock: 40, move: 0.95, pellets: 1, spread: 0.03, speed: 520, range: 380, pierce: 0, seek: 1.8, feed: 'mana', capacity: 12, reload: 0.2 },
+  skullstaff: { cat: 'magic', kind: 'ranged', rarity: 2, price: 60, damage: 34, cooldown: 0.65, knock: 80, move: 0.9, pellets: 1, spread: 0.02, speed: 480, range: 460, pierce: 3, seek: 1.4, feed: 'mana', capacity: 8, reload: 0.34 },
+  soulstorm: { cat: 'magic', kind: 'ranged', rarity: 3, price: 96, damage: 16, cooldown: 0.42, knock: 30, move: 0.92, pellets: 4, spread: 0.5, speed: 430, range: 500, pierce: 0, seek: 6, feed: 'mana', capacity: 10, reload: 0.3 },
   // Hunter
-  bow: { cat: 'bow', kind: 'ranged', rarity: 0, price: 11, damage: 60, cooldown: 0.25, draw: 0.65, knock: 170, move: 0.72, pellets: 1, spread: 0.01, speed: 1150, range: 760, pierce: 3 },
-  crossbow: { cat: 'bow', kind: 'ranged', rarity: 2, price: 31, damage: 90, cooldown: 1.15, knock: 260, move: 0.8, pellets: 1, spread: 0.01, speed: 1200, range: 950, pierce: 4 },
-  tribow: { cat: 'bow', kind: 'ranged', rarity: 3, price: 49, damage: 50, cooldown: 0.3, draw: 0.8, knock: 140, move: 0.7, pellets: 3, fan: 0.14, spread: 0.01, speed: 1100, range: 760, pierce: 2 },
+  bow: { cat: 'bow', kind: 'ranged', rarity: 0, price: 18, damage: 60, cooldown: 0.25, draw: 0.65, knock: 170, move: 0.72, pellets: 1, spread: 0.01, speed: 1150, range: 760, pierce: 3 },
+  crossbow: { cat: 'bow', kind: 'ranged', rarity: 2, price: 58, damage: 90, cooldown: 1.15, knock: 260, move: 0.8, pellets: 1, spread: 0.01, speed: 1200, range: 950, pierce: 4 },
+  tribow: { cat: 'bow', kind: 'ranged', rarity: 3, price: 96, damage: 50, cooldown: 0.3, draw: 0.8, knock: 140, move: 0.7, pellets: 3, fan: 0.14, spread: 0.01, speed: 1100, range: 760, pierce: 2 },
   // Pyromaniac
-  torch: { cat: 'fire', kind: 'melee', rarity: 0, price: 10, damage: 16, cooldown: 0.36, knock: 60, move: 0.9, range: 62, arc: 1.7 },
-  flaregun: { cat: 'fire', kind: 'ranged', rarity: 1, price: 19, damage: 26, cooldown: 0.6, knock: 60, move: 0.95, recoil: 28, pellets: 1, spread: 0.03, speed: 700, range: 420, pierce: 0, blast: 60, burst: 'embers', feed: 'rounds', capacity: 5, reload: 0.5 },
-  sprayer: { cat: 'fire', kind: 'ranged', rarity: 0, price: 11, damage: 2.6, cooldown: 0.06, knock: 8, move: 0.88, pellets: 1, spread: 0.24, speed: 390, range: 115, pierce: 99, flame: true, feed: 'tank', capacity: 70, litres: 5, reload: 2 },
-  molotov: { cat: 'thrown', kind: 'ranged', rarity: 1, price: 20, damage: 30, cooldown: 1.1, knock: 40, move: 1, pellets: 1, spread: 0.04, speed: 440, range: 330, pierce: 0, blast: 68, lob: true, burst: 'oil', feed: 'bottles', capacity: 3, reload: 0.95 },
-  dragon: { cat: 'fire', kind: 'ranged', rarity: 3, price: 53, damage: 46, cooldown: 0.75, knock: 90, move: 0.75, recoil: 280, pellets: 1, spread: 0.03, speed: 430, range: 340, pierce: 99, girth: 11, enters: true, trail: 'napalm', burst: 'napalm', feed: 'tank', capacity: 12, litres: 12, reload: 2.8 },
+  torch: { cat: 'fire', kind: 'melee', rarity: 0, price: 16, damage: 16, cooldown: 0.36, knock: 60, move: 0.9, range: 62, arc: 1.7 },
+  flaregun: { cat: 'fire', kind: 'ranged', rarity: 1, price: 34, damage: 26, cooldown: 0.6, knock: 60, move: 0.95, recoil: 28, pellets: 1, spread: 0.03, speed: 700, range: 420, pierce: 0, blast: 60, burst: 'embers', feed: 'rounds', capacity: 5, reload: 0.5 },
+  sprayer: { cat: 'fire', kind: 'ranged', rarity: 0, price: 18, damage: 2.6, cooldown: 0.06, knock: 8, move: 0.88, pellets: 1, spread: 0.24, speed: 390, range: 115, pierce: 99, flame: true, feed: 'tank', capacity: 70, litres: 5, reload: 2 },
+  molotov: { cat: 'thrown', kind: 'ranged', rarity: 1, price: 36, damage: 30, cooldown: 1.1, knock: 40, move: 1, pellets: 1, spread: 0.04, speed: 440, range: 330, pierce: 0, blast: 68, lob: true, burst: 'oil', feed: 'bottles', capacity: 3, reload: 0.95 },
+  dragon: { cat: 'fire', kind: 'ranged', rarity: 3, price: 105, damage: 46, cooldown: 0.75, knock: 90, move: 0.75, recoil: 280, pellets: 1, spread: 0.03, speed: 430, range: 340, pierce: 99, girth: 11, enters: true, trail: 'napalm', burst: 'napalm', feed: 'tank', capacity: 12, litres: 12, reload: 2.8 },
   // Vampire
-  claws: { cat: 'blade', kind: 'melee', rarity: 0, price: 11, damage: 12, cooldown: 0.17, knock: 30, move: 0.9, range: 52, arc: 1.7 },
-  scythe: { cat: 'blade', kind: 'melee', rarity: 2, price: 31, damage: 34, cooldown: 0.6, knock: 0, move: 0.7, range: 90, arc: 3.6, pull: 330 },
+  claws: { cat: 'blade', kind: 'melee', rarity: 0, price: 18, damage: 12, cooldown: 0.17, knock: 30, move: 0.9, range: 52, arc: 1.7 },
+  scythe: { cat: 'blade', kind: 'melee', rarity: 2, price: 58, damage: 34, cooldown: 0.6, knock: 0, move: 0.7, range: 90, arc: 3.6, pull: 330 },
   // Tools. With a feed they have a supply and cooldown is the pause between two uses, without one cooldown is the wait.
   // Builder: what a trap does is in ZONES.spikes and trapPower, reload is the time until one more is ready
-  trap: { cat: 'tool', kind: 'tool', rarity: 0, price: 15, damage: 0, cooldown: 0.45, knock: 0, move: 1, feed: 'traps', capacity: 3, reload: 9, tiers: [{ reload: 7.5 }, { reload: 6 }, { reload: 5 }] },
+  trap: { cat: 'tool', kind: 'tool', rarity: 0, price: 26, damage: 0, cooldown: 0.45, knock: 0, move: 1, feed: 'traps', capacity: 3, reload: 9, tiers: [{ reload: 7.5 }, { reload: 6 }, { reload: 5 }] },
   // Medic: what the shock does is in DEFIB, cooldown is the time until the next one. Reviving has its own, see REVIVE.
-  defib: { cat: 'tool', kind: 'tool', rarity: 1, price: 19, damage: 0, cooldown: 6.5, knock: 90, move: 1, tiers: [{ cooldown: 5.6 }, { cooldown: 4.8 }, { cooldown: 4 }] },
+  defib: { cat: 'tool', kind: 'tool', rarity: 1, price: 34, damage: 0, cooldown: 6.5, knock: 90, move: 1, tiers: [{ cooldown: 5.6 }, { cooldown: 4.8 }, { cooldown: 4 }] },
   // Out of weapon crates, see PRIZES and crates.ts. Damage is that of the first wave, cratePower comes on top. Never reloaded: capacity is all there is.
   vulcan: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 10, cooldown: 0.035, knock: 50, move: 0.75, recoil: 30, pellets: 1, spread: 0.12, speed: 1050, range: 640, pierce: 2, feed: 'belt', capacity: 200 },
   bazooka: { cat: 'crate', kind: 'ranged', rarity: 3, price: 0, damage: 120, cooldown: 0.75, knock: 300, move: 0.85, recoil: 320, pellets: 1, spread: 0.01, speed: 640, range: 720, pierce: 0, blast: 150, feed: 'grenades', capacity: 8 },
@@ -336,37 +334,37 @@ export interface AbilityDef {
   cooldown: number;
 }
 export const ABILITIES = {
-  dash: { kind: 'utility', rarity: 0, price: 13, cooldown: 2.6 },
-  roll: { kind: 'utility', rarity: 0, price: 13, cooldown: 2 },
-  ram: { kind: 'utility', rarity: 1, price: 19, cooldown: 5 },
-  blink: { kind: 'utility', rarity: 2, price: 26, cooldown: 6 },
-  vanish: { kind: 'utility', rarity: 2, price: 27, cooldown: 9 },
-  bash: { kind: 'utility', rarity: 1, price: 19, cooldown: 4 },
-  hop: { kind: 'utility', rarity: 1, price: 18, cooldown: 3.2 },
-  wraith: { kind: 'utility', rarity: 2, price: 26, cooldown: 9 },
-  leap: { kind: 'utility', rarity: 1, price: 19, cooldown: 5 },
-  firedash: { kind: 'utility', rarity: 1, price: 20, cooldown: 4 },
-  bats: { kind: 'utility', rarity: 2, price: 27, cooldown: 8 },
-  grenade: { kind: 'special', rarity: 0, price: 14, cooldown: 7 },
-  knives: { kind: 'special', rarity: 1, price: 19, cooldown: 6 },
-  shockwave: { kind: 'special', rarity: 1, price: 20, cooldown: 9 },
-  mine: { kind: 'special', rarity: 1, price: 18, cooldown: 8 },
-  rage: { kind: 'special', rarity: 2, price: 28, cooldown: 16 },
-  storm: { kind: 'special', rarity: 2, price: 28, cooldown: 18 },
-  turret: { kind: 'special', rarity: 2, price: 31, cooldown: 20 },
-  taunt: { kind: 'special', rarity: 1, price: 20, cooldown: 12 },
-  clone: { kind: 'special', rarity: 2, price: 27, cooldown: 12 },
+  dash: { kind: 'utility', rarity: 0, price: 22, cooldown: 2.6 },
+  roll: { kind: 'utility', rarity: 0, price: 22, cooldown: 2 },
+  ram: { kind: 'utility', rarity: 1, price: 34, cooldown: 5 },
+  blink: { kind: 'utility', rarity: 2, price: 48, cooldown: 6 },
+  vanish: { kind: 'utility', rarity: 2, price: 50, cooldown: 9 },
+  bash: { kind: 'utility', rarity: 1, price: 34, cooldown: 4 },
+  hop: { kind: 'utility', rarity: 1, price: 32, cooldown: 3.2 },
+  wraith: { kind: 'utility', rarity: 2, price: 48, cooldown: 9 },
+  leap: { kind: 'utility', rarity: 1, price: 34, cooldown: 5 },
+  firedash: { kind: 'utility', rarity: 1, price: 36, cooldown: 4 },
+  bats: { kind: 'utility', rarity: 2, price: 50, cooldown: 8 },
+  grenade: { kind: 'special', rarity: 0, price: 24, cooldown: 7 },
+  knives: { kind: 'special', rarity: 1, price: 34, cooldown: 6 },
+  shockwave: { kind: 'special', rarity: 1, price: 36, cooldown: 9 },
+  mine: { kind: 'special', rarity: 1, price: 32, cooldown: 8 },
+  rage: { kind: 'special', rarity: 2, price: 52, cooldown: 16 },
+  storm: { kind: 'special', rarity: 2, price: 52, cooldown: 18 },
+  turret: { kind: 'special', rarity: 2, price: 58, cooldown: 20 },
+  taunt: { kind: 'special', rarity: 1, price: 36, cooldown: 12 },
+  clone: { kind: 'special', rarity: 2, price: 50, cooldown: 12 },
   // cooldown: until one more piece is ready, see stockOf
-  wall: { kind: 'special', rarity: 1, price: 19, cooldown: 2.5 },
-  raise: { kind: 'special', rarity: 2, price: 29, cooldown: 10 },
-  sic: { kind: 'special', rarity: 1, price: 20, cooldown: 7 },
-  inferno: { kind: 'special', rarity: 2, price: 29, cooldown: 12 },
-  bloodnova: { kind: 'special', rarity: 2, price: 28, cooldown: 10 },
-  medpack: { kind: 'utility', rarity: 1, price: 19, cooldown: 10 },
-  adrenaline: { kind: 'special', rarity: 2, price: 29, cooldown: 22 },
-  springplate: { kind: 'utility', rarity: 2, price: 26, cooldown: 7 },
+  wall: { kind: 'special', rarity: 1, price: 34, cooldown: 2.5 },
+  raise: { kind: 'special', rarity: 2, price: 54, cooldown: 10 },
+  sic: { kind: 'special', rarity: 1, price: 36, cooldown: 7 },
+  inferno: { kind: 'special', rarity: 2, price: 54, cooldown: 12 },
+  bloodnova: { kind: 'special', rarity: 2, price: 52, cooldown: 10 },
+  medpack: { kind: 'utility', rarity: 1, price: 34, cooldown: 10 },
+  adrenaline: { kind: 'special', rarity: 2, price: 54, cooldown: 22 },
+  springplate: { kind: 'utility', rarity: 2, price: 48, cooldown: 7 },
   // Counts from its end, see levels/bullettime.ts
-  bullettime: { kind: 'utility', rarity: 2, price: 27, cooldown: 9 },
+  bullettime: { kind: 'utility', rarity: 2, price: 50, cooldown: 9 },
 } as const satisfies Record<string, AbilityDef>;
 export type AbilityId = keyof typeof ABILITIES;
 /** Place of an ability: 0 = utility, 1 = special */
@@ -579,16 +577,12 @@ export const biteOf = (omen: Readonly<Omen>, type: number): number => shareOf(om
 export const ELITE = { health: 2.5, damage: 1.4, coins: 3 };
 /** Share of the health of the next usual boss that one has who was invited, and how many seconds later the zombies get furious for all of that */
 export const GUEST = { health: 0.7, seconds: 40, perCount: 25 };
-/** What a bet can be about. unhurt: not a single hit. fast: over so many seconds after the last zombie should have appeared. standing: nobody in the team fell, or somebody alone never had less than STEADY. survived: the buyer did not */
+/** What a bet can be about. unhurt: not a single hit. fast: over so many seconds after the last zombie should have appeared. standing: nobody in the team fell. survived: the buyer did not */
 export const FEATS = ['survived', 'unhurt', 'fast', 'standing'] as const;
 export type Feat = (typeof FEATS)[number];
 export const FAST_SECONDS = 14;
-/** Alone, whoever falls has lost anyway, so there it is about this share of the full health */
-export const STEADY = 0.25;
 /** Seconds that a wave may take for a bet on its speed */
 export const fastLimit = (w: number) => waveSpawnSeconds(w) + FAST_SECONDS;
-/** So many offers the shop has, without the one with a catch. First aid is no offer, see Sim.heal() */
-export const OFFERS = 5;
 /** Chance that the shop has something that changes the waves, on top of the usual offers. So it never takes the place of anything else. */
 export const ODD_OFFER = 0.6;
 
@@ -610,58 +604,58 @@ export interface ItemDef {
   coins?: number;
 }
 export const ITEMS = {
-  steak: { rarity: 0, price: 9, mods: { maxHp: 12 } },
-  boots: { rarity: 0, price: 9, mods: { speed: 5 } },
-  scope: { rarity: 0, price: 10, mods: { ranged: 12 } },
-  gloves: { rarity: 0, price: 10, mods: { melee: 14 } },
-  coffee: { rarity: 0, price: 10, mods: { attackSpeed: 9, regen: -0.1 } },
-  magnet: { rarity: 0, price: 6, mods: { pickup: 45 } },
-  plate: { rarity: 0, price: 10, mods: { armor: 2, speed: -2 } },
-  plaster: { rarity: 0, price: 11, mods: { regen: 0.4 } },
-  clover: { rarity: 0, price: 9, mods: { luck: 14 } },
-  dice: { rarity: 1, price: 15, mods: { crit: 8 } },
-  watch: { rarity: 1, price: 16, mods: { cooldown: 18 } },
-  leech: { rarity: 1, price: 18, mods: { lifesteal: 2 } },
-  piggy: { rarity: 1, price: 16, mods: { greed: 12 } },
-  gunpowder: { rarity: 1, price: 18, mods: { damage: 13 } },
-  spring: { rarity: 1, price: 12, mods: { knock: 40, melee: 8 } },
-  vest: { rarity: 1, price: 19, mods: { armor: 4, maxHp: 10 } },
-  apbullets: { rarity: 2, price: 28, mods: { pierce: 1, ranged: 10 } },
-  energy: { rarity: 2, price: 27, mods: { attackSpeed: 18, speed: 6, maxHp: -8 } },
-  heart: { rarity: 2, price: 29, mods: { maxHp: 35, regen: 0.4 } },
-  berserk: { rarity: 2, price: 29, mods: { melee: 45, lifesteal: 2, ranged: -20 } },
-  sniper: { rarity: 2, price: 29, mods: { ranged: 40, crit: 6, melee: -20 } },
-  glass: { rarity: 3, price: 40, mods: { damage: 50, maxHp: -30 } },
-  exo: { rarity: 3, price: 47, mods: { armor: 8, speed: 10, damage: 15 } },
-  brain: { rarity: 3, price: 44, mods: { cooldown: 60, luck: 20, attackSpeed: 12 } },
-  cactus: { rarity: 1, price: 16, mods: { thorns: 60 } },
-  feather: { rarity: 1, price: 17, mods: { dodge: 6 } },
-  pouch: { rarity: 1, price: 17, mods: { refund: 10 } },
-  mask: { rarity: 2, price: 26, mods: { ambush: 40 } },
-  battery: { rarity: 2, price: 28, mods: { recharge: 2 } },
-  phoenix: { rarity: 3, price: 59, mods: { secondWind: 1 } },
-  supply: { rarity: 3, price: 73, mods: { endless: 1 } },
+  steak: { rarity: 0, price: 14, mods: { maxHp: 12 } },
+  boots: { rarity: 0, price: 14, mods: { speed: 5 } },
+  scope: { rarity: 0, price: 16, mods: { ranged: 12 } },
+  gloves: { rarity: 0, price: 16, mods: { melee: 14 } },
+  coffee: { rarity: 0, price: 17, mods: { attackSpeed: 9, regen: -0.1 } },
+  magnet: { rarity: 0, price: 10, mods: { pickup: 45 } },
+  plate: { rarity: 0, price: 16, mods: { armor: 2, speed: -2 } },
+  plaster: { rarity: 0, price: 18, mods: { regen: 0.4 } },
+  clover: { rarity: 0, price: 14, mods: { luck: 14 } },
+  dice: { rarity: 1, price: 26, mods: { crit: 8 } },
+  watch: { rarity: 1, price: 28, mods: { cooldown: 18 } },
+  leech: { rarity: 1, price: 32, mods: { lifesteal: 2 } },
+  piggy: { rarity: 1, price: 28, mods: { greed: 18 } },
+  gunpowder: { rarity: 1, price: 32, mods: { damage: 13 } },
+  spring: { rarity: 1, price: 20, mods: { knock: 40, melee: 8 } },
+  vest: { rarity: 1, price: 34, mods: { armor: 4, maxHp: 10 } },
+  apbullets: { rarity: 2, price: 52, mods: { pierce: 1, ranged: 10 } },
+  energy: { rarity: 2, price: 50, mods: { attackSpeed: 18, speed: 6, maxHp: -8 } },
+  heart: { rarity: 2, price: 54, mods: { maxHp: 35, regen: 0.4 } },
+  berserk: { rarity: 2, price: 54, mods: { melee: 45, lifesteal: 2, ranged: -20 } },
+  sniper: { rarity: 2, price: 54, mods: { ranged: 40, crit: 6, melee: -20 } },
+  glass: { rarity: 3, price: 78, mods: { damage: 50, maxHp: -30 } },
+  exo: { rarity: 3, price: 92, mods: { armor: 8, speed: 10, damage: 15 } },
+  brain: { rarity: 3, price: 86, mods: { cooldown: 60, luck: 20, attackSpeed: 12 } },
+  cactus: { rarity: 1, price: 28, mods: { thorns: 60 } },
+  feather: { rarity: 1, price: 30, mods: { dodge: 6 } },
+  pouch: { rarity: 1, price: 30, mods: { refund: 10 } },
+  mask: { rarity: 2, price: 48, mods: { ambush: 40 } },
+  battery: { rarity: 2, price: 52, mods: { recharge: 2 } },
+  phoenix: { rarity: 3, price: 120, mods: { secondWind: 1 } },
+  supply: { rarity: 3, price: 150, mods: { endless: 1 } },
   // Those with a catch. More zombies also mean more coins for everybody, that is part of the price.
-  bell: { rarity: 0, price: 10, mods: {}, next: { attackSpeed: 60 }, nextWave: { count: 50 } },
-  socks: { rarity: 0, price: 7, mods: { speed: 7 }, nextWave: { runners: 35 } },
-  iou: { rarity: 0, price: 0, mods: { greed: -10 }, coins: 27 },
-  card: { rarity: 0, price: 9, mods: { reroll: -35, luck: -12 } },
-  serum: { rarity: 0, price: 6, mods: { maxHp: -4 }, next: { damage: 80 } },
-  target: { rarity: 1, price: 19, mods: { bulk: 50, taken: 20 } },
-  fuse: { rarity: 1, price: 11, mods: { crit: 12 }, nextWave: { dark: 1 } },
-  megaphone: { rarity: 1, price: 15, mods: { greed: 7 }, everyWave: { count: 15 } },
-  slip: { rarity: 1, price: 10, mods: {}, wins: { when: 'unhurt', coins: 36 } },
-  timer: { rarity: 1, price: 11, mods: {}, wins: { when: 'fast', mods: { attackSpeed: 14 } } },
-  oath: { rarity: 1, price: 12, mods: {}, next: { taken: 40 }, wins: { when: 'standing', mods: { maxHp: 20 } } },
-  tooth: { rarity: 2, price: 20, mods: {}, next: { greed: 60 }, nextWave: { elites: 20 } },
-  mushroom: { rarity: 2, price: 21, mods: { taken: 8 }, grows: { damage: 7 } },
-  metronome: { rarity: 2, price: 23, mods: { attackSpeed: 32 }, everyWave: { speed: 4 } },
-  soup: { rarity: 1, price: 10, mods: { cooldown: 10 }, everyWave: { shift: 1 } },
-  gym: { rarity: 1, price: 10, mods: { crit: 5 }, everyWave: { shift: -1 } },
-  hourglass: { rarity: 2, price: 22, mods: { cooldown: 45 }, nextWave: { rush: 100 } },
-  invite: { rarity: 3, price: 31, mods: { damage: 32 }, nextWave: { bosses: 1 } },
-  crown: { rarity: 3, price: 38, mods: { damage: 40, attackSpeed: 25 }, everyWave: { health: 10, damage: 6 } },
-  pandora: { rarity: 3, price: 32, mods: {}, nextWave: { count: 40, speed: 12, elites: 10 }, wins: { when: 'survived', mods: { maxHp: 20, damage: 20, luck: 25 } } },
+  bell: { rarity: 0, price: 16, mods: {}, next: { attackSpeed: 60 }, nextWave: { count: 50 } },
+  socks: { rarity: 0, price: 12, mods: { speed: 7 }, nextWave: { runners: 35 } },
+  iou: { rarity: 0, price: 0, mods: { greed: -10 }, coins: 45 },
+  card: { rarity: 0, price: 14, mods: { reroll: -35, luck: -12 } },
+  serum: { rarity: 0, price: 10, mods: { maxHp: -4 }, next: { damage: 80 } },
+  target: { rarity: 1, price: 34, mods: { bulk: 50, taken: 20 } },
+  fuse: { rarity: 1, price: 18, mods: { crit: 12 }, nextWave: { dark: 1 } },
+  megaphone: { rarity: 1, price: 26, mods: { greed: 15 }, everyWave: { count: 15 } },
+  slip: { rarity: 1, price: 16, mods: {}, wins: { when: 'unhurt', coins: 60 } },
+  timer: { rarity: 1, price: 18, mods: {}, wins: { when: 'fast', mods: { attackSpeed: 14 } } },
+  oath: { rarity: 1, price: 20, mods: {}, next: { taken: 40 }, wins: { when: 'standing', mods: { maxHp: 20 } } },
+  tooth: { rarity: 2, price: 36, mods: {}, next: { greed: 60 }, nextWave: { elites: 20 } },
+  mushroom: { rarity: 2, price: 38, mods: { taken: 8 }, grows: { damage: 5 } },
+  metronome: { rarity: 2, price: 42, mods: { attackSpeed: 32 }, everyWave: { speed: 4 } },
+  soup: { rarity: 1, price: 16, mods: { cooldown: 10 }, everyWave: { shift: 1 } },
+  gym: { rarity: 1, price: 16, mods: { crit: 5 }, everyWave: { shift: -1 } },
+  hourglass: { rarity: 2, price: 40, mods: { cooldown: 45 }, nextWave: { rush: 100 } },
+  invite: { rarity: 3, price: 58, mods: { damage: 32 }, nextWave: { bosses: 1 } },
+  crown: { rarity: 3, price: 74, mods: { damage: 40, attackSpeed: 25 }, everyWave: { health: 10, damage: 6 } },
+  pandora: { rarity: 3, price: 60, mods: {}, nextWave: { count: 40, speed: 12, elites: 10 }, wins: { when: 'survived', mods: { maxHp: 20, damage: 20, luck: 25 } } },
 } as const satisfies Record<string, ItemDef>;
 export type ItemId = keyof typeof ITEMS;
 export const item = (id: ItemId): ItemDef => ITEMS[id];
@@ -1083,13 +1077,11 @@ export const ZOMBIES: readonly ZombieDef[] = [
  * How many zombies a wave has: base + perWave * w + square * w².
  * For every further player there are perPlayer times as many on top, and the boss has bossPerPlayer times its health on top.
  */
-export const WAVE = { base: 13, perWave: 2.7, square: 0.28, perPlayer: 1.5, bossPerPlayer: 1.5 };
+export const WAVE = { base: 13, perWave: 2.7, square: 0.2, perPlayer: 1.5, bossPerPlayer: 1.5 };
 /** What all of them together are worth, in coins of a walker. Apart from their number, so that bigger waves make nobody richer. */
-export const PURSE = { base: 17, perWave: 1.5, square: 0.06 };
+export const PURSE = { base: 11, perWave: 1.5, square: 0.06 };
 /** Seconds within which they appear: base + perWave * w, at most so many */
 export const PACE = { base: 13, perWave: 1.2, most: 38 };
-/** A run is won with this wave, whoever wants to goes on without an end */
-export const GOAL = 20;
 export const BOSS_EVERY = 5;
 export const isBossWave = (w: number) => w % BOSS_EVERY === 0;
 /**
@@ -1123,9 +1115,9 @@ export const waveCount = (w: number, players: number) =>
   Math.round(usualCount(w) * debutSize(w) * teamSize(players));
 /**
  * What a coin is worth in this wave. Every coin counts for everybody in the team and a team meets more zombies, so without this
- * everybody in it would be much richer than somebody alone. A wave that is small because of a new kind pays like a usual one.
+ * everybody in it would be much richer than somebody alone.
  */
-export const coinShare = (players: number, w: number): number => curve(PURSE, w) / usualCount(w) / (newKind(w) ? DEBUT.size : 1) / teamSize(players);
+export const coinShare = (players: number, w: number): number => curve(PURSE, w) / usualCount(w) / teamSize(players);
 /** Coins, see coins.ts. reach: how far they fly to somebody. rest: share of what still lies there at the end of a wave that comes by itself. fade: seconds until the others are out */
 export const COINS = {
   reach: 74, rest: 0.5, fade: 0.7,
@@ -1231,7 +1223,7 @@ export const ARENA = {
   /** The ring closes: seconds until it starts, and until nothing is left of it. Whoever is outside loses so much health per second, more with every second it is closing. */
   ring: { calm: 20, closing: 40, damage: 5, growth: 0.35 },
   /** Gold: for everybody after a round, for every kill, for winning the round, and for every won round somebody is behind the leader. Winning a round with a kill never brings less than being behind. */
-  gold: { round: 29, kill: 12, win: 5, behind: 8, behindMost: 2 },
+  gold: { round: 48, kill: 20, win: 8, behind: 14, behindMost: 2 },
   /** All of it grows by this share of the first round with every further one */
   goldGrowth: 0.2,
   /** Whoever falls to the ring or a barrel counts for the player who hit them last, if that was no longer ago */
@@ -1297,41 +1289,19 @@ export const BOT_SKILLS = {
 } as const satisfies Record<string, BotLimits>;
 
 /**
- * What the players buy adds up and multiplies: without this, a run that got past the first ten waves could not be lost any more.
+ * Income grows with the number of zombies, and items add up: without this, a run that got past wave 16 could not be lost any more.
  * After wave `from`, health and damage of the zombies and the prices grow by this much more, times the square of the waves since.
  */
-export const LATE = { from: 10, hp: 0.2, damage: 0.02, price: 0.008 };
-/** What every wave adds, from the first one on. Three or four new things after every wave are the reason for hp. damage makes up for armor and for the health that coins give back, duel is the same for every round in the arena, where there are none. */
-export const GROWTH = { hp: 0.18, damage: 0.05, duel: 0.01, price: 0.065 };
-/** Exponent of gearScale: 0 = always the same, 1 = as much more as the zombies endure */
-export const GEAR = { keeps: 0.5 };
+export const LATE = { from: 17, hp: 0.07, damage: 0.035, price: 0.04 };
+/** What every wave adds, from the first one on. damage makes up for the health that coins give back, duel is the same for every round in the arena, where there are none. */
+export const GROWTH = { hp: 0.035, damage: 0.03, duel: 0.01, price: 0.06 };
 /** Coins for surviving a wave: base + perWave * w */
-export const BONUS = { base: 24, perWave: 3 };
+export const BONUS = { base: 10, perWave: 3 };
 const late = (w: number) => Math.max(0, w - LATE.from) ** 2;
 export const zombieHpScale = (w: number) => 1 + GROWTH.hp * (w - 1) + LATE.hp * late(w);
-/** Share of lifesteal that a wave leaves: the damage of the players grows with the health of the zombies, so without this it would soon heal more than any wave can bite away */
-export const leechShare = (w: number) => 1 / zombieHpScale(w);
-/**
- * What allies, fire, shields and abilities do in a wave compared with the first one. They keep up with the zombies by themselves, but only
- * halfway: what the player buys makes them stronger on top, and whoever has nothing but guns has to buy all of it.
- * What nobody can make stronger, like barrels, thorns and weapons out of crates, keeps up completely.
- */
-export const gearScale = (w: number) => zombieHpScale(w) ** GEAR.keeps;
 /** What weapons out of crates do in a wave compared with the first one: as much more as the zombies endure. Nothing else makes them better or worse. */
 export const cratePower = zombieHpScale;
 export const zombieDamageScale = (w: number, arena = false) => 1 + (arena ? GROWTH.duel : GROWTH.damage) * (w - 1) + LATE.damage * late(w);
-/** What every boss leaves besides its coins, and the time to pick it all up, see spoils.ts */
-export const SPOILS = {
-  /** Seconds after a wave with a boss until the rest of the coins is divided. Over earlier when nothing lies there any more. */
-  seconds: 10,
-  /** How close somebody has to come to the present, apart from their own size */
-  reach: 20,
-  /** Chance of the rarest kind instead of the one below: in wave 5, for every wave after it, and at most. Luck multiplies it like in the shop. */
-  rarest: { base: 0.15, perWave: 0.02, most: 0.6 },
-} as const;
-/** The chance that a present for somebody with so much luck is of the rarest kind */
-export const rarestChance = (w: number, luckPercent: number): number =>
-  Math.min(SPOILS.rarest.most, (SPOILS.rarest.base + SPOILS.rarest.perWave * Math.max(0, w - BOSS_EVERY)) * Math.max(LEAST.luck, 1 + luckPercent / 100));
 /** Weapon crates and medical crates, see crates.ts */
 export const CRATES = {
   /** A few shots of any weapon, also in late waves */
@@ -1388,10 +1358,6 @@ export const furyStart = (w: number) => waveSpawnSeconds(w) + FURY.after + FURY.
 /** 0 = calm, 1 = full speed */
 export const waveFury = (w: number, seconds: number) => Math.min(1, Math.max(0, seconds - furyStart(w)) / FURY.rise);
 export const waveBonus = (w: number) => BONUS.base + BONUS.perWave * w;
-/** Everything a usual wave pays, the coins of its zombies and the bonus */
-const wavePay = (w: number) => curve(PURSE, w) + waveBonus(w);
-/** Share of that for the waves somebody has missed */
-const LATECOMER = 0.85;
 
 /** Barrels at the start of a wave: base, one more every so many waves, at most so many more. Shares of them that are cold and electric. */
 export const BARRELS = { base: 4, more: 4, every: 3, ice: 0.25, volt: 0.25 };
@@ -1411,11 +1377,5 @@ export const LOOTER = {
   purse: 0.2, coins: 20, byHits: 0.5, fear: 420, scare: 200, look: 20, arrived: 90,
 } as const;
 /** Like every coin it counts for the whole team, so it does not depend on how many they are */
-export const lootPurse = (w: number): number => LOOTER.purse * wavePay(w);
-/** What somebody has who comes later: about what the others could have spent until then */
-export const latecomerPurse = (waves: number): number => {
-  let earned = 0;
-  for (let w = 1; w <= waves; w++) earned += wavePay(w);
-  return Math.floor(earned * LATECOMER);
-};
+export const lootPurse = (w: number): number => LOOTER.purse * (curve(PURSE, w) + waveBonus(w));
 export const priceScale = (w: number) => 1 + GROWTH.price * (w - 1) + LATE.price * late(w);

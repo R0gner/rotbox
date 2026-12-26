@@ -1,5 +1,5 @@
 /** Hammer, trap, defibrillator, hop, wall, first aid pack and adrenaline. See docs/levels.md. */
-import { HOP, PACK, ZONES, abilityPower, hopping, packShare, shockOf, unit, gearScale, type AbilityId, type WeaponId } from '../content';
+import { HOP, PACK, ZONES, abilityPower, hopping, packShare, shockOf, unit, zombieHpScale, type AbilityId, type WeaponId } from '../content';
 import { foes } from '../duel';
 import { planLeap } from '../flight';
 import { free, shove } from '../kits/builder';
@@ -186,7 +186,7 @@ const LOOSE = 1, WAY = 128;
 const DOWN = 1, TENSE = 2;
 
 export const isLoose = (z: Zone): boolean => !!((z.n ?? 0) & LOOSE);
-const strength = (sim: Sim, z: Zone, dmg: number): number => sim.damageOf(sim.players[z.owner]!, dmg * z.power * gearScale(sim.wave), 'other');
+const strength = (sim: Sim, z: Zone, dmg: number): number => sim.damageOf(sim.players[z.owner]!, dmg * z.power * zombieHpScale(sim.wave), 'other');
 /** Whoever is hurt by it costs the trap as much as a bite of its spikes does */
 const wears = (z: Zone, bites: number): void => { z.life -= (bites * ZONES.spikes.wear) / z.power; };
 
@@ -377,7 +377,7 @@ export const beside = (sim: Sim, u: Unit, dx: number, dy: number): Unit | undefi
 
 function barbs(sim: Sim, u: Unit, tier: number): void {
   if ((sim.tick + u.id) % BARBS.ticks) return;
-  const p = sim.players[u.owner]!, dmg = sim.damageOf(p, BARBS.damage * gearScale(sim.wave) * BARBS.ticks * TICK, 'other');
+  const p = sim.players[u.owner]!, dmg = sim.damageOf(p, BARBS.damage * zombieHpScale(sim.wave) * BARBS.ticks * TICK, 'other');
   let n = 0;
   sim.forNear(u.x, u.y, unit(u.kind).radius * 1.5, (i) => {
     if (n >= BARBS.most || sim.zstun[i]! > 0 || sim.zhp[i]! <= sim.zmax[i]! * BARBS.until || !reaches(u, sim.zx[i]!, sim.zy[i]!, Math.min(22, radiusOf(sim, i)) + 3)) return;
@@ -433,7 +433,7 @@ function fortress(sim: Sim, u: Unit, tier: number): void {
   u.cd = TOWER.every;
   u.face = Math.atan2(y - u.y, x - u.x);
   show(sim, 'wall', tier, WALLED.bow, { x: u.x, y: u.y, a: u.face, n: Math.round(best / 2) });
-  later(sim, { t: Math.max(TICK, best / TOWER.speed), of: 'wall', tier, kind: 1, by: u.owner, z, x: u.x, y: u.y, dmg: sim.damageOf(p, TOWER.damage * gearScale(sim.wave), 'other') });
+  later(sim, { t: Math.max(TICK, best / TOWER.speed), of: 'wall', tier, kind: 1, by: u.owner, z, x: u.x, y: u.y, dmg: sim.damageOf(p, TOWER.damage * zombieHpScale(sim.wave), 'other') });
 }
 
 /** An arrow has arrived */
