@@ -17,6 +17,7 @@ import { rising } from './corpses';
 import { isLooter } from './looter';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { Rng } from './rng';
+import { nextPin } from './levels/hunt';
 import { limbs } from './levels/undead';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, TICK, abilityWait, akimbo, angleDiff, reloadOf, visible, type Offer, type Player, type PlayerInput, type Sim } from './sim';
 
@@ -346,6 +347,8 @@ const RECAST: Partial<Record<AbilityId, (s: Scene) => boolean>> = {
   },
   // The second half of the way in another direction, if there are still some over there. Where to is up to WAYS.
   ram: (s) => s.p.ram > 0 && s.p.ram < 0.3 && s.crowd >= 2,
+  // On to the next one, as long as there is health for it
+  roll: (s) => !!nextPin(s.p) && (s.health > 0.6 || s.danger),
   // The second one after the first
   grenade: (s) => s.p.after[s.p.abilities[0].id === 'grenade' ? 0 : 1] > 0.05,
   raise: (s) => limbs(s.sim, s.p).length > 0 && (s.crowd >= 2 || s.around >= 4 || s.boss),

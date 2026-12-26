@@ -33,6 +33,7 @@ import { stepFlight } from './flight';
 import { mourn, replayOf, rulesOf, stepCarried } from './levels';
 import { calms, lightFeet, paceAt } from './levels/bullettime';
 import { spotted } from './levels/guns';
+import { glides, sprint } from './levels/hunt';
 import { COOKED, COOKED_FUSE, COOKED_SPEED, pinOf } from './levels/heavy';
 import { inTheAir } from './levels/springplate';
 import { rallied, sheltered } from './levels/shields';
@@ -653,7 +654,7 @@ export class Sim {
     if (len > 1) { mx /= len; my /= len; }
     p.moving = len > 0.05;
     const ax = inp.ax ?? mx, ay = inp.ay ?? my;
-    if (Math.hypot(ax, ay) > 0.2 && p.dash <= 0 && p.ram <= 0 && !tumbling(p)) p.face = Math.atan2(ay, ax);
+    if (Math.hypot(ax, ay) > 0.2 && (p.dash <= 0 || glides(p) < 1) && p.ram <= 0 && !tumbling(p)) p.face = Math.atan2(ay, ax);
     const walk = p.moving ? Math.atan2(my, mx) : p.face;
     if (!moving(p)) p.dashA = walk; // a dash, roll or ram follows the feet, not the eyes
 
@@ -702,7 +703,7 @@ export class Sim {
     else this.fireOne(p, attack, pressed, rage);
     p.buttons = inp.buttons;
 
-    let sp = 208 * (1 + s.speed / 100) * (1 + 0.3 * rage) * (p.vanish > 0 ? VANISH.speed : 1) * (ghost(p) ? WRAITH.speed : 1) * rushPace(p);
+    let sp = 208 * (1 + s.speed / 100) * (1 + 0.3 * rage) * (p.vanish > 0 ? VANISH.speed : 1) * (ghost(p) ? WRAITH.speed : 1) * rushPace(p) * sprint(p);
     sp *= KITS[p.char]?.speed?.(this, p) ?? 1;
     sp *= 1 - p.slow;
     const usual = sp, light = lightFeet(p);
@@ -721,8 +722,8 @@ export class Sim {
     }
     if (p.dash > 0) {
       p.dash -= TICK;
-      vx = Math.cos(p.dashA) * 820;
-      vy = Math.sin(p.dashA) * 820;
+      vx = Math.cos(p.dashA) * 820 * glides(p);
+      vy = Math.sin(p.dashA) * 820 * glides(p);
     }
     if (p.ram > 0) rulesOf(p.abilities[0].id, p.abilities[0].tier).rams?.(this, p, p.abilities[0].tier);
     if (p.ram > 0) {
@@ -958,11 +959,11 @@ export class Sim {
   }
 
   volley(p: Player, def: WeaponDef, aim: number, dmg: number, knock: number, x: number, y: number, source: number, level = 1, mode = 0): void {
-    const luck = critOf(p, def), more = def.flame || def.blast || def.cat === 'crate' ? 0 : p.stats.pierce;
+    const { apiece } = rulesOf(SOURCES[source]!, level), luck = critOf(p, def), more = def.flame || def.blast || def.cat === 'crate' ? 0 : p.stats.pierce;
     for (let n = 0; n < def.pellets!; n++) {
       const crit = this.rng.next() * 100 < luck;
       this.spawnBullet(x, y, aim + (n - (def.pellets! - 1) / 2) * (def.fan ?? 0) + this.rng.range(-1, 1) * def.spread!, def.speed! * this.rng.range(0.95, 1.05), def.lob ? lobLife(this, p, aim, def) : flight(def), dmg * (crit ? 2 : 1), knock,
-        def.pierce! + more, def.blast ?? 0, p.id, crit, !!def.flame, source, level, mode);
+        def.pierce! + more, def.blast ?? 0, p.id, crit, !!def.flame, source, level, apiece ? mode + n : mode);
     }
   }
 
@@ -1650,7 +1651,7 @@ export class Sim {
   }
 
   private isArrow(i: number): boolean {
-    return (WEAPONS as Partial<Record<string, WeaponDef>>)[SOURCES[this.bsource[i]!]!]?.cat === 'bow';
+    return (WEAPONS as Partial<Record<string, WeaponDef>>)[SOURCES[this.bsource[i]!]!]?.cat === 'bow' && !rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!).clears?.(this, i);
   }
 
   /** Turns bullet i by at most `turn` towards the zombie or enemy that is closest to its way. Also how clients replay it. */
@@ -1709,6 +1710,8 @@ export class Sim {
   /** Bullet i may hit everybody once more */
   forget(i: number): void { this.blast.fill(0, i * 4, i * 4 + 4); }
 
+  /** Id of whoever bullet i has met last, or of the one before. Players count as -(id + 1), 0 = nobody. */
+  lastMet(i: number, before = 0): number { return this.blast[i * 4 + before]!; }
   /** Bullet i has had this zombie already */
   meet(i: number, id: number): void { this.firstContact(i, id); }
 

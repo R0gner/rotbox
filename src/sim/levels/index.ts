@@ -73,5 +73,5 @@ export function mourn(sim: Sim, z: number, by: number): void {
 
 /** Bits of a unit's state that hold its level, the others are free for what it is doing */
 const LEVEL = 7;
-/** The level of something that was built or called. In state, which clients know. Older saves do not have it, there it is the level of the owner. */
-export const unitLevel = (sim: Sim, u: Unit, id: AbilityId): number => ((u.state ?? 0) & LEVEL) || (sim.players[u.owner]?.abilities.find((a) => a.id === id)?.tier ?? 1);
+/** The level of something that was built or called. In state, which clients know. Older saves do not have it, there it is the level of the owner. A dog needs all of its state for itself. */
+export const unitLevel = (sim: Sim, u: Unit, id: AbilityId): number => (id === 'sic' ? 0 : (u.state ?? 0) & LEVEL) || (sim.players[u.owner]?.abilities.find((a) => a.id === id)?.tier ?? 1);
