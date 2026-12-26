@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { abilityPower } from '../../../src/sim/content';
+import { abilityPower, gearScale, type CharacterId } from '../../../src/sim/content';
+import { KITS } from '../../../src/sim/kits';
 import { unitLevel } from '../../../src/sim/levels';
 import { BLAZING, FLAMES, TURRET } from '../../../src/sim/levels/turret';
 import { loadSim, saveSim } from '../../../src/sim/save';
@@ -64,6 +65,22 @@ describe('The turret', () => {
     expect(u.state! & BLAZING).toBeTruthy();
     expect(forms(TURRET.zap).length).toBeGreaterThan(0);
     expect(sim.units).toHaveLength(1);
+  });
+  it('and the plates and the defibrillator of the medic keep up with the waves, like every ability that hurts', () => {
+    const dealt = (char: CharacterId, id: 'turret' | 'springplate' | 'defib', wave: number): number => {
+      const s = scene(char, id === 'defib' ? {} : { ability: [id, 1] }), p = s.sim.players[0]!;
+      s.sim.wave = wave;
+      const who = s.dummy(p.x + 34 + (id === 'springplate' ? 0 : 90), p.y);
+      s.run(2);
+      if (id === 'defib') KITS.medic!.tools!.defib!.tap!(s.sim, p, 1);
+      else { s.run(2, useOf(id)); s.run(150); }
+      return 1e6 - s.hp(who);
+    };
+    for (const [char, id] of [['engineer', 'turret'], ['engineer', 'springplate'], ['medic', 'defib']] as const) {
+      const first = dealt(char, id, 1);
+      expect(first, id).toBeGreaterThan(0);
+      expect(dealt(char, id, 15) / first / gearScale(15), id).toBeCloseTo(1, 0);
+    }
   });
   it('gets the new level at the start of the next wave if it is still standing', () => {
     const { sim, p, u, run } = tower(2);

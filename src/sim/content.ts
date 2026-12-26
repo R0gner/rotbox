@@ -964,10 +964,10 @@ export interface CharacterDef {
 }
 export const CHARACTERS = {
   survivor: { stats: {}, weapons: ['pistol', 'bat'], slots: [['gun', 'blade', 'heavy', 'fire', 'thrown', 'bow'], ['gun', 'blade', 'heavy', 'fire', 'thrown', 'bow']], abilities: ['dash', 'grenade'], passive: 'haggler' },
-  acrobat: { stats: { speed: 14, maxHp: -30, knock: -25 }, weapons: ['pistol', 'machete'], slots: [['gun', 'thrown'], ['blade', 'thrown']], abilities: ['roll', 'grenade'], passive: 'nimble' },
-  tank: { stats: { maxHp: 85, armor: 4, speed: -14, ranged: -20 }, weapons: ['sledge', 'bat'], slots: [['heavy'], ['heavy', 'fire']], abilities: ['ram', 'shockwave'], passive: 'spikes' },
-  gunner: { stats: { ranged: 10, maxHp: -15, melee: -35 }, weapons: ['smg', 'pistol'], slots: [['gun'], ['gun']], abilities: ['bullettime', 'storm'], passive: 'akimbo' },
-  engineer: { stats: { cooldown: 20, attackSpeed: -15, melee: -20 }, weapons: ['pistol', 'bat'], slots: [['gun'], ['heavy', 'gun']], abilities: ['springplate', 'turret'], passive: 'overcharge' },
+  acrobat: { stats: { speed: 14, maxHp: -15, knock: -25 }, weapons: ['pistol', 'machete'], slots: [['gun', 'thrown'], ['blade', 'thrown']], abilities: ['roll', 'grenade'], passive: 'nimble' },
+  tank: { stats: { maxHp: 85, armor: 4, speed: -14, melee: 15, ranged: -20 }, weapons: ['sledge', 'bat'], slots: [['heavy'], ['heavy', 'fire']], abilities: ['ram', 'shockwave'], passive: 'spikes' },
+  gunner: { stats: { ranged: 15, maxHp: 15, melee: -35 }, weapons: ['smg', 'pistol'], slots: [['gun'], ['gun']], abilities: ['bullettime', 'storm'], passive: 'akimbo' },
+  engineer: { stats: { cooldown: 40, damage: 20, maxHp: 30, melee: -35 }, weapons: ['pistol', 'bat'], slots: [['gun'], ['heavy', 'gun']], abilities: ['springplate', 'turret'], passive: 'overcharge' },
   ninja: { stats: { speed: 8, melee: 20, maxHp: -25, ranged: -15 }, weapons: ['machete', 'shuriken'], slots: [['blade'], ['thrown']], abilities: ['vanish', 'clone'], passive: 'ambusher' },
   knight: { stats: { maxHp: 20, speed: -10 }, weapons: ['sword', 'buckler'], slots: [['blade'], ['shield']], abilities: ['bash', 'taunt'], passive: 'bulwark' },
   builder: { stats: { maxHp: 20, melee: 25, ranged: -15 }, weapons: ['hammer', 'trap'], slots: [['heavy', 'gun'], ['tool']], abilities: ['hop', 'wall'], passive: 'mason' },
@@ -975,7 +975,7 @@ export const CHARACTERS = {
   hunter: { stats: { maxHp: -25, speed: 4 }, weapons: ['bow', 'machete'], slots: [['bow'], ['blade', 'thrown']], abilities: ['leap', 'sic'], passive: 'companion' },
   pyro: { stats: { maxHp: -25, damage: 4 }, weapons: ['sprayer', 'torch'], slots: [['fire'], ['fire', 'thrown']], abilities: ['firedash', 'inferno'], passive: 'fireproof' },
   vampire: { stats: { speed: 6, maxHp: -10 }, weapons: ['claws', 'wand'], slots: [['blade'], ['magic']], abilities: ['bats', 'bloodnova'], passive: 'thirst', medkit: 0.3 },
-  medic: { stats: { damage: -12, speed: 4 }, weapons: ['pistol', 'defib'], slots: [['gun'], ['tool']], abilities: ['medpack', 'adrenaline'], passive: 'bedside' },
+  medic: { stats: { damage: -4, speed: 4, maxHp: 30 }, weapons: ['pistol', 'defib'], slots: [['gun'], ['tool']], abilities: ['medpack', 'adrenaline'], passive: 'bedside' },
 } as const satisfies Record<string, CharacterDef>;
 export type CharacterId = keyof typeof CHARACTERS;
 /** Share of the maximum health that the first aid kit of the shop restores for this character */
@@ -1001,6 +1001,8 @@ export const reviveCooldown = (tier: number, cdr: number) => nth(REVIVE.cooldown
  * jump, targets, damage to each and the seconds they are stunned.
  */
 export const DEFIB = { angle: 0.7, jump: 110, reach: [200, 215, 230, 245], targets: [4, 5, 6, 8], damage: [20, 28, 37, 42], stun: [0.45, 0.6, 0.8, 1] };
+/** What it does in a wave, before what makes somebody stronger */
+export const shockDamage = (tier: number, w: number): number => nth(DEFIB.damage, tier) * gearScale(w);
 export const shockOf = (tier: number) => ({ reach: nth(DEFIB.reach, tier), targets: nth(DEFIB.targets, tier), damage: nth(DEFIB.damage, tier), stun: nth(DEFIB.stun, tier) });
 /** The tier of the defibrillator somebody has, 0: none, so they cannot bring back the fallen */
 export const rescuer = (p: { weapons: readonly { id: WeaponId; tier: number }[] }): number => p.weapons.find((w) => w.id === 'defib')?.tier ?? 0;
@@ -1106,9 +1108,9 @@ export const BROOD = {
   /** So far she stays away from the border, where nobody could get around her */
   edge: 300,
   /** Seconds until her first eggs and between two clutches, how many she lays, and one more for every further player */
-  first: 2.5, every: 6, clutch: 5, clutchPerPlayer: 1,
+  first: 2.5, every: 6, clutch: 5, clutchPerPlayer: 5,
   /** Never more eggs than this, and for every further player */
-  most: 15, mostPerPlayer: 3,
+  most: 15, mostPerPlayer: 14,
   /** Seconds until an egg hatches, and how many come out. away, within: how far from the closest player it is laid. apart: from the next egg. */
   egg: { seconds: 5, brood: 4, away: 200, within: 780, apart: 230 },
   /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
@@ -1153,11 +1155,11 @@ const TURNS = [Z_BOSS, Z_BROOD, Z_DIGGER] as const;
 export const bossesOf = (w: number): readonly number[] => (w > 0 && isBossWave(w) ? BOSSES[w] ?? [TURNS[(w / BOSS_EVERY) % TURNS.length]!] : []);
 /** Seconds until the first one comes, and from one to the next */
 export const BOSS_ENTRY = { first: 4, next: 15 };
-/** No single blow of a boss, and no bite of what hatches, takes more than this share of somebody's full health, whatever the wave */
-export const MOST_BLOW = { boss: 0.45, hatchling: 0.2 };
-export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : type === Z_HATCHLING ? MOST_BLOW.hatchling : 9);
-/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what it brings along */
-export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5 };
+/** No single blow of a boss, no charge of a brute, no bite of what hatches and no explosion takes more than this share of somebody's full health, whatever the wave */
+export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
+export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
+/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches */
+export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5, hatchling: 4 };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
@@ -1185,7 +1187,10 @@ const stamina = (w: number): number => bossesOf(w).reduce((n, type) => n + ZOMBI
 /** Share of its health that a boss of this wave has */
 export const bossHealth = (w: number): number => (bossesOf(w).length > 1 ? (TOGETHER.health * bossHealth(w - BOSS_EVERY) * stamina(w - BOSS_EVERY)) / stamina(w) : bossShare(DEBUT.boss, w));
 /** Times the usual damage that a boss of this wave and whoever comes with it does */
-export const bossDamage = (w: number, type: number): number => (bossesOf(w).length > 1 && (isBoss(type) || type === Z_HATCHLING) ? TOGETHER.damage : 1);
+export const bossDamage = (w: number, type: number): number => {
+  if (bossesOf(w).length < 2) return 1;
+  return isBoss(type) ? TOGETHER.damage : type === Z_HATCHLING ? TOGETHER.hatchling : 1;
+};
 /** Share of its coins that a boss of this wave has */
 export const bossCoins = (w: number): number => { const n = bossesOf(w).length; return n > 1 ? TOGETHER.coins / n : 1; };
 /** The same for one that comes out of turn */
@@ -1294,7 +1299,7 @@ export const ARENA = {
   damage: 0.56,
   tougher: 0.05,
   /** What was measured in matches of bots, each against each: some characters are made for a crowd, others are better at duels */
-  power: { hunter: 0.72, knight: 0.99, gunner: 0.72, tank: 0.7, medic: 0.82, survivor: 1, engineer: 1.55, ninja: 1.78, vampire: 1.56, necromancer: 1.36, builder: 1.17, pyro: 1.42, acrobat: 1.08 } as Partial<Record<CharacterId, number>>,
+  power: { hunter: 0.72, knight: 0.99, gunner: 0.6, tank: 0.7, medic: 0.67, survivor: 1, engineer: 1.1, ninja: 1.78, vampire: 1.56, necromancer: 1.36, builder: 1.17, pyro: 1.42, acrobat: 1.08 } as Partial<Record<CharacterId, number>>,
   /** On top of that with four players, half of it with three: most of the time somebody else gets shot at, and there is always a third one around */
   crowd: { hunter: 1.12, knight: 1.52, gunner: 0.95, tank: 0.84, medic: 1.01, survivor: 0.89, ninja: 0.77, necromancer: 0.92, builder: 1.17, pyro: 1.45, acrobat: 0.93 } as Partial<Record<CharacterId, number>>,
   /** Further share for what was made for crowds or never misses */
@@ -1492,11 +1497,17 @@ export const FURY = {
   /** Seconds from then until they are at full speed */
   rise: 45,
   speed: 270,
+  /** So many times as fast they recover from being stunned: with enough cooldown, a ram and a shockwave would otherwise hold them until the end of time */
+  recover: 8,
+  /** Whoever cannot be killed must not go on forever: so many minutes later every further one adds this share of their usual damage */
+  wrath: { after: 3, perMinute: 1 },
 };
 /** Seconds after the start of a wave when that begins */
 export const furyStart = (w: number) => waveSpawnSeconds(w) + FURY.after + FURY.perWave * w + (isBossWave(w) ? FURY.boss + BOSS_ENTRY.next * (bossesOf(w).length - 1) : 0);
 /** 0 = calm, 1 = full speed */
 export const waveFury = (w: number, seconds: number) => Math.min(1, Math.max(0, seconds - furyStart(w)) / FURY.rise);
+/** Times the usual damage of the zombies in a wave that does not end */
+export const waveWrath = (w: number, seconds: number) => 1 + FURY.wrath.perMinute * Math.max(0, (seconds - furyStart(w) - FURY.rise) / 60 - FURY.wrath.after);
 export const waveBonus = (w: number) => BONUS.base + BONUS.perWave * w;
 /** Everything a usual wave pays, the coins of its zombies and the bonus */
 const wavePay = (w: number) => curve(PURSE, w) + waveBonus(w);

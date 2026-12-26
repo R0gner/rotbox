@@ -99,6 +99,21 @@ interface Round {
   /** The hardest single hit as a share of the full health, and how many fell within two seconds after they had been as good as unhurt */
   hardest?: number;
   sudden?: number;
+  /** Everybody by themselves, one entry per player */
+  each?: Mate[];
+}
+/** What somebody went into a wave with, and what became of them */
+interface Mate {
+  /** Levels of both abilities and of both weapons, and which weapons */
+  abilities: number[];
+  tiers: number[];
+  weapons: string[];
+  maxHp: number;
+  armor: number;
+  /** Damage they did by its source, what brought them down the first time, and whether that was within two seconds */
+  dealt: Record<string, number>;
+  fell?: string;
+  sudden?: boolean;
 }
 interface Run { skill: BotSkill; seed: number; chars: CharacterId[]; wave: number; minutes: number; rounds: Round[]; killer: string; bought: number; won: number; downs: number }
 
@@ -116,7 +131,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   let now!: Round, still = 0, killer = '', bought = 0, won = 0;
   const landed = new Map<string, number>(), closest = (x: number, y: number) => Math.min(...sim.players.filter((p) => p.alive).map((p) => Math.hypot(p.x - x, p.y - y)), 2900);
   const LOOTER = (ENEMIES as readonly string[]).indexOf('looter');
-  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0 }; landed.clear(); still = 0; rounds.push(now); };
+  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0, each: sim.players.map((p) => ({ abilities: p.abilities.map((a) => a.tier), tiers: p.weapons.map((x) => x.tier), weapons: p.weapons.map((x) => x.id), maxHp: Math.round(p.stats.maxHp), armor: Math.round(p.stats.armor), dealt: {} })) }; landed.clear(); still = 0; rounds.push(now); };
   const hurt = sim.hurtPlayer.bind(sim);
   const unhurt = chars.map(() => 0);
   sim.hurtPlayer = (p: Player, dmg, x, y, by, how) => {
@@ -126,7 +141,9 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     if (p.hp < hp) now.by[who] = (now.by[who] ?? 0) + (hp - p.hp) / p.stats.maxHp / chars.length;
     now.hardest = Math.max(now.hardest ?? 0, real / p.stats.maxHp);
     if (!p.alive) killer = who;
-    if (was && !p.alive && sim.time - unhurt[p.id]! <= 2) now.sudden = (now.sudden ?? 0) + 1;
+    const sudden = was && !p.alive && sim.time - unhurt[p.id]! <= 2, mate = now.each![p.id]!;
+    if (sudden) now.sudden = (now.sudden ?? 0) + 1;
+    if (was && !p.alive && !mate.fell) { mate.fell = who; mate.sudden = sudden; }
     return real;
   };
   const buy = sim.buy.bind(sim), reroll = sim.reroll.bind(sim), heal = sim.heal.bind(sim);
@@ -147,6 +164,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     if (ok && t) t.rerolls++;
     return ok;
   };
+  const book = () => sim.players.forEach((p, i) => { now.each![i]!.dealt = Object.fromEntries(Object.entries(sim.phase === 'shop' ? p.last.by : p.round.by).map(([k, t]) => [k, Math.round(t.damage)] as const).filter(([, d]) => d > 0)); });
   begin();
   while (sim.phase !== 'over' && sim.wave <= MAX_WAVE) {
     if (sim.phase === 'shop') {
@@ -156,6 +174,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
       now.medkit = sim.medkitPrice(sim.players[0]!);
       if (extra && sim.wave % EVERY === 1 % EVERY && bought < MOST && buyExtra(sim, extra)) bought++;
       now.shop = sim.players.map((p) => till(sim, p));
+      book();
       bots.shop(sim);
       begin();
       continue;
@@ -199,6 +218,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     now.gap = Math.max(now.gap, still);
     if (now.seconds > MAX_WAVE_SECONDS) { killer = 'nobody, stalled'; break; }
   }
+  book();
   return { skill, seed, chars, wave: sim.wave, minutes: sim.time / 60, rounds, killer, bought, won, downs: sim.players.reduce((n, p) => n + p.total.downs, 0) };
 }
 
@@ -245,7 +265,7 @@ function report(skill: string, runs: Run[]): void {
   const killers = [...new Set(runs.map((r) => r.killer))].map((k) => [k, runs.filter((r) => r.killer === k).length] as const).sort((a, b) => b[1] - a[1]);
   console.log([`team ${runs[0]!.chars.length} ${skill.padEnd(7)}`, `n ${n}`, `mean ${m.toFixed(1)} ±${error.toFixed(1)}`, `median ${w[n >> 1]}`, `p25 ${w[n >> 2]}`, `p75 ${w[Math.floor(n * 0.75)]}`, `max ${w[n - 1]}`,
     `reach 5: ${reach(5)}`, `10: ${reach(10)}`, `15: ${reach(15)}`, `20: ${reach(20)}`, `30: ${reach(30)}`, `survive 20: ${reach(21)}`, `${mean(runs.map((r) => r.minutes)).toFixed(0)} min`, `killed by ${killers.map(([k, c]) => `${k} ${c}`).join(', ')}`].join('  '));
-  console.log(`  per character: ${cast.map((c) => [c, mean(runs.filter((r) => r.chars.includes(c)).map((r) => r.wave))] as const).sort((a, b) => b[1] - a[1]).map(([c, x]) => `${c} ${x.toFixed(1)}`).join(', ')}`);
+  console.log(`  per character: ${cast.map((c) => [c, runs.filter((r) => r.chars.includes(c)).map((r) => r.wave)] as const).filter(([, x]) => x.length).sort((a, b) => mean(b[1]) - mean(a[1])).map(([c, x]) => `${c} ${around(x).replace('+', '')}`).join(', ')}`);
   const rounds = runs.flatMap((r) => r.rounds.filter((x) => x.wave < r.wave));
   console.log(`  per wave survived: walked ${mean(rounds.map((r) => r.walked)).toFixed(0)}, ${mean(rounds.map((r) => r.seconds)).toFixed(0)} s, crates ${mean(rounds.map((r) => r.weaponCrates)).toFixed(1)} with weapons and ${mean(rounds.map((r) => r.medicalCrates)).toFixed(1)} medical, opened ${mean(rounds.map((r) => r.opened)).toFixed(1)}, weapons taken ${mean(rounds.map((r) => r.taken)).toFixed(1)}, hearts or packs ${mean(rounds.map((r) => r.hearts)).toFixed(1)}`);
   const sum = (of: (r: Round) => number) => rounds.reduce((all, r) => all + of(r), 0), far = sum((r) => r.openedFar) || 1;

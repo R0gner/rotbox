@@ -1,5 +1,5 @@
 /** Spring Plate: Domino Plate, Quake Plate, Clay Pigeons, Launch Pad. How players fly is in src/sim/flight.ts. See docs/levels.md. */
-import { SPRING, Z_BRUTE, abilityPower, byTier, isLoose, type AbilityId } from '../content';
+import { gearScale, SPRING, Z_BRUTE, abilityPower, byTier, isLoose, type AbilityId } from '../content';
 import { holdStill } from '../flight';
 import type { Sim } from '../sim';
 import { SOURCE } from '../tally';
@@ -38,7 +38,7 @@ export const plateAir = (tier: number): number => AIR[tier - 1]!;
 export const burstRadius = BURST.r;
 export const burstDamage = (power: number): number => BURST.damage * power;
 
-const powerOf = (sim: Sim, by: number, tier: number, damage: number) => sim.damageOf(sim.players[by]!, damage * abilityPower(tier), 'other');
+const powerOf = (sim: Sim, by: number, tier: number, damage: number) => sim.damageOf(sim.players[by]!, damage * abilityPower(tier) * gearScale(sim.wave), 'other');
 const wear = (u: Unit, tier: number, uses = 1) => {
   const left = u.hp - (u.max / plateUses(tier)) * uses;
   // Without the leftovers of adding decimals, they would be another use
