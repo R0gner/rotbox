@@ -48,10 +48,10 @@ describe('offers without any use', () => {
     const s = new Sim(5, 1, { characters: ['gunner'] }), p = s.players[0]!;
     s.phase = 'shop';
     p.money = 500;
-    p.offers = [{ kind: 'medkit', price: 5, sold: false }, { ...item('gloves'), price: 5 }];
-    expect([s.buy(0, 0), s.buy(0, 1), p.money]).toEqual([false, false, 500]);
+    p.offers = [{ ...item('gloves'), price: 5 }];
+    expect([s.heal(0), s.buy(0, 0), p.money]).toEqual([false, false, 500]);
     p.hp -= 1;
-    expect(s.buy(0, 0)).toBe(true);
+    expect(s.heal(0)).toBe(true);
   });
   it('one useful effect is enough', () => {
     const gunner = new Sim(1, 1, { characters: ['gunner'] }).players[0]!, knight = new Sim(1, 1, { characters: ['knight'] }).players[0]!;

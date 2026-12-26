@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, LAYOUT_IDS, actionsOf, allowed, menuKeys, readLayouts, rebind } from '../../src/controls';
+import { DEFAULTS, LAYOUT_IDS, LOCK_KEY, actionsOf, allowed, menuKeys, readLayouts, rebind } from '../../src/controls';
 
 const usual = DEFAULTS.keyboard;
 
@@ -52,6 +52,11 @@ describe('Changing keys', () => {
 describe('Keys in menus', () => {
   it('keep working after a change, and the new one works, too', () => {
     expect(menuKeys('keyboard', rebind(usual, 'primary', 'KeyF'), 'primary')).toEqual(['KeyF', 'Space', 'KeyJ']);
+  });
+
+  it('leave the key that locks offers alone', () => {
+    expect(menuKeys('keyboard', rebind(usual, 'primary', LOCK_KEY), 'primary')).toEqual(['Space', 'KeyJ']);
+    expect(Object.values(usual).flat()).not.toContain(LOCK_KEY);
   });
 
   it('are never mouse buttons, those click', () => {

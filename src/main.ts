@@ -640,6 +640,8 @@ async function boot(): Promise<void> {
 
   const act: ShopActions = {
     buy: (pid, index, slot) => (net ? net.send({ t: 'buy', pid, index, slot }) : void sim.buy(pid, index, slot)),
+    lock: (pid, index, on) => (net ? net.send({ t: 'lock', pid, index, on }) : void sim.lock(pid, index, on)),
+    heal: (pid) => (net ? net.send({ t: 'heal', pid }) : void sim.heal(pid)),
     reroll: (pid) => (net ? net.send({ t: 'reroll', pid }) : void sim.reroll(pid)),
     ready: (pid, on) => (net ? net.send({ t: 'ready', pid, on }) : sim.setReady(pid, on)),
   };
@@ -1266,7 +1268,7 @@ async function boot(): Promise<void> {
     if (demo || (mode !== 'game' && mode !== 'shop')) return;
     switch (sim.phase) {
       case 'shop':
-        if (shopWave !== sim.wave) { shopWave = sim.wave; shopSince = performance.now(); ui.shop.open(sim, locals()); }
+        if (shopWave !== sim.wave) { shopWave = sim.wave; shopSince = performance.now(); ui.shop.open(locals()); }
         if (mode !== 'shop') { releaseKeys(); setMode('shop'); }
         break;
       case 'goal': case 'over': {

@@ -43,9 +43,20 @@ describe('Computer players', () => {
     advance(s, bots, 90);
     expect(p.active).toBe(0);
     s.openShop();
-    Object.assign(p, { hp: p.stats.maxHp * 0.6, money: 40, offers: p.offers.slice(0, 1) });
+    Object.assign(p, { hp: p.stats.maxHp * 0.6, money: 40, offers: [] });
     bots.shop(s);
     expect(p.last.medkit).toBe(0);
+  });
+
+  it('buy first aid when they are hurt, whatever their skill, and none in the arena', () => {
+    for (const skill of ['easy', 'normal', 'hard'] as const) for (const mode of ['waves', 'arena'] as const) {
+      const s = new Sim(3, 2, { mode }), p = s.players[0]!;
+      p.cpu = skill;
+      s.openShop();
+      Object.assign(p, { hp: p.stats.maxHp * 0.3, money: 12, offers: [] });
+      new Bots(3).shop(s);
+      expect(p.last.medkit > 0, `${skill} ${mode}`).toBe(mode === 'waves');
+    }
   });
 
   it('get rid of a runner at their heels instead of aiming past it', () => {
@@ -74,7 +85,7 @@ describe('Computer players', () => {
       p.weapons[0] = { ...p.weapons[0], id: own, tier };
       s.openShop();
       p.money = 100;
-      p.offers = [p.offers[0]!, { ...p.offers[1]!, kind: 'weapon', id, price: 30, sold: false } as Offer];
+      p.offers = [{ ...p.offers[0]!, kind: 'weapon', id, price: 30, sold: false } as Offer];
       new Bots(1).shop(s);
       return p.weapons[0].id === id;
     };

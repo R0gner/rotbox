@@ -58,6 +58,7 @@
 .touch #shop h2 { display: flex; align-items: center; min-height: 44px; padding: 0 56px; text-align: center; }
 .touch :is(.col nav, .scope, .places, .foot, .deal) { gap: 8px; }
 .touch .col { --box: 120px; gap: 8px; } .touch .col :is(.foot, .deal) { height: 44px; } .touch .col .foot { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.touch .hp.heals { height: 44px; } .touch .lock { width: 44px; } .touch .offer .lock { margin-right: -6px; }
 .touch #shop .page { gap: 8px; }
 .touch #shopNews { overflow: hidden auto; } .touch #shopNews, .touch #shopNews.long { font-size: 12.5px; line-height: 15px; } .touch #shopNews.long p { font-size: 12px; line-height: 15px; }
 .touch #shop :is(.offer small, .offer p i, .places button, .btn.go small, .big, .sheet .top > span, .sheet .items small, .change) { font-size: 12px; }
