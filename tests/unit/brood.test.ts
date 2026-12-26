@@ -6,7 +6,7 @@ import { AutoAim } from '../../src/sim/autoaim';
 import { Bots } from '../../src/sim/bot';
 import { ripeness } from '../../src/sim/bosses/brood';
 import {
-  BROOD, ENEMIES, GOAL, RISEN, SUPPLY, WAVE, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_EGG, Z_HATCHLING, Z_LOOTER, Z_WALKER, bossesOf, firstWave, isBoss, isBossWave, isCommon, isLoose,
+  BROOD, ENEMIES, GOAL, RISEN, SUPPLY, WAVE, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, Z_HATCHLING, Z_LOOTER, Z_WALKER, bossesOf, firstWave, isBoss, isBossWave, isCommon, isLoose,
   levelPower, toughness, usualLoot, zombieHpScale,
 } from '../../src/sim/content';
 import { openLab, spawnGroup } from '../../src/sim/lab';
@@ -88,7 +88,7 @@ describe('Bosses', () => {
 
   it('are neither thrown nor common, and everything that dies can be raised', () => {
     expect(ENEMIES.map((_, i) => i).filter(isCommon)).toEqual([0, 1, 2, 3, 4]);
-    expect(ENEMIES.map((_, i) => i).filter((i) => !isLoose(i))).toEqual([Z_BOSS, Z_LOOTER, Z_BROOD, Z_EGG]);
+    expect(ENEMIES.map((_, i) => i).filter((i) => !isLoose(i))).toEqual([Z_BOSS, Z_LOOTER, Z_BROOD, Z_EGG, Z_DIGGER]);
     expect(RISEN).toHaveLength(ZOMBIES.length);
     const s = empty();
     for (const type of [Z_BROOD, Z_EGG]) expect(hurl(s, put(s, type, 1500, 800), 100, 0, 0.5, 0, 1)).toBe(false);
@@ -297,6 +297,7 @@ describe('Online and helpers', () => {
       for (let n = 0; n < 40 * SECOND; n++) { s.events = []; s.step(bots.drive(s, [still])); const d = deeds(s.events); laid += d.filter((x) => x === 'lay').length; hatched += d.filter((x) => x === 'hatch').length; }
     }
     expect(laid).toBeGreaterThan(50);
-    expect(hatched / laid).toBeLessThan(0.55);
+    // Nobody gets to all of them in time, but to one of every clutch
+    expect((laid - hatched) / (laid / BROOD.clutch)).toBeGreaterThan(1);
   });
 });

@@ -96,6 +96,9 @@ interface Round {
   /** Eggs of the Brood Mother that were laid, and that hatched */
   eggs?: number;
   hatched?: number;
+  /** The hardest single hit as a share of the full health, and how many fell within two seconds after they had been as good as unhurt */
+  hardest?: number;
+  sudden?: number;
 }
 interface Run { skill: BotSkill; seed: number; chars: CharacterId[]; wave: number; minutes: number; rounds: Round[]; killer: string; bought: number; won: number; downs: number }
 
@@ -115,11 +118,16 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   const LOOTER = (ENEMIES as readonly string[]).indexOf('looter');
   const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0 }; landed.clear(); still = 0; rounds.push(now); };
   const hurt = sim.hurtPlayer.bind(sim);
-  sim.hurtPlayer = (p: Player, dmg, x, y, by) => {
-    const hp = p.hp, who = culprit(sim, x, y);
-    hurt(p, dmg, x, y, by);
+  const unhurt = chars.map(() => 0);
+  sim.hurtPlayer = (p: Player, dmg, x, y, by, how) => {
+    const hp = p.hp, who = culprit(sim, x, y), was = p.alive;
+    if (hp >= p.stats.maxHp * 0.95) unhurt[p.id] = sim.time;
+    const real = hurt(p, dmg, x, y, by, how);
     if (p.hp < hp) now.by[who] = (now.by[who] ?? 0) + (hp - p.hp) / p.stats.maxHp / chars.length;
+    now.hardest = Math.max(now.hardest ?? 0, real / p.stats.maxHp);
     if (!p.alive) killer = who;
+    if (was && !p.alive && sim.time - unhurt[p.id]! <= 2) now.sudden = (now.sudden ?? 0) + 1;
+    return real;
   };
   const buy = sim.buy.bind(sim), reroll = sim.reroll.bind(sim), heal = sim.heal.bind(sim);
   sim.buy = (pid, index, slot) => {
@@ -250,8 +258,12 @@ function report(skill: string, runs: Run[]): void {
     const all = runs.flatMap((r) => r.rounds.filter((x) => x.wave === wave && x.wave < r.wave)), died = runs.filter((r) => r.wave === wave).length;
     if (!all.length) continue;
     const col = (f: (r: Round) => number, digits = 0) => mean(all.map(f)).toFixed(digits);
+    // Those as well in which it ended
+    const everyone = runs.flatMap((r) => r.rounds.filter((x) => x.wave === wave)), ends = runs.filter((r) => r.wave === wave).map((r) => r.rounds[r.rounds.length - 1]!.seconds);
+    const hits = everyone.map((r) => 100 * (r.hardest ?? 0)).sort((a, b) => a - b);
+    const falls = `hardest hit ${hits[hits.length >> 1]!.toFixed(0)}% (one in twenty ${hits[Math.floor(hits.length * 0.95)]!.toFixed(0)}%), fell within 2 s ${everyone.reduce((all, r) => all + (r.sudden ?? 0), 0)}${ends.length ? `, first end after ${Math.min(...ends).toFixed(0)} s` : ''}`;
     const by = [...ENEMIES.filter((k) => k !== 'looter' && k !== 'egg'), 'other'].map((k) => `${k} ${col((r) => 100 * (r.by[k] ?? 0))}`).join(' ');
-    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop ?? []))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k] ?? 0, 1)).join(' ')}${all.some((r) => r.eggs) ? `  eggs hatched ${col((r) => r.hatched ?? 0, 1)} of ${col((r) => r.eggs ?? 0, 1)}` : ''}`);
+    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  ${falls}  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop ?? []))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k] ?? 0, 1)).join(' ')}${all.some((r) => r.eggs) ? `  eggs hatched ${col((r) => r.hatched ?? 0, 1)} of ${col((r) => r.eggs ?? 0, 1)}` : ''}`);
   }
 }
 

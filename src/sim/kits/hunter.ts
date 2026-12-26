@@ -1,6 +1,7 @@
 /** Hunter: see CHARACTERS in content.ts */
+import { halt } from '../bosses/digger';
 import type { Kit } from './types';
-import { byTier, LEAP, DOG, DOG_STATE, DUEL, UNITS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, isBig, gearScale } from '../content';
+import { byTier, LEAP, DOG, DOG_STATE, DUEL, UNITS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, isBig, gearScale } from '../content';
 import { TICK, angleDiff, visible, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { rulesOf } from '../levels';
@@ -136,7 +137,7 @@ function leaping(sim: Sim, u: Unit): void {
 }
 
 /** Share of the hold during which this kind cannot move */
-const STUN: Partial<Record<number, number>> = { [Z_BRUTE]: DOG.bruteStun, [Z_BOSS]: DOG.bossStun, [Z_BROOD]: DOG.bossStun };
+const STUN: Partial<Record<number, number>> = { [Z_BRUTE]: DOG.bruteStun, [Z_BOSS]: DOG.bossStun, [Z_BROOD]: DOG.bossStun, [Z_DIGGER]: DOG.bossStun };
 
 /** The other heads of a Cerberus take whoever stands next to the first one, or all bite that one. They breathe fire at a fourth. */
 function others(sim: Sim, u: Unit, t: Prey, biting: boolean): boolean {
@@ -170,7 +171,7 @@ function holding(sim: Sim, u: Unit): void {
   if (t.i < 0 && total - u.life > DUEL.hold) { done(sim, u); return; }
   if (t.i >= 0 && total - u.life < total * (STUN[sim.ztype[t.i]!] ?? 1)) {
     sim.zstun[t.i] = Math.max(sim.zstun[t.i]!, 0.1);
-    sim.zstate[t.i] = 0;
+    halt(sim, t.i);
   }
   const three = others(sim, u, t, u.cd <= 0);
   if (u.cd > 0) return;

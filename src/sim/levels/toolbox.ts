@@ -3,6 +3,7 @@
  * On clients nothing in here hurts or changes anybody. All damage is final, so take it through sim.damageOf before.
  * Numbers belong into the file of the level, only what is the same for all of them stands here.
  */
+import { halt } from '../bosses/digger';
 import { ZOMBIES, Z_BRUTE, isBig, isBoss, isLoose, shareOf } from '../content';
 import { foes } from '../duel';
 import { ignite } from '../burn';
@@ -68,7 +69,7 @@ export function daze(sim: Sim, z: number, seconds: number): void {
   if (sim.replica) return;
   const type = sim.ztype[z]!, share = isBoss(type) ? 0.3 : type === Z_BRUTE ? 0.7 : 1;
   sim.zstun[z] = Math.max(sim.zstun[z]!, seconds * share);
-  sim.zstate[z] = 0;
+  halt(sim, z);
 }
 /** Throws a zombie up. It can do nothing until it is down again. The big ones stay on the ground and are only stopped. */
 export function toss(sim: Sim, z: number, seconds: number): void {
@@ -94,7 +95,7 @@ export function hurl(sim: Sim, z: number, dx: number, dy: number, seconds: numbe
   sim.zfly[z] = sim.zair[z] = time;
   sim.zflyby[z] = by; sim.zflytier[z] = tier;
   sim.zstun[z] = Math.max(sim.zstun[z]!, time + DOWN);
-  sim.zstate[z] = 0;
+  halt(sim, z);
   return true;
 }
 function land(sim: Sim, z: number): void {
@@ -106,7 +107,7 @@ export function scare(sim: Sim, z: number, seconds: number): void {
   const type = sim.ztype[z]!;
   if (sim.replica || !isLoose(type)) return;
   sim.zfear[z] = Math.max(sim.zfear[z]!, type === Z_BRUTE ? seconds / 2 : seconds);
-  sim.zstate[z] = 0;
+  halt(sim, z);
   sim.zcd[z] = Math.max(sim.zcd[z]!, sim.zfear[z]!);
 }
 export function chill(sim: Sim, z: number, seconds: number): void {

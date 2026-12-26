@@ -3,7 +3,7 @@ import {
   Application, BitmapText, Container, Graphics, Mesh, MeshGeometry, Particle, ParticleContainer, RenderTexture, Sprite, TextStyle, Texture, type RenderOptions,
 } from 'pixi.js';
 import { t } from '../i18n';
-import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_EGG, Z_LOOTER, isBoss, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
+import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, Z_LOOTER, isBoss, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
 import { WORLD_H, WORLD_W } from '../sim/map';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { shieldOf } from '../sim/kits/shield';
@@ -27,7 +27,8 @@ import {
   PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
-import { drawBossBars, drawEgg, drawMother } from './looks/bosses';
+import { drawBossBars, drawDigger, drawEgg, drawMother } from './looks/bosses';
+import { stuck } from '../sim/bosses/digger';
 import { MARK_COLORS, drawCrates, drawSign, marked } from './looks/crates';
 import { drawTrophies } from './looks/spoils';
 import { drawCoins } from './looks/coins';
@@ -95,7 +96,7 @@ interface Fx {
 interface Light { x: number; y: number; r: number; tint: number; life: number; max: number }
 /** pop: how much bigger it is when it appears, 0 = not at all */
 /** How far in front of the middle the eyes of the big ones are */
-const EYES_AT: Partial<Record<number, number>> = { [Z_BRUTE]: 11, [Z_BOSS]: 16, [Z_BROOD]: 34 };
+const EYES_AT: Partial<Record<number, number>> = { [Z_BRUTE]: 11, [Z_BOSS]: 16, [Z_BROOD]: 34, [Z_DIGGER]: 30 };
 
 interface Label { text: BitmapText; life: number; scale: number; pop: number }
 const POP_SECONDS = 0.18;
@@ -767,14 +768,17 @@ export class Renderer {
     const calm = calms(sim);
     for (let i = 0; i < sim.zn; i++) {
       const x = lerp(sim.zpx[i]!, sim.zx[i]!), y = lerp(sim.zpy[i]!, sim.zy[i]!), type = sim.ztype[i]!, size = Math.cbrt(shareOf(sim.omen, type)), r = ZOMBIES[type]!.radius * size;
-      if (x < view.l - 70 || x > view.r + 70 || y < view.t - 70 || y > view.b + 70) continue;
+      // What a boss is about to do reaches further than it is big
+      const edge = isBoss(type) ? 220 : 70;
+      if (x < view.l - edge || x > view.r + edge || y < view.t - edge || y > view.b + edge) continue;
+      if (type === Z_DIGGER && drawDigger(this, sim, i, x, y)) continue;
       if (type === Z_EGG) { drawEgg(this, sim, i, x, y); continue; }
       const rise = sim.zrise[i]!, up = rise > 0 ? Math.max(0.15, 1 - rise / 0.8) : 1, rot = sim.zrot[i]!;
       const flash = sim.zflash[i]! > 0, wind = sim.zstate[i] === 1 ? 1 + 0.07 * Math.sin(this.time * 50) : 1;
       const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * size * (flash ? 1.1 : 1);
       this.shadows.put(A.shadow, x + 5, y + 7, 0, (r / 20) * up);
       const high = up === 1 ? drawStatus(this, sim, i, x, y) : 0, top = y - high;
-      const tint = flash ? 0xff9a90 : sim.zchill[i]! > 0 ? CHILLED : sim.zstun[i]! > 0 ? 0x9cc8ff : sim.zstate[i] ? 0xffa090 : sim.zburn[i]! > 0 ? 0xffa45c : sim.zelite[i] ? 0xffd84a : calm.length && paceAt(calm, x, y) < 1 ? SLOWED : 0xffffff;
+      const tint = flash ? 0xff9a90 : sim.zchill[i]! > 0 ? CHILLED : sim.zstun[i]! > 0 ? 0x9cc8ff : stuck(sim, i) ? 0xffe9a0 : sim.zstate[i] ? 0xffa090 : sim.zburn[i]! > 0 ? 0xffa45c : sim.zelite[i] ? 0xffd84a : calm.length && paceAt(calm, x, y) < 1 ? SLOWED : 0xffffff;
       const turned = rot + (sim.zstun[i]! > 0 ? twitch(this, x, y, r, sim.zid[i]!) : 0);
       this.zombies.put(A.zombies[type]![(sim.zwalk[i]! | 0) & 3]!, x, top, turned, s * (1 + high / 130), s * (1 + high / 130), tint, up);
       const h = (EYES_AT[type] ?? 7) * size;

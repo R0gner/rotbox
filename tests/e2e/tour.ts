@@ -110,7 +110,8 @@ export async function installTour(page: Page): Promise<void> {
     };
     /** Goes to an element, always in the direction in which it lies */
     w.goTo = async (pad: number, selector: string) => {
-      for (let i = 0; i < 60; i++) {
+      // The lab is the longest: more than 60 rows from one end to the other
+      for (let i = 0; i < 120; i++) {
         const to = document.querySelector<HTMLElement>(selector), box = to?.closest('.osk, #code, #showcase, #lab');
         if (!to) throw new Error(`${selector} is not there`);
         const at = [...(to.closest('.osk')?.closest('#code') ?? to.closest('.osk') ?? document).querySelectorAll<HTMLElement>('button.cur, input.cur, [data-a].cur')].find(shown);
