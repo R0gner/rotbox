@@ -443,8 +443,11 @@ export const WALL = {
 export const buildSeconds = (tier: number) => nth(WALL.seconds, tier);
 /** How far a building site is, 0..1. state: the level it is built with, 0 in saves from before that counted */
 export const builtShare = (u: { life: number; state?: number }) => Math.min(1, Math.max(0, 1 - u.life / buildSeconds(u.state || 3)));
-/** Spike traps of one player. Laying one onto another renews that one instead. */
-export const TRAPS = 8;
+/**
+ * There is no limit to what somebody builds, but everything of its kind that still stands slows down how fast the next one
+ * recharges: by this share of the usual time each. With 4 turrets that is twice as long, with 8 three times.
+ */
+export const CROWDING = { turret: 0.25, springplate: 0.25, mine: 0.25, wall: 0.05, trap: 0.1 };
 /** What a spike trap does and lasts, compared with ZONES.spikes, by the tier of the weapon */
 export const TRAP_POWER = [0.9, 1.25, 1.7, 2.3];
 export const trapPower = (tier: number) => nth(TRAP_POWER, tier);
@@ -556,7 +559,7 @@ export const OMEN_LEAST: Readonly<Omen> = { ...NO_OMEN, shift: -3 };
  * 0 by far the harder one. In between, three steps are about as bad for the average character in both directions.
  */
 export const SHIFT = { step: 1.25, bite: 0.6 };
-export const crowding = (omen: Readonly<Omen>): number => SHIFT.step ** omen.shift;
+export const crowdOf = (omen: Readonly<Omen>): number => SHIFT.step ** omen.shift;
 /** What one zombie of this kind counts for, compared with a usual one */
 export const shareOf = (omen: Readonly<Omen>, type: number): number => (type === Z_BOSS ? 1 : SHIFT.step ** -omen.shift);
 /** The same for how hard it bites */
@@ -669,7 +672,7 @@ export interface UnitDef {
   life: number;
   /** A building site: what stands there when its life is over */
   becomes?: 'wall';
-  /** How many of them one player can have. A new one replaces the oldest, only walls never go: no more can be built then. */
+  /** How many of them one player can have. A new one replaces the oldest. What is built has no limit, see CROWDING. */
   limit: number;
   /** For those that fight: walking speed, damage, seconds between attacks and how far they reach */
   speed?: number;
@@ -691,10 +694,10 @@ export const UNITS = {
   // Everybody's shots hit it, also those of its owner and of other turrets, and zombies go for it
   turret: { hp: 110, radius: 14, solid: true, cover: true, bait: true, life: 0, limit: Infinity, damage: 5, cooldown: 0.3, range: 340, source: 'turret' },
   // What is left of its health is how many it can still throw, see src/sim/levels/springplate.ts
-  springplate: { hp: 60, radius: 18, flat: true, solid: false, cover: false, bait: false, life: 0, limit: 2, source: 'springplate' },
-  wall: { hp: 400, radius: 25, block: 25, solid: true, cover: true, bait: false, life: 0, limit: 48, source: 'wall' },
+  springplate: { hp: 60, radius: 18, flat: true, solid: false, cover: false, bait: false, life: 0, limit: Infinity, source: 'springplate' },
+  wall: { hp: 400, radius: 25, block: 25, solid: true, cover: true, bait: false, life: 0, limit: Infinity, source: 'wall' },
   // Zombies and players still walk through and shots fly over it, whoever fires them. One at a time, see finish. life: see WALL.seconds
-  site: { hp: 400, radius: 25, solid: false, cover: false, bait: false, life: 4.5, becomes: 'wall', limit: 48, source: 'wall' },
+  site: { hp: 400, radius: 25, solid: false, cover: false, bait: false, life: 4.5, becomes: 'wall', limit: Infinity, source: 'wall' },
   decoy: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },
   // A shadow clone whose place has already been swapped, which works once
   double: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },

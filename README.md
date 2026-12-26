@@ -155,7 +155,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 
 | Address | What is there |
 |---|---|
-| https://dev.rotbox.maxkroner.de | The current `main` branch. Every merge goes there by itself within two or three minutes. |
+| https://dev.rotbox.maxkroner.de | The current `main` branch. Every merge goes there by itself within two or three minutes, or after the last online game there. |
 | https://rotbox.maxkroner.de | The last release |
 
 The title screen shows which version it is, `v0.1.0` or `dev` with the commit, and so does `/version.json`. Both keep their own saved games and settings in the browser.
@@ -167,7 +167,16 @@ Max and Felix can turn the current `main` branch into a release:
 
 The middle part of the number goes up, `npm run release -- patch` or `major` choose another one. The number comes from the tags, the one in `package.json` means nothing.
 
-A release needs all tests green. They have usually run since the merge already (`.github/workflows/test.yml`), otherwise they run first. Then GitHub builds, the home server picks up the result within about a minute, and the commit gets its tag and a [release](https://github.com/R0gner/rotbox/releases) that lists the pull requests. The run turns red if a test fails or the new version does not start; in that case the old one stays online. **Every release ends the online games that are running** on the first address, every merge those on the other one.
+A release needs all tests green. They have usually run since the merge already (`.github/workflows/test.yml`), otherwise they run first. Then GitHub builds, the home server picks up the result within about a minute if nobody is playing, and the commit gets its tag and a [release](https://github.com/R0gner/rotbox/releases) that lists the pull requests. The run turns red if a test fails or the new version does not start; in that case the old one stays online.
+
+**Nothing is published into a running online game.** On both addresses a finished build waits until nobody is playing there any more, and only the newest one waits. Playing means:
+
+- an online game or a lobby with somebody connected who has done something in the last 15 minutes, a forgotten tab does not count,
+- a game that waits for somebody who has lost the connection, for as long as they can come back.
+
+Bots alone do not count. Games on one screen do not need the server, and a page that is open keeps getting its files for a week after a newer version has replaced it.
+
+The run of a merge is finished once the build is there and does not wait for it to go online. The run of a release waits up to 5 hours and only then makes the tag. If it takes longer, or the run is cancelled, the build is withdrawn and the old version stays. A newer release takes the place of one that still waits.
 
 To go back to an older version, open its run and choose "Re-run all jobs" (possible for 30 days).
 
@@ -183,7 +192,7 @@ To go back to an older version, open its run and choose "Re-run all jobs" (possi
 | `MAX_ROOMS` | Maximum number of games at once | 20 |
 | `PAUSE_SECONDS` | Age of an online pause from which anybody can end it, at most 255 | 60 |
 
-`/healthz` reports status and load.
+`/healthz` reports status and load. `playing` is the number of games that a restart would take away from somebody (see [Versions](#versions)), restart the server only while it is 0.
 
 ## License
 

@@ -28,7 +28,9 @@ let load = 0;
 const http = createServer((req, res) => {
   if (req.url !== '/healthz') { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-  res.end(JSON.stringify({ ok: true, build: __BUILD__, rooms: rooms.size, connections: wss.clients.size, tickMs: Number(load.toFixed(2)), uptime: Math.round((Date.now() - started) / 1000) }));
+  // The home server only starts a new version while playing is 0
+  const playing = [...rooms.values()].filter((r) => r.playing).length;
+  res.end(JSON.stringify({ ok: true, build: __BUILD__, playing, rooms: rooms.size, connections: wss.clients.size, tickMs: Number(load.toFixed(2)), uptime: Math.round((Date.now() - started) / 1000) }));
 });
 
 const wss = new WebSocketServer({

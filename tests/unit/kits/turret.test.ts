@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CROWDING } from '../../../src/sim/content';
 import { BTN_PRIMARY, Sim } from '../../../src/sim/sim';
 import { addUnit, type Unit } from '../../../src/sim/units';
 
@@ -41,6 +42,16 @@ describe('a turret', () => {
     run(s, 60);
     expect(other.hp).toBeLessThan(other.max);
     expect(gun.hp).toBe(gun.max);
+  });
+
+  it('makes the next one take longer, also with kills, and no longer once it is gone', () => {
+    const { s, gun } = field(), p = s.players[0]!, slower = 1 + CROWDING.turret;
+    p.abilityCd[1] = 10;
+    run(s, 60);
+    expect(p.abilityCd[1]).toBeCloseTo(10 - 1 / slower);
+    const one = (cd: number) => { p.abilityCd[1] = 10; s.reward(p); return cd - p.abilityCd[1]; }, crowded = one(10);
+    s.units = s.units.filter((u) => u !== gun);
+    expect(one(10)).toBeCloseTo(crowded * slower);
   });
 
   it('is what zombies go for when it is closest, until it breaks', () => {

@@ -5,7 +5,7 @@ import { icon } from './icons';
 import { coins, feedText, num } from './markup';
 import { abilityEffect, meleeRange, shotRange, walkingSpeed, weaponDps, type Effect } from './measure';
 import {
-  ARENA, BASE_STATS, BURN, DUEL, MAX_ABILITY_TIER, PACK, TRAPS, ZOMBIES, ZONES, Z_BOSS, abilityCooldown, isBossWave, raiseMost, reviveCooldown, reviveHealth, reviveSeconds, shockOf, throwDistance, trapPower, weapon, weaponAt, levelPower, stormPower,
+  ARENA, BASE_STATS, BURN, DUEL, MAX_ABILITY_TIER, PACK, CROWDING, ZOMBIES, ZONES, Z_BOSS, abilityCooldown, isBossWave, raiseMost, reviveCooldown, reviveHealth, reviveSeconds, shockOf, throwDistance, trapPower, weapon, weaponAt, levelPower, stormPower,
   damageBoost, type AbilityId, type Stats, type WeaponDef, type WeaponId, type ZoneDef,
 } from './sim/content';
 import { shieldStrength } from './sim/kits/shield';
@@ -50,7 +50,7 @@ const TOOL_VALUES: Partial<Record<WeaponId, (stats: Stats, through?: number) => 
     return [
       { label: v.dps, at: (n) => num(trapDamage(n, stats) * (through ?? 1), 0) },
       { label: v.slow, at: () => share(spikes.slow * (through === undefined ? 1 : DUEL.slow)) },
-      { label: v.atOnce, at: () => num(TRAPS), minor: true },
+      { label: v.crowding, at: () => `+${share(CROWDING.trap)}` },
       { label: v.radius, at: () => num(spikes.radius), minor: true },
     ];
   },
@@ -148,6 +148,7 @@ export function abilityValues(id: AbilityId, through?: number): Value[] {
     shown('dps', v.dps, whole),
     first.health > 0 && effect(MAX_ABILITY_TIER).count > 1 && { label: v.count, at: (n) => whole(effect(n).count) },
     shown('health', v.health, whole),
+    Object.hasOwn(CROWDING, id) && { label: v.crowding, at: () => `+${share(CROWDING[id as keyof typeof CROWDING])}` },
     shown('seconds', v.duration, seconds),
     shown('window', v.window, seconds),
     shown('heal', v.heal, share),

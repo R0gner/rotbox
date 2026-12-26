@@ -1,7 +1,7 @@
 /** Items with a catch in words: what they give and cost, and whose fault the next wave is. No DOM in here. */
 import { t } from './i18n';
 import { coins, modifiers, num, playerName } from './markup';
-import { FAST_SECONDS, NO_OMEN, crowding, fastLimit, item, payout, type ItemId, type Omen, type OmenId, type Stats } from './sim/content';
+import { FAST_SECONDS, NO_OMEN, crowdOf, fastLimit, item, payout, type ItemId, type Omen, type OmenId, type Stats } from './sim/content';
 import { blame } from './sim/omens';
 import type { Sim } from './sim/sim';
 import { percent } from './statinfo';
@@ -10,7 +10,7 @@ import { percent } from './statinfo';
 const COUNTED: ReadonlySet<OmenId> = new Set<OmenId>(['bosses', 'dark']);
 /** Always both sides of it: how many there are and what each of them endures */
 function shift(n: number): string {
-  const times = crowding({ ...NO_OMEN, shift: n }), change = (factor: number) => `${factor > 1 ? '+' : ''}${percent(t, (factor - 1) * 100)}`;
+  const times = crowdOf({ ...NO_OMEN, shift: n }), change = (factor: number) => `${factor > 1 ? '+' : ''}${percent(t, (factor - 1) * 100)}`;
   return t.omens.shift(change(times), change(1 / times));
 }
 const omen = (what: OmenId, n: number): string => {

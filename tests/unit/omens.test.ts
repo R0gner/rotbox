@@ -3,7 +3,7 @@ import { Writer, decodeSnapshot, encodeSnapshot, slowState } from '../../src/net
 import { helps } from '../../src/sim/benefit';
 import { botInput, botShop } from '../../src/sim/bot';
 import {
-  ARENA, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ELITE, FEATS, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, SHIFT, SOULS, REROLL_LEAST, Z_BLOATER, Z_BOSS, Z_RUNNER, Z_WALKER, abilityCooldown, addMods, biteOf, characterStats, crowding, fastLimit, isGood, item, payout, rerollFactor, shareOf,
+  ARENA, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ELITE, FEATS, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, SHIFT, SOULS, REROLL_LEAST, Z_BLOATER, Z_BOSS, Z_RUNNER, Z_WALKER, abilityCooldown, addMods, biteOf, characterStats, crowdOf, fastLimit, isGood, item, payout, rerollFactor, shareOf,
   unit, waveCount, waveSpawnSeconds, type CharacterId, type ItemId, type Stats,
 } from '../../src/sim/content';
 import { KITS } from '../../src/sim/kits';
@@ -233,7 +233,7 @@ describe('Many weak ones or few tough ones', () => {
 
   it('health and coins of the whole wave stay the same', () => {
     for (let shift = -3; shift <= 3; shift++) {
-      const s = kill(shift, 'survivor'), plain = kill(0, 'survivor'), k = crowding(s.omen);
+      const s = kill(shift, 'survivor'), plain = kill(0, 'survivor'), k = crowdOf(s.omen);
       expect(s.zmax[0]! * k / plain.zmax[0]!, `${shift}`).toBeCloseTo(1, 4);
       expect(s.coins.reduce((n, c) => n + c.value, 0) * k).toBeCloseTo(plain.coins.reduce((n, c) => n + c.value, 0));
     }

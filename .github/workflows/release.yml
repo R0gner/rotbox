@@ -3,8 +3,11 @@
 # Start it on GitHub under Actions > Release > "Run workflow", or with `npm run release`.
 #
 # 1. All tests have to be green for this commit. They are not repeated if they already are, see test.yml.
-# 2. It is built and goes online, see publish.yml.
+# 2. It is built and goes online as soon as nobody is playing online, see publish.yml. The run waits for that, up to 5 hours.
 # 3. Once it is online, the commit gets its tag and a release on GitHub with the pull requests since the last one.
+#
+# If it does not get online in that time, or the run is cancelled, it is withdrawn: no tag, and the old version stays.
+# A newer release takes the place of one that is still waiting.
 #
 # "Re-run all jobs" of an older run puts that version back online. It keeps its number.
 name: Release
@@ -22,9 +25,10 @@ on:
 permissions:
   contents: read
 
+# The newer one gets its number after the older one has been tagged or withdrawn
 concurrency:
   group: release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   plan:
@@ -80,19 +84,42 @@ jobs:
       version: ${{ needs.plan.outputs.version }}
       environment: production
       url: https://rotbox.maxkroner.de
+      wait: true
 
   tag:
     name: Tag and list of changes
     needs: [plan, publish]
-    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    # Also after giving up or being cancelled: what is online gets its tag, and what is not must not get there any more
+    if: ${{ always() && needs.plan.result == 'success' && needs.publish.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: write
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.plan.outputs.version }}
     steps:
+      - name: Withdraw the build if it is not online
+        id: end
+        if: needs.publish.result != 'success'
+        env:
+          URL: https://rotbox.maxkroner.de
+          BUILD: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          # The home server only publishes what it finds here
+          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts?name=release-$GITHUB_RUN_ATTEMPT" --jq '.artifacts[].id' > builds
+          while read -r id; do gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id" < /dev/null; done < builds
+          # It may just have started with it
+          if [ -s builds ]; then
+            for _ in $(seq 1 12); do
+              live=$(curl -fsS -m 5 "$URL/version.json" | jq -r .build || true)
+              if [ "$live" = "$BUILD" ]; then echo "It is online after all."; echo "live=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+              sleep 8
+            done
+          fi
+          echo "::notice::Not online, so there is no tag. The version before stays."
       # An older version that is back online has its release already
-      - run: gh release view "$VERSION" --json url -q .url || gh release create "$VERSION" --target "$GITHUB_SHA" --title "Rotbox $VERSION" --generate-notes
+      - if: needs.publish.result == 'success' || steps.end.outputs.live == 'true'
+        run: gh release view "$VERSION" --json url -q .url || gh release create "$VERSION" --target "$GITHUB_SHA" --title "Rotbox $VERSION" --generate-notes

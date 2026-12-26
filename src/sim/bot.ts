@@ -9,7 +9,7 @@ import { beyondRing, ringRadius } from './arena';
 import { foes } from './duel';
 import { isOdd } from './omens';
 import { KITS } from './kits';
-import { planHop, trapsFull, underfoot } from './kits/builder';
+import { planHop, underfoot } from './kits/builder';
 import { isTool, toolReady, toolSlot } from './tools';
 import { isClone } from './kits/ninja';
 import { fallen, dares } from './kits/medic';
@@ -208,7 +208,7 @@ const TOOLS: Partial<Record<WeaponId, (s: Pick<Scene, 'sim' | 'p' | 'crowd' | 't
   // With a full supply already when somebody comes, because no further one is made until then.
   trap(s) {
     const old = underfoot(s.sim, s.p), foe = s.target;
-    if (trapsFull(s.sim, s.p) || (old && old.life > ZONES.spikes.life * 0.4)) return false;
+    if (old && old.life > ZONES.spikes.life * 0.4) return false;
     if (!s.sim.arena && foe && foe.d < 330 && s.p.ammo[toolSlot(s.p)!] >= capacity('trap')) return true;
     return s.crowd >= 2 || (!!foe && foe.d < 200 && (foe.player || foe.type === Z_BRUTE || foe.type === Z_BOSS));
   },
