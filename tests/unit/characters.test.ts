@@ -283,7 +283,7 @@ describe('Characters online', () => {
             else room.message(member!, m);
           }),
         };
-      }, 'test', { seats: () => {}, run: () => {}, notice: () => {}, status: () => {}, end: () => {} }, () => ms);
+      }, 'test', { seats: () => {}, lobby: () => {}, run: () => {}, notice: () => {}, status: () => {}, end: () => {} }, () => ms);
       let worst = 0;
       const wait = (seconds: number) => {
         for (let i = 0; i < seconds * 60; i++) {

@@ -322,6 +322,7 @@ export const de: Messages = {
     othersIn: (time) => `Die anderen können das in ${time} auch.`,
     othersNow: 'Die anderen können das jetzt auch.',
     continued: (who) => `${who} hat das Spiel fortgesetzt`,
+    others: (who) => `${who} möchte mit anderen Charakteren spielen`,
     goesOn: 'Gleich geht’s weiter',
     errors: {
       notFound: 'Zu diesem Code gibt es kein Spiel.',
@@ -643,7 +644,7 @@ export const de: Messages = {
 
   menu: {
     pause: 'Pause', whose: (who) => `Menü von ${who}`, device: 'Spielen mit', resume: 'Weiter', shake: 'Wackeln', fps: 'FPS-Anzeige', fullscreen: 'Vollbild', noFullscreen: 'Das erlaubt der Browser nur mit einem Klick oder einer Taste. F11 geht auch.', homeScreen: 'Für das ganze Display: diese Seite in Safari öffnen, auf Teilen tippen, dann auf „Zum Home-Bildschirm“, und das Spiel von dort starten.', toTitle: 'Hauptmenü',
-    on: 'an', off: 'aus', again: 'Nochmal',
+    on: 'an', off: 'aus', again: 'Nochmal', others: 'Andere Charaktere',
   },
 
   ask: {
@@ -651,6 +652,8 @@ export const de: Messages = {
     last: 'Geh noch einmal zurück, um zu beenden.', lastText: 'Dein Handy oder Browser lässt das Spiel sich nicht selbst schließen.',
     leave: 'Online-Spiel verlassen?', leaveText: 'Die anderen bleiben drin.',
     stop: 'Diesen Lauf beenden?', stopText: 'Er könnte noch weitergehen, ohne Ende.',
+    others: 'Mit anderen Charakteren spielen?', othersText: 'Dieser Lauf endet, danach wird neu gewählt.',
+    all: 'Mit anderen Charakteren spielen?', allText: 'Der Lauf endet für alle, danach wählen alle neu.',
     stay: 'Bleiben', yes: 'Beenden', close: 'Schließen',
   },
 

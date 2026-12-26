@@ -96,6 +96,8 @@ export type ClientMessage =
   | { t: 'start' }
   /** Only the host, at the goal: the run goes on without an end */
   | { t: 'goOn' }
+  /** The run is over, everybody goes back to the lobby. After a defeat anybody may do it, before that only the host. pid: who wants it */
+  | { t: 'lobby'; pid: number }
   | { t: 'buy'; pid: number; index: number; slot: 0 | 1 }
   | { t: 'lock'; pid: number; index: number; on: boolean }
   | { t: 'heal'; pid: number }
@@ -107,8 +109,8 @@ export type ClientMessage =
   | { t: 'continue'; pid: number }
   | { t: 'leave' };
 
-/** continued: only for whoever had paused the game, pid is who ended that */
-export type NoticeKind = 'joined' | 'left' | 'dropped' | 'returned' | 'continued';
+/** continued: only for whoever had paused the game, pid is who ended that. others: pid has led everybody back to the lobby, to choose other characters */
+export type NoticeKind = 'joined' | 'left' | 'dropped' | 'returned' | 'continued' | 'others';
 
 export type ServerMessage =
   | { t: 'room'; code: string; token: string }

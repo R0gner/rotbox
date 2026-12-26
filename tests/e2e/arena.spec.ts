@@ -95,7 +95,13 @@ test('a match online between two people: the host chooses, both see the same, an
     await mode(a, 10_000).toBe('game');
   }
   expect(await a.locator('#over h2').textContent()).toBe(await b.locator('#over h2').textContent());
-  await a.locator('#overList [data-i="0"]').click();
+  // At the end the guest may lead everybody back to the lobby as well, and the arena stays chosen
+  await b.locator('#overList button', { hasText: 'Other characters' }).click();
+  for (const p of [a, b]) await mode(p).toBe('lobby');
+  await expect(a.locator('#toasts')).toContainText('wants to play with other characters');
+  await expect(b.locator('#lobbySettings')).toContainText('3 rounds');
+  await a.waitForTimeout(700);
+  await a.locator('#lobbyList [data-i="0"]').click();
   for (const p of [a, b]) await mode(p).toBe('game');
   expect(await wins(b)).toEqual([0, 0]);
 
