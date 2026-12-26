@@ -264,7 +264,7 @@ const rifle: readonly LevelLook[] = [
     },
     forms: {
       // The way of the beam stays behind as a white seam in the ground, and tears open
-      [RIFLE.seam](r, e) { line(r, e, WHITE, LANCE.wait, 0.75); },
+      [RIFLE.seam](r, e) { line(r, e, WHITE, LANCE.wait, 1.2, 64); },
       [RIFLE.tear](r, e) {
         line(r, e, WHITE, 0.16, 1.15, 64);
         const long = Math.min(800, e.n * SEAM_UNIT), n = Math.round(long / 70);
@@ -307,7 +307,7 @@ const grenade = (r: Renderer, b: Flying): void => {
     // A dark ball, and rings that close in on it
     const wide = PIT.range / 32;
     r.things.put(A.extra.pit!, b.x, b.y, r.time * 3, 0.75 + b.k * 0.5);
-    for (const at of [0, 0.5]) { const k = (b.k * 2 + at) % 1; r.glow.put(A.ring, b.x, b.y, 0, wide * (1 - k), wide * (1 - k), VIOLET, 0.75 * k); }
+    for (const at of [0, 0.5]) { const k = (b.k * 2 + at) % 1; r.glow.put(A.ring, b.x, b.y, 0, wide * (1 - k), wide * (1 - k), VIOLET, 0.4 * k); }
     r.glow.put(A.glow, b.x, b.y, 0, 0.7 + b.k, 0.7 + b.k, VIOLET, 0.4);
     if (Math.random() < 0.6) { const a = rnd(0, 6.28), d = rnd(80, PIT.range); r.emit({ tex: A.cut, x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, vx: -Math.cos(a) * d * 4, vy: -Math.sin(a) * d * 4, rot: a, life: 0.2, size: 0.3, tint: VIOLET, glow: true, drag: 0 }); }
     return;
@@ -356,7 +356,7 @@ const launcher: readonly LevelLook[] = [
       r.glow.put(r.atlas.ring, m.x, m.y, 0, 0.42 * (1 - k), 0.42 * (1 - k), VIOLET, k);
       r.glow.put(r.atlas.glow, m.x, m.y, 0, 0.3, 0.3, VIOLET, 0.8);
     },
-    forms: { [GRENADE.open](r, e) { r.light(e.x, e.y, 360, VIOLET, 0.5); ring(r, e.x, e.y, VIOLET, PIT.range / 32, -PIT.range / 32 / 0.3, 0.28); } },
+    forms: { [GRENADE.open](r, e) { r.light(e.x, e.y, 360, VIOLET, 0.5); sparks(r, e.x, e.y, VIOLET, 8, 160); } },
     modes: { [HOLE]: { shot: effect('heavy', 0.8, (s) => { s.driven(2.6, 0.9, (d) => { d.thump(210, 44, 0.4, 1.3, 0, 0.12); d.burst(0.08, 0.6, 'lowpass', 1200, 240, 0.8); }); s.tone('triangle', 520, 130, 0.5, 0.25, 0.02); s.knock([150, 330, 560], 0.2, 0.5); }, { room: 'far' }) } },
     formSounds: { [GRENADE.open]: effect('skill', 0.72, (s) => { s.tone('sawtooth', 60, 520, 0.58, 0.2, 0, { attack: 0.45 }); s.burst(0.6, 0.6, 'bandpass', 220, 2600, 1.6, 0, 0.52); s.tone('sine', 1400, 90, 0.08, 0.3, 0.6); }, { room: 'far', trim: 2 }) },
   },
@@ -418,8 +418,8 @@ const minigun: readonly LevelLook[] = [
       [BELT.whirl](r, e) {
         r.light(e.x, e.y, 360, TEAL, 0.16);
         const turn = rnd(0, 6.28);
-        for (let i = 0; i < 3; i++) r.emit({ tex: r.atlas.slash, x: e.x, y: e.y, rot: turn + (i * Math.PI * 2) / 3, vr: 14, life: 0.26, size: 0.5, grow: 4.2, tint: TEAL, glow: true, drag: 0 });
-        ring(r, e.x, e.y, TEAL, 0.5, 11, 0.26);
+        for (let i = 0; i < 3; i++) r.emit({ tex: r.atlas.slash, x: e.x, y: e.y, rot: turn + (i * Math.PI * 2) / 3, vr: 14, life: 0.24, size: 0.5, grow: 3, tint: TEAL, glow: true, drag: 0, alpha: 0.5 });
+        r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.24, size: 0.8, grow: 6, tint: TEAL, glow: true, drag: 0, alpha: 0.6 });
         for (let i = 0; i < 18; i++) {
           const a = turn + (i / 18) * Math.PI * 2, t = a + 1.1;
           r.emit({ tex: r.atlas.shell, x: e.x + Math.cos(a) * 34, y: e.y + Math.sin(a) * 34, vx: Math.cos(t) * 420, vy: Math.sin(t) * 420, rot: t, vr: 22, life: 0.4, size: 1.2, drag: 5, stain: i % 3 === 0 });
@@ -446,12 +446,12 @@ function crown(r: Renderer, p: Player, x: number, y: number, tint: number): void
     r.glow.put(r.atlas.cut, x + Math.cos(a) * 46, y + Math.sin(a) * 46, a, 0.35 + 0.35 * k, 1.2, tint, near * (0.15 + 0.75 * k));
   }
 }
-/** The wedge it drives everybody into: it lies on the ground, where the gunner looks */
+/** Streaks on the ground run around the gunner from behind, both ways, to where they look */
 function wedge(r: Renderer, p: Player, x: number, y: number): void {
   if (p.storm <= 0) return;
-  for (const s of [-1, 1]) for (const [n, d] of [70, 120, 170].entries()) {
-    const swing = 1.5 - ((r.time * 1.5 + n * 0.22) % 1) * 1.15, a = p.face + s * swing;
-    r.glow.put(r.atlas.slash, x + Math.cos(a) * d * 0.4, y + Math.sin(a) * d * 0.4, a - 0.7, d / 110, d / 110, 0xffa050, 0.28);
+  for (const s of [-1, 1]) for (let n = 0; n < (r.lowEffects ? 2 : 5); n++) {
+    const k = (r.time * 0.9 + n * 0.2) % 1, a = p.face + s * (2.9 - 2.55 * k), d = 104 + (n % 2) * 34;
+    r.glow.put(r.atlas.cut, x + Math.cos(a) * d, y + Math.sin(a) * d, a + Math.PI / 2, 0.7, 1.5, 0xffa050, 0.75 * Math.sin(k * Math.PI));
   }
 }
 const spin = (s: Synth, until: number) => {
@@ -481,7 +481,7 @@ const storm: readonly LevelLook[] = [
       // It stands in the air, and trembles
       if (mode === STILL) {
         const t = 0.7 + 0.3 * Math.sin(r.time * 9 + b.i * 1.7);
-        r.glow.put(A.bullet, b.x, b.y, b.a, 0.55, 1.25, CORAL, 0.9 * t);
+        r.glow.put(A.bullet, b.x, b.y, b.a, 0.8, 1.8, CORAL, 0.95 * t);
         r.glow.put(A.dot, b.x, b.y, 0, 0.32, 0.32, 0xffffff, 0.8 * t);
         return;
       }
