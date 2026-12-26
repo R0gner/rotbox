@@ -141,7 +141,7 @@ const items: Record<ItemId, string> = {
   piggy: 'Piggy Bank', gunpowder: 'Gunpowder', spring: 'Steel Spring', vest: 'Body Armor', apbullets: 'Steel Core', energy: 'Energy Drink',
   heart: 'Second Heart', berserk: 'Berserker Mask', sniper: 'Sniper Diploma', glass: 'Glass Cannon', exo: 'Exoskeleton', brain: 'Brain in a Jar', cactus: 'Cactus', feather: 'Lucky Feather', pouch: 'Ammo Pouch', mask: 'Theater Mask', battery: 'Car Battery', phoenix: 'Phoenix Feather', supply: 'Endless Supply',
   bell: 'Dinner Bell', socks: 'Smelly Socks', iou: 'IOU', card: 'Loyalty Card', serum: 'Dubious Shot', target: 'Bullseye', fuse: 'Blown Fuse', megaphone: 'Megaphone', slip: 'Betting Slip',
-  timer: 'Egg Timer', oath: 'Blood Oath', tooth: 'Gold Tooth', mushroom: 'Strange Mushroom', metronome: 'Metronome', hourglass: 'Cracked Hourglass', invite: 'Invitation to The Box', crown: 'Bone Crown', pandora: 'Tin of Pandora',
+  timer: 'Egg Timer', oath: 'Blood Oath', tooth: 'Gold Tooth', mushroom: 'Strange Mushroom', metronome: 'Metronome', hourglass: 'Cracked Hourglass', invite: 'Invitation to The Box', crown: 'Bone Crown', soup: 'Watered-Down Soup', gym: 'Gym Membership', pandora: 'Tin of Pandora',
 };
 
 /** Shown in the catalogue */
@@ -193,6 +193,8 @@ const itemDescs: Record<ItemId, string> = {
   metronome: 'Sets the pace for you and for them: you attack faster, all zombies walk faster from now on.',
   hourglass: 'Your abilities recharge much faster. But the sand runs out of the next wave, so it comes all at once.',
   invite: 'You do more damage for good. In return, The Box drops by in the next wave.',
+  soup: 'Stretched until there is enough for everybody. Your abilities recharge faster. From now on more zombies come, but there is less in each of them.',
+  gym: 'Hardly anybody really goes. You land more critical hits. From now on fewer zombies come, but those have been training.',
   crown: 'You are far stronger. The dead rise for their king: all zombies are tougher from now on, and bite harder.',
   pandora: 'Open it, and one terrible wave is let loose. Whoever opened it and does not go down gets all that was at the bottom.',
 };
@@ -261,6 +263,8 @@ const omens = {
   full: 'The next wave is full',
   count: (n: string) => `${n} more zombies`, speed: (n: string) => `zombies ${n} faster`, health: (n: string) => `zombies ${n} tougher`, damage: (n: string) => `bites ${n} harder`,
   rush: (n: string) => `they come ${n} faster`, elites: (n: string) => `${n} elite zombies`, runners: (n: string) => `${n} more sprinters`, bosses: (times: string) => (times === '1' ? 'The Box drops by' : `The Box drops by ${times} times`), dark: (_: string) => 'no light',
+  /** Both sides of a trade: how many come, and what each of them endures */
+  shift: (count: string, health: string, many: boolean) => (many ? `${count} more zombies with ${health} less health each` : `${count} fewer zombies with ${health} more health each`),
   won: (what: string) => `${what}: you have won!`, lost: (what: string) => `${what}: lost`,
 };
 

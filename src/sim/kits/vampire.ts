@@ -2,7 +2,7 @@
  * Vampire: see CHARACTERS, THIRST, BATS and NOVA in content.ts. The thirst, the strength of the hurt and the heal of
  * a close kill belong to the character. Bat form and blood nova belong to whoever has bought them.
  */
-import { byTier, ARENA, BATS, NOVA, THIRST, batSeconds, bloodlust } from '../content';
+import { byTier, ARENA, BATS, NOVA, THIRST, batSeconds, bloodlust, shareOf } from '../content';
 import { WORLD_H, WORLD_W } from '../map';
 import { PLAYER_RADIUS, TICK, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
@@ -61,23 +61,24 @@ function fly(sim: Sim, p: Player, mx: number, my: number): void {
 function nova(sim: Sim, p: Player, tier: number, power: number): void {
   const radius = byTier(NOVA.radius, NOVA.perTier, tier), dmg = sim.damageOf(p, NOVA.damage * power, 'other');
   if (!sim.replica) p.hp -= p.hp * NOVA.cost;
-  let victims = 0;
-  const drain = (x: number, y: number) => {
+  let victims = 0, blood = 0;
+  const drain = (x: number, y: number, worth: number) => {
     victims++;
+    blood += worth;
     if (!sim.replica && victims <= 16) sim.events.push({ t: 'leech', player: p.id, x, y });
   };
   sim.forNear(p.x, p.y, radius, (i) => {
     if (sim.zhp[i]! <= 0) return;
     const a = Math.atan2(sim.zy[i]! - p.y, sim.zx[i]! - p.x);
-    drain(sim.zx[i]!, sim.zy[i]!);
+    drain(sim.zx[i]!, sim.zy[i]!, shareOf(sim.omen, sim.ztype[i]!));
     sim.hurtZombie(i, dmg, -Math.cos(a) * NOVA.pull, -Math.sin(a) * NOVA.pull, p.id, false, false, SOURCE.bloodnova);
   });
   for (const o of sim.players) {
     if (sim.replica || !o.alive || o.team === p.team || Math.hypot(o.x - p.x, o.y - p.y) > radius + PLAYER_RADIUS) continue;
-    drain(o.x, o.y);
+    drain(o.x, o.y, 1);
     sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.bloodnova, knock: -NOVA.pull });
   }
-  if (!sim.replica) heal(p, Math.min(victims, Math.round(byTier(NOVA.victims, NOVA.victimsPerTier, tier))) * NOVA.heal * p.stats.maxHp);
+  if (!sim.replica) heal(p, Math.min(blood, Math.round(byTier(NOVA.victims, NOVA.victimsPerTier, tier))) * NOVA.heal * p.stats.maxHp);
 }
 
 export const vampire: Kit = {
@@ -104,9 +105,9 @@ export const vampire: Kit = {
     if (sim.replica || sim.phase !== 'wave' || !prey(sim, p) || p.hp <= 1) return;
     p.hp = Math.max(1, p.hp - THIRST.drain * (sim.arena ? ARENA.thirst : 1) * TICK);
   },
-  kill(sim, p, x, y) {
+  kill(sim, p, x, y, worth) {
     if (p.hp >= p.stats.maxHp || Math.hypot(x - p.x, y - p.y) > THIRST.killReach) return;
-    heal(p, THIRST.killHeal);
+    heal(p, THIRST.killHeal * worth);
     sim.events.push({ t: 'leech', player: p.id, x, y });
   },
   // The less is left, the faster and stronger

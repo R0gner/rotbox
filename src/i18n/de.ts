@@ -112,7 +112,7 @@ export const de: Messages = {
     piggy: 'Sparschwein', gunpowder: 'Schwarzpulver', spring: 'Stahlfeder', vest: 'Schutzweste', apbullets: 'Stahlkern', energy: 'Energydrink',
     heart: 'Zweites Herz', berserk: 'Berserkermaske', sniper: 'Scharfschützen-Diplom', glass: 'Glaskanone', exo: 'Exoskelett', brain: 'Gehirn im Glas', cactus: 'Kaktus', feather: 'Glücksfeder', pouch: 'Patronentasche', mask: 'Theatermaske', battery: 'Autobatterie', phoenix: 'Phönixfeder', supply: 'Endloser Nachschub',
     bell: 'Essensglocke', socks: 'Stinkesocken', iou: 'Schuldschein', card: 'Stammkundenkarte', serum: 'Dubiose Spritze', target: 'Zielscheibe', fuse: 'Durchgebrannte Sicherung', megaphone: 'Megafon', slip: 'Wettschein',
-    timer: 'Eieruhr', oath: 'Blutsbrüderschaft', tooth: 'Goldzahn', mushroom: 'Seltsamer Pilz', metronome: 'Metronom', hourglass: 'Gesprungene Sanduhr', invite: 'Einladung an den Kasten', crown: 'Knochenkrone', pandora: 'Dose der Pandora',
+    timer: 'Eieruhr', oath: 'Blutsbrüderschaft', tooth: 'Goldzahn', mushroom: 'Seltsamer Pilz', metronome: 'Metronom', hourglass: 'Gesprungene Sanduhr', invite: 'Einladung an den Kasten', crown: 'Knochenkrone', soup: 'Gestreckte Suppe', gym: 'Fitness-Abo', pandora: 'Dose der Pandora',
   },
   itemDescs: {
     steak: 'Abgelaufen, aber sättigend. Das zusätzliche Leben hast du sofort.',
@@ -162,6 +162,8 @@ export const de: Messages = {
     metronome: 'Gibt den Takt vor, dir und denen: Du greifst schneller an, alle Zombies laufen ab jetzt schneller.',
     hourglass: 'Deine Fähigkeiten laden viel schneller auf. Der nächsten Welle rinnt dafür die Zeit davon, sie kommt fast auf einmal.',
     invite: 'Du machst für immer mehr Schaden. Dafür schaut in der nächsten Welle der Kasten vorbei.',
+    soup: 'Mit Wasser gestreckt, damit es für alle reicht. Deine Fähigkeiten laden schneller auf. Ab jetzt kommen mehr Zombies, aber in jedem steckt weniger.',
+    gym: 'Hingehen tut kaum jemand. Du triffst öfter kritisch. Ab jetzt kommen weniger Zombies, aber die haben trainiert.',
     crown: 'Du wirst viel stärker. Für ihren König geben sich die Toten Mühe: Alle Zombies halten ab jetzt mehr aus und beißen härter.',
     pandora: 'Mach sie auf, und eine furchtbare Welle kommt. Fällst du darin nicht um, gehört dir alles, was unten in der Dose lag.',
   },
@@ -214,6 +216,7 @@ export const de: Messages = {
     full: 'Die nächste Welle ist voll',
     count: (n) => `${n} mehr Zombies`, speed: (n) => `Zombies ${n} schneller`, health: (n) => `Zombies ${n} zäher`, damage: (n) => `Bisse ${n} härter`,
     rush: (n) => `sie kommen ${n} schneller`, elites: (n) => `${n} Elite-Zombies`, runners: (n) => `${n} mehr Sprinter`, bosses: (times) => (times === '1' ? 'der Kasten schaut vorbei' : `der Kasten schaut ${times}-mal vorbei`), dark: () => 'kein Licht',
+    shift: (count, health, many) => (many ? `${count} mehr Zombies mit je ${health} weniger Leben` : `${count} weniger Zombies mit je ${health} mehr Leben`),
     won: (what) => `${what}: gewonnen!`, lost: (what) => `${what}: verloren`,
   },
   feeds: {

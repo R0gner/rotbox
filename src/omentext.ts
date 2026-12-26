@@ -1,16 +1,24 @@
 /** Items with a catch in words: what they give and cost, and whose fault the next wave is. No DOM in here. */
 import { t } from './i18n';
 import { coins, modifiers, num, playerName } from './markup';
-import { FAST_SECONDS, fastLimit, item, payout, type ItemId, type Omen, type OmenId, type Stats } from './sim/content';
+import { FAST_SECONDS, NO_OMEN, crowding, fastLimit, item, payout, type ItemId, type Omen, type OmenId, type Stats } from './sim/content';
 import { blame } from './sim/omens';
 import type { Sim } from './sim/sim';
 import { percent } from './statinfo';
 
 /** These are counted, everything else is a percentage */
 const COUNTED: ReadonlySet<OmenId> = new Set<OmenId>(['bosses', 'dark']);
-const omen = (what: OmenId, n: number): string => t.omens[what](COUNTED.has(what) ? num(n) : percent(t, n));
-/** What it does to everybody is never good news */
-const omens = (all: Partial<Omen>): string[] => (Object.entries(all) as [OmenId, number][]).map(([k, n]) => `<span class="neg">${omen(k, n)}</span>`);
+/** Always both sides of it: how many there are and what each of them endures */
+function shift(n: number): string {
+  const times = crowding({ ...NO_OMEN, shift: n }), change = (factor: number) => percent(t, Math.abs(factor - 1) * 100);
+  return t.omens.shift(change(times), change(1 / times), n > 0);
+}
+const omen = (what: OmenId, n: number): string => {
+  if (what === 'shift') return shift(n);
+  return t.omens[what](COUNTED.has(what) ? num(n) : percent(t, n));
+};
+/** What it does to everybody is never good news, except for a shift: who likes it depends on how they fight */
+const omens = (all: Partial<Omen>): string[] => (Object.entries(all) as [OmenId, number][]).map(([k, n]) => `<span${k === 'shift' ? '' : ' class="neg"'}>${omen(k, n)}</span>`);
 
 /**
  * Everything an item does, one entry for each effect or, where it has a time or a condition, for all with the same one.
@@ -34,7 +42,7 @@ export function itemEffects(id: ItemId, said = t, wave?: number): string[] {
 /** The lines below the stats of a selected offer: whatever is not about the stats of the buyer right now */
 export const catches = (id: ItemId, wave: number): string => {
   const { nextWave, everyWave, grows, wins } = item(id), o = t.omens;
-  const all = (when: string, what: Partial<Omen> | undefined) => (what ? `<div><b class="neg">${omens(what).join(', ')}</b><i>${when} ${o.all}</i></div>` : '');
+  const all = (when: string, what: Partial<Omen> | undefined) => (what ? `<div><b>${omens(what).join(', ')}</b><i>${when} ${o.all}</i></div>` : '');
   const later = grows || wins ? itemEffects(id, t, wave).at(-1)! : '';
   return `${all(o.next, nextWave)}${all(o.every, everyWave)}${later && `<div>${later}</div>`}`;
 };

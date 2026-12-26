@@ -513,7 +513,7 @@ export const ghost = (p: { form: number; abilities: readonly { id: AbilityId }[]
 /** In the air of a hop or of a spring plate: nothing reaches them, and they cannot attack */
 export const hopping = (p: { form: number; fly?: number; abilities: readonly { id: AbilityId }[] }): boolean => p.fly! > 0 || (p.form > 0 && p.abilities[0]!.id === 'hop');
 
-/** What items change about a wave, for everybody in it. Everything adds up over all players, up to OMEN_MOST, see omens.ts */
+/** What items change about a wave, for everybody in it. Everything adds up over all players, between OMEN_LEAST and OMEN_MOST, see omens.ts */
 export interface Omen {
   /** Percent more zombies, and how much faster they walk, how much more they endure and how much harder they bite */
   count: number;
@@ -529,11 +529,22 @@ export interface Omen {
   bosses: number;
   /** 1: only lamps and torches give light */
   dark: number;
+  /** Steps towards many weak zombies, below 0 towards few tough ones, see SHIFT */
+  shift: number;
 }
 export type OmenId = keyof Omen;
-export const NO_OMEN: Readonly<Omen> = { count: 0, speed: 0, health: 0, damage: 0, rush: 0, elites: 0, runners: 0, bosses: 0, dark: 0 };
+export const NO_OMEN: Readonly<Omen> = { count: 0, speed: 0, health: 0, damage: 0, rush: 0, elites: 0, runners: 0, bosses: 0, dark: 0, shift: 0 };
 /** No wave gets worse than this. The shop does not offer what would go beyond it. */
-export const OMEN_MOST: Readonly<Omen> = { count: 150, speed: 30, health: 80, damage: 60, rush: 200, elites: 50, runners: 60, bosses: 2, dark: 1 };
+export const OMEN_MOST: Readonly<Omen> = { count: 150, speed: 30, health: 80, damage: 60, rush: 200, elites: 50, runners: 60, bosses: 2, dark: 1, shift: 3 };
+export const OMEN_LEAST: Readonly<Omen> = { ...NO_OMEN, shift: -3 };
+/**
+ * Every step of Omen.shift means so many times the zombies, and as many times less of everything one of them is: health, coins and what
+ * its death gives. So the wave as a whole stays what it was, and a step back undoes a step forward exactly. Bosses stay as they are.
+ */
+export const SHIFT = { step: 1.25 };
+export const crowding = (omen: Readonly<Omen>): number => SHIFT.step ** omen.shift;
+/** What one zombie of this kind counts for, compared with a usual one */
+export const shareOf = (omen: Readonly<Omen>, type: number): number => (type === Z_BOSS ? 1 : SHIFT.step ** -omen.shift);
 /** An elite zombie compared with a usual one of its kind */
 export const ELITE = { health: 2.5, damage: 1.4, coins: 3 };
 /** Share of the health of the next usual boss that one has who was invited, and how many seconds later the zombies get furious for all of that */
@@ -611,6 +622,8 @@ export const ITEMS = {
   tooth: { rarity: 2, price: 36, mods: {}, next: { greed: 60 }, nextWave: { elites: 20 } },
   mushroom: { rarity: 2, price: 38, mods: { taken: 8 }, grows: { damage: 5 } },
   metronome: { rarity: 2, price: 42, mods: { attackSpeed: 32 }, everyWave: { speed: 4 } },
+  soup: { rarity: 1, price: 20, mods: { cooldown: 10 }, everyWave: { shift: 1 } },
+  gym: { rarity: 1, price: 20, mods: { crit: 5 }, everyWave: { shift: -1 } },
   hourglass: { rarity: 2, price: 40, mods: { cooldown: 45 }, nextWave: { rush: 100 } },
   invite: { rarity: 3, price: 58, mods: { damage: 32 }, nextWave: { bosses: 1 } },
   crown: { rarity: 3, price: 74, mods: { damage: 40, attackSpeed: 25 }, everyWave: { health: 10, damage: 6 } },
@@ -1119,7 +1132,7 @@ export const ARENA = {
   /** Nobody has died here before, so Raise Dead finds old graves: [type of zombie, how many] by level */
   graves: [[[0, 2]], [[0, 2], [1, 1]], [[0, 3], [1, 1]], [[0, 3], [1, 1], [2, 1]], [[0, 3], [2, 2], [4, 1]]] as readonly (readonly (readonly [number, number])[])[],
   /** Items that do nothing here */
-  without: ['magnet', 'bell', 'socks', 'fuse', 'megaphone', 'slip', 'timer', 'oath', 'tooth', 'mushroom', 'metronome', 'hourglass', 'invite', 'crown', 'pandora'] as readonly string[],
+  without: ['magnet', 'bell', 'socks', 'fuse', 'megaphone', 'slip', 'timer', 'oath', 'tooth', 'mushroom', 'metronome', 'hourglass', 'invite', 'crown', 'pandora', 'soup', 'gym'] as readonly string[],
   /** Computer players aim this much worse than at zombies: one of them alone should not decide a round for somebody who plays now and then */
   aim: { easy: 1.7, normal: 1.4, hard: 1 },
   /** How far computer players see and hear */

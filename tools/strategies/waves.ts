@@ -5,6 +5,7 @@
  *   --skills normal      only these bots: easy, normal, hard
  *   --team 2             so many bots play together, 1 to 4
  *   --runs 100           runs per skill, --first 1000 is the first seed. The characters take turns.
+ *   --chars tank,hunter  only these characters take turns
  *   --set LATE.hp=0.02   try out other numbers from content.ts without changing the file
  *   --with bell          the first player of every run is offered this item in every second shop on top (--every 2) and buys it when
  *                        there is enough money, at most --most 99 times. For items with a catch, which computer players leave alone.
@@ -39,7 +40,7 @@ interface Round {
 }
 interface Run { seed: number; chars: CharacterId[]; wave: number; minutes: number; rounds: Round[]; killer: string; bought: number; won: number; downs: number }
 
-const cast = Object.keys(CHARACTERS) as CharacterId[];
+const cast = listed('chars', Object.keys(CHARACTERS) as CharacterId[]);
 
 /** The kind that stands next to a hurt player, where the hit came from */
 function culprit(sim: Sim, x: number, y: number): string {

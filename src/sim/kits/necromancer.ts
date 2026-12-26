@@ -1,5 +1,5 @@
 /** Necromancer: see CHARACTERS in content.ts */
-import { RAISE, RISEN, SOULS, WRAITH, raiseMost, raiseSeconds, unit, wraithSeconds, zombieHpScale } from '../content';
+import { RAISE, RISEN, SOULS, WRAITH, raiseMost, raiseSeconds, shareOf, unit, wraithSeconds, zombieHpScale } from '../content';
 import { rising } from '../corpses';
 import { BTN_ABILITY1, TICK, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
@@ -25,7 +25,7 @@ export const necromancer: Kit = {
       // No more than the level allows: the oldest crumble
       for (const u of before.slice(0, Math.max(0, before.length + dead.length - raiseMost(tier)))) u.hp = 0;
       for (const c of dead) {
-        const u = addUnit(sim, p, RISEN[c.type]!, c.x, c.y, strength);
+        const u = addUnit(sim, p, RISEN[c.type]!, c.x, c.y, strength * shareOf(sim.omen, c.type));
         if (u) { u.life = raiseSeconds(tier); u.state = Math.round(RAISE.rise / TICK); }
       }
     },
@@ -53,7 +53,7 @@ export const necromancer: Kit = {
       }
     },
   },
-  reap(_sim, p, x, y) {
-    if (p.char === 'necromancer' && Math.hypot(p.x - x, p.y - y) <= SOULS.range) p.souls = Math.min(SOULS.max, p.souls + 1);
+  reap(_sim, p, x, y, worth) {
+    if (p.char === 'necromancer' && Math.hypot(p.x - x, p.y - y) <= SOULS.range) p.souls = Math.min(SOULS.max, p.souls + worth);
   },
 };

@@ -3,7 +3,7 @@ import {
   Application, BitmapText, Container, Graphics, Mesh, MeshGeometry, Particle, ParticleContainer, RenderTexture, Sprite, TextStyle, Texture, type RenderOptions,
 } from 'pixi.js';
 import { t } from '../i18n';
-import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BRUTE, abilityPower, grenadeRadius, hopping, rollTumble, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
+import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BRUTE, abilityPower, grenadeRadius, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
 import { WORLD_H, WORLD_W } from '../sim/map';
 import { shieldOf } from '../sim/kits/shield';
 import { SOURCES } from '../sim/tally';
@@ -742,19 +742,19 @@ export class Renderer {
     this.shadows.begin(); this.zombies.begin(); this.things.begin(); this.fxBatch.begin(); this.glow.begin(); this.lights.begin();
     this.hud.clear(); // before units and ground effects, whose looks draw on it as well
 
-    // Zombies
+    // Zombies. Many weak ones are a little smaller, few tough ones a little bigger: their volume follows their health.
     for (let i = 0; i < sim.zn; i++) {
-      const x = lerp(sim.zpx[i]!, sim.zx[i]!), y = lerp(sim.zpy[i]!, sim.zy[i]!), type = sim.ztype[i]!, r = ZOMBIES[type]!.radius;
+      const x = lerp(sim.zpx[i]!, sim.zx[i]!), y = lerp(sim.zpy[i]!, sim.zy[i]!), type = sim.ztype[i]!, size = Math.cbrt(shareOf(sim.omen, type)), r = ZOMBIES[type]!.radius * size;
       if (x < view.l - 70 || x > view.r + 70 || y < view.t - 70 || y > view.b + 70) continue;
       const rise = sim.zrise[i]!, up = rise > 0 ? Math.max(0.15, 1 - rise / 0.8) : 1, rot = sim.zrot[i]!;
       const flash = sim.zflash[i]! > 0, wind = sim.zstate[i] === 1 ? 1 + 0.07 * Math.sin(this.time * 50) : 1;
-      const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * (flash ? 1.1 : 1);
+      const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * size * (flash ? 1.1 : 1);
       this.shadows.put(A.shadow, x + 5, y + 7, 0, (r / 20) * up);
       const high = up === 1 ? drawStatus(this, sim, i, x, y) : 0, top = y - high;
       const tint = flash ? 0xff9a90 : sim.zchill[i]! > 0 ? CHILLED : sim.zstun[i]! > 0 ? 0x9cc8ff : sim.zstate[i] ? 0xffa090 : sim.zburn[i]! > 0 ? 0xffa45c : sim.zelite[i] ? 0xffd84a : 0xffffff;
       const turned = rot + (sim.zstun[i]! > 0 ? twitch(this, x, y, r, sim.zid[i]!) : 0);
       this.zombies.put(A.zombies[type]![(sim.zwalk[i]! | 0) & 3]!, x, top, turned, s * (1 + high / 130), s * (1 + high / 130), tint, up);
-      const h = type === Z_BOSS ? 16 : type === Z_BRUTE ? 11 : 7;
+      const h = (type === Z_BOSS ? 16 : type === Z_BRUTE ? 11 : 7) * size;
       if (up === 1) this.glow.put(A.eyes, x + Math.cos(rot) * h, top + Math.sin(rot) * h, rot, h / 7, h / 7, type === 2 ? 0xb8ff30 : sim.zstate[i] ? 0xff2010 : 0xff9a20, 0.75);
       if (sim.zelite[i] && up === 1) this.glow.put(A.glow, x, top, 0, r / 13, r / 13, 0xffc020, 0.45);
       if (flash) this.glow.put(A.glow, x, top, 0, r / 42, r / 42, 0xffffff, 0.35);

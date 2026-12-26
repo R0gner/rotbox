@@ -747,7 +747,7 @@ const ITEM_WORTH: Record<ItemId, number> = {
   gunpowder: 40, spring: 6, vest: 34, apbullets: 70, energy: 46, heart: 70, berserk: 0, sniper: 80, glass: 45, exo: 110, brain: 70, supply: 110,
   cactus: 12, feather: 24, pouch: 22, mask: 8, battery: 24, phoenix: 90,
   // What makes the waves harder is up to people, and so are bets, see refuses
-  bell: 0, socks: 0, iou: 0, card: 0, serum: 0, target: 36, fuse: 0, megaphone: 0, slip: 0, timer: 0, oath: 0, tooth: 0, mushroom: 0, metronome: 0, hourglass: 0, invite: 0, crown: 0, pandora: 0,
+  bell: 0, socks: 0, iou: 0, card: 0, serum: 0, target: 36, fuse: 0, megaphone: 0, slip: 0, timer: 0, oath: 0, tooth: 0, mushroom: 0, metronome: 0, hourglass: 0, invite: 0, crown: 0, pandora: 0, soup: 0, gym: 0,
 };
 /** Of the items with a catch, computer players only take what they get along with and nobody else has to suffer for */
 const refuses = (o: Offer): boolean => o.kind === 'item' && isOdd(o.id) && !ITEM_WORTH[o.id];

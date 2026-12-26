@@ -298,3 +298,40 @@ def pandora():
         k.part(ell(0, 0, 34, 13), 'steel', lo=5, hi=3)
         k.part(ell(2, -2, 9, 4.5), 'gold', line=2.8)
     return k
+
+
+@icon('item-soup')
+def soup():
+    k = Icon('item-soup')
+    with k.at(64, 70, -4):
+        # The ladle stands in it
+        k.limb('M18,-6L42,-62', 9, 'steel')
+        # A wide bowl of very clear soup
+        k.part('M-54,-8L54,-8C54,28 34,46 16,48L-16,48C-34,46 -54,28 -54,-8Z', 'orange', lo=11)
+        k.on('M-60,8L60,8L60,17L-60,17Z', 'bone')
+        k.part(ell(0, -8, 56, 19), 'orange', lo=3, hi=4)
+        k.part(ell(0, -7, 45, 12.5), 'glass', line=3)
+        # All that is in it: one eye
+        k.part(ell(-16, -13, 14), 'bone', lo=4, line=3.4)
+        k.on(ell(-13, -14, 6.5), 'green').on(ell(-12, -14, 3), 'ink')
+    # The tap has just helped
+    for x, y, s in ((24, 30, 1), (46, 14, .75)):
+        with k.at(x, y, 0, s):
+            k.part('M0,-15C8,-4 11,1 9,7C6,14 -6,14 -9,7C-11,1 -8,-4 0,-15Z', 'blue', lo=4, line=3)
+    return k
+
+
+@icon('item-gym')
+def gym():
+    k = Icon('item-gym')
+    with k.at(64, 66, -24):
+        # A bone with weights on it
+        k.limb('M-54,0L54,0', 17, 'bone', lo=5)
+        for s in (-1, 1):
+            k.part(ell(s * 55, -10, 11), 'bone', lo=4).part(ell(s * 55, 10, 11), 'bone', lo=4)
+        for s in (-1, 1):
+            k.part(box(s * 34 - 12, -42, 24, 84, 8), 'red', lo=10, hi=5)
+        # Whoever trains here has left a hand on it
+        k.part(box(-15, -17, 30, 33, 9), 'zombie', lo=7)
+        k.line('M-5,-15L-5,5M5,-15L5,5', '-', 3.4)
+    return k
