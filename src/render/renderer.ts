@@ -30,6 +30,8 @@ import {
 import { MARK_COLORS, drawCrates, drawSign, marked } from './looks/crates';
 import { drawTrophies } from './looks/spoils';
 import { drawCoins } from './looks/coins';
+import { drawGenerator } from './looks/generator';
+import { drawSupply } from './looks/supply';
 import { drawBarrels, drawLooter } from './looks/field';
 import { names } from '../markup';
 import { ringCloses, ringRadius, type Arena } from '../sim/arena';
@@ -333,14 +335,15 @@ export class Renderer {
     s.texture = tex; s.position.set(x, y); s.rotation = rot; s.scale.set(scale * K); s.tint = tint; s.alpha = alpha;
     this.stamps.addChild(s);
   }
-  label(text: string, x: number, y: number, color: number, size: number, pop = 0): void {
+  /** stay: so many seconds longer, without going up */
+  label(text: string, x: number, y: number, color: number, size: number, pop = 0, stay = 0): void {
     if (this.labels.length > (pop ? 120 : 90)) return;
     // Many come at once, and new ones are expensive: those that are over are used again
     const t = this.spareLabels.pop() ?? new BitmapText({ text, style: LABEL_STYLE, anchor: 0.5 });
     t.text = text; t.alpha = 1; t.scale.set(size / 40); t.tint = color; t.position.set(x + rand(-8, 8), y - 14);
     // What pops up stays on top of the ordinary ones
     if (pop) this.above.addChild(t); else this.above.addChildAt(t, 0);
-    this.labels.push({ text: t, life: pop ? 1 : 0.7, scale: size / 40, pop });
+    this.labels.push({ text: t, life: (pop ? 1 : 0.7) + stay, scale: size / 40, pop });
   }
   blood(x: number, y: number, a: number, n: number, speed: number, tint: number): void {
     for (let i = 0; i < n; i++) {
@@ -782,6 +785,8 @@ export class Renderer {
     drawCoins(this, sim, lerp);
     drawBarrels(this, sim);
     drawCrates(this, sim);
+    drawGenerator(this, sim);
+    drawSupply(this, sim);
     drawTrophies(this, sim);
     for (const u of sim.units) {
       const x = lerp(u.px, u.x), y = lerp(u.py, u.y), d = unit(u.kind), left = u.hp / u.max;
@@ -903,7 +908,7 @@ export class Renderer {
     for (const l of this.labels) {
       l.life -= dt;
       if (l.life <= 0) { this.above.removeChild(l.text); this.spareLabels.push(l.text); continue; }
-      l.text.y -= 46 * dt;
+      if (l.life <= 1) l.text.y -= 46 * dt;
       if (l.pop) l.text.scale.set(l.scale * (1 + l.pop * Math.max(0, 1 - (1 - l.life) / POP_SECONDS)));
       l.text.alpha = Math.min(1, l.life * 3);
       this.labels[n++] = l;

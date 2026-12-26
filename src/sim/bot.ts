@@ -1,10 +1,11 @@
 import { ARENA, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
   BLINK, DOG, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_RUNNER, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type ItemId, type WeaponDef, type WeaponId,
-  classOf,
+  classOf, GENERATOR, SUPPLY,
 } from './content';
 import { helps } from './benefit';
-import type { Find } from './crates';
+import type { CrateKind, Find } from './crates';
+import { towerOf } from './generator';
 import { beyondRing, ringRadius } from './arena';
 import { foes } from './duel';
 import { isOdd } from './omens';
@@ -43,7 +44,7 @@ export function botInput(sim: Sim, pid: number): PlayerInput {
   fy += ((WORLD_H / 2 - p.y) / WORLD_H) * 0.9;
 
   // Nobody close: there may be something to fetch. Walking there with the finger on the trigger also opens it.
-  const loot = near > 240 ? booty(sim, p) : null;
+  const loot = near > 240 ? booty(sim, p) : null, watch = loot ? null : post(sim, p, near);
 
   let buttons = 0;
   const ranged = p.weapons.findIndex((w) => weapon(w.id).kind === 'ranged'), melee = p.weapons.findIndex((w) => weapon(w.id).kind === 'melee');
@@ -69,7 +70,7 @@ export function botInput(sim: Sim, pid: number): PlayerInput {
   // Single rounds: enemies are coming, let go once so that the next pull fires what is already in
   const feed = weapon(p.weapons[p.active].id).feed;
   if (near < 200 && p.reload > 0 && p.ammo[p.active] > 0 && feed && FEEDS[feed].single) buttons &= ~(p.buttons & trigger);
-  const go = loot && !flee ? { x: loot.x - p.x, y: loot.y - p.y } : flee || near > 1e8 ? { x: fx, y: fy } : { x: nx, y: ny }, { x: mx, y: my } = go;
+  const go = loot && !flee ? { x: loot.x - p.x, y: loot.y - p.y } : watch?.pull === POST.pull ? stayAt(watch, p) : flee || near > 1e8 ? { x: fx, y: fy } : { x: nx, y: ny }, { x: mx, y: my } = go;
   // A bow shoots on release
   if (drawnEnough(p, slot === 1 ? 1 : 0, near)) buttons &= ~trigger;
   if (sim.tick % 6 === 0) {
@@ -422,17 +423,37 @@ function booty(sim: Sim, p: Player): Loot | null {
     return coin && { x: coin.x, y: coin.y, kind: 'coin' };
   }
   if (present) return { ...present, kind: 'present' };
-  if (!sim.crates.length && !sim.finds.length) return null;
+  if (!sim.crates.length && !sim.finds.length && !sim.drop) return null;
   const health = p.hp / p.stats.maxHp, armed = p.reel > 0 || (!!p.aside && p.ammo[0] > capacity(p.weapons[0].id) * 0.2);
+  const wants: Record<CrateKind, boolean> = { weapon: !armed, medical: health < 0.8 || mates(sim, p).some((o) => o.hp < o.stats.maxHp * 0.6), supply: !armed || health < 0.8 };
   const lies = closest(sim.finds.filter((f) => (f.kind === 'heart' ? health < 0.9 : !armed)), p, 1e9);
   if (lies) return lies;
-  const crate = closest(sim.crates.filter((c) => (c.kind === 'medical' ? health < 0.8 || mates(sim, p).some((o) => o.hp < o.stats.maxHp * 0.6) : !armed)), p, 1e9);
+  const crate = closest(sim.crates.filter((c) => wants[c.kind] && (!c.life || Math.hypot(c.x - p.x, c.y - p.y) < c.life * 150)), p, 1e9);
+  // Towards the smoke, but not right below it
+  const smoke = sim.drop && wants.supply ? closest([sim.drop], p, 1e9) : null;
+  if (smoke && (!crate || Math.hypot(smoke.x - p.x, smoke.y - p.y) < Math.hypot(crate.x - p.x, crate.y - p.y))) return Math.hypot(smoke.x - p.x, smoke.y - p.y) > SUPPLY.push ? { ...smoke, kind: 'supply' } : null;
   return crate && { ...crate, shut: true };
 }
+/** A place to be: within room of at, pull: how much it draws */
+interface Post { at: Point; room: number; pull: number }
+/** The generator: started when there are still enough zombies to shoot at and it is not too dangerous, and a place to stay at once it runs. near: the closest zombie */
+function post(sim: Sim, p: Player, near: number): Post | null {
+  const g = sim.generator;
+  if (!g || g.state === 'out' || p.team || sim.arena) return null;
+  const d = Math.hypot(g.x - p.x, g.y - p.y);
+  if (g.state === 'on') return d < POST.far ? { at: towerOf(g), room: POST.guard, pull: POST.stay } : null;
+  const begun = g.t > 0 && g.by === p.id;
+  if (d > POST.far || sim.remaining < POST.least || p.hp < p.stats.maxHp * POST.health || near < (begun ? POST.brave : POST.calm)) return null;
+  // One is enough
+  if (g.t > 0 && !begun) return { at: g, room: POST.guard, pull: POST.stay };
+  return { at: g, room: GENERATOR.reach * 0.75, pull: POST.pull };
+}
+/** Straight there, and then without a step */
+const stayAt = ({ at, room }: Post, p: Point): Point => (Math.hypot(at.x - p.x, at.y - p.y) > room ? { x: at.x - p.x, y: at.y - p.y } : { x: 0, y: 0 });
 /** Rubbish out of a crate: away with it, whether it hits somebody or not */
 const useless = (p: Player): boolean => !!p.aside && classOf(p.weapons[0].id) === 'rubbish';
 /** shut: a crate that has to be shot open first */
-interface Loot { x: number; y: number; kind: Find['kind'] | 'weapon' | 'medical' | 'present' | 'coin'; shut?: true }
+interface Loot { x: number; y: number; kind: Find['kind'] | CrateKind | 'present' | 'coin'; shut?: true }
 
 /** Shots a weapon slot holds when full, 0 if it cannot run empty */
 const supplyOf = (p: Player, slot: 0 | 1) => (p.stats.endless > 0 && !p.aside ? 0 : capacity(p.weapons[slot].id, p.weapons[slot].tier));
@@ -580,13 +601,13 @@ class SkillBot implements Bot {
     const threats = seen.filter((e) => e.d < 330).slice(0, 40);
     const near = seen[0]?.d ?? 1e9;
     // Only when nothing presses, and not away from a friend who needs help
-    const calm = !sim.arena && (sim.claim > 0 || (near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length))), loot = calm ? thief ?? booty(sim, p) : null;
+    const calm = !sim.arena && (sim.claim > 0 || (near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length))), begun = !sim.claim && !!sim.generator && sim.generator.state === 'idle' && sim.generator.t > 0 && sim.generator.by === p.id, loot = calm && !begun ? thief ?? booty(sim, p) : null, place = loot ? null : post(sim, p, near);
     // Nobody to shoot at: the crate, as soon as it is close enough
     const crate = !thief && loot && 'shut' in loot && loot.shut && (!target || target.d > LOOT.far) && Math.hypot(loot.x - p.x, loot.y - p.y) < LOOT.far && sim.map.lineOfSight(p.x, p.y, loot.x, loot.y)
       ? { x: loot.x, y: loot.y, d: Math.hypot(loot.x - p.x, loot.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: false } : null;
     const prey: Enemy | null = calm && thief && (!target || target.d > LOOT.far) && sim.map.lineOfSight(p.x, p.y, thief.x, thief.y) ? thief : (this.trigger(sim, p, slot, seen) ?? (crate || null));
     if (p.vanish > 0) return this.hide(sim, p, target, threats, slot, near);
-    let move: Way & { danger: boolean } = this.walk(sim, p, useless(p) && !goal?.way ? null : prey ?? goal, threats, slot, useless(p), loot && this.route(sim, p, loot));
+    let move: Way & { danger: boolean } = this.walk(sim, p, useless(p) && !goal?.way ? null : prey ?? goal, threats, slot, useless(p), loot && this.route(sim, p, loot), place);
     const hit = !!sim.arena && p.hp < this.felt - p.stats.maxHp * 0.06;
     this.felt = p.hp;
     const scene: Scene = {
@@ -704,7 +725,7 @@ class SkillBot implements Bot {
   }
 
   /** Tries out directions and takes the one that looks best in a moment from now. away: more room than usual. */
-  private walk(sim: Sim, p: Player, goal: Enemy | null, threats: readonly Enemy[], slot: 0 | 1, away = false, loot: Enemy | null = null): Way & { danger: boolean } {
+  private walk(sim: Sim, p: Player, goal: Enemy | null, threats: readonly Enemy[], slot: 0 | 1, away = false, loot: Enemy | null = null, place: Post | null = null): Way & { danger: boolean } {
     const l = this.limits, w = p.weapons[slot], def = weaponOf(w), ahead = 0.35, map = sim.map;
     // Nobody gets far with a sledgehammer in hands
     const speed = 208 * (1 + p.stats.speed / 100) * (sim.arena ? 1 : def.move);
@@ -724,6 +745,7 @@ class SkillBot implements Bot {
     const down = rescuer(p) && p.mendCd < 3 ? closest(fallen(sim, p).filter((o) => dares(sim, p, o)), p, 1e9) : null;
     const gates = sim.units.filter((u) => opens(sim, u, p));
     const { arena } = sim, weave = arena && goal?.player ? this.weave(sim) : 0;
+    const stands = place && Math.hypot(place.at.x - p.x, place.at.y - p.y) <= place.room, there = place && !stands ? this.route(sim, p, place.at) : null;
     let best = -1e9, bx = 0, by = 0, danger = false;
     for (let k = 0; k <= 16; k++) {
       const a = (k / 16) * Math.PI * 2, dx = k < 16 ? Math.cos(a) : 0, dy = k < 16 ? Math.sin(a) : 0;
@@ -755,7 +777,10 @@ class SkillBot implements Bot {
         const inside = 1 - (Math.hypot(f.x - x, f.y - y) - 14) / f.r;
         if (inside > 0) score -= l.dodge * 8 * (0.5 + inside);
       }
+      if (sim.drop) score -= Math.max(0, 1 - Math.hypot(sim.drop.x - x, sim.drop.y - y) / SUPPLY.push) * 6;
       if (loot) score += towards(p, loot, dx, dy) * LOOT.pull;
+      if (there) score += towards(p, there, dx, dy) * place!.pull;
+      if (stands && Math.hypot(place.at.x - x, place.at.y - y) > place.room) score -= place.pull;
       if (goal?.way) score += towards(p, goal, dx, dy) * 2;
       if (goal && !goal.way) score -= Math.min(3, Math.abs(Math.hypot(goal.x - x, goal.y - y) - prefer) / 180);
       if (arena) score -= Math.max(0, beyondRing(arena, x, y) + 70) / 25;
@@ -781,6 +806,8 @@ class SkillBot implements Bot {
 
 /** Crates and what is in them: worth it with nobody this close, shot at from this far, and how much they pull. chase: how far away a loot runner may be */
 const LOOT = { calm: 170, far: 330, pull: 2, chase: 1000 };
+/** The generator: worth it from this far, with so many zombies left, this healthy and nobody closer than calm. Once begun they stay until somebody is as close as brave. Then they stay around the tower. */
+const POST = { far: 900, least: 12, health: 0.4, calm: 170, brave: 95, pull: 2.6, guard: 170, stay: 1.2 };
 /** Coins: how far away they are noticed, more so with nobody close and a reason to want them, and how much they pull. On top of that the health that is missing, and a magnet. */
 const COIN = { near: 450, far: 700, pull: 0.7, calm: 0.3, hurt: 1.6, magnet: 0.5 };
 /** When a barrel is worth a shot: so many zombies this close to it, and everybody else at least this far away */

@@ -1322,6 +1322,8 @@ export const rarestChance = (w: number, luckPercent: number): number =>
 export const CRATES = {
   /** A few shots of any weapon, also in late waves */
   health: 24,
+  /** Somebody this close to its middle touches it */
+  body: 28,
   /** At least this far from everybody when they come, as long as there is such a place */
   away: 450,
   /** Seconds after the start of a wave until the first weapon crate comes. From this wave on there is a second one, at that share of the time in which zombies appear. */
@@ -1343,6 +1345,35 @@ export const CRATES = {
   scatter: 26,
   heartLife: 10,
   heal: 0.12,
+} as const;
+/** The supply drop, see supply.ts. It comes instead of the second weapon crate, from this wave on with this chance. */
+export const SUPPLY = {
+  from: 4, chance: 1 / 3,
+  /** At least this far from everybody, as long as there is such a place */
+  away: 750,
+  /** Seconds from the smoke until the crate is there, until it is gone again, and how many of those it blinks */
+  fall: 5, life: 20, blink: 5,
+  /** A bit sturdier than the others */
+  health: 40,
+  /** Damage to zombies this close, more in later waves. A boss loses this share of its health instead. */
+  radius: 80, damage: 120, boss: 0.08,
+  /** Zombies up to here are pushed away, how hard, and how hard it pushes players who stand below */
+  push: 150, knock: 480, shove: 320,
+} as const;
+/** The generator and its tower, see generator.ts. It stands there instead of so many barrels, from this wave on. */
+export const GENERATOR = {
+  /** Of the waves without a supply drop every second one, so about every third of all */
+  from: 6, chance: 0.5, barrels: 2,
+  /** Tiles from the border, how far from everybody at the start of the wave, and room around it without barrels and buildings */
+  edge: 6, away: 400, room: 120,
+  /** How far the tower stands beside it */
+  apart: 50,
+  /** Stand this close for so many seconds, then it runs that long. An interruption is only told after so many seconds. */
+  reach: 85, start: 3, seconds: 15, heard: 0.5,
+  /** What there is to do is said to the first one who comes this close */
+  hint: 170,
+  /** The guns: as strong as two good turrets, and stronger in later waves like weapons out of crates */
+  damage: 6.5, every: 0.12, range: 420, speed: 950, spread: 0.05, knock: 45, pierce: 1, muzzle: 26, wait: 0.5,
 } as const;
 /** What a weapon crate can hold. Every weapon of a class is as likely as the others. */
 export const PRIZES = {

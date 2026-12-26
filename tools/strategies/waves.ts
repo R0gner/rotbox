@@ -67,6 +67,11 @@ interface Round {
   looters: number;
   caught: number;
   barrels: number;
+  /** Supply drops that landed and were opened, generators there were and that were started. Older versions do not know them. */
+  drops?: number;
+  dropsOpened?: number;
+  generators?: number;
+  started?: number;
   /** Presents that bosses left, and those that were picked up */
   presents: number;
   awards: number;
@@ -87,7 +92,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   let now!: Round, still = 0, killer = '', bought = 0, won = 0;
   const landed = new Map<string, number>(), closest = (x: number, y: number) => Math.min(...sim.players.filter((p) => p.alive).map((p) => Math.hypot(p.x - x, p.y - y)), 2900);
   const LOOTER = (ENEMIES as readonly string[]).indexOf('looter');
-  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0 }; landed.clear(); still = 0; rounds.push(now); };
+  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0 }; landed.clear(); still = 0; rounds.push(now); };
   const hurt = sim.hurtPlayer.bind(sim);
   sim.hurtPlayer = (p: Player, dmg, x, y, by) => {
     const hp = p.hp, who = culprit(sim, x, y);
@@ -111,7 +116,9 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     sim.step(bots.drive(sim, sim.players.map(() => ({ mx: 0, my: 0, buttons: 0 }))));
     for (const e of sim.events) if (e.t === 'spawn') now.kinds[e.type]!++;
     for (const e of sim.events) {
-      if (e.t === 'crate') now[e.open ? 'opened' : e.kind === 'weapon' ? 'weaponCrates' : 'medicalCrates']++;
+      if (e.t === 'crate' && (e.open || e.kind !== 'supply')) now[e.open ? 'opened' : e.kind === 'weapon' ? 'weaponCrates' : 'medicalCrates']++;
+      if (e.t === 'crate' && e.kind === 'supply') now[e.open ? 'dropsOpened' : 'drops']!++;
+      if (e.t === 'generator' && e.how === 'starts') now.started!++;
       if (e.t === 'crate' && e.kind === 'weapon') {
         const at = `${Math.round(e.x)},${Math.round(e.y)}`;
         if (!e.open) landed.set(at, closest(e.x, e.y));
@@ -135,6 +142,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     sim.events = [];
     if (sim.phase !== 'wave') continue;
     now.seconds += TICK;
+    if (sim.generator) now.generators = 1;
     sim.players.forEach((p, i) => { if (p.alive) now.walked += Math.hypot(p.x - from[i]![0], p.y - from[i]![1]) / chars.length; });
     still = close(sim) ? 0 : still + TICK;
     if (still > 0) now.quiet += TICK;
@@ -172,6 +180,8 @@ function report(skill: string, runs: Run[]): void {
   console.log(`  per wave survived: walked ${mean(rounds.map((r) => r.walked)).toFixed(0)}, ${mean(rounds.map((r) => r.seconds)).toFixed(0)} s, crates ${mean(rounds.map((r) => r.weaponCrates)).toFixed(1)} with weapons and ${mean(rounds.map((r) => r.medicalCrates)).toFixed(1)} medical, opened ${mean(rounds.map((r) => r.opened)).toFixed(1)}, weapons taken ${mean(rounds.map((r) => r.taken)).toFixed(1)}, hearts or packs ${mean(rounds.map((r) => r.hearts)).toFixed(1)}`);
   const sum = (of: (r: Round) => number) => rounds.reduce((all, r) => all + of(r), 0), far = sum((r) => r.openedFar) || 1;
   console.log(`  weapon crates: closest player ${(sum((r) => r.landedAt) / far).toFixed(0)} away when it came, ${(sum((r) => r.openedAt) / far).toFixed(0)} when it was opened; loot runners ${mean(rounds.map((r) => r.looters)).toFixed(2)} per wave, caught ${(sum((r) => r.caught) / (sum((r) => r.looters) || 1) * 100).toFixed(0)}%, special barrels ${mean(rounds.map((r) => r.barrels)).toFixed(1)}, presents of bosses picked up ${sum((r) => r.awards)} of ${sum((r) => r.presents)}`);
+  const share = (a: number, b: number) => `${((100 * a) / (b || 1)).toFixed(0)}%`, all = rounds.length;
+  console.log(`  supply drops in ${share(sum((r) => r.drops ?? 0), all)} of the waves, opened ${share(sum((r) => r.dropsOpened ?? 0), sum((r) => r.drops ?? 0))}; generators in ${share(sum((r) => r.generators ?? 0), all)}, started ${share(sum((r) => r.started ?? 0), sum((r) => r.generators ?? 0))}`);
   if (!process.argv.includes('--waves')) return;
   for (let wave = 1; wave <= w[n - 1]!; wave++) {
     // Only waves that were survived

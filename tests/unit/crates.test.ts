@@ -35,7 +35,7 @@ describe('Crates', () => {
         s.events = [];
         stepCrates(s);
         for (const e of s.events) if (e.t === 'crate') {
-          if (e.kind === 'weapon') weapons++;
+          if (e.kind !== 'medical') weapons++;
           for (const p of s.players) expect(Math.hypot(p.x - e.x, p.y - e.y)).toBeGreaterThan(200);
         }
       }
