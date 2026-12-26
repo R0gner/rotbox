@@ -577,8 +577,8 @@ export const shareOf = (omen: Readonly<Omen>, type: number): number => (isCommon
 export const biteOf = (omen: Readonly<Omen>, type: number): number => shareOf(omen, type) ** SHIFT.bite;
 /** An elite zombie compared with a usual one of its kind */
 export const ELITE = { health: 2.5, damage: 1.4, coins: 3 };
-/** Share of the health of the next usual boss that one has who was invited, and how many seconds later the zombies get furious for all of that */
-export const GUEST = { health: 0.7, seconds: 40, perCount: 25 };
+/** Share of its health that a Box has who was invited, in the first waves less of it (`first`, one entry for every five waves), and how many seconds later the zombies get furious for all of that */
+export const GUEST = { health: 0.7, first: [0.22, 0.4, 0.55, 0.75], seconds: 40, perCount: 25 };
 /** What a bet can be about. unhurt: not a single hit. fast: over so many seconds after the last zombie should have appeared. standing: nobody in the team fell, or somebody alone never had less than STEADY. survived: the buyer did not */
 export const FEATS = ['survived', 'unhurt', 'fast', 'standing'] as const;
 export type Feat = (typeof FEATS)[number];
@@ -1091,7 +1091,7 @@ export const ZOMBIES: readonly ZombieDef[] = [
   // Less health than The Box: she keeps away, and the eggs take shots as well.
   { hp: 850, speed: 58, vary: 0.05, haste: 0.3, damage: 11, radius: 46, coins: 45, push: 0.04, from: 99, weight: 0 }, // brood mother
   { hp: 24, speed: 0, vary: 0, haste: 0, damage: 0, radius: 17, coins: 0, push: 0, from: 99, weight: 0 }, // egg
-  { hp: 7, speed: 230, vary: 0.08, haste: 0, damage: 1.6, radius: 9, coins: 0, push: 1.2, from: 99, weight: 0 }, // hatchling
+  { hp: 7, speed: 230, vary: 0.08, haste: 0, damage: 3.2, radius: 9, coins: 0, push: 1.2, from: 99, weight: 0 }, // hatchling
   // It bites nobody, damage is what the shovel does: everything it does is announced, see GRAVE
   { hp: 1300, speed: 72, vary: 0.05, haste: 0.3, damage: 12, radius: 40, coins: 45, push: 0.04, from: 99, weight: 0 }, // gravedigger
 ];
@@ -1106,11 +1106,11 @@ export const BROOD = {
   /** So far she stays away from the border, where nobody could get around her */
   edge: 300,
   /** Seconds until her first eggs and between two clutches, how many she lays, and one more for every further player */
-  first: 2.5, every: 6, clutch: 3, clutchPerPlayer: 1,
+  first: 2.5, every: 6, clutch: 5, clutchPerPlayer: 1,
   /** Never more eggs than this, and for every further player */
-  most: 9, mostPerPlayer: 3,
+  most: 15, mostPerPlayer: 3,
   /** Seconds until an egg hatches, and how many come out. away, within: how far from the closest player it is laid. apart: from the next egg. */
-  egg: { seconds: 7, brood: 3, away: 200, within: 780, apart: 230 },
+  egg: { seconds: 5, brood: 4, away: 200, within: 780, apart: 230 },
   /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
   scream: { near: 150, windup: 0.9, radius: 215, push: 900, damage: 5, rest: 5 },
 };
@@ -1156,7 +1156,7 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 /** No single blow of a boss takes more than this share of somebody's full health, whatever the wave */
 export const BOSS_BLOW = 0.45;
 /** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what it brings along */
-export const TOGETHER = { health: 1.5, coins: 1.5, damage: 1 };
+export const TOGETHER = { health: 1.5, coins: 1.5, damage: 4 };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
@@ -1173,8 +1173,8 @@ export const DEBUT = {
   share: 0.14, least: 3,
   /** Share of its weight in the waves after that, then all of it */
   ramp: [0.4, 0.7],
-  /** Share of the health that the first bosses have, all later ones have all of it */
-  boss: [0.22, 0.4, 0.55, 0.75],
+  /** Share of the health that the first bosses have, all later ones have all of it. The Gravedigger has more: it is often stuck. */
+  boss: [0.22, 0.4, 1.5],
 };
 /** The kind that is new in this wave, 0 = none: walkers are there from the start */
 export const newKind = (w: number): number => Math.max(0, ZOMBIES.findIndex((z) => z.from === w && z.from > 1));
@@ -1188,7 +1188,7 @@ export const bossDamage = (w: number, type: number): number => (bossesOf(w).leng
 /** Share of its coins that a boss of this wave has */
 export const bossCoins = (w: number): number => { const n = bossesOf(w).length; return n > 1 ? TOGETHER.coins / n : 1; };
 /** The same for one that comes out of turn */
-export const guestHealth = (w: number): number => bossShare(DEBUT.boss, Math.ceil(w / BOSS_EVERY) * BOSS_EVERY) * GUEST.health;
+export const guestHealth = (w: number): number => (GUEST.first[Math.ceil(w / BOSS_EVERY) - 1] ?? 1) * GUEST.health;
 
 const curve = ({ base, perWave, square }: { base: number; perWave: number; square: number }, w: number) => base + perWave * w + square * w * w;
 const usualCount = (w: number) => curve(WAVE, w);

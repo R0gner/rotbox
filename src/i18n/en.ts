@@ -746,7 +746,7 @@ export const en = {
     'Charges like a Brute, then sprays acid all around.',
     'Harms nobody and runs. Every hit costs it coins, its death the rest of the sack. After 15 seconds it is gone.',
     'Slow, but she keeps away and lays eggs all over the map. Come too close and she takes a breath: her scream throws you back.',
-    'Three hatchlings crawl out after 7 seconds. Shoot it or walk over it before that. When the Brood Mother dies, her eggs die with her.',
+    'Four hatchlings crawl out after 5 seconds. Shoot it or walk over it before that. When the Brood Mother dies, her eggs die with her.',
     'Small, quick and hungry. Carries no coins.',
     'Digs in and comes after you as a mound of earth. When the ground cracks, get away. After that it is stuck and takes 50% more damage. Every third blow of its shovel raises the dead.',
   ],

@@ -297,6 +297,7 @@ describe('Online and helpers', () => {
       for (let n = 0; n < 40 * SECOND; n++) { s.events = []; s.step(bots.drive(s, [still])); const d = deeds(s.events); laid += d.filter((x) => x === 'lay').length; hatched += d.filter((x) => x === 'hatch').length; }
     }
     expect(laid).toBeGreaterThan(50);
-    expect(hatched / laid).toBeLessThan(0.55);
+    // Nobody gets to all of them in time, but to one of every clutch
+    expect((laid - hatched) / (laid / BROOD.clutch)).toBeGreaterThan(1);
   });
 });

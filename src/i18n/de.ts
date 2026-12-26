@@ -676,7 +676,7 @@ export const de: Messages = {
     'Stürmt los wie ein Brocken und spritzt dann Säure in alle Richtungen.',
     'Tut niemandem etwas und rennt weg. Jeder Treffer kostet ihn Münzen, sein Tod den Rest aus dem Sack. Nach 15 Sekunden ist er weg.',
     'Langsam, aber sie hält Abstand und legt überall auf der Karte Eier. Kommst du ihr zu nah, holt sie Luft: Ihr Kreischen schleudert dich zurück.',
-    'Nach 7 Sekunden kriechen drei Schlüpflinge heraus. Zerschieß es vorher oder lauf darüber. Stirbt die Brutmutter, sterben ihre Eier mit ihr.',
+    'Nach 5 Sekunden kriechen vier Schlüpflinge heraus. Zerschieß es vorher oder lauf darüber. Stirbt die Brutmutter, sterben ihre Eier mit ihr.',
     'Klein, schnell und hungrig. Hat keine Münzen dabei.',
     'Gräbt sich ein und kommt als Erdhügel hinter dir her. Reißt der Boden auf, dann weg da. Danach steckt er fest und nimmt 50 % mehr Schaden. Jeder dritte Schlag mit der Schaufel weckt Tote auf.',
   ],
