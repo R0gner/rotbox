@@ -168,7 +168,11 @@ function standFirm(sim: Sim, p: Player, shield: Shield): 'stand' | 'release' | n
   if (courage(p.beat[shield.slot]) > 0.6) return 'release';
   if (p.guard < shield.max * 0.35) return null;
   let front = 0, back = 0;
-  sim.forNear(p.x, p.y, 120, (z, d) => { if (!behind(p, sim.zx[z]!, sim.zy[z]!)) front++; else if (d < 80) back++; });
+  sim.forNear(p.x, p.y, 120, (z, d) => {
+    const at = behind(p, sim.zx[z]!, sim.zy[z]!);
+    if (!at) front++;
+    if (at && d < 80) back++;
+  });
   return front >= 2 && !back ? 'stand' : null;
 }
 

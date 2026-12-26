@@ -155,21 +155,25 @@ Arena: the great sword does 60 % and only dazes as long as `daze()` allows.
 
 Arena: a drawn cut does not move its owner more than 160.
 
-**claws**
+**claws**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Open Wounds | The same victim bleeds more with every hit, up to 5 times; bleeding stops when it is left alone for 2 s | drops that fall ever faster | the scratches get wetter |
-| III | Feast | Killing somebody who bleeds 5 times gives 4 health and makes the next 3 hits certain criticals | red drops fly back into the claws | a gulp |
-| IV | **Elder Blood** | The blood on the ground comes along: every hit pulls it together to a third claw that strikes 0.2 s later, twice as far | long red claws of blood behind the real ones | an echo of every scratch, an octave lower |
+| III | Feast | Killing somebody who bleeds 5 times makes the next 3 swings that hit certain criticals. No health for it: the claws heal enough | red drops fly back into the claws | a gulp |
+| IV | **Elder Blood** | The blood on the ground comes along: every hit pulls it together to a third claw that strikes 0.2 s later, or right with the next swing, twice as far, up to 6 of them at 40 % | four long cuts of blood in front of the real ones | an echo of every scratch, an octave lower |
 
-**scythe**
+Arena: opponents do not bleed, the third claw does half.
+
+**scythe**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Harvest | The more it pulls in at once, the more the next swing does: 8 % per head, 6 at most | ears of pale light on the blade, one per head | the pull gets a deeper voice |
 | III | Reaper's Due | Whoever has less than 15 % health left after a swing dies, brutes and bosses excepted | a thin skull over them for a moment | a bell, once per swing |
-| IV | **Last Harvest** | A due soul stays with the blade: with 8 of them the next swing is thrown, circles once around its owner and returns | a blade of red moonlight with souls behind it | wind, and the bell rung three times |
+| IV | **Last Harvest** | A due soul stays with the blade: with 8 of them the next swing sends a second blade once around its owner, over everybody within 168. The scythe itself stays in the hand | a blade of red moonlight with souls behind it, before that a small flame for every soul | wind, and the bell rung three times |
+
+Arena: nobody is finished off, so there are no souls and no second blade.
 
 ### Shields
 
@@ -489,23 +493,25 @@ Arena: one bounce, off an opponent and away from them; the blow does half.
 
 Arena: the circle is 120 and only hides its owner.
 
-**wraith**
+**wraith**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Cold Touch | Whoever is passed through shivers: 30 % slower for 2 s | breath turning to frost | glass |
-| III | Collector | Passing through the living takes a soul from every fourth | a soul torn out | a sigh |
-| IV | Possession | Ending it inside a zombie takes it along: it fights for the caster for 5 s | green eyes in it | two voices |
-| V | **Banshee** | The end is a scream: everybody who was passed through runs away for 2 s and leaves a soul when dying | a white face as big as the field of the scream | a scream that sinks |
+| II | Cold Touch | Whoever is passed through shivers: 35 % slower for 2 s | breath turning to frost | glass |
+| III | Collector | Passing through the living takes a soul from every fourth who was still warm. Only the necromancer has a use for them | a soul torn out | a sigh |
+| IV | Possession | Ending it inside a zombie, bosses excepted, takes it along: it fights for the caster for 5 s, without a second life | green eyes in it | two voices |
+| V | **Banshee** | The end is a scream: everybody within 260 who was passed through during the last 5 s runs away for 2 s, brutes for 1 s, and gives a second soul when dying meanwhile | a white face as big as the field of the scream, thin enough to see through | a scream that sinks |
 
-**bats**
+Arena: only the scream works, it stuns for 0.4 s.
+
+**bats**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Blood Trail | The bats bite whoever they pass and bring 1 health each | red eyes | squeaks |
-| III | Scatter | They leave in three groups; the key again decides where the vampire appears | three swarms | wings from three sides |
+| II | Blood Trail | The bats bite whoever they pass, once. No health for it, not even lifesteal | red eyes | squeaks |
+| III | Scatter | They fly as three swarms, 92 apart, and all of them bite; the key again lands at the one on the side looked to | three swarms, a ring where the key would land | wings from three sides |
 | IV | Roost | Two bats stay and circle for 6 s, biting | two small bats | a squeak per bite |
-| V | **Night Court** | The roost stays for the whole wave and grows by one with every tenth kill, up to 6 | up to 6 bats in a ring | a flutter that gets fuller |
+| V | **Night Court** | The roost stays for the whole wave and grows by one with every tenth own kill, up to 6 | up to 6 bats in a ring | a flutter that gets fuller |
 
 Arena: the roost is 2 bats.
 
@@ -667,16 +673,16 @@ Arena: it holds one, the other heads only bite.
 | IV | Ash | Whoever dies in it stays as a statue of ash for 3 s that blocks others and falls apart | grey figures | crumbling |
 | V | **Sunrise** | A small sun stands over the pyromaniac for 5 s and throws rays at burning ones | a sun with slow rays | a deep, warm chord |
 
-**bloodnova**
+**bloodnova**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Clot | What it heals too much becomes the next 3 hits that do not hurt | drops that circle | a drop |
-| III | Red Tide | A pool stays in which the vampire is faster and zombies slower | a red pool with waves | surf |
-| IV | Transfusion | Friends within it get half of the health | red threads | two hearts |
-| V | **Blood Moon** | For 6 s every zombie dying anywhere on the screen sends its blood to the vampire, who strikes with it | a red moon's light on the ground | a bell and a heartbeat |
+| II | Clot | What it heals too much becomes clots, one for every 6 % of the maximum health and 2 at most; each one stops a hit | drops that circle | a drop |
+| III | Red Tide | A pool stays for 5 s in which the vampire is 25 % faster and zombies 25 % slower | a red pool with waves | surf |
+| IV | Transfusion | A second heartbeat after 0.7 s pulls and hurts everybody again at 40 %, the first one does 58 %. What it heals too much goes to hurt friends within it first, only the rest becomes clots | rings that run inwards, red threads to the friends | two hearts |
+| V | **Blood Moon** | For 6 s everybody who dies within 620 sends their blood to the vampire, and each time it strikes the closest one within 280 | a red moon's light on the ground | a bell and a heartbeat |
 
-Arena: it lasts for 2 s and gives a fifth.
+Arena: one clot, the moon stands for 2 s and finds no blood. It heals as much as without levels of its own: what is new is about how, not about how much.
 
 **adrenaline**
 

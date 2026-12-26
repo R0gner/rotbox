@@ -186,6 +186,8 @@ export interface WeaponDef {
   spikes?: boolean;
   // Melee
   arc?: number;
+  /** Every hit is a critical one. Only levels set this, for single swings. */
+  sure?: boolean;
   /** Drags zombies towards the attacker instead of knocking them away */
   pull?: number;
   // Fire weapons, see sim/burn.ts
@@ -780,6 +782,8 @@ export const ZONES = {
   // Where the bolt of a raised spitter burst, and a bolt of the Bone Conductor that waits to be played, see levels/undead.ts
   bile: { radius: 40, life: 2, damage: 3, slow: 0.25, source: 'raise' },
   note: { radius: 10, life: 7, damage: 0, slow: 0, source: 'wand' },
+  // The pool of a blood nova from level III on, see levels/undead.ts
+  redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
   challenge: { radius: 340, life: 5, damage: 0, slow: 0, source: 'taunt', lure: true, armor: 8 },
   medpack: { radius: 26, life: 20, damage: 0, slow: 0, source: 'medpack', heals: 30 },
 } as const satisfies Record<string, ZoneDef>;

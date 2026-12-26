@@ -146,6 +146,9 @@ export interface Player {
   souls: number;
   /** Counters for the levels of the two weapons, 0..255: cuts in a row, heat, whatever its rules in src/sim/levels do with it. Part of the prediction. */
   beat: [number, number];
+  /** The same for the two abilities, until the end of the wave: 0..255, and seconds something goes on after they were used */
+  stock: [number, number];
+  after: [number, number];
   /** Seconds a fallen friend has been worked on, 0 = nobody is being revived */
   mend: number;
   /** Seconds until this player can revive somebody again */
@@ -361,6 +364,8 @@ export class Sim {
   // What levels do to them, see levels/toolbox.ts: seconds in the air and of being chilled, marks (how many, seconds left, from whom and with what)
   readonly zair = new Float32Array(MAX_ZOMBIES);
   readonly zchill = new Float32Array(MAX_ZOMBIES);
+  /** Seconds it still runs away from everybody. Only the server knows. */
+  readonly zfear = new Float32Array(MAX_ZOMBIES);
   readonly zmark = new Uint8Array(MAX_ZOMBIES);
   readonly zmarkt = new Float32Array(MAX_ZOMBIES);
   readonly zmarkby = new Uint8Array(MAX_ZOMBIES);
@@ -473,7 +478,7 @@ export class Sim {
       weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], aside: null, reel: 0, prize: null, weaponCd: [0, 0], active: 0, swap: 0, using: 0,
       ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, slowmo: 0, raise: 0,
       swing: 0, swingDir: 1, abilities: [{ id: a1, tier: 1 }, { id: a2, tier: 1 }], abilityCd: [0, 0],
-      dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, souls: 0, beat: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
+      dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, souls: 0, beat: [0, 0], stock: [0, 0], after: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
       ready: false, kills: 0, damage: 0, round: newTally(), last: newTally(), total: newTally(), gone: false, team: 0, cpu: null, ex: 0, ey: 0,
     };
   }
@@ -530,6 +535,8 @@ export class Sim {
       p.ready = false;
       p.abilityCd = [0, 0];
       p.weaponCd = [0, 0];
+      p.stock = [0, 0];
+      p.after = [0, 0];
       this.fillWeapons(p);
       p.rage = p.storm = p.slowmo = 0;
       p.roll = 0;
@@ -1169,6 +1176,10 @@ export class Sim {
       this.events.push({ t: 'dodge', player: p.id });
       return 0;
     }
+    if (!seeping && p.abilities.some((a) => rulesOf(a.id, a.tier).wards?.(this, p))) {
+      if (by < 0) p.invuln = 0.38;
+      return 0;
+    }
     const rest = (seeping ? undefined : KITS[p.char]?.hurt?.(this, p, dmg, fx, fy, by)) ?? dmg;
     if (rest <= 0) return 0;
     const real = Math.max(1, rest * armorFactor(p.stats.armor + zoneArmor(this, p)) * (p.storm > 0 ? stormTaken(!!this.arena) : 1) * (seeping ? 1 : takenFactor(p.stats.taken) * sheltered(this, p)));
@@ -1205,6 +1216,8 @@ export class Sim {
       p.ram = p.vanish = p.ambush = p.form = p.fly = p.charge = p.storm = p.slowmo = p.mend = p.rush = p.lifeline = p.spring = p.follow = 0;
       p.roll = 0;
       p.windup = 0;
+      p.stock = [0, 0];
+      p.after = [0, 0];
       this.events.push({ t: 'down', player: p.id });
       if (this.arena) felled(this, p, by);
     }
@@ -1264,7 +1277,7 @@ export class Sim {
     this.zcd[i] = this.rng.range(0.5, 2);
     this.zflash[i] = 0; this.zstun[i] = 0; this.zrise[i] = rise; this.zstate[i] = 0; this.zt[i] = 0;
     this.ztype[i] = type; this.zlos[i] = 0; this.zid[i] = this.nextId++; this.zwalk[i] = this.rng.next() * 4;
-    this.zair[i] = this.zchill[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = 0;
+    this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = 0;
     this.zburn[i] = this.zbdps[i] = this.zbown[i] = this.zbsrc[i] = this.zbgen[i] = 0;
     if (rise > 0) this.events.push({ t: 'spawn', x, y, type });
   }
@@ -1431,14 +1444,16 @@ export class Sim {
             }
             break;
         }
+        const afraid = this.zfear[i]! > 0;
+        if (afraid) { dx = -dx; dy = -dy; }
         vx = dx * sp; vy = dy * sp;
         if (sp > 0 && zstate[i] === 0) zrot[i]! += angleDiff(Math.atan2(vy, vx), zrot[i]!) * 0.16;
         this.zwalk[i]! += sp * TICK * 0.075;
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
-        if (td < reach && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1), x, y);
-        if (td < reach - 3 && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
+        if (td < reach && !afraid && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1), x, y);
+        if (td < reach - 3 && !afraid && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
       }
       // Nobody to be seen: they look around for whoever was just there
       if (!tp && !runs && zstun[i]! <= 0) {
@@ -1504,7 +1519,7 @@ export class Sim {
     if (p) {
       p.damage += dealt;
       const hp = p.hp;
-      if (p.alive && p.stats.lifesteal > 0) p.hp = Math.min(p.stats.maxHp, p.hp + (dealt * p.stats.lifesteal) / 100);
+      if (p.alive && p.stats.lifesteal > 0 && source !== SOURCE.bats) p.hp = Math.min(p.stats.maxHp, p.hp + (dealt * p.stats.lifesteal) / 100);
       p.round.lifesteal += p.hp - hp;
     }
     const round = this.players[credit]?.round;
@@ -1525,7 +1540,7 @@ export class Sim {
     if (this.zhp[i]! > 0) return;
     if (p) { p.kills++; this.reward(p); if (p.alive) KITS[p.char]?.kill?.(this, p, x, y); }
     for (const o of this.players) if (o.alive) KITS[o.char]?.reap?.(this, o, x, y);
-    mourn(this, i);
+    mourn(this, i, owner);
     this.events.push({ t: 'kill', x, y, a, type: this.ztype[i]!, force: Math.hypot(kx, ky) });
     bury(this, x, y, this.ztype[i]!);
     if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7, owner, hurts: true, acid: true, by: credit });
@@ -1559,7 +1574,7 @@ export class Sim {
       if (l === i) continue;
       for (const a of [this.zx, this.zy, this.zpx, this.zpy, this.zkx, this.zky, this.zhp, this.zmax, this.zrot, this.zspd, this.zcd,
         this.zflash, this.zstun, this.zrise, this.zstate, this.zt, this.ztype, this.zlos, this.zid, this.zwalk, this.zburn, this.zbdps, this.zbown, this.zbsrc, this.zbgen,
-        this.zair, this.zchill, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite]) a[i] = a[l]!;
+        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite]) a[i] = a[l]!;
     }
   }
 
@@ -2175,7 +2190,7 @@ const cooldownOf = (p: Player, slot: 0 | 1, rage: number): number => {
   return Math.max(MIN_COOLDOWN, weaponAt(w.id, w.tier).cooldown / (own * (1 + 0.4 * rage) * rushRate(p)));
 };
 /** Percent of critical hits. Those out of crates do not know who holds them. */
-const critOf = (p: Player, def: WeaponDef): number => (def.cat === 'crate' ? 0 : p.stats.crit);
+const critOf = (p: Player, def: WeaponDef): number => def.sure ? 100 : def.cat === 'crate' ? 0 : p.stats.crit;
 /** How fast the guns push their owner backwards right now. Read off the running cooldowns, so there is nothing to save or send. */
 function recoil(p: Player, buttons: number, rage: number): number {
   if (p.using <= 0 || !canFire(p)) return 0;

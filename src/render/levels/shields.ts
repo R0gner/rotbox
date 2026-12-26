@@ -119,7 +119,7 @@ const buckler: readonly LevelLook[] = [
     },
     formSounds: {
       // A disc that hums on its way, and the hand that takes it
-      [BUCKLER.leg]: effect('skill', 0.32, (s) => { s.tone('sawtooth', 190, 260, 0.24, 0.12, 0, { attack: 0.02, fm: [0.12, 1.5] }); s.burst(0.2, 0.35, 'bandpass', 900, 2600, 2, 0, 0.04); s.ring(1320, 0.25, 0.08, 0.1); }, { trim: -3, gate: 50 }),
+      [BUCKLER.leg]: effect('skill', 0.36, (s) => { s.tone('sawtooth', 190, 260, 0.24, 0.12, 0, { attack: 0.02, fm: [0.12, 1.5] }); s.burst(0.2, 0.35, 'bandpass', 900, 2600, 2, 0, 0.04); s.ring(1320, 0.25, 0.08, 0.1); }, { trim: -3, gate: 50 }),
       [BUCKLER.back]: effect('skill', 0.4, (s) => { s.burst(0.14, 0.35, 'bandpass', 2400, 800, 2, 0, 0.05); s.knock([330, 720], 0.09, 0.7, 0.11); s.ring(880, 0.25, 0.08, 0.11, PLATE); }, { trim: -4 }),
     },
   },
@@ -256,7 +256,7 @@ const spiked: readonly LevelLook[] = [
       const m = shut.get(p.id), k = m ? r.time - m.since : 9;
       if (!m || k > HELD + 0.3) { shut.delete(p.id); return; }
       // The halves meet, and stay shut around whoever is in there
-      const gap = 26 * Math.max(0, 1 - k / 0.12), size = (m.size + 10) / 26, beat = 0.6 + 0.3 * Math.sin(r.time * 12);
+      const gap = 26 * Math.max(0, 1 - k / 0.12), size = (m.size + 17) / 26, beat = 0.6 + 0.3 * Math.sin(r.time * 12);
       for (const s of [-1, 1]) r.things.put(r.atlas.extra.maidenHalf!, m.x - Math.sin(m.a) * gap * s, m.y + Math.cos(m.a) * gap * s, m.a, size, size * s, 0xffffff, 0.9);
       r.glow.put(r.atlas.glow, m.x, m.y, m.a, 1.1 * size, 0.35 * size, IRON, beat);
       r.glow.put(r.atlas.ring, m.x, m.y, 0, 95 / 45, 95 / 45, IRON, 0.22 * beat);
@@ -461,7 +461,7 @@ export const shields: LevelLooks = {
     lionLeft: [160, 88, (g) => { g.scale(-1, 1); lion(g); }],
     quill: [22, 8, (g) => { path(g, [[-10, -1.6], [10, 0], [-10, 1.6]], '#3a2c38'); path(g, [[2, -0.9], [10, 0], [2, 0.9]], '#fff3dc', '', 0); }],
     // One half of the iron maiden, seen from above, the flat side in the middle
-    maidenHalf: [64, 34, (g) => { g.translate(0, 0); g.beginPath(); g.moveTo(-26, 1); g.quadraticCurveTo(-24, 15, 0, 15); g.quadraticCurveTo(24, 15, 26, 1); g.lineTo(20, 1); g.quadraticCurveTo(16, 8, 0, 8); g.quadraticCurveTo(-16, 8, -20, 1); g.closePath(); g.fillStyle = '#34303f'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = LINE; g.stroke(); for (const x of [-13, 0, 13]) path(g, [[x - 2.4, 8], [x, 1], [x + 2.4, 8]], '#ff5a40', LINE, 0.8); for (const x of [-18, 0, 18]) circle(g, x, 11.5, 1.4, '#9a94a8'); }],
+    maidenHalf: [64, 34, (g) => { g.translate(0, 0); g.beginPath(); g.moveTo(-26, 1); g.quadraticCurveTo(-24, 15, 0, 15); g.quadraticCurveTo(24, 15, 26, 1); g.lineTo(20, 1); g.quadraticCurveTo(16, 8, 0, 8); g.quadraticCurveTo(-16, 8, -20, 1); g.closePath(); g.fillStyle = '#5a5470'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#1a1620'; g.stroke(); for (const x of [-13, 0, 13]) path(g, [[x - 2.4, 8], [x, 1], [x + 2.4, 8]], '#ff5a40', LINE, 0.8); for (const x of [-18, 0, 18]) circle(g, x, 11.5, 1.4, '#9a94a8'); }],
     gate: [122, 104, (g) => {
       for (let i = 0; i < 7; i++) rr(g, -56, -49 + i * 14, 112, 13.4, 2, i % 2 ? '#8a5630' : '#986238', LINE, 1.2);
       for (const x of [-42, 0, 42]) { rr(g, x - 4, -50, 8, 100, 1.5, '#59627b', LINE, 1.2); for (let i = 0; i < 7; i++) circle(g, x, -42 + i * 14, 1.7, '#c9d2de'); }
