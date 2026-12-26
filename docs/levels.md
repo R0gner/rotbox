@@ -366,29 +366,35 @@ Arena: the scream needs a crowd.
 
 ### Bows
 
-**bow**
+**bow**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Sweet Spot | Letting go within 0.25 s after the full draw is a perfect shot: +40 % and straight through everybody | the tip flashes once | a clean high note |
-| III | Pin Cushion | Arrows stay in whoever survives; the dog's bite pulls them out, and each does its damage again | arrows in the zombie | a snap per arrow |
-| IV | **Wild Hunt** | Perfect shots call a spirit stag that runs along the arrow's way and throws everybody aside | a bow of antlers, a white stag | hooves, a horn far away |
+| II | Sweet Spot | Letting go within 0.28 s after the full draw is a perfect shot: +28 % and through 12. A quick shot never is one | the tip flashes, rays run together there; a long line of light behind the arrow | a clean high note |
+| III | Pin Cushion | Every arrow sticks for 20 s, also a quick one. The third one or the bite of the dog tears all of them out, and each does a fifth of a full arrow again | steel thorns on the bow, arrows in the zombie | a snap per arrow |
+| IV | **Wild Hunt** | Perfect shots call a spirit stag that runs 430 along the arrow's way and throws up to 12 aside for a quarter of the damage | a bow of antlers, a white stag | hooves, a horn far away |
 
-**crossbow**
+Arena: no arrows stick, the stag does half.
 
-| Level | Name | Rules | Sees | Hears |
-|---|---|---|---|---|
-| II | Harpoon | The bolt nails the first one it hits to the second or to a wall | a bolt through two | a chain that tightens |
-| III | Tripwire | Between a nailed one and the shooter a wire stays for 3 s: whoever walks into it falls | a thin shining line | a twang per fall |
-| IV | **Ballista** | A bolt as long as its owner carries everybody it hits along to the end of its way and explodes there | huge, on a wooden frame, a bundle of zombies at its tip | a rope under load, a boom far off |
-
-**tribow**
+**crossbow**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Crossfire | The three arrows meet at the aimed distance instead of flying apart | three ways that cross | three whistles that meet |
-| III | Elements | One of them freezes, one burns, one is a spark; two different ones in a body do 50 % more | white, orange and yellow feathers | three different hits |
-| IV | **Rain of Heaven** | A shot at full draw also goes up: 9 arrows come down around the target a second later | the shadow of every arrow on the ground | a second of nothing, then rain |
+| II | Harpoon | The bolt takes the first one it hits along and nails them to the second one or to a wall: 1.2 s, and a quarter of the damage again. Brutes and bosses are too heavy | a barbed bolt that sticks in both | a chain that tightens |
+| III | Tripwire | Between the nail and the shooter, wherever they go, a wire stays for 3 s: whoever is in its way falls for 0.7 s and limps afterwards, 12 at most | a thin shining line with a glint that runs along it | a twang per fall |
+| IV | **Ballista** | For crowds: a bolt as long as its owner carries up to 6 along to the end of its way, a brute, a boss or a crate, and explodes there, 85 around. Who is left is nailed there, and the wire is strung. 1.8 s from one to the next | huge, on a wooden frame, a bundle of zombies at its tip | a rope under load, a boom |
+
+Arena: nobody is nailed. The ballista explodes in front of an opponent, and its wire trips them once.
+
+**tribow**, finished
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Crossfire | The three arrows fly in an arc and meet at the distance of whoever is aimed at, with quick shots as well | three ways that cross, a small ring where they meet | three whistles that end on the same note |
+| III | Elements | One of them freezes, one burns, one is a spark; an arrow that finds another one of them in the body does 30 % more, no matter whose it was | white, orange and yellow feathers and light | glass, fire and a crackle at once |
+| IV | **Rain of Heaven** | A shot at full draw also goes up: 9 arrows come down around the target 0.8 s later, each on up to 3 | wings on the bow, the shadow of every arrow on the ground | nothing for a moment, then rain |
+
+Arena: elements do nothing on top, the rain does 40 %.
 
 ### Tools
 
@@ -457,16 +463,16 @@ Arena: the slam pushes and stuns through `daze()`. Opponents who walk onto it fl
 
 Arena: shoulder and image do half.
 
-**roll**
+**roll**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Rolling Start | Getting up costs no time any more: the roll ends in a run, 15 % faster for 1 s | dust at the heels instead of a knee on the ground | quick steps after the thud |
-| III | Low Profile | Acid and bites that miss during it make the next shot critical | a glint at the muzzle | a "tsk" |
-| IV | Bowling | Whoever is rolled into falls | a line of falling ones | pins |
-| V | **Human Cannonball** | Whoever is rolled into passes the acrobat on: they bounce to the next one within 160, 4 times at most, and strike each harder than the one before | a ball in red and white stripes, an arc from one to the next | a cannon, then a drum per bounce, each higher |
+| II | Rolling Start | Getting up costs no time any more: the roll ends in a run, 15 % faster for 1 s | dust and lines at the heels | quick steps after the thud |
+| III | Low Profile | Acid and bites that miss during it make the next shot or blow within 2.5 s critical | a glint at the muzzle, a bow around the player runs out | a "tsk" |
+| IV | Bowling | Whoever is rolled into falls for 0.45 s | a white pin flies off | pins |
+| V | **Human Cannonball** | After a hit the next one within 230 in the direction of the roll is marked for 0.8 s. A second press bounces there, 4 times at most, and strikes each 30 % harder than the one before. Without a press it is over. Nothing hurts for 0.24 s after a bounce, and the next roll waits at least 0.4 s | a ball in red and white stripes; dots and a ring that closes show where a press would lead | a cannon, then a drum per bounce |
 
-Arena: one bounce, off an opponent and away from them; the blow does half.
+Arena: one bounce, off an opponent and 190 away from them, to where the ring is; the blow does half.
 
 **ram**, finished
 
@@ -497,14 +503,16 @@ Arena: nobody is pushed along, the quake and the explosion do half.
 | IV | Double Jump | The key again in the air jumps once more | a second puff in the air | the same note a fifth higher |
 | V | **Crane Drop** | The second jump comes down as a load of bricks: the landing leaves a piece of wall that lasts 4 s | the shadow of a crane, bricks | a winch, then the load |
 
-**leap**
+**leap**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Barbed | The caltrops stay in the feet: slow for 2 s after leaving them | spikes at their feet | small clinks |
 | III | Parting Shot | An arrow is loosed at the closest one while in the air | an arrow backwards | string and flight |
-| IV | Bait | It leaves a piece of meat among the caltrops that draws them for 2 s | a bone with meat | flies, then growling |
-| V | **Owl's Flight** | The time in the air doubles, and 5 arrows are aimed with the mouse or stick while it lasts | wings of light, 5 lines | soft wings, five strings |
+| IV | Bait | It leaves a piece of meat among the caltrops that draws them for 2.2 s. The caltrops do 30 % less for it | a bone with meat, flies above it | something wet, then flies |
+| V | **Owl's Flight** | The time in the air doubles, to the same place. The hunter can turn meanwhile, and 5 arrows go at whoever is close to the aim | wings of light, a line where the arrows go | soft wings, five strings |
+
+Arena: nobody limps or wants the bait, arrows do 60 %.
 
 **firedash**, finished
 
@@ -693,16 +701,16 @@ Arena: one shadow, at a quarter.
 
 Arena: a hydra bites its opponent once. All levels are measured with graves on the field (`tools/levels/measure.ts`), without them there is nobody to raise.
 
-**sic**
+**sic**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Good Boy | It brings coins and dropped things back | a coin in its mouth | a proud bark |
-| III | Hamstring | Whoever it held limps for the rest | a bandage of blood at the leg | a snap |
-| IV | Pack Call | Two ghost dogs jump along | two grey dogs | three barks |
-| V | **Cerberus** | Three heads: it holds three at once and breathes fire at a fourth | three heads, glowing eyes | three voices, deep |
+| II | Good Boy | With nobody to bite it runs to coins within 320 of its owner, and they fly to whoever is closest, mostly the owner, and heal like coins somebody walked to; coins that are going out it leaves alone | a red scarf with a coin | a proud bark |
+| III | Hamstring | Whoever it has bitten walks at 60 % for good, brutes and bosses at 80 % | a collar with spikes, a red muzzle | a snap |
+| IV | Pack Call | Two ghost wolves jump at those next to the prey, or at the prey if there is nobody else, and vanish | a grey wolf, two see-through ones | three howls |
+| V | **Cerberus** | Three heads: it holds three at once and breathes fire at a fourth. A single one is bitten by all of them. No wolves any more | black, three heads, glowing eyes, embers | three voices, deep |
 
-Arena: it holds one, the other heads only bite.
+Arena: all wolves and heads bite the same opponent.
 
 **inferno**, finished
 
@@ -747,7 +755,7 @@ Eight packages of about the same size. Everything a package needs is in files th
 | `blades` | machete, katana, shuriken, kunai, axe, fuma | vanish, clone |
 | `fire`, finished | flamer, torch, flaregun, sprayer, molotov, dragon | firedash, inferno |
 | `undead` | wand, skullstaff, soulstorm, claws, scythe | wraith, raise, bats, bloodnova |
-| `hunt` | bow, crossbow, tribow | leap, sic, knives, roll |
+| `hunt`, finished except knives | bow, crossbow, tribow | leap, sic, knives, roll |
 | `support` | hammer, trap, defib | hop, wall, medpack, adrenaline |
 
 The files of a package `x`:

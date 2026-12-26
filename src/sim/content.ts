@@ -717,6 +717,9 @@ export const UNITS = {
   image: { hp: 60, radius: 14, solid: false, cover: false, bait: true, life: 1.7, limit: 1, source: 'dash' },
   // A shadow clone whose place has been swapped as often as its level allows
   double: { hp: 90, radius: 14, solid: false, cover: false, bait: true, life: 5, limit: 1, source: 'clone' },
+  // The two that come along at level IV, and what a leap leaves among the caltrops, see src/sim/levels/hunt.ts
+  packdog: { hp: 80, radius: 11, solid: false, cover: false, bait: false, life: 0, limit: 2, speed: 270, damage: 9, cooldown: 0.55, range: 240, source: 'sic' },
+  meat: { hp: 60, radius: 9, solid: false, cover: false, bait: true, life: 2.2, limit: 1, source: 'leap' },
   dog: { hp: 80, radius: 11, solid: false, cover: false, bait: false, life: 0, limit: 1, speed: 270, damage: 9, cooldown: 0.55, range: 240, source: 'sic' },
   // A flare that burns on the ground and makes everybody look, and whoever died in an inferno. See src/sim/levels/fire.ts
   flare: { hp: 60, radius: 10, flat: true, solid: false, cover: false, bait: true, life: 1.5, limit: 2, source: 'flaregun' },
@@ -776,7 +779,7 @@ export interface ZoneDef {
   damage: number;
   /** Zombies in it walk this much slower, 0..1 */
   slow: number;
-  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'shuriken' | 'axe';
+  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'shuriken' | 'axe' | 'crossbow' | 'tribow';
   /** It moves with its owner, and every zombie in it goes for them */
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
@@ -834,6 +837,9 @@ export const ZONES = {
   night: { radius: 220, life: 3.6, damage: 0, slow: 0, source: 'vanish' },
   // What a bullet storm leaves on the ground from level II on, see levels/guns.ts
   brass: { radius: 150, life: 6, damage: 0, slow: 0, source: 'storm' },
+  // Where the wire of a crossbow is nailed, and where the arrows of a triple bow are about to come down, see levels/hunt.ts
+  wire: { radius: 12, life: 3, damage: 0, slow: 0, source: 'crossbow' },
+  rain: { radius: 140, life: 1.6, damage: 0, slow: 0, source: 'tribow' },
   // The ground a tank has broken, see levels/heavy.ts
   rubble: { radius: 230, life: 4, damage: 0, slow: 0.2, source: 'shockwave' },
   challenge: { radius: 340, life: 5, damage: 0, slow: 0, source: 'taunt', lure: true, armor: 8 },

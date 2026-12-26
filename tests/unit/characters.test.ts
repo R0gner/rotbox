@@ -117,11 +117,15 @@ describe('Dive roll', () => {
     expect(leap('acrobat')).toBeGreaterThan(leap('survivor') + 30);
     expect(leap('acrobat', 5)).toBeGreaterThan(leap('acrobat') + 30);
     expect(ABILITIES.roll.cooldown).toBeLessThan(ABILITIES.dash.cooldown);
-    const s = roller(), p = s.players[0]!;
-    run(s, 1, { mx: 1, my: 0, buttons: BTN_ABILITY1 });
-    let ticks = 1;
-    for (; p.roll > 0; ticks++) run(s, 1);
-    expect(ticks * TICK).toBeCloseTo(rollTumble(3) + ROLL.recovery, 1);
+    // From level II on there is no getting up, see levels/hunt.ts
+    for (const tier of [1, 3]) {
+      const s = roller(), p = s.players[0]!;
+      p.abilities[0].tier = tier;
+      run(s, 1, { mx: 1, my: 0, buttons: BTN_ABILITY1 });
+      let ticks = 1;
+      for (; p.roll > 0; ticks++) run(s, 1);
+      expect(ticks * TICK).toBeCloseTo(rollTumble(tier) + (tier === 1 ? ROLL.recovery : 0), 1);
+    }
   });
 
   it('protects only at the start', () => {
@@ -150,6 +154,7 @@ describe('Dive roll', () => {
 
   it('ends with getting up: slower, and no attacking during the whole roll', () => {
     const s = roller(), p = s.players[0]!, fire = { mx: 1, my: 0, buttons: BTN_PRIMARY };
+    p.abilities[0].tier = 1;
     run(s, 1, { mx: 1, my: 0, buttons: BTN_ABILITY1 });
     let walked = 0;
     while (p.roll > 0) {

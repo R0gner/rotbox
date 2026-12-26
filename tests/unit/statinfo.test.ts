@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { de } from '../../src/i18n/de';
 import { en } from '../../src/i18n/en';
 import { BASE_STATS, CHARACTERS, DODGE_MAX, ITEMS, STAT_FACTOR, STAT_LIMITS, WEAPONS, ZOMBIES, Z_WALKER, abilityCooldown, attackRate, characterStats, damageBoost, rarityWeights, weapon, zombieDamageScale, type CharacterId, type ItemId, type Stats, type WeaponId } from '../../src/sim/content';
+import { SWEET } from '../../src/sim/levels/hunt';
 import { Sim } from '../../src/sim/sim';
 import { STAT_GROUPS, explain, statLevel, statRow, statTable, statValue, statsWith, weaponPower } from '../../src/statinfo';
 
@@ -114,9 +115,9 @@ describe('Explained stats', () => {
       p.buttons = 0;
       let first = 0;
       s.events = [];
-      // A bow is drawn all the way first and shoots on release
-      const drawTicks = (weapon(id).draw ?? 0) * 60;
-      for (let i = 0; i < 100 && !first; i++) { s.step([{ mx: 0, my: 0, buttons: drawTicks && i > drawTicks + 1 ? 0 : 1 }]); first = (s.events.find((e) => e.t === 'hit') as any)?.dmg ?? 0; }
+      // A bow is drawn all the way first and shoots on release, a little too late for a perfect shot
+      const drawTicks = (weapon(id).draw ?? 0) * 60 + (id === 'bow' ? SWEET.ticks : 0);
+      for (let i = 0; i < 120 && !first; i++) { s.step([{ mx: 0, my: 0, buttons: drawTicks && i > drawTicks + 1 ? 0 : 1 }]); first = (s.events.find((e) => e.t === 'hit') as any)?.dmg ?? 0; }
       const { hit } = weaponPower(id, 2, p.stats);
       // Explosions lose strength with the distance
       if (weapon(id).blast) { expect(first).toBeGreaterThan(hit * 0.5); expect(first).toBeLessThanOrEqual(hit); } else expect(first, id).toBeCloseTo(hit, 1);

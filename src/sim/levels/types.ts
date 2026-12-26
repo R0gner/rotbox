@@ -69,6 +69,8 @@ export interface RushRules {
  * player and bullets then. hurtZombie, addZone and everything in toolbox.ts take care of that themselves.
  */
 export interface WeaponRules extends ShieldRules, RushRules {
+  /** Every pellet of a shot has a mode of its own: that of the shot plus its number */
+  apiece?: boolean;
   /** Before a shot or a swing: counts, and decides on the mode */
   attack?: ((s: Strike) => void) | null;
   /** Right after attack(), and on every client that shows somebody else's: what the mode does to def and boost. Only from mode, def and the level. */
@@ -85,6 +87,8 @@ export interface WeaponRules extends ShieldRules, RushRules {
   stops?: ((sim: Sim, b: number, why: 'spent' | 'wall' | 'hit') => boolean) | null;
   /** Bullet b is over everybody's head right now and hits nobody */
   clears?: ((sim: Sim, b: number) => boolean) | null;
+  /** Whoever it hits is carried along by its bullet. Only for the measurement of the shop, which puts everybody else back into their place. */
+  takes?: boolean;
   /** Bullet b leaves no pool where it comes down, although its weapon does (WeaponDef.burst) */
   dry?: ((sim: Sim, b: number) => boolean) | null;
   /** The way of bullet b is over, before it is taken away */
@@ -131,6 +135,15 @@ export interface AbilityRules extends RushRules {
   bursts?: ((sim: Sim, g: Grenade, tier: number) => boolean) | null;
   /** Grenades: held for the longest throw, one goes off the moment it arrives, and wider */
   cooks?: boolean;
+  /** Leap: how fast it goes, compared with a dash. It takes as much longer. arrows: how many are loosed on the way */
+  glide?: number;
+  arrows?: number;
+  /** Dive roll: whoever is in the way falls */
+  bowls?: boolean;
+  /** Dog: brings coins, whoever it has bitten limps, and how many it holds at once */
+  fetches?: boolean;
+  hamstrings?: boolean;
+  heads?: number;
   /** Extra armour while its effect on the ground lasts */
   armour?: ((sim: Sim, p: Player) => number) | null;
   /** Every tick for whoever has it */
