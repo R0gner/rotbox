@@ -1,9 +1,15 @@
 /** What phones and tablets need around the game: the whole screen, the share sheet, and a keyboard that goes away again. */
 import { isShown } from './focus';
+import { isHandheld } from './touch';
 
 /** Started from the home screen of an iPhone: it fills the screen already and has no fullscreen of its own */
 export const isApp = () => !document.documentElement.requestFullscreen && ((navigator as { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
 export const canShare = () => typeof navigator.share === 'function';
+
+/** Phones, not tablets or computers with a touch screen: there the bar of the browser takes a fifth of the height */
+export const isPhone = () => isHandheld() && Math.min(screen.width, screen.height) < 600;
+/** The whole screen could be used, but the bar of the browser is there. An installed app has none. */
+export const couldFill = () => !!document.documentElement.requestFullscreen && !document.fullscreenElement && !matchMedia('(display-mode: fullscreen)').matches;
 
 /** Fullscreen, lying on its side where the browser can do that. False if there is no fullscreen, as on iPhones. */
 export async function fillScreen(): Promise<boolean> {

@@ -648,6 +648,7 @@ export const de: Messages = {
     quit: 'Rotbox beenden?', quitText: 'Noch einmal zurück beendet es auch.', saved: 'Dein Lauf ist gespeichert.',
     last: 'Geh noch einmal zurück, um zu beenden.', lastText: 'Dein Handy oder Browser lässt das Spiel sich nicht selbst schließen.',
     leave: 'Online-Spiel verlassen?', leaveText: 'Die anderen bleiben drin.',
+    stop: 'Diesen Lauf beenden?', stopText: 'Er könnte noch weitergehen, ohne Ende.',
     stay: 'Bleiben', yes: 'Beenden', close: 'Schließen',
   },
 

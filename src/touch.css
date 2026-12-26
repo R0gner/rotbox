@@ -83,7 +83,7 @@
 
 [data-screen=touch] #touch, [data-screen=arrange] #arrange { display: flex; }
 #touchList { width: min(480px, 94vw); }
-:is([data-screen=touch], [data-screen=arrange]) #hold.count { left: 62%; padding-top: 30vh; }
+:is([data-screen=touch], [data-screen=arrange]) #hold.count { left: 62%; padding-top: 30dvh; }
 #arrange .field { position: absolute; inset: 0; max-width: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); touch-action: none; }
 #arrange .field button { touch-action: none; cursor: grab; pointer-events: auto; }
 #arrange .field em { pointer-events: none; }

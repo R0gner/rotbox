@@ -78,7 +78,17 @@ test('a reload at the goal comes back to it, and stopping leads to the menu', as
   await mode(page).toBe('over');
   expect((await state(page)).phase).toBe('goal');
   await page.waitForTimeout(1000);
+  // It could still go on, so both ways out ask first. Staying leads back to the choice.
+  await page.goBack({ waitUntil: 'commit' });
+  await mode(page).toBe('ask');
+  await expect(page.locator('#ask')).toContainText('End this run?');
+  await go(page, 'Stay');
+  await mode(page).toBe('over');
+  expect((await state(page)).phase).toBe('goal');
+  await page.waitForTimeout(1000);
   await go(page, 'Main menu');
+  await mode(page).toBe('ask');
+  await page.locator('#askList button', { hasText: 'Main menu' }).click();
   await mode(page).toBe('title');
   await expect(page.locator('#best')).toContainText('all 20 waves survived');
   await page.reload();

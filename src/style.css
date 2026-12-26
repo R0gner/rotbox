@@ -37,7 +37,7 @@ h2 { font-size: clamp(26px, 3.4vw, 46px); }
 #hud, #banner { visibility: hidden; }
 [data-screen=game] #hud, [data-screen=game] #banner, [data-screen=pause] #hud, [data-screen=over] #hud { visibility: visible; }
 
-#title { gap: clamp(8px, 2.6vh, 28px); background: linear-gradient(rgba(8, 9, 12, .3), rgba(8, 9, 12, .8)); }
+#title { gap: clamp(8px, 2.6dvh, 28px); background: linear-gradient(rgba(8, 9, 12, .3), rgba(8, 9, 12, .8)); }
 #titleList button { font-size: 19px; }
 #titleList [data-i="0"] { font-size: 24px; }
 /* Not part of the menu: two small buttons in the lower corners */
@@ -47,7 +47,7 @@ h2 { font-size: clamp(26px, 3.4vw, 46px); }
 #titleCorners .sign { --icon: 18px; width: 18px; height: 18px; }
 /* Which version this is, between the two corners */
 #version { position: absolute; bottom: 0; left: 50%; translate: -50% 0; color: #d5d9e0; font-size: 12px; opacity: .55; pointer-events: none; }
-h1 { font-size: clamp(52px, min(13vw, 21vh), 200px); color: #fff; text-shadow: 0 6px 0 #14161c, 0 16px 50px #000; }
+h1 { font-size: clamp(52px, min(13vw, 21dvh), 200px); color: #fff; text-shadow: 0 6px 0 #14161c, 0 16px 50px #000; }
 h1 span { color: var(--red); }
 .slots { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(4, minmax(150px, 340px)); gap: 12px; }
 /*
@@ -55,7 +55,7 @@ h1 span { color: var(--red); }
  * moves with the character, the page or whoever joins, and free seats are just as high. Windows only change these numbers.
  * The body gets what the window has left, --rest is everything else on the screen. What does not fit into it scrolls (.exact).
  */
-.slots { --pad: 12px; --gap: 8px; --head: 26px; --field: 32px; --who: 40px; --turn: 38px; --keys: 20px; --portrait: 84px; --thing: 34px; --text: 14px; --rest: 625px; --body: clamp(200px, 100vh - var(--rest), 330px); }
+.slots { --pad: 12px; --gap: 8px; --head: 26px; --field: 32px; --who: 40px; --turn: 38px; --keys: 20px; --portrait: 84px; --thing: 34px; --text: 14px; --rest: 625px; --body: clamp(200px, 100dvh - var(--rest), 330px); }
 .slot { position: relative; height: calc(2 * var(--pad) + 4px + var(--head) + var(--field) + var(--who) + var(--body) + var(--turn) + var(--keys) + 5 * var(--gap)); padding: var(--pad); border: 2px dashed rgba(255, 255, 255, .22); border-radius: 12px; background: rgba(16, 18, 23, .66); display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.7; color: var(--dim); cursor: pointer; }
 .slot b { font-size: 16px; }
 .slot.on { cursor: default; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 17%, #101217); color: var(--ink); }
@@ -523,17 +523,17 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 .pl.far { flex: 0 1 210px; align-self: flex-end; }
 .pl .mate { display: none; }
 .pl.far small { color: var(--dim); font-weight: 700; }
-#hold { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24vh 20px 0; background: rgba(8, 9, 12, .6); text-align: center; pointer-events: none; }
+#hold { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24dvh 20px 0; background: rgba(8, 9, 12, .6); text-align: center; pointer-events: none; }
 #hold[hidden] { display: none; }
 #hold h2 { color: var(--c); }
 #hold h2 .icon { width: .75em; height: .75em; margin: -.12em .3em 0 0; }
 #hold span { font-size: 21px; font-weight: 700; text-shadow: 0 2px 8px #000; }
 #hold button { pointer-events: auto; padding: 12px 22px; border-radius: 10px; border: 2px solid var(--red); background: #33191a; font-size: 21px; font-weight: 700; }
-#hold.count { padding-top: 6vh; gap: 0; background: none; }
+#hold.count { padding-top: 6dvh; gap: 0; background: none; }
 /* Next to an open menu, not on top of it */
-:is([data-screen=pause], [data-screen=settings], [data-screen=graphics], [data-screen=sound], [data-screen=steering], [data-screen=controls], [data-screen=pads]) #hold.count { left: 62%; padding-top: 30vh; }
-#hold.count h2 { color: #fff; font-size: clamp(30px, 5vh, 54px); text-shadow: 0 4px 22px #000; }
-#hold b { font: 900 clamp(120px, 24vh, 260px)/1 "Arial Black", Impact, sans-serif; color: #ffcf63; text-shadow: 0 6px 34px #000; animation: count .9s both; }
+:is([data-screen=pause], [data-screen=settings], [data-screen=graphics], [data-screen=sound], [data-screen=steering], [data-screen=controls], [data-screen=pads]) #hold.count { left: 62%; padding-top: 30dvh; }
+#hold.count h2 { color: #fff; font-size: clamp(30px, 5dvh, 54px); text-shadow: 0 4px 22px #000; }
+#hold b { font: 900 clamp(120px, 24dvh, 260px)/1 "Arial Black", Impact, sans-serif; color: #ffcf63; text-shadow: 0 6px 34px #000; animation: count .9s both; }
 @keyframes count { 0% { opacity: 0; transform: scale(1.6); } 25% { opacity: 1; transform: none; } }
 #netStatus { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 10px; background: #7a1f18; font-weight: 800; z-index: 6; }
 #netStatus[hidden] { display: none; }
@@ -562,7 +562,7 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 #ask { background: rgba(8, 9, 12, .86); }
 #ask .note { font-size: 16px; }
 #debug { position: fixed; top: 8px; left: 10px; z-index: 5; font: 14px/1.4 ui-monospace, monospace; color: #b9ffb0; text-shadow: 0 1px 2px #000; pointer-events: none; }
-#fail { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 12vh 10vw; background: #111318; z-index: 9; }
+#fail { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 12dvh 10vw; background: #111318; z-index: 9; }
 #fail[hidden] { display: none; }
 @media (max-width: 900px) { .slots { width: 100%; grid-template-columns: repeat(2, minmax(140px, 1fr)); } .slot .hints { gap: 7px; } .keys { display: none; } .cell span { display: none; } }
 @media (max-width: 560px) { .slots { grid-template-columns: minmax(0, 1fr); } }
@@ -605,7 +605,7 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 .screen > * { flex-shrink: 0; max-width: 100%; }
 .screen > .list, #overText { flex-shrink: 1; min-height: 0; }
 /* The buttons are more important than the profiles above them */
-.screen > .slots { flex-shrink: 100; min-height: min(90px, 25vh); }
+.screen > .slots { flex-shrink: 100; min-height: min(90px, 25dvh); }
 #overList { flex-shrink: 0 !important; }
 #fail pre { min-height: 0; white-space: pre-wrap; user-select: text; }
 /* Notches and rounded corners of phones */
