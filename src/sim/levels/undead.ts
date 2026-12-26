@@ -65,7 +65,7 @@ export function crumble(u: Unit): void { u.hp = 0; u.state = (u.state ?? 0) | SP
 export const again = (u: Unit): boolean => !!((u.state ?? 0) & SPENT) && u.kind !== 'hydra';
 
 /** What the new habits of a level are paid with: share of the strength of the raised */
-const ARMY = [1, 1, 0.8, 0.55, 0.82];
+const ARMY = [1, 1, 0.83, 0.575, 0.82];
 export const worth = (tier: number): number => ARMY[tier - 1]!;
 
 /** Shoulder to shoulder: share of a bite that every other one this close takes off, and how many count */
@@ -200,7 +200,7 @@ const WHISPER = { seconds: 3, r: 30, each: 0.3, most: 3 };
 /** Every so many bolts, how many deaths it echoes, how close they have to be, seconds until it is gone, share of the damage of a bolt. bolt: factor on the one that brings it */
 const HEX = { every: 6, deaths: 3, r: 170, seconds: 8, damage: 1.2, bolt: 1.7 };
 /** Notes that can wait, how far each one finds somebody, seconds between two, share of the damage of a bolt */
-export const NOTES = { most: 5, range: 420, apart: 0.08, damage: 0.33, speed: 640 };
+export const NOTES = { most: 5, range: 420, apart: 0.08, damage: 0.28, speed: 640 };
 
 /** A bolt that comes past one of the own dead, or past a place where somebody has just fallen, takes strength along */
 function listen(sim: Sim, b: number): void {
@@ -444,8 +444,8 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       { power: 1.15, hit: gnaw, fly: chatter, ends: lastBite },
-      { power: 1.25, hit: join },
-      { power: 1.27, attack: sendAll, ends: comeHome, carried: keepWatch },
+      { power: 1.16, hit: join },
+      { power: 1.18, attack: sendAll, ends: comeHome, carried: keepWatch },
     ],
     replay(sim, e) {
       const by = Math.max(0, e.player);
@@ -456,10 +456,10 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   soulstorm: {
     levels: [
       {},
-      { power: 1.15, ends: drift, carried: guard },
-      { power: 1.3, hit: lament },
+      { power: 1.26, ends: drift, carried: guard },
+      { power: 1.58, hit: lament },
       {
-        power: 1.35, attack: inARow, fly: whirl,
+        power: 1.62, attack: inARow, fly: whirl,
         carried(sim, p, slot) { if (p.weaponCd[slot] < -EYE_OF.rest) p.beat[slot] = waiting(p.beat[slot]); guard(sim, p, slot); },
       },
     ],
