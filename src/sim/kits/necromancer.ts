@@ -1,9 +1,10 @@
 /** Necromancer: see CHARACTERS in content.ts */
-import { RAISE, RISEN, SOULS, WRAITH, raiseMost, raiseSeconds, unit, wraithSeconds, zombieHpScale } from '../content';
+import { RISEN, SOULS, WRAITH, raiseMost, raiseSeconds, unit, wraithSeconds, zombieHpScale } from '../content';
 import { rising } from '../corpses';
 import { BTN_ABILITY1, TICK, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addUnit } from '../units';
+import { HYDRA, bury, crumble, worth } from '../levels/undead';
 import type { Kit } from './types';
 
 /** Everything of this player that was raised */
@@ -17,16 +18,18 @@ export const necromancer: Kit = {
       p.invuln = Math.max(p.invuln, p.form);
     },
     raise(sim, p, tier, power) {
-      const strength = power * (1 + SOULS.power * p.souls);
+      const strength = power * worth(tier) * (1 + SOULS.power * p.souls);
       p.souls = 0;
       if (sim.replica) return;
-      const dead = rising(sim, p), before = raised(sim, p);
+      const dead = rising(sim, p), all = raised(sim, p), before = all.filter((u) => u.kind !== 'hydra');
+      // A hydra takes the places of those it was made of
+      const most = raiseMost(tier) - (all.length - before.length) * HYDRA.heads;
       sim.corpses = sim.corpses.filter((c) => !dead.includes(c));
       // No more than the level allows: the oldest crumble
-      for (const u of before.slice(0, Math.max(0, before.length + dead.length - raiseMost(tier)))) u.hp = 0;
+      for (const u of before.slice(0, Math.max(0, before.length + dead.length - most))) crumble(u);
       for (const c of dead) {
         const u = addUnit(sim, p, RISEN[c.type]!, c.x, c.y, strength);
-        if (u) { u.life = raiseSeconds(tier); u.state = Math.round(RAISE.rise / TICK); }
+        if (u) { u.life = raiseSeconds(tier); bury(u, tier); }
       }
     },
   },

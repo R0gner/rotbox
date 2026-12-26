@@ -260,7 +260,7 @@ const SHARED_BROKEN: Partial<Record<UnitKind, Effect>> = {
   }, { room: 'near', trim: -2, gate: 60 }),
 };
 const BROKEN_SOUNDS = join<UnitKind, Effect>(SHARED_BROKEN, (l) => l.brokenSounds);
-export const brokenSound = (kind: UnitKind): Effect => BROKEN_SOUNDS[kind] ?? (kind.startsWith('risen') || kind === 'colossus' ? BONES : RUBBLE);
+export const brokenSound = (kind: UnitKind): Effect => BROKEN_SOUNDS[kind] ?? (kind.startsWith('risen') || kind === 'colossus' || kind === 'hydra' ? BONES : RUBBLE);
 
 // ── Hits and kills ─────────────────────────────────────────────────
 

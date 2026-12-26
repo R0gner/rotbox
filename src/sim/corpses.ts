@@ -6,11 +6,13 @@ import { TICK, type Player, type Sim } from './sim';
 export interface Corpse { x: number; y: number; type: number; age: number }
 
 const raises = (p: Player): boolean => p.abilities[1].id === 'raise';
+/** Somebody whose wand hears where one has just fallen, see levels/undead.ts */
+const listens = (p: Player): boolean => p.weapons.some((w) => w.id === 'wand' && w.tier > 1);
 const LONGEST = Math.max(...RAISE.window);
 
-/** Remembers a dead zombie, as long as there is somebody who could raise it */
+/** Remembers a dead zombie, as long as there is somebody who could raise or hear it */
 export function bury(sim: Sim, x: number, y: number, type: number): void {
-  if (!sim.players.some(raises)) return;
+  if (!sim.players.some((p) => raises(p) || listens(p))) return;
   sim.corpses.push({ x, y, type, age: 0 });
   if (sim.corpses.length > RAISE.remember) sim.corpses.shift();
 }
