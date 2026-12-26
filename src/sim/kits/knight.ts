@@ -1,5 +1,5 @@
 /** Knight: see CHARACTERS in content.ts */
-import { byTier, BASH, SHIELD, TAUNT, ZOMBIES, ZONES, Z_BOSS, Z_BRUTE, levelPower, zombieHpScale } from '../content';
+import { byTier, BASH, SHIELD, TAUNT, ZOMBIES, ZONES, Z_BOSS, Z_BRUTE, levelPower, gearScale } from '../content';
 import { rulesOf } from '../levels';
 import { BTN_ABILITY1, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, TICK, angleDiff, type Player, type Sim } from '../sim';
 import { foes } from '../duel';
@@ -164,7 +164,7 @@ function block(sim: Sim, p: Player, shield: Shield, how: 0 | 1 | 2, absorbed: nu
 /** Costs nothing: acid flies back where it came from, a biter is stunned */
 function perfect(sim: Sim, p: Player, shield: Shield, a: number, biter: number, acid: boolean): void {
   block(sim, p, shield, 1, 0);
-  if (acid) sim.spawnBullet(p.x + Math.cos(a) * 22, p.y + Math.sin(a) * 22, a, SHIELD.acidSpeed, 1, sim.damageOf(p, SHIELD.acid * levelPower(shield.id, shield.tier) * zombieHpScale(sim.wave), 'melee'), 80, 1, 0, p.id, false, false, SOURCE[shield.id]);
+  if (acid) sim.spawnBullet(p.x + Math.cos(a) * 22, p.y + Math.sin(a) * 22, a, SHIELD.acidSpeed, 1, sim.damageOf(p, SHIELD.acid * levelPower(shield.id, shield.tier) * gearScale(sim.wave), 'melee'), 80, 1, 0, p.id, false, false, SOURCE[shield.id]);
   if (biter < 0) return;
   sim.zstun[biter] = Math.max(sim.zstun[biter]!, sim.ztype[biter] === Z_BOSS ? SHIELD.stun / 3 : SHIELD.stun);
   sim.zstate[biter] = 0;
@@ -174,7 +174,7 @@ function perfect(sim: Sim, p: Player, shield: Shield, a: number, biter: number, 
 function pushBack(sim: Sim, p: Player, shield: Shield, i: number, a: number): void {
   const knock = shield.def.knock * (1 + p.stats.knock / 100) * (rules(shield).repels?.(p, shield) ?? 1), x = Math.cos(a) * knock, y = Math.sin(a) * knock;
   if (shield.def.spikes) {
-    sim.hurtZombie(i, sim.damageOf(p, shield.def.damage * levelPower(shield.id, shield.tier) * zombieHpScale(sim.wave), 'melee'), x, y, p.id, false, false, SOURCE[shield.id]);
+    sim.hurtZombie(i, sim.damageOf(p, shield.def.damage * levelPower(shield.id, shield.tier) * gearScale(sim.wave), 'melee'), x, y, p.id, false, false, SOURCE[shield.id]);
     return;
   }
   const push = ZOMBIES[sim.ztype[i]!]!.push;
