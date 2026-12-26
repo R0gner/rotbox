@@ -28,6 +28,7 @@ import {
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
 import { MARK_COLORS, drawCrates, drawSign, marked } from './looks/crates';
+import { drawTrophies } from './looks/spoils';
 import { drawCoins } from './looks/coins';
 import { drawGenerator } from './looks/generator';
 import { drawSupply } from './looks/supply';
@@ -786,6 +787,7 @@ export class Renderer {
     drawCrates(this, sim);
     drawGenerator(this, sim);
     drawSupply(this, sim);
+    drawTrophies(this, sim);
     for (const u of sim.units) {
       const x = lerp(u.px, u.x), y = lerp(u.py, u.y), d = unit(u.kind), left = u.hp / u.max;
       // Walls and their building sites fill their tile, bring their own shadow and show their damage themselves

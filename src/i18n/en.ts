@@ -478,6 +478,9 @@ export const en = {
     wave: (n: number) => `Wave ${n}`, waveOf: (n: number, goal: number) => `Wave ${n} / ${goal}`,
     left: (n: number) => `${n} left`,
     cleared: 'Cleared!', coinsLost: (n: string) => `${n} ${n === '1' ? 'coin' : 'coins'} left lying and lost`,
+    claim: 'Pick up what is left!', claimLeft: (s: number) => `Collect: ${s} s`,
+    /** Both are HTML */
+    award: (who: string, what: string) => `${who} gets ${what}`,
     down: 'Down, back after the wave', downMedic: 'Down, a medic can help', revived: 'Back on their feet!', spared: 'Still standing!',
     zombies: (n: number) => `${n} zombies`,
     boss: 'The Box is coming!',
@@ -685,7 +688,7 @@ export const en = {
       smallBlast: 'Small explosion', blast: 'Explosion', bigBlast: 'Big explosion', fire: 'Catches fire', bigFire: 'Big fire', dry: 'Empty weapon', drawn: 'Bow fully drawn', chip: 'Repaired',
       hurt: 'Hurt', down: 'Goes down', revived: 'Revived', healed: 'Healed', spared: 'Adrenaline blocks a deadly hit', touchdown: 'Lands after a jump', saved: 'Survives a deadly hit', dodge: 'Dodges', appear: 'Visible again', leech: 'Drinks blood',
       block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', coin: 'Coin', gathered: 'Coins heal',
-      wave: 'A wave begins', bossWave: 'The Box is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', goal: 'All waves survived', over: 'Overrun',
+      wave: 'A wave begins', bossWave: 'The Box is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', goal: 'All waves survived', over: 'Overrun', trophy: 'The Box leaves a present', claim: 'Time to collect', award: 'A present is opened',
       freeze: 'Ice barrel', discharge: 'Electric barrel', looterComes: 'A loot runner shows up', looterGone: 'A loot runner gets away', crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', plane: 'A plane brings a supply drop', supply: 'A supply drop lands', supplyGone: 'A supply drop is gone', generatorStarts: 'A generator starts', generatorStopped: 'Starting it is interrupted', generatorOut: 'A generator burns out', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
     },
     ui: {

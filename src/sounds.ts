@@ -570,6 +570,20 @@ const PRIZE_SOUNDS: Record<PrizeClass, Effect> = {
   // A trombone that has no hope left
   rubbish: effect('skill', 1.1, (s) => { [311, 294, 277].forEach((f, i) => horn(s, f, f * 0.985, 0.17, 0.4, i * 0.19, 0.02)); horn(s, 262, 196, 0.5, 0.42, 0.57, 0.02); }),
 };
+/** Something precious falls to the ground and keeps ringing */
+const TROPHY = effect('alarm', 1.2, (s) => {
+  s.thump(150, 70, 0.18, 0.8);
+  [1047, 1319, 1568, 2093].forEach((f, i) => s.ring(f, 0.7, 0.16, 0.05 + i * 0.07));
+}, { room: 'far' });
+/** The paper tears, a drum roll of a moment, and there it is */
+const AWARD = effect('alarm', 1.7, (s) => {
+  s.burst(0.16, 0.5, 'bandpass', 2600, 5200, 0.9);
+  for (let i = 0; i < 5; i++) s.knock([240, 520], 0.05, 0.3, 0.06 + i * 0.05);
+  [392, 523, 659, 784].forEach((f, i) => horn(s, f, f, i === 3 ? 0.95 : 0.15, 0.3, 0.32 + i * 0.09, 0.015));
+  bar(s, 1047, 0.8, 0.4, 0.6); s.ring(3136, 0.8, 0.08, 0.62);
+}, { room: 'far', trim: 1 });
+/** Nobody is left, now it is about the prize: light and quick, so that it does not sound like the end of the wave */
+const CLAIM = effect('alarm', 1, (s) => { [659, 784, 988, 784, 988, 1319].forEach((f, i) => bar(s, f, i === 5 ? 0.5 : 0.18, 0.45, i * 0.085)); s.thump(120, 70, 0.2, 0.5); }, { variants: 1 });
 const SPENT = effect('load', 0.4, (s) => { s.click(1500, 0.6); s.click(1200, 0.5, 0.07); s.knock([260, 590], 0.14, 0.6, 0.15); }, { trim: 3 });
 
 /** null: can be seen but not heard, or is heard elsewhere */
@@ -600,6 +614,9 @@ export const EVENT_SOUNDS: Heard = {
   reel: (_, say) => say(REEL),
   prize: (e, say) => say(PRIZE_SOUNDS[classOf(e.weapon)]),
   spent: (_, say) => say(SPENT),
+  trophy: (_, say) => say(TROPHY),
+  award: (_, say) => say(AWARD),
+  claim: (_, say) => say(CLAIM),
   dash: (_, say) => say(DASH),
   touchdown: (_, say) => say(TOUCHDOWN),
   tool: (e, say, tier) => say(weaponSound(e.weapon, tier).shot),

@@ -18,10 +18,11 @@ export const TABLE = [
   [/^src\/icons(\.ts|\/)/, ['icons', 'viewport', 'phone']],
 
   [/^src\/render\/looks\/coins\.ts$|^src\/sim\/coins\.ts$/, ['coins', 'draws', 'lab', 'local', 'online']],
+  [/^src\/render\/looks\/spoils\.ts$|^src\/sim\/spoils\.ts$/, ['spoils', 'coins', 'draws', 'lab', 'local', 'online']],
   [/^src\/render\/looks\/crates\.ts$|^src\/sim\/(crates|levels\/crates)\.ts$/, ['crates', 'drop', 'draws', 'lab', 'local', 'online']],
   [/^src\/render\/looks\/(supply|generator)\.ts$|^src\/sim\/(supply|generator)\.ts$/, ['drop', 'crates', 'draws', 'lab', 'local', 'online']],
   [/^src\/render\/looks\/field\.ts$|^src\/sim\/(barrels|looter)\.ts$/, ['field', 'crates', 'draws', 'lab', 'local', 'online']],
-  [/^src\/render\//, ['draws', 'crates', 'drop', 'field', 'coins', 'lab', 'characters', 'levels']],
+  [/^src\/render\//, ['draws', 'crates', 'drop', 'field', 'coins', 'spoils', 'lab', 'characters', 'levels']],
   [/^src\/graphics\.ts$/, ['draws', 'local', 'viewport']],
 
   [/^src\/(audio|mixer|sounds|synth|voices)\.ts$|^src\/music(\.ts|\/)/, ['music', 'soundlab', 'settings']],
@@ -46,7 +47,7 @@ export const TABLE = [
   [/^src\/sim\/bot\.ts$/, ['bots', 'arena', 'lab', 'local']],
   // Rules are the matter of the unit tests. Here: the abilities, prices and texts that the browser shows, and the prediction.
   [/^src\/sim\/kits\//, ['characters', 'medic', 'builder', 'lab', 'draws', 'info', 'catalogue', 'online', 'levels']],
-  [/^src\/sim\//, [...LAYOUT, ...ONLINE, 'local', 'ammo', 'shop', 'info', 'lab', 'draws', 'catalogue', 'bots', 'touch', 'music', 'crates', 'drop', 'field', 'coins']],
+  [/^src\/sim\//, [...LAYOUT, ...ONLINE, 'local', 'ammo', 'shop', 'info', 'lab', 'draws', 'catalogue', 'bots', 'touch', 'music', 'crates', 'drop', 'field', 'coins', 'spoils']],
 ];
 /** Quick, and says at once if nothing works at all */
 const ALWAYS = ['smoke'];
