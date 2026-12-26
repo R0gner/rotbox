@@ -3,11 +3,11 @@
  * On clients nothing in here hurts or changes anybody. All damage is final, so take it through sim.damageOf before.
  * Numbers belong into the file of the level, only what is the same for all of them stands here.
  */
-import { ZOMBIES, Z_BOSS, Z_BRUTE } from '../content';
+import { ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER, shareOf } from '../content';
 import { foes } from '../duel';
 import { ignite } from '../burn';
 import { SOURCE, type Source } from '../tally';
-import { TICK, visible, type Player, type Sim } from '../sim';
+import { PLAYER_RADIUS, TICK, visible, type Player, type Sim } from '../sim';
 import { rulesOf } from '.';
 
 /** Chilled zombies are this much slower */
@@ -17,11 +17,12 @@ export const MOST = 12;
 
 /** Every tick, before the zombies move */
 export function stepStatus(sim: Sim): void {
-  const { zair, zchill, zmarkt, zfly } = sim;
+  const { zair, zchill, zfear, zmarkt, zfly } = sim;
   for (let i = 0; i < sim.zn; i++) {
     if (zair[i]! > 0) zair[i] = Math.max(0, zair[i]! - TICK);
     if (zfly[i]! > 0 && (zfly[i] = Math.max(0, zfly[i]! - TICK)) < TICK / 2) land(sim, i);
     if (zchill[i]! > 0) zchill[i] = Math.max(0, zchill[i]! - TICK);
+    if (zfear[i]! > 0) zfear[i] = Math.max(0, zfear[i]! - TICK);
     if (zmarkt[i]! > 0 && (zmarkt[i] = Math.max(0, zmarkt[i]! - TICK)) === 0) sim.zmark[i] = 0;
   }
 }
@@ -31,6 +32,15 @@ export function show(sim: Sim, of: Source, tier: number, kind: number, at: { x: 
   const { x, y, a = 0, n = 0, player = -1, seen = false } = at;
   if (sim.replica && !seen) return;
   sim.events.push({ t: 'form', of, tier, kind, x, y, a, n: Math.min(255, n), player, seen });
+}
+
+/**
+ * For whatever counts kills in whole numbers: how many usual zombies a dead one was. Many weak ones (see SHIFT) would pay off
+ * twice otherwise. What is left of a whole one counts by chance.
+ */
+export function usual(sim: Sim, z: number): number {
+  const n = shareOf(sim.omen, sim.ztype[z]!), rest = n % 1;
+  return n - rest + Number(rest > 0 && sim.rng.next() < rest);
 }
 
 /** Stops a zombie. The big ones shake it off sooner. */
@@ -70,6 +80,14 @@ export function hurl(sim: Sim, z: number, dx: number, dy: number, seconds: numbe
 function land(sim: Sim, z: number): void {
   sim.zfly[z] = sim.zair[z] = sim.zkx[z] = sim.zky[z] = 0;
   if (sim.zhp[z]! > 0) rulesOf('springplate', sim.zflytier[z]!).lands?.(sim, z, sim.zflyby[z]!, sim.zflytier[z]!);
+}
+/** Makes a zombie run away. A brute gets over it sooner, a boss is not afraid, and a loot runner runs anyway. */
+export function scare(sim: Sim, z: number, seconds: number): void {
+  const type = sim.ztype[z]!;
+  if (sim.replica || type === Z_BOSS || type === Z_LOOTER) return;
+  sim.zfear[z] = Math.max(sim.zfear[z]!, type === Z_BRUTE ? seconds / 2 : seconds);
+  sim.zstate[z] = 0;
+  sim.zcd[z] = Math.max(sim.zcd[z]!, sim.zfear[z]!);
 }
 export function chill(sim: Sim, z: number, seconds: number): void {
   if (!sim.replica) sim.zchill[z] = Math.max(sim.zchill[z]!, seconds);
@@ -133,6 +151,43 @@ export function splash(sim: Sim, s: Splash): number {
     hits++;
   }
   return hits;
+}
+
+export interface Strip {
+  of: Source;
+  by: number;
+  /** From here on into this direction, so long, and half as wide to each side */
+  x: number; y: number; a: number; long: number; half: number;
+  dmg: number;
+  stun?: number;
+  knock?: number;
+  /** Share of the damage against players of another side, half of it if left out */
+  duel?: number;
+  most?: number;
+  /** Ids of those that have had their share, or -(player + 1). Whoever is hit now is added. */
+  met?: Set<number>;
+}
+/** Everybody on a straight strip. Walls keep it off. */
+export function strip(sim: Sim, { of, by, x, y, a, long, half, dmg, stun = 0, knock = 0, duel = 0.5, most = MOST, met }: Strip): void {
+  if (sim.replica) return;
+  const cx = Math.cos(a), cy = Math.sin(a), p = sim.players[by]!;
+  const under = (tx: number, ty: number, r: number) => {
+    const along = (tx - x) * cx + (ty - y) * cy;
+    return along > -r && along < long + r && Math.abs((tx - x) * cy - (ty - y) * cx) < half + r && sim.map.lineOfSight(x, y, tx, ty);
+  };
+  let hits = 0;
+  sim.forNear(x + (cx * long) / 2, y + (cy * long) / 2, long / 2 + half, (z) => {
+    if (hits >= most || sim.zhp[z]! <= 0 || met?.has(sim.zid[z]!) || !under(sim.zx[z]!, sim.zy[z]!, radiusOf(sim, z) * 0.6)) return;
+    hits++;
+    met?.add(sim.zid[z]!);
+    daze(sim, z, stun);
+    sim.hurtZombie(z, dmg, cx * (knock || 1), cy * (knock || 1), by, false, false, SOURCE[of]);
+  });
+  for (const o of sim.players) {
+    if (!o.alive || !foes(o, p) || met?.has(-(o.id + 1)) || !under(o.x, o.y, PLAYER_RADIUS)) continue;
+    met?.add(-(o.id + 1));
+    sim.strike(o, by, dmg * duel, x, y, { source: SOURCE[of], knock, stun });
+  }
 }
 
 export interface Chain {

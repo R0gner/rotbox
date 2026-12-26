@@ -5,6 +5,7 @@ import { BTN_ABILITY1, TICK, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addUnit } from '../units';
 import { HYDRA, bury, crumble, worth } from '../levels/undead';
+import { rulesOf } from '../levels';
 import type { Kit } from './types';
 
 /** Everything of this player that was raised */
@@ -46,7 +47,12 @@ export const necromancer: Kit = {
       const started = p.form === wraithSeconds(p.abilities[0].tier);
       p.form = pressed & BTN_ABILITY1 && !started ? 0 : Math.max(0, p.form - TICK);
       // What was left of the protection ends with the form
-      if (p.form <= 0) { p.invuln = Math.min(p.invuln, 0.25); return; }
+      if (p.form <= 0) {
+        p.invuln = Math.min(p.invuln, 0.25);
+        const { tier } = p.abilities[0];
+        if (!sim.replica) rulesOf('wraith', tier).over?.(sim, p, tier);
+        return;
+      }
       if (sim.replica) return;
       for (const u of raised(sim, p)) {
         if (Math.hypot(u.x - p.x, u.y - p.y) > WRAITH.healRange) continue;

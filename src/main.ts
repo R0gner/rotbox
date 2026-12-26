@@ -116,6 +116,8 @@ async function boot(): Promise<void> {
   /** Plays the computer players of a local game */
   let bots = new Bots(0);
   let shopSince = 0;
+  /** The last frame of the shop */
+  let shopAt = 0;
   let invited = normalizeCode(location.hash.slice(1));
   let letters = '', cursor = 0;
   let debug = stress > 0, simMs = 0, drawMs = 0, fps = 60;
@@ -220,9 +222,9 @@ async function boot(): Promise<void> {
     if (typeof who === 'number') { botDetails[who] = !botDetails[who]; return; }
     if (!detailed.delete(who)) detailed.add(who);
   }
-  /** Shoulder buttons or the page key: the own card, or that of the bot the cursor is on */
+  /** The button for details: the own card, or that of the bot the cursor is on */
   function pageButton(d: Device, m: MenuInput): void {
-    if (!m.prev && !m.next && !m.page) return;
+    if (!m.details) return;
     const bot = busyWithBot(d) ? cursorAtBot() : -1;
     if (bot >= team().length) return; // at the button for another one
     turnPage(bot < 0 ? d : bot);
@@ -320,7 +322,7 @@ async function boot(): Promise<void> {
   const scrolls = (what: string): Hint[] => ([...document.querySelectorAll(what)].some(canScroll) ? [[[t.keys.rightStick], t.hints.scroll]] : []);
   /** Where the cursor of a player is on the overview decides what the buttons do: in the menu, at a bot, at the button for another one */
   function atOverview(d: Pad): Hint[] {
-    const h = t.hints, name: Hint = [[d.sign('alt')], h.name], page = (who: Device | number): Hint => [[d.sign('prev'), d.sign('next')], ui.detailed(who) ? h.overview : h.details], sides = (what: string): Hint => [['ArrowLeft', 'ArrowRight'], what], confirm = (what: string): Hint => [[d.sign('confirm')], what], text = scrolls(`.screen ${cardOf(d)} .exact`);
+    const h = t.hints, name: Hint = [[d.sign('alt')], h.name], page = (who: Device | number): Hint => [[d.sign('details')], ui.detailed(who) ? h.overview : h.details], sides = (what: string): Hint => [['ArrowLeft', 'ArrowRight'], what], confirm = (what: string): Hint => [[d.sign('confirm')], what], text = scrolls(`.screen ${cardOf(d)} .exact`);
     if (busyWithBot(d)) return cursorAtBot() < team().length ? [sides(h.character), page(cursorAtBot()), ...text, confirm(h.skill), [[d.sign('extra')], h.remove], name] : [confirm(t.setup.addBot), name];
     // Somebody else is at the bots: up and down take the cursor from there
     if (onCard()) return [[['ArrowUp', 'ArrowDown'], h.menu], sides(h.character), page(d), ...text, name];
@@ -347,7 +349,7 @@ async function boot(): Promise<void> {
       ];
       case 'code': return [on('confirm', h.select), ...(letters ? [on('alt', h.erase)] : []), ...(letters.length === CODE_LENGTH ? [on('start', t.online.join)] : []), on('back', h.back)];
       case 'catalogue': return [[[d.sign('prev'), d.sign('next')], h.section], [[t.keys.rightStick], h.scroll], ...info, on('back', h.back)];
-      case 'shop': return own ? [[[d.sign('prev'), d.sign('next')], h.page], ...scrolls(`.col[data-p="${pidOf(d)}"] .page`), ...info, on('start', h.menu)] : [];
+      case 'shop': return own ? [[[d.sign('prev'), d.sign('next')], h.page], ...scrolls(`.col[data-p="${pidOf(d)}"] .page`), ...(ui.shop.isElsewhere(pidOf(d)) ? [on('back', t.shop.pages.offers)] : []), ...info, on('start', h.menu)] : [];
       case 'game': {
         if (!sim.lab || demo) return [];
         if (padMenu.operator !== d) return own && !padMenu.operator ? [on('page', h.panels)] : [];
@@ -1135,9 +1137,10 @@ async function boot(): Promise<void> {
   }
   function shopMenu(read: Pressed, now: number): void {
     for (const [d, m] of read) if (m.start && !m.enter && seatFor(d) >= 0) { pause(d); return; }
-    if (net?.pause) confirmPause(inputs.devices, (d) => read.get(d)!);
+    if (net?.pause) { ui.shop.letGo(); confirmPause(inputs.devices, (d) => read.get(d)!); }
     for (const { pid, device } of net?.pause ? [] : locals())
-      if (sim.phase === 'shop' && sim.players[pid]) ui.shop.input(sim, pid, read.get(device)!, act);
+      if (sim.phase === 'shop' && sim.players[pid]) ui.shop.input(sim, pid, read.get(device)!, act, now - shopAt);
+    shopAt = now;
     if (autoplay && !net && sim.phase === 'shop') botShop(sim, 0);
     if (!net && now - shopSince > BOT_SHOP_MS) bots.shop(sim);
     ui.shop.draw(sim, locals(), net?.shopLeft ?? 0);
@@ -1453,7 +1456,7 @@ async function boot(): Promise<void> {
   });
   closeButton.innerHTML = icon('ui', 'cross');
   document.getElementById('shopMenu')!.addEventListener('click', openPause);
-  document.getElementById('shopCols')!.addEventListener('mousemove', (e) => { if (!net?.pause && !touch.active) ui.shop.hover(sim, e); });
+  document.getElementById('shopCols')!.addEventListener('mousemove', (e) => { if (!net?.pause && !touch.active) ui.shop.hover(e); });
   codeInput.addEventListener('input', () => codeLetters(codeInput.value));
   codeKeys.addEventListener('mousedown', (e) => e.preventDefault()); // the field keeps the real keys
   codeKeys.addEventListener('click', (e) => { const c = (e.target as HTMLElement).dataset.c; if (c) addLetter(c); });

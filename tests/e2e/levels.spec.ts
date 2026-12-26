@@ -83,7 +83,7 @@ test('shop: the card says what the next level is, and buying it shows the new fo
 
 /** A real room of the server, only that it lives in here, where the test can put something into the shop */
 function host() {
-  const room = new Room('LVLS', () => 4242), pages: Page[] = [];
+  const room = new Room('LVLS', () => 4242), pages: Page[] = [], sent: string[] = [];
   let token = 0;
   let next = performance.now();
   const loop = setInterval(() => { for (; next <= performance.now(); next += 1000 / 60) room.tick(); }, 4);
@@ -96,6 +96,7 @@ function host() {
       ws.onMessage((data) => {
         if (typeof data !== 'string') { if (member) room.input(member, data); return; }
         const msg = JSON.parse(data);
+        sent.push(msg.t);
         if (member) { room.message(member, msg); return; }
         const joined = room.join(link, String(token++), msg.players ?? 1, msg.chars, msg.profiles);
         if (joined !== 'full') member = joined;
@@ -106,11 +107,11 @@ function host() {
     pages.push(page);
     return page;
   };
-  return { room, open, close: async () => { clearInterval(loop); for (const p of pages) await p.context().close(); } };
+  return { room, sent, open, close: async () => { clearInterval(loop); for (const p of pages) await p.context().close(); } };
 }
 
 test('online: one player levels up, the other one sees the new form', async ({ browser }) => {
-  const { room, open, close } = host();
+  const { room, sent, open, close } = host();
   const a = await open(browser), b = await open(browser);
   await createOnline(a);
   await joinOnline(b);
@@ -129,6 +130,16 @@ test('online: one player levels up, the other one sees the new form', async ({ b
   await expect(a.locator('.levelup')).toContainText('Flame Tower');
   expect(s.players[0]!.abilities[1]).toEqual({ id: 'turret', tier: 2 });
   await expect.poll(() => sim<number>(b, 'sim.players[0].abilities[1].tier')).toBe(2);
+
+  // The server hears about being ready only once the key has been held
+  await tap(a, 'KeyE');
+  await a.waitForTimeout(600);
+  expect(sent).not.toContain('ready');
+  await a.keyboard.down('KeyE');
+  await expect.poll(() => s.players[0]!.ready).toBe(true);
+  await a.waitForTimeout(500);
+  await a.keyboard.up('KeyE');
+  expect(sent.filter((m) => m === 'ready')).toHaveLength(1);
 
   s.startWave();
   s.god = true;

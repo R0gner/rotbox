@@ -344,6 +344,10 @@ const RECAST: Partial<Record<AbilityId, (s: Scene) => boolean>> = {
     s.sim.forNear(u.x, u.y, 90, () => { there++; });
     return there === 0;
   },
+  // The second half of the way in another direction, if there are still some over there. Where to is up to WAYS.
+  ram: (s) => s.p.ram > 0 && s.p.ram < 0.3 && s.crowd >= 2,
+  // The second one after the first
+  grenade: (s) => s.p.after[s.p.abilities[0].id === 'grenade' ? 0 : 1] > 0.05,
   raise: (s) => limbs(s.sim, s.p).length > 0 && (s.crowd >= 2 || s.around >= 4 || s.boss),
 };
 /** How crowded a place is: 0 = nobody within reach */
@@ -515,7 +519,8 @@ class SkillBot implements Bot {
       }
     }
     buttons |= KITS[p.char]?.bot?.(sim, p, face) ?? 0;
-    return { mx: plan.mx, my: plan.my, ax: Math.cos(face), ay: Math.sin(face), buttons };
+    const still = KITS[p.char]?.stands?.(sim, p);
+    return { mx: still ? 0 : plan.mx, my: still ? 0 : plan.my, ax: Math.cos(face), ay: Math.sin(face), buttons };
   }
 
   /** Looks around and makes up its mind */
@@ -543,7 +548,7 @@ class SkillBot implements Bot {
     }
     // A clone looks just like whoever left it there
     if (sim.arena) for (const u of sim.units)
-      if (isClone(u.kind) && u.owner !== p.id && notices(sim, p, u)) seen.push({ x: u.x, y: u.y, d: Math.hypot(u.x - p.x, u.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: true });
+      if ((isClone(u.kind) || u.kind === 'image') && u.owner !== p.id && notices(sim, p, u)) seen.push({ x: u.x, y: u.y, d: Math.hypot(u.x - p.x, u.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: true });
     seen.sort((a, b) => a.d - b.d);
     // Opponents of the lab hunt the players and only care about zombies that get close
     const worth = (e: Enemy) => e.d + (p.team && !e.player && e.d > 140 ? 2000 : 0);

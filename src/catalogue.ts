@@ -15,19 +15,23 @@ import {
   type AbilityId, type Category, type CharacterId, type ItemId, type Rarity, type WeaponId,
 } from './sim/content';
 import { PLAYER_RADIUS } from './sim/sim';
-import { abilityValues, cooldownText, enemyValues, weaponValues, type Value } from './values';
+import { NONE, abilityValues, cooldownText, enemyValues, weaponValues, type Value } from './values';
 
 // ── Rows ───────────────────────────────────────────────────────────
 
 const keysOf = <K extends string>(o: Record<K, unknown>) => Object.keys(o) as K[];
 
+/** Letters in a cell of the table at most */
+const WORDS = 14;
 /** What is the same at every tier becomes a list, the rest a table with one column per tier */
 function values(all: readonly Value[], tiers: number): { facts: string; table: string } {
   const list = Array.from({ length: tiers }, (_, i) => i + 1);
   const rows = all.map(({ label, at }) => ({ label, cells: list.map(at) }));
-  const fixed = rows.filter((r) => new Set(r.cells).size === 1), growing = rows.filter((r) => !fixed.includes(r));
+  // Words do not fit into a column. They say from which tier on they are true.
+  const fixed = rows.filter((r) => new Set(r.cells).size === 1 || r.cells.some((c) => c.replace(/<[^>]*>|&\w+;/g, '').length > WORDS)), growing = rows.filter((r) => !fixed.includes(r));
+  const said = (cells: string[]) => cells.flatMap((c, i) => (c === (i ? cells[i - 1] : NONE) ? [] : [i ? `<b>${roman(i + 1)}</b> ${c}` : c])).join('<br>');
   return {
-    facts: `<dl>${fixed.map((r) => `<div><dt>${r.label}</dt><dd>${r.cells[0]}</dd></div>`).join('')}</dl>`,
+    facts: `<dl>${fixed.map((r) => `<div><dt>${r.label}</dt><dd>${said(r.cells)}</dd></div>`).join('')}</dl>`,
     table: growing.length ? `<table><tr><th>${t.catalogue.tier}</th>${list.map((n) => `<th>${roman(n)}</th>`).join('')}</tr>${
       growing.map((r) => `<tr><td>${r.label}</td>${r.cells.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>` : '',
   };

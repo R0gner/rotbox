@@ -16,7 +16,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, BACK = 8, START = 9, R3 = 11;
+const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, RT = 7, BACK = 8, START = 9, R3 = 11;
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
 async function open(page: Page, path = '/?seed=5', pads = 1, kinds: Kind[] = []): Promise<void> {
   await fakePads(page, pads);
@@ -74,7 +74,7 @@ function complete(t: Tour, screen: string, least: number, shortcuts: string[] = 
 /** In the corner of every menu, tests go back with the button for it all the time */
 const CLOSE = ['#close: back'];
 /** The first button for a bot is part of the menu, those after it do the same */
-const CARD = ['.add: confirm', '.name: alt', '.slot: confirm', '.turn: next', 'button: left', 'button: right'];
+const CARD = ['.add: confirm', '.name: alt', '.slot: confirm', '.turn: details', 'button: left', 'button: right'];
 const SEATS = [...CLOSE, ...CARD];
 
 test('title, players, bots, settings and what is below, online and dev: every element can be reached', async ({ page }) => {
@@ -156,8 +156,13 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   complete(await tour(page, [DOWN]), 'pause', 4, CLOSE);
   await quick(page, 0, B); await mode(page).toBe('game');
   await openShop(page);
-  // Three offers, a slot choice, three pages with their lines, the switch of the statistics, reroll and ready
-  complete(await tour(page, [DOWN, RIGHT, LEFT, RB, UP]), 'shop', 10);
+  // Three offers, a slot choice, three pages and the switch of the statistics. Everything else has its button, the next test presses them.
+  // The way ends on another page than the offers, only those have the buttons to buy and for details.
+  const BUTTONS = ['.row: alt', '.row: extra'];
+  await expect(page.locator('#shop .deal [data-pad=confirm], #shop .deal [data-pad=details]')).toHaveCount(2);
+  complete(await tour(page, [DOWN, RIGHT, LEFT, RB, UP]), 'shop', 9, BUTTONS);
+  await quick(page, 0, RT);
+  complete(await tour(page, [RIGHT, LEFT, DOWN, RB]), 'shop details', 5, BUTTONS);
   await quick(page, 0, START); await mode(page).toBe('pause'); await quick(page, 0, START);
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.startWave(); s.god = false; });
   await expect(async () => {
@@ -313,7 +318,8 @@ test('everything the info box explains can be asked about: players, shop, pause 
   await look('#slots', 6);
   await play(page);
   await openShop(page);
-  await look('.col', 5);
+  await look('.col', 3);
+  await quick(page, 0, RT); await look('.col', 2);
   await quick(page, 0, RB); await look('.col', 5);
   await quick(page, 0, START); await mode(page).toBe('pause');
   await look('#players', 5);
@@ -645,28 +651,25 @@ for (const kind of Object.keys(KINDS) as Kind[])
     const label = (at: string) => page.locator(at).evaluate((e) => e.getAttribute('aria-label') ?? e.textContent!);
     const button = number(await label('.foot .btn:first-child kbd'));
     const next = number(await label('.col nav kbd:last-child'));
-    for (const turn of [0, 1, 2]) {
-      // Every offer, on the other pages the first line and one below, and everywhere reroll and ready. Up from the first line leads to ready.
-      const ways = [...(turn ? [[], [DOWN]] : [[UP], [], [DOWN]]), turn ? [UP] : [UP, UP], turn ? [UP, LEFT] : [UP, UP, LEFT]];
-      for (const [row, way] of ways.entries()) {
-        await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.phase = 'wave'; });
-        await mode(page).toBe('game');
-        await page.evaluate(() => { (window as any).__ROTBOX__.sim.wave++; });
-        await openShop(page);
-        for (let i = 0; i < turn; i++) await quick(page, 0, next);
-        for (const b of way) await quick(page, 0, b);
-        // Also with the second place of a weapon selected
-        if (await page.locator('.cur .places').count()) await quick(page, 0, RIGHT);
-        const before = (await me()).rerolls;
-        await quick(page, 0, button);
-        expect.soft((await me()).rerolls, `page ${turn}, line ${row}`).toBe(before + 1);
-        if (turn) await expect(page.locator('.col nav .on')).toHaveText('Offers');
-      }
+    for (const turn of [0, 1, 2]) for (const [row, way] of (turn ? [[], [DOWN]] : [[UP], [], [DOWN], [number(await label('.deal [data-details] kbd'))]]).entries()) {
+      await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.phase = 'wave'; });
+      await mode(page).toBe('game');
+      await page.evaluate(() => { (window as any).__ROTBOX__.sim.wave++; });
+      await openShop(page);
+      for (let i = 0; i < turn; i++) await quick(page, 0, next);
+      for (const b of way) await quick(page, 0, b);
+      // Also with the second place of a weapon selected
+      if (await page.locator('.places').count()) await quick(page, 0, RIGHT);
+      const before = (await me()).rerolls;
+      await quick(page, 0, button);
+      expect.soft((await me()).rerolls, `page ${turn}, line ${row}`).toBe(before + 1);
+      await expect(page.locator('.col nav .on')).toHaveText('Offers');
+      await expect(page.locator('.col.detail')).toHaveCount(0);
     }
     // Too poor: nothing is bought, and it says why. The hint for buying is gone.
     await openShop(page, 2);
-    await expect(page.locator('.change')).toContainText('Not enough coins');
-    await expect(page.locator('.change kbd')).toHaveCount(0);
+    await expect(page.locator('.deal')).toContainText('Not enough coins');
+    await expect(page.locator('.deal [data-buy]')).toHaveCount(0);
     await quick(page, 0, button);
     await expect(reroll).toContainText('Not enough coins');
     await expect(reroll).toContainText('Reroll');
@@ -675,13 +678,24 @@ for (const kind of Object.keys(KINDS) as Kind[])
     expect((await me()).money).toBe(2);
     // The hint for buying buys
     await openShop(page);
-    await quick(page, 0, number(await label('.change kbd')));
+    await quick(page, 0, number(await label('.deal [data-buy] kbd')));
     expect((await me()).money).toBeLessThan(500);
     // Whoever is ready cannot reroll, so there is no hint either. Here two play, otherwise the wave would start.
     await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.startIfReady = () => {}; });
-    await quick(page, 0, back); await quick(page, 0, confirm);
+    const go = number(await label('.foot .go kbd'));
+    await page.evaluate((b) => { (window as any).pads[0].buttons[b].pressed = true; }, go);
     await expect(page.locator('.col.ready')).toHaveCount(1);
-    await expect(page.locator('.foot kbd')).toHaveCount(0);
+    await page.evaluate((b) => { (window as any).pads[0].buttons[b].pressed = false; }, go);
+    await frames(page);
+    await expect(page.locator('.foot .btn:first-child kbd')).toHaveCount(0);
+    await expect(page.locator('.foot .go kbd')).toHaveCount(1); // takes it back
+    await expect(page.locator('.deal [data-buy]')).toHaveCount(0);
+    const details = number(await label('.deal [data-details] kbd'));
+    await quick(page, 0, details);
+    await expect(page.locator('.col.detail')).toHaveCount(1);
+    await quick(page, 0, back);
+    await expect(page.locator('.col.detail')).toHaveCount(0);
+    await expect(page.locator('.col.ready')).toHaveCount(1);
     for (const h of await hintsOf(page)) for (const l of h.labels.filter((x) => number(x) >= 0 && h.what !== 'Menu')) {
       const before = await lookOf(page);
       await quick(page, 0, number(l));

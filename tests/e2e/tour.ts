@@ -3,9 +3,9 @@ import type { Page } from '@playwright/test';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** Controllers as the browser reports them, and which number the button with this name on it has */
 export const KINDS = {
-  xbox: { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', buttons: { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, Back: 8, View: 8, Start: 9, Menu: 9, R3: 11 } },
-  playstation: { id: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', buttons: { Cross: 0, Circle: 1, Square: 2, Triangle: 3, L1: 4, R1: 5, Create: 8, Share: 8, Options: 9, R3: 11 } },
-  nintendo: { id: 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', buttons: { B: 0, A: 1, Y: 2, X: 3, L: 4, R: 5, '−': 8, '-': 8, Minus: 8, '+': 9, Plus: 9, R3: 11, RS: 11 } },
+  xbox: { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', buttons: { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, Back: 8, View: 8, Start: 9, Menu: 9, R3: 11 } },
+  playstation: { id: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', buttons: { Cross: 0, Circle: 1, Square: 2, Triangle: 3, L1: 4, R1: 5, L2: 6, R2: 7, Create: 8, Share: 8, Options: 9, R3: 11 } },
+  nintendo: { id: 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', buttons: { B: 0, A: 1, Y: 2, X: 3, L: 4, R: 5, ZL: 6, ZR: 7, '−': 8, '-': 8, Minus: 8, '+': 9, Plus: 9, R3: 11, RS: 11 } },
 } satisfies Record<string, { id: string; buttons: Record<string, number> }>;
 export type Kind = keyof typeof KINDS;
 

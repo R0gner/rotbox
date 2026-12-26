@@ -62,9 +62,13 @@ export function stepCarried(sim: Sim, p: Player): void {
   }
 }
 
-/** A zombie has died: whoever listens for that with what they carry */
-export function mourn(sim: Sim, z: number): void {
-  for (const p of sim.players) if (p.alive) for (const slot of [0, 1] as const) rulesOf(p.weapons[slot].id, p.weapons[slot].tier).reaped?.(sim, p, slot, z);
+/** A zombie has died, by the hand of a player or -1: whoever listens for that with what they carry */
+export function mourn(sim: Sim, z: number, by: number): void {
+  for (const p of sim.players) if (p.alive) for (const slot of [0, 1] as const) {
+    const w = p.weapons[slot], a = p.abilities[slot];
+    rulesOf(w.id, w.tier).reaped?.(sim, p, slot, z, by);
+    rulesOf(a.id, a.tier).reaped?.(sim, p, slot, z, by);
+  }
 }
 
 /** Bits of a unit's state that hold its level, the others are free for what it is doing */

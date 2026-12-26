@@ -100,9 +100,16 @@ export function lurer(sim: Sim, x: number, y: number): Player | null {
   }
   return found;
 }
-/** Extra armor of a player from their own effects on the ground */
+/** Extra armor of a player from their own effects on the ground, or from the banner of a friend */
 export const zoneArmor = (sim: Sim, p: Player): number =>
-  sim.zones.reduce((most, z) => (z.owner === p.id ? Math.max(most, (ZONES[z.kind] as ZoneDef).armor ?? 0) : most), 0);
+  Math.max(challenged(sim, p), ...sim.zones.filter((z) => z.kind === 'banner' && z.owner !== p.id && beside(sim, z, p)).map((z) => challenged(sim, sim.players[z.owner]!)));
+const challenged = (sim: Sim, p: Player): number =>
+  sim.zones.reduce((most, z) => {
+    const { armor, source }: ZoneDef = ZONES[z.kind];
+    return z.owner === p.id && armor ? Math.max(most, armor + (rulesOf(source, p.abilities.find((a) => a.id === source)?.tier ?? 1).armour?.(sim, p) ?? 0)) : most;
+  }, 0);
+/** On the side of whoever made it, and within it */
+export const beside = (sim: Sim, z: Zone, p: Player): boolean => p.alive && sim.players[z.owner]!.team === p.team && Math.hypot(p.x - z.x, p.y - z.y) <= z.r;
 
 /** What zombies go for besides the players */
 export const baits = (sim: Sim): Unit[] => sim.units.filter((u) => unit(u.kind).bait);
@@ -247,8 +254,11 @@ export function stepZones(sim: Sim): void {
     if (d.heals) { pickUp(sim, z); continue; }
     if (d.grow) { sweepRing(sim, z, p, d); continue; }
     if (d.lure) { z.x = p.x; z.y = p.y; if (!p.alive) z.life = 0; }
-    tread(sim, z, d);
+    if (d.hastens) for (const o of sim.players) if (o.slow <= 0 && beside(sim, z, o)) o.slow = -d.hastens;
+    if (d.damage || d.slow || d.lure) tread(sim, z, d);
     const bite = d.damage > 0 && (sim.tick & 7) === 0;
+    // A lane or a banner does nothing to them
+    if (!d.slow && !bite) continue;
     sim.forNear(z.x, z.y, z.r, (i) => {
       sim.zslow[i] = Math.max(sim.zslow[i]!, sim.ztype[i] === Z_BOSS ? d.slow / 2 : d.slow);
       if (bite) z.life -= (d.wear ?? 0) / z.power;

@@ -291,8 +291,10 @@ test('four controllers play at once and shop separately', async ({ page }) => {
   expect(c.players[1].money).toBeLessThan(500);
   expect(c.players[0].money).toBe(500);
   await shot(page, 'shop4');
-  for (let i = 0; i < 4; i++) { await press(page, i, 1); await press(page, i, 0); }
+  // Everybody holds the upper button
+  await page.evaluate(() => { for (const p of (window as any).pads) p.buttons[3].pressed = true; });
   await expect.poll(async () => (await state(page)).wave).toBe(2);
+  await page.evaluate(() => { for (const p of (window as any).pads) p.buttons[3].pressed = false; });
   await mode(page).toBe('game');
 });
 
@@ -301,7 +303,8 @@ test('shop with the mouse: put a weapon into slot 2 and go on', async ({ page })
   await openShop(page, 500);
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].offers[2] = { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false }; });
   await page.locator('[data-row="2"]').click();
-  await page.locator('[data-row="2"] [data-slot="1"]').click();
+  await page.locator('[data-slot="1"]').click();
+  await page.locator('[data-buy]').click();
   const s = await state(page);
   expect(s.players[0].weapons.map((w: any) => w.id)).toEqual(['pistol', 'katana']);
   expect(s.players[0].money).toBe(410);
@@ -313,7 +316,7 @@ test('shop with the keyboard: Esc opens the menu, Enter picks there and is not r
   await startWithKeyboard(page);
   await openShop(page, 100);
   await mode(page).toBe('shop');
-  await expect(page.locator('.row.go')).toHaveText('Ready');
+  await expect(page.locator('.row.go')).toContainText('Ready');
   await shot(page, 'shop1');
   await page.keyboard.press('Escape', { delay: 60 });
   await mode(page).toBe('pause');
@@ -328,11 +331,10 @@ test('shop with the keyboard: Esc opens the menu, Enter picks there and is not r
   await page.keyboard.press('Escape', { delay: 60 });
   await mode(page).toBe('shop');
   await frames(page);
-  // Q goes to the ready button
-  await page.keyboard.press('KeyQ', { delay: 60 });
-  await frames(page);
-  await page.keyboard.press('Enter', { delay: 60 });
+  // Whoever holds E is ready
+  await page.keyboard.down('KeyE');
   await expect.poll(async () => (await state(page)).wave).toBe(2);
+  await page.keyboard.up('KeyE');
   await mode(page).toBe('game');
 });
 

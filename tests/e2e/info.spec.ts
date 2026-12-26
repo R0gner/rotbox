@@ -103,14 +103,15 @@ test('shop: items, stats and own abilities, and the box survives a rebuilt colum
     s.openShop();
   });
   await mode(page).toBe('shop');
-  await pointAt(page, '.load [data-info^="ability:dash"]');
-  await expect(box(page)).toContainText('Level 1 of 5');
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].offers[1] = { kind: 'ability', id: 'dash', rarity: 0, price: 900, sold: false }; });
+  await pointAt(page, '.offer[data-info^="ability:dash"]');
+  await expect(box(page)).toContainText('Level 2 of 5');
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].money = 77; });
   await expect(page.locator('#shopCols header strong')).toContainText('77');
   await frames(page);
   await expect(box(page)).toBeVisible();
   await page.keyboard.press('Tab', { delay: 60 });
-  await expect(box(page)).not.toContainText('Level 1 of 5');
+  await expect(box(page)).not.toContainText('Level 2 of 5');
   await pointAt(page, '.items [data-info^="item:clover"]');
   await expect(box(page)).toContainText('The shop has rare things more often.');
   await pointAt(page, '.sheet [data-info^="stat:luck"]');

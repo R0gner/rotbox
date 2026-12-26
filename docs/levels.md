@@ -18,6 +18,7 @@ The first three (turret, pistol, sword) serve as the model, the spring plate and
 - The total power of a level stays near what it was, within about 10 %. `tools/levels/measure.ts` plays every level with a good computer player, and `tools/levels/baseline.json` has the values from before. What counts is the mean of `crowd` and `single`. When one goes up, the other has to pay.
 - An effect is paid with plain damage. Instead of +35 % per level, start with a `power` of about 1 / 1.2 / 1.35 / 1.5 and measure from there.
 - Whatever cannot be measured in damage (stuns, slowing, health, shields) is paid as well: a second of stun for a whole crowd is worth about as much as 10 % damage.
+- Whatever counts kills in whole numbers takes `usual()` from the toolbox, and what a kill gives is multiplied by `shareOf(sim.omen, type)`. Otherwise a wave of many weak zombies (Watered-Down Soup) pays off twice. Not needed where one kill is enough and a limit follows, like Encore, Red Line or Feast.
 - **Arena.** There one player is the whole crowd. An effect that needs a crowd (chains, ricochets, spreading) may do nothing there. One that stops somebody goes through `daze()`, which limits it. Extra damage from marks, combos and last rounds is at most half as much as against zombies. Where a table says nothing, that is the rule; exceptions are named below the table.
 
 ### Limits
@@ -93,29 +94,35 @@ Arena: the second hit along the line does not happen, the mark is 10 %.
 
 ### Heavy weapons
 
-**bat**
+**bat**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Slugger | Whoever is knocked away knocks over whom they fly into, for half of the damage | tape on the grip, a dent; flying zombies tumble | a wooden crack |
-| III | Home Run | Waiting 1.2 s before a swing makes it a home run: 2.5 times the damage, and the first one hit flies 400 far | nails; the bat twitches on the shoulder when it is ready | a rising whistle of the one who flies |
-| IV | **Grand Slam** | A home run also hits a ball of light that jumps between 5 zombies, each hit harder than the one before | a glowing white bat with wings on the knob | a stadium horn, very short |
+| II | Slugger | Up to 4 of a swing fly 75 and knock over the next one in their way, for half of the damage | white tape, a dent; splinters of light where two meet | a wooden crack |
+| III | Home Run | Every fifth swing, or the first one after a second of rest, is a home run: 2.5 times the damage, and the first one hit flies 400 far | nails; a glint runs up the bat and a bow of light stands ahead when it is ready | a rising whistle of the one who flies |
+| IV | **Grand Slam** | A home run also sends off a ball of light that jumps between 5, each hit a fifth harder than the one before | a glowing white bat with wings on the knob; the ball and its way | a stadium horn, very short, then a note per jump, each higher |
 
-**sledge**
+Arena: nobody flies into anybody, a home run does 1.5 times the damage, the ball 40 %.
 
-| Level | Name | Rules | Sees | Hears |
-|---|---|---|---|---|
-| II | Cracked Ground | Every blow leaves a crack straight ahead, 140 long: whoever steps on it in the next 2 s stumbles | a black crack in the ground | stone splitting |
-| III | Anvil | Whoever is stunned or lies down takes 60 % more and cannot be pushed away from the blow | a heavier head with a glowing edge, sparks like in a forge | an anvil |
-| IV | **Meteor** | Holding the button after a blow swings it once around and lets it come down as a meteor where one looks, up to 220 away | a head of glowing rock on a chain; a shadow on the ground shows where it lands | a roar from above, then the impact |
-
-**chainsaw**
+**sledge**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Bite | It holds on to whoever it saws: they cannot walk away, and neither can they bite | longer teeth; blood runs along the blade | the motor labours while it is in somebody |
-| III | Red Line | Every kill revs it up for 2 s, up to 3 times: faster, and it pulls its owner forward | the exhaust glows, smoke | the motor climbs a gear with every kill |
-| IV | **Butcher's Waltz** | At full revs a swing in any direction becomes a turn: 1 s of spinning, during which its owner can walk but not be bitten from in front | two blades, one on each side; a red disc | two motors out of tune |
+| II | Cracked Ground | Every blow leaves a crack straight ahead, 140 long and 3 at most: whoever steps on it in the next 2 s stumbles, once | a black crack in the ground, stones | stone splitting |
+| III | Anvil | Whoever is stunned or in the air takes 60 % more and is not pushed away. The cracks set them up for it | a heavier head with a glowing edge, sparks like in a forge | an anvil |
+| IV | **Meteor** | Every blow that hits heats the head, one on somebody stunned twice as much. With 4 the next blow calls a meteor where one looks, 70 to 220 away, 92 around | a head of glowing rock on a chain that gets brighter; a shadow on the ground shows where it lands | a roar from above, then the impact |
+
+Arena: nothing lies on the anvil, the meteor does half.
+
+**chainsaw**, finished
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Bite | It holds up to 3 whom it saws: they cannot walk away, and neither can they bite. Bosses tear themselves loose | longer teeth; blood runs along the blade | the motor labours while it is in somebody |
+| III | Red Line | Every kill, or 1.2 s in a brute or boss, revs it up for 2 s, up to 3 times: 12 % faster each, and it pulls its owner forward | the exhaust glows, small flames | the motor climbs a gear |
+| IV | **Butcher's Waltz** | The third gear is 1 s of spinning: it cuts all around and holds 5 | two blades, one on each side; a thin red circle | two motors out of tune |
+
+Arena: opponents are neither held nor pushed away, and nothing revs it up.
 
 **hammer**
 
@@ -155,55 +162,65 @@ Arena: the great sword does 60 % and only dazes as long as `daze()` allows.
 
 Arena: a drawn cut does not move its owner more than 160.
 
-**claws**
+**claws**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Open Wounds | The same victim bleeds more with every hit, up to 5 times; bleeding stops when it is left alone for 2 s | drops that fall ever faster | the scratches get wetter |
-| III | Feast | Killing somebody who bleeds 5 times gives 4 health and makes the next 3 hits certain criticals | red drops fly back into the claws | a gulp |
-| IV | **Elder Blood** | The blood on the ground comes along: every hit pulls it together to a third claw that strikes 0.2 s later, twice as far | long red claws of blood behind the real ones | an echo of every scratch, an octave lower |
+| III | Feast | Killing somebody who bleeds 5 times makes the next 3 swings that hit certain criticals. No health for it: the claws heal enough | red drops fly back into the claws | a gulp |
+| IV | **Elder Blood** | The blood on the ground comes along: every hit pulls it together to a third claw that strikes 0.2 s later, or right with the next swing, twice as far, up to 6 of them at 40 % | four long cuts of blood in front of the real ones | an echo of every scratch, an octave lower |
 
-**scythe**
+Arena: opponents do not bleed, the third claw does half.
+
+**scythe**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Harvest | The more it pulls in at once, the more the next swing does: 8 % per head, 6 at most | ears of pale light on the blade, one per head | the pull gets a deeper voice |
 | III | Reaper's Due | Whoever has less than 15 % health left after a swing dies, brutes and bosses excepted | a thin skull over them for a moment | a bell, once per swing |
-| IV | **Last Harvest** | A due soul stays with the blade: with 8 of them the next swing is thrown, circles once around its owner and returns | a blade of red moonlight with souls behind it | wind, and the bell rung three times |
+| IV | **Last Harvest** | A due soul stays with the blade: with 8 of them the next swing sends a second blade once around its owner, over everybody within 168. The scythe itself stays in the hand | a blade of red moonlight with souls behind it, before that a small flame for every soul | wind, and the bell rung three times |
+
+Arena: nobody is finished off, so there are no souls and no second blade.
 
 ### Shields
 
-**buckler**
+**buckler**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Quick Hand | A perfect block makes the next attack of the other hand twice as fast | a polished rim that flashes | a bright ring |
-| III | Discus | Letting go right after a perfect block throws it: it hits 3 and comes back | it flies flat and spinning | a humming disc |
-| IV | **Echo** | Every perfect block is stored, up to 3: a thrown buckler strikes a ringing wave at each stop per stored block | a silver mirror with up to 3 rings on it | the notes of the stored blocks, played as a chord |
+| II | Quick Hand | After a perfect block the other hand strikes at once, and the pause after that strike is half as long | a polished rim; light runs along the arm that is about to strike | a bright ring |
+| III | Discus | Letting go within half a second after a perfect block throws it: it hits up to 3 and is back after 0.48 s, until then it cannot be raised. With nobody in reach it stays on the arm | it flies flat and spinning; a bow of light runs out as long as it could be thrown | a humming disc, the hand that takes it |
+| IV | **Echo** | Every perfect block is stored, up to 3: a thrown buckler strikes a ring at each stop, stronger per stored block, that stuns for half a second | a silver mirror with up to 3 rings on it | the stored blocks as a chord of one, two or three notes |
 
-**kite**
+Arena: the disc and its rings do half the damage.
 
-| Level | Name | Rules | Sees | Hears |
-|---|---|---|---|---|
-| II | Standard | Friends behind the raised shield take a fifth less | a pennant; a soft blue wedge behind the shield | a flag in the wind |
-| III | Phalanx | Standing still with it raised for 1 s plants it: nothing pushes any more, and biters fall back twice as far | spikes at the bottom dig in | a dull ram into the ground |
-| IV | **Lionheart** | A planted shield stores what it blocks; letting go sends a lion of light ahead with half of it, 260 far | a golden lion on the shield whose eyes fill up | a roar |
-
-**spiked**
+**kite**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Barbs | Biters keep a spike: 3 s of damage, and they cannot be cured of it by falling back | small spikes stick in them | a snap |
-| III | Porcupine | After 8 blocked bites the spikes shoot out ahead as a fan | the spikes grow with every bite | a crossbow, many times |
-| IV | **Iron Maiden** | The bash closes the shield around the first one hit: held for 2 s, everything others do to it is done to its neighbours too, at a third | two halves of iron with a red glow inside | iron doors |
+| II | Standard | The knight and friends behind the raised shield take a fifth less, from all sides | a pennant; a soft blue wedge behind the shield | the cloth cracks when it goes up |
+| III | Phalanx | Standing still with it raised for 1 s plants it: nothing pushes any more, and biters fall back twice as far | three feet grow out at the bottom and dig in | a dull ram into the ground |
+| IV | **Lionheart** | A planted shield stores what it blocks. Letting go, walking on or a broken shield sends a lion of light ahead, 260 far, the fuller the harder. Below 15 % there is none | a golden lion whose eyes fill up, a bow shows how far | a roar |
 
-**tower**
+Arena: the lion does half the damage.
+
+**spiked**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Loophole | Raised, it lets own and friendly shots through and adds 15 % to them | a slit with light in it | a slide of metal |
-| III | Drawbridge | The bash throws it flat on the ground first: everybody in front lies under it for 1 s | it falls over like a gate | chains, then a crash |
-| IV | **Castle** | Raised for 2 s it grows walls to both sides, 60 each, which stay up to 6 s after moving on | two stone wings with battlements | stone on stone, a horn |
+| II | Barbs | Biters keep a spike: 3 s of damage, up to 3 at once | hooks on the spikes; one sticks in them | a snap |
+| III | Porcupine | Every eighth blocked hit, whatever it was, shoots 7 spikes ahead as a fan. They stick as well | the spikes grow with every hit | a crossbow, many times |
+| IV | **Iron Maiden** | The bash shuts in the closest one it hits: held for 2 s, and whatever is done to it is done to 8 neighbours too, at a third. The shield can be used meanwhile | two halves of black iron with a red glow inside | iron doors |
+
+Arena: whoever strikes the shield from close by takes the damage of a spike once. The iron maiden needs a crowd.
+
+**tower**, finished
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Loophole | Behind the raised shield the other hand is slowed less, and shots of friends that leave through the slit do 15 % more, once | a slit with light in it, a flash on the shot | a slide of metal |
+| III | Drawbridge | At the end of the bash it falls over ahead of the knight, 118 long: everybody under it lies there for 1.6 s | it falls over like a gate | chains, then a crash |
+| IV | **Castle** | Raised for 2 s it grows walls to both sides, two pieces each. They stop zombies, shots of friends pass over them, and they stay up to 6 s after moving on | stones that fill up, then two wings with battlements | stone on stone, a horn |
 
 Arena: the walls of the castle stay for 2 s.
 
@@ -407,14 +424,16 @@ Arena: the slam pushes and stuns through `daze()`. Opponents who walk onto it fl
 
 ### Movement
 
-**dash**
+**dash**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Slipstream | A shot right after it (0.4 s) flies twice as fast and through one more | streaks around the weapon | a whip |
-| III | Shoulder | It throws aside whoever is in the way | dust to both sides | a bump per zombie |
-| IV | Encore | Killing somebody within 1 s after it gives the dash back, once | a second shadow waits at the feet | a finger snap |
-| V | **Afterimage** | An image stays at the start for 1.5 s, draws the zombies and repeats the next shot | a blue outline that fires as well | the shot twice, the second muffled |
+| II | Slipstream | For 0.5 s after it attacks do 25 % more: shots fly 1.6 times as fast through one more, blades reach 22 further | streaks along the weapon while it lasts | a whip |
+| III | Shoulder | Whoever is in the way is thrown aside, takes a little damage and is stunned for 0.5 s | dust and sparks at everybody it meets | a bump for each |
+| IV | Encore | A kill within 1 s after it gives it back, not twice in a row | a second shadow waits at the feet | a finger snap |
+| V | **Afterimage** | An image stays at the start for 1.5 s after it. It draws them, and repeats every attack of its owner at half strength at whoever is closest to it | a blue likeness of its owner that turns to whoever it attacks | the attack once more, as if through a wall |
+
+Arena: shoulder and image do half.
 
 **roll**
 
@@ -427,14 +446,16 @@ Arena: the slam pushes and stuns through `daze()`. Opponents who walk onto it fl
 
 Arena: one bounce, off an opponent and away from them; the blow does half.
 
-**ram**
+**ram**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Snowplough | Whoever is hit is pushed along and lies in a heap at the end | the heap grows in front | scraping |
-| III | Wrecking Ball | Hitting a wall ends it in a quake: 120 around, 0.8 s of stun | stones break out | a wall falling |
-| IV | Second Gear | Tapping again turns once in the middle of it | sparks at the feet | brakes |
-| V | **Juggernaut** | A train: twice as long, brutes too, and the heap explodes at the end | horns of light, smoke like a locomotive | a steam whistle |
+| II | Snowplough | Up to 8 who are hit are pushed along and lie there in a heap for 0.9 s at the end. Whoever was stunned before is taken along, too | a plough in front of the tank, then the heap | bodies that fall on each other |
+| III | Wrecking Ball | A wall, a brute or a boss ends it in a quake: 120 around, 0.8 s of stun | stones break out, a thin ring | a wall falling |
+| IV | Second Gear | Pressing again turns once in the middle of it, to where the feet go, and starts over | sparks at the feet | brakes |
+| V | **Juggernaut** | A train: twice as long, brutes too, and the heap explodes at the end, 130 around | horns of light, steam like a locomotive | a steam whistle |
+
+Arena: nobody is pushed along, the quake and the explosion do half.
 
 **blink** (on hold: nobody carries the teleporter since the tinkerer has the spring plate, so it belongs to no work package)
 
@@ -483,34 +504,40 @@ Arena: one bounce, off an opponent and away from them; the blow does half.
 
 Arena: the circle is 120 and only hides its owner.
 
-**wraith**
+**wraith**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Cold Touch | Whoever is passed through shivers: 30 % slower for 2 s | breath turning to frost | glass |
-| III | Collector | Passing through the living takes a soul from every fourth | a soul torn out | a sigh |
-| IV | Possession | Ending it inside a zombie takes it along: it fights for the caster for 5 s | green eyes in it | two voices |
-| V | **Banshee** | The end is a scream: everybody who was passed through runs away for 2 s and leaves a soul when dying | a white face as big as the field of the scream | a scream that sinks |
+| II | Cold Touch | Whoever is passed through shivers: 35 % slower for 2 s | breath turning to frost | glass |
+| III | Collector | Passing through the living takes a soul from every fourth who was still warm. Only the necromancer has a use for them | a soul torn out | a sigh |
+| IV | Possession | Ending it inside a zombie, bosses excepted, takes it along: it fights for the caster for 5 s, without a second life | green eyes in it | two voices |
+| V | **Banshee** | The end is a scream: everybody within 260 who was passed through during the last 5 s runs away for 2 s, brutes for 1 s, and gives a second soul when dying meanwhile | a white face as big as the field of the scream, thin enough to see through | a scream that sinks |
 
-**bats**
+Arena: only the scream works, it stuns for 0.4 s.
+
+**bats**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Blood Trail | The bats bite whoever they pass and bring 1 health each | red eyes | squeaks |
-| III | Scatter | They leave in three groups; the key again decides where the vampire appears | three swarms | wings from three sides |
+| II | Blood Trail | The bats bite whoever they pass, once. No health for it, not even lifesteal | red eyes | squeaks |
+| III | Scatter | They fly as three swarms, 92 apart, and all of them bite; the key again lands at the one on the side looked to | three swarms, a ring where the key would land | wings from three sides |
 | IV | Roost | Two bats stay and circle for 6 s, biting | two small bats | a squeak per bite |
-| V | **Night Court** | The roost stays for the whole wave and grows by one with every tenth kill, up to 6 | up to 6 bats in a ring | a flutter that gets fuller |
+| V | **Night Court** | The roost stays for the whole wave and grows by one with every tenth own kill, up to 6 | up to 6 bats in a ring | a flutter that gets fuller |
 
 Arena: the roost is 2 bats.
 
-**bash**
+**bash**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Follow Through | The next cut within 1 s counts as the third one of a row | the blade glows after it | a drum roll |
-| III | Domino | Whoever is hit falls against others, up to 3 deep | a wedge that falls over | blows one after the other |
-| IV | Bounce Back | Ending at a wall or a brute throws the knight back to the start, shield full | a spring of light | a rebound |
-| V | **Siege Ram** | The bash drives a ram of light ahead, 200 beyond the knight, and leaves a lane friends walk faster in | a ram's head | a gate being broken |
+| II | Follow Through | The first strike within 1 s after it goes all the way around and does 15 % more. A sword that has a row ends it with that | light around the blade until it is made | a drum roll |
+| III | Domino | Whoever is hit falls against others, up to 3 rows deep, for 0.4 of the damage | they tip over row by row | blows one after the other |
+| IV | Bounce Back | Pressing again within 1 s leaps back to where it began. Ending at a wall, a brute, a boss or an opponent makes the shield whole, also a broken one | a dotted line and a ring show where it would lead; a spring of light | a rebound |
+| V | **Siege Ram** | The bash drives a ram of light ahead, 200 beyond the knight, and leaves a lane on which friends are 30 % faster | a ram's head | a gate being broken |
+
+Arena: nobody falls against anybody. The ram does half the damage.
+
+The way back of Bounce Back is a second press and never happens by itself: thrown back without wanting it, one ends up in the crowd one has just left. Follow Through is worth more the better the third cut of the sword is, so bash IV with a sword IV is about 13 % above what it was.
 
 **medpack**
 
@@ -525,14 +552,16 @@ Arena: it heals half as fast, nobody falls asleep.
 
 ### Specials
 
-**grenade**
+**grenade**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Pineapple | Splinters: whoever was at the edge bleeds for 2 s | splinters | pattering |
-| III | Cooked | Holding it for as long as the fuse makes it go off in the air on arrival, 30 % bigger | the pin flies, the fuse shows on the hand | ticking |
-| IV | Pocketful | A tap right after throwing sends a second, smaller one after it | two in an arc | two pins |
-| V | **Holy Ordnance** | It hovers for a second, counts to three in rings, and every ring pulls the crowd closer | gold with a cross, three rings | three rising bells |
+| II | Pineapple | 8 splinters fly out from the edge of the explosion, 130 far, through one | yellow with grooves, small bright splinters | a splitting on top of the blast |
+| III | Cooked | The longest throw flies twice as fast, goes off on arrival and reaches 15 % further | a ring in the hand that closes; it glows red on its way, and the circle on the ground turns white | ticking |
+| IV | Pocketful | The key again within 0.8 s throws a second one after it, three quarters the size | the next one waits at the belt, then a small one behind the big one | two pins |
+| V | **Holy Ordnance** | It hovers for 1 s and counts to three: every ring pulls 12 at most closer, then it goes off. The small one does not hover | gold with a cross, three rings that run together, each narrower | three rising bells |
+
+Arena: the rings pull nobody.
 
 **knives**
 
@@ -543,14 +572,16 @@ Arena: it heals half as fast, nobody falls asleep.
 | IV | Magnet | The key again calls them back through everybody | lines back to the hand | a steel hum |
 | V | **Blade Dancer** | They do not fall any more: for 5 s they circle and fly out one by one at whoever comes close | a crown of knives | a rhythm of steel |
 
-**shockwave**
+**shockwave**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Aftershock | A second, smaller one after 0.6 s | a second ring | the same an octave lower |
-| III | Upheaval | Those in the inner third are thrown up and fall on others | bodies in the air | a drum skin |
-| IV | Fault Line | Cracks run out to 4 sides, 300 far | cracks | stone tearing |
-| V | **Tectonic** | The ground stays broken for 4 s: every step of the tank sends a small wave | plates that stand up at an angle | a rumble with every step |
+| II | Aftershock | A second one follows after 0.6 s from wherever the tank stands by then: 80 % as wide, 60 % of the damage | a second ring | the same an octave lower |
+| III | Upheaval | Those in the inner third are thrown up. The first 6 come down on others, up to 3 each, who are hurt and stunned | bodies in the air | a drum skin |
+| IV | Fault Line | Cracks run out to 4 sides, 300 far. Whoever stands on one is hit once more and stunned | cracks with a blue light in them | stone tearing |
+| V | **Tectonic** | The ground stays broken for 4 s and slows a little: every 55 the tank walks on it sends out a small wave, 88 around | plates that stand up at an angle | the ground breaking, a rumble with every step |
+
+Arena: nobody is thrown onto anybody. The second one does half, the cracks 40 %, the steps 30 %.
 
 **mine**
 
@@ -595,14 +626,16 @@ Arena: opponents are a fifth slower for 0.6 s and nothing else. Freeze Frame goe
 
 Arena: the missed rounds do not come back.
 
-**taunt**
+**taunt**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Insult | Challenged ones bite each other in passing | small stars | a laugh |
-| III | Duel | The strongest one is marked: beating it gives the shield back | a gauntlet over it | a trumpet |
-| IV | Hold the Line | Every challenged one gives a point of armour, 12 at most | plates around the knight | metal per plate |
-| V | **King's Challenge** | A banner stays where it was called: friends near it share the knight's armour, fallen ones get up faster | a banner as high as a tree | a whole brass section |
+| II | Insult | Challenged ones bite each other in passing | sparks where they bite | angry voices |
+| III | Duel | The strongest one is marked, in the arena the opponent: when it falls, whoever did it, the shield is whole again | a gauntlet over it | a trumpet |
+| IV | Hold the Line | Every challenged one gives a point of armour, 10 at most | a plate around the knight for each | as before |
+| V | **King's Challenge** | A banner stays where it was called: friends near it share the armour of the challenge, and everybody there does 10 % more | a banner that stands in the ground | a whole brass section |
+
+Arena: nobody bites anybody, and one opponent is one point of armour.
 
 **clone**
 
@@ -655,16 +688,16 @@ Arena: it holds one, the other heads only bite.
 | IV | Ash | Whoever dies in it stays as a statue of ash for 3 s that blocks others and falls apart | grey figures | crumbling |
 | V | **Sunrise** | A small sun stands over the pyromaniac for 5 s and throws rays at burning ones | a sun with slow rays | a deep, warm chord |
 
-**bloodnova**
+**bloodnova**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Clot | What it heals too much becomes the next 3 hits that do not hurt | drops that circle | a drop |
-| III | Red Tide | A pool stays in which the vampire is faster and zombies slower | a red pool with waves | surf |
-| IV | Transfusion | Friends within it get half of the health | red threads | two hearts |
-| V | **Blood Moon** | For 6 s every zombie dying anywhere on the screen sends its blood to the vampire, who strikes with it | a red moon's light on the ground | a bell and a heartbeat |
+| II | Clot | What it heals too much becomes clots, one for every 6 % of the maximum health and 2 at most; each one stops a hit | drops that circle | a drop |
+| III | Red Tide | A pool stays for 5 s in which the vampire is 25 % faster and zombies 25 % slower | a red pool with waves | surf |
+| IV | Transfusion | A second heartbeat after 0.7 s pulls and hurts everybody again at 40 %, the first one does 58 %. What it heals too much goes to hurt friends within it first, only the rest becomes clots | rings that run inwards, red threads to the friends | two hearts |
+| V | **Blood Moon** | For 6 s everybody who dies within 620 sends their blood to the vampire, and each time it strikes the closest one within 280 | a red moon's light on the ground | a bell and a heartbeat |
 
-Arena: it lasts for 2 s and gives a fifth.
+Arena: one clot, the moon stands for 2 s and finds no blood. It heals as much as without levels of its own: what is new is about how, not about how much.
 
 **adrenaline**
 
@@ -682,7 +715,7 @@ Eight packages of about the same size. Everything a package needs is in files th
 | Package | Weapons | Abilities |
 |---|---|---|
 | `guns` | smg, shotgun, rifle, launcher, minigun | storm, mine |
-| `heavy` | bat, sledge, chainsaw | ram, shockwave, dash, grenade, rage |
+| `heavy`, finished except rage | bat, sledge, chainsaw | ram, shockwave, dash, grenade, rage |
 | `shields` | buckler, kite, spiked, tower | bash, taunt |
 | `blades` | machete, katana, shuriken, kunai, axe, fuma | vanish, clone |
 | `fire` | flamer, torch, flaregun, sprayer, molotov, dragon | firedash, inferno |
@@ -699,6 +732,8 @@ The files of a package `x`:
 | `src/i18n/levels/en/x.ts`, `src/i18n/levels/de/x.ts` | name of the level and the sentence about what is new |
 | `tools/icons/drawings/levels_x.py`, `src/icons/<kind>-<id>-<level>.svg` | pictures |
 | `tests/unit/levels/x.test.ts` | the list of what is still open, and the tests of the rules |
+
+All pictures of the field share one texture, 4096 wide and as high as they need (`src/render/pack.ts`), never higher than 4096. `npx vitest run tests/unit/atlas.test.ts --reporter=default` says how full it is, and fails above 3072. Draw a picture as large as it is shown; empty borders cost room too.
 
 Shared places that a package may have to touch, one line each: a new kind of ground in `ZONES`, a new ally in `UNITS` (both in `content.ts`), when a bot uses something in `src/sim/bot.ts`. The kits of the characters stay where they are; what a level changes in them goes through the hooks.
 
@@ -732,6 +767,6 @@ One level is one entry at the same place of the list in each file of its package
 3. Texts, `src/i18n/levels/en/guns.ts` and `de/guns.ts`: `smg: [{}, { name: 'Hail', what: '...', sounds: { mode1: '...' } }]`. `arena` if it is something else there.
 4. Icon: a drawing in `tools/icons/drawings/levels_guns.py`, built as `src/icons/weapon-smg-2.svg`. Without a picture of its own a level shows the one before.
 5. `tests/unit/levels/guns.test.ts`: take the id off the list there once all of its levels are done, and test the rules with `scene.ts`. `check.ts` then wants a text in both languages, a picture and a difference besides damage for every level.
-6. Balance: `npx vite build --ssr tools/levels/measure.ts --outDir <somewhere>` and `node <somewhere>/server.mjs smg`. `power` should stay within 10 % of `baseline.json`, which holds the numbers before there were forms (of the spring plate, which never was without them: those it came with); `power` of the level is what to turn.
+6. Balance: `npx vite build --ssr tools/levels/measure.ts --outDir <somewhere>` and `node <somewhere>/server.mjs smg`. `power` should stay within 10 % of `baseline.json`, which holds the numbers before there were forms (of the spring plate, which never was without them: those it came with); `power` of the level is what to turn. Better than the baseline is `main` as it is now: build the same `measure.ts` there and compare. Shields, bash and taunt are carried by a knight with a sword of the same level, next to a friend and with spitters among the zombies: `lost` is what the knight loses, `kept` what the shield blocked, `mate` what the friend loses, `stops` how many are stunned. `--forms` counts how often each effect happens.
 
 The first three show all of it: `pistol.ts` marks, last rounds and shots that fly on, `sword.ts` combos, extra shots and ground, `turret.ts` structures that change what they do.

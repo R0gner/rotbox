@@ -7,7 +7,7 @@ import {
   BASE_STATS, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
   type AbilityId, type Stats, type WeaponId, type ZoneDef,
 } from './sim/content';
-import { worth } from './sim/levels/undead';
+import { HEARTS, NOVAS, worth } from './sim/levels/undead';
 import { openLab } from './sim/lab';
 import { WORLD_H, WORLD_W } from './sim/map';
 import { Rng } from './sim/rng';
@@ -152,7 +152,8 @@ const SPECIAL: Partial<Record<AbilityId, (tier: number, power: number) => Partia
   raise: (tier, power) => ({ radius: raiseReach(tier), window: raiseWindow(tier), range: 0, dps: (UNITS.risenWalker.damage * power * worth(tier)) / UNITS.risenWalker.cooldown }),
   storm: (tier) => ({ weapons: stormPower(tier), attackSpeed: 1 / STORM.rate - 1 }),
   bullettime: (tier) => ({ radius: calmRadius(tier), slow: CALM.slow }),
-  bloodnova: (tier) => ({ heal: Math.round(byTier(NOVA.victims, NOVA.victimsPerTier, tier)) * NOVA.heal }),
+  // Both hearts, where there are two
+  bloodnova: (tier, power) => ({ damage: NOVA.damage * power * (NOVAS.first[tier - 1]! + (tier > 3 ? HEARTS.damage : 0)), heal: Math.round(byTier(NOVA.victims, NOVA.victimsPerTier, tier)) * NOVA.heal }),
   adrenaline: (tier) => ({ radius: rushRadius(tier), lifeline: lifelineHealth(tier) }),
   turret: (tier, power) => ({ dps: towerDps(tier, power), range: towerRange(tier) }),
   springplate: (tier, power) => ({ damage: burstDamage(power), radius: burstRadius, distance: plateRange(tier), throws: plateUses(tier), count: 0, health: 0 }),
@@ -208,7 +209,10 @@ export interface Fight { single: number; crowd: number }
 const FIGHT_SECONDS = 12;
 /** Health of everybody in the crowd: between a walker and a brute. They die and others take their place, because some weapons do something then. */
 const CROWD_HEALTH = 60;
-function tryFight(id: WeaponId, tier: number, stats: Stats, crowd: boolean): number {
+/** So many steps of the game between two looks at the clock */
+const SLICE = 24;
+/** A generator, so that it can be spread over several frames */
+function* tryFight(id: WeaponId, tier: number, stats: Stats, crowd: boolean): Generator<undefined, number> {
   const { sim, p, step } = arena(), dice = new Rng(7), melee = weapon(id).kind === 'melee';
   sim.rng.next = () => dice.next();
   // Critical hits are added afterwards, luck would only blur a comparison
@@ -236,19 +240,48 @@ function tryFight(id: WeaponId, tier: number, stats: Stats, crowd: boolean): num
     for (let z = 0; z < at.length; z++) line(z);
     sim.coins = [];
     step(!weaponAt(id, tier).draw || p.charge < 1 ? BTN_PRIMARY : 0);
+    if (n % SLICE === SLICE - 1) yield;
   }
   return ((p.damage - before) / FIGHT_SECONDS) * (1 + Math.min(1, Math.max(0, stats.crit) / 100));
 }
 const fights = new Map<string, Fight>();
+const MOST_FIGHTS = 600;
+function* bothFights(id: WeaponId, tier: number, stats: Stats): Generator<undefined, Fight> {
+  return { single: yield* tryFight(id, tier, stats, false), crowd: yield* tryFight(id, tier, stats, true) };
+}
+const nameOfFight = (id: WeaponId, tier: number, stats: Stats) => `${id} ${tier} ${Object.values(stats).join()}`;
+/** Begun by fightsFor() and not done yet */
+const begun = new Map<string, Generator<undefined, Fight>>();
+/** Goes on until it is done, or until the time is over */
+function finish(k: string, work: Generator<undefined, Fight>, until = Infinity): Fight | null {
+  for (;;) {
+    const { done, value } = work.next();
+    if (done) {
+      begun.delete(k);
+      if (fights.size >= MOST_FIGHTS) fights.delete(fights.keys().next().value!);
+      fights.set(k, value);
+      return value;
+    }
+    if (performance.now() >= until) return null;
+  }
+}
 /** Tried out once for every weapon, tier and set of stats */
 export function weaponFight(id: WeaponId, tier: number, stats: Stats): Fight {
-  const k = `${id} ${tier} ${Object.values(stats).join()}`;
-  let f = fights.get(k);
-  if (!f) {
-    if (fights.size > 300) fights.clear();
-    fights.set(k, (f = { single: tryFight(id, tier, stats, false), crowd: tryFight(id, tier, stats, true) }));
+  const k = nameOfFight(id, tier, stats);
+  return fights.get(k) ?? finish(k, begun.get(k) ?? bothFights(id, tier, stats))!;
+}
+export type Wanted = readonly [id: WeaponId, tier: number, stats: Stats];
+/** Whether it takes no time any more. Trying it out takes some 30 ms, longer than a frame. */
+export const fightKnown = (...[id, tier, stats]: Wanted): boolean => fights.has(nameOfFight(id, tier, stats));
+/** Tries these out without holding up a menu: call it once per frame with everything that is needed, the most urgent first, and how many milliseconds it may take */
+export function fightsFor(wanted: readonly Wanted[], ms: number): void {
+  const until = performance.now() + ms, open = new Map(wanted.filter((w) => !fightKnown(...w)).map((w) => [nameOfFight(...w), w]));
+  for (const k of begun.keys()) if (!open.has(k)) begun.delete(k);
+  for (const [k, [id, tier, stats]] of open) {
+    const work = begun.get(k) ?? bothFights(id, tier, { ...stats });
+    begun.set(k, work);
+    if (!finish(k, work, until) || performance.now() >= until) return;
   }
-  return f;
 }
 /** How far a melee weapon reaches, measured from the middle of the character */
 export const meleeRange = (id: WeaponId) => weaponAt(id, 1).range! + PLAYER_RADIUS;

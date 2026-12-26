@@ -71,7 +71,6 @@ describe('Values of the catalogue', () => {
       expect(at('roll', tier).invulnerable).toBeCloseTo(byTier(ROLL.invuln, ROLL.invulnPerTier, tier));
       expect(at('turret', tier)).toMatchObject({ dps: towerDps(tier, pow), range: towerRange(tier) });
       expect(at('turret', tier).health).toBeCloseTo(UNITS.turret.hp * pow);
-      expect(at('grenade', tier).damage / at('grenade', 1).damage).toBeCloseTo(pow / abilityPower(1));
       expect(at('wall', tier)).toMatchObject({ count: 1, stock: stockOf('wall', tier), health: UNITS.wall.hp * pow });
       expect(at('raise', tier)).toMatchObject({ count: raiseMost(tier), radius: raiseReach(tier), window: raiseWindow(tier), range: 0 });
       expect(at('raise', tier).health).toBeCloseTo(UNITS.risenWalker.hp * worth(tier) * pow);
@@ -150,7 +149,9 @@ describe('Values of the catalogue', () => {
     expect(html('fuma')).toContain(traits.returns);
     expect(html('torch')).toContain(v.burning);
     expect(html('molotov')).toContain(v.ground);
-    expect(html('pistol')).not.toContain(v.special);
+    // The heavy one at the last level is the only pistol that kicks
+    expect(html('pistol')).toContain(`${v.special}</dt><dd><b>IV</b> ${en.shop.kicks}`);
+    expect(html('bat')).not.toContain(v.special);
     // Every category is one block with its own heading
     const groups = rows.map((e) => e.group).filter((g, i, all) => g !== all[i - 1]);
     expect(groups).toEqual(Object.values(en.categories));

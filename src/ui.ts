@@ -5,7 +5,7 @@ import { keyLabel, type Device, type Labels, type MenuButton, type Pad } from '.
 import { icon } from './icons';
 import { formIcon, nameOf } from './levelwords';
 import { detailPage, overviewPage } from './card';
-import { canScroll } from './focus';
+import { softEdge } from './focus';
 import { about, type Owner } from './info';
 import { byId, clock, either, fill, key, keys, name, named, num, playerName, roman, roundName, roundWinner, supply, fullSupply, text } from './markup';
 import { creditLines } from './music';
@@ -176,11 +176,8 @@ export class Ui {
     // The cursor is more important than whatever else has changed
     const cursor = box.querySelector('.cur');
     if (cursor !== before) cursor?.scrollIntoView({ block: 'nearest' });
-    // Only what is longer than its room has a key for it, and a soft edge until the end is reached
-    for (const e of box.querySelectorAll('.exact')) {
-      e.classList.toggle('long', canScroll(e));
-      e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 1);
-    }
+    // Only what is longer than its room has a key for it
+    box.querySelectorAll('.exact').forEach(softEdge);
   }
   /** The last page of every seat, putting one together takes a while and nearly every frame needs the same */
   private readonly pages = new Map<number, { of: string; html: string }>();
@@ -209,7 +206,7 @@ export class Ui {
 
   /** Turns the page of a card, with a large key in front. whose: what the button says about its seat, by: who can do so with a button right now */
   private turn(details: boolean, whose: string, by: Device | null): string {
-    return `<button tabindex="-1" class="turn" data-pad="next" data-do="turn" ${whose}>${by ? key(by.sign('next') || by.sign('page')) : ''}<span>${details ? t.hints.overview : t.hints.details}</span></button>`;
+    return `<button tabindex="-1" class="turn" data-pad="details" data-do="turn" ${whose}>${by ? key(by.sign('details')) : ''}<span>${details ? t.hints.overview : t.hints.details}</span></button>`;
   }
   /** What moves the text of the details. Only seen while it is longer than its room, see .long in style.css */
   private scrolling(d: Device): string {

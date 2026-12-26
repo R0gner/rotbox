@@ -10,14 +10,14 @@ import { rangeOf } from './values';
 
 export interface Held { id: WeaponId; tier: number }
 /** One line of the comparison. ratio: how many times as good */
-export interface Row { label: string; now: string; next: string; ratio: number }
+export interface Row { fact?: keyof Facts; label: string; now: string; next: string; ratio: number }
 export interface Verdict { text: string; mood: 'pos' | 'neg' | 'mixed' }
 
 /** Less than this is no difference */
 const SAME = 1.1;
 const LOT = 1.6;
 /** 1 = better, -1 = worse, 0 = about the same */
-const side = (ratio: number) => (ratio > SAME ? 1 : ratio < 1 / SAME ? -1 : 0);
+export const side = (ratio: number) => (ratio > SAME ? 1 : ratio < 1 / SAME ? -1 : 0);
 const sane = (ratio: number) => (Number.isFinite(ratio) && ratio > 0 ? ratio : 1);
 
 const isFighting = ({ id }: Held) => weapon(id).kind === 'melee' || weapon(id).kind === 'ranged';
@@ -30,7 +30,7 @@ const factsOf = ({ id, tier }: Held, stats: Stats): Facts => ({ ...weaponFight(i
 /** through: only in the arena, see shareOf. There are no crowds there. */
 export function weaponRows(old: Held, next: Held, stats: Stats, through?: number): Row[] {
   const a = factsOf(old, stats), b = factsOf(next, stats), T = t.shop.compare, part = through ?? 1, whole = (v: number) => num(v, 0);
-  const row = (k: keyof Facts, label: string, show: (v: number) => string): Row => ({ label, now: show(a[k]), next: show(b[k]), ratio: sane(b[k] / a[k]) });
+  const row = (k: keyof Facts, label: string, show: (v: number) => string): Row => ({ fact: k, label, now: show(a[k]), next: show(b[k]), ratio: sane(b[k] / a[k]) });
   return [
     row('single', through === undefined ? T.single : t.shop.dps, (v) => whole(v * part)),
     ...(through === undefined ? [row('crowd', T.crowd, whole)] : []),
@@ -63,11 +63,16 @@ function sentence(way: number, head: string, more: [number, string][]): Verdict 
   return { text, mood };
 }
 
+/** By how much something changes. Empty if nobody would see it. */
+export function changeBy(ratio: number): string {
+  const diff = Math.round((ratio - 1) * 100);
+  if (!diff) return '';
+  return ratio >= 3 ? `×${num(ratio, ratio < 10 ? 1 : 0)}` : `${diff > 0 ? '+' : ''}${percent(t, diff)}`;
+}
 /** Only what makes a difference gets a color. The change stands behind it. */
 export function rowHtml({ now, next, ratio }: Row): string {
-  const color = { 1: 'pos', 0: 'dim', [-1]: 'neg' }[side(ratio) as 0 | 1 | -1], diff = Math.round((ratio - 1) * 100);
-  const by = ratio >= 3 ? `×${num(ratio, ratio < 10 ? 1 : 0)}` : `${diff > 0 ? '+' : ''}${percent(t, diff)}`;
-  return `${now} → <span class="${color}">${next}${diff ? ` <small>${by}</small>` : ''}</span>`;
+  const color = { 1: 'pos', 0: 'dim', [-1]: 'neg' }[side(ratio) as 0 | 1 | -1], by = changeBy(ratio);
+  return `${now} → <span class="${color}">${next}${by && ` <small>${by}</small>`}</span>`;
 }
 
 /** How long somebody lasts: health, armor and dodging together */

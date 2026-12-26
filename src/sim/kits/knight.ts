@@ -1,16 +1,25 @@
 /** Knight: see CHARACTERS in content.ts */
 import { byTier, BASH, SHIELD, TAUNT, ZOMBIES, ZONES, Z_BOSS, Z_BRUTE, levelPower, zombieHpScale } from '../content';
-import { BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, TICK, angleDiff, type Player, type Sim } from '../sim';
+import { rulesOf } from '../levels';
+import { BTN_ABILITY1, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, TICK, angleDiff, type Player, type Sim } from '../sim';
+import { foes } from '../duel';
 import { SOURCE, from } from '../tally';
 import { addZone } from '../units';
-import { bashing, shieldOf, type Shield } from './shield';
+import { bashing, shieldOf, thrown, type Shield } from './shield';
 import type { Kit } from './types';
 
 /*
  * The shield lives in two fields of the player, both saved and sent:
  *   guard   >= 0: strength left. < 0: broken, gone for that many seconds more
- *   raise   > 0: raised for that many seconds. <= 0: lowered, refills once it has counted up to 0
+ *   raise   > 0: raised for that many seconds. <= 0: lowered, refills once it has counted up to 0. Below -SHIELD.pause it is away, see thrown()
+ * What its level counts is in p.beat of its slot. The bash has three fields:
+ *   spring  > SPRING: still rushing. Then the seconds in which something can come of it, see src/sim/levels/shields.ts
+ *   backX, backY    where the rush began
  */
+/** Seconds after a bash in which its levels still do something */
+export const SPRING = 1;
+const rules = (shield: Shield) => rulesOf(shield.id, shield.tier);
+const bashRules = (p: Player) => (p.abilities[0].id === 'bash' ? rulesOf('bash', p.abilities[0].tier) : {});
 
 const inFront = (p: Player, x: number, y: number, arc: number) => Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) <= arc / 2;
 
@@ -19,6 +28,8 @@ export const knight: Kit = {
     bash(sim, p, tier, power) {
       p.dash = byTier(BASH.seconds, BASH.perTier, tier);
       p.dashA = p.face;
+      p.spring = p.dash + SPRING;
+      p.backX = p.x; p.backY = p.y;
       const shield = p.char === 'knight' && p.guard > 0 ? shieldOf(p) : null;
       // Behind a shield only the front is safe, without one the whole rush
       if (!shield) p.invuln = Math.max(p.invuln, p.dash + 0.08);
@@ -38,11 +49,13 @@ export const knight: Kit = {
 
   wave(_sim, p) {
     p.guard = shieldOf(p)?.max ?? 0;
-    p.raise = 0;
+    p.raise = p.spring = p.follow = 0;
+    p.beat = [0, 0];
   },
 
-  step(_sim, p, input) {
+  step(sim, p, input) {
     const shield = shieldOf(p);
+    stepRush(sim, p, shield);
     if (!shield) { p.raise = 0; return; }
     if (p.guard < 0) {
       p.raise = 0;
@@ -51,14 +64,14 @@ export const knight: Kit = {
       return;
     }
     const held = !!(input.buttons & (shield.slot ? BTN_SECONDARY : BTN_PRIMARY));
-    if (held && p.guard > 0 && p.vanish <= 0 && p.roll <= 0 && p.ram <= 0) {
+    if (held && !thrown(p) && p.guard > 0 && p.vanish <= 0 && p.roll <= 0 && p.ram <= 0) {
       if (p.raise > 0) p.raise = Math.min(9, p.raise + TICK);
       else p.raise = p.raise < SHIELD.retap - SHIELD.pause ? SHIELD.perfect + 2 * TICK : TICK;
       const other = shield.slot ? 0 : 1;
-      if (p.weaponCd[other] > 0) p.weaponCd[other] += TICK * (1 - SHIELD.cadence);
+      if (p.weaponCd[other] > 0) p.weaponCd[other] += TICK * (1 - (rules(shield).cadence ?? SHIELD.cadence));
       return;
     }
-    p.raise = p.raise > 0 ? -SHIELD.pause : Math.min(0, p.raise + TICK);
+    if (p.raise > 0) { p.raise = -SHIELD.pause; rules(shield).lowered?.(sim, p, shield); } else p.raise = Math.min(0, p.raise + TICK);
     const refill = p.raise >= -TICK / 2 ? (shield.max * TICK) / SHIELD.refill : 0;
     p.guard = Math.min(shield.max, p.guard + refill);
   },
@@ -74,9 +87,11 @@ export const knight: Kit = {
     // Zombies bite in every tick: a blocked bite has to wait as long as one that hurts
     if (by < 0) p.invuln = Math.max(p.invuln, 0.38);
     const a = Math.atan2(fromY - p.y, fromX - p.x), biter = by < 0 ? zombieAt(sim, fromX, fromY) : -1;
+    const stopped = (how: 0 | 1 | 2, kept: number) => { if (!sim.replica) rules(shield).blocked?.(sim, p, shield, { how, kept, z: biter, by, a }); };
     if (rush) { block(sim, p, shield, 0, 0); return 0; }
     if (p.raise <= SHIELD.perfect + TICK / 2) {
       perfect(sim, p, shield, a, biter, by < 0 && sim.shots.some((s) => Math.abs(s.x - s.vx * 0.1 - fromX) < 0.01 && Math.abs(s.y - s.vy * 0.1 - fromY) < 0.01));
+      stopped(1, damage);
       return 0;
     }
     const absorbed = Math.min(damage, p.guard);
@@ -85,11 +100,14 @@ export const knight: Kit = {
     if (broke) { p.guard = -SHIELD.broken; p.raise = 0; }
     block(sim, p, shield, broke ? 2 : 0, absorbed);
     if (biter >= 0) pushBack(sim, p, shield, biter, a);
+    stopped(broke ? 2 : 0, absorbed);
     return 0;
   },
 
   bot(sim, p, face) {
     const shield = shieldOf(p);
+    if (retreats(sim, p)) return BTN_ABILITY1;
+    if (shield && rules(shield).advice?.(sim, p, shield) === 'release') return 0;
     if (!shield || p.guard <= 0 || (p.raise <= 0 && p.guard < shield.max * 0.25)) return 0;
     const button = shield.slot ? BTN_SECONDARY : BTN_PRIMARY;
     const covered = (x: number, y: number) => Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), face)) <= shield.def.arc! / 2;
@@ -103,7 +121,30 @@ export const knight: Kit = {
     });
     return close ? button : 0;
   },
+  stands(sim, p) {
+    const shield = p.raise > 0 ? shieldOf(p) : null;
+    return !!shield && rules(shield).advice?.(sim, p, shield) === 'stand';
+  },
 };
+
+/** A computer player leaps back when the rush has ended among too many of them */
+function retreats(sim: Sim, p: Player): boolean {
+  if (p.spring <= 0 || p.spring > SPRING * 0.8 || p.buttons & BTN_ABILITY1 || !bashRules(p).recast) return false;
+  let near = 0;
+  sim.forNear(p.x, p.y, 90, () => { near++; });
+  return near >= 4;
+}
+
+/** The rush has just ended, or it was a while ago */
+function stepRush(sim: Sim, p: Player, shield: Shield | null): void {
+  if (p.follow > 0) p.follow = Math.max(0, p.follow - TICK);
+  if (p.spring <= SPRING) { p.spring = Math.max(0, p.spring - TICK); return; }
+  if (p.dash > 0) return;
+  p.spring = SPRING;
+  const dx = p.x - p.backX, dy = p.y - p.backY, far = Math.hypot(dx, dy), a = far > 8 ? Math.atan2(dy, dx) : p.face;
+  const stopped = far < byTier(BASH.seconds, BASH.perTier, p.abilities[0].tier) * 820 * 0.8;
+  for (const r of [bashRules(p), shield ? rules(shield) : {}]) r.landed?.(sim, p, a, stopped);
+}
 
 /** The zombie that stands exactly there, -1 if none does */
 function zombieAt(sim: Sim, x: number, y: number): number {
@@ -131,7 +172,7 @@ function perfect(sim: Sim, p: Player, shield: Shield, a: number, biter: number, 
 }
 
 function pushBack(sim: Sim, p: Player, shield: Shield, i: number, a: number): void {
-  const knock = shield.def.knock * (1 + p.stats.knock / 100), x = Math.cos(a) * knock, y = Math.sin(a) * knock;
+  const knock = shield.def.knock * (1 + p.stats.knock / 100) * (rules(shield).repels?.(p, shield) ?? 1), x = Math.cos(a) * knock, y = Math.sin(a) * knock;
   if (shield.def.spikes) {
     sim.hurtZombie(i, sim.damageOf(p, shield.def.damage * levelPower(shield.id, shield.tier) * zombieHpScale(sim.wave), 'melee'), x, y, p.id, false, false, SOURCE[shield.id]);
     return;
@@ -151,6 +192,8 @@ function ramThrough(sim: Sim, p: Player, reach: number, tier: number, power: num
     return along > -10 && along < reach + r && side < BASH.width + r && sim.map.lineOfSight(p.x, p.y, x, y);
   };
   const aside = (x: number, y: number) => p.face + (Math.sign(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) || 1) * 0.6;
+  const hits: number[] = [];
+  let strong = false;
   sim.forNear(p.x + (cx * reach) / 2, p.y + (cy * reach) / 2, reach / 2 + BASH.width, (i) => {
     const x = sim.zx[i]!, y = sim.zy[i]!, type = sim.ztype[i]!;
     if (!inWay(x, y, ZOMBIES[type]!.radius)) return;
@@ -158,8 +201,11 @@ function ramThrough(sim: Sim, p: Player, reach: number, tier: number, power: num
       sim.zstun[i] = Math.max(sim.zstun[i]!, type === Z_BOSS ? stun / 3 : type === Z_BRUTE ? stun * 0.7 : stun);
       sim.zstate[i] = 0;
     }
+    hits.push(i);
+    strong ||= type === Z_BOSS || type === Z_BRUTE;
     const a = aside(x, y);
     sim.hurtZombie(i, dmg, Math.cos(a) * knock, Math.sin(a) * knock, p.id, false, false, SOURCE.bash);
   });
-  for (const o of sim.players) if (o !== p && o.alive && inWay(o.x, o.y, PLAYER_RADIUS)) sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.bash, knock, stun });
+  for (const o of sim.players) if (o !== p && o.alive && inWay(o.x, o.y, PLAYER_RADIUS)) { strong ||= foes(o, p); sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.bash, knock, stun }); }
+  for (const r of [bashRules(p), shield ? rules(shield) : {}]) r.bashed?.(sim, p, hits, dmg, strong);
 }
