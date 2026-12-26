@@ -3,7 +3,7 @@
  * On clients nothing in here hurts or changes anybody. All damage is final, so take it through sim.damageOf before.
  * Numbers belong into the file of the level, only what is the same for all of them stands here.
  */
-import { ZOMBIES, Z_BOSS, Z_BRUTE } from '../content';
+import { ZOMBIES, Z_BOSS, Z_BRUTE, Z_LOOTER } from '../content';
 import { foes } from '../duel';
 import { ignite } from '../burn';
 import { SOURCE, type Source } from '../tally';
@@ -72,10 +72,10 @@ function land(sim: Sim, z: number): void {
   sim.zfly[z] = sim.zair[z] = sim.zkx[z] = sim.zky[z] = 0;
   if (sim.zhp[z]! > 0) rulesOf('springplate', sim.zflytier[z]!).lands?.(sim, z, sim.zflyby[z]!, sim.zflytier[z]!);
 }
-/** Makes a zombie run away. A brute gets over it sooner, a boss is not afraid. */
+/** Makes a zombie run away. A brute gets over it sooner, a boss is not afraid, and a loot runner runs anyway. */
 export function scare(sim: Sim, z: number, seconds: number): void {
   const type = sim.ztype[z]!;
-  if (sim.replica || type === Z_BOSS) return;
+  if (sim.replica || type === Z_BOSS || type === Z_LOOTER) return;
   sim.zfear[z] = Math.max(sim.zfear[z]!, type === Z_BRUTE ? seconds / 2 : seconds);
   sim.zstate[z] = 0;
   sim.zcd[z] = Math.max(sim.zcd[z]!, sim.zfear[z]!);

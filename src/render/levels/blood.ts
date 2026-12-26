@@ -240,9 +240,9 @@ const moonlit: Frame = (r, sim, p, v, x, y, dt) => {
   const left = moon(p);
   if (left <= 0) return;
   const up = Math.min(1, left * 2, (MOON.seconds - left) * 3 + 0.05), beat = 0.5 + 0.5 * Math.sin(r.time * 7.5);
-  r.things.put(r.atlas.extra.bloodMoon!, x, y, r.time * 0.05, (2.1 * up) / FULL, undefined, 0xffffff, 0.3 * up);
-  r.lights.put(r.atlas.glow, x, y, 0, 11 * up, 11 * up, MOONLIGHT, 0.2 + 0.06 * beat);
-  r.glow.put(r.atlas.ring, x, y, 0, 0.62 + 0.06 * beat, undefined, MOONLIGHT, 0.55 * up);
+  r.things.put(r.atlas.extra.bloodMoon!, x, y, r.time * 0.05, (2.1 * up) / FULL, undefined, 0xffffff, 0.24 * up);
+  r.lights.put(r.atlas.glow, x, y, 0, 11 * up, 11 * up, MOONLIGHT, 0.1 + 0.03 * beat);
+  r.glow.put(r.atlas.ring, x, y, 0, 0.62 + 0.06 * beat, undefined, MOONLIGHT, 0.4 * up);
 };
 const heart = (s: Synth, at: number, f = 1, vol = 1) => { s.thump(125 * f, 50 * f, 0.3, 0.9 * vol, at, 0.07); s.thump(105 * f, 44 * f, 0.26, 0.6 * vol, at + 0.17, 0.07); };
 const drink = (s: Synth, f: number) => {

@@ -415,7 +415,7 @@ function whirl(sim: Sim, b: number): void {
 export const FED = 1;
 export const CLAWS = { gulp: 1, blood: 2 } as const;
 /** Each hit opens the wounds further. They bleed so often (ticks), each time with this share of a hit per wound. */
-export const WOUNDS = { most: 5, seconds: 2, ticks: 20, damage: 0.055 };
+export const WOUNDS = { most: 5, seconds: 2, ticks: 30, damage: 0.0825 };
 export const FEAST = { swings: 3 };
 /** The third claw: ticks after the swing, share of its damage, how far it reaches and half its angle */
 export const ELDER = { ticks: 12, damage: 0.4, reach: 128, half: 0.72, most: 6, duel: 0.5 };
@@ -483,7 +483,7 @@ function reap(s: Strike): number {
   let n = 0;
   sim.forNear(p.x, p.y, def.range! + PLAYER_RADIUS, (z, d) => {
     const left = sim.zhp[z]!, a = Math.atan2(sim.zy[z]! - p.y, sim.zx[z]! - p.x);
-    if (sim.ztype[z]! >= Z_BRUTE || left >= sim.zmax[z]! * DUE.share || (d > 34 && Math.abs(off(a - p.face)) > half) || sim.map.walled(p.x, p.y, sim.zx[z]!, sim.zy[z]!)) return;
+    if (sim.ztype[z] === Z_BRUTE || sim.ztype[z] === Z_BOSS || left >= sim.zmax[z]! * DUE.share || (d > 34 && Math.abs(off(a - p.face)) > half) || sim.map.walled(p.x, p.y, sim.zx[z]!, sim.zy[z]!)) return;
     if (n++ < DUE.shown) show(sim, 'scythe', tier, REAPER.due, { x: sim.zx[z]!, y: sim.zy[z]!, a: a + Math.PI, n: Math.min(255, d / 2), player: p.id });
     sim.hurtZombie(z, left + 1, -Math.cos(a), -Math.sin(a), p.id, false, false, SOURCE.scythe);
   });
@@ -636,7 +636,7 @@ export const HEARTS = { wait: 0.7, damage: 0.4 };
 /** Seconds, how far away somebody may die, ticks between two lances, their damage at level III and reach */
 export const MOON = { seconds: 6, r: 620, ticks: 6, damage: 1.5, reach: 280, duel: 2 };
 /** p.stock of the nova: clots in the lowest two bits, whether its owner stands in the pool, and the blood that waits to strike */
-const VEIN = { clots: 3, tide: 4, shift: 3, most: 31 };
+const VEIN = { clots: 3, tide: 4, shift: 3, most: 31, seen: 4 };
 const novaOf = (p: Player) => (p.abilities[1].id === 'bloodnova' ? p.stock[1] : 0);
 export const clots = (p: Player): number => novaOf(p) & VEIN.clots;
 export const inTide = (p: Player): boolean => !!(novaOf(p) & VEIN.tide);
@@ -708,7 +708,8 @@ function pulse(sim: Sim, p: Player): void {
 function called(sim: Sim, p: Player, _slot: 0 | 1, z: number): void {
   if (moon(p) <= 0 || Math.hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y) > MOON.r || p.stock[1] >> VEIN.shift >= VEIN.most) return;
   p.stock[1] += 1 << VEIN.shift;
-  sim.events.push({ t: 'leech', player: p.id, x: sim.zx[z]!, y: sim.zy[z]! });
+  // In a crowd a few streams of blood say enough
+  if (p.stock[1] >> VEIN.shift <= VEIN.seen) sim.events.push({ t: 'leech', player: p.id, x: sim.zx[z]!, y: sim.zy[z]! });
 }
 
 export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {

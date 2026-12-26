@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
-import { UNITS, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_RUNNER, Z_SPITTER, Z_WALKER, unit, type AbilityId, type UnitKind, type WeaponId } from '../../../src/sim/content';
+import { UNITS, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, Z_RUNNER, Z_SPITTER, Z_WALKER, unit, type AbilityId, type UnitKind, type WeaponId } from '../../../src/sim/content';
 import {
   BAT, BEARERS, BLOOD, CLAWS, CLOTS, EYE, FED, GHOST, HEXED, HYDRA, JOINED, LAST, LICH, MANY, MOON, NOTE, NOTES, OPENS, RAISED, REAPER, ROOST, SCATTER, SKULL, STORM, STRAY, THROWN, UNDERTOW, WAND, WATCH, WOUNDS,
   again, chosen, climbing, clots, dueSouls, inTide, limbs, moon, roosting, sheaf, shoulders, waiting,
@@ -368,7 +368,7 @@ describe('The scythe', () => {
     expect(second(9).ratio).toBeCloseTo(1.48, 2);
   });
   it('III: whoever has almost nothing left dies, brutes and bosses do not', () => {
-    for (const [type, dies] of [[Z_WALKER, true], [Z_BRUTE, false], [Z_BOSS, false]] as const) {
+    for (const [type, dies] of [[Z_WALKER, true], [Z_LOOTER, true], [Z_BRUTE, false], [Z_BOSS, false]] as const) {
       const s = blades('scythe', 3), id = s.dummy(950, 700, 1e6, type);
       s.sim.zhp[at(s, id)] = 1.4e5;
       swings(s, 1);
@@ -455,14 +455,14 @@ describe('The wraith form', () => {
     kill(s, cold);
     expect(s.p.souls).toBeGreaterThan(souls + 1);
   });
-  it('V: a boss is not afraid, a brute only half as long', () => {
-    const s = gifted('wraith', 5), brute = s.dummy(1050, 700, 1e6, Z_BRUTE), boss = s.dummy(1050, 800, 1e6, Z_BOSS);
-    for (const id of [brute, boss]) s.sim.zchill[at(s, id)] = 4;
+  it('V: a boss is not afraid, a loot runner runs anyway, a brute only half as long', () => {
+    const s = gifted('wraith', 5), brute = s.dummy(1050, 700, 1e6, Z_BRUTE), boss = s.dummy(1050, 800, 1e6, Z_BOSS), looter = s.dummy(1050, 620, 1e6, Z_LOOTER);
+    for (const id of [brute, boss, looter]) s.sim.zchill[at(s, id)] = 4;
     use(s, 'wraith');
     s.p.form = 0.01;
     s.run(2);
     expect(s.sim.zfear[at(s, brute)]).toBeCloseTo(1, 1);
-    expect(s.sim.zfear[at(s, boss)]).toBe(0);
+    expect([s.sim.zfear[at(s, boss)], s.sim.zfear[at(s, looter)]]).toEqual([0, 0]);
   });
 });
 
