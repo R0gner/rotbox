@@ -173,7 +173,7 @@ describe('Numbers in the descriptions', () => {
       says(t.shop.medkit.desc, MEDKIT_HEAL * 100);
     }
     // Written as words
-    expect([PASSIVES.ambusher.mods.ambush, STORM.damage, ARENA.storm.damage, UNITS.turret.limit, TRAPS, KNIVES.count]).toEqual([100, 0.25, 0.5, Infinity, 8, 7]);
+    expect([PASSIVES.ambusher.mods.ambush, STORM.damage, ARENA.storm.damage, KNIVES.count]).toEqual([100, 0.25, 0.5, 7]);
   });
 
   it('do not name a duration that changes with the tier', () => {

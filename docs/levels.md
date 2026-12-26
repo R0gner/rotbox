@@ -393,7 +393,7 @@ Arena: lightning goes through `daze()`, the salvo is one rocket.
 
 **springplate** (finished)
 
-Tapping slams it down where the tinkerer stands: everybody within 115 flies away. Then it stays, two at most, and throws whoever steps on it where the tinkerer was aiming: up to 3 at once, every 0.75 s, brutes half as far, bosses not at all. Its lamps show what is left. Players on the own side are thrown where they walk, unhurt in the air, and wear nothing down.
+Tapping slams it down where the tinkerer stands: everybody within 115 flies away. Then it stays, as many as one likes but each makes the next one recharge more slowly, and throws whoever steps on it where the tinkerer was aiming: up to 3 at once, every 0.75 s, brutes half as far, bosses not at all. Its lamps show what is left. Players on the own side are thrown where they walk, unhurt in the air, and wear nothing down.
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|

@@ -13,6 +13,8 @@ import {
 export const GRACE_SECONDS = 90;
 /** An empty session waits this long for somebody to return. */
 export const EMPTY_SECONDS = 180;
+/** Whoever has not done anything for this long has only forgotten to close the page. See Room.playing */
+export const IDLE_SECONDS = 15 * 60;
 export const SHOP_SECONDS = 60;
 /** Computer players buy this long after the shop has opened */
 const BOT_SHOP_SECONDS = 1.5;
@@ -46,6 +48,10 @@ export interface Member {
   /** Ticks since the last input arrived */
   silent: number;
   awayFor: number;
+  /** Ticks since the last thing this person did on purpose */
+  idle: number;
+  /** What their last input was holding, to notice when that changes */
+  held: PlayerInput[];
   /** Pause messages on this connection, modulo 256. Tells the client which snapshots already contain the answer. */
   asked: number;
   sentSlow: string[];
@@ -54,6 +60,9 @@ export interface Member {
 }
 
 const writer = new Writer();
+
+/** The browser sends an input 60 times a second, whether anybody is there or not. The aim does not count: it changes by itself when others push the player around. */
+const moved = (a: PlayerInput, b: PlayerInput): boolean => a.mx !== b.mx || a.my !== b.my || a.buttons !== b.buttons;
 
 export class Room {
   readonly members: Member[] = [];
@@ -79,6 +88,14 @@ export class Room {
   /** True when the room can be deleted */
   get dead(): boolean {
     return this.members.length === 0 || this.emptyFor > EMPTY_SECONDS * HZ;
+  }
+
+  /**
+   * True while a new version of the server would take the game away from somebody: a person who has done something lately,
+   * or one who has lost the connection and can still come back. Bots are no members.
+   */
+  get playing(): boolean {
+    return !this.dead && this.members.some((m) => !m.link || m.idle <= IDLE_SECONDS * HZ);
   }
 
   private taken(): Set<number> {
@@ -114,7 +131,7 @@ export class Room {
     const wanted: unknown[] = Array.isArray(chars) ? chars : [], people: unknown[] = Array.isArray(profiles) ? profiles : [];
     fresh.forEach((pid, i) => { this.chars[pid] = toCharacter(wanted[returned + i]); });
     const member: Member = {
-      link, token, own, profiles: own.map((_, i) => cleanProfile(people[i])), queue: [], last: [], ack: 0, silent: 0, awayFor: 0, asked: 0, sentSlow: [], events: [],
+      link, token, own, profiles: own.map((_, i) => cleanProfile(people[i])), queue: [], last: [], ack: 0, silent: 0, awayFor: 0, idle: 0, held: [], asked: 0, sentSlow: [], events: [],
     };
     this.members.push(member);
     if (this.sim) {
@@ -208,6 +225,8 @@ export class Room {
   }
 
   message(m: Member, msg: ClientMessage): void {
+    // An open menu is reported by itself after a reconnect, everything else is somebody pressing something
+    if (msg.t !== 'pause') m.idle = 0;
     const mine = (pid: unknown): pid is number => typeof pid === 'number' && m.own.includes(pid);
     switch (msg.t) {
       case 'add': {
@@ -265,6 +284,8 @@ export class Room {
     if (!d || d.inputs.length !== m.own.length || d.seq <= (m.queue.at(-1)?.seq ?? m.ack)) return;
     m.queue.push(d);
     m.silent = 0;
+    if (d.inputs.some((x, i) => moved(x, m.held[i] ?? NEUTRAL))) m.idle = 0;
+    m.held = d.inputs;
   }
 
   private start(): void {
@@ -292,6 +313,7 @@ export class Room {
 
   tick(): void {
     this.frame++;
+    for (const m of this.members) m.idle++;
     if (this.members.every((m) => !m.link)) { this.emptyFor++; return; } // nobody is watching: pause
     this.emptyFor = 0;
     for (const m of [...this.members]) if (!m.link && ++m.awayFor > GRACE_SECONDS * HZ) this.leave(m);

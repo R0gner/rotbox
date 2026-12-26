@@ -4,11 +4,13 @@
  * to rest with: it holds the thing for a moment instead, and the next tap closes the box.
  */
 
-/** How long the mouse has to be on a thing, in milliseconds. During a fight it often crosses the panel at the bottom. */
-const DELAY = 110, FIGHT_DELAY = 300;
-/** The box stays this long after the mouse has left, and for so long afterwards the next one opens at once */
+/** How long the mouse has to be on a thing, in milliseconds: whoever only passes by or clicks does not want to read. next: right after another box */
+const DELAY = { first: 450, next: 180 };
+/** The box stays this long after the mouse has left, and for so long afterwards the next one opens sooner */
 const GRACE = 90, WARM = 400;
 const GAP = 8, EDGE = 6;
+/** The box becomes this narrow, but no narrower, to fit next to a card or column instead of covering what is in it. most: like in style.css */
+const WIDTH = { least: 230, most: 400 };
 /** So long a finger holds a thing, so far it may slip meanwhile, and so long after it the browser may still report a click */
 const PRESS = 400, SLIP = 10, LATE = 700;
 
@@ -30,6 +32,12 @@ export function place(anchor: Box, { width, height }: Size, view: Size, panel?: 
   if (found) return found;
   const above = anchor.top - GAP - EDGE, below = view.height - anchor.bottom - GAP - EDGE;
   return above > below ? { left: x, top: EDGE, height: Math.max(0, above) } : { ...under(anchor), height: Math.max(0, below) };
+}
+
+/** How wide the box may be to fit next to this panel, undefined if there is no room for that anyway */
+export function besideWidth(panel: Box, view: number): number | undefined {
+  const room = Math.max(panel.left, view - panel.right) - GAP - EDGE;
+  return room < WIDTH.least ? undefined : Math.min(WIDTH.most, room);
 }
 
 const inside = (b: Box, x: number, y: number) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
@@ -149,12 +157,10 @@ export class InfoBox {
     this.closing = 0;
     if (ref === this.shown?.ref) { this.drop(); return; }
     if (this.next?.dataset.info === ref) return;
-    this.drop();
-    const fight = screen() === 'game';
-    // One box after the other without waiting again
-    if (!fight && (this.shown || performance.now() - this.closed < WARM)) { this.show(element); return; }
+    // The old one is not in the way of what the mouse goes for now
+    this.hide();
     this.next = element;
-    this.timer = window.setTimeout(() => this.open(), fight ? FIGHT_DELAY : DELAY);
+    this.timer = window.setTimeout(() => this.open(), performance.now() - this.closed < WARM ? DELAY.next : DELAY.first);
   }
 
   private open(): void {
@@ -174,10 +180,14 @@ export class InfoBox {
     this.next = null;
   }
 
-  /** What the mouse points at. The panels of the players let the mouse through to the field, so they are looked up by their place. */
+  /**
+   * What the mouse points at. The panels of the players let the mouse through to the field, so they are looked up by their
+   * place. Not during a fight: there the mouse aims, and nothing may cover the field. The break is for reading.
+   */
   private find(top: Element | null): HTMLElement | null {
     const direct = top?.closest<HTMLElement>('[data-info]');
     if (direct) return direct;
+    if (screen() === 'game') return null;
     if (!top?.closest('#stage') && !top?.classList.contains('screen')) return null;
     const cell = [...document.querySelectorAll<HTMLElement>('#players [data-info]')].find((e) => inside(e.getBoundingClientRect(), this.x, this.y));
     return cell && getComputedStyle(cell).visibility === 'visible' ? cell : null;
@@ -187,7 +197,7 @@ export class InfoBox {
     const ref = element.dataset.info!, { root } = this, at = element.getBoundingClientRect(), before = this.shown;
     this.shown = { element, ref, screen: screen(), at };
     root.innerHTML = this.describe(ref);
-    root.style.maxHeight = '';
+    root.style.maxHeight = root.style.maxWidth = '';
     root.style.left = root.style.top = '0';
     root.hidden = false;
     this.put(element, at);
@@ -195,8 +205,11 @@ export class InfoBox {
   }
 
   private put(element: HTMLElement, at: Box): void {
-    const { style } = this.root, box = this.root.getBoundingClientRect(), view = { width: innerWidth, height: innerHeight };
-    let { left, top, height } = place(at, box, view, element.closest('.slot, .pl, .col, #lab, #showcase')?.getBoundingClientRect());
+    const { style } = this.root, view = { width: innerWidth, height: innerHeight }, panel = element.closest('.slot, .pl, .col, #lab, #showcase')?.getBoundingClientRect();
+    const width = panel && !byTouch() ? besideWidth(panel, view.width) : undefined;
+    style.maxWidth = width ? `${width}px` : '';
+    const box = this.root.getBoundingClientRect();
+    let { left, top, height } = place(at, box, view, panel);
     // A finger is not in the way once it is lifted: better on top of the thing than cut off
     if (height !== undefined && byTouch()) { top = Math.max(EDGE, (view.height - box.height) / 2); height = view.height - 2 * EDGE; }
     Object.assign(style, { left: `${left}px`, top: `${top}px`, maxHeight: height === undefined ? '' : `${height}px` });
