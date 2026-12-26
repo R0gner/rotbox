@@ -26,4 +26,37 @@ export const undead: LevelTexts = {
     { name: 'Noch einmal', what: 'Wer fällt, steht noch einmal auf, mit halbem Leben. Platzer platzen beide Male.', sounds: { form1: 'steht wieder auf' } },
     { name: 'König der Gräber', what: 'Drück noch einmal, wenn sechs von ihnen stehen: Sie werden zu einer Hydra aus Knochen, die mit sechs Köpfen zugleich beißt.', sounds: { form5: 'wird zur Hydra', form6: 'Hydra beißt' } },
   ],
+  claws: [
+    {},
+    { name: 'Offene Wunden', what: 'Jeder Treffer reißt eine Wunde, die weiterblutet, bis zu fünf je Gegner. Nach zwei Sekunden ohne Treffer schließen sie sich.', arena: 'Gegner bluten nicht, aber jeder Treffer ist härter.' },
+    { name: 'Festmahl', what: 'Tötest du jemanden mit fünf Wunden, sind deine nächsten drei Treffer sicher kritisch.', arena: 'Gegner bluten nicht, aber jeder Treffer ist härter.', sounds: { mode1: 'nach dem Festmahl', form1: 'Schluck' } },
+    { name: 'Altes Blut', what: 'Nach jedem Treffer wird vergossenes Blut zu einer dritten Kralle, die kurz darauf zuschlägt und doppelt so weit reicht.', sounds: { form2: 'Kralle aus Blut' } },
+  ],
+  scythe: [
+    {},
+    { name: 'Ernte', what: 'Jeder Getroffene macht deinen nächsten Schwung um 8 % stärker, höchstens sechs zählen. Am besten gegen viele.' },
+    { name: 'Fällig', what: 'Wer nach deinem Schwung weniger als 15 % Leben hat, stirbt. Nur die Großen bleiben verschont.', arena: 'Jeder Treffer ist härter. Gegner werden nicht sofort getötet.', sounds: { form2: 'jemand ist fällig' } },
+    { name: 'Letzte Ernte', what: 'Die Seelen der Fälligen bleiben bei dir. Mit acht davon schickt dein nächster Schwung eine Klinge aus Mondlicht um dich herum.', arena: 'Jeder Treffer ist härter. Seelen gibt dir hier niemand.', sounds: { mode1: 'Schwung der letzten Ernte', form3: 'Klinge aus Mondlicht' } },
+  ],
+  wraith: [
+    {},
+    { name: 'Kalte Berührung', what: 'Wen du durchquerst, der ist zwei Sekunden lang um ein Drittel langsamer.', arena: 'Du bleibst länger Geist. Gegner spüren die Kälte nicht.', sounds: { form1: 'kalte Berührung' } },
+    { name: 'Sammler', what: 'Durchquerst du Lebende, nimmst du jedem Vierten eine Seele ab. Sie macht deine Erweckten stärker.', arena: 'Du bleibst länger Geist. Gegner behalten ihre Seele.', sounds: { form2: 'Seele genommen' } },
+    { name: 'Besessen', what: 'Endet es in einem Gegner, nimmst du ihn mit: Er kämpft fünf Sekunden lang für dich. Klappt nicht bei Bossen.', arena: 'Du bleibst länger Geist. Gegner kannst du nicht mitnehmen.', sounds: { form3: 'besessen' } },
+    { name: 'Banshee', what: 'Es endet mit einem Schrei: Alle Durchquerten fliehen zwei Sekunden lang. Wer dabei stirbt, gibt eine zweite Seele.', arena: 'Es endet mit einem Schrei, der nahe Gegner kurz betäubt.', sounds: { form4: 'Schrei' } },
+  ],
+  bats: [
+    {},
+    { name: 'Blutspur', what: 'Die Fledermäuse beißen alle, über die sie fliegen.', sounds: { form1: 'Biss im Flug' } },
+    { name: 'Zerstreut', what: 'Du fliegst als drei Schwärme nebeneinander, und alle beißen. Nochmal drücken landet beim Schwarm auf der Seite, zu der du schaust.' },
+    { name: 'Schlafplatz', what: 'Zwei Fledermäuse bleiben nach der Landung sechs Sekunden bei dir und beißen, wer dir nahe kommt.', sounds: { form2: 'Biss der Begleiter' } },
+    { name: 'Hof der Nacht', what: 'Die Fledermäuse bleiben, bis der Kampf vorbei ist. Jeder zehnte Kill ruft eine weitere, bis zu sechs.', arena: 'Zwei Fledermäuse bleiben bei dir, bis die Runde vorbei ist.' },
+  ],
+  bloodnova: [
+    {},
+    { name: 'Gerinnsel', what: 'Leben, für das du keinen Platz hast, gerinnt: bis zu zwei Tropfen, die je einen Treffer ganz abfangen.', arena: 'Leben, für das du keinen Platz hast, gerinnt zu einem Tropfen, der einen Treffer ganz abfängt.', sounds: { form1: 'gerinnt', form2: 'fängt einen Treffer ab' } },
+    { name: 'Rote Flut', what: 'Fünf Sekunden lang bleibt eine Blutlache: Du bist darin um ein Viertel schneller, Gegner um ein Viertel langsamer.' },
+    { name: 'Transfusion', what: 'Ein zweiter Herzschlag zieht und verletzt alle noch einmal. Leben, für das du keinen Platz hast, geht zuerst an Freunde in Reichweite.', sounds: { form3: 'zweiter Herzschlag', form4: 'Leben für einen Freund' } },
+    { name: 'Blutmond', what: 'Sechs Sekunden lang trifft das Blut aller, die in deiner Nähe sterben, den nächsten Gegner.', arena: 'Beide Herzschläge treffen härter. Blut findet der Mond hier keines.', sounds: { form5: 'der Mond geht auf', form6: 'Blut schlägt zu' } },
+  ],
 };
