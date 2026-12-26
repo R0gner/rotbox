@@ -28,6 +28,7 @@ import { hastenTools, isTool, stepTools } from './tools';
 import { burstShot, lobLife, shotDef, shotTrail, stepBurn, struck } from './burn';
 import { stepFlight } from './flight';
 import { replayOf, rulesOf, stepCarried } from './levels';
+import { calms, lightFeet, paceAt } from './levels/bullettime';
 import { inTheAir } from './levels/springplate';
 import { CHILL, stepStatus } from './levels/toolbox';
 import type { Strike } from './levels/types';
@@ -99,6 +100,8 @@ export interface Player {
   reload2: number;
   /** Seconds left of a bullet storm */
   storm: number;
+  /** Seconds left of a bullet time, below 0 of the rest after it, see levels/bullettime.ts */
+  slowmo: number;
   /** Shield: above 0 for so many seconds raised, otherwise counting up to the refill, see kits/knight.ts */
   raise: number;
   using: number;
@@ -439,7 +442,7 @@ export class Sim {
     return {
       id, char, x, y, px: x, py: y, kx: 0, ky: 0, moving: false, face, hp: stats.maxHp, alive: true, invuln: 0,
       weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], weaponCd: [0, 0], active: 0, swap: 0, using: 0,
-      ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, raise: 0,
+      ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, slowmo: 0, raise: 0,
       swing: 0, swingDir: 1, abilities: [{ id: a1, tier: 1 }, { id: a2, tier: 1 }], abilityCd: [0, 0],
       dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, souls: 0, beat: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, stun: 0, slow: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
       ready: false, kills: 0, damage: 0, round: newTally(), last: newTally(), total: newTally(), gone: false, team: 0, cpu: null, ex: 0, ey: 0,
@@ -497,7 +500,7 @@ export class Sim {
       p.abilityCd = [0, 0];
       p.weaponCd = [0, 0];
       this.fillWeapons(p);
-      p.rage = p.storm = 0;
+      p.rage = p.storm = p.slowmo = 0;
       p.roll = 0;
       p.windup = 0;
       p.ram = p.vanish = p.ambush = p.winds = p.form = p.fly = p.charge = p.mend = p.mendCd = p.rush = p.lifeline = 0;
@@ -658,10 +661,10 @@ export class Sim {
     let sp = 208 * (1 + s.speed / 100) * (1 + 0.3 * rage) * (p.vanish > 0 ? VANISH.speed : 1) * (ghost(p) ? WRAITH.speed : 1) * rushPace(p);
     sp *= KITS[p.char]?.speed?.(this, p) ?? 1;
     sp *= 1 - p.slow;
-    const usual = sp;
-    if (p.using > 0) sp *= handling(p, attack);
+    const usual = sp, light = lightFeet(p);
+    if (p.using > 0 && !light) sp *= handling(p, attack);
     // The square of the sine up to 90 degrees, all of it beyond: half at 45, next to nothing for small corrections of the aim
-    sp *= 1 - STRAFE_SLOW * (1 - Math.max(0, Math.cos(walk - p.face)) ** 2);
+    if (!light) sp *= 1 - STRAFE_SLOW * (1 - Math.max(0, Math.cos(walk - p.face)) ** 2);
     // A storm is fired and a friend revived standing firm: no walking, and nothing pushes
     if (p.storm > 0 || p.mend > 0) sp = p.kx = p.ky = 0;
     let vx = mx * sp, vy = my * sp;
@@ -1156,7 +1159,7 @@ export class Sim {
       p.hp = 0;
       p.alive = false;
       p.round.downs++;
-      p.ram = p.vanish = p.ambush = p.form = p.fly = p.charge = p.storm = p.mend = p.rush = p.lifeline = 0;
+      p.ram = p.vanish = p.ambush = p.form = p.fly = p.charge = p.storm = p.slowmo = p.mend = p.rush = p.lifeline = 0;
       p.roll = 0;
       p.windup = 0;
       this.events.push({ t: 'down', player: p.id });
@@ -1291,7 +1294,7 @@ export class Sim {
     const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map } = this;
     const usualDamage = zombieDamageScale(this.wave) * (1 + this.omen.damage / 100);
     const kf = Math.exp(-7 * TICK);
-    const lures = baits(this), frozen = this.lab?.frozen, { fury } = this;
+    const lures = baits(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
     for (let i = 0; i < zn; i++) {
       if (zhp[i]! <= 0) continue;
       this.zflash[i]! -= TICK;
@@ -1313,6 +1316,8 @@ export class Sim {
       // A challenge beats everything closer by
       const challenger = lurer(this, x, y);
       if (challenger) { tp = challenger; td = Math.hypot(challenger.x - x, challenger.y - y); }
+      // Slower time: walking, winding up, charging and biting
+      const pace = calm.length ? paceAt(calm, x, y, fury, type) : 1;
       let vx = 0, vy = 0;
       const dazed = zstun[i]! > 0;
       if (dazed) zstun[i]! -= TICK;
@@ -1320,12 +1325,12 @@ export class Sim {
         if ((this.tick + i) % 10 === 0) zlos[i] = td < 700 && map.lineOfSight(x, y, tp.x, tp.y) ? 1 : 0;
         let sp = this.zspd[i]!, tx = tp.x, ty = tp.y;
         sp += Math.max(0, FURY.speed - sp) * fury;
-        sp *= 1 - Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0);
+        sp *= 1 - Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0, 1 - pace);
         if (!zlos[i]) { map.steer(x, y); tx = map.ox; ty = map.oy; }
         let dx = tx - x, dy = ty - y;
         const d = Math.hypot(dx, dy) || 1;
         dx /= d; dy /= d;
-        zcd[i]! -= TICK;
+        zcd[i]! -= TICK * pace;
 
         switch (type) {
           case Z_RUNNER: {
@@ -1357,9 +1362,9 @@ export class Sim {
               this.events.push({ t: 'windup', x, y, r: def.radius });
             }
             if (zstate[i]! > 0) {
-              zt[i]! -= TICK;
+              zt[i]! -= TICK * pace;
               dx = Math.cos(zrot[i]!); dy = Math.sin(zrot[i]!);
-              sp = zstate[i] === 1 ? 0 : 470;
+              sp = zstate[i] === 1 ? 0 : 470 * pace;
               if (zt[i]! <= 0) {
                 if (zstate[i] === 1) { zstate[i] = 2; zt[i] = type === Z_BOSS ? 0.7 : 0.5; }
                 else {
@@ -1381,12 +1386,12 @@ export class Sim {
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
-        if (td < reach && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * (zstate[i] === 2 ? 1.5 : 1), x, y);
+        if (td < reach && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1), x, y);
         if (td < reach - 3 && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
       }
       // Nobody to be seen: they look around for whoever was just there
       if (!tp && zstun[i]! <= 0) {
-        const a = this.searchWay(i, x, y), sp = this.zspd[i]! * SEARCH.speed * (1 - this.zslow[i]!);
+        const a = this.searchWay(i, x, y), sp = this.zspd[i]! * SEARCH.speed * (1 - Math.max(this.zslow[i]!, 1 - pace));
         zstate[i] = 0;
         zrot[i]! += angleDiff(a, zrot[i]!) * 0.08;
         vx = Math.cos(zrot[i]!) * sp; vy = Math.sin(zrot[i]!) * sp;
@@ -1717,10 +1722,12 @@ export class Sim {
   }
 
   private stepShots(): void {
+    const calm = calms(this), { fury } = this;
     this.shots = this.shots.filter((s) => {
       s.px = s.x; s.py = s.y;
-      s.x += s.vx * TICK; s.y += s.vy * TICK;
-      s.life -= TICK;
+      const dt = TICK * (calm.length ? paceAt(calm, s.x, s.y, fury) : 1);
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      s.life -= dt;
       let gone = s.life <= 0 || this.map.isSolid(s.x, s.y);
       for (const p of this.players)
         if (!gone && p.alive && Math.hypot(p.x - s.x, p.y - s.y) < PLAYER_RADIUS + 7) {

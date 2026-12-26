@@ -10,6 +10,7 @@ import { actDog } from './kits/hunter';
 import { pickUp } from './kits/medic';
 import { finish } from './kits/builder';
 import { renew, rulesOf, unitLevel } from './levels';
+import { slowOpponents } from './levels/bullettime';
 
 /** A wave that takes too long: furious zombies tear structures down this much faster, so nobody waits it out behind walls */
 const FURY_BITE = 25;
@@ -231,6 +232,7 @@ export function stepZones(sim: Sim): void {
     });
   }
   sim.zones = sim.zones.filter((z) => z.life > 0);
+  slowOpponents(sim);
 }
 
 /** The ring grows and hits what it passes on this tick */

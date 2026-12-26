@@ -23,7 +23,7 @@ const $ = byId;
 /** v0.1.0 for a release, dev and the commit for everything else, see vite.config.ts */
 declare const __VERSION__: string;
 /** Abilities that last a while, with the seconds that are left of them */
-const LASTING: Partial<Record<AbilityId, (p: Player) => number>> = { vanish: (p) => p.vanish, ram: (p) => p.ram, rage: (p) => p.rage, storm: (p) => p.storm, adrenaline: (p) => p.rush };
+const LASTING: Partial<Record<AbilityId, (p: Player) => number>> = { vanish: (p) => p.vanish, ram: (p) => p.ram, rage: (p) => p.rage, storm: (p) => p.storm, bullettime: (p) => p.slowmo, adrenaline: (p) => p.rush };
 /** The second use of the defibrillator recharges on its own: a heart that is lit while somebody can be revived, otherwise the seconds until then */
 export function reviving(sim: Sim, p: Player, w: WeaponId, cell: HTMLElement): void {
   const mark = cell.querySelector<HTMLElement>('.mend')!, team = sim.players.some((o) => o !== p && !o.gone && o.team === p.team);

@@ -127,7 +127,7 @@ function abilitiesToTools(o: Record<string, unknown>, more: number): Record<stri
 }
 
 /** What a character has instead of an ability that it no longer has, at the same level */
-const REPLACED: Partial<Record<CharacterId, Partial<Record<AbilityId, AbilityId>>>> = { engineer: { blink: 'springplate' } };
+const REPLACED: Partial<Record<CharacterId, Partial<Record<AbilityId, AbilityId>>>> = { engineer: { blink: 'springplate' }, gunner: { roll: 'bullettime' } };
 /** fresh is a new player: whatever the save does not have keeps its value. more: levels that every ability gets on top */
 function player(v: unknown, fresh: Player, more: number): Player {
   const o = abilitiesToTools(obj(v), more);

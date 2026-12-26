@@ -1,7 +1,7 @@
 import './style.css';
 import './phone.css';
 import 'pixi.js/unsafe-eval'; // allows a strict Content-Security-Policy without eval
-import { Sound } from './audio';
+import { Sound, earsOf } from './audio';
 import { Catalogue } from './catalogue';
 import { DEFAULTS, LAYOUT_IDS, actionsOf, readLayouts, rebind, type Action, type LayoutId } from './controls';
 import { BackGesture } from './back';
@@ -32,6 +32,7 @@ import { Bots, botInput, botShop } from './sim/bot';
 import { leaders, ringCloses } from './sim/arena';
 import { ARENA, BOT_SKILLS, CHARACTERS, arenaShare, toCharacter, type CharacterId } from './sim/content';
 import { openLab, opponents } from './sim/lab';
+import { calms, paceAt } from './sim/levels/bullettime';
 import { loadSim, saveSim } from './sim/save';
 import { MODES, Sim, TICK, type GameEvent, type GameSetup, type PlayerInput } from './sim/sim';
 import type { ShopActions } from './shop';
@@ -176,6 +177,7 @@ async function boot(): Promise<void> {
   const held = () => playing() && (net ? !!net.pause : PAUSED.has(mode) || startsIn > 0);
   /** Lab runs are for trying things out: they never count as a record and are nothing to keep. */
   const isLabRun = () => sim.lab !== null;
+  const inCalm = (ears: { x: number; y: number } | null) => { const calm = calms(sim); return !!ears && calm.length > 0 && paceAt(calm, ears.x, ears.y) < 1; };
   const locals = (): LocalPlayer[] => (net ? joined.slice(0, net.own.length).map((device, i) => ({ pid: net!.own[i]!, device })) : joined.map((device, pid) => ({ pid, device })));
 
   // ── Names ────────────────────────────────────────────────────────
@@ -1541,6 +1543,7 @@ async function boot(): Promise<void> {
     labPanel.update(playing() && mode === 'game' ? sim : null, locals(), now);
     showcase.update(playing() && mode === 'game' ? sim : null, locals(), now);
     followPads();
+    sound.time(mode === 'game' && inCalm(earsOf(sim.players, locals().map((l) => l.pid))));
     sound.music(mode === 'soundlab' ? soundLab.scene : musicScene(now));
     if (now - savedAt >= SAVE_EVERY) { savedAt = now; saveRun(); }
     // Count real frames and update twice per second, so the number stays readable

@@ -55,6 +55,10 @@ export interface AbilityRules {
   use?: ((sim: Sim, p: Player, tier: number, power: number) => void) | null;
   /** Right after it was used */
   used?: ((sim: Sim, p: Player, tier: number, power: number) => void) | null;
+  /** For those that last: it has run out by itself. Server and local games only. */
+  over?: ((sim: Sim, p: Player, tier: number) => void) | null;
+  /** For those that last: meanwhile shooting and walking sideways do not slow down */
+  lightFeet?: boolean;
   /** Every tick for whoever has it */
   carried?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** What a structure or ally of this level does every tick. Its level is unitLevel(sim, u). Server and local games only. */

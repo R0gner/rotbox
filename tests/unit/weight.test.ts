@@ -129,7 +129,7 @@ describe('Recoil', () => {
     expect(p.storm).toBeGreaterThan(0);
     while (p.storm > TICK) { s.step([go(0, 0, BOTH)]); expect([p.x, p.y]).toEqual([x, y]); }
     const way = (fire: boolean) => {
-      const a = arena('minigun', 'gunner');
+      const a = arena('minigun', 'acrobat');
       if (fire) { a.s.step([go(0)]); a.p.x = 1200; }
       a.s.step([go(-1, 0, BTN_ABILITY1)]);
       while (a.p.roll > 0) a.s.step([go(-1, 0, BTN_PRIMARY)]);

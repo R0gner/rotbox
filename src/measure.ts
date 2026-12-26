@@ -2,6 +2,7 @@
  * How far a dash goes or how hard a turret hits is part of the simulation and not written down in content.ts.
  * So things are tried out in an empty lab here, and the menus can never claim anything else than what happens. No DOM in here.
  */
+import { CALM, calmRadius } from './sim/levels/bullettime';
 import {
   BASE_STATS, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
   type AbilityId, type Stats, type WeaponId, type ZoneDef,
@@ -80,7 +81,7 @@ function tryMotion(id: AbilityId, tier: number) {
   sim.bn = 0;
   step(button);
   if (id === 'wall') step(); // built when the key is released
-  const states = () => Math.max(p.rage, p.vanish, hopping(p) ? 0 : p.form, p.storm, p.rush);
+  const states = () => Math.max(p.rage, p.vanish, hopping(p) ? 0 : p.form, p.storm, p.slowmo, p.rush);
   const lasts = states() && states() + TICK, thrown = p.storm ? 0 : sim.bn, units = sim.units.map((u) => ({ ...u }));
   let time = 0, invulnerable = Math.max(0, p.invuln), range = 0;
   // Everything on the ground as fresh as it was laid
@@ -149,6 +150,7 @@ const SPECIAL: Partial<Record<AbilityId, (tier: number, power: number) => Partia
   // Its reach is where the dead lie, not how far they go
   raise: (tier) => ({ radius: raiseReach(tier), window: raiseWindow(tier), range: 0 }),
   storm: (tier) => ({ weapons: stormPower(tier), attackSpeed: 1 / STORM.rate - 1 }),
+  bullettime: (tier) => ({ radius: calmRadius(tier), slow: CALM.slow }),
   bloodnova: (tier) => ({ heal: Math.round(byTier(NOVA.victims, NOVA.victimsPerTier, tier)) * NOVA.heal }),
   adrenaline: (tier) => ({ radius: rushRadius(tier), lifeline: lifelineHealth(tier) }),
   turret: (tier, power) => ({ dps: towerDps(tier, power), range: towerRange(tier) }),

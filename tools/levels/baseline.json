@@ -63,5 +63,6 @@
   "wall": [{"crowd":0,"single":0,"lost":503.4},{"crowd":0,"single":0,"lost":494.7},{"crowd":0,"single":0,"lost":476.3},{"crowd":0,"single":0,"lost":480.8},{"crowd":0,"single":0,"lost":511.6}],
   "raise": [{"crowd":0,"single":0,"lost":536.2},{"crowd":0,"single":0,"lost":536.2},{"crowd":0,"single":0,"lost":536.2},{"crowd":0,"single":0,"lost":536.2},{"crowd":0,"single":0,"lost":536.2}],
   "sic": [{"crowd":8.6,"single":9.9,"lost":485.9},{"crowd":15.1,"single":22.8,"lost":393.1},{"crowd":25.5,"single":51.2,"lost":413.9},{"crowd":35.7,"single":97.6,"lost":406.5},{"crowd":41.8,"single":174.1,"lost":446.1}],
-  "springplate": [{"crowd":13,"single":1.2,"lost":533.1},{"crowd":32.9,"single":1.5,"lost":467.4},{"crowd":53.7,"single":1.7,"lost":476.9},{"crowd":59.3,"single":1.8,"lost":503.4},{"crowd":117.9,"single":2.9,"lost":448.8}]
+  "springplate": [{"crowd":13,"single":1.2,"lost":533.1},{"crowd":32.9,"single":1.5,"lost":467.4},{"crowd":53.7,"single":1.7,"lost":476.9},{"crowd":59.3,"single":1.8,"lost":503.4},{"crowd":117.9,"single":2.9,"lost":448.8}],
+  "bullettime": [{"crowd":2.3,"single":1.2,"lost":399.8},{"crowd":3.4,"single":1.4,"lost":370.7},{"crowd":3.5,"single":1.2,"lost":336.5},{"crowd":6.5,"single":0.7,"lost":286.2},{"crowd":9.7,"single":1.2,"lost":274}]
 }

@@ -4,6 +4,7 @@
  * - everything else is shown slightly in the past, interpolated between two snapshots
  */
 import type { CharacterId } from '../sim/content';
+import { calms, paceAt } from '../sim/levels/bullettime';
 import { gather } from '../sim/omens';
 import { Sim, TICK, angleDiff, type GameEvent, type PlayerInput } from '../sim/sim';
 import {
@@ -371,8 +372,9 @@ export class NetGame {
     // Acid flies in a straight line, so it can be shown where it will be when our own input reaches the server.
     // That makes dodging feel right in spite of the delay.
     const lead = since + Math.min(0.35, this.delay + this.rtt);
+    const calm = calms(sim);
     sim.shots = a.shots
-      .map((s) => { const x = s.x + s.vx * lead, y = s.y + s.vy * lead; return { id: 0, x, y, px: x, py: y, vx: s.vx, vy: s.vy, life: 1, damage: 0 }; })
+      .map((s) => { const ahead = lead * paceAt(calm, s.x, s.y, sim.fury), x = s.x + s.vx * ahead, y = s.y + s.vy * ahead; return { id: 0, x, y, px: x, py: y, vx: s.vx, vy: s.vy, life: 1, damage: 0 }; })
       .filter((s) => !sim.map.isSolid(s.x, s.y));
     sim.barrels = a.barrels.map((o) => ({ ...o, hp: 1 }));
     const later = new Map(b?.units.map((u) => [u.id, u]));
@@ -388,7 +390,7 @@ export class NetGame {
 
 function applyFast(p: Sim['players'][number], f: FastState): void {
   p.x = f.x; p.y = f.y; p.kx = f.kx; p.ky = f.ky; p.face = f.face; p.hp = f.hp; p.dash = f.dash; p.dashA = f.dashA; p.roll = f.roll; p.windup = f.windup; p.rage = f.rage; p.ram = f.ram; p.vanish = f.vanish; p.ambush = f.ambush; p.guard = f.guard; p.form = f.form; p.fly = f.fly; p.flyOf = f.flyOf; p.spotX = f.spotX; p.spotY = f.spotY; p.charge = f.charge; p.souls = f.souls; p.mend = f.mend; p.mendCd = f.mendCd; p.rush = f.rush; p.rushTier = f.rushTier; p.lifeline = f.lifeline; p.invuln = f.invuln;
-  p.using = f.using; p.swap = f.swap; p.reload = f.reload; p.reload2 = f.reload2; p.storm = f.storm; p.raise = f.raise; p.stun = f.stun; p.slow = f.slow; p.burn = f.burn; p.money = f.money; p.buttons = f.buttons; p.alive = f.alive; p.gone = f.gone; p.moving = f.moving; p.active = f.active;
+  p.using = f.using; p.swap = f.swap; p.reload = f.reload; p.reload2 = f.reload2; p.storm = f.storm; p.slowmo = f.slowmo; p.raise = f.raise; p.stun = f.stun; p.slow = f.slow; p.burn = f.burn; p.money = f.money; p.buttons = f.buttons; p.alive = f.alive; p.gone = f.gone; p.moving = f.moving; p.active = f.active;
   p.ammo = [...f.ammo]; p.beat = [...f.beat]; p.weaponCd = [...f.weaponCd]; p.abilityCd = [...f.abilityCd];
 }
 

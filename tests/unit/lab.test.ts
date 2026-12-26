@@ -85,6 +85,7 @@ describe('Lab', () => {
           case 'vanish': expect(p.vanish).toBeGreaterThan(0); break;
           case 'rage': expect(p.rage).toBeGreaterThan(0); break;
           case 'adrenaline': expect(p.rush).toBeGreaterThan(0); break;
+          case 'bullettime': expect(p.slowmo).toBeGreaterThan(0); break;
           case 'mine': expect(s.barrels).toHaveLength(1); break;
           default: expect(s.lab!.damage, id).toBeGreaterThan(0);
         }

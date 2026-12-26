@@ -14,6 +14,8 @@ const plateTier = (sim: Sim): number => sim.players.reduce((n, p) => (p.abilitie
 const aloft = new Map<number, number>();
 
 export const CHILLED = 0xa4dcff;
+/** Within the circle of a bullet time */
+export const SLOWED = 0xbdb8f4;
 /** How high zombie i is right now. Also draws its marks and the frost on it. */
 export function drawStatus(r: Renderer, sim: Sim, i: number, x: number, y: number): number {
   const id = sim.zid[i]!, size = ZOMBIES[sim.ztype[i]!]!.radius;
