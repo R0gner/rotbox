@@ -16,7 +16,7 @@ import { CHARACTERS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, abilityCooldown, item, l
 import { gearAt, hasNext, lesson, levelPrice, needOf, progress, standing, xpOf, type Gear, type Place } from './sim/learning';
 import type { Player, Sim } from './sim/sim';
 import { percent, shareOf } from './statinfo';
-import { abilityValues, seconds, weaponValues } from './values';
+import { abilityValues, cooldownValue, seconds, weaponValues } from './values';
 import { words } from './words';
 
 /** The places for weapons and abilities, then the passive and every kind of item */
@@ -112,7 +112,7 @@ export function ownPage(sim: Sim, p: Player, at: number, poor: boolean): string 
   const o = owned(p)[at] ?? owned(p)[0]!, said = words(!!sim.arena);
   if (o.kind === 'item') return `${thing({ picture: icon('item', o.id), name: t.items[o.id], tag: `${t.rarity[item(o.id).rarity]!} · ${t.shop.have(num(o.n))}`, desc: said.itemDescs[o.id] }, `r${item(o.id).rarity}`, '')}${itemValues(sim, o.id)}`;
   if (o.kind === 'passive') { const { name, desc } = said.passives[o.id]; return thing({ picture: icon('passive', o.id), name, tag: t.lab.show.passive, desc }, '', ''); }
-  const g = gearAt(p, o.place), G = t.shop.gear, state = standing(sim, g), next = g.tier + 1, list = g.kind === 'weapon' ? weaponValues(g.id, p.stats, shareOf(sim, p)) : abilityValues(g.id, shareOf(sim, p));
+  const g = gearAt(p, o.place), G = t.shop.gear, state = standing(sim, g), next = g.tier + 1, list = g.kind === 'weapon' ? weaponValues(g.id, p.stats, shareOf(sim, p)) : [cooldownValue(g.id, p.stats.cooldown), ...abilityValues(g.id, shareOf(sim, p))];
   const lines = state === 'perfect' ? [] : g.kind === 'weapon' ? changed(dealLines(sim, raise(g), p)) : changed(valueLines(list, g.tier, list, next, true));
   const head = thing({
     picture: formIcon(g.id, g.tier), name: levelName(g.id, g.tier), tag: [formName(g.id, g.tier), g.kind === 'weapon' ? classOfWeapon(g.id) : o.place === 2 ? t.actions.ability1 : t.actions.ability2].filter(Boolean).join(' · '),

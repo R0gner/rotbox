@@ -12,6 +12,7 @@ const { fightsOf, healPage, lockable, needsSlot, offerLine, offerPage, target } 
 const { choosePage, gearPanel, owned, ownPage, refuses, swapPage, tile, wavesLeft } = await import('../../src/gear');
 const { gearAt, levelPrice } = await import('../../src/sim/learning');
 const { statTotal } = await import('../../src/info');
+const { cooldownText } = await import('../../src/values');
 const { BASE_STATS, CHARACTERS, LEARN, DEFAULT_CHARACTER, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, fits, isPrize, item } = await import('../../src/sim/content');
 const { Sim } = await import('../../src/sim/sim');
 type WeaponId = keyof typeof WEAPONS;
@@ -203,6 +204,11 @@ describe('What stands next to the offers', () => {
 });
 
 describe('The own gear', () => {
+  it('says how much sooner the next level of an ability comes back', () => {
+    const { sim, p } = shop(), cooldown = (tier: number) => text(cooldownText('rage', tier));
+    p.abilities[1] = { id: 'rage', tier: 1 };
+    expect(values(ownPage(sim, p, 3, false))).toContainEqual(expect.objectContaining({ label: t.shop.cooldownName, now: cooldown(1), next: cooldown(2) }));
+  });
   const learnt = (sim: InstanceType<typeof Sim>, xp: number, tier = 1) => { const p = sim.players[0]!; p.weapons = [{ id: 'pistol', tier, xp }, { id: 'bat', tier: 1 }]; return p; };
   it('says how far a weapon has come, what the next level brings by its name, and what it costs once it is unlocked', () => {
     languages(() => {
