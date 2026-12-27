@@ -1,5 +1,5 @@
 import { ARENA, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
-  BLINK, DOG, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
+  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type ItemId, type WeaponDef, type WeaponId,
   classOf, GENERATOR, SUPPLY,
 } from './content';
@@ -934,7 +934,7 @@ function weaponShare(p: Player, kind: WeaponDef['kind']): number {
 const healWorth = (p: Player): number => Math.max(0, medkitBelow(p, 0.75) - p.hp / p.stats.maxHp) * 400 * (medkitShare(p.char) / MEDKIT_HEAL);
 function worth(p: Player, o: Offer): number {
   if (o.kind === 'item') return ITEM_WORTH[o.id];
-  if (o.kind === 'ability') return 30;
+  if (o.kind === 'ability') return BOT_LEVELS[(p.abilities.find((a) => a.id === o.id)?.tier ?? 1) - 1] ?? 0;
   const share = weaponShare(p, WEAPONS[o.id].kind), own = p.weapons.findIndex((w) => w.id === o.id);
   if (own >= 0) return p.weapons[own]!.tier < MAX_WEAPON_TIER && !idle(p, own) ? share * 0.45 : 0;
   const cur = akimbo(p) ? p.weapons[replaced(p, o.id)] : p.weapons.find((w) => rivals(p, w.id, o.id));

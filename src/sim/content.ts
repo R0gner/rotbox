@@ -389,8 +389,16 @@ export const abilityCooldown = (id: AbilityId, tier: number, cdr: number) => rec
 export const stockOf = (id: AbilityId, tier: number) => (id === 'wall' ? Math.round(byTier(WALL.stock, WALL.stockPerTier, tier)) : 1);
 /** What the next tier of an own weapon costs, compared with the price in WEAPONS */
 export const upgradePrice = (tier: number) => 0.8 + 0.35 * tier;
+/**
+ * What the levels II to V of an ability cost: a share of its price in ABILITIES, and more coins that are the same for every ability.
+ * from: the first wave whose shop has that level. The arena is short, there it is only 0.65 + 0.3 for every level so far.
+ */
+export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], more: [0, 0, 0, 0], from: [1, 1, 1, 1] };
 /** What the next level costs, compared with the price in ABILITIES */
-export const levelPrice = (tier: number) => 0.65 + 0.3 * tier;
+export const levelPrice = (id: AbilityId, tier: number, arena: boolean) =>
+  arena ? 0.65 + 0.3 * tier : nth(LEVELS.share, tier) + nth(LEVELS.more, tier) / ABILITIES[id].price;
+/** The first wave whose shop has the next level */
+export const levelFrom = (tier: number, arena: boolean): number => (arena ? 1 : nth(LEVELS.from, tier));
 
 /**
  * The dive roll: a tumble in the walking direction, then getting back on the feet. Nobody attacks during either.
@@ -1403,6 +1411,8 @@ export const BOT_SKILLS = {
   normal: { think: 0.22, reaction: 0.25, turn: 5.5, error: 0.11, keep: 120, dodge: 0.4, lead: 0.5, clumsy: 0.5, abilities: 0.7 },
   hard: { think: 0.11, reaction: 0.18, turn: 8.5, error: 0.04, keep: 170, dodge: 0.6, lead: 0.9, clumsy: 0, abilities: 1 },
 } as const satisfies Record<string, BotLimits>;
+/** What the levels II to V of an ability are worth to a good computer player, see ITEM_WORTH in bot.ts */
+export const BOT_LEVELS = [30, 30, 30, 30];
 
 /**
  * What the players buy adds up and multiplies: without this, a run that got past the first ten waves could not be lost any more.
