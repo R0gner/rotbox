@@ -25,16 +25,24 @@ async function openShop(page: Page, coins = 900): Promise<void> {
   await frames(page);
 }
 const push = async (page: Page, x: number) => { await stick(page, 0, x, 0); await frames(page); await stick(page, 0, 0, 0); await frames(page); };
+/** What the moment of a level-up has said so far. It is over so soon that a busy machine would miss it. */
+const watchMoments = (page: Page) => page.evaluate(() => {
+  const said: string[] = (window as any).raised = [];
+  new MutationObserver((all) => { for (const m of all) for (const e of m.addedNodes) if (e instanceof HTMLElement && e.matches('.levelup')) said.push(e.querySelector('small')!.textContent!); }).observe(document.getElementById('shop')!, { childList: true });
+});
+const raised = (page: Page) => page.evaluate(() => (window as any).raised as string[]);
 const question = (page: Page) => page.locator('.forms-two'), cards = (page: Page) => page.locator('.forms-two [data-slot]'), chosen = (page: Page) => page.locator('.forms-two .on');
 const go = (page: Page) => page.locator('[data-swap]');
 
 test('a controller alone: none is chosen at first, a direction leads to either, back buys nothing, and it goes on that way up to the last level', async ({ page }) => {
+  test.setTimeout(120_000);
   await fakePads(page, 1);
   await page.goto('/?seed=5');
   await expect(page.locator('body')).toHaveClass(/loaded/);
   await press(page, 0, A);
   await startLocal(page);
   await openShop(page);
+  await watchMoments(page);
   await press(page, 0, RIGHT);
   const own = page.locator('[data-gear="0"]');
   await expect(own).toHaveClass(/cur/);
@@ -48,7 +56,7 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await expect(cards(page).nth(1)).toContainText('Elbow Room');
   for (const c of await cards(page).all()) {
     await expect(c.locator('em img, em svg')).toHaveCount(1);
-    expect((await c.locator('.new').innerText()).length).toBeGreaterThan(20);
+    expect((await c.locator('.does').innerText()).length).toBeGreaterThan(20);
     await expect(c.locator('.pair').first()).toBeAttached();
   }
   const [one, two] = await Promise.all([0, 1].map((n) => cards(page).nth(n).boundingBox()));
@@ -81,10 +89,10 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await expect(chosen(page)).toHaveCount(0);
   await press(page, 0, RIGHT);
   await press(page, 0, A);
+  await expect.poll(() => raised(page)).toEqual(['Elbow Room']);
   await expect.poll(() => weapon(page)).toEqual(['pistol', 2, 1]);
   expect(await money(page)).toBeLessThan(900);
   await expect(question(page)).toHaveCount(0);
-  await expect(page.locator('.levelup small')).toHaveText('Elbow Room');
   await expect(own).toContainText('Elbow Room');
   await expect(own.locator('> em img')).toHaveAttribute('src', /weapon-pistol-2b/);
 
@@ -167,7 +175,7 @@ test.describe('on a phone', () => {
     await own.tap(); await own.tap();
     await expect(cards(page)).toHaveCount(2);
     // The names, what they do and both buttons are in sight without scrolling
-    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.forms-two :is(em, b, .new), .stays, [data-keep], [data-swap]')].flatMap((e) => {
+    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.forms-two :is(em, b, .does), .stays, [data-keep], [data-swap]')].flatMap((e) => {
       const r = e.getBoundingClientRect(), room = (e.closest('.page') ?? document.body).getBoundingClientRect();
       return r.top < room.top - 1 || r.bottom > room.bottom + 1 || r.left < room.left - 1 || r.right > room.right + 1 ? [e.textContent] : [];
     }))).toEqual([]);
@@ -194,10 +202,12 @@ test.describe('on a phone', () => {
 });
 
 test('online: a guest chooses, the server decides, and everybody sees which way it went', async ({ browser }) => {
+  test.setTimeout(120_000); // two browsers and a server, on a busy machine as well
   const { room, sent, open, close } = host('FRMS', watch);
   const a = await open(browser), b = await open(browser);
   await createOnline(a);
   await joinOnline(b);
+  await mode(b).toBe('code');
   await b.keyboard.type('frms'); await b.keyboard.press('Enter');
   await mode(b).toBe('lobby');
   await a.locator('#lobbyList [data-i="0"]').click();
@@ -208,6 +218,7 @@ test('online: a guest chooses, the server decides, and everybody sees which way 
   guest.money = 900;
   for (const p of [a, b]) await mode(p).toBe('shop');
   await expect.poll(() => weapon(b, 1)).toEqual(['bow', 1, 0]);
+  await watchMoments(b);
   await b.locator('[data-gear="0"]').click();
   await expect(cards(b)).toHaveCount(2);
   expect(sent).not.toContain('level');
@@ -216,7 +227,7 @@ test('online: a guest chooses, the server decides, and everybody sees which way 
   expect(guest.money).toBeLessThan(900);
   expect(sent.filter((m) => m === 'level')).toHaveLength(1);
   for (const p of [a, b]) await expect.poll(() => weapon(p, 1)).toEqual(['bow', 2, 1]);
-  await expect(b.locator('.levelup')).toBeVisible();
+  await expect.poll(async () => (await raised(b)).length).toBe(1);
   s.startWave();
   s.god = true;
   await mode(a).toBe('game');

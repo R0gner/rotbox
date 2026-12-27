@@ -142,7 +142,7 @@ function loses(sim: Sim, w: Player['weapons'][number]): string {
  */
 export function choosePage(sim: Sim, p: Player, at: Slot, chosen: Slot | null): string {
   const w = p.weapons[at], S = t.shop.swap;
-  const one = ({ rung, picture, name, what }: Step, n: number) => `<button tabindex="-1" data-slot="${n}" class="${n === chosen ? 'on' : ''}"><em>${picture}</em><b>${name}</b><span class="new">${what}</span>${table(changed(dealLines(sim, raise(w, rung), p)))}</button>`;
+  const one = ({ rung, picture, name, what }: Step, n: number) => `<button tabindex="-1" data-slot="${n}" class="${n === chosen ? 'on' : ''}"><em>${picture}</em><b>${name}</b><span class="does">${what}</span>${table(changed(dealLines(sim, raise(w, rung), p)))}</button>`;
   return `<h3>${S.choose(roman(w.tier + 1))}</h3><p class="stays">${S.stays}</p><div class="forms-two">${stepsOf(sim, gearAt(p, at)).map(one).join('')}</div>`;
 }
 /** The question itself. Nothing is paid before it is answered. */

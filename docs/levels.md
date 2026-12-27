@@ -836,6 +836,8 @@ sword: { levels: [
 
 What travels through the code instead of the level is the rung (`src/sim/rung.ts`): the level in the lowest three bits, and a bit each for a second form at II (8) and at III (16). As long as there are only first forms it is the level itself. Ask `tierIn(rung)` before comparing levels and `formAt(rung, 2)` for the form. Never write `tier >= 3` where a rung may come in.
 
+**How somebody chooses.** In the gear of the shop, as soon as the next level is unlocked: both cards next to each other with picture, name, sentence and the numbers that change (`choosePage()` in `src/gear.ts`). None is chosen at first, `Sim.levelUp()` refuses a level with two forms if nobody says which, and what was chosen stays for the run. IV is one step like any other. If the last form works differently after either form of II, its text has `ways`: one sentence each, the first form first (Wild Hunt). `what` then says it for everybody who has not chosen, as in the catalogue. New weapons in the shop come with forms drawn through `sim.rng`, computer players choose with `drawNext()`.
+
 **Rules that differ from a weapon with one form**
 
 - **Hooks are joined, not replaced.** At a rung all hooks of its way run, one after the other. So a level says only what it adds and never repeats what the one before does. `null` still switches off.
@@ -855,7 +857,7 @@ What travels through the code instead of the level is the rung (`src/sim/rung.ts
 2. Rules: `or` at II and III, bits, beat, marks. Go through IV with all four ways in mind.
 3. Looks: `gear` for all four forms of II and III, `special` or `forms` for the effect. It has to be seen without sound and without colour.
 4. Sounds: `sounds`, `modes` or `formSounds`, each with a name in both languages (`mode<bit>`, `form<kind>`).
-5. Texts: `or: { name, what }` in `en` and `de`, one sentence, `arena` if it is something else there.
+5. Texts: `or: { name, what }` in `en` and `de`, one sentence, `arena` if it is something else there. `ways` at IV if it is something else after each form of II.
 6. Icons: `weapon-<id>-2b` and `weapon-<id>-3b` in the drawings of the package. Look at them once, small and next to the first form.
 7. Tests: one per form, one for IV on the ways that differ. `check.ts` and `clash.ts` run by themselves.
 8. Balance: before anything is changed, `node <somewhere>/server.mjs <id> --today` writes the numbers of today into `tools/levels/oneform.json`. Afterwards the same without `--today` plays every way: `power` within 10 % of it, and `crowd` and `single` apart where the two are meant to differ. What cannot be measured (safety, walking) is paid for as above.
