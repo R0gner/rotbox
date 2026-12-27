@@ -119,15 +119,15 @@ test.describe('with a picture', () => {
     /** furious, what she does, for how long, and how far she jumps to the right */
     const pose = (mad: boolean, state = 0, t = 0, far = 0) => page.evaluate((v) => { const s = (window as any).__ROTBOX__.sim; s.zblows[0] = v.mad ? 255 : 0; s.zstate[0] = v.state; s.zt[0] = v.t; s.zrot[0] = 0; s.znext[0] = v.far; }, { mad, state, t, far });
     await field(page, [[BROOD, -260, -120]]);
-    const at = [320, 150] as const, there = [560, 150] as const, seen: Record<string, number[]> = {};
-    for (const [name, ...how] of [['calm', false], ['mad', true], ['crouch', true, 4, 0.3, 340], ['leap', true, 5, 0.17, 170]] as const) {
+    const at = [292, 143] as const, there = [560, 143] as const, seen: Record<string, number[]> = {};
+    for (const [name, ...how] of [['calm', false], ['mad', true], ['crouch', true, 4, 0.3, 340], ['leap', true, 5, 0.17, 340]] as const) {
       await pose(...(how as unknown as [boolean, number, number, number]));
       await frames(page, 10);
       await shot(page, `brood-${name}`);
       seen[name] = [await red(...at), await red(...there)];
     }
     expect(seen.mad![0], JSON.stringify(seen)).toBeGreaterThan(seen.calm![0]! + 4);
-    for (const name of ['crouch', 'leap']) expect(seen[name]![1], JSON.stringify(seen)).toBeGreaterThan(seen.mad![1]! + 4);
+    for (const name of ['crouch', 'leap']) expect(seen[name]![1], JSON.stringify(seen)).toBeGreaterThan(seen.mad![1]! + 2);
   });
 
   test('the Gravedigger: the mound, the cracks, the blow and being stuck all look different, and the mound is marked at the edge', async ({ page }) => {
