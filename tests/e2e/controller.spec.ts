@@ -178,7 +178,13 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await quick(page, 0, RIGHT); await quick(page, 0, A);
   await expect(page.locator('.forms-two')).toBeVisible();
   await expect(chosen).toHaveCount(0);
-  complete(await tour(page, [LEFT, RIGHT]), 'shop forms', 2, BUTTONS);
+  await expect(page.locator('.foot [data-pad=back] kbd, .foot [data-pad=confirm] kbd')).toHaveCount(1); // nothing to confirm yet
+  for (const [way, n] of [[RIGHT, 1], [LEFT, 0]] as const) {
+    await quick(page, 0, way);
+    await expect(chosen).toHaveAttribute('data-slot', String(n));
+    expect(new Set(await page.locator('.forms-two button').evaluateAll((all) => all.map((e) => getComputedStyle(e).borderColor))).size).toBe(2);
+  }
+  await expect(page.locator('.foot [data-pad=back] kbd, .foot [data-pad=confirm] kbd')).toHaveCount(2);
   await quick(page, 0, B); await quick(page, 0, LEFT);
   // The details, one after the other: all offers and first aid, and to the right everything of the gear
   await quick(page, 0, RT);

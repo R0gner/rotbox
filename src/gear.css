@@ -82,6 +82,7 @@
 /* There is no room for words next to the pictures, the details have them */
 #shopCols:not(.wide) .stash .brief { display: none; }
 .offer small .brief { display: none; }
+.touch .forms-two { gap: 8px; } .touch #shop .col.asks:has(.forms-two) > .foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
 .touch .arsenal button { min-width: 44px; min-height: 44px; } .touch .stash button { flex: none; }
 @media (max-height: 520px) {
   /* Which weapon goes comes first there: it must not be below the edge */
