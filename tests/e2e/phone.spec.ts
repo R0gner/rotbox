@@ -747,6 +747,23 @@ for (const pads of [1, 3]) {
   });
 }
 
+test('one player at a phone and others elsewhere, as in a visit: the line with the others leaves every button in the window', async ({ page }) => {
+  await open(page);
+  await join(page);
+  // Bots are not at this screen either, so they stand in that line
+  for (let n = 1; n <= 2; n++) { await page.locator('#slots [data-do="add"]').first().tap(); await expect(page.locator('#slots .slot.on')).toHaveCount(n + 1); }
+  await page.evaluate(() => document.body.classList.add('visit'));
+  await entry(page, 'setupList', 'Go').tap();
+  await mode(page).toBe('game');
+  await openShop(page);
+  await expect(page.locator('#shopTeam span')).toHaveCount(2);
+  for (const [width, height] of [[667, 375], [740, 360], [780, 360], [844, 384], [844, 390], ...LOW] as const) {
+    await page.setViewportSize({ width, height });
+    await frames(page, 4);
+    expect.soft([...await alwaysThere(page), ...await problems(page)], `${width} x ${height}`).toEqual([]);
+  }
+});
+
 test('can be installed: manifest and icons are there', async ({ page, request }) => {
   await open(page);
   const file = await request.get('/manifest.json');

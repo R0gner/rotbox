@@ -546,8 +546,9 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 /* The lobby of Couchgames shows its code at the top right, for people who come late */
 .visit #close { right: auto; left: 16px; }
 .visit #feed { top: max(14px, 10vh); }
+.visit { --toasts: max(16px, 10vh); }
 /* The buttons of a phone have whole words on them */
-.visit { --toasts: max(16px, 10vh); --details: 142px; }
+.deal.worded { --details: 142px; }
 .visit :is(#setup, #shop) { padding-top: 10vh; }
 .closable { --close: flex; --toasts: max(60px, env(safe-area-inset-top) + 46px); }
 #catalogue > header, #soundlab > header { padding-right: 52px; }
