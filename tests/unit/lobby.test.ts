@@ -23,7 +23,7 @@ function pretend() {
   const lobby = {
     start: { visit: 'v', shared: 'de' }, paused: false,
     group: { revision: 1, host: 'a', people: [{ id: 'a', name: 'Ada', here: true }, { id: 'b', name: 'Ben', here: true }] as { id: string; name: string; here: boolean; choosing?: boolean }[] },
-    seats: [{ person: 'a', input: 'keyboard' }, { person: 'b', input: 'controller', pad: null }] as { person: string; input: string; pad?: number | null }[],
+    seats: [{ person: 'a', input: 'keyboard' }, { person: 'b', input: 'controller', pad: null }] as { person: string; input: string; pad?: number | null; padId?: string }[],
     on: (t: string, run: (m: News) => void) => { handlers.push([t, run]); return () => {}; },
   };
   const say = (m: News) => { for (const [t, run] of handlers) if (t === m.t) run(m); };
@@ -64,6 +64,18 @@ describe('People from the lobby', () => {
     at.lobby.seats[1]!.pad = 2;
     browser.there = false;
     expect(at.company.members()[1]!.there).toBe(true);
+  });
+  it('a real controller has its own signs before the first press in the frame, and they stay when it is unplugged', () => {
+    Object.assign(at.lobby.seats[1]!, { pad: 2, padId: real.id });
+    browser.there = false;
+    const d = phoneOf(), signs = () => { d.poll(); return [d.connected, d.profile.model, d.sign('confirm'), d.sign('back')]; };
+    expect(signs()).toEqual([false, 'switchPro', 'A', 'B']);
+    expect(d.button('confirm'), 'A is the right one').toBe('B');
+    expect(at.company.members()[1]!.there).toBe(true);
+    browser.there = true;
+    expect(signs()).toEqual([true, 'switchPro', 'A', 'B']);
+    browser.there = false;
+    expect(signs()).toEqual([false, 'switchPro', 'A', 'B']);
   });
   it('no more than four', () => {
     for (const id of ['c', 'd', 'e']) { at.lobby.group.people.push({ id, name: id, here: true }); at.lobby.seats.push({ person: id, input: 'controller', pad: null }); }

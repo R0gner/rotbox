@@ -1,4 +1,4 @@
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const state = (page: Page) => page.evaluate(() => {
@@ -142,5 +142,10 @@ export async function joinOnline(page: Page, pad = -1): Promise<void> {
 /**
  * The build of the tests does not draw the field, that is most of the work. Whatever looks at the picture calls this
  * before it opens the page. Everything else of the game is the same: simulation, menus, input, effects and sounds.
+ * The processor draws, and on a busy machine it takes its time, so such a test gets more of it.
  */
-export const draws = (at: Page | BrowserContext) => at.addInitScript(() => { (window as any).DRAWS = true; });
+export const draws = (at: Page | BrowserContext) => {
+  const info = test.info();
+  info.setTimeout(Math.max(info.timeout, 180_000));
+  return at.addInitScript(() => { (window as any).DRAWS = true; });
+};

@@ -460,9 +460,12 @@ async function boot(): Promise<void> {
     if (active) lastPad = active;
     if (active && keysFree()) mouseInfo.sleep();
     if (lastPad && !lastPad.connected) lastPad = null;
-    ui.pad = lastPad ?? inputs.devices.find((d): d is Pad => d instanceof Pad && d.connected) ?? null;
+    const all = inputs.devices.filter((d): d is Pad => d instanceof Pad);
+    // The lobby knows whose controller it is before anything was pressed on it, so its signs are there from the first picture on
+    ui.pad = lastPad ?? all.find((d) => d.connected) ?? (company && all.find((d) => d.profile.model !== 'unknown')) ?? null;
     padMenu.update();
-    ui.guide(lastPad && (joined.some(isPad) || !joined.length || (demo && !SEATED.has(mode))) ? hints(lastPad) : null);
+    const guided = lastPad ?? (company && ui.pad);
+    ui.guide(guided && (joined.some(isPad) || !joined.length || (demo && !SEATED.has(mode))) ? hints(guided) : null);
   }
 
   // ── Starting and leaving games ───────────────────────────────────

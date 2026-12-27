@@ -66,7 +66,9 @@ export class Company implements PadSource {
   all(): readonly number[] { return this.lobby.seats.filter((s) => s.input === 'controller').map((s) => this.numberOf(s.person)); }
   of(index: number): SeenPad | null {
     const seat = this.seatOf(index), pad = seat && this.controllers.of(seat.person);
-    if (!seat || !pad?.connected) return null;
+    if (!seat) return null;
+    // Before the first press in here, and while it is unplugged, the lobby still knows which one it is: enough for its signs
+    if (!pad?.connected) return seat.padId ? { ...pad!, id: seat.padId, connected: false } : null;
     if (typeof seat.pad !== 'number') return { ...pad, id: PHONE };
     this.seen.add(seat.person);
     // The original also has its name, by which its buttons are recognised, and its motor
