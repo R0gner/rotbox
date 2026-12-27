@@ -18,6 +18,24 @@ const field = (page: Page, all: readonly (readonly [number, number, number, numb
   for (const [type, dx, dy, ripe = 0, left = 1] of list) { s.spawnZombie(type, p.x + dx, p.y + dy, 0); s.zhp[s.zn - 1] *= left; if (ripe) s.zrot[s.zn - 1] = ripe * 6; }
 }, all);
 
+/** How much more red than anything else there is around this place */
+const redAt = async (page: Page, x: number, y: number) => {
+  const png = (await page.screenshot({ clip: { x: x - 60, y: y - 60, width: 120, height: 120 } })).toString('base64');
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d')!;
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) n += Math.max(0, d[i]! - d[i + 2]!);
+    return n / d.length;
+  }, png);
+};
+
 test('the announcement and the shop name the boss that comes', async ({ page }) => {
   await startRun(page);
   const announce = (bosses: number[]) => page.evaluate((b) => { (window as any).__ROTBOX__.sim.events.push({ t: 'wave', n: 10, bosses: b }); }, bosses);
@@ -108,23 +126,6 @@ test.describe('with a picture', () => {
   test('the furious Brood Mother is red, and the place where she comes down is marked', async ({ page }) => {
     await draws(page);
     await startRun(page);
-    /** How much more red than anything else there is around this place */
-    const red = async (x: number, y: number) => {
-      const png = (await page.screenshot({ clip: { x: x - 60, y: y - 60, width: 120, height: 120 } })).toString('base64');
-      return page.evaluate(async (data) => {
-        const img = new Image();
-        img.src = `data:image/png;base64,${data}`;
-        await img.decode();
-        const c = document.createElement('canvas');
-        c.width = img.width; c.height = img.height;
-        const g = c.getContext('2d')!;
-        g.drawImage(img, 0, 0);
-        const d = g.getImageData(0, 0, c.width, c.height).data;
-        let n = 0;
-        for (let i = 0; i < d.length; i += 4) n += Math.max(0, d[i]! - d[i + 2]!);
-        return n / d.length;
-      }, png);
-    };
     /** furious, what she does, for how long, and how far she jumps to the right */
     const pose = (mad: boolean, state = 0, t = 0, far = 0) => page.evaluate((v) => { const s = (window as any).__ROTBOX__.sim; s.zblows[0] = v.mad ? 255 : 0; s.zstate[0] = v.state; s.zt[0] = v.t; s.zrot[0] = 0; s.znext[0] = v.far; }, { mad, state, t, far });
     await field(page, [[BROOD, -260, -120]]);
@@ -133,7 +134,7 @@ test.describe('with a picture', () => {
       await pose(...(how as unknown as [boolean, number, number, number]));
       await frames(page, 10);
       await shot(page, `brood-${name}`);
-      seen[name] = [await red(...at), await red(...there)];
+      seen[name] = [await redAt(page, ...at), await redAt(page, ...there)];
     }
     expect(seen.mad![0], JSON.stringify(seen)).toBeGreaterThan(seen.calm![0]! + 4);
     // Nothing there is red before, and the circle pulses
@@ -155,15 +156,29 @@ test.describe('with a picture', () => {
     await shot(page, 'digger');
     const seen = new Set<string>();
     await field(page, [[DIGGER, 0, -60]]);
-    for (const one of [[0, 0, 0, 0], [1, 0.3, 0, 0], [4, 5, 0, 1e6], [5, 0.3, 0, 1e6], [6, 1.6, 0, 0]] as const) {
+    for (const one of [[0, 0, 0, 0], [1, 0.3, 0, 0], [4, 5, 0, 1e6], [5, 0.3, 0, 1e6], [6, 1.6, 0, 0], [7, 0.3, 0, 0], [8, 0.3, 0, 0]] as const) {
       await pose([one]);
       await frames(page, 4);
       seen.add(await picture());
     }
-    expect(seen.size).toBe(5);
+    expect(seen.size).toBe(7);
     await field(page, [[DIGGER, 1000, 0], [5, -200, -80], [BROOD, 200, 120]]);
     await pose([[4, 5, 0, 1e6]]);
     await frames(page, 8);
     await shot(page, 'digger-marks');
+  });
+
+  test('the earth that the Gravedigger throws is announced where it comes down', async ({ page }) => {
+    await draws(page);
+    await startRun(page);
+    await field(page, [[DIGGER, -260, -120]]);
+    await page.evaluate(() => { (window as any).__ROTBOX__.sim.zstate[0] = 8; });
+    await frames(page, 10);
+    const at = [660, 160] as const, before = await redAt(page, ...at);
+    // It stays in the air for the picture
+    await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim, x = s.players[0].x, y = s.players[0].y; s.clods = [[160, -120, 0.5], [0, 0, 0.15]].map(([dx, dy, left]) => ({ x: x + dx!, y: y + dy!, fx: x - 260, fy: y - 120, damage: 0, get t() { return left; }, set t(_) { /* */ } })); });
+    await frames(page, 10);
+    await shot(page, 'digger-toss');
+    expect(await redAt(page, ...at)).toBeGreaterThan(before + 1);
   });
 });

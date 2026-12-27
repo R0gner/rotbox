@@ -89,8 +89,8 @@ export function drawDigger(r: Renderer, sim: Sim, i: number, x: number, y: numbe
   }
   if (sim.zrise[i]! > 0) return false;
   const since = r.time - struck.at, fresh = since < 0.4 && Math.hypot(struck.x - x, struck.y - y) < 60, half = GRAVE.blow.arc / 2;
+  if (state === DIGS.stuck || state === DIGS.burst) r.things.put(A.extra.graveHole!, x, y, 0, 1, 1);
   if (state === DIGS.stuck) {
-    r.things.put(A.extra.graveHole!, x, y, 0, 1, 1);
     const top = -Math.PI / 2;
     g.circle(x, y, 62).stroke({ width: 6, color: 0x000000, alpha: 0.4 }).moveTo(x, y - 62).arc(x, y, 62, top, top + Math.PI * 2 * Math.max(0.0001, 1 - k)).stroke({ width: 5, color: WEAK, alpha: 0.75 + 0.25 * beat });
     r.lights.put(A.glow, x, y, 0, 7, 7, WEAK, 0.8);
@@ -102,9 +102,21 @@ export function drawDigger(r: Renderer, sim: Sim, i: number, x: number, y: numbe
     g.moveTo(x, y).arc(x, y, reach * k, from, to).lineTo(x, y).fill({ color: RIPE, alpha: 0.14 });
   }
   const swung = half * (1 - (since / 0.4) ** 2), lifted = state === DIGS.blow ? -half * Math.min(1, k * 1.4) : fresh ? swung : 0;
-  const carried = state === DIGS.stuck ? 2.2 : state === DIGS.dig ? 0.5 + 0.5 * Math.sin(r.time * 18) : lifted - (state === DIGS.blow || fresh ? 0 : 0.55), a = rot + carried;
+  const carried = state === DIGS.stuck || state === DIGS.burst ? 2.2 : state === DIGS.toss ? 1.1 - 2.4 * k : state === DIGS.dig ? 0.5 + 0.5 * Math.sin(r.time * 18) : lifted - (state === DIGS.blow || fresh ? 0 : 0.55), a = rot + carried;
   r.things.put(A.extra.graveShovel!, x + Math.cos(a) * 66, y + Math.sin(a) * 66, a, 1, 1);
   return false;
+}
+/** What it has thrown: the circle fills up until it lands, and the load is on its way */
+export function drawClods(r: Renderer, sim: Sim): void {
+  const { radius, seconds } = GRAVE.toss, beat = 0.5 + 0.5 * Math.sin(r.time * 22);
+  for (const c of sim.clods) {
+    const k = Math.min(1, Math.max(0, 1 - c.t / seconds)), way = Math.max(0, (k - 0.25) / 0.75), x = c.fx + (c.x - c.fx) * way, y = c.fy + (c.y - c.fy) * way, up = Math.sin(way * Math.PI) * 90;
+    r.hud.circle(c.x, c.y, radius).fill({ color: RIPE, alpha: 0.09 + 0.06 * beat }).stroke({ width: 3.5, color: RIPE, alpha: 0.6 + 0.4 * beat }).circle(c.x, c.y, radius * k).stroke({ width: 3, color: RIPE, alpha: 0.75 });
+    if (!way) continue;
+    r.shadows.put(r.atlas.shadow, x, y + 6, 0, 0.9);
+    r.fxBatch.put(r.atlas.extra.graveStone!, x, y - up, r.time * 7, 1.1, 1.1);
+    for (let n = 0; n < 5; n++) { const a = n * 1.26 + r.time * 5; r.fxBatch.put(r.atlas.extra.graveClod!, x + Math.cos(a) * 21, y - up + Math.sin(a) * 17, a, 1.3, 1.3); }
+  }
 }
 /** A sack of clods goes up from here. up: how fast. */
 function clods(r: Renderer, x: number, y: number, n: number, speed: number, spread = 12): void {
@@ -218,6 +230,7 @@ export const bosses: Look = {
       g.fillStyle = shade(g, 22, '#dbe4ec', '#6b7683'); g.fill(); g.lineWidth = 2.4; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,8,12,.9)'; g.stroke();
       rr(g, 18, -5, 24, 10, 4, '#8b96a3'); oval(g, 50, 5, 7, 4, 0.2, 'rgba(110,72,42,.85)');
     }],
+    graveStone: [30, 34, (g) => { g.beginPath(); g.moveTo(-10, 14); g.lineTo(-10, -4); g.quadraticCurveTo(-10, -14, 0, -14); g.quadraticCurveTo(10, -14, 10, -4); g.lineTo(10, 14); g.closePath(); g.fillStyle = shade(g, 16, '#c9c3b6', '#6f6a62'); g.fill(); g.lineWidth = 2.2; g.strokeStyle = 'rgba(8,8,12,.9)'; g.stroke(); rr(g, -1.5, -9, 3, 12, 0, '#5b564f', '', 0); rr(g, -5, -6, 10, 3, 0, '#5b564f', '', 0); }],
     graveClod: [16, 14, (g) => { patch(g, 6.5, 5.5, 8, '#8a5f39', 'rgba(8,8,12,.7)'); }],
     eggShell: [14, 12, (g) => { g.beginPath(); g.moveTo(-6, 3); g.lineTo(-3, -4); g.lineTo(2, -4.5); g.lineTo(6, 2); g.lineTo(2, 1); g.lineTo(-1, 4.5); g.closePath(); g.fillStyle = '#a9f2e2'; g.fill(); g.lineWidth = 1.3; g.strokeStyle = '#123c3a'; g.stroke(); }],
   },
@@ -284,6 +297,8 @@ const GRAVE_FX: Record<DiggerDeed, (r: Renderer, e: Dug) => void> = {
     r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.32, size: 0.4, grow: 8, tint: EARTH, glow: true });
   },
   swing: () => {},
+  toss: (r, e) => { clods(r, e.x, e.y, 14, 260, 24); r.puff(e.x, e.y); },
+  thud: (r, e) => { clods(r, e.x, e.y, 18, 330, 30); r.puff(e.x, e.y); r.shake = Math.min(20, r.shake + 4); r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.25, size: 0.3, grow: 5, tint: EARTH, glow: true }); },
   blow: (r, e) => {
     struck = { x: e.x, y: e.y, at: r.time };
     r.shake = Math.min(20, r.shake + 5);

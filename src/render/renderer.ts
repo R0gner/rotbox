@@ -28,7 +28,7 @@ import {
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
 import { furious } from '../sim/bosses/brood';
-import { chips, hop, drawBossBars, drawDigger, drawEgg, drawMother } from './looks/bosses';
+import { chips, hop, drawBossBars, drawClods, drawDigger, drawEgg, drawMother } from './looks/bosses';
 import { stuck } from '../sim/bosses/digger';
 import { MARK_COLORS, drawCrates, drawSign, marked } from './looks/crates';
 import { drawTrophies } from './looks/spoils';
@@ -801,6 +801,7 @@ export class Renderer {
     drawGenerator(this, sim);
     drawSupply(this, sim);
     drawTrophies(this, sim);
+    drawClods(this, sim);
     for (const u of sim.units) {
       const x = lerp(u.px, u.x), y = lerp(u.py, u.y), d = unit(u.kind), left = u.hp / u.max;
       // Walls and their building sites fill their tile, bring their own shadow and show their damage themselves
