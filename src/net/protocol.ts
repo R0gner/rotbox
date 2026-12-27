@@ -4,10 +4,10 @@
  */
 import type { BotSkill } from '../sim/bot';
 import type { Arena } from '../sim/arena';
-import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, Z_EGG, Z_DIGGER, Z_LOOTER, isBoss, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
+import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, Z_BROOD, Z_EGG, Z_DIGGER, Z_LOOTER, isBoss, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
 import { rising, type Corpse } from '../sim/corpses';
 import { BARREL_KINDS, type BarrelKind } from '../sim/barrels';
-import type { BroodDeed } from '../sim/bosses/brood';
+import { BROOD_DEEDS, furious } from '../sim/bosses/brood';
 import { DIGGER_DEEDS } from '../sim/bosses/digger';
 import type { Trophy } from '../sim/spoils';
 import { CRATE_KINDS, FIND_KINDS, type Crate, type Find } from '../sim/crates';
@@ -242,7 +242,6 @@ const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** 'hit' and 'spark' are missing on purpose: clients create them themselves. */
 const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'goal', 'supply', 'generator', 'trophy', 'award', 'claim', 'brood', 'grave'] as const;
 
-const DEEDS: readonly BroodDeed[] = ['lay', 'hatch', 'breath', 'scream'];
 
 function writeEvent(w: Writer, e: GameEvent): boolean {
   const type = (EVENTS as readonly string[]).indexOf(e.t);
@@ -278,7 +277,7 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
     case 'block': w.u8(e.player); w.u8(e.how); break;
     case 'broken': w.u8(UNIT_KINDS.indexOf(e.kind)); w.coord(e.x); w.coord(e.y); break;
     case 'wave': w.u16(e.n); w.u8(e.bosses.length); for (const b of e.bosses) w.u8(b); break;
-    case 'brood': w.u8(DEEDS.indexOf(e.what)); w.coord(e.x); w.coord(e.y); break;
+    case 'brood': w.u8(BROOD_DEEDS.indexOf(e.what)); w.coord(e.x); w.coord(e.y); break;
     case 'grave': w.u8(DIGGER_DEEDS.indexOf(e.what)); w.coord(e.x); w.coord(e.y); w.angle(e.a); break;
     case 'cleared': w.u16(e.n); w.f32(e.lost); break;
     case 'gathered': w.u8(e.player); w.f32(e.hp); break;
@@ -332,7 +331,7 @@ function readEvent(r: Reader): GameEvent {
     case 'block': return { t, player: r.u8(), how: r.u8() as BlockKind };
     case 'broken': return { t, kind: UNIT_KINDS[r.u8()]!, x: r.coord(), y: r.coord() };
     case 'wave': return { t, n: r.u16(), bosses: Array.from({ length: r.u8() }, () => r.u8()) };
-    case 'brood': return { t, what: DEEDS[r.u8()]!, x: r.coord(), y: r.coord() };
+    case 'brood': return { t, what: BROOD_DEEDS[r.u8()]!, x: r.coord(), y: r.coord() };
     case 'grave': return { t, what: DIGGER_DEEDS[r.u8()]!, x: r.coord(), y: r.coord(), a: r.angle() };
     case 'cleared': return { t, n: r.u16(), lost: r.f32() };
     case 'gathered': return { t, player: r.u8(), hp: r.f32() };
@@ -401,7 +400,7 @@ export interface Snapshot {
   /** type | state << 3 | stunned << 5 | flash << 6 | burning << 7. The type is RARE for those that need more than three bits, they stand in a list of their own */
   zflags: Uint8Array;
   /** What the Gravedigger does and how long that still takes: more than two bits can say */
-  digging: Map<number, { state: number; t: number }>;
+  digging: Map<number, { state: number; t: number; mad?: boolean; reach?: number }>;
   /** walk phase | rise << 2, below 32 while it rises, see above() */
   zanim: Uint8Array;
   index: Map<number, number>;
@@ -497,7 +496,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   for (const i of bosses) { w.u16(sim.zid[i]! & 0xffff); w.u16(Math.round(Math.max(0, sim.zhp[i]! / sim.zmax[i]!) * 65535)); }
 
   w.u16(rare.length);
-  for (const i of rare) { w.u16(sim.zid[i]! & 0xffff); w.u8(sim.ztype[i]!); if (sim.ztype[i] === Z_DIGGER) { w.u8(sim.zstate[i]!); w.u8(Math.min(255, Math.round(Math.max(0, sim.zt[i]!) * 36))); } }
+  for (const i of rare) { w.u16(sim.zid[i]! & 0xffff); w.u8(sim.ztype[i]!); if (sim.ztype[i] === Z_EGG) w.u8(Math.ceil(Math.max(0, sim.zhp[i]! / sim.zmax[i]!) * 255)); if (sim.ztype[i] === Z_BROOD) { const mad = furious(sim, i); w.u8(sim.zstate[i]! | (mad ? 128 : 0)); w.u8(Math.min(255, Math.round(Math.max(0, sim.zt[i]!) * 36))); w.u8(mad ? Math.min(255, Math.round(sim.znext[i]! / 2)) : 0); } if (sim.ztype[i] === Z_DIGGER) { w.u8(sim.zstate[i]!); w.u8(Math.min(255, Math.round(Math.max(0, sim.zt[i]!) * 36))); } }
   for (const some of [elites, wet]) {
     w.u16(some.length);
     for (const i of some) w.u16(sim.zid[i]! & 0xffff);
@@ -580,6 +579,8 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   for (let n = r.u16(); n > 0; n--) {
     const id = r.u16(), kind = r.u8();
     s.zkind[s.index.get(id)!] = kind;
+    if (kind === Z_EGG) s.boss.set(id, r.u8() / 255);
+    if (kind === Z_BROOD) { const state = r.u8(); s.digging.set(id, { state: state & 127, t: r.u8() / 36, mad: state > 127, reach: r.u8() * 2 }); }
     if (kind === Z_DIGGER) s.digging.set(id, { state: r.u8(), t: r.u8() / 36 });
   }
   for (let n = r.u16(); n > 0; n--) s.elite.add(r.u16());

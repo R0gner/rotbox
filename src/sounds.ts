@@ -320,6 +320,8 @@ export const killSound = (type: number): Effect => {
 };
 
 const HIT = effect('hit', 0.11, (s) => { s.burst(0.06, 0.8, 'lowpass', 1500, 260, 0.9); s.thump(210, 95, 0.06, 0.5); s.burst(0.07, 0.35, 'bandpass', 700, 1250, 3, 0.014, 0.01); }, { gate: 38, variants: 5 });
+// A shell gives nothing away: hard and dry, with something hollow behind it
+const SHELL = effect('hit', 0.12, (s) => { s.knock([640, 1480], 0.05, 0.7); s.grains(2, 0.05, 0.35, 1600, 3000, 0.006); s.thump(240, 130, 0.05, 0.4); }, { gate: 45, trim: -1, variants: 4 });
 const CRIT = effect('hit', 0.2, (s) => {
   s.driven(2.5, 0.8, (d) => { d.thump(230, 85, 0.1, 0.9); d.burst(0.05, 0.8, 'lowpass', 2600, 350, 0.8); });
   s.grains(4, 0.04, 0.5, 1100, 2500, 0.004, 5, 0.02);
@@ -423,6 +425,16 @@ const BROOD_SOUNDS: Record<BroodDeed, Effect> = {
     s.burst(0.9, 0.4, 'bandpass', 2300, 800, 0.9, 0, 0.02);
     s.burst(0.7, 0.2, 'lowpass', 800, 160, 0.7, 0.2, 0.05);
   }, { room: 'far', trim: -1 }),
+  // A long crack runs through the shell
+  crack: effect('body', 0.4, (s) => { s.knock([520, 1240, 2300], 0.1, 0.7); s.grains(12, 0.26, 0.5, 1300, 3400, 0.01, 5, 0.012); s.squelch(0.16, 0.5, 620, 0.12); }, { gate: 90, variants: 3 }),
+  // Two short wails that rise, and a growl that stays: nobody has heard her like this before
+  rage: effect('heavy', 1.4, (s) => {
+    s.driven(3, 0.9, (d) => { d.growl(300, 620, 0.42, 0.7, [800, 1600, 2700], 0, 0.03); d.growl(360, 760, 0.55, 0.8, [900, 1800, 3000], 0.36, 0.03); d.growl(84, 60, 0.9, 0.7, [320, 700, 1300], 0.5, 0.1); });
+    s.squelch(0.3, 0.6, 520, 0.04);
+  }, { room: 'far' }),
+  crouch: effect('body', 0.8, (s) => { s.driven(2.4, 0.8, (d) => d.growl(110, 260, 0.7, 0.8, [420, 900, 1700], 0, 0.4)); s.squelch(0.3, 0.7, 420, 0.05); }, { gate: 200 }),
+  // All of her at once
+  land: effect('heavy', 0.7, (s) => { s.driven(3, 0.9, (d) => { d.thump(125, 38, 0.4, 1); d.burst(0.18, 0.7, 'lowpass', 1400, 120, 0.8); }); s.squelch(0.4, 1, 430, 0.02); s.grains(9, 0.35, 0.25, 260, 1100, 0.05); }, { gate: 150 }),
 };
 
 /** The Gravedigger: earth, stones and iron. What is below is deep and dull, what is announced rises. */
@@ -660,7 +672,7 @@ export const EVENT_SOUNDS: Heard = {
     // Several victims at once are a little more, never much
     if (e.hits) say(sound.strike, { gain: Math.min(1.4, 0.9 + 0.1 * e.hits) });
   },
-  hit: (e, say) => { if (!e.flame) say(e.crit ? CRIT : HIT); },
+  hit: (e, say) => { if (!e.flame) say(e.crit ? CRIT : e.shell ? SHELL : HIT); },
   kill: (e, say) => say(killSound(e.type)),
   explosion: (e, say) => say(e.acid ? ACID : e.r > 120 ? BIG_BLAST : BLAST, { rate: e.r < 75 ? 1.15 : 1 }),
   spit: (_, say) => say(SPIT),
