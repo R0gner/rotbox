@@ -1,13 +1,16 @@
 /** Two forms to choose from at levels II and III: the rung as a number, what goes with what, and the way into saves and online. */
 import { describe, expect, it } from 'vitest';
-import { slowState, type SlowState } from '../../../src/net/protocol';
+import { Writer, decodeSnapshot, encodeSnapshot, slowState, type SlowState } from '../../../src/net/protocol';
 import { LEVELS, looksOf, ofMode } from '../../../src/render/levels';
 import { WEAPONS, isPrize, levelPower, weaponAt, type Held, type WeaponId } from '../../../src/sim/content';
 import { choices, climb, drawForm, formsOf, nextForms, takeForm } from '../../../src/sim/forms';
 import { hasForms, rulesOf } from '../../../src/sim/levels';
+import { mark } from '../../../src/sim/levels/toolbox';
+import type { WeaponRules } from '../../../src/sim/levels/types';
 import { Rng } from '../../../src/sim/rng';
 import { below, climber, rungOf, wayTo } from '../../../src/sim/rung';
 import { loadSim, saveSim } from '../../../src/sim/save';
+import { clashes } from './clash';
 import { FIRE, scene } from './scene';
 
 const every = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => !isPrize(id)), forked = every.filter(hasForms);
@@ -86,6 +89,20 @@ describe('Every way of a weapon with two forms', () => {
   });
 });
 
+describe('The levels of one way', () => {
+  for (const id of forked) it(`${id}: none of them touches what another one counts, sets or marks`, () => {
+    expect(formsOf(id, 4).flatMap((rung) => clashes('engineer', id, rung))).toEqual([]);
+  });
+  it('are caught if they do', () => {
+    const counts: WeaponRules = { attack(s) { s.p.beat[s.slot] = (s.p.beat[s.slot] + 1) % 3; if (!s.p.beat[s.slot]) s.mode |= 1; } }, marks: WeaponRules = { hit(sim, _b, z) { mark(sim, z, 0, 'pistol', 2); return false; } };
+    expect(clashes('engineer', 'pistol', 3, [{}, { ...counts, ...marks }, { ...counts, ...marks }], 10)).toEqual([
+      'pistol 3: level 3 sets bits 1 of the mode, which are not its own', 'pistol 3: level 2 and level 3 both change bits 3 of beat', 'pistol 3: level 2 and level 3 both mark zombies',
+    ]);
+    // And the rules are as they were
+    expect(clashes('engineer', 'pistol', 3)).toEqual([]);
+  });
+});
+
 describe('What somebody has chosen', () => {
   const armed = () => { const s = scene('gunner', { weapon: ['pistol', 28] }); s.run(30, FIRE); return s.sim; };
   it('is kept in a save, and an unknown form becomes the first one', () => {
@@ -99,5 +116,24 @@ describe('What somebody has chosen', () => {
   it('is known to everybody online', () => {
     const own = armed().players[0]!, state = JSON.parse(JSON.stringify(slowState(own, true))) as SlowState;
     expect(rungOf(state.weapons[0])).toBe(28);
+  });
+  it('goes through the encoder and back at the largest rung there is, with every bit of a mode', () => {
+    const { sim } = scene('hunter', { weapon: ['bow', 28] }), at = { x: 900, y: 650, a: 1 }, all = 1 | 2 | 4 | 8 | 16 | 32;
+    const events = [
+      { t: 'form' as const, of: 'bow' as const, tier: 28, kind: 3, ...at, n: 7, player: 0, seen: true },
+      { t: 'form' as const, of: 'wand' as const, tier: 28, kind: 5, ...at, n: 0, player: 0, seen: false },
+      { t: 'shot' as const, ...at, weapon: 'bow' as const, player: 0, draw: 0.5, mode: all }, { t: 'shot' as const, ...at, weapon: 'bow' as const, player: 0, mode: all },
+      { t: 'shot' as const, ...at, weapon: 'wand' as const, player: 0, mode: all }, { t: 'swing' as const, player: 0, weapon: 'sword' as const, hits: 3, mode: all },
+    ];
+    const back = decodeSnapshot(encodeSnapshot(new Writer(), sim, { frame: 1, ack: 0, shopLeft: 0, pause: null, asked: 0, bots: new Set(), own: new Set([1]), events, area: { l: 0, r: 2000, t: 0, b: 2000 } })).events;
+    expect(back[0]).toMatchObject({ tier: 28, kind: 3, seen: true });
+    expect(back[1]).toMatchObject({ tier: 28, kind: 5, seen: false });
+    expect((back[2] as { draw: number }).draw).toBeCloseTo(0.5, 1);
+    expect(back.slice(2).map((e) => (e as { mode?: number }).mode)).toEqual([all, all, all, all]);
+  });
+  it('is on the bullets of everybody who sees the shot, and on what a bullet breaks into', () => {
+    const s = scene('hunter', { weapon: ['bow', 28] }), levels = new Set<number>();
+    for (let n = 0; n < 200; n++) { s.run(1, s.p.charge < 1 ? FIRE : 0); for (let i = 0; i < s.sim.bn; i++) levels.add(s.sim.blevel[i]!); }
+    expect([...levels]).toEqual([28]);
   });
 });

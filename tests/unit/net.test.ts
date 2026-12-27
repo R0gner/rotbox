@@ -7,6 +7,8 @@ import {
 } from '../../src/net/protocol';
 import { botInput } from '../../src/sim/bot';
 import { waveCount, weapon } from '../../src/sim/content';
+import { DREAD, PLAYS } from '../../src/sim/levels/undead';
+import { rungOf } from '../../src/sim/rung';
 import { blame } from '../../src/sim/omens';
 import { BTN_ABILITY1, BTN_PRIMARY, BTN_RELOAD, Sim, TICK, type GameEvent, type Player, type PlayerInput } from '../../src/sim/sim';
 import { usual } from './usual';
@@ -189,6 +191,24 @@ describe('Online game', () => {
     const dealt = [a, b, c].map((k) => new Set(k.events.flatMap((e) => (e.t === 'dealt' ? [e.player] : []))));
     expect(dealt.some((d) => d.size > 0)).toBe(true);
     [a, b, c].forEach((k, n) => { for (const pid of dealt[n]!) expect(k.net.own).toContain(pid); });
+  });
+
+  it('a weapon with second forms is the same one for whoever carries it and for whoever watches', () => {
+    const fire: PlayerInput = { mx: 0, my: 0, ax: 1, ay: 0, buttons: BTN_PRIMARY };
+    const w = new World(80, 10), a = w.client(() => [fire]), b = w.client();
+    a.net.create(1, ['necromancer']); w.run(0.3); b.net.join('TEST', 1); w.run(0.3); a.net.send({ t: 'start' }); w.run(1);
+    const own = w.room.sim!.players[0]!;
+    w.room.sim!.god = true;
+    own.weapons[0] = { id: 'wand', tier: 4, forms: 3 }; own.active = 0;
+    const seen = [new Set<number>(), new Set<number>()], modes = [new Set<number>(), new Set<number>()];
+    w.run(8, () => [a, b].forEach((c, n) => { const { sim } = c.net; if (sim) for (let i = 0; i < sim.bn; i++) if (sim.bowner[i] === 0) { seen[n]!.add(sim.blevel[i]!); modes[n]!.add(sim.bmode[i]!); } }));
+    for (const [n, c] of [a, b].entries()) {
+      expect(rungOf(c.net.sim!.players[0]!.weapons[0])).toBe(28);
+      expect(seen[n]).toContain(28);
+      // The bolt that frightens and the one that plays the notes
+      expect([...modes[n]!].some((m) => m & DREAD), `client ${n}`).toBe(true);
+      expect([...modes[n]!].some((m) => m & PLAYS), `client ${n}`).toBe(true);
+    }
   });
 
   it('back in the lobby nothing of the last run is left, and the next one starts at once with other characters', () => {

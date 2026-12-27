@@ -42,8 +42,8 @@ const JOIN: Partial<Record<keyof WeaponRules, (a: Hook, b: Hook) => Hook>> = {
   bulk: (a, b) => (...of) => Math.max(a(...of) as number, b(...of) as number),
   advice: (a, b) => (...of) => a(...of) ?? b(...of),
 };
-/** null still switches off what came before */
-function join(way: readonly Rules[]): Rules {
+/** null still switches off what came before. Only the check of the forms needs it outside, tests/unit/levels/clash.ts. */
+export function join(way: readonly WeaponRules[]): Rules {
   const all: Record<string, unknown> = {};
   for (const level of way) for (const [k, now] of Object.entries(level)) {
     const had = all[k];
