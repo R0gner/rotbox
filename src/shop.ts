@@ -10,7 +10,7 @@ import { about, statTotal } from './info';
 import { softEdge } from './focus';
 import { LevelUps } from './levelup';
 import { formIcon, nameOf } from './levelwords';
-import { byId, clock, coins, fill, key, name, named, num, playerName, roman, roundWinner, sign, text } from './markup';
+import { byId, clock, coins, fill, key, name, named, num, playerName, renew, roman, roundWinner, sign, text } from './markup';
 import { fightsFor, type Wanted } from './measure';
 import { allowed, fightsOf, healBox, healed, lockable, needsSlot, offerBox, offerLine, offerPage, reason, target } from './offers';
 import { PLAYER_CSS } from './render/renderer';
@@ -81,7 +81,7 @@ const STEP = 60;
 
 export class Shop {
   private views = new Map<number, View>();
-  /** What was put into an element last, so that only what is different is built again */
+  /** What was put into an element last, so that only what is different changes */
   private html = new WeakMap<Element, readonly string[]>();
   /** What was scrolled to last */
   private shown = new Map<number, string>();
@@ -323,14 +323,14 @@ export class Shop {
     fightsFor([...now, ...later], FIGHTS);
   }
 
-  /** Puts these pieces into an element, one child each. Only those that are different are built again. True if there were any. */
+  /** Puts these pieces into an element, one child each. Only those that are different change, and what is pressed right now stays. True if there were any. */
   private put(e: Element, pieces: readonly string[]): boolean {
     const before = this.html.get(e);
     if (before?.length === pieces.length && pieces.every((x, i) => x === before[i])) return false;
     this.html.set(e, pieces);
-    if (before?.length !== pieces.length || pieces.length < 2) { e.innerHTML = pieces.join(''); return true; }
-    const children = [...e.children];
-    pieces.forEach((x, i) => { if (x !== before[i]) children[i]!.outerHTML = x; });
+    if (before?.length !== pieces.length) { e.innerHTML = pieces.join(''); return true; }
+    if (pieces.length < 2) { renew(e, pieces.join('')); return true; }
+    pieces.forEach((x, i) => { if (x !== before[i]) renew(e, x, i); });
     return true;
   }
 
