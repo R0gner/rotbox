@@ -110,7 +110,10 @@ test.describe('with a picture', () => {
     for (const left of [1, 0.8, 0.5, 0.2]) {
       await field(page, [[EGG, 0, -100, 0.1, left]]);
       await frames(page, 8);
-      seen.push(await look());
+      // Its glow beats every 1.6 seconds and hides some of the cracks: the mean of a whole beat, not whatever moment it is
+      const beat: { cracks: number; bar: number }[] = [];
+      for (let n = 0; n < 5; n++) { const from = Date.now(); beat.push(await look()); await page.waitForTimeout(Math.max(0, 322 - (Date.now() - from))); }
+      seen.push({ cracks: beat.reduce((all, b) => all + b.cracks, 0) / 5, bar: beat.reduce((all, b) => all + b.bar, 0) / 5 });
     }
     const [whole, first, half, nearly] = seen, all = JSON.stringify(seen);
     for (const { cracks } of [half!, nearly!]) expect(cracks, all).toBeGreaterThan(whole!.cracks + 25);
