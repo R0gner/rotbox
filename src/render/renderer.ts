@@ -393,8 +393,8 @@ export class Renderer {
         }
         case 'hit':
           if (e.flame) { if (Math.random() < 0.3) this.emit({ tex: A.glow, x: e.x + rand(-8, 8), y: e.y + rand(-8, 8), vy: -40, life: 0.3, size: 0.2, tint: 0xff7a20, glow: true }); }
-          else if (e.shell) chips(this, e.x, e.y, e.crit ? 3 : 1);
-          else this.blood(e.x, e.y, e.a, Math.ceil((e.crit ? 7 : 3) * busy), 260, BLOOD);
+          if (e.shell && !e.flame) chips(this, e.x, e.y, e.crit ? 3 : 1);
+          if (!e.shell && !e.flame) this.blood(e.x, e.y, e.a, Math.ceil((e.crit ? 7 : 3) * busy), 260, BLOOD);
           break;
         case 'dealt': {
           const by = sim.players[e.player], [color, size, pop, mark] = BLOWS[e.how];

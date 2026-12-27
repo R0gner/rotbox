@@ -204,16 +204,14 @@ export function tend(sim: Sim, i: number, foe: Way, ahead: Way, pace: number, da
     return still;
   }
   const eggs = clutch(sim), d = Math.hypot(foe.x - x, foe.y - y);
-  if (mad) {
-    // Close by nobody knows which of the two it is going to be
-    const screams = d < near && sim.zcd[i]! <= 0 && sim.rng.next() < BROOD.mad.screams;
-    if (!screams) {
-      if (d < BROOD.pounce.reach && sim.zcd[i]! <= 0 && crouch(sim, i, foe)) return still;
-      if (d < ZOMBIES[Z_BROOD]!.radius + PLAYER_RADIUS + 10) { turnTo(Math.atan2(foe.y - y, foe.x - x)); return still; }
-      // The faster all of them are because the wave takes too long, the less there is on top
-      return { ...ahead, pace: 1 + Math.max(0, BROOD.mad.speed / sim.zspd[i]! - 1) * (1 - sim.fury) };
-    }
-  } else if (sim.zblows[i]! < eggs) {
+  // Close by nobody knows which of the two it is going to be
+  if (mad && !(d < near && sim.zcd[i]! <= 0 && sim.rng.next() < BROOD.mad.screams)) {
+    if (d < BROOD.pounce.reach && sim.zcd[i]! <= 0 && crouch(sim, i, foe)) return still;
+    if (d < ZOMBIES[Z_BROOD]!.radius + PLAYER_RADIUS + 10) { turnTo(Math.atan2(foe.y - y, foe.x - x)); return still; }
+    // The faster all of them are because the wave takes too long, the less there is on top
+    return { ...ahead, pace: 1 + Math.max(0, BROOD.mad.speed / sim.zspd[i]! - 1) * (1 - sim.fury) };
+  }
+  if (!mad && sim.zblows[i]! < eggs) {
     sim.znext[i]! -= TICK * pace;
     if (sim.znext[i]! <= 0) { sim.znext[i] = BROOD.laying / eggs; lay(sim, i); }
   }
