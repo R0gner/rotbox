@@ -1184,8 +1184,8 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 /** No single blow of a boss, no charge of a brute, no bite of what hatches and no explosion takes more than this share of somebody's full health, whatever the wave */
 export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
-/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches */
-export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5, hatchling: 4 };
+/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches. perPlayer: what hatches bites so much less for every further player, because more of it hatches */
+export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5, hatchling: 4, perPlayer: 0.5 };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
@@ -1215,7 +1215,7 @@ export const bossHealth = (w: number): number => (bossesOf(w).length > 1 ? (TOGE
 /** Times the usual damage that a boss of this wave and whoever comes with it does */
 export const bossDamage = (w: number, type: number, players = 1): number => {
   if (bossesOf(w).length < 2) return w === firstWave(type) && (type === Z_BROOD || type === Z_HATCHLING) ? BROOD.fierce.base + BROOD.fierce.perPlayer * (players - 1) : 1;
-  return isBoss(type) ? TOGETHER.damage : type === Z_HATCHLING ? TOGETHER.hatchling : 1;
+  return isBoss(type) ? TOGETHER.damage : type === Z_HATCHLING ? TOGETHER.hatchling - TOGETHER.perPlayer * (players - 1) : 1;
 };
 /** Share of its coins that a boss of this wave has */
 export const bossCoins = (w: number): number => { const n = bossesOf(w).length; return n > 1 ? TOGETHER.coins / n : 1; };
