@@ -4,6 +4,7 @@ import { nameOf } from './levelwords';
 import { num } from './markup';
 import { weaponFight } from './measure';
 import { DODGE_MAX, armorFactor, weapon, weaponAt, type ItemId, type Stats, type WeaponId } from './sim/content';
+import { shieldStrength } from './sim/kits/shield';
 import type { Player } from './sim/sim';
 import { percent, statsWith } from './statinfo';
 import { rangeOf } from './values';
@@ -39,23 +40,46 @@ export function weaponRows(old: Held, next: Held, stats: Stats, through?: number
   ];
 }
 
+/** One thing that is better or worse. s: 1 = better, -1 = worse, 0 = the same */
+type Point = [s: number, text: string];
+/** way: whether it is worth it for its damage. split: better against one thing and worse against another */
+interface Judged { way: number; damage: string; split?: [good: string, bad: string]; more: Point[] }
 /** left: what else is in the hands afterwards */
-export function weaponVerdict(old: Held, next: Held, left: Held, stats: Stats, through?: number): Verdict {
-  const a = factsOf(old, stats), b = factsOf(next, stats), T = t.shop.compare;
+function judge(old: Held, next: Held, left: Held, stats: Stats, through?: number): Judged {
+  const a = factsOf(old, stats), b = factsOf(next, stats), T = t.shop.compare, B = t.shop.brief;
   const single = sane(b.single / a.single), crowd = through === undefined ? sane(b.crowd / a.crowd) : single;
   const far = ({ id }: Held) => weapon(id).kind === 'ranged', disarmed = far(old) && !far(next) && !far(left);
-  const more: [number, string][] = [
+  const more: Point[] = [
     disarmed ? [-1, T.noRanged] : [side(b.range / a.range), b.range > a.range ? T.farther : T.closer],
     [side(b.move / a.move), b.move > a.move ? T.faster : T.slower],
   ];
-  if (side(single) * side(crowd) < 0) return sentence(0, crowd > single ? T.forCrowds : T.forSingles, more);
+  if (side(single) * side(crowd) < 0) {
+    const crowds = crowd > single;
+    return { way: 0, damage: crowds ? T.forCrowds : T.forSingles, split: crowds ? [B.crowds, B.notSingles] : [B.singles, B.notCrowds], more };
+  }
   const all = Math.sqrt(single * crowd), way = side(all) || Math.sign(side(single) + side(crowd)), much = all > LOT || all < 1 / LOT;
-  const head = way ? (way > 0 ? (much ? T.muchMore : T.more) : (much ? T.muchLess : T.less)) : T.equal;
-  return sentence(way, head, more);
+  return { way, damage: way ? (way > 0 ? (much ? T.muchMore : T.more) : (much ? T.muchLess : T.less)) : T.equal, more };
+}
+export function weaponVerdict(old: Held, next: Held, left: Held, stats: Stats, through?: number): Verdict {
+  const { way, damage, more } = judge(old, next, left, stats, through);
+  return sentence(way, damage, more);
+}
+
+/** The same as labels: without a single number, those are in the details */
+export interface Word { text: string; mood: 'pos' | 'neg' | '' }
+const wordOf = ([s, text]: Point): Word => ({ text: text.charAt(0).toUpperCase() + text.slice(1), mood: s ? (s > 0 ? 'pos' : 'neg') : '' });
+export function weaponWords(old: Held, next: Held, left: Held, stats: Stats, through?: number): Word[] {
+  const { way, damage, split, more } = judge(old, next, left, stats, through);
+  return [...(split ? [wordOf([1, split[0]]), wordOf([-1, split[1]])] : [wordOf([way, damage])]), ...more.filter(([s]) => s).map(wordOf)];
+}
+/** A shield is worth what it keeps away */
+export function shieldWords(old: Held, next: Held): Word[] {
+  const T = t.shop.compare, way = side(shieldStrength(next.id, next.tier) / shieldStrength(old.id, old.tier)), move = side(weaponAt(next.id, next.tier).move / weaponAt(old.id, old.tier).move);
+  return [wordOf([way, way ? (way > 0 ? T.blocksMore : T.blocksLess) : T.blocksEqual]), ...(move ? [wordOf([move, move > 0 ? T.lighter : T.heavier])] : [])];
 }
 
 /** What speaks for the same follows after a comma, the opposite after a "but" */
-function sentence(way: number, head: string, more: [number, string][]): Verdict {
+function sentence(way: number, head: string, more: readonly Point[]): Verdict {
   const good = more.filter(([s]) => s > 0).map(([, x]) => x), bad = more.filter(([s]) => s < 0).map(([, x]) => x);
   const [along, against] = way < 0 ? [bad, good] : [good, bad];
   const text = [head, ...along].join(', ') + (against.length ? `, ${t.shop.compare.but} ${against.join(', ')}` : '');

@@ -6,7 +6,7 @@
 .touch { --edge-t: max(8px, env(safe-area-inset-top)); --edge-r: max(8px, env(safe-area-inset-right)); --edge-b: max(8px, env(safe-area-inset-bottom)); --edge-l: max(8px, env(safe-area-inset-left)); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
 .touch :is(#title, .screen) { padding: var(--edge-t) var(--edge-r) var(--edge-b) var(--edge-l); }
 .touch .screen, .touch #hold { touch-action: none; }
-.touch :is(.list, .slots, .exact, .page, .entries, .cards, .change, #lab, #showcase, #overText) { touch-action: pan-y; }
+.touch :is(.list, .slots, .exact, .page, .entries, .cards, .things, #lab, #showcase, #overText) { touch-action: pan-y; }
 .touch :is(#catalogue .entries, .pad-card .raw > span) { user-select: none; }
 
 .touch :is(#lab, #showcase, #hold, .screen) button:not(.osk *) { min-width: 44px; min-height: 44px; }
@@ -56,13 +56,12 @@
 #shopMenu { position: absolute; z-index: 6; top: var(--edge-t); right: var(--edge-r); width: 48px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
 #shopMenu .icon { width: 20px; height: 20px; margin: 0; }
 .touch #shop h2 { display: flex; align-items: center; min-height: 44px; padding: 0 56px; text-align: center; }
-.touch :is(.col nav, .scope, .places, .foot, .deal) { gap: 8px; }
-.touch .col { --box: 120px; gap: 8px; } .touch .col :is(.foot, .deal) { height: 44px; } .touch .col .foot { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.touch :is(.col nav, .scope, .foot, .deal) { gap: 8px; }
+.touch .col { gap: 8px; } .touch .col :is(.foot, .deal) { height: 44px; } .touch .col .foot { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
 .touch .hp.heals { height: 44px; } .touch .lock { width: 44px; } .touch .offer .lock { margin-right: -6px; }
 .touch #shop .page { gap: 8px; }
 .touch #shopNews { overflow: hidden auto; } .touch #shopNews, .touch #shopNews.long { font-size: 12.5px; line-height: 15px; } .touch #shopNews.long p { font-size: 12px; line-height: 15px; }
-.touch #shop :is(.offer small, .offer p i, .places button, .btn.go small, .big, .sheet .top > span, .sheet .items small, .change) { font-size: 12px; }
-.touch .change { overflow: hidden auto; }
+.touch #shop :is(.offer small, .offer p i, .btn.go small, .big, .sheet .top > span, .gear small, .gear strong) { font-size: 12px; }
 .touch .deal > button { justify-content: center; background: #1d2129; text-align: center; } .touch .deal > button[data-buy] { background: #2f8f43; }
 
 /* Catalog */
@@ -171,8 +170,8 @@
   .touch .col:only-child nav button { flex: 1 0 min-content; padding: 2px; white-space: normal; font-size: 12px; line-height: 1.15; }
   .touch .col:only-child > header { margin-top: calc(var(--over) + var(--news, 0px)); }
   /* The offers in two columns next to each other */
-  .touch #shop .col:only-child .page.offers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: var(--high); gap: 8px; align-content: start; }
-  .touch .col:only-child { --high: 57px; --lift: 22px; } .touch .col:only-child .offer { gap: 5px; padding: 0 6px 0 5px; } .touch .col:only-child .offer .what { column-gap: 5px; } .touch .col:only-child .offer > em { --icon: 30px; } .touch .col:only-child .offer b { font-size: 13.5px; } .touch .col:only-child .offer p i { padding: 0 4px; }
+  .touch #shop .col:only-child .page.offers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 8px; align-content: start; } .touch #shop .col:only-child .page.offers h4 { grid-column: 1 / -1; height: 14px; line-height: 14px; font-size: 12px; }
+  .touch .col:only-child { --high: 57px; } .touch .col:only-child .offer { gap: 5px; padding: 0 6px 0 5px; } .touch .col:only-child .offer .what { column-gap: 5px; } .touch .col:only-child .offer > em { --icon: 30px; } .touch .col:only-child .offer b { font-size: 13.5px; } .touch .col:only-child .offer p i { padding: 0 4px; }
   .touch .col:only-child .page.round { display: block; columns: 2; column-gap: 8px; } .touch .col:only-child .page.round > * { break-inside: avoid; margin-bottom: 8px; }
   .touch #catalogue > header { grid-template-columns: minmax(0, 1fr) auto; }
   .touch #catalogue h2 { display: none; }
@@ -258,13 +257,13 @@
   .touch #shop .col:only-child > .deal { grid-row: 4; height: auto; } .touch #shop .col:only-child > .foot { grid-row: 5; height: auto; }
   .touch #shop .col:only-child > .page { grid-area: 1 / 1 / 6 / 2; }
   .touch #shop .col:only-child > .page.offers { align-self: start; max-height: 100%; }
-  .touch #shop .col:only-child > .change:not(.steps) { grid-area: 1 / 1 / 6 / 2; min-height: 0; height: auto; margin-top: calc(var(--strip) + 3 * var(--high) + 24px); padding: 4px 8px; }
+  .touch #shop .col:only-child > .gear { grid-area: 5 / 1; } .touch #shop .col:only-child:not(.detail, .asks) > .page.offers { grid-row: 1 / 5; } .touch #shop .offers h4 { display: none; }
   .touch #shop .offer .what { line-height: 17px; }
   /* In the details they have all of the left side, one offer further is where the pages were */
-  .touch #shop .col.detail:only-child > nav { display: none; } .touch #shop .col.detail:only-child > .change.steps { grid-area: 3 / 2; height: auto; min-height: 0; } .touch #shop .steps button { align-self: stretch; }
+  .touch #shop .col.detail:only-child > nav { display: none; } .touch #shop .col.detail:only-child > .steps { grid-area: 3 / 2; } .touch #shop .steps button { align-self: stretch; }
   .touch #shop:has(.col:only-child) #shopTitle { top: calc(var(--edge-t) + 6px); right: calc(var(--edge-r) + 54px); width: calc(var(--side) - 51px); height: 20px; display: block; overflow: hidden; font-size: 14.5px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
   /* The notice and who is ready: below the offers, which never move. Without them the box has the room, and so have the other pages. */
-  .touch #shop:has(.col:only-child) :is(#shopNews:not(.none), #shopTeam) { top: calc(var(--edge-t) + 15px + 3 * var(--high) + 16px); left: calc(var(--edge-l) + 7px); right: calc(var(--edge-r) + var(--side) + 14px); width: auto; height: 30px; line-height: 15px; font-size: 12px; }
+  .touch #shop:has(.col:only-child) :is(#shopNews:not(.none), #shopTeam) { top: calc(var(--edge-t) + 7px + 3 * var(--high) + 22px); left: calc(var(--edge-l) + 7px); right: calc(var(--edge-r) + var(--side) + 14px); width: auto; height: 30px; line-height: 15px; font-size: 12px; }
   .touch #shop:has(#shopOmens:not(:empty)) { --strip: 34px; } .touch #shop:has(#shopTeam:not(:empty)):not(:has(#shopOmens:not(:empty))) { --strip: 19px; }
   .touch #shop:has(.col:only-child) #shopNews:has(#shopOmens:empty) { display: none; }
   .touch #shop:has(.col:only-child):has(#shopTeam:not(:empty)) :is(#shopNews:not(.none), #shopTeam) { height: 15px; }
@@ -273,18 +272,18 @@
   /* Several players at one phone: the headline gives way, first aid stands next to the coins, all buttons in one line */
   .touch #shop:has(.col + .col) :is(h2, #shopNews, #shopTeam) { display: none; }
   .touch #shop:has(.col + .col) #shopCols { margin: 0; padding-right: 54px; gap: 6px; }
-  .touch #shop .col:not(:only-child) { display: grid; grid-template: 44px 44px minmax(0, 1fr) 44px / minmax(0, 1fr) minmax(0, 1fr); gap: 6px; height: 100%; }
+  .touch #shop .col:not(:only-child) { display: grid; grid-template: 44px 44px minmax(0, 1fr) auto 44px / minmax(0, 1fr) minmax(0, 1fr); gap: 6px; height: 100%; }
   .touch #shop .col:not(:only-child) > header { flex-direction: column; justify-content: center; min-width: 0; font-size: 13px; line-height: 16px; }
-  .touch #shop .col:not(:only-child) > :is(nav, .page, .steps) { grid-column: 1 / -1; } .touch #shop .col:not(:only-child) > nav { grid-row: 2; } .touch #shop .col:not(:only-child) > .page { grid-row: 3; }
-  .touch #shop .col:not(:only-child) > .change { display: none; } .touch #shop .col:not(:only-child) > .change.steps { display: flex; grid-row: 2; height: 44px; } .touch #shop .col.detail:not(:only-child) > nav { display: none; }
-  .touch #shop .col:not(:only-child) > .deal { grid-area: 4 / 1; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); } .touch #shop .col:not(:only-child) > .foot { grid-area: 4 / 2; height: 44px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .touch #shop .col:not(:only-child) > :is(nav, .page, .steps, .gear) { grid-column: 1 / -1; } .touch #shop .col:not(:only-child) > nav { grid-row: 2; } .touch #shop .col:not(:only-child) > .page { grid-row: 3; }
+  .touch #shop .col:not(:only-child) > .steps:not(:empty) { grid-row: 2; height: 44px; } .touch #shop .col.detail:not(:only-child) > nav { display: none; } .touch #shop .col:not(:only-child) > .gear { grid-row: 4; } .touch #shop .col:not(:only-child):is(.detail, .asks) > .page { grid-row: 3 / 5; }
+  .touch #shop .col:not(:only-child) > .deal { grid-area: 5 / 1; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); } .touch #shop .col:not(:only-child) > .foot { grid-area: 5 / 2; height: 44px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 /* Narrow columns: buying and going on below each other */
 @media (min-width: 560px) and (max-height: 350px) {
-  .touch #shop:has(.col:nth-child(3)) .col { grid-template-rows: 44px 44px minmax(0, 1fr) 44px 44px; gap: 5px; } .touch #shop:has(.col:nth-child(3)) .col > :is(.deal, .foot) { grid-column: 1 / -1; } .touch #shop:has(.col:nth-child(3)) .col > .foot { grid-row: 5; }
+  .touch #shop:has(.col:nth-child(3)) .col { grid-template-rows: 44px 44px minmax(0, 1fr) auto 44px 44px; gap: 5px; } .touch #shop:has(.col:nth-child(3)) .col > :is(.deal, .foot) { grid-column: 1 / -1; } .touch #shop:has(.col:nth-child(3)) .col > .foot { grid-row: 6; }
 }
 @media (min-width: 560px) and (max-width: 760px) and (max-height: 350px) {
-  .touch #shop .col:not(:only-child) { grid-template-rows: 44px 44px minmax(0, 1fr) 44px 44px; gap: 5px; } .touch #shop .col:not(:only-child) > :is(.deal, .foot) { grid-column: 1 / -1; } .touch #shop .col:not(:only-child) > .foot { grid-row: 5; }
+  .touch #shop .col:not(:only-child) { grid-template-rows: 44px 44px minmax(0, 1fr) auto 44px 44px; gap: 5px; } .touch #shop .col:not(:only-child) > :is(.deal, .foot) { grid-column: 1 / -1; } .touch #shop .col:not(:only-child) > .foot { grid-row: 6; }
 }
 /* Hardly more than five lines of buttons */
 @media (min-width: 560px) and (max-height: 290px) {

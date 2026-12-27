@@ -12,7 +12,8 @@ import { SOURCES } from './tally';
 /** A weapon somebody carries. xp: left out while it has no more than its level takes */
 export interface Arm { id: WeaponId; tier: number; xp?: number }
 
-const needOf = (tier: number): number => LEARN.needs[Math.min(tier, MAX_WEAPON_TIER) - 1]!;
+/** Experience that a level takes */
+export const needOf = (tier: number): number => LEARN.needs[Math.min(tier, MAX_WEAPON_TIER) - 1]!;
 /** Whatever comes at a level has the experience for it */
 export const xpOf = ({ tier, xp = 0 }: Arm): number => Math.max(xp, needOf(tier));
 /** Tools can always be made better, like abilities */
