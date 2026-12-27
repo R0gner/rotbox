@@ -672,8 +672,13 @@ async function boot(): Promise<void> {
       },
       status: (s) => {
         // Before anybody was in, the whole screen says that it is being tried
-        const trying = s === 'reconnecting' && mode === 'connecting' ? null : t.online.reconnecting;
-        ui.status(s === 'connected' ? null : s === 'full' ? t.lobby.full : trying);
+        const lines: Record<typeof s, string | null> = {
+          connected: null,
+          stalled: t.online.stalled,
+          reconnecting: mode === 'connecting' ? null : t.online.reconnecting,
+          full: t.lobby.full,
+        };
+        ui.status(lines[s]);
       },
       end: (error) => {
         if (away) { endVisit(error); return; }
@@ -685,6 +690,7 @@ async function boot(): Promise<void> {
       },
     });
     net = game;
+    game.setHidden(document.hidden);
     setMode('connecting');
     ui.connecting(null);
     if (away) { away.onChange(() => game.tell()); game.visit(() => hello(away)); return; }
@@ -1670,10 +1676,14 @@ async function boot(): Promise<void> {
   // Online a bot takes over while the tab is hidden, a local game has to wait
   document.addEventListener('visibilitychange', () => {
     sound.sleep(document.hidden);
+    net?.setHidden(document.hidden);
     if (!document.hidden) return;
     if (!stress && !net) pause(null);
     saveRun();
   });
+  addEventListener('pageshow', () => net?.woke());
+  addEventListener('offline', () => net?.setOnline(false));
+  addEventListener('online', () => net?.setOnline(true));
   addEventListener('pagehide', saveRun);
   inputs.onKey = (code) => {
     // A key that somebody plays with does nothing else
@@ -1834,8 +1844,10 @@ async function boot(): Promise<void> {
   function frame(now: number): void {
     requestAnimationFrame(frame);
     if (!limiter.ready(now, graphics.fps)) return;
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const elapsed = now - last, dt = Math.min(0.1, elapsed / 1000);
     last = now;
+    if (elapsed > 1000) net?.woke();
+    if (net && demo) net.watch();
     inputs.keyboard.origin = playing() ? renderer.onScreen(locals()[mouseSeat()]?.pid ?? -1) : null;
     fps += (1 / Math.max(dt, 0.001) - fps) * 0.05;
     inputs.poll(joined);
@@ -1861,7 +1873,7 @@ async function boot(): Promise<void> {
     touchView.update(!!byTouch, mode === 'game' ? sim : null, byTouch?.pid ?? 0, !!padMenu.operator);
     renderer.thumbs = touchView.room;
     const t1 = performance.now();
-    renderer.render(sim, alpha, held() || (covered && !net) ? 0 : dt);
+    renderer.render(sim, alpha, held() || net?.frozen || (covered && !net) ? 0 : dt);
     drawMs += (performance.now() - t1 - drawMs) * 0.05;
     if (playing()) ui.hud(sim, locals(), net?.bots ?? new Set());
     labPanel.update(playing() && mode === 'game' ? sim : null, locals(), now);
