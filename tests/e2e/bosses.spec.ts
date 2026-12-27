@@ -67,9 +67,9 @@ test.describe('with a picture', () => {
   test('an egg looks different with every step that it is more broken, and is marked at the edge', async ({ page }) => {
     await draws(page);
     await startRun(page);
-    /** Dark pixels in the middle of an egg above the player: the cracks */
-    const dark = async () => {
-      const png = (await page.screenshot({ clip: { x: 486, y: 162, width: 28, height: 36 } })).toString('base64');
+    /** An egg above the player: dark pixels in the middle of it, which are the cracks, and how much is left of the bar below it */
+    const look = async () => {
+      const png = (await page.screenshot({ clip: { x: 480, y: 146, width: 40, height: 46 } })).toString('base64');
       return page.evaluate(async (data) => {
         const img = new Image();
         img.src = `data:image/png;base64,${data}`;
@@ -79,18 +79,27 @@ test.describe('with a picture', () => {
         const g = c.getContext('2d')!;
         g.drawImage(img, 0, 0);
         const d = g.getImageData(0, 0, c.width, c.height).data;
-        let n = 0;
-        for (let i = 0; i < d.length; i += 4) if (d[i]! + d[i + 1]! + d[i + 2]! < 260) n++;
-        return n;
+        let cracks = 0, bar = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const x = (i / 4) % c.width, y = Math.floor(i / 4 / c.width), [r, green] = [d[i]!, d[i + 1]!];
+          if (x >= 10 && x < 30 && y < 24 && r + green + d[i + 2]! < 260) cracks++;
+          if (y >= 34 && (green > r + 80 || r > green + 80)) bar++;
+        }
+        return { cracks, bar };
       }, png);
     };
-    const seen: number[] = [];
+    const seen: { cracks: number; bar: number }[] = [];
     for (const left of [1, 0.8, 0.5, 0.2]) {
       await field(page, [[EGG, 0, -100, 0.1, left]]);
       await frames(page, 8);
-      seen.push(await dark());
+      seen.push(await look());
     }
-    for (let n = 1; n < seen.length; n++) expect(seen[n], seen.join(' ')).toBeGreaterThan(seen[n - 1]! + 8);
+    const [whole, first, half, nearly] = seen, all = JSON.stringify(seen);
+    for (const { cracks } of [half!, nearly!]) expect(cracks, all).toBeGreaterThan(whole!.cracks + 25);
+    expect(whole!.bar, all).toBe(0);
+    expect(nearly!.bar, all).toBeGreaterThan(5);
+    expect(half!.bar, all).toBeGreaterThan(nearly!.bar + 10);
+    expect(first!.bar, all).toBeGreaterThan(half!.bar + 10);
     await field(page, [[EGG, -210, -110, 0.1], [EGG, -70, -110, 0.1, 0.8], [EGG, 70, -110, 0.5, 0.5], [EGG, 210, -110, 0.9, 0.2], [EGG, 1000, -40], [EGG, 1000, 100, 0.2, 0.4]]);
     await frames(page, 8);
     await shot(page, 'eggs');
