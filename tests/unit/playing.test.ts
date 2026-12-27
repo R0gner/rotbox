@@ -19,7 +19,7 @@ describe('Room.playing', () => {
   let seq = 0;
   const sender = (room: Room, m: Member) => (input: Partial<PlayerInput> = {}) => room.input(m, encodeInput(++seq, [{ ...idle, ...input }]));
 
-  it('a lobby counts until nobody has done anything in it for a minute', () => {
+  it('a lobby counts until nobody has done anything in it for 15 minutes', () => {
     const [room, m] = open();
     wait(room, IDLE_SECONDS);
     expect(room.playing).toBe(true);
@@ -32,7 +32,7 @@ describe('Room.playing', () => {
   it('nobody in the room: nobody is playing', () => {
     expect(new Room('TEST', () => 1).playing).toBe(false);
     const [room, m] = open();
-    room.disconnect(m); // out of a lobby nobody comes back
+    room.message(m, { t: 'leave' });
     expect(room.playing).toBe(false);
   });
 
@@ -83,18 +83,51 @@ describe('Room.playing', () => {
     expect(room.resume(link(), 'a')).toBe(m);
   });
 
-  it('a game that has only been started goes with the last one who leaves, one that was played does not', () => {
+  it('a pause of 14 minutes still counts', () => {
     const [room, a] = open(), b = room.join(link(), 'b', 1) as Member;
     room.message(a, { t: 'start' });
-    for (const m of [a, b]) sender(room, m)();
+    for (const m of [a, b]) sender(room, m)({ mx: 1 });
+    room.message(a, { t: 'pause', pid: 0, on: true });
+    wait(room, 14 * 60);
+    expect([room.playing, room.sim!.phase]).toEqual([true, 'wave']);
+  });
+
+  it('a room without a run waits for whoever has lost the connection, and is gone when the last one leaves', () => {
+    const [room, a] = open();
     room.disconnect(a);
+    wait(room, 80);
     expect(room.dead).toBe(false);
-    room.disconnect(b);
-    expect([room.dead, room.playing]).toEqual([true, false]);
-    room.resume(link(), 'b');
-    sender(room, b)({ buttons: BTN_PRIMARY });
-    room.disconnect(b);
-    expect(room.dead).toBe(false);
+    // A friend with the code takes a place of their own, the first one comes back to theirs
+    const b = room.join(link(), 'b', 1) as Member;
+    expect([b.own, room.resume(link(), 'a')?.own]).toEqual([[1], [0]]);
+    room.disconnect(b); // others are there: the place is free
+    expect(room.members).toEqual([a]);
+    room.message(a, { t: 'leave' });
+    expect(room.dead).toBe(true);
+  });
+
+  it('a room without a run waits no longer than a seat is kept, started or not', () => {
+    for (const started of [false, true]) {
+      const [room, m] = open();
+      if (started) room.message(m, { t: 'start' });
+      room.disconnect(m);
+      wait(room, GRACE_SECONDS);
+      expect(room.dead).toBe(false);
+      wait(room, 1);
+      expect([room.dead, room.playing]).toEqual([true, false]);
+    }
+  });
+
+  it('whoever is away from the lobby when it starts is not in the run, and a full lobby gives their place away', () => {
+    const [room, a] = open();
+    room.disconnect(a);
+    const b = room.join(link(), 'b', 3) as Member;
+    room.message(b, { t: 'start' });
+    expect([room.members, b.own, room.sim!.players.length]).toEqual([[b], [0, 1, 2], 3]);
+    const [full, c] = open();
+    full.disconnect(c);
+    expect((full.join(link(), 'd', 4) as Member).own).toEqual([0, 1, 2, 3]);
+    expect(full.resume(link(), 'a')).toBeNull();
   });
 
   it('one active person is enough, one who is away counts until a bot has taken over for good', () => {

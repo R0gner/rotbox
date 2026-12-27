@@ -192,7 +192,7 @@ A release needs all tests green. They have usually run since the merge already (
 
 **Nothing is published into a running online game.** On both addresses a finished build waits until nobody is playing there any more, and only the newest one waits. Playing means:
 
-- an online game or a lobby with somebody connected who has done something in the last 60 seconds, a page that is only open does not count,
+- an online game or a lobby with somebody connected who has done something in the last 15 minutes, a forgotten tab does not count,
 - a game that waits for somebody who was playing when they lost the connection, for as long as they can come back.
 
 Bots alone do not count. Games on one screen do not need the server, and a page that is open keeps getting its files for a week after a newer version has replaced it.
@@ -213,7 +213,7 @@ To go back to an older version, open its run and choose "Re-run all jobs" (possi
 | `MAX_ROOMS` | Maximum number of games at once | 20 |
 | `PAUSE_SECONDS` | Age of an online pause from which anybody can end it, at most 255 | 60 |
 
-One address outside the own network may have five rooms open, the one left longest ago makes room for a new one, and may enter thirty different wrong codes in ten minutes (`server/limits.ts`). The server gets the address from the header `X-Forwarded-For`, so the web server has to set it itself. A room that nobody has played in goes with the last one who leaves it.
+One address outside the own network may have five rooms open, the one left longest ago makes room for a new one, and may enter thirty different wrong codes in ten minutes (`server/limits.ts`). The server gets the address from the header `X-Forwarded-For`, so the web server has to set it itself. A room is gone once the last one has left it. If everybody has only lost the connection it waits for them, 90 seconds before the first game and three minutes after that.
 
 `/healthz` reports status and load. `playing` is the number of games that a restart would take away from somebody (see [Versions](#versions)), restart the server only while it is 0.
 

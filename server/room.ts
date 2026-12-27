@@ -9,12 +9,12 @@ import {
   type ClientMessage, type MatchSettings, type NoticeKind, type Profile, type Seat, type ServerMessage,
 } from '../src/net/protocol';
 
-/** A disconnected player's character is played by a bot for this long, then the slot becomes free. */
+/** A disconnected player's character is played by a bot for this long, then the slot becomes free. A room that nobody has played in waits as long for somebody to return. */
 export const GRACE_SECONDS = 90;
-/** A game that somebody has played in waits this long for somebody to return, everything else goes with the last one who leaves. */
+/** A game that somebody has played in waits this long for somebody to return. */
 export const EMPTY_SECONDS = 180;
-/** Whoever has not done anything for this long does not hold back a new version. See Room.playing */
-export const IDLE_SECONDS = 60;
+/** Whoever has not done anything for this long has only forgotten to close the page. See Room.playing */
+export const IDLE_SECONDS = 15 * 60;
 /** So many events wait for a connection that does not keep up. After that it gets the whole state once it is free again. */
 export const MOST_EVENTS = 2000;
 /** Bytes waiting to be sent, from which on a connection does not keep up */
@@ -99,7 +99,7 @@ export class Room {
 
   /** True when the room can be deleted */
   get dead(): boolean {
-    return this.members.length === 0 || (!this.connected && !this.played) || this.emptyFor > EMPTY_SECONDS * HZ;
+    return this.members.length === 0 || this.emptyFor > (this.played ? EMPTY_SECONDS : GRACE_SECONDS) * HZ;
   }
 
   get connected(): boolean {
@@ -133,7 +133,8 @@ export class Room {
   /** chars and profiles come straight from the browser, one per new player */
   join(link: Link, token: string, count: number, chars?: unknown, profiles?: unknown): Member | 'full' {
     // Whoever comes back with the code gets the characters that bots are looking after at the moment
-    const away = this.members.filter((m) => !m.link);
+    // In the lobby they keep their place while there are others: most likely they are sending the code to whoever comes now.
+    const away = !this.sim && this.freeSeats().length >= count ? [] : this.members.filter((m) => !m.link);
     const vacant = away.reduce((n, m) => n + m.own.length, 0);
     if (count < 1 || vacant + this.freeSeats().length < count) return 'full';
     const own: number[] = [];
@@ -191,12 +192,12 @@ export class Room {
     if (this.sim) this.sendRun(m);
   }
 
-  /** The connection is gone, the character stays for a while. */
+  /** The connection is gone, the character stays for a while. In the lobby only the last one keeps the place, and with it the room. */
   disconnect(m: Member): void {
     if (!this.members.includes(m)) return;
     m.link = null;
     m.awayFor = 0;
-    if (!this.sim) { this.leave(m); return; }
+    if (!this.sim && this.connected) { this.leave(m); return; }
     this.release(m);
     m.own.forEach((pid) => this.notice('dropped', pid, m));
     this.sendSeats();
@@ -337,6 +338,8 @@ export class Room {
   }
 
   private start(): void {
+    // Whoever is still away from the lobby is not in the run
+    if (!this.sim) for (const m of this.members.filter((x) => !x.link)) this.leave(m);
     // Nobody can fight alone. The lobby says so.
     if (this.settings.mode === 'arena' && this.taken().size + this.settings.bots.length < 2) return;
     // Close gaps so that player ids start at 0 again
