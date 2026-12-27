@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../src/net/protocol';
 import { Bots } from '../../src/sim/bot';
-import { DIGS, buried, halt, inArc, stuck, type DiggerDeed } from '../../src/sim/bosses/digger';
+import { DIGS, ahead, buried, halt, inArc, stuck, type DiggerDeed } from '../../src/sim/bosses/digger';
 import {
-  mostBlow,
+  CHARACTERS, MOST_BLOW, mostBlow,
   BOSS_ENTRY, GOAL, GRAVE, TOGETHER, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_HATCHLING, Z_WALKER, bossCoins, bossHealth, bossesOf, furyStart, toughness, waveCount, waveSpawnSeconds,
 } from '../../src/sim/content';
 import { openLab, spawnGroup } from '../../src/sim/lab';
@@ -38,6 +38,24 @@ function until(s: Sim, what: DiggerDeed, input: () => PlayerInput = () => still,
   for (let n = 1; n <= most * SECOND; n++) if (deeds(step(s, 1, input)).includes(what)) return n * TICK;
   throw new Error(`${what} never happened`);
 }
+/** Whether it comes up a second time is chance: this breakout is the last one of the round */
+const last = (s: Sim, i: number): void => { s.zdives[i] = GRAVE.again.times - 1; };
+/** Plays it for so many seconds and counts what hits this player. Whoever is hit gets the health back. walk: which way they go. */
+function hits(s: Sim, seconds: number, walk: (p: Sim['players'][number], n: number) => PlayerInput): number {
+  const p = s.players[0]!;
+  let n = 0;
+  for (let t = 0; t < seconds * SECOND; t++) {
+    p.hp = p.stats.maxHp;
+    step(s, 1, () => walk(p, t));
+    if (p.hp < p.stats.maxHp) n++;
+  }
+  return n;
+}
+/** At full speed in a big circle around the middle of the field, always the same way */
+const circle = (p: { x: number; y: number }): PlayerInput => {
+  const dx = p.x - 1200, dy = p.y - 800, d = Math.hypot(dx, dy) || 1, pull = (300 - d) / 100, x = -dy / d + (dx / d) * pull, y = dx / d + (dy / d) * pull, v = Math.hypot(x, y);
+  return { mx: x / v, my: y / v, buttons: 0 };
+};
 
 describe('The Gravedigger', () => {
   it('digs in, follows below the ground, breaks out where it was announced and is stuck', () => {
@@ -47,6 +65,7 @@ describe('The Gravedigger', () => {
     until(s, 'crack');
     expect(buried(s, i)).toBe(true);
     expect(Math.hypot(s.zx[i]! - p.x, s.zy[i]! - p.y)).toBeLessThanOrEqual(GRAVE.under.near + 5);
+    last(s, i);
     const at = [s.zx[i], s.zy[i]], wait = until(s, 'up');
     expect(wait).toBeGreaterThanOrEqual(0.8);
     expect([s.zx[i], s.zy[i]]).toEqual(at);
@@ -54,7 +73,7 @@ describe('The Gravedigger', () => {
     const free = step(s, Math.round((GRAVE.stuck.seconds - 0.1) * SECOND));
     expect(deeds(free)).toEqual([]);
     expect([s.zx[i], s.zy[i]]).toEqual(at);
-    step(s, SECOND / 5);
+    step(s, Math.round((GRAVE.again.longer * (GRAVE.again.times - 1) + 0.2) * SECOND));
     expect(stuck(s, i)).toBe(false);
   });
 
@@ -71,6 +90,7 @@ describe('The Gravedigger', () => {
     s.spawnBullet(s.zx[i]! - 30, s.zy[i]!, 0, 900, 0.3, 50, 0, 0, 0, 0, false, false, 0);
     step(s, 5);
     expect(s.zhp[i]).toBe(hp);
+    last(s, i);
     until(s, 'up');
     const out = s.zhp[i]!;
     s.hurtZombie(i, 100, 1, 0, -1, false, false, 0);
@@ -80,11 +100,13 @@ describe('The Gravedigger', () => {
   it('stuns and pushes neither free it nor keep it below', () => {
     const s = empty(), i = digger(s, 200);
     s.god = true;
+    until(s, 'crack');
+    last(s, i);
     until(s, 'up');
     halt(s, i);
     expect(stuck(s, i)).toBe(true);
     s.zstun[i] = 1;
-    step(s, Math.round(GRAVE.stuck.seconds * SECOND));
+    step(s, Math.round(s.zt[i]! * SECOND));
     expect(stuck(s, i)).toBe(true);
     step(s, Math.round(1.2 * SECOND));
     expect(stuck(s, i)).toBe(false);
@@ -132,6 +154,114 @@ describe('The Gravedigger', () => {
     const walked = Math.abs(s.players[0]!.x - px);
     expect(mound / walked).toBeGreaterThan(1);
     expect(mound / walked).toBeLessThan(1.35);
+  });
+
+  it('hits whoever only walks in a circle, and nobody who changes direction in time, however slow they are', () => {
+    const slowest = Math.min(...Object.values(CHARACTERS).map((c) => ('speed' in c.stats ? c.stats.speed : 0)));
+    let round = 0, dodged = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const lazy = empty(1, seed), awake = empty(1, seed);
+      for (const s of [lazy, awake]) { const p = s.players[0]!; p.x = p.px = 1500; digger(s, -500); p.stats.speed = slowest; }
+      round += hits(lazy, 30, circle);
+      let way: PlayerInput | null = null, i = 0;
+      dodged += hits(awake, 30, (p) => {
+        i = awake.ztype.indexOf(Z_DIGGER);
+        const all = [...awake.clods.map((c) => ({ x: c.x, y: c.y, r: GRAVE.toss.radius })), ...(awake.zstate[i] === DIGS.crack ? [{ x: awake.zx[i]!, y: awake.zy[i]!, r: GRAVE.up.radius }] : []),
+          ...(awake.zstate[i] === DIGS.blow || awake.zstate[i] === DIGS.walk ? [{ x: awake.zx[i]!, y: awake.zy[i]!, r: GRAVE.blow.reach + 30 }] : [])];
+        const inside = (x: number, y: number) => all.filter((c) => Math.hypot(c.x - x, c.y - y) < c.r + PLAYER_RADIUS + 6).length;
+        if (!inside(p.x, p.y)) { way = null; const go = circle(p); return inside(p.x + go.mx * 12, p.y + go.my * 12) ? still : go; }
+        if (way && inside(p.x + way.mx * 200, p.y + way.my * 200) === 0) return way;
+        // The shortest way out of everything
+        let best = 1e9;
+        for (let n = 0; n < 24; n++) {
+          const a = (n / 24) * Math.PI * 2, mx = Math.cos(a), my = Math.sin(a);
+          for (let far = 10; far < best; far += 10) if (!inside(p.x + mx * far, p.y + my * far)) { best = far; way = { mx, my, buttons: 0 }; }
+        }
+        return way ?? still;
+      });
+    }
+    expect(round).toBeGreaterThan(6);
+    expect(dodged).toBe(0);
+  });
+
+  it('throws at where somebody is going to be, and at where they are', () => {
+    const s = empty(), p = s.players[0]!, i = digger(s, 450), left = (): PlayerInput => ({ mx: -1, my: 0, buttons: 0 });
+    s.znext[i] = 1e9;
+    until(s, 'toss', left);
+    const [there, here] = s.clods, far = p.x - there!.x;
+    expect(s.clods).toHaveLength(2);
+    expect(far).toBeGreaterThan(100);
+    expect(Math.abs(here!.x - p.x)).toBeLessThan(10);
+    expect(there!.t).toBeCloseTo(GRAVE.toss.seconds, 1);
+    // Both of them come down where it was announced. Whoever goes on is hit once, whoever turns is not hit at all.
+    const copy = loadSim(JSON.parse(JSON.stringify(saveSim(s))))!, q = copy.players[0]!;
+    Object.assign(copy, { spawnStep: () => {} });
+    expect(copy.clods).toEqual(s.clods);
+    p.hp = p.stats.maxHp; q.hp = q.stats.maxHp;
+    expect(until(s, 'thud', left)).toBeCloseTo(GRAVE.toss.seconds, 1);
+    expect(p.hp).toBeLessThan(p.stats.maxHp);
+    expect(1 - p.hp / p.stats.maxHp).toBeLessThanOrEqual(MOST_BLOW.boss + 1e-6);
+    until(copy, 'thud', () => ({ mx: 0, my: 1, buttons: 0 }));
+    expect(q.hp).toBe(q.stats.maxHp);
+    // Whoever stands still gets one, and nothing is thrown at somebody close by
+    const quiet = empty(), j = digger(quiet, 450), close = empty(), k = digger(close, 150);
+    quiet.znext[j] = close.znext[k] = 1e9;
+    until(quiet, 'toss');
+    expect(quiet.clods).toHaveLength(1);
+    expect(deeds(step(close, 4 * SECOND))).not.toContain('toss');
+    // A roll does not lead it anywhere
+    expect(Math.hypot(ahead({ x: 100, y: 0, px: 60, py: 0 } as never, 1).x - 100)).toBeLessThanOrEqual(GRAVE.runs + 1);
+  });
+
+  it('what it has thrown is gone as soon as it is dead, and is sent to everybody', () => {
+    const s = empty(), i = digger(s, 450);
+    s.znext[i] = 1e9;
+    until(s, 'toss');
+    const { clods } = decodeSnapshot(encode(s, { l: 0, r: 2000, t: 0, b: 1500 })), [c] = s.clods;
+    expect(clods).toHaveLength(1);
+    for (const key of ['x', 'y', 'fx', 'fy'] as const) expect(clods[0]![key]).toBeCloseTo(c![key], 0);
+    expect(clods[0]!.t).toBeCloseTo(c!.t, 1);
+    s.hurtZombie(i, 1e9, 1, 0, 0, false, false, 0);
+    step(s);
+    expect(s.clods).toEqual([]);
+  });
+
+  it('walks for a while that is never the same, and comes up to three times in a row, more often below half of its health', () => {
+    const walks: number[] = [], rows: Record<'full' | 'hurt', number[]> = { full: [], hurt: [] };
+    for (const part of ['full', 'hurt'] as const) for (let seed = 1; seed <= 12; seed++) {
+      const s = empty(1, seed), i = digger(s, 300);
+      s.god = true;
+      s.zmax[i] = 1e6; s.zhp[i] = part === 'full' ? 1e6 : 4e5;
+      for (let round = 0; round < 3; round++) {
+        let ups = 0;
+        until(s, 'dig');
+        while (!stuck(s, i)) ups += deeds(step(s)).filter((d) => d === 'up').length;
+        expect(s.zt[i]).toBeCloseTo(GRAVE.stuck.seconds + GRAVE.again.longer * (ups - 1), 1);
+        rows[part].push(ups);
+        while (stuck(s, i)) step(s);
+        walks.push(s.znext[i]!);
+      }
+    }
+    const mean = (all: number[]) => all.reduce((a, b) => a + b, 0) / all.length;
+    expect(Math.max(...rows.full, ...rows.hurt)).toBe(GRAVE.again.times);
+    expect(Math.min(...rows.full, ...rows.hurt)).toBe(1);
+    expect(mean(rows.hurt)).toBeGreaterThan(mean(rows.full) + 0.2);
+    expect(Math.min(...walks)).toBeGreaterThanOrEqual(GRAVE.walk.least - 0.1);
+    expect(Math.max(...walks)).toBeLessThanOrEqual(GRAVE.walk.most);
+    expect(Math.max(...walks) - Math.min(...walks)).toBeGreaterThan(1);
+  });
+
+  it('does not always go for the closest one in a team', () => {
+    const chosen = new Set<number>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = empty(3, seed), i = digger(s, -300);
+      s.god = true;
+      s.players.forEach((p, n) => { p.x = p.px = 900 + n * 250; });
+      until(s, 'crack');
+      const near = s.players.map((p) => Math.hypot(p.x - s.zx[i]!, p.y - s.zy[i]!));
+      chosen.add(near.indexOf(Math.min(...near)));
+    }
+    expect([...chosen].sort()).toEqual([0, 1, 2]);
   });
 
   it('announces the shovel, hits only in its arc, and standing next to it hurts nobody', () => {
@@ -183,6 +313,7 @@ describe('The Gravedigger', () => {
     s.god = true;
     until(s, 'rumble');
     p.vanish = 1e9;
+    last(s, i);
     until(s, 'up', () => still, GRAVE.under.most + 2);
     expect(stuck(s, i)).toBe(true);
     const lab = new Sim(1, 1);
@@ -219,7 +350,7 @@ describe('The Gravedigger', () => {
   });
 
   it('computer players get out of the circle and hit it while it is stuck', () => {
-    let hurt = 0, dealt = 0, open = 0;
+    let hurt = 0, dealt = 0, open = 0, thrown = 0, hit = 0;
     for (let seed = 1; seed <= 6; seed++) {
       const s = empty(1, seed), bots = new Bots(seed), i = digger(s, 320), p = s.players[0]!;
       p.cpu = 'hard'; p.stats.maxHp = p.hp = 1e5; s.zhp[i] = s.zmax[i] = 1e6;
@@ -228,11 +359,14 @@ describe('The Gravedigger', () => {
         s.events = [];
         s.step(bots.drive(s, [still]));
         if (deeds(s.events).includes('up')) { open++; if (p.hp < before) hurt++; }
+        if (deeds(s.events).includes('thud')) { thrown++; if (p.hp < before) hit++; }
         if (weak) dealt += hp - s.zhp[i]!;
       }
     }
     expect(open).toBeGreaterThan(6);
     expect(hurt / open).toBeLessThan(0.4);
+    expect(thrown).toBeGreaterThan(6);
+    expect(hit / thrown).toBeLessThan(0.4);
     expect(dealt).toBeGreaterThan(100);
   });
 });
