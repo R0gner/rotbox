@@ -1881,7 +1881,11 @@ async function boot(): Promise<void> {
 
   await pictures;
   // With an invite in the address the player came to join, the saved run waits
-  if (away) { startDemo(); goOnline(null); } else if (throwaway || isInvited() || !restoreRun()) title();
+  function openFirst(): void {
+    if (away) { startDemo(); goOnline(null); return; }
+    if (throwaway || isInvited() || !restoreRun()) title();
+  }
+  openFirst();
   if (isInvited()) openOnlineMenu(joinGame);
   if (tryOut) { joined = [inputs.keyboard]; startLab([toCharacter(tryOut)]); }
   if (!away && (stress || autoplay)) { joined = [inputs.devices[0]!]; if (invited) goOnline(invited); else startLocal(); }

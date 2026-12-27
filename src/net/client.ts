@@ -119,7 +119,8 @@ export class NetGame {
     if (this.ended || !this.hello) return;
     const message = this.hello();
     if (!message) { this.hangUp(); return; }
-    if (!this.socket) this.open(message); else if (this.opened) this.send(message);
+    if (!this.socket) { this.open(message); return; }
+    if (this.opened) this.send(message);
   }
   private hangUp(): void {
     const { socket } = this;
