@@ -830,7 +830,7 @@ sword: { levels: [
   // Two numbers at III: after II A, after II B
   { power: [1.3, 1.1], swung: ..., or: { power: [1.1, 0.95], cut: ... } },
   // Four at IV: AA, BA, AB, BB, the letter of level II first
-  { power: [1.32, 1.2, 1.15, 0.98], swung: ... },
+  { power: [1.32, 1.2, 1.1, 0.97], swung: ... },
 ] }
 ```
 

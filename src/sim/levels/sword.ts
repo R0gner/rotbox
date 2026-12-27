@@ -18,7 +18,7 @@ const SPIN = { arc: Math.PI * 2, knock: 2.4, damage: 1.18 };
 /** The thrust: how narrow and how much further, and how much harder it is for the first one it meets */
 export const THRUST = { arc: 0.6, range: 1.75, damage: 1, first: 2.2 };
 /** Counter: how close somebody has to be to be about to bite, how many at once, how long they are stopped and open, and what the next cut does to them */
-const PARRY = { reach: 16, most: 3, stun: 0.7, seconds: 2.5, open: 1.8, duel: 0.25 };
+const PARRY = { reach: 36, most: 3, stun: 0.7, seconds: 2.5, open: 1.8, duel: 0.25 };
 /** The crescent that flies ahead: share of the damage of the cut, how far and how fast, and where it begins */
 const CRESCENT = { damage: 0.3, range: 170, speed: 640, from: 44 };
 /** The great sword: how far ahead and how wide it comes down, share of the damage of a cut, seconds in the air, share for the arena */
@@ -134,7 +134,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        power: [1.32, 1.2, 1.15, 0.98],
+        power: [1.32, 1.2, 1.1, 0.97],
         swung(s) { if (s.mode & (WHIRL | LUNGE)) dawn(s); },
         carried: hallowed,
       },
