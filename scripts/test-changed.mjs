@@ -21,6 +21,8 @@ const everything = files.filter((f) => /^(package(-lock)?\.json|vite(st)?\.confi
 const code = files.filter((f) => /\.(ts|mjs)$/.test(f) && existsSync(join(ROOT, f)));
 // The threads of this test are not imported
 if (code.some((f) => /^tests\/unit\/play/.test(f))) code.push('tests/unit/bots.test.ts');
+// It builds the server and starts it, instead of importing it
+if (code.some((f) => /^(server|src\/net)\//.test(f))) code.push('tests/unit/process.test.ts');
 
 const specs = readdirSync(join(ROOT, 'tests/e2e')).flatMap((f) => /^(.*)\.spec\.ts$/.exec(f)?.[1] ?? []);
 const { run: matter, unknown } = affected(files, specs), run = process.argv.includes('--browser') ? matter : matter.filter((s) => files.includes(`tests/e2e/${s}.spec.ts`));

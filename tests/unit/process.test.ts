@@ -1,0 +1,95 @@
+/** The server as it runs online: the built file as a process of its own. */
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { get } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { WebSocket } from 'ws';
+import { guarded } from '../../server/guard';
+import type { ServerMessage } from '../../src/net/protocol';
+
+const folder = mkdtempSync(join(tmpdir(), 'rotbox-')), at = join(folder, 's.sock');
+let child: ChildProcess, said = '', build = '';
+const sleep = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
+const until = async (check: () => unknown, seconds = 10): Promise<void> => {
+  for (let i = 0; i < seconds * 50 && !(await check()); i++) await sleep(20);
+  expect(!!(await check())).toBe(true);
+};
+interface Health { build: string; playing: number; rooms: number }
+const health = () => new Promise<Health | null>((done) => {
+  get({ socketPath: at, path: '/healthz' }, (res) => {
+    let body = '';
+    res.on('data', (d) => { body += String(d); }).on('end', () => done(JSON.parse(body) as Health));
+  }).on('error', () => done(null));
+});
+
+beforeAll(async () => {
+  await promisify(execFile)('npx', ['vite', 'build', '--ssr', 'server/index.ts', '--logLevel', 'error', '--outDir', folder]);
+  child = spawn(process.execPath, [join(folder, 'server.mjs')], { env: { SOCKET: at }, stdio: ['ignore', 'ignore', 'pipe'] });
+  child.stderr!.on('data', (d) => { said += String(d); });
+  await until(async () => { build = (await health())?.build ?? ''; return build; });
+}, 90_000);
+afterAll(() => { child?.kill(); rmSync(folder, { recursive: true, force: true }); });
+
+/** A connection. Every one comes from an address of its own, unless it says otherwise. */
+let addresses = 0;
+async function connect(address = `198.51.100.${++addresses}`) {
+  const got: ServerMessage[] = [], ws = new WebSocket(`ws+unix:${at}:/ws`, { headers: { 'x-forwarded-for': address } });
+  const c = { ws, got, snapshots: 0, closed: 0, say: (m: unknown) => ws.send(JSON.stringify(m)), has: (t: string) => got.some((m) => m.t === t) };
+  ws.on('message', (data, binary) => { if (binary) c.snapshots++; else got.push(JSON.parse(String(data)) as ServerMessage); });
+  ws.on('close', (code) => { c.closed = code; });
+  ws.on('error', () => undefined);
+  await until(() => c.closed || ws.readyState === WebSocket.OPEN);
+  return c;
+}
+
+const ODD: unknown[] = [null, true, -1, 1e308, 1.5, '', 'x', [], [[]], {}, { toString: 1, valueOf: 1 }, { toString: null }, [{ toString: 1, valueOf: 1 }], { length: 3 }, { name: { toString: 1, valueOf: 1 }, device: [] }, { mode: {}, rounds: [], bots: [null, 1, { char: {}, skill: [] }] }];
+const FIELDS = {
+  create: ['players', 'chars', 'profiles', 'build'], join: ['code', 'players', 'chars', 'profiles', 'build'], resume: ['token', 'build'],
+  add: ['char', 'profile'], profile: ['pid', 'profile'], char: ['pid', 'char'], settings: ['settings'], drop: ['pid'], start: [], goOn: [], lobby: ['pid'],
+  buy: ['pid', 'index', 'slot'], lock: ['pid', 'index', 'on'], heal: ['pid'], reroll: ['pid'], ready: ['pid', 'on'], pause: ['pid', 'on'], continue: ['pid'],
+};
+
+test('whatever is in a message, the server and the games of others go on', async () => {
+  const other = await connect();
+  other.say({ t: 'create', players: 1, build });
+  await until(() => other.has('room'));
+  other.say({ t: 'start' });
+  await until(() => other.snapshots > 0);
+
+  // First without a room, each on a connection of its own, then everything inside of one
+  const sent: Record<string, unknown>[] = [];
+  for (const [t, fields] of Object.entries(FIELDS)) for (const f of fields) for (const v of ODD) sent.push({ t, build, code: 'AAAA', token: 'x', players: 1, pid: 0, index: 0, [f]: v });
+  const entering = sent.filter((m) => ['create', 'join', 'resume'].includes(String(m.t)));
+  for (const m of entering) {
+    const c = await connect();
+    c.say(m);
+    await until(() => c.got.length > 0 || c.closed);
+    c.say({ t: 'leave' });
+    c.ws.close();
+  }
+  const inside = await connect();
+  inside.say({ t: 'create', players: 2, build });
+  await until(() => inside.has('room'));
+  for (const running of [false, true]) {
+    if (running) { inside.say({ t: 'start' }); await until(() => inside.snapshots > 0); }
+    for (const m of [...ODD, ...ODD.map((t) => ({ t })), ...sent.filter((x) => !entering.includes(x))]) { inside.say(m); await sleep(8); }
+    for (const bytes of [[], [1], [1, 0, 0, 0, 200], Array.from({ length: 2000 }, () => 255)]) inside.ws.send(new Uint8Array(bytes));
+  }
+  const before = other.snapshots;
+  await until(() => other.snapshots > before + 5);
+  expect([child.exitCode, other.closed, inside.closed, said]).toEqual([null, 0, 0, '']);
+  [other, inside].forEach((c) => c.ws.close());
+}, 60_000);
+
+test('an error ends the connection it belongs to, with one line in the log', () => {
+  const lines: string[] = [];
+  let ended = 0;
+  guarded(() => undefined, () => { ended++; }, (l) => lines.push(l));
+  expect([ended, lines]).toEqual([0, []]);
+  guarded(() => { throw new Error('first\nsecond'); }, () => { ended++; }, (l) => lines.push(l));
+  expect([ended, lines.length]).toEqual([1, 1]);
+  expect(lines[0]).toMatch(/^connection ended: Error: first second [^\n]*$/);
+});
