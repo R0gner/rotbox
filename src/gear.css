@@ -96,6 +96,8 @@
 }
 @media (max-height: 520px) { .touch .col:not(:only-child) .held { flex: 1 1 44px; padding: 1px 2px; gap: 0 2px; --icon: 20px; } .touch .col:not(:only-child) .stash { display: none; } }
 @media (max-height: 520px) and (max-width: 930px) { .touch .col:only-child .offer small > span:first-child { display: none; } .touch .col:only-child .offer small .brief { display: inline; color: inherit; } }
+/* Below the bar of a browser: a whole card with its numbers fits at once */
+@media (max-height: 350px) { .touch .forms-two button { padding-block: 2px; --icon: 26px; } .touch .forms-two .does { font-size: .95em; line-height: 1.2; } .touch .forms-two .pairs { margin-top: 2px; padding-top: 1px; font-size: .88em; line-height: 1.15; row-gap: 0; } .touch .forms-two .pair > :first-child { margin-top: 0; line-height: 1.1; } }
 /* Several players with hardly any room: the four with levels come first, the items are in the details */
 @container col (max-width: 260px) { .offer .what { line-height: 16px; row-gap: 0; } .offer p i { line-height: 14px; } .arsenal { gap: 3px; } .arsenal .held { padding: 2px 3px; gap: 0 2px; } .up > .icon { display: none; } }
 @media (max-height: 520px) {

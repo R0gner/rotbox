@@ -753,13 +753,13 @@ for (const pads of [1, 3]) {
   });
 }
 
-test('one player at a phone and others elsewhere, as in a visit: the line with the others leaves every button in the window', async ({ page }) => {
-  await open(page);
+for (const lang of ['en', 'de']) test(`one player at a phone and others elsewhere, as in a visit: the line with the others leaves every button in the window, also with the question which form (${lang})`, async ({ page }) => {
+  await open(page, `/?seed=5&lang=${lang}`);
   await join(page);
   // Bots are not at this screen either, so they stand in that line
   for (let n = 1; n <= 2; n++) { await page.locator('#slots [data-do="add"]').first().tap(); await expect(page.locator('#slots .slot.on')).toHaveCount(n + 1); }
   await page.evaluate(() => document.body.classList.add('visit'));
-  await entry(page, 'setupList', 'Go').tap();
+  await page.locator('#setupList button').first().tap();
   await mode(page).toBe('game');
   await openShop(page);
   await expect(page.locator('#shopTeam span')).toHaveCount(2);
@@ -767,6 +767,23 @@ test('one player at a phone and others elsewhere, as in a visit: the line with t
     await page.setViewportSize({ width, height });
     await frames(page, 4);
     expect.soft([...await alwaysThere(page), ...await problems(page)], `${width} x ${height}`).toEqual([]);
+  }
+  // All eight forms to choose from. The first line of both has to be in sight, the numbers may go on below.
+  for (const [id, tier] of [['pistol', 1], ['sword', 1], ['bow', 1], ['wand', 1], ['pistol', 2], ['sword', 2], ['bow', 2], ['wand', 2]] as const) {
+    await page.setViewportSize(PHONE.viewport);
+    await page.evaluate(([what, n]) => { (window as any).__ROTBOX__.sim.players[0].weapons[0] = { id: what, tier: n, xp: 1e4 }; }, [id, tier] as const);
+    const own = page.locator('[data-gear="0"]');
+    await own.tap(); await own.tap();
+    await expect(page.locator('.forms-two')).toBeVisible();
+    for (const [width, height] of [[390, 844], [667, 375], [740, 360], [780, 360], [844, 390], ...LOW] as const) {
+      await page.setViewportSize({ width, height });
+      await frames(page, 4);
+      const lost = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.forms-two :is(button, b, .does, .pair > *)')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => `cut off: ${e.textContent}`));
+      const names = await page.evaluate(() => { document.querySelector('.page')!.scrollTop = 0; return [...document.querySelectorAll('.forms-two b:not(.pair b)')].filter((e) => e.getBoundingClientRect().bottom > document.querySelector('.page')!.getBoundingClientRect().bottom).map((e) => `below the edge: ${e.textContent}`); });
+      expect.soft([...lost, ...names, ...await alwaysThere(page), ...await problems(page)], `${id} ${tier} at ${width} x ${height}`).toEqual([]);
+      await shot(page, `visit-forms-${lang}-${id}${tier}-${width}x${height}`);
+    }
+    await page.locator('[data-keep]').tap();
   }
 });
 

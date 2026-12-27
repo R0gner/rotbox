@@ -137,10 +137,10 @@ test('without the coins both can be looked at, and it says how many are missing'
   expect(await money(page)).toBe(0);
 });
 
-test('four at one screen: everybody chooses in their own column', async ({ page }) => {
+for (const lang of ['en', 'de']) test(`four at one screen: everybody chooses in their own column (${lang})`, async ({ page }) => {
   await fakePads(page, 4);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/?seed=5');
+  await page.goto(`/?seed=5&lang=${lang}`);
   await expect(page.locator('body')).toHaveClass(/loaded/);
   for (let i = 0; i < 4; i++) await press(page, i, A);
   await startLocal(page);
@@ -153,7 +153,8 @@ test('four at one screen: everybody chooses in their own column', async ({ page 
   await press(page, 1, RIGHT);
   for (const [i, n] of [0, 1, 0, 0].entries()) await expect(col(i).locator('.forms-two .on')).toHaveCount(n);
   expect(await page.locator('.forms-two').evaluateAll((all) => all.flatMap((e) => { const r = e.getBoundingClientRect(), c = e.closest('.col')!.getBoundingClientRect(); return r.left < c.left || r.right > c.right || e.scrollWidth > e.clientWidth + 1 ? [e.textContent] : []; }))).toEqual([]);
-  await shot(page, 'forms-four');
+  expect(await page.locator('.forms-two :is(b, .does), .foot span').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))).toEqual([]);
+  await shot(page, `forms-four-${lang}`);
   await press(page, 1, A);
   await expect.poll(() => weapon(page, 1)).toEqual(['sword', 2, 1]);
   await press(page, 3, LEFT); await press(page, 3, A);
