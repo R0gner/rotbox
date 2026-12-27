@@ -23,6 +23,8 @@ export function earsOf(players: readonly Heard[], own: readonly number[]): Place
 const SIDE = 800, HALF = 1000;
 /** How deep everything sounds in a bullet time */
 const DEEP = 0.72;
+/** A menu sound that has to wait for the browser to allow sound may come so many milliseconds late, after that it is left out */
+const LATE = 250;
 /** What others do is quieter than what one does oneself */
 const OTHERS = 0.6;
 /** Only a hint of where it is: nothing ever comes from one side alone, nothing disappears */
@@ -43,22 +45,43 @@ export class Sound {
   private solo = false;
   /** Whoever listens stands in a bullet time */
   private slowed = false;
+  /** The sound output has run at least once */
+  private started = false;
+  /** The last menu sound that was wanted while nothing could be heard */
+  private missed: { kind: UiSound; at: number } | null = null;
   private bookmarks: ReturnType<Music['bookmarks']> = new Map();
   readonly volumes = readVolumes(localStorage.getItem('rotbox.volumes'));
 
-  /** Browsers only allow sound after user input. */
+  /**
+   * Asks the browser for sound. Most pages only get it after user input, so this is called when the page has loaded and
+   * again with every input. A context that was refused stays silent and starts with the first call that is allowed.
+   */
   unlock(): void {
     if (!this.ctx) {
       this.ctx = new AudioContext();
       const c = this.ctx;
       this.mixer = new Mixer(c, this.volumes, this.muted);
       this.sfx = this.mixer.sfx;
-      this.tracks.attach(c, this.mixer.music);
       this.voices = new Voices(c, this.sfx);
-      // Muted: then each one is rendered when it is needed for the first time
-      if (!this.muted) void this.voices.warm([...COMMON, ...EFFECTS]);
+      c.addEventListener('statechange', () => this.follow());
     }
-    if (this.ctx.state !== 'running') void this.ctx.resume();
+    // A refusal is no error. Some browsers never answer, others reject.
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    this.follow();
+  }
+
+  /** Nothing is decoded, rendered or lined up for a context that does not run, it would all be heard at once later */
+  private follow(): void {
+    if (this.ctx!.state !== 'running') return;
+    if (!this.started) {
+      this.started = true;
+      this.tracks.attach(this.ctx!, this.mixer!.music);
+      // Muted: then each one is rendered when it is needed for the first time
+      if (!this.muted) void this.voices!.warm([...COMMON, ...EFFECTS]);
+    }
+    const { missed } = this;
+    this.missed = null;
+    if (missed && performance.now() - missed.at < LATE) this.ui(missed.kind);
   }
 
   toggle(): void {
@@ -75,7 +98,8 @@ export class Sound {
 
   ui(kind: UiSound): void {
     if (this.muted || this.solo) return;
-    this.voices?.play(UI_SOUNDS[kind]);
+    if (this.ctx?.state !== 'running') { this.missed = { kind, at: performance.now() }; return; }
+    this.voices!.play(UI_SOUNDS[kind]);
     const duck = UI_DUCKS[kind];
     if (duck) this.mixer?.duck(...duck);
   }
@@ -132,6 +156,8 @@ export class Sound {
 
   /** Everything stands still while the tab is hidden and goes on from there */
   sleep(on: boolean): void {
-    if (this.ctx) void (on ? this.ctx.suspend() : this.ctx.resume());
+    if (on) { void this.ctx?.suspend(); return; }
+    // A page that was loaded in the background has not asked for sound yet
+    this.unlock();
   }
 }
