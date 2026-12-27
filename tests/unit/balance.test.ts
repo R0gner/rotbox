@@ -210,9 +210,10 @@ describe('Late waves', () => {
 });
 
 describe('the Brood Mother on her own', () => {
-  it('and her brood hit harder with every further player, other bosses do not', () => {
+  it('and her brood hit harder in their first wave with every further player, other bosses do not', () => {
     const { base, perPlayer } = BROOD.fierce;
     for (const type of [Z_BROOD, Z_HATCHLING]) { expect(bossDamage(10, type)).toBeCloseTo(base); expect(bossDamage(10, type, 3)).toBeCloseTo(base + 2 * perPlayer); }
+    expect(bossDamage(35, Z_BROOD, 3)).toBe(1);
     expect(bossDamage(15, Z_DIGGER, 3)).toBe(1);
     expect(bossDamage(10, Z_WALKER, 3)).toBe(1);
     expect(bossDamage(20, Z_HATCHLING, 3)).toBe(bossDamage(20, Z_HATCHLING));
