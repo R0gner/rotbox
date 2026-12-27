@@ -69,6 +69,37 @@ def hex_():
     return k
 
 
+@icon('weapon-wand-2b')
+def dread():
+    k = Icon('weapon-wand-2b')
+    with k.at(rot=45):
+        k.part(BONE, 'bone', lo=6)
+        k.part(poly([(-11, 12, 3), (11, 8, 3), (11, 20, 3), (-11, 24, 3)]), 'blue', lo=4, line=3)
+    # A pale face with its hands at its cheeks
+    with k.at(24, -26, 10):
+        k.part('M0,-42C24,-42 36,-24 32,0C29,22 16,38 0,38C-16,38 -29,22 -32,0C-36,-24 -24,-42 0,-42Z', 'pale', lo=8, hi=4)
+        for s in (-1, 1):
+            k.on(ell(s * 13, -10, 8, 10), 'ink').on(ell(s * 13, -8, 3), 'glass+')
+            k.limb(f'M{s * 38},34L{s * 29},6', 13, 'pale', line=3.2)
+        k.part(ell(0, 19, 9, 13), 'night-', line=3)
+    return k
+
+
+@icon('weapon-wand-3b')
+def forked_tongue():
+    k = Icon('weapon-wand-3b')
+    with k.at(rot=45):
+        # The tongue of a snake out of the mouth of the bone
+        k.part('M-7,-22C-10,-40 6,-44 0,-58C-6,-72 -24,-68 -28,-86C-14,-82 2,-82 4,-68C10,-82 26,-80 38,-84C32,-66 12,-70 12,-54C12,-42 6,-38 7,-22Z', 'red', lo=5, hi=3)
+        # A head with two eyes
+        k.part('M-10,8C-28,0 -30,-22 -18,-32C-10,-38 10,-38 18,-32C30,-22 28,0 10,8Z', 'green', lo=7, hi=4)
+        for s in (-1, 1):
+            k.part(ell(s * 13, -14, 6.5, 7.5), 'gold+', line=3).on(ell(s * 13, -14, 2, 6), 'ink')
+        k.part(BONE, 'bone', lo=6)
+        k.part(poly([(-12, 4, 3), (12, 4, 3), (12, 16, 3), (-12, 16, 3)]), 'green', lo=4, line=3)
+    return k
+
+
 @icon('weapon-wand-4')
 def conductor():
     k = Icon('weapon-wand-4')

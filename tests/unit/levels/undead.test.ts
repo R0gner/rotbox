@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
 import { NO_OMEN, SHIFT, UNITS, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, Z_RUNNER, Z_SPITTER, Z_WALKER, unit, type AbilityId, type UnitKind, type WeaponId } from '../../../src/sim/content';
 import {
-  BAT, BEARERS, BLOOD, CLAWS, CLOTS, EYE, FED, GHOST, HEXED, HYDRA, JOINED, LAST, LICH, MANY, MOON, NOTE, NOTES, OPENS, RAISED, REAPER, ROOST, SCATTER, SKULL, STORM, STRAY, THROWN, UNDERTOW, WAND, WATCH, WOUNDS,
+  BAT, BEARERS, BLOOD, CLAWS, CLOTS, DREAD, EYE, FED, FORK, GHOST, HEXED, HYDRA, JOINED, LAST, LICH, MANY, MOON, NOTE, NOTES, OPENS, PLAYS, RAISED, REAPER, ROOST, SCATTER, SKULL, STORM, STRAY, THROWN, UNDERTOW, WAND, WATCH, WOUNDS,
   again, chosen, climbing, clots, dueSouls, inTide, limbs, moon, roosting, sheaf, shoulders, waiting,
 } from '../../../src/sim/levels/undead';
 import { loadSim, saveSim } from '../../../src/sim/save';
@@ -137,6 +137,38 @@ describe('The bone wand', () => {
     expect([none.heard, two.heard, four.heard]).toEqual([0, 2, 3]);
     expect(two.hurt / none.hurt).toBeCloseTo(1.6, 1);
     expect(four.hurt / none.hurt).toBeCloseTo(1.9, 1);
+  });
+  it('II B: every fourth bolt frightens whoever it hits', () => {
+    const s = armed('wand', 10); s.dummy(1050, 700);
+    const i = s.sim.zn - 1;
+    while (modes(s).length < 3) s.run(1, FIRE);
+    s.run(40);
+    expect(s.sim.zfear[i]).toBe(0);
+    while (modes(s).length < 4) s.run(1, FIRE);
+    s.run(30);
+    expect(modes(s)).toEqual([0, 0, 0, DREAD]);
+    expect(s.sim.zfear[i]).toBeGreaterThan(0.5);
+    expect(s.forms(WAND.dread)).toHaveLength(1);
+  });
+  it('III B: a bolt that hits goes on as two weaker ones, which hit others and split no more', () => {
+    const s = armed('wand', 19), id = s.dummy(1020, 700), others = [s.dummy(1110, 640), s.dummy(1110, 760)];
+    let most = 0;
+    s.run(1, FIRE);
+    for (let n = 0; n < 70; n++) { s.run(1); most = Math.max(most, flying(s, FORK)); }
+    expect(most).toBe(2);
+    expect(s.forms(WAND.fork)).toHaveLength(1);
+    const first = 1e6 - s.hp(id);
+    for (const o of others) { expect(1e6 - s.hp(o)).toBeGreaterThan(0); expect(1e6 - s.hp(o)).toBeLessThan(first * 0.6); }
+  });
+  it('III B: a bolt that hits nobody does not split', () => { const s = armed('wand', 19); s.run(1, FIRE); s.run(120); expect(s.forms(WAND.fork)).toEqual([]); });
+  it('IV: the sixth bolt plays the notes on every way', () => {
+    for (const rung of [12, 20, 28]) {
+      const s = armed('wand', rung); s.dummy(1100, 700);
+      while (modes(s).length < 6 && s.sim.tick < 2000) s.run(1, FIRE);
+      expect(modes(s).map((m) => (m & PLAYS) > 0), `${rung}`).toEqual([false, false, false, false, false, true]);
+      s.run(80);
+      expect([0, 1, 2, 3, 4].flatMap((k) => s.forms(WAND.note + k)).length, `${rung}`).toBeGreaterThan(2);
+    }
   });
   it('II: whoever has just fallen counts as well', () => {
     const s = armed('wand', 2);

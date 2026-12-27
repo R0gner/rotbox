@@ -3,9 +3,11 @@ import type { LevelTexts } from '../types';
 export const undead: LevelTexts = {
   wand: [
     {},
-    { name: 'Whisper', what: 'Bolts grow stronger with everyone they pass who has just died or whom you have raised, up to three times.', sounds: { form1: 'gets stronger' } },
-    { name: 'Hex', what: 'Every sixth bolt puts a hex on its target: the next three deaths nearby hurt it as well.', arena: 'Every sixth bolt hits harder.', sounds: { mode1: 'hex bolt', form2: 'hexed', form3: 'a death strikes back' } },
-    { name: 'Bone Conductor', what: 'Every bolt leaves a note in the air. The sixth one plays them all, and each flies at the closest enemy.', sounds: { mode1: 'the sixth bolt', form10: 'first note', form11: 'second note', form12: 'third note', form13: 'fourth note', form14: 'fifth note' } },
+    { name: 'Whisper', what: 'Bolts grow stronger with everyone they pass who has just died or whom you have raised, up to three times.', sounds: { form1: 'gets stronger' },
+      or: { name: 'Dread', what: 'Every fourth bolt frightens whoever it hits, and they run away from you for a moment.', arena: 'Every fourth bolt hits harder and throws back.', sounds: { mode2: 'bolt of fear', form4: 'scream' } } },
+    { name: 'Hex', what: 'Every sixth bolt puts a hex on its target: the next three deaths nearby hurt it as well.', arena: 'Every sixth bolt hits harder.', sounds: { mode4: 'hex bolt', form2: 'hexed', form3: 'a death strikes back' },
+      or: { name: 'Forked Tongue', what: 'A bolt that hits somebody splits into two weaker ones that look for others.', sounds: { form5: 'splits' } } },
+    { name: 'Bone Conductor', what: 'Every bolt leaves a note in the air. The sixth one plays them all, and each flies at the closest enemy.', sounds: { mode16: 'the sixth bolt', form10: 'first note', form11: 'second note', form12: 'third note', form13: 'fourth note', form14: 'fifth note' } },
   ],
   skullstaff: [
     {},

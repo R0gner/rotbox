@@ -1,6 +1,7 @@
 /** The dead of the last seconds, for whoever can raise them: see RAISE in content.ts and kits/necromancer.ts */
 import { digs } from './bosses/digger';
 import { RAISE, RISEN, ZOMBIES, raiseMost, raiseReach, raiseWindow, unit } from './content';
+import { formAt, rungOf } from './rung';
 import { TICK, type Player, type Sim } from './sim';
 
 /** Where a zombie died. type: place in ZOMBIES, age: seconds since then */
@@ -8,7 +9,7 @@ export interface Corpse { x: number; y: number; type: number; age: number }
 
 const raises = (p: Player): boolean => p.abilities[1].id === 'raise';
 /** Somebody whose wand hears where one has just fallen, see levels/undead.ts */
-const listens = (p: Player): boolean => p.weapons.some((w) => w.id === 'wand' && w.tier > 1);
+const listens = (p: Player): boolean => p.weapons.some((w) => w.id === 'wand' && w.tier > 1 && !formAt(rungOf(w), 2));
 const LONGEST = Math.max(...RAISE.window);
 
 /** Remembers a dead zombie, as long as there is somebody who could raise or hear it, also among the bosses */
