@@ -117,6 +117,8 @@ export interface WeaponRules extends ShieldRules, RushRules {
   reloads?: ((sim: Sim, p: Player, slot: 0 | 1, left: number) => void) | null;
   /** Right now it does not slow down whoever fires it. Also part of the prediction. */
   brisk?: ((p: Player, slot: 0 | 1) => boolean) | null;
+  /** It is made for being used on foot: the menus try it out like that, see tryFight() in src/measure.ts */
+  afoot?: boolean;
   /** Every tick for whoever carries it, in the hand or not */
   carried?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** Somebody has just killed zombie z. by: who it was, -1 = nobody. Server and local games only. */

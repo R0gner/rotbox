@@ -81,6 +81,7 @@ const bow: WeaponLevels = {
       or: {
         power: 1.2,
         brisk: (p) => p.charge > 0,
+        afoot: true,
         carried(_sim, p, slot) { setBeat(p, slot, 2, p.active === slot ? beatOf(p, slot, 2) + (p.moving ? 1 : -RUNUP.loss) : 0); },
         attack(s) {
           if (!swift(s.p, s.slot)) return;
