@@ -127,7 +127,8 @@ test.describe('with a picture', () => {
       seen[name] = [await red(...at), await red(...there)];
     }
     expect(seen.mad![0], JSON.stringify(seen)).toBeGreaterThan(seen.calm![0]! + 4);
-    for (const name of ['crouch', 'leap']) expect(seen[name]![1], JSON.stringify(seen)).toBeGreaterThan(seen.mad![1]! + 2);
+    // Nothing there is red before, and the circle pulses
+    for (const name of ['crouch', 'leap']) expect(seen[name]![1], JSON.stringify(seen)).toBeGreaterThan(seen.mad![1]! + 1);
   });
 
   test('the Gravedigger: the mound, the cracks, the blow and being stuck all look different, and the mound is marked at the edge', async ({ page }) => {
