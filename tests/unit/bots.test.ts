@@ -218,6 +218,15 @@ describe('Computer players', () => {
     expect(around(s)).toBeLessThan(3);
   });
 
+  it('roll before anybody is close enough to bite, to the side where nobody is', () => {
+    const s = surrounded('acrobat'), p = s.players[0]!;
+    // All of them on the right, an arm's length further away than teeth reach
+    for (let i = 0; i < s.zn; i++) { s.zx[i] = p.x + 80 + i * 6; s.zy[i] = p.y + (i % 2 ? 1 : -1) * i * 9; }
+    untilUtility(s, new Bots(4));
+    expect(p.hp).toBe(p.stats.maxHp);
+    expect(Math.cos(p.dashA)).toBeLessThan(0);
+  });
+
   it('ram through the crowd around them', () => {
     const s = surrounded('tank'), bots = new Bots(4);
     untilUtility(s, bots);

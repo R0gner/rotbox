@@ -1,5 +1,5 @@
 import { ARENA, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
-  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
+  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type ItemId, type WeaponDef, type WeaponId,
   classOf, GENERATOR, SUPPLY,
 } from './content';
@@ -269,7 +269,8 @@ const flames = (s: Scene) => s.p.abilities[1].tier === 2;
 /** When a bot thinks an ability is worth it */
 const USE: Record<AbilityId, (s: Scene) => boolean> = {
   dash: escape,
-  roll: escape,
+  // It is ready again soon, and it takes a moment until the feet are off the ground: before they are here
+  roll: (s) => s.danger || s.near < 85 || s.crowd >= 4,
   blink: (s) => escape(s) || s.crowd >= 5 || (s.crowd >= 3 && (s.dry || s.health < 0.5)),
   // It throws them off, and stays where the next ones come through
   springplate: (s) => escape(s) || s.crowd >= 4 || (s.crowd >= 2 && (s.dry || s.health < 0.5)),
@@ -390,6 +391,15 @@ const WAYS: Partial<Record<AbilityId, (sim: Sim, p: Player, seen: readonly Enemy
       let d = far;
       while (d > 0 && sim.map.isSolid(p.x + dx * d, p.y + dy * d)) d -= 10;
       return landing(seen, p.x + dx * d, p.y + dy * d);
+    });
+  },
+  // Always to the emptiest place at its end, an ordinary step would often lead from one crowd into the next
+  roll(sim, p, seen, rng, noise) {
+    const far = ROLL.speed * rollTumble(p.abilities[0].tier);
+    return bestWay(rng, noise, 1e9, (dx, dy) => {
+      let d = 0;
+      while (d < far && !sim.map.isSolid(p.x + dx * (d + 20), p.y + dy * (d + 20))) d += 20;
+      return landing(seen, p.x + dx * d, p.y + dy * d) + (1 - Math.min(1, d / far)) * 3;
     });
   },
   // To the emptiest place it reaches. Whoever stays behind a wall has to go around it and counts for less.
