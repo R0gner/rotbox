@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeSnapshot, encodeSnapshot, Writer } from '../../src/net/protocol';
 import {
-  BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, ZOMBIES, Z_SPITTER, Z_WALKER, COINS, GOAL, TOGETHER, BROOD, Z_BROOD, Z_HATCHLING, Z_DIGGER, bossDamage, bossHealth, bossesOf, coinHeal, coinShare, toughness, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, waveWrath, zombieDamageScale, zombieHpScale,
+  BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, LULL, ZOMBIES, Z_SPITTER, Z_WALKER, COINS, GOAL, TOGETHER, BROOD, Z_BROOD, Z_HATCHLING, Z_DIGGER, bossDamage, bossHealth, bossesOf, coinHeal, coinShare, toughness, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, waveWrath, zombieDamageScale, zombieHpScale,
 } from '../../src/sim/content';
 import { openLab } from '../../src/sim/lab';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -197,9 +197,16 @@ describe('Late waves', () => {
   it('only get steeper after a while', () => {
     for (let w = 1; w <= LATE.from; w++) {
       expect(zombieHpScale(w)).toBeCloseTo(1 + GROWTH.hp * (w - 1));
-      expect(zombieDamageScale(w)).toBeCloseTo(1 + GROWTH.damage * (w - 1));
+      expect(zombieDamageScale(w)).toBeCloseTo((1 + GROWTH.damage * (w - 1)) * (w < LULL.from ? 1 : 1 - LULL.damage));
       expect(priceScale(w)).toBeCloseTo(1 + GROWTH.price * (w - 1));
     }
+  });
+
+  it('bite a little less until the last levels can be there, and still more with every wave', () => {
+    for (let w = 11; w <= LULL.to + 5; w++) expect(zombieDamageScale(w), `wave ${w}`).toBeGreaterThan(zombieDamageScale(w - 1));
+    expect(LULL.to).toBe(GOAL);
+    // The arena has neither
+    expect(zombieDamageScale(LULL.from, true)).toBeCloseTo(1 + GROWTH.duel * (LULL.from - 1));
   });
 
   it('do not let the income run away from the prices', () => {

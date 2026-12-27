@@ -89,11 +89,8 @@ export type Offer = Priced & (
 
 /** The level that a player has of what is offered, 0 without it and for items */
 const levelOf = (p: Player, o: Offer): number => (o.kind === 'item' ? 0 : (o.kind === 'weapon' ? p.weapons : p.abilities).find((x) => x.id === o.id)?.tier ?? 0);
-/** What the own level does to the price: upgrades get more expensive with every one */
-function levelShare(kind: Offer['kind'], level: number): number {
-  if (!level) return 1;
-  return kind === 'weapon' ? upgradePrice(level) : levelPrice(level);
-}
+/** What the own level does to the price of a weapon: upgrades get more expensive with every one */
+const levelShare = (level: number): number => (level ? upgradePrice(level) : 1);
 
 /** Choices made before a run starts. Everything left out keeps its default. */
 export interface GameSetup {
@@ -2006,6 +2003,8 @@ export class Sim {
     return Math.round((REROLL.base + REROLL.perWave * this.wave) * (1 + REROLL.more * p.rerolls) * rerollFactor(p.stats.reroll));
   }
 
+  private levelPrice(id: AbilityId, tier: number): number { return levelPrice(id, tier, this.wave, !!this.arena); }
+
   /** New offers for all places but those that are locked */
   private rollOffers(p: Player): void {
     this.settleLocks(p);
@@ -2020,7 +2019,7 @@ export class Sim {
     const better = [...p.abilities.filter((a) => a.tier < MAX_ABILITY_TIER), ...(tool ? [tool] : [])];
     if (missing > 0 && better.length && !kept.some((o) => o.kind === 'ability' || (o.kind === 'weapon' && weapon(o.id).kind === 'tool'))) {
       const own = this.rng.pick(better), isTool = own === tool, d = isTool ? weapon(tool!.id) : ABILITIES[own.id as AbilityId];
-      const price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * levelShare(isTool ? 'weapon' : 'ability', own.tier));
+      const usual = isTool ? d.price * scale * levelShare(own.tier) : this.levelPrice(own.id as AbilityId, own.tier), price = Math.round(usual * this.rng.range(0.92, 1.08));
       put({ kind: isTool ? 'weapon' : 'ability', id: own.id, rarity: d.rarity, price, sold: false } as Offer);
       missing--;
     }
@@ -2040,7 +2039,7 @@ export class Sim {
         used.add(id);
         // Upgrades of owned weapons get more expensive per tier, like those of abilities
         const o = { kind, id, rarity: rarity as Rarity, price: 0, sold: false } as Offer;
-        o.price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * levelShare(kind, levelOf(p, o)));
+        o.price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * levelShare(levelOf(p, o)));
         put(o);
         break;
       }
@@ -2056,7 +2055,7 @@ export class Sim {
       if (o.sold || !helps(p, o)) { delete o.locked; continue; }
       const { level } = o.locked, now = levelOf(p, o);
       if (now === level) continue;
-      o.price = Math.round(o.price * levelShare(o.kind, now) / levelShare(o.kind, level));
+      o.price = Math.round(o.kind === 'ability' ? this.levelPrice(o.id, now) : o.price * levelShare(now) / levelShare(level));
       o.locked = { level: now };
     }
   }
