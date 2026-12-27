@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeSnapshot, encodeSnapshot, Writer } from '../../src/net/protocol';
 import {
-  BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, ZOMBIES, Z_SPITTER, Z_WALKER, COINS, BROOD, Z_BROOD, Z_HATCHLING, Z_DIGGER, bossDamage, bossHealth, bossesOf, coinHeal, coinShare, toughness, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, waveWrath, zombieDamageScale, zombieHpScale,
+  BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, ZOMBIES, Z_SPITTER, Z_WALKER, COINS, GOAL, TOGETHER, BROOD, Z_BROOD, Z_HATCHLING, Z_DIGGER, bossDamage, bossHealth, bossesOf, coinHeal, coinShare, toughness, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, waveWrath, zombieDamageScale, zombieHpScale,
 } from '../../src/sim/content';
 import { openLab } from '../../src/sim/lab';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -216,6 +216,13 @@ describe('the Brood Mother on her own', () => {
     expect(bossDamage(35, Z_BROOD, 3)).toBe(1);
     expect(bossDamage(15, Z_DIGGER, 3)).toBe(1);
     expect(bossDamage(10, Z_WALKER, 3)).toBe(1);
-    expect(bossDamage(20, Z_HATCHLING, 3)).toBe(bossDamage(20, Z_HATCHLING));
+  });
+  it('at the goal what hatches bites a team less, and nobody else does', () => {
+    expect(bossDamage(GOAL, Z_HATCHLING)).toBe(TOGETHER.hatchling[0]);
+    for (const n of [2, 3, 4]) {
+      expect(bossDamage(GOAL, Z_HATCHLING, n)).toBe(TOGETHER.hatchling[n - 1]);
+      expect(bossDamage(GOAL, Z_HATCHLING, n)).toBeLessThan(TOGETHER.hatchling[0]!);
+      expect(bossDamage(GOAL, Z_BROOD, n)).toBe(TOGETHER.damage);
+    }
   });
 });
