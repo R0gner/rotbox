@@ -8,7 +8,7 @@ import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, Z_BROOD, Z_EGG, Z_DIGGER,
 import { rising, type Corpse } from '../sim/corpses';
 import { BARREL_KINDS, type BarrelKind } from '../sim/barrels';
 import { BROOD_DEEDS, furious } from '../sim/bosses/brood';
-import { DIGGER_DEEDS } from '../sim/bosses/digger';
+import { DIGGER_DEEDS, type Clod } from '../sim/bosses/digger';
 import type { Trophy } from '../sim/spoils';
 import { CRATE_KINDS, FIND_KINDS, type Crate, type Find } from '../sim/crates';
 import { GENERATOR_NEWS, GENERATOR_STATES, type Generator } from '../sim/generator';
@@ -425,6 +425,7 @@ export interface Snapshot {
   claim: number;
   units: Unit[];
   zones: Zone[];
+  clods: Clod[];
   /** The dead that the receiver's own players could raise */
   corpses: Corpse[];
   events: GameEvent[];
@@ -524,6 +525,8 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   for (const o of sim.trophies) { w.coord(o.x); w.coord(o.y); }
   w.u16(sim.units.length);
   for (const o of sim.units) { w.u8(UNIT_KINDS.indexOf(o.kind)); w.u16(o.id & 0xffff); w.u8(o.owner); w.coord(o.x); w.coord(o.y); w.angle(o.face); w.u8(Math.ceil((Math.max(0, o.hp) / o.max) * 255)); w.u8(Math.min(255, Math.ceil(Math.max(0, o.life) * 10))); w.u8(o.state ?? 0); }
+  w.u8(sim.clods.length);
+  for (const c of sim.clods) { w.coord(c.x); w.coord(c.y); w.coord(c.fx); w.coord(c.fy); w.u8(Math.min(255, Math.round(Math.max(0, c.t) * 100))); }
   w.u16(sim.zones.length);
   for (const o of sim.zones) { w.u8(ZONE_KINDS.indexOf(o.kind)); w.u8(o.owner); w.coord(o.x); w.coord(o.y); w.coord(o.r); w.u8(Math.min(255, Math.ceil(o.life * 10))); w.u8(o.n ?? 0); }
 
@@ -571,7 +574,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const s: Snapshot = {
     frame, ack, phase, wave, endless, remaining, time, shopLeft, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
     zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zkind: new Uint8Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
-    index: new Map(), boss: new Map(), digging: new Map(), elite: new Set(), wet: new Set(), shots: [], barrels: [], crates: [], finds: [], drop: null, generator: null, trophies: [], claim: 0, units: [], zones: [], corpses: [], events: [],
+    index: new Map(), boss: new Map(), digging: new Map(), elite: new Set(), wet: new Set(), shots: [], barrels: [], crates: [], finds: [], drop: null, generator: null, trophies: [], claim: 0, units: [], zones: [], clods: [], corpses: [], events: [],
   };
   for (let i = 0; i < zn; i++) {
     s.index.set((s.zid[i] = r.u16()), i);
@@ -607,6 +610,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
     const kind = UNIT_KINDS[r.u8()]!, id = r.u16(), owner = r.u8(), x = r.coord(), y = r.coord();
     s.units.push({ kind, id, owner, x, y, px: x, py: y, face: r.angle(), hp: r.u8() / 255, max: 1, life: r.u8() / 10, cd: 0, power: 1, state: r.u8() });
   }
+  for (let n = r.u8(); n > 0; n--) s.clods.push({ x: r.coord(), y: r.coord(), fx: r.coord(), fy: r.coord(), t: r.u8() / 100, damage: 0 });
   for (let n = r.u16(); n > 0; n--) s.zones.push({ kind: ZONE_KINDS[r.u8()]!, owner: r.u8(), x: r.coord(), y: r.coord(), r: r.coord(), life: r.u8() / 10, power: 1, n: r.u8() });
   for (let n = r.u8(); n > 0; n--) s.corpses.push({ type: r.u8(), x: r.coord(), y: r.coord(), age: r.u8() / 20 });
   for (let n = r.u16(); n > 0; n--) s.events.push(readEvent(r));

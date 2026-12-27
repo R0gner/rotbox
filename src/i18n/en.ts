@@ -722,7 +722,7 @@ export const en = {
     heads: { levels: 'Higher levels', blasts: 'Explosions and fire', broken: 'Repaired and destroyed' },
     parts: { shot: 'Shot', used: 'Used', swing: 'Swing', strike: 'Swing and hit', reload: 'Start', insert: 'One piece', reloaded: 'Ready', again: 'Pressed again', broken: 'Destroyed', unfinished: 'Destroyed while building', kill: 'Dies' },
     effects: {
-      hit: 'Hit', crit: 'Critical hit', stab: 'Stab in the back', spit: 'Spits', splash: 'Acid lands', windup: 'Winds up to charge', broodLay: 'Lays an egg', broodHatch: 'A brood hatches', broodCrack: 'An egg cracks', shell: 'Hit on an egg', broodBreath: 'Takes a breath', broodScream: 'Screams', broodRage: 'Gets furious', broodCrouch: 'Gets ready to jump', broodLand: 'Comes down', graveDig: 'Digs in', graveRumble: 'Moves through the earth', graveCrack: 'The ground cracks', graveUp: 'Breaks out of the ground', graveSwing: 'Lifts the shovel', graveBlow: 'Hits with the shovel', graveRaise: 'Raises the dead', acid: 'Bloater bursts',
+      hit: 'Hit', crit: 'Critical hit', stab: 'Stab in the back', spit: 'Spits', splash: 'Acid lands', windup: 'Winds up to charge', broodLay: 'Lays an egg', broodHatch: 'A brood hatches', broodCrack: 'An egg cracks', shell: 'Hit on an egg', broodBreath: 'Takes a breath', broodScream: 'Screams', broodRage: 'Gets furious', broodCrouch: 'Gets ready to jump', broodLand: 'Comes down', graveDig: 'Digs in', graveRumble: 'Moves through the earth', graveCrack: 'The ground cracks', graveUp: 'Breaks out of the ground', graveSwing: 'Lifts the shovel', graveBlow: 'Hits with the shovel', graveRaise: 'Raises the dead', graveToss: 'Throws earth', graveThud: 'Earth comes down', acid: 'Bloater bursts',
       smallBlast: 'Small explosion', blast: 'Explosion', bigBlast: 'Big explosion', fire: 'Catches fire', bigFire: 'Big fire', dry: 'Empty weapon', drawn: 'Bow fully drawn', chip: 'Repaired',
       hurt: 'Hurt', down: 'Goes down', revived: 'Revived', healed: 'Healed', spared: 'Adrenaline blocks a deadly hit', touchdown: 'Lands after a jump', saved: 'Survives a deadly hit', dodge: 'Dodges', appear: 'Visible again', leech: 'Drinks blood',
       block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', shieldBack: 'Shield is back', coin: 'Coin', gathered: 'Coins heal',
@@ -783,7 +783,7 @@ export const en = {
     'Slow, but she keeps away and lays a handful of eggs all over the map as soon as she comes. Come too close and she takes a breath: her scream throws you back. Once all her eggs are gone she gets furious, comes after you and jumps: get out of the circle.',
     'Stays where it is and sends out four hatchlings every 6 seconds. It can take a lot, but once destroyed it is gone for good. When the Brood Mother dies, her eggs die with her.',
     'Small, quick and hungry. Carries no coins.',
-    'Digs in and comes after you as a mound of earth. When the ground cracks, get away. After that it is stuck and takes 50% more damage. Every third blow of its shovel raises the dead.',
+    'Digs in and cuts off your way as a mound of earth. When the ground cracks, get away. It may come up two or three times in a row, then it is stuck and takes 50% more damage. Keep away and it throws earth at where you are heading. Every third blow of its shovel raises the dead.',
   ],
 
   catalogue: {

@@ -457,6 +457,9 @@ const GRAVE_SOUNDS: Record<DiggerDeed, Effect> = {
     for (const [at, f] of [[0, 92], [0.16, 116], [0.32, 78]] as const) s.growl(f, f * 1.5, 0.9, 0.35, [340, 720, 1300], at, 0.35);
     s.knock([311, 742, 1190], 1, 0.4); s.grains(22, 1, 0.25, 180, 800, 0.1, 5, 0.03);
   }, { room: 'far', trim: -2 }),
+  // The shovel goes in, and a load of earth goes up
+  toss: effect('body', 0.75, (s) => { s.burst(0.16, 0.8, 'lowpass', 1900, 300, 0.9, 0, 0.01); s.grains(9, 0.16, 0.4, 300, 1500, 0.02, 5, 0.012); s.burst(0.4, 0.4, 'bandpass', 380, 1300, 1.2, 0.2, 0.2); s.driven(2, 0.6, (d) => d.growl(96, 150, 0.4, 0.6, [300, 700, 1400], 0.14, 0.1)); }, { gate: 200 }),
+  thud: effect('heavy', 0.55, (s) => { s.driven(2.6, 0.8, (d) => { d.thump(140, 46, 0.26, 0.9); d.burst(0.14, 0.7, 'lowpass', 1300, 160, 0.8); }); s.knock([410, 880], 0.08, 0.4, 0.02); s.grains(14, 0.4, 0.3, 220, 1300, 0.04, 5, 0.018); }, { gate: 60, variants: 3, trim: -2 }),
 };
 
 // ── The course of the game ─────────────────────────────────────────

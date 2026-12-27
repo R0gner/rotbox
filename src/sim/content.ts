@@ -1139,7 +1139,7 @@ export const ZOMBIES: readonly ZombieDef[] = [
   { hp: 60, speed: 0, vary: 0, haste: 0, damage: 0, radius: 17, coins: 0, push: 0, from: 99, weight: 0 }, // egg
   { hp: 7, speed: 230, vary: 0.08, haste: 0, damage: 3.2, radius: 9, coins: 0, push: 1.2, from: 99, weight: 0 }, // hatchling
   // It bites nobody, damage is what the shovel does: everything it does is announced, see GRAVE
-  { hp: 1300, speed: 72, vary: 0.05, haste: 0.3, damage: 12, radius: 40, coins: 45, push: 0.04, from: 99, weight: 0 }, // gravedigger
+  { hp: 800, speed: 72, vary: 0.05, haste: 0.3, damage: 20, radius: 40, coins: 45, push: 0.04, from: 99, weight: 0 }, // gravedigger
 ];
 
 /**
@@ -1170,20 +1170,28 @@ export const BROOD = {
 };
 
 /**
- * The Gravedigger comes from below: watch the ground, and hit it while it is stuck. Rules in bosses/digger.ts. damage is a share of what
+ * The Gravedigger comes from below: watch the ground, and hit it while it is stuck. Whoever keeps away gets earth thrown at them. Rules in bosses/digger.ts. damage is a share of what
  * stands in ZOMBIES, units the share of their health that allies and what was built lose, windup how long it is announced.
  */
 export const GRAVE = {
-  /** Seconds until it digs in for the first time, that this takes, and that it walks around after it was stuck */
-  first: 2.5, dig: 0.7, walk: 9,
-  /** The mound: px per second, how fast it turns in rad/s, how close to somebody the ground cracks, seconds until it does anyway, ticks between two rumbles */
-  under: { speed: 235, turn: 3.2, near: 34, most: 7, rumble: 9 },
+  /** Seconds until it digs in for the first time, that this takes, and that it walks around after it was stuck: somewhere between these */
+  first: 2.5, dig: 0.7, walk: { least: 3.8, most: 6.2 },
+  /** Nobody is expected to be quicker than this, px per second */
+  runs: 260,
+  /** Whoever walks in a bend is expected to keep doing so: at most so many rad per second, blend: how quickly it notices, sudden: more than this is a new direction */
+  bend: { most: 2.2, blend: 0.05, sudden: 12 },
+  /** The mound: px per second, how fast it turns in rad/s, how close to somebody the ground cracks, seconds until it does anyway, ticks between two rumbles. lead: so many seconds ahead of somebody it goes */
+  under: { speed: 255, turn: 3.2, near: 34, most: 7, rumble: 9, lead: 0.8 },
   /** Where it breaks out */
   up: { windup: 0.95, radius: 118, damage: 1.35, push: 820, units: 0.5 },
+  /** Up to so many `times` in a row, with this chance each, and with the other one below half of its health. seconds: that it can be seen in between, most: until the ground cracks again, longer: so much longer it is stuck after each of them */
+  again: { times: 3, chance: 0.4, hurt: 0.7, seconds: 0.5, most: 1.3, longer: 0.5 },
   /** In its own hole. taken: times the damage */
-  stuck: { seconds: 2.5, taken: 1.5 },
+  stuck: { seconds: 3, taken: 1.5 },
   /** The shovel: whoever is within `near` gets it, in an arc of so many rad. rest: seconds between two */
   blow: { near: 118, windup: 0.7, reach: 138, arc: 2.1, rest: 0.9, damage: 1, push: 520, units: 0.35 },
+  /** A shovelful for somebody who is between `from` and `to` px away: seconds in the air, windup: that it stands still for it, rest: until the next one */
+  toss: { from: 190, to: 700, seconds: 1.05, windup: 0.6, radius: 72, damage: 0.8, push: 300, units: 0.2, rest: 1.1 },
   /** Every so many blows it wakes up to `most` of the dead within reach, with a share of their health, nobody closer than `room` to a player. after: seconds until it digs in then */
   raise: { every: 3, most: 5, reach: 460, health: 0.6, room: 70, after: 1.2 },
 };
@@ -1211,7 +1219,7 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
 /** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches: that one for 1, 2, 3 and 4 players, measured so that the goal is about as hard for every team */
-export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [7, 5, 2.6, 2.8] };
+export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [7, 5, 3.2, 3.8] };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;

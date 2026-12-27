@@ -592,7 +592,7 @@ class SkillBot implements Bot {
   private decide(sim: Sim, p: Player): Plan {
     const l = this.limits, seen: Enemy[] = [], eggs: Nest[] = [];
     let thief: Enemy | null = null, mother = 1e9;
-    this.ground = [];
+    this.ground = sim.clods.map((c) => ({ x: c.x, y: c.y, open: true, r: GRAVE.toss.radius }));
     for (let i = 0; i < sim.zn; i++) {
       if (sim.zhp[i]! > 0 && buried(sim, i)) this.ground.push({ x: sim.zx[i]!, y: sim.zy[i]!, open: sim.zstate[i] === DIGS.crack, r: GRAVE.up.radius });
       const falls = sim.zhp[i]! > 0 ? comesDown(sim, i) : null;

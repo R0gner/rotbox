@@ -30,7 +30,7 @@ import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refit
 import { drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
 import { crackle, furious, hatching, orphan, rampage, tend, type BroodDeed } from './bosses/brood';
-import { buried, exposed, rooted, stalk, type DiggerDeed } from './bosses/digger';
+import { buried, exposed, rooted, stalk, stepClods, type Clod, type DiggerDeed, type Trail } from './bosses/digger';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
 import { barrelsBeside, interrupt, planGenerator, posts, stepGenerator, type GENERATOR_NEWS, type Generator } from './generator';
 import type { Drop } from './supply';
@@ -407,6 +407,9 @@ export class Sim {
   /** How often the Gravedigger has hit and how many eggs the Brood Mother has laid, and who was woken by it: 1 = worth nothing. See bosses/digger.ts. */
   readonly zblows = new Uint8Array(MAX_ZOMBIES);
   readonly zraised = new Uint8Array(MAX_ZOMBIES);
+  /** How often the Gravedigger has come up in this round, and whom it is after */
+  readonly zdives = new Uint8Array(MAX_ZOMBIES);
+  readonly zprey = new Uint8Array(MAX_ZOMBIES);
   /** Has lost an arm to a machete and bites half as hard */
   readonly zlop = new Uint8Array(MAX_ZOMBIES);
   // What levels do to them, see levels/toolbox.ts: seconds in the air and of being chilled, marks (how many, seconds left, from whom and with what)
@@ -461,6 +464,10 @@ export class Sim {
   grenades: Grenade[] = [];
   units: Unit[] = [];
   zones: Zone[] = [];
+  /** What a Gravedigger has thrown and what is still in the air */
+  clods: Clod[] = [];
+  /** How everybody walks, as long as there is a Gravedigger */
+  trails: Trail[] = [];
   /** Where zombies died a moment ago, see corpses.ts. On clients only what their own players could raise. */
   corpses: Corpse[] = [];
   /** What levels have put off for a moment, see later() in levels/toolbox.ts */
@@ -663,6 +670,7 @@ export class Sim {
     this.stepGrenades();
     stepUnits(this);
     this.stepFuses();
+    stepClods(this);
     stepCoins(this);
     for (const p of this.players) if (p.hp < p.stats.maxHp * STEADY) p.round.weak = 1;
     this.removeDead();
@@ -1352,7 +1360,7 @@ export class Sim {
     this.ztype[i] = type; this.zlos[i] = 0; this.zid[i] = this.nextId++; this.zwalk[i] = this.rng.next() * 4;
     this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = this.zwet[i] = this.zlop[i] = 0;
     this.znext[i] = type === Z_BROOD ? BROOD.first : type === Z_DIGGER ? GRAVE.first : 0;
-    this.zblows[i] = this.zraised[i] = 0;
+    this.zblows[i] = this.zraised[i] = this.zdives[i] = this.zprey[i] = 0;
     this.zburn[i] = this.zbdps[i] = this.zbown[i] = this.zbsrc[i] = this.zbgen[i] = this.zchar[i] = 0;
     if (rise > 0) this.events.push({ t: 'spawn', x, y, type });
   }
@@ -1460,7 +1468,7 @@ export class Sim {
       const dazed = zstun[i]! > 0;
       if (type === Z_EGG) { hatching(this, i, pace); continue; }
       if (type === Z_BROOD && rampage(this, i, pace, def.damage * dmgScale)) continue;
-      if (type === Z_DIGGER && rooted(this, i, tp, pace, def.damage * dmgScale)) continue;
+      if (type === Z_DIGGER && rooted(this, i, tp, !!challenger, pace, def.damage * dmgScale)) continue;
       if (runs) {
         const to = flee(this, i, pace, Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0));
         if (!to) continue;
@@ -1507,7 +1515,7 @@ export class Sim {
             dx = to.x; dy = to.y; sp *= to.pace;
             break;
           }
-          case Z_DIGGER: sp *= stalk(this, i, tp, td, pace); break;
+          case Z_DIGGER: sp *= stalk(this, i, tp, td, pace, def.damage * dmgScale); break;
           case Z_BRUTE: case Z_BOSS:
             if (zstate[i] === 0 && zlos[i] && zcd[i]! <= 0 && td < 380) {
               zstate[i] = 1;
@@ -1684,7 +1692,7 @@ export class Sim {
       if (l === i) continue;
       for (const a of [this.zx, this.zy, this.zpx, this.zpy, this.zkx, this.zky, this.zhp, this.zmax, this.zrot, this.zspd, this.zcd,
         this.zflash, this.zstun, this.zrise, this.zstate, this.zt, this.ztype, this.zlos, this.zid, this.zwalk, this.zburn, this.zbdps, this.zbown, this.zbsrc, this.zbgen, this.zchar,
-        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zwet, this.zlit, this.zlop, this.znext, this.zblows, this.zraised]) a[i] = a[l]!;
+        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zwet, this.zlit, this.zlop, this.znext, this.zblows, this.zraised, this.zdives, this.zprey]) a[i] = a[l]!;
     }
   }
 
