@@ -278,6 +278,12 @@
   .touch #shop .col:not(:only-child) > .steps:not(:empty) { grid-row: 2; height: 44px; } .touch #shop .col.detail:not(:only-child) > nav { display: none; } .touch #shop .col:not(:only-child) > .arsenal { grid-row: 4; } .touch #shop .col:not(:only-child):is(.detail, .asks) > .page { grid-row: 3 / 5; }
   .touch #shop .col:not(:only-child) > .deal { grid-area: 5 / 1; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); } .touch #shop .col:not(:only-child) > .foot { grid-area: 5 / 2; height: 44px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+/* Lower than about 385 px there is no room for a line with the others as well: it stands below the headline, next to the button for the menu */
+@media (min-width: 560px) and (min-height: 351px) and (max-height: 385px) {
+  .touch #shop:has(.col:only-child):has(#shopTeam:not(:empty)) { --over: 44px; }
+  .touch #shop:has(.col:only-child):has(#shopTeam:not(:empty)) #shopTitle { height: 20px; overflow: hidden; font-size: 14.5px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
+  .touch #shop:has(.col:only-child) #shopTeam { top: calc(var(--edge-t) + 25px); right: calc(var(--edge-r) + 54px); width: calc(var(--side) - 46px); font-size: 12px; }
+}
 /* Narrow columns: buying and going on below each other */
 @media (min-width: 560px) and (max-height: 350px) {
   .touch #shop:has(.col:nth-child(3)) .col { grid-template-rows: 44px 44px minmax(0, 1fr) auto 44px 44px; gap: 5px; } .touch #shop:has(.col:nth-child(3)) .col > :is(.deal, .foot) { grid-column: 1 / -1; } .touch #shop:has(.col:nth-child(3)) .col > .foot { grid-row: 6; }

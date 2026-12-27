@@ -247,7 +247,7 @@ test('icons keep their place with four players in a small window', async ({ page
   });
   await mode(page).toBe('shop');
   for (const name of ['offers', 'stats', 'round']) {
-    await check(page, `small-shop-${name}`, 16);
+    await check(page, `small-shop-${name}`, name === 'offers' ? 16 : 8);
     for (const pad of [0, 1, 2, 3]) await press(page, pad, 8);
   }
 });

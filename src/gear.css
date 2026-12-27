@@ -78,7 +78,9 @@
 @media (max-height: 800px) { .two > div { --icon: 36px; padding: 4px; } .swap h3 { font-size: 15px; margin-bottom: 3px; } .two { margin-bottom: 4px; } :is(.lose, .gain) { margin-top: 4px; padding: 3px 7px; } .which { margin-top: 4px; } }
 
 /* ── For fingers ── */
-.touch .wide .arsenal, .touch .wide .stash { gap: 8px; }
+.touch .arsenal, .touch .stash, .touch .which > div, .touch .wide .col > .arsenal { gap: 8px; }
+/* There is no room for words next to the pictures, the details have them */
+#shopCols:not(.wide) .stash .brief { display: none; }
 .offer small .brief { display: none; }
 .touch .arsenal button { min-width: 44px; min-height: 44px; } .touch .stash button { flex: none; }
 @media (max-height: 520px) {
@@ -100,3 +102,5 @@
 }
 /* Six offers and both headings in sight on a low phone */
 @media (max-height: 372px) and (min-height: 351px) { .touch #shop .col:only-child { --high: 54px; --chip: 14px; } .touch #shop .col:only-child .offer .what { line-height: 16px; } .touch #shop .col:only-child .offer p { gap: 1px 3px; } .touch #shop .col:only-child .offer p i { line-height: 14px; } .touch #shop .col:only-child .page.offers h4 { height: 12px; margin-bottom: -6px; line-height: 12px; } }
+/* Four at a window that stands upright: two below two */
+@media (max-width: 560px) { .col:not(:only-child) .stash { display: none; } body:not(.touch) .col:not(:only-child) .held { height: 36px; } }
