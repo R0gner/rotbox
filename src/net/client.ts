@@ -4,6 +4,7 @@
  * - everything else is shown slightly in the past, interpolated between two snapshots
  */
 import { type CharacterId } from '../sim/content';
+import { enrage } from '../sim/bosses/brood';
 import { leaps } from '../sim/levels/blades';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { gather } from '../sim/omens';
@@ -432,6 +433,8 @@ export class NetGame {
       sim.ztype[i] = a.zkind[i]!; sim.zstate[i] = (fl >> 3) & 3; sim.zstun[i] = fl & 32 ? 1 : 0; sim.zflash[i] = fl & 64 ? 1 : 0; sim.zburn[i] = fl & 128 ? 1 : 0;
       const digs = a.digging.get(id);
       if (digs) { sim.zstate[i] = digs.state; sim.zt[i] = Math.max(0, digs.t - since); }
+      // The place where she comes down stays where it is while she flies towards it
+      if (digs?.mad !== undefined) { enrage(sim, i, digs.mad); sim.znext[i] = mix(digs.reach ?? 0, b?.digging.get(id)?.reach ?? digs.reach ?? 0); }
       sim.zwalk[i] = an & 3; const up = an >> 2, stands = up >= 32;
       sim.zrise[i] = stands ? 0 : Math.max(0, up / 30 - since);
       sim.zmark[i] = stands ? up & 3 : 0; sim.zchill[i] = stands && up & 4 ? 1 : 0; sim.zair[i] = stands && up & 8 ? 1 : 0; sim.zfly[i] = stands && up & 16 ? 1 : 0;

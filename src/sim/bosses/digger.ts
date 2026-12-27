@@ -11,6 +11,7 @@ import { MOST_BLOW, GRAVE, Z_BRUTE, Z_DIGGER, Z_WALKER, isCommon } from '../cont
 import { reaching } from '../crates';
 import { PLAYER_RADIUS, TICK, angleDiff, type Sim } from '../sim';
 import { hurtUnit } from '../units';
+import { unstoppable } from './brood';
 
 /** What it does. 2 is taken: for the others that is a charge. */
 export const DIGS = { walk: 0, blow: 1, dig: 3, under: 4, crack: 5, stuck: 6 } as const;
@@ -25,9 +26,9 @@ export const stuck = (sim: Sim, i: number): boolean => sim.ztype[i] === Z_DIGGER
 /** Times the damage it takes */
 export const exposed = (sim: Sim, i: number): number => (stuck(sim, i) ? GRAVE.stuck.taken : 1);
 
-/** Whatever a zombie is winding up for is over. The Gravedigger does not get out of its hole any sooner through this. */
+/** Whatever a zombie is winding up for is over. The Gravedigger does not get out of its hole any sooner through this, and the Brood Mother does not stop in the air. */
 export function halt(sim: Sim, i: number): void {
-  if (!buried(sim, i) && !stuck(sim, i)) sim.zstate[i] = 0;
+  if (!buried(sim, i) && !stuck(sim, i) && !unstoppable(sim, i)) sim.zstate[i] = 0;
 }
 
 const tell = (sim: Sim, i: number, what: DiggerDeed): void => { sim.events.push({ t: 'grave', what, x: sim.zx[i]!, y: sim.zy[i]!, a: sim.zrot[i]! }); };

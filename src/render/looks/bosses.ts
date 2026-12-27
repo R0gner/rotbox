@@ -4,7 +4,7 @@
  */
 import type { Graphics } from 'pixi.js';
 import { t } from '../../i18n';
-import { cracks, ripeness } from '../../sim/bosses/brood';
+import { MOODS, cracks, furious, landing, ripeness } from '../../sim/bosses/brood';
 import { BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_HATCHLING, ZOMBIES, isBoss } from '../../sim/content';
 import { DIGS, buried, progress, type DiggerDeed } from '../../sim/bosses/digger';
 import type { Sim } from '../../sim/sim';
@@ -47,11 +47,23 @@ export function drawEgg(r: Renderer, sim: Sim, i: number, x: number, y: number):
   if (left < 1) r.hud.rect(x - 21, y + 34, 42, 7).fill({ color: 0x000000, alpha: 0.7 }).rect(x - 19.5, y + 35.5, 39 * left, 4).fill(broken > 2 ? RIPE : TEAL);
 }
 
-/** The circle that her scream will reach, for as long as she takes a breath */
+/** How high she is above the ground while she jumps */
+export const hop = (sim: Sim, i: number): number => (sim.ztype[i] === Z_BROOD && sim.zstate[i] === MOODS.leap ? Math.sin(Math.PI * Math.min(1, sim.zt[i]! / BROOD.pounce.seconds)) * 60 : 0);
+
+/** The circle that her scream will reach, for as long as she takes a breath, and the one where she comes down. Furious she glows red instead of teal, and steams. */
 export function drawMother(r: Renderer, sim: Sim, i: number, x: number, y: number): void {
-  r.lights.put(r.atlas.glow, x, y, 0, 6.5, 6.5, TEAL, 0.5);
-  if (sim.zstate[i] !== 1) return;
-  const { radius } = BROOD.scream, beat = 0.5 + 0.5 * Math.sin(r.time * 26);
+  const mad = furious(sim, i), beat = 0.5 + 0.5 * Math.sin(r.time * 26), state = sim.zstate[i]!, at = landing(sim, i);
+  r.lights.put(r.atlas.glow, x, y, 0, 6.5, 6.5, mad ? RIPE : TEAL, mad ? 0.8 : 0.5);
+  if (mad) {
+    r.glow.put(r.atlas.glow, x, y, 0, 2.6 + 0.3 * beat, 2.6 + 0.3 * beat, RIPE, 0.3 + 0.2 * beat);
+    if (Math.random() < 0.3) r.emit({ tex: r.atlas.glow, x: x + rand(-26, 26), y: y + rand(-30, 10), vy: rand(-90, -40), life: rand(0.4, 0.8), size: rand(0.25, 0.5), grow: 0.6, tint: 0xff8a70, glow: true, alpha: 0.35 });
+  }
+  if (at) {
+    const { radius, windup } = BROOD.pounce, k = state === MOODS.leap ? 1 : Math.min(1, Math.max(0, 1 - sim.zt[i]! / windup));
+    r.hud.circle(at.x, at.y, radius).fill({ color: RIPE, alpha: 0.09 + 0.06 * beat }).stroke({ width: 4, color: RIPE, alpha: 0.6 + 0.4 * beat }).circle(at.x, at.y, radius * k).stroke({ width: 3, color: RIPE, alpha: 0.75 });
+  }
+  if (state !== MOODS.breath) return;
+  const { radius } = BROOD.scream;
   r.hud.circle(x, y, radius).fill({ color: RIPE, alpha: 0.08 + 0.06 * beat }).stroke({ width: 3.5, color: RIPE, alpha: 0.55 + 0.4 * beat });
 }
 
@@ -240,6 +252,20 @@ export const bosses: Look = {
         r.shake = Math.min(20, r.shake + 11);
         r.light(e.x, e.y, 900, 0xffc8c0, 0.35);
         for (const [size, grow] of [[0.4, 13], [0.3, 10], [0.2, 7]] as const) r.emit({ tex: A.ring, x: e.x, y: e.y, life: 0.32, size, grow, tint: 0xffd6cc, glow: true, alpha: 0.9 });
+        break;
+      // It goes all over the field, but it hurts nobody: red rings that are far bigger than those of a scream
+      case 'rage':
+        r.shake = Math.min(20, r.shake + 9);
+        r.light(e.x, e.y, 1200, RIPE, 0.9);
+        for (const [size, grow] of [[0.5, 16], [0.3, 11], [0.2, 7], [0.1, 4]] as const) r.emit({ tex: A.ring, x: e.x, y: e.y, life: 0.9, size, grow, tint: RIPE, glow: true, alpha: 0.7 });
+        for (let n = 0; n < 9; n++) r.puff(e.x + Math.cos(n * 0.7) * 44, e.y + Math.sin(n * 0.7) * 44);
+        break;
+      case 'crouch': r.puff(e.x - 14, e.y + 20); r.puff(e.x + 14, e.y + 20); break;
+      case 'land':
+        r.shake = Math.min(22, r.shake + 12);
+        r.light(e.x, e.y, 700, 0xffb0a0, 0.35);
+        for (let n = 0; n < 10; n++) r.puff(e.x + Math.cos(n * 0.63) * 62, e.y + Math.sin(n * 0.63) * 62);
+        r.emit({ tex: A.ring, x: e.x, y: e.y, life: 0.32, size: 0.4, grow: 7.5, tint: SKIN, glow: true });
         break;
     }
   },

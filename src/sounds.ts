@@ -427,6 +427,14 @@ const BROOD_SOUNDS: Record<BroodDeed, Effect> = {
   }, { room: 'far', trim: -1 }),
   // A long crack runs through the shell
   crack: effect('body', 0.4, (s) => { s.knock([520, 1240, 2300], 0.1, 0.7); s.grains(12, 0.26, 0.5, 1300, 3400, 0.01, 5, 0.012); s.squelch(0.16, 0.5, 620, 0.12); }, { gate: 90, variants: 3 }),
+  // Two short wails that rise, and a growl that stays: nobody has heard her like this before
+  rage: effect('heavy', 1.4, (s) => {
+    s.driven(3, 0.9, (d) => { d.growl(300, 620, 0.42, 0.7, [800, 1600, 2700], 0, 0.03); d.growl(360, 760, 0.55, 0.8, [900, 1800, 3000], 0.36, 0.03); d.growl(84, 60, 0.9, 0.7, [320, 700, 1300], 0.5, 0.1); });
+    s.squelch(0.3, 0.6, 520, 0.04);
+  }, { room: 'far' }),
+  crouch: effect('body', 0.8, (s) => { s.driven(2.4, 0.8, (d) => d.growl(110, 260, 0.7, 0.8, [420, 900, 1700], 0, 0.4)); s.squelch(0.3, 0.7, 420, 0.05); }, { gate: 200 }),
+  // All of her at once
+  land: effect('heavy', 0.7, (s) => { s.driven(3, 0.9, (d) => { d.thump(125, 38, 0.4, 1); d.burst(0.18, 0.7, 'lowpass', 1400, 120, 0.8); }); s.squelch(0.4, 1, 430, 0.02); s.grains(9, 0.35, 0.25, 260, 1100, 0.05); }, { gate: 150 }),
 };
 
 /** The Gravedigger: earth, stones and iron. What is below is deep and dull, what is announced rises. */

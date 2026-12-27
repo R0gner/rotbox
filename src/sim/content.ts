@@ -1131,7 +1131,7 @@ export const ZOMBIES: readonly ZombieDef[] = [
 
 /**
  * The Brood Mother keeps away and lays eggs all over the map, once. They stay and hatch again and again: destroy them first, which takes
- * a while, or go straight to her and live with what comes out. Rules in bosses/brood.ts.
+ * a while, or go straight to her and live with what comes out. Without eggs she comes after everybody herself. Rules in bosses/brood.ts.
  */
 export const BROOD = {
   /** She stays between these distances from the closest player, and this share closer when the wave has become furious */
@@ -1146,6 +1146,12 @@ export const BROOD = {
   egg: { seconds: 6, brood: 4, health: 0.2, away: 200, within: 780, apart: 230 },
   /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
   scream: { near: 150, windup: 0.9, radius: 215, push: 900, damage: 5, rest: 5 },
+  /** Computer players take the time for an egg while all eggs together have less health than she has left times this: 0 = straight to her, 999 = eggs first */
+  worth: 1,
+  /** Furious, without any eggs: seconds until she has got there, px per second, seconds between two blows, and how often it is a scream when somebody is close */
+  mad: { seconds: 1.3, speed: 165, wait: 1.3, screams: 0.4 },
+  /** She jumps at somebody who is within `reach`: announced for `windup` seconds, in the air for `seconds`, damage as a share of hers, units the share of their health that allies lose, rest: seconds that she lies there */
+  pounce: { reach: 400, windup: 0.9, seconds: 0.35, radius: 105, damage: 1.2, push: 650, units: 0.35, rest: 1.2 },
   /** Times the damage of her and her brood in the first wave that is hers alone, and so much more for every further player. With other bosses: TOGETHER */
   fierce: { base: 2.1, perPlayer: 0.9 },
 };
@@ -1192,7 +1198,7 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
 /** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches: that one for 1, 2, 3 and 4 players, measured so that the goal is about as hard for every team */
-export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [7, 5, 3.3, 3.3] };
+export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [7, 5, 2.6, 2.8] };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;

@@ -631,7 +631,7 @@ export const de: Messages = {
     heads: { levels: 'Höhere Stufen', blasts: 'Explosionen und Feuer', broken: 'Repariert und zerstört' },
     parts: { shot: 'Schuss', used: 'Benutzt', swing: 'Schwung', strike: 'Schwung und Treffer', reload: 'Beginn', insert: 'Ein Stück', reloaded: 'Fertig', again: 'Nochmal gedrückt', broken: 'Zerstört', unfinished: 'Beim Bauen zerstört', kill: 'Stirbt' },
     effects: {
-      hit: 'Treffer', crit: 'Kritischer Treffer', stab: 'Stich in den Rücken', spit: 'Spuckt', splash: 'Säure landet', windup: 'Holt zum Ansturm aus', broodLay: 'Legt ein Ei', broodHatch: 'Eine Brut schlüpft', broodCrack: 'Ein Ei bekommt Risse', shell: 'Treffer auf ein Ei', broodBreath: 'Holt Luft', broodScream: 'Kreischt', graveDig: 'Gräbt sich ein', graveRumble: 'Wühlt sich durch die Erde', graveCrack: 'Der Boden reißt auf', graveUp: 'Bricht aus dem Boden', graveSwing: 'Hebt die Schaufel', graveBlow: 'Schlägt mit der Schaufel zu', graveRaise: 'Weckt die Toten', acid: 'Platzer platzt',
+      hit: 'Treffer', crit: 'Kritischer Treffer', stab: 'Stich in den Rücken', spit: 'Spuckt', splash: 'Säure landet', windup: 'Holt zum Ansturm aus', broodLay: 'Legt ein Ei', broodHatch: 'Eine Brut schlüpft', broodCrack: 'Ein Ei bekommt Risse', shell: 'Treffer auf ein Ei', broodBreath: 'Holt Luft', broodScream: 'Kreischt', broodRage: 'Wird rasend', broodCrouch: 'Setzt zum Sprung an', broodLand: 'Landet', graveDig: 'Gräbt sich ein', graveRumble: 'Wühlt sich durch die Erde', graveCrack: 'Der Boden reißt auf', graveUp: 'Bricht aus dem Boden', graveSwing: 'Hebt die Schaufel', graveBlow: 'Schlägt mit der Schaufel zu', graveRaise: 'Weckt die Toten', acid: 'Platzer platzt',
       smallBlast: 'Kleine Explosion', blast: 'Explosion', bigBlast: 'Große Explosion', fire: 'Fängt Feuer', bigFire: 'Großes Feuer', dry: 'Leere Waffe', drawn: 'Bogen ganz gespannt', chip: 'Repariert',
       hurt: 'Verletzt', down: 'Geht zu Boden', revived: 'Wiederbelebt', healed: 'Geheilt', spared: 'Adrenalin fängt einen tödlichen Treffer ab', touchdown: 'Landet nach einem Sprung', saved: 'Überlebt einen tödlichen Treffer', dodge: 'Weicht aus', appear: 'Wieder sichtbar', leech: 'Trinkt Blut',
       block: 'Schild blockt', perfect: 'Perfekt geblockt', shieldBroken: 'Schild zerbricht', shieldBack: 'Schild ist wieder da', coin: 'Münze', gathered: 'Münzen heilen',
@@ -687,7 +687,7 @@ export const de: Messages = {
     'Bleibt stehen, zielt und stürmt los. Lässt sich kaum wegstoßen.',
     'Stürmt los wie ein Brocken und spritzt dann Säure in alle Richtungen.',
     'Tut niemandem etwas und rennt weg. Jeder Treffer kostet ihn Münzen, sein Tod den Rest aus dem Sack. Nach 15 Sekunden ist er weg.',
-    'Langsam, aber sie hält Abstand und legt gleich zu Beginn eine Handvoll Eier auf der ganzen Karte. Kommst du ihr zu nah, holt sie Luft: Ihr Kreischen schleudert dich zurück.',
+    'Langsam, aber sie hält Abstand und legt gleich zu Beginn eine Handvoll Eier auf der ganzen Karte. Kommst du ihr zu nah, holt sie Luft: Ihr Kreischen schleudert dich zurück. Sind alle Eier weg, wird sie rasend, jagt dich und springt: Lauf aus dem Kreis.',
     'Bleibt liegen und schickt alle 6 Sekunden vier Schlüpflinge los. Es hält viel aus, aber einmal zerstört ist es für immer weg. Stirbt die Brutmutter, sterben ihre Eier mit ihr.',
     'Klein, schnell und hungrig. Hat keine Münzen dabei.',
     'Gräbt sich ein und kommt als Erdhügel hinter dir her. Reißt der Boden auf, dann weg da. Danach steckt er fest und nimmt 50 % mehr Schaden. Jeder dritte Schlag mit der Schaufel weckt Tote auf.',

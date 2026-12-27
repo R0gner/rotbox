@@ -15,6 +15,7 @@ import { isTool, toolReady, toolSlot } from './tools';
 import { isClone } from './kits/ninja';
 import { fallen, dares } from './kits/medic';
 import { rising } from './corpses';
+import { MOODS, furious, landing as comesDown } from './bosses/brood';
 import { DIGS, buried, stuck } from './bosses/digger';
 import { isLooter } from './looter';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
@@ -507,7 +508,7 @@ class SkillBot implements Bot {
   private side = { sign: 1, until: 0 };
   private felt = 0;
   /** Where the Gravedigger is on its way below. open: it comes up there in a moment. */
-  private ground: { x: number; y: number; open: boolean }[] = [];
+  private ground: { x: number; y: number; open: boolean; r: number }[] = [];
 
   constructor(private readonly pid: number, private readonly skill: BotSkill, private readonly rng: Rng) {
     this.limits = BOT_SKILLS[skill];
@@ -585,7 +586,9 @@ class SkillBot implements Bot {
     let thief: Enemy | null = null, mother = 1e9;
     this.ground = [];
     for (let i = 0; i < sim.zn; i++) {
-      if (sim.zhp[i]! > 0 && buried(sim, i)) this.ground.push({ x: sim.zx[i]!, y: sim.zy[i]!, open: sim.zstate[i] === DIGS.crack });
+      if (sim.zhp[i]! > 0 && buried(sim, i)) this.ground.push({ x: sim.zx[i]!, y: sim.zy[i]!, open: sim.zstate[i] === DIGS.crack, r: GRAVE.up.radius });
+      const falls = sim.zhp[i]! > 0 ? comesDown(sim, i) : null;
+      if (falls) this.ground.push({ ...falls, open: true, r: BROOD.pounce.radius });
       if (sim.zhp[i]! <= 0 || sim.zrise[i]! > 0) continue;
       const x = sim.zx[i]!, y = sim.zy[i]!, d = Math.hypot(x - p.x, y - p.y), type = sim.ztype[i]!;
       if (type === Z_EGG) { eggs.push({ x, y, d, hp: sim.zhp[i]!, left: sim.zhp[i]! / sim.zmax[i]! }); continue; }
@@ -593,13 +596,13 @@ class SkillBot implements Bot {
       if (d > (isLooter(sim, i) ? LOOT.chase : 700)) continue;
       // A runner zigzags: whoever led every turn of it would miss, on the whole it comes straight on
       const home = Math.atan2(p.y - y, p.x - x), towards = Math.abs(angleDiff(home, sim.zrot[i]!)) < 0.8, rot = type === Z_RUNNER && towards ? home : sim.zrot[i]!;
-      const sp = sim.zstun[i]! > 0 || sim.lab?.frozen ? 0 : sim.zspd[i]!;
+      const sp = sim.zstun[i]! > 0 || sim.lab?.frozen ? 0 : furious(sim, i) ? BROOD.mad.speed : sim.zspd[i]!;
       if (isLooter(sim, i)) {
         // Harms nobody: something to fetch, not something to keep away from
         if (!thief || d < thief.d) thief = { x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: null, player: false };
         continue;
       }
-      seen.push({ x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: sim.zstate[i] && type !== Z_BROOD && type !== Z_DIGGER ? rot : null, player: false, comes: towards && !sim.zstate[i], ...(type === Z_BROOD && sim.zstate[i] && { blast: BROOD.scream.radius }), ...(type === Z_DIGGER && sim.zstate[i] === DIGS.blow && { blast: GRAVE.blow.reach, swings: sim.zrot[i]! }), ...(stuck(sim, i) && { stuck: true }) });
+      seen.push({ x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: sim.zstate[i] && type !== Z_BROOD && type !== Z_DIGGER ? rot : null, player: false, comes: towards && !sim.zstate[i], ...(type === Z_BROOD && sim.zstate[i] === MOODS.breath && { blast: BROOD.scream.radius }), ...(type === Z_DIGGER && sim.zstate[i] === DIGS.blow && { blast: GRAVE.blow.reach, swings: sim.zrot[i]! }), ...(stuck(sim, i) && { stuck: true }) });
     }
     for (const o of sim.players) {
       if (!visible(o) || o.team === p.team || (sim.arena && !notices(sim, p, o))) continue;
@@ -625,7 +628,7 @@ class SkillBot implements Bot {
     const threats = seen.filter((e) => e.d < 330).slice(0, 40);
     const near = seen[0]?.d ?? 1e9;
     // An egg costs time in which all of them go on hatching, and saves its broods for as long as their mother lives: worth it while she has more left than all of them together
-    const pays = (e: Nest) => e.hp * eggs.length < mother;
+    const pays = (e: Nest) => e.hp * eggs.length < mother * BROOD.worth;
     // Only when nothing presses, and not away from a friend who needs help
     const calm = !sim.arena && (sim.claim > 0 || (near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length))), begun = !sim.claim && !!sim.generator && sim.generator.state === 'idle' && sim.generator.t > 0 && sim.generator.by === p.id, egg = eggs.length && !begun ? this.nextEgg(sim, p, slot, eggs, near, pays) : null, loot = egg || (calm && !begun) ? egg ?? thief ?? booty(sim, p) : null, place = loot ? null : post(sim, p, near);
     // Nobody to shoot at: the crate, as soon as it is close enough
@@ -833,7 +836,7 @@ class SkillBot implements Bot {
         if (inside > 0) score -= l.dodge * 8 * (0.5 + inside);
       }
       // Away from the mound, and out of the circle as soon as the ground cracks
-      if (l.dodge) for (const h of this.ground) score -= l.dodge * (h.open ? 12 : 4) * Math.max(0, 1 - Math.hypot(h.x - x, h.y - y) / (h.open ? GRAVE.up.radius + DUG.room : DUG.mound));
+      if (l.dodge) for (const h of this.ground) score -= l.dodge * (h.open ? 12 : 4) * Math.max(0, 1 - Math.hypot(h.x - x, h.y - y) / (h.open ? h.r + DUG.room : DUG.mound));
       if (sim.drop) score -= Math.max(0, 1 - Math.hypot(sim.drop.x - x, sim.drop.y - y) / SUPPLY.push) * 6;
       if (loot) score += towards(p, loot, dx, dy) * LOOT.pull;
       if (there) score += towards(p, there, dx, dy) * place!.pull;

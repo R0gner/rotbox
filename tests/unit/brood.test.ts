@@ -4,12 +4,13 @@ import { NetGame } from '../../src/net/client';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../src/net/protocol';
 import { AutoAim } from '../../src/sim/autoaim';
 import { Bots } from '../../src/sim/bot';
-import { cracks, ripeness } from '../../src/sim/bosses/brood';
+import { MOODS, cracks, furious, landing, ripeness } from '../../src/sim/bosses/brood';
 import {
-  BROOD, CHARACTERS, ENEMIES, GOAL, RISEN, SUPPLY, WAVE, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, Z_HATCHLING, Z_LOOTER, Z_WALKER, bossesOf, firstWave, isBoss, isBossWave, isCommon, isLoose,
+  BROOD, CHARACTERS, ENEMIES, GOAL, MOST_BLOW, RISEN, SUPPLY, WAVE, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, Z_HATCHLING, Z_LOOTER, Z_WALKER, bossesOf, firstWave, isBoss, isBossWave, isCommon, isLoose,
   toughness, usualLoot, type CharacterId,
 } from '../../src/sim/content';
 import { openLab, spawnGroup } from '../../src/sim/lab';
+import { halt } from '../../src/sim/bosses/digger';
 import { hurl } from '../../src/sim/levels/toolbox';
 import { WORLD_H, WORLD_W } from '../../src/sim/map';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -151,7 +152,7 @@ describe('The Brood Mother', () => {
       expect(at.at(-1)).toBeLessThan(10.5);
       expect(new Set(at).size).toBe(all);
       expect(of(s, Z_EGG)).toHaveLength(all);
-      // Destroyed is destroyed: she does not make up for it, and neither do the others
+      // Destroyed is destroyed: she does not make up for it, also not once all of them are gone
       for (const n of [all - 2, 0]) {
         while (of(s, Z_EGG).length > n) s.hurtZombie(of(s, Z_EGG)[0]!, 1e9, 1, 0, 0, false, false, 0);
         expect(deeds(step(s, 20 * SECOND))).not.toContain('lay');
@@ -282,6 +283,126 @@ describe('The Brood Mother', () => {
     expect(of(s, Z_EGG)).toHaveLength(0);
   });
 
+  describe('without any eggs left', () => {
+    /** All eggs are laid and gone, and she is this far away. She has endless health. */
+    const alone = (dx: number, players = 1) => {
+      const s = empty(players), p = s.players[0]!, i = put(s, Z_BROOD, p.x + dx, p.y);
+      s.zblows[i] = BROOD.eggs + BROOD.eggsPerPlayer * (players - 1);
+      s.zhp[i] = s.zmax[i] = 1e9;
+      return { s, p, i };
+    };
+    /** Runs until this happens and returns the seconds */
+    const until = (s: Sim, what: string, input: () => PlayerInput = () => still, most = 20): number => {
+      for (let n = 1; n <= most * SECOND; n++) if (deeds(step(s, 1, input)).includes(what as never)) return n * TICK;
+      throw new Error(`${what} never happened`);
+    };
+
+    it('she gets furious with the last one, not before, stands still for that and hurts nobody', () => {
+      const s = empty(), p = s.players[0]!, i = put(s, Z_BROOD, 760, 800);
+      s.zcd[i] = 1e9; s.zhp[i] = s.zmax[i] = 1e9; s.god = true;
+      step(s, 11 * SECOND);
+      s.god = false; p.hp = p.stats.maxHp;
+      for (const e of of(s, Z_HATCHLING)) s.zhp[e] = 0;
+      while (of(s, Z_EGG).length > 1) s.hurtZombie(of(s, Z_EGG)[0]!, 1e9, 1, 0, 0, false, false, 0);
+      expect(deeds(step(s))).toEqual([]);
+      expect(furious(s, of(s, Z_BROOD)[0]!)).toBe(false);
+      s.hurtZombie(of(s, Z_EGG)[0]!, 1e9, 1, 0, 0, false, false, 0);
+      expect(deeds(step(s, 2))).toEqual(['rage']);
+      const b = of(s, Z_BROOD)[0]!, at = [s.zx[b], s.zy[b]];
+      p.x = p.px = s.zx[b]! - 60; p.y = p.py = s.zy[b]!;
+      p.hp = p.stats.maxHp;
+      expect(deeds(step(s, Math.round((BROOD.mad.seconds - 0.1) * SECOND)))).toEqual([]);
+      expect([[s.zx[b], s.zy[b]], p.hp, furious(s, b)]).toEqual([at, p.stats.maxHp, true]);
+      // From then until she can hit somebody for the first time
+      expect(BROOD.mad.seconds + BROOD.mad.wait + BROOD.pounce.windup).toBeGreaterThan(3);
+    });
+
+    it('she comes after them instead of keeping away, but whoever walks is quicker', () => {
+      const { s, p, i } = alone(700);
+      s.god = true;
+      until(s, 'rage');
+      step(s, Math.round(BROOD.mad.seconds * SECOND) + 2);
+      const x = s.zx[i]!, px = p.x;
+      step(s, SECOND, () => ({ mx: -1, my: 0, buttons: 0 }));
+      expect(x - s.zx[i]!).toBeGreaterThan(130);
+      expect(x - s.zx[i]!).toBeLessThan((px - p.x) * 0.9);
+    });
+
+    it('announces where she comes down, stays with it, and hurts whoever is still there', () => {
+      const hit = (walks: boolean) => {
+        const { s, p, i } = alone(300);
+        until(s, 'crouch');
+        const at = landing(s, i)!, from = p.hp;
+        expect(Math.hypot(at.x - p.x, at.y - p.y)).toBeLessThan(5);
+        for (let n = 0; n < 0.5 * SECOND; n++) { step(s, 1, () => (walks ? { mx: 0, my: 1, buttons: 0 } : still)); const now = landing(s, i)!; expect(Math.hypot(now.x - at.x, now.y - at.y)).toBeLessThan(2); }
+        const wait = until(s, 'land', () => (walks ? { mx: 0, my: 1, buttons: 0 } : still));
+        expect(Math.hypot(s.zx[i]! - at.x, s.zy[i]! - at.y)).toBeLessThan(3);
+        expect(landing(s, i)).toBe(null);
+        expect(wait + 0.5).toBeGreaterThan(1);
+        // She lies there for a moment
+        expect(deeds(step(s, Math.round((BROOD.pounce.rest - 0.1) * SECOND)))).toEqual([]);
+        expect(Math.hypot(s.zx[i]! - at.x, s.zy[i]! - at.y)).toBeLessThan(3);
+        return p.hp / from;
+      };
+      expect(hit(false)).toBeLessThan(1);
+      expect(hit(false)).toBeGreaterThan(0.6);
+      expect(hit(true)).toBe(1);
+    });
+
+    it('bites nobody who only stands next to her: every blow is announced, for those with a blade as well, and can be avoided', () => {
+      for (let seed = 1; seed <= 6; seed++) {
+        const { s, p, i } = alone(200), before = p.hp, seen = new Set<string>();
+        s.rng.next(); for (let n = 0; n < seed; n++) s.rng.next();
+        for (let n = 0; n < 30 * SECOND; n++) {
+          const at = landing(s, i), breath = s.zstate[i] === MOODS.breath, x = s.zx[i]!, y = s.zy[i]!;
+          // Next to her, and away as soon as something is announced
+          const from = at ?? (breath ? { x, y } : null), a = from ? Math.atan2(p.y - from.y, p.x - from.x) : Math.atan2(y - p.y, x - p.x), d = Math.hypot(x - p.x, y - p.y);
+          const go = from || d > 75;
+          // The border is too close to say anything about this
+          if (Math.min(p.x, p.y, WORLD_W - p.x, WORLD_H - p.y) < 300) { p.x = p.px = WORLD_W / 2; p.y = p.py = WORLD_H / 2; s.zx[i] = p.x + 70; s.zy[i] = p.y; s.zstate[i] = 0; s.zcd[i] = 1; continue; }
+          for (const d of deeds(step(s, 1, () => (go ? { mx: Math.cos(a), my: Math.sin(a), buttons: 0 } : still)))) seen.add(d);
+        }
+        expect(p.hp, `seed ${seed}`).toBe(before);
+        expect([...seen]).toEqual(expect.arrayContaining(['crouch', 'land', 'breath', 'scream']));
+      }
+    });
+
+    it('no blow takes more than a share of the full health, and nothing stops her in the air', () => {
+      const { s, p, i } = alone(200);
+      s.wave = 60;
+      let worst = 0;
+      for (let n = 0; n < 30 * SECOND; n++) { p.hp = p.stats.maxHp; step(s); worst = Math.max(worst, 1 - p.hp / p.stats.maxHp); }
+      expect(worst).toBeCloseTo(MOST_BLOW.boss);
+      while (s.zstate[i] !== MOODS.leap) step(s);
+      halt(s, i);
+      s.zstun[i] = 5;
+      until(s, 'land', () => still, 1);
+    });
+
+    it('it is the same after saving in the middle of a jump, and clients see where she comes down, also those who join late', () => {
+      const { s, i } = alone(350);
+      s.god = true;
+      until(s, 'crouch');
+      const copy = loadSim(JSON.parse(JSON.stringify(saveSim(s))))!, at = landing(s, i)!;
+      Object.assign(copy, { spawnStep: () => {} });
+      s.events = [];
+      const d = decodeSnapshot(encodeSnapshot(new Writer(), s, { frame: 1, ack: 0, shopLeft: 0, pause: null, asked: 0, area: { l: 0, r: 100, t: 0, b: 100 }, bots: new Set(), events: [], own: new Set([0]) }));
+      const sent = d.digging.get(s.zid[i]!)!;
+      expect(sent).toMatchObject({ state: MOODS.crouch, mad: true });
+      expect(Math.hypot(d.zx[0]! + Math.cos(d.zrot[0]!) * sent.reach! - at.x, d.zy[0]! + Math.sin(d.zrot[0]!) * sent.reach! - at.y)).toBeLessThan(8);
+      step(s, 6 * SECOND); step(copy, 6 * SECOND);
+      expect([copy.zstate[0], copy.zx[0], copy.zy[0], copy.zblows[0]]).toEqual([s.zstate[0], s.zx[0], s.zy[0], s.zblows[0]]);
+    });
+
+    it('somebody who joins then brings no new eggs', () => {
+      const { s } = alone(500, 2);
+      s.players[1]!.gone = true; s.god = true;
+      until(s, 'rage');
+      s.players[1]!.gone = false;
+      expect(deeds(step(s, 10 * SECOND))).not.toContain('lay');
+    });
+  });
+
   it('screams at whoever comes close: announced, not deadly, with a rest after it, and it can be avoided', () => {
     const near = (away: boolean) => {
       const s = empty(), p = s.players[0]!, b = put(s, Z_BROOD, p.x + 100, p.y), all: { e: GameEvent; at: number }[] = [];
@@ -379,6 +500,6 @@ describe('Online and helpers', () => {
     const [laid, destroyed] = play(1e9);
     expect(laid).toBe(4 * BROOD.eggs);
     expect(destroyed).toBeGreaterThan(laid * 0.5);
-    expect(play(200)[1]).toBeLessThan(destroyed / 2);
+    expect(play(200)[1]).toBeLessThan(destroyed * 0.7);
   });
 });

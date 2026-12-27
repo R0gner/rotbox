@@ -28,7 +28,7 @@ import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
 import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
 import { drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
-import { crackle, hatching, orphan, tend, type BroodDeed } from './bosses/brood';
+import { crackle, furious, hatching, orphan, rampage, tend, type BroodDeed } from './bosses/brood';
 import { buried, exposed, rooted, stalk, type DiggerDeed } from './bosses/digger';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
 import { barrelsBeside, interrupt, planGenerator, posts, stepGenerator, type GENERATOR_NEWS, type Generator } from './generator';
@@ -404,7 +404,7 @@ export class Sim {
   readonly zchar = new Float32Array(MAX_ZOMBIES);
   /** 1: tougher than the others and worth more, see ELITE */
   readonly zelite = new Uint8Array(MAX_ZOMBIES);
-  /** Seconds until a boss does what only it does: the next egg. Only the server knows. */
+  /** Seconds until a boss does what only it does: the next egg. For a furious Brood Mother how far she is going to jump. Only the server knows. */
   readonly znext = new Float32Array(MAX_ZOMBIES);
   /** How often the Gravedigger has hit and how many eggs the Brood Mother has laid, and who was woken by it: 1 = worth nothing. See bosses/digger.ts. */
   readonly zblows = new Uint8Array(MAX_ZOMBIES);
@@ -1457,6 +1457,7 @@ export class Sim {
       let vx = 0, vy = 0;
       const dazed = zstun[i]! > 0;
       if (type === Z_EGG) { hatching(this, i, pace); continue; }
+      if (type === Z_BROOD && rampage(this, i, pace, def.damage * dmgScale)) continue;
       if (type === Z_DIGGER && rooted(this, i, tp, pace, def.damage * dmgScale)) continue;
       if (runs) {
         const to = flee(this, i, pace, Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0));
@@ -1539,7 +1540,7 @@ export class Sim {
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
-        if (td < reach && !afraid && type !== Z_DIGGER && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y, -1, { most: mostBlow(type) });
+        if (td < reach && !afraid && type !== Z_DIGGER && !furious(this, i) && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y, -1, { most: mostBlow(type) });
         if (td < reach - 3 && !afraid && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
       }
       // Nobody to be seen: they look around for whoever was just there
