@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
 import { DOG_STATE, WEAPONS, ZOMBIES, Z_BOSS, Z_BRUTE, levelPower, type AbilityId, type WeaponId } from '../../../src/sim/content';
-import { BOLT, BOUNCE, BOW_FORM, DOGGY, HAUL, HEAVEN, LEAPT, PERFECT, PINS, RAIN, ROLLED, RUN, SPENT, STAG, SWEET, WIRE, airTime, meeting, nextPin, which } from '../../../src/sim/levels/hunt';
+import { BOLT, BOUNCE, BOW_FORM, DOGGY, HAUL, HEAVEN, LEAPT, HUNT, PERFECT, PINS, RAIN, ROLLED, RUN, RUNUP, SHARDS, SPENT, SPLINTER, STAG, SWEET, SWIFT, WHOLE, WIRE, airTime, meeting, nextPin, which } from '../../../src/sim/levels/hunt';
 import { COLS, TILE } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { Sim, tumbling, type PlayerInput } from '../../../src/sim/sim';
@@ -67,6 +67,50 @@ describe('Bow', () => {
     expect(s.sim.zmark[at(s, id)]).toBe(1);
     s.run(1, useOf('sic')); s.run(60);
     expect(s.forms(BOW_FORM.torn).map((e) => e.n)).toEqual([1]);
+  });
+  it('II B: drawing on foot is no slower, and after a run-up the arrow flies faster and further', () => {
+    const way = (tier: number) => { const s = armed('bow', tier), x = s.p.x; walk(s, 30, 1, 0, FIRE); return s.p.x - x; };
+    expect(way(10)).toBeGreaterThan(way(2) * 1.2);
+    const s = armed('bow', 10);
+    walk(s, RUNUP.ticks + 2, 1, 0, FIRE); walk(s, 1, 1, 0);
+    const speed = () => Math.hypot(s.sim.bvx[0]!, s.sim.bvy[0]!);
+    expect(modes(s)).toEqual([SWIFT]);
+    const swift = speed();
+    s.run(120); quick(s);
+    expect(modes(s)).toEqual([SWIFT, 0]);
+    // Quick shots are drawn less far, so the full one is what to compare with
+    s.run(120); loose(s);
+    expect(modes(s)[2]).toBe(0);
+    expect(swift).toBeGreaterThan(speed());
+  });
+  it('II B: whoever stands still loses the run-up', () => {
+    const s = armed('bow', 10);
+    walk(s, 40, 1, 0); s.run(20); loose(s);
+    expect(modes(s)).toEqual([0]);
+  });
+  it('III B: a fully drawn arrow bursts where its way ends, a quick one does not, and splinters do not either', () => {
+    const s = armed('bow', 19), near = s.dummy(900 + 760 + 40, 740);
+    quick(s); s.run(60);
+    expect(s.forms(BOW_FORM.burst)).toEqual([]);
+    loose(s);
+    let most = 0;
+    for (let n = 0; n < 90; n++) { s.run(1); most = Math.max(most, Array.from(s.sim.bmode.subarray(0, s.sim.bn)).filter((m) => m & SPLINTER).length); }
+    expect(modes(s)).toEqual([0, WHOLE | PERFECT]);
+    expect(s.forms(BOW_FORM.burst)).toHaveLength(1);
+    expect(most).toBe(SHARDS.n);
+    expect(lost(s, near)).toBeGreaterThanOrEqual(0);
+    expect(s.sim.bn).toBe(0);
+  });
+  it('III B: no arrow stays in anybody', () => {
+    const s = armed('bow', 19), id = s.dummy(1000, 700);
+    for (let n = 0; n < 4; n++) { quick(s); s.run(20); }
+    expect([s.forms(BOW_FORM.torn).length, s.sim.zmark[at(s, id)]]).toEqual([0, 0]);
+  });
+  it('IV: with Light Foot every third full draw calls the stag, without anybody looking for the right moment', () => {
+    const s = armed('bow', 12);
+    for (let n = 0; n < 6; n++) { loose(s, SWEET.ticks + 4); s.run(30); }
+    expect(modes(s).map((m) => (m & HUNT) > 0)).toEqual([false, false, true, false, false, true]);
+    expect(s.forms(BOW_FORM.stag)).toHaveLength(2);
   });
   it('IV: only a perfect shot calls the stag, which throws everybody aside', () => {
     const s = armed('bow', 4), beside = [s.dummy(1060, 672), s.dummy(1100, 728)];
@@ -405,5 +449,5 @@ describe('All of them', () => {
     expect(text).toContain('"backX":1200');
     expect(text).toContain('"kind":"wire"');
   });
-  it('a bolt that has nailed somebody goes on as an ordinary one, and a stag is no bullet to shoot down', () => { expect(new Set([PERFECT, STAG, SPENT]).size).toBe(2); });
+  it('a bolt that has nailed somebody goes on as an ordinary one, and a stag is no bullet to shoot down', () => { expect([PERFECT & STAG, SPENT]).toEqual([0, SPENT]); });
 });

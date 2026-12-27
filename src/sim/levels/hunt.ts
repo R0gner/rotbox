@@ -5,12 +5,14 @@ import { foes } from '../duel';
 import { PLAYER_RADIUS, TICK, angleDiff, tumbling, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addUnit, addZone, type Zone } from '../units';
-import { MOST, chill, daze, mark, radiusOf, shoot, show, splash, unmark } from './toolbox';
+import { formAt, rungOf, tierIn } from '../rung';
+import { MOST, beatOf, chill, daze, mark, radiusOf, setBeat, shatter, shoot, show, splash, unmark } from './toolbox';
 import { rulesOf } from '.';
 import type { AbilityLevels, WeaponLevels } from './types';
 
 const tierOf = (p: Player, id: AbilityId): number => p.abilities.find((a) => a.id === id)?.tier ?? 0;
-const armedWith = (p: Player, id: WeaponId): number => p.weapons.find((w) => w.id === id)?.tier ?? 0;
+/** The rung of a weapon in one of the hands, 0 without */
+const armedWith = (p: Player, id: WeaponId): number => { const w = p.weapons.find((o) => o.id === id); return w ? rungOf(w) : 0; };
 const rulesFor = (p: Player, id: AbilityId) => rulesOf(id, tierOf(p, id));
 const placeOf = (sim: Sim, id: number): number => sim.zid.subarray(0, sim.zn).indexOf(id);
 const flown = (sim: Sim, b: number): number => sim.bmax[b]! - sim.blife[b]!;
@@ -19,25 +21,32 @@ const along = (x: number, y: number, cx: number, cy: number, tx: number, ty: num
 
 // ── Bow ───────────────────────────────────────────────────────────
 
-/** Modes: let go at the right moment, and the stag that such a shot calls */
-export const PERFECT = 1, STAG = 2;
-export const BOW_FORM = { torn: 1, stag: 2 } as const;
+/** Bits of the mode: let go at the right moment, loosed on the run, an arrow that bursts and one of its splinters, a shot that calls the stag, and the stag */
+export const PERFECT = 1, SWIFT = 2, WHOLE = 4, SPLINTER = 8, HUNT = 16, STAG = 32;
+export const BOW_FORM = { torn: 1, stag: 2, burst: 3 } as const;
 /** II: how long after the full draw it is perfect, how much harder it hits and how many it goes through. 12 hits in all: MOST is not there yet when these numbers are read. */
 export const SWEET = { ticks: 17, damage: 1.28, pierce: 11 };
+/** II, Light Foot: so many ticks on foot, and what that shot is like. One that stands loses the run, this many times as fast. */
+export const RUNUP = { ticks: 24, speed: 1.45, range: 1.4, damage: 1.18, loss: 2 };
+/** III, Splinterwood: how many splinters all around, how far and how fast they fly, and the share of the damage */
+export const SHARDS = { n: 7, range: 135, speed: 620, share: 0.42 };
 /** III: so many arrows stay in somebody before all of them come out, and what each does again, as a share of a fully drawn arrow */
 export const PINS = { most: 3, seconds: 20, share: 0.2 };
-/** IV: the stag runs along the way of the arrow. half: how wide it is */
-export const DEER = { speed: 560, range: 430, half: 34, share: 0.24, push: 460, stun: 0.5, duel: 0.5 };
+/** IV: the stag runs along the way of the arrow. half: how wide it is. every: with Light Foot there are no perfect shots, so that full draw counts as one */
+export const DEER = { every: 3, speed: 560, range: 430, half: 34, share: 0.24, push: 460, stun: 0.5, duel: 0.5 };
 
 /** Ticks since the bow is drawn all the way, and whether it is the moment to let go */
-export const sweet = (p: Player, slot: 0 | 1): boolean => p.beat[slot] > 0 && p.beat[slot] <= SWEET.ticks;
+export const sweet = (p: Player, slot: 0 | 1): boolean => { const n = beatOf(p, slot, 2); return n > 0 && n <= SWEET.ticks && !formAt(rungOf(p.weapons[slot]), 2); };
+/** Has come far enough on foot for a swift shot */
+export const swift = (p: Player, slot: 0 | 1): boolean => beatOf(p, slot, 2) >= RUNUP.ticks && !!formAt(rungOf(p.weapons[slot]), 2);
+const AROUND = Array.from({ length: SHARDS.n }, (_, i) => ((i + 0.5) / SHARDS.n) * Math.PI * 2);
 function pin(sim: Sim, p: Player, z: number): void {
   if (mark(sim, z, p.id, 'bow', PINS.seconds) >= PINS.most) tear(sim, p, z);
 }
 /** All arrows that stick in somebody come out, and each hurts once more. The dog does that as well, see kits/hunter.ts */
 export function tear(sim: Sim, p: Player, z: number): void {
   const n = sim.zmark[z]!, tier = armedWith(p, 'bow');
-  if (tier < 3 || !n || sim.zhp[z]! <= 0 || sim.zmarkof[z] !== SOURCE.bow || sim.zmarkby[z] !== p.id) return;
+  if (tierIn(tier) < 3 || formAt(tier, 3) || !n || sim.zhp[z]! <= 0 || sim.zmarkof[z] !== SOURCE.bow || sim.zmarkby[z] !== p.id) return;
   unmark(sim, z);
   show(sim, 'bow', tier, BOW_FORM.torn, { x: sim.zx[z]!, y: sim.zy[z]!, n, player: p.id });
   sim.hurtZombie(z, sim.damageOf(p, WEAPONS.bow.damage * levelPower('bow', tier) * PINS.share * n, 'ranged'), 1, 0, p.id, false, false, SOURCE.bow);
@@ -66,24 +75,56 @@ const bow: WeaponLevels = {
     {},
     {
       power: 1.17,
-      carried(_sim, p, slot) { p.beat[slot] = p.active === slot && p.charge >= 1 ? Math.min(255, p.beat[slot] + 1) : 0; },
-      attack(s) { if (s.p.charge >= 1 && sweet(s.p, s.slot)) s.mode = PERFECT; },
-      shape(s) { if (s.mode === PERFECT) { s.boost *= SWEET.damage; s.def.pierce = SWEET.pierce; } },
-    },
-    {
-      power: 1.24,
-      hit(sim, b, z, dead) { const p = sim.players[sim.bowner[b]!]; if (p && !dead && sim.bmode[b] !== STAG) pin(sim, p, z); return false; },
-    },
-    {
-      power: 1.32,
-      fly(sim, b) {
-        if (sim.bmode[b] === STAG) { trample(sim, b); return; }
-        if (sim.bmode[b] !== PERFECT || flown(sim, b) > TICK * 1.5) return;
-        const a = Math.atan2(sim.bvy[b]!, sim.bvx[b]!);
-        shoot(sim, { of: 'bow', tier: 4, by: sim.bowner[b]!, x: sim.bx[b]!, y: sim.by[b]!, a, speed: DEER.speed, range: DEER.range, dmg: (sim.bdmg[b]! / (sim.bcrit[b] ? 2 : 1)) * DEER.share, pierce: MOST - 1, mode: STAG });
-        show(sim, 'bow', 4, BOW_FORM.stag, { x: sim.bx[b]!, y: sim.by[b]!, a, player: sim.bowner[b]! });
+      carried(_sim, p, slot) { setBeat(p, slot, 2, p.active === slot && p.charge >= 1 ? beatOf(p, slot, 2) + 1 : 0); },
+      attack(s) { if (s.p.charge >= 1 && sweet(s.p, s.slot)) s.mode |= PERFECT; },
+      shape(s) { if (s.mode & PERFECT) { s.boost *= SWEET.damage; s.def.pierce = SWEET.pierce; } },
+      or: {
+        power: 1.2,
+        brisk: (p) => p.charge > 0,
+        carried(_sim, p, slot) { setBeat(p, slot, 2, p.active === slot ? beatOf(p, slot, 2) + (p.moving ? 1 : -RUNUP.loss) : 0); },
+        attack(s) {
+          if (!swift(s.p, s.slot)) return;
+          s.mode |= SWIFT;
+          setBeat(s.p, s.slot, 2, 0);
+        },
+        shape(s) {
+          if (!(s.mode & SWIFT)) return;
+          s.boost *= RUNUP.damage;
+          s.def.speed! *= RUNUP.speed; s.def.range! *= RUNUP.range;
+        },
       },
-      clears: (sim, b) => sim.bmode[b] === STAG,
+    },
+    {
+      power: [1.24, 1.35],
+      hit(sim, b, z, dead) { const p = sim.players[sim.bowner[b]!]; if (p && !dead && !(sim.bmode[b]! & STAG)) pin(sim, p, z); return false; },
+      or: {
+        power: [1.28, 1.42],
+        attack(s) { if (s.p.charge >= 1) s.mode |= WHOLE; },
+        ends(sim, b) {
+          if (!(sim.bmode[b]! & WHOLE)) return;
+          show(sim, 'bow', sim.blevel[b]!, BOW_FORM.burst, { x: sim.bx[b]!, y: sim.by[b]!, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
+          shatter(sim, b, { of: 'bow', angles: AROUND, speed: SHARDS.speed, range: SHARDS.range, share: SHARDS.share, mode: SPLINTER, knock: 60 });
+        },
+      },
+    },
+    {
+      power: [1.32, 1.56, 1.34, 1.58],
+      attack(s) {
+        if (!formAt(s.tier, 2)) { if (s.mode & PERFECT) s.mode |= HUNT; return; }
+        if (s.p.charge < 1) return;
+        const n = (beatOf(s.p, s.slot, 4) + 1) % DEER.every;
+        setBeat(s.p, s.slot, 4, n);
+        if (!n) s.mode |= HUNT;
+      },
+      fly(sim, b) {
+        const mode = sim.bmode[b]!, tier = sim.blevel[b]!;
+        if (mode & STAG) { trample(sim, b); return; }
+        if (!(mode & HUNT) || flown(sim, b) > TICK * 1.5) return;
+        const a = Math.atan2(sim.bvy[b]!, sim.bvx[b]!);
+        shoot(sim, { of: 'bow', tier, by: sim.bowner[b]!, x: sim.bx[b]!, y: sim.by[b]!, a, speed: DEER.speed, range: DEER.range, dmg: (sim.bdmg[b]! / (sim.bcrit[b] ? 2 : 1)) * DEER.share, pierce: MOST - 1, mode: STAG });
+        show(sim, 'bow', tier, BOW_FORM.stag, { x: sim.bx[b]!, y: sim.by[b]!, a, player: sim.bowner[b]! });
+      },
+      clears: (sim, b) => (sim.bmode[b]! & STAG) > 0,
     },
   ],
 };

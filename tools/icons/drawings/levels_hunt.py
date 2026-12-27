@@ -54,6 +54,37 @@ def pin_cushion():
     return k
 
 
+@icon('weapon-bow-2b')
+def light_foot():
+    k = Icon('weapon-bow-2b')
+    # The bow has grown wings, and runs
+    with k.at(8, 0, -45):
+        string(k, -44)
+        limbs(k, 'wood', 1.05)
+        for s in (-1, 1):
+            with k.at(0, 0, 0, 1, s):
+                k.part('M10,14C-8,16 -46,18 -74,44C-52,40 -50,44 -60,56C-40,48 -34,50 -40,62C-16,54 10,42 18,24Z', 'glass', lo=6, hi=3)
+                k.line('M4,24C-14,28 -32,32 -46,40M4,32C-8,38 -18,42 -26,48', 'glass-', 4)
+        arrow(k, -46, 60, None)
+        k.part(box(9, -11, 16, 22, 4), 'leather', lo=5)
+    return k
+
+
+@icon('weapon-bow-3b')
+def splinterwood():
+    k = Icon('weapon-bow-3b')
+    with k.at(-4, 4, -45):
+        # The shaft ends in the middle of its way, everything else flies on by itself
+        k.part(star(9, [40, 25], 15, 12, x=26), 'gold', line=3.4)
+        for a, d, n in ((-78, 50, 26), (-40, 58, 34), (0, 60, 40), (40, 58, 34), (78, 50, 26)):
+            with k.at(24, 0, a):
+                k.part(poly([(d - 24, -7, 1), (d + n - 20, -2, 1), (d - 16, 8, 1)]), 'wood', lo=4, line=3)
+        k.part(poly([(-64, -8, 2), (18, -8, 1), (30, -14, 1), (24, -3, 1), (38, 2, 1), (22, 6, 1), (16, 8, 1), (-64, 8, 2)]), 'wood', lo=5, hi=3)
+        for s in (-1, 1):
+            k.part(poly([(-76, s * 25, 2), (-50, s * 25, 2), (-34, s * 5, 1), (-62, s * 5, 1)]), 'green', line=3, lo=4 if s > 0 else 0)
+    return k
+
+
 @icon('weapon-bow-4')
 def wild_hunt():
     k = Icon('weapon-bow-4')

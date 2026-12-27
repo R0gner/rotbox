@@ -3,9 +3,11 @@ import type { LevelTexts } from '../types';
 export const hunt: LevelTexts = {
   bow: [
     {},
-    { name: 'Sweet Spot', what: 'Draw it all the way and let go the moment the tip flashes: that shot hits a quarter harder and goes straight through everybody.', sounds: { mode1: 'perfect shot' } },
-    { name: 'Pin Cushion', what: 'Arrows stay stuck, those of quick shots too. The third one, or a bite of the dog, tears all of them out, and each hurts once more.', arena: 'A darker, harder bow with steel thorns: every arrow does more damage, quick shots as well as full ones.', sounds: { form1: 'arrows torn out' } },
-    { name: 'Wild Hunt', what: 'A perfect shot, let go as the tip flashes, calls a white stag. It runs along with the arrow and throws everybody aside.', sounds: { form2: 'hooves of the stag' } },
+    { name: 'Sweet Spot', what: 'Draw it all the way and let go the moment the tip flashes: that shot hits a quarter harder and goes straight through everybody.', sounds: { mode1: 'perfect shot' },
+      or: { name: 'Light Foot', what: 'Drawing no longer slows you down, and after a few steps the arrow flies faster and further and hits harder.', sounds: { mode2: 'shot on the run' } } },
+    { name: 'Pin Cushion', what: 'Arrows stay stuck, those of quick shots too. The third one, or a bite of the dog, tears all of them out, and each hurts once more.', arena: 'A darker, harder bow with steel thorns: every arrow does more damage, quick shots as well as full ones.', sounds: { form1: 'arrows torn out' },
+      or: { name: 'Splinterwood', what: 'A fully drawn arrow bursts where its way ends, and its splinters fly in all directions.', sounds: { form3: 'arrow bursts' } } },
+    { name: 'Wild Hunt', what: 'A perfect shot, with Light Foot every third full draw, calls a white stag. It runs along with the arrow and throws everybody aside.', sounds: { mode16: 'shot that calls the stag', form2: 'hooves of the stag' } },
   ],
   crossbow: [
     {},

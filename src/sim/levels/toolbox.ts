@@ -270,6 +270,31 @@ export function shoot(sim: Sim, s: Shot): void {
   sim.spawnBullet(s.x, s.y, s.a, s.speed, s.range / s.speed, s.dmg, s.knock ?? 0, s.pierce ?? 0, 0, s.by, false, false, SOURCE[s.of], s.tier, s.mode ?? 0);
 }
 
+/**
+ * p.beat of a weapon whose levels count different things: each has five bits of its own, so it can count up to 31. A weapon with
+ * two forms needs this as soon as two levels of one way count. Whoever shares one counter lets level I or II do the counting.
+ */
+export const COUNTS = 31;
+export const beatOf = (p: Player, slot: 0 | 1, level: 2 | 3 | 4): number => (p.beat[slot] >> ((level - 2) * 5)) & COUNTS;
+export function setBeat(p: Player, slot: 0 | 1, level: 2 | 3 | 4, n: number): void {
+  const at = (level - 2) * 5;
+  p.beat[slot] = (p.beat[slot] & ~(COUNTS << at)) | (Math.min(COUNTS, Math.max(0, n)) << at);
+}
+
+export interface Pieces { of: Source; angles: readonly number[]; speed: number; range: number; share: number; mode: number; knock?: number; pierce?: number }
+/**
+ * Bullet b breaks into smaller ones, at these angles to its way. They leave alone whom it has hit last. Give them a mode of their
+ * own that breaks no more. For stops() and ends(), which also run on clients, where the pieces are only decoration.
+ */
+export function shatter(sim: Sim, b: number, { of, angles, speed, range, share, mode, knock, pierce }: Pieces): void {
+  const a = Math.atan2(sim.bvy[b]!, sim.bvx[b]!), dmg = (sim.bdmg[b]! / (sim.bcrit[b] ? 2 : 1)) * share;
+  for (const off of angles) {
+    const n = sim.bn;
+    shoot(sim, { of, tier: sim.blevel[b]!, by: sim.bowner[b]!, x: sim.bx[b]!, y: sim.by[b]!, a: a + off, speed, range, dmg, knock, pierce, mode });
+    if (sim.bn > n) for (const k of [3, 2, 1, 0]) sim.meet(n, sim.lastMet(b, k));
+  }
+}
+
 /** Everybody on a straight line, half: how far to its sides. Nobody whose id is in met, and whoever it hits is put there. Returns how many. */
 export function sever(sim: Sim, l: { of: Source; by: number; x: number; y: number; tx: number; ty: number; half: number; dmg: number; duel?: number; most?: number; met?: Set<number> }): number {
   if (sim.replica) return 0;
