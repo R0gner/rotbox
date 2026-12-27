@@ -218,10 +218,10 @@ describe('the Brood Mother on her own', () => {
     expect(bossDamage(10, Z_WALKER, 3)).toBe(1);
   });
   it('at the goal what hatches bites a team less, and nobody else does', () => {
-    expect(bossDamage(GOAL, Z_HATCHLING)).toBe(TOGETHER.hatchling);
+    expect(bossDamage(GOAL, Z_HATCHLING)).toBe(TOGETHER.hatchling[0]);
     for (const n of [2, 3, 4]) {
-      expect(bossDamage(GOAL, Z_HATCHLING, n)).toBeCloseTo(TOGETHER.hatchling - (n - 1) * TOGETHER.perPlayer);
-      expect(bossDamage(GOAL, Z_HATCHLING, n)).toBeGreaterThanOrEqual(1);
+      expect(bossDamage(GOAL, Z_HATCHLING, n)).toBe(TOGETHER.hatchling[n - 1]);
+      expect(bossDamage(GOAL, Z_HATCHLING, n)).toBeLessThan(TOGETHER.hatchling[0]!);
       expect(bossDamage(GOAL, Z_BROOD, n)).toBe(TOGETHER.damage);
     }
   });
