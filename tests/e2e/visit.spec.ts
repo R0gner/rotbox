@@ -1,0 +1,144 @@
+/** Everybody on their own device, out of the lobby of Couchgames: the pages, the real server, and nobody types a code. The lobby is the pretended one of the SDK. */
+import { expect, test, type Browser, type Frame, type Page } from '@playwright/test';
+import { openLobby, type TestLobby } from 'couchgames-sdk/playwright';
+import { frames, shot } from './helpers';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Someone = Parameters<TestLobby['join']>[0];
+const SLOW = { timeout: 30_000 };
+const ADA: Someone = { name: 'Ada', input: 'keyboard' }, BEN: Someone = { name: 'Ben', input: 'touch' }, CEM: Someone = { name: 'Cem', input: 'keyboard' };
+
+let lobby: TestLobby | null = null;
+test.afterEach(async () => { const it = lobby; lobby = null; await it?.close(); });
+test.beforeEach(() => { test.setTimeout(120_000); });
+async function open(browser: Browser, baseURL: string | undefined, people: Someone[]): Promise<TestLobby> {
+  lobby = await openLobby(browser, { game: `${baseURL}/`, mode: 'own', shared: 'en', people });
+  for (const { name } of people) await inMode(lobby, name, 'lobby');
+  return lobby;
+}
+const look = (frame: Frame) => frame.evaluate(() => {
+  const r = (window as any).__ROTBOX__, { net, sim } = r;
+  return {
+    mode: r.mode as string, own: (net?.own ?? []) as number[], seats: (net?.seats ?? []) as string[], host: !!net?.host, names: (net?.profiles ?? []).map((p: any) => p.name) as string[], phase: sim.phase as string, paused: !!net?.pause,
+    players: sim.players.map((p: any) => ({ x: p.x as number, y: p.y as number, char: p.char as string, cpu: !!p.cpu, gone: !!p.gone })) as { x: number; y: number; char: string; cpu: boolean; gone: boolean }[],
+  };
+});
+const at = async (it: TestLobby, name: string) => look(await it.frame(name));
+const inMode = (it: TestLobby, name: string, mode: string) => expect.poll(() => at(it, name).then((s) => s.mode, () => ''), { ...SLOW, message: `${name}: ${mode}` }).toBe(mode);
+const start = async (it: TestLobby, name: string) => { await it.game(name).getByRole('button', { name: 'Start game' }).click(); };
+
+test('two devices: names and colours are there, one starts, one loads the page again, somebody comes late, somebody leaves', async ({ browser, baseURL }) => {
+  const it = await open(browser, baseURL, [ADA, BEN]);
+  for (const name of ['Ada', 'Ben']) {
+    await expect(it.game(name).locator('#lobbySeats')).toContainText('Ada');
+    await expect(it.game(name).locator('#lobbySeats')).toContainText('Ben');
+    await expect(it.game(name).locator('#lobbyCode')).toBeHidden();
+    await expect(it.game(name).getByRole('button', { name: 'Copy link' })).toHaveCount(0);
+  }
+  await shot(it.page('Ada'), 'visit-lobby');
+  await shot(it.page('Ben'), 'visit-lobby-phone');
+  // The same colour for the same person on both, and another one for each
+  const colours = async (name: string) => it.game(name).locator('#lobbySeats .slot').evaluateAll((all) => all.slice(0, 2).map((e) => (e as HTMLElement).style.getPropertyValue('--c')));
+  expect(await colours('Ada')).toEqual(await colours('Ben'));
+  expect(new Set(await colours('Ada')).size).toBe(2);
+  expect([(await at(it, 'Ada')).host, (await at(it, 'Ben')).host]).toEqual([true, false]);
+
+  // Nobody has to wait for the host
+  await start(it, 'Ben');
+  for (const name of ['Ada', 'Ben']) await inMode(it, name, 'game');
+  const [pid] = (await at(it, 'Ada')).own, before = (await at(it, 'Ben')).players[pid!]!.x;
+  await it.page('Ada').keyboard.down('KeyD');
+  await expect.poll(async () => Math.abs((await at(it, 'Ben')).players[pid!]!.x - before), SLOW).toBeGreaterThan(40);
+  await it.page('Ada').keyboard.up('KeyD');
+
+  const mine = (await at(it, 'Ben')).own;
+  await it.reload('Ben');
+  await inMode(it, 'Ben', 'game');
+  expect((await at(it, 'Ben')).own).toEqual(mine);
+
+  expect(await it.join(CEM)).toBe(true);
+  await inMode(it, 'Cem', 'game');
+  await expect.poll(async () => (await at(it, 'Ada')).names.filter(Boolean).sort()).toEqual(['Ada', 'Ben', 'Cem']);
+
+  it.leave('Ben');
+  await expect.poll(async () => (await at(it, 'Ada')).players[mine[0]!]!.gone, SLOW).toBe(true);
+  expect((await at(it, 'Cem')).mode).toBe('game');
+  // Their place is free for them, too
+  expect(await it.enter('Ben')).toBe(true);
+  await inMode(it, 'Ben', 'game');
+  it.check();
+});
+
+test('the host is gone: the next one decides, and gives it back', async ({ browser, baseURL }) => {
+  const it = await open(browser, baseURL, [ADA, CEM]);
+  await it.sleep('Ada');
+  await expect.poll(async () => (await at(it, 'Cem')).host, SLOW).toBe(true);
+  await it.wake('Ada');
+  await expect.poll(async () => (await at(it, 'Ada')).host, SLOW).toBe(true);
+  await expect.poll(async () => (await at(it, 'Cem')).host, SLOW).toBe(false);
+  it.check();
+});
+
+/** What the contract asks for, and what is left of a phone lying on its side below the bars of a browser */
+const PHONES = [{ width: 360, height: 560 }, { width: 390, height: 760 }, { width: 640, height: 320 }, { width: 844, height: 390 }];
+test('a phone, upright and lying: everything can be read and tapped', async ({ browser, baseURL }) => {
+  const it = await open(browser, baseURL, [BEN, ADA]), game = it.game('Ben');
+  const fits = async (what: string) => {
+    for (const size of PHONES) { await it.page('Ben').setViewportSize(size); await frames(await it.frame('Ben') as unknown as Page, 6); await shot(it.page('Ben'), `visit-${what}-${size.width}x${size.height}`); }
+    // Lists scroll in a small window, so there everything has to be reached by scrolling
+    expect((await it.tooSmall('Ben', PHONES, 44)).filter((x) => !x.endsWith('is cut off')), what).toEqual([]);
+    for (const size of PHONES) {
+      await it.page('Ben').setViewportSize(size);
+      for (const b of await game.locator('.screen button:visible, #title button:visible').all()) await b.click({ trial: true, timeout: 5000 });
+    }
+    await it.page('Ben').setViewportSize(PHONES[2]!);
+  };
+  await fits('lobby');
+  await game.getByRole('button', { name: 'Settings' }).tap();
+  await inMode(it, 'Ben', 'settings');
+  await fits('settings');
+  await game.getByRole('button', { name: 'Back', exact: true }).tap();
+  await inMode(it, 'Ben', 'lobby');
+  await game.getByRole('button', { name: 'Start game' }).tap();
+  await inMode(it, 'Ben', 'game');
+  await fits('game');
+  it.check();
+});
+
+test('two people at one laptop and one alone: each of them moves only their own, and a menu of the lobby stops the game for all', async ({ browser, baseURL }) => {
+  const it = await open(browser, baseURL, [ADA, { name: 'Dora', input: 'controller', pad: 0, with: 'Ada' }, CEM]);
+  await start(it, 'Cem');
+  for (const name of ['Ada', 'Cem']) await inMode(it, name, 'game');
+  const { own } = await at(it, 'Ada');
+  expect(own).toHaveLength(2);
+  const before = (await at(it, 'Cem')).players;
+  it.hold('Dora', { left: [1, 0] });
+  await expect.poll(async () => Math.abs((await at(it, 'Cem')).players[own[1]!]!.x - before[own[1]!]!.x), SLOW).toBeGreaterThan(40);
+  it.hold('Dora');
+  expect(Math.abs((await at(it, 'Cem')).players[own[0]!]!.x - before[own[0]!]!.x)).toBeLessThan(5);
+
+  it.pause('Ada');
+  await expect.poll(async () => (await at(it, 'Cem')).paused, SLOW).toBe(true);
+  it.resume('Ada');
+  await expect.poll(async () => (await at(it, 'Cem')).paused, SLOW).toBe(false);
+  it.check();
+});
+
+test('an arena is played to its end: every device tells the same result, once', async ({ browser, baseURL }) => {
+  const it = await open(browser, baseURL, [ADA, CEM]);
+  await it.game('Ada').getByRole('button', { name: /Arena/ }).click();
+  const rounds = it.game('Ada').getByRole('button', { name: /^Rounds/ });
+  while ((await rounds.textContent()) !== 'Rounds: 3') await rounds.click();
+  await start(it, 'Ada');
+  for (const name of ['Ada', 'Cem']) await inMode(it, name, 'game');
+  // Ada stops playing her part: she is only gone for the rounds, which she loses
+  await it.sleep('Ada');
+  const cem = it.idOf('Cem');
+  await expect.poll(async () => { const s = await at(it, 'Cem'); if (s.mode === 'shop') await (await it.frame('Cem')).evaluate(() => { const { net } = (window as any).__ROTBOX__; net.send({ t: 'ready', pid: net.own[0], on: true }); }); return s.mode; }, { timeout: 100_000, intervals: [500] }).toBe('over');
+  await expect.poll(() => it.results.length).toBe(1);
+  const [result] = it.results;
+  expect(result).toMatchObject({ together: false, winners: [cem] });
+  expect(result!.points[cem]).toBe(result!.rounds * 100);
+  await expect(it.game('Cem').getByRole('button', { name: 'Back to the lobby' })).toBeVisible();
+  await expect(it.game('Cem').getByRole('button', { name: 'Leave game' })).toHaveCount(0);
+});

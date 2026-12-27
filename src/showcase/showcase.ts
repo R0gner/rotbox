@@ -13,7 +13,8 @@ import { about } from '../info';
 import { keyLabel } from '../input';
 import { byId, coins, escape, fill, key, keys, named, num, roman, supply } from '../markup';
 import { itemEffects } from '../omentext';
-import { PLAYER_CSS, type Renderer } from '../render/renderer';
+import { PLAYER_CSS } from '../colors';
+import type { Renderer } from '../render/renderer';
 import { createBot, type Bot } from '../sim/bot';
 import { helps } from '../sim/benefit';
 import {

@@ -3,8 +3,9 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, normalizeCode, type ClientMessage, type ErrorCode } from '../src/net/protocol';
+import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, normalizeCode, readVisit, type ClientMessage, type ErrorCode } from '../src/net/protocol';
 import { guarded } from './guard';
+import { Guests } from './guests';
 import { Owners, WrongCodes, household, limited } from './limits';
 import { PAUSE_SECONDS, Room, type Link, type Member } from './room';
 
@@ -22,6 +23,7 @@ const PAUSE = Math.min(255, Number(process.env.PAUSE_SECONDS) || PAUSE_SECONDS);
 const MAX_PER_ADDRESS = 12;
 const MAX_CONNECTIONS = 150;
 
+/** By code. A room of a visit stands under a name that nobody can type, because it has no code. */
 const rooms = new Map<string, Room>();
 const perAddress = new Map<string, number>();
 const owners = new Owners(rooms), wrong = new WrongCodes();
@@ -37,7 +39,7 @@ const http = createServer((req, res) => {
 });
 
 const wss = new WebSocketServer({
-  server: http, path: '/ws', maxPayload: 2048, perMessageDeflate: false,
+  server: http, path: '/ws', maxPayload: 4096, perMessageDeflate: false,
   verifyClient: ({ origin }: { origin: string }) => !ORIGINS.length || ORIGINS.includes(origin),
 });
 
@@ -63,6 +65,8 @@ wss.on('connection', (ws, req) => {
 
   const link: Link = { send: (d) => { if (ws.readyState === ws.OPEN) ws.send(d); }, get backlog() { return ws.bufferedAmount; } };
   let room: Room | null = null, member: Member | null = null;
+  /** The visit this page belongs to. One page, one visit. */
+  let visiting = '';
   let budget = 300, refilled = Date.now();
   const fail = (code: ErrorCode) => link.send(JSON.stringify({ t: 'error', code }));
 
@@ -81,6 +85,29 @@ wss.on('connection', (ws, req) => {
     if (ws.readyState === ws.OPEN) guarded(() => receive(data as Buffer, binary), () => ws.close(1011));
   });
 
+  /** null: there is no room for another one */
+  function openRoom(name: string, make: () => Room): Room | null {
+    if (!owners.room(owner) || rooms.size >= MAX_ROOMS) return null;
+    const made = make();
+    rooms.set(name, made);
+    owners.add(owner, made);
+    return made;
+  }
+  const seed = () => randomInt(2 ** 31), token = () => randomBytes(16).toString('hex');
+
+  /** The first device that brings a visit opens a room for it. Whoever has its long id belongs to the group. */
+  function visit(msg: { build: unknown }): void {
+    if (msg.build !== __BUILD__) { fail('version'); return; }
+    const hello = readVisit(msg), name = `visit ${hello?.visit}`;
+    if (!hello || (visiting ? visiting !== name : !!room)) return;
+    visiting = name;
+    const target = rooms.get(name) ?? openRoom(name, () => new Room('', seed, PAUSE, new Guests()));
+    const arrived = target?.arrive(link, token(), member, hello) ?? 'busy';
+    if (typeof arrived === 'string') { fail(arrived); return; }
+    room = target;
+    member = arrived;
+  }
+
   function receive(bytes: Buffer, binary: boolean): void {
     // 60 inputs per second are normal, bursts after a hiccup are fine
     const now = Date.now();
@@ -94,8 +121,9 @@ wss.on('connection', (ws, req) => {
     try { msg = JSON.parse(bytes.toString()) as ClientMessage; } catch { return; }
     if (!msg || typeof msg !== 'object') return;
 
+    if (msg.t === 'visit') { visit(msg); return; }
     if (msg.t === 'create' || msg.t === 'join' || msg.t === 'resume') {
-      if (room) return;
+      if (room || visiting) return;
       if (msg.build !== __BUILD__) { fail('version'); return; }
       if (msg.t === 'resume') {
         for (const r of rooms.values()) { member = r.resume(link, text(msg.token)); if (member) { room = r; return; } }
@@ -103,19 +131,18 @@ wss.on('connection', (ws, req) => {
         return;
       }
       const count = seats(msg.players);
-      let target: Room | undefined;
+      let target: Room | null | undefined;
       if (msg.t === 'create') {
-        if (!owners.room(owner) || rooms.size >= MAX_ROOMS) { fail('busy'); return; }
         const code = newCode();
-        rooms.set(code, (target = new Room(code, () => randomInt(2 ** 31), PAUSE)));
-        owners.add(owner, target);
+        target = openRoom(code, () => new Room(code, seed, PAUSE));
+        if (!target) { fail('busy'); return; }
       } else {
         if (wrong.tooMany(owner, now)) { fail('busy'); return; }
         const code = normalizeCode(text(msg.code));
         target = rooms.get(code);
         if (!target) { wrong.add(owner, code, now); fail('notFound'); return; }
       }
-      const joined = target.join(link, randomBytes(16).toString('hex'), count, list(msg.chars), list(msg.profiles));
+      const joined = target.join(link, token(), count, list(msg.chars), list(msg.profiles));
       if (joined === 'full') { fail('full'); return; }
       room = target;
       member = joined;
@@ -147,7 +174,7 @@ const loop = setInterval(() => {
     const t0 = performance.now();
     for (const [code, room] of rooms) {
       try { room.tick(); } catch (e) {
-        console.error(`room ${code} crashed`, e);
+        console.error(`room ${room.code || 'of a visit'} crashed`, e); // the name of a visit is a secret
         for (const m of room.members) m.link?.send(JSON.stringify({ t: 'error', code: 'closed' }));
         rooms.delete(code);
         continue;
