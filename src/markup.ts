@@ -61,6 +61,30 @@ export function fill(e: HTMLElement, html: string): void {
   e.innerHTML = html;
 }
 
+/** What stands somewhere about another thing than before is another element, see data-info */
+const same = (a: Node, b: Node) => a.nodeName === b.nodeName && (!(a instanceof HTMLElement) || a.dataset.info === (b as HTMLElement).dataset.info);
+function become(old: Node, next: Node): void {
+  if (!same(old, next)) { (old as ChildNode).replaceWith(next); return; }
+  if (!(old instanceof Element)) { if (old.nodeValue !== next.nodeValue) old.nodeValue = next.nodeValue; return; }
+  const to = next as Element;
+  for (const name of old.getAttributeNames()) if (!to.hasAttribute(name)) old.removeAttribute(name);
+  for (const { name, value } of to.attributes) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  becomeAll(old, [...old.childNodes], [...to.childNodes]);
+}
+function becomeAll(parent: Element, old: readonly ChildNode[], next: readonly ChildNode[]): void {
+  next.forEach((n, i) => { if (old[i]) become(old[i], n); else parent.append(n); });
+  for (const e of old.slice(next.length)) e.remove();
+}
+/**
+ * Changes the content, or only the child at this place, into this HTML and keeps every element that is still there.
+ * A click only counts for an element that is there from pressing to letting go, so whatever can be clicked must not be built again.
+ */
+export function renew(e: Element, html: string, child?: number): void {
+  const made = document.createElement('template'), old = [...e.childNodes];
+  made.innerHTML = html;
+  becomeAll(e, child === undefined ? old : [e.children[child]!], [...made.content.childNodes]);
+}
+
 /** Which round of the arena it is, those after the last one break a tie */
 export const roundName = (sim: Sim) => (isExtra(sim.arena!, sim.wave) ? t.arena.extra : t.arena.round(sim.wave, sim.arena!.rounds));
 /** Who has won the last round, as HTML */

@@ -402,6 +402,42 @@ test('pointing at an offer shows what it changes without buying it', async ({ pa
   expect((await state(page)).players[0].money).toBe(500);
 });
 
+test('a click counts although the line under the mouse changes before the button is let go', async ({ page }) => {
+  await startLocal(page);
+  await openShop(page);
+  const change = (what: string, price: number) => page.evaluate(([w, n]) => { const p = (window as any).__ROTBOX__.sim.players[0]; if (w === 'price') p.offers[1].price = n; else Object.assign(p.offers[1], { id: w, price: n }); }, [what, price] as const);
+  const line = page.locator('[data-row="1"]'), name = line.locator('b');
+  await expect(line).not.toContainText('…'); // the fights that try it out are over
+  // On the way its numbers change, like they do when these fights end
+  await name.hover();
+  await page.mouse.down();
+  await change('price', 77);
+  await expect(line).toContainText('77');
+  await page.mouse.up();
+  await expect(line).toHaveClass(/cur/);
+  await page.mouse.move(5, 5);
+  await expect(page.locator('.change [data-slot]')).toHaveCount(2);
+  // The same for the place it goes to
+  const slot = page.locator('.change [data-slot="1"]');
+  await expect(slot).not.toHaveClass(/on/);
+  await slot.hover();
+  await page.mouse.down();
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].stats.damage += 50; });
+  await frames(page, 20);
+  await page.mouse.up();
+  await expect(slot).toHaveClass(/on/);
+  // Another weapon came to this place: nobody has clicked on that one
+  await page.locator('[data-row="2"]').hover();
+  await expect(page.locator('[data-row="2"]')).toHaveClass(/cur/);
+  await name.hover();
+  await page.mouse.down();
+  await change('machete', 60);
+  await expect(line).toContainText('60');
+  await page.mouse.up();
+  await frames(page);
+  expect((await state(page)).players[0].money).toBe(500);
+});
+
 test('controllers and the keyboard turn pages for themselves, also while waiting', async ({ page }) => {
   await page.evaluate(() => { (window as any).padCount = 1; });
   await press(page, 0, 0);
