@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ABILITIES, FEEDS, WEAPONS, ZOMBIES, weapon, type AbilityId, type Feed, type UnitKind, type WeaponId } from '../../src/sim/content';
 import type { GameEvent } from '../../src/sim/sim';
 import { UNIT_KINDS } from '../../src/sim/units';
@@ -40,6 +40,7 @@ class FakeContext {
   destination = {}; state = 'running'; sampleRate = RATE;
   constructor(_channels = 1, private readonly size = 1) {}
   get currentTime(): number { return now; }
+  addEventListener(): void {}
   async resume(): Promise<void> {}
   async startRendering(): Promise<FakeBuffer> {
     const b = new FakeBuffer({ length: this.size, sampleRate: RATE });
@@ -158,6 +159,48 @@ describe('Playing', () => {
     const s = new audio.Sound();
     s.play(EVERY); s.ui('ok');
     expect(made).toBe(0);
+  });
+
+  describe('while the browser refuses sound', () => {
+    let allowed = false, changed = () => {};
+    class Refused extends FakeContext {
+      override state = 'suspended';
+      override addEventListener(_type?: string, then?: () => void): void { changed = then!; }
+      override async resume(): Promise<void> {
+        if (!allowed) throw new Error('NotAllowedError');
+        this.state = 'running';
+        changed();
+      }
+    }
+    beforeEach(() => { allowed = false; vi.stubGlobal('AudioContext', Refused); });
+    afterEach(() => { vi.stubGlobal('AudioContext', FakeContext); vi.useRealTimers(); });
+
+    it('nothing is lined up, and the first input starts the same context once', async () => {
+      vi.useFakeTimers({ toFake: ['performance'] });
+      const s = new audio.Sound(), attach = vi.spyOn(s.tracks, 'attach');
+      s.unlock();
+      made = 0;
+      for (let i = 0; i < 5; i++) { s.unlock(); s.ui('move'); s.play(EVERY); }
+      await settle();
+      expect([made, attach.mock.calls.length]).toEqual([0, 0]);
+      vi.advanceTimersByTime(1000);
+      allowed = true;
+      const play = vi.spyOn(voices.Voices.prototype, 'play');
+      s.unlock(); await settle(); s.unlock(); await settle();
+      expect(play).not.toHaveBeenCalled(); // too late for what was pressed a second ago
+      expect(attach).toHaveBeenCalledTimes(1);
+      play.mockRestore();
+    });
+
+    it('the sound of the input that allows it is heard once', async () => {
+      const s = new audio.Sound(), play = vi.spyOn(voices.Voices.prototype, 'play');
+      s.unlock(); await settle();
+      allowed = true;
+      s.unlock(); s.ui('ok');
+      changed(); await settle(); changed();
+      expect(play).toHaveBeenCalledTimes(1);
+      play.mockRestore();
+    });
   });
 
   it('muted, not a single node is made', async () => {

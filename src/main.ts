@@ -1455,6 +1455,8 @@ async function boot(): Promise<void> {
     if (mode === 'game' && !demo && target?.closest('#stage')) takeSeatByTouch();
   });
   addEventListener('keydown', () => sound.unlock());
+  // Safari counts a controller as input only in this moment, the others with every button, see frame()
+  addEventListener('gamepadconnected', () => { if (!document.hidden) sound.unlock(); });
   keepEscape();
   addEventListener('gamepaddisconnected', (e) => { if (joined.some((d) => d instanceof Pad && d.index === e.gamepad.index)) pause(null); });
   // Online a bot takes over while the tab is hidden, a local game has to wait
@@ -1613,6 +1615,7 @@ async function boot(): Promise<void> {
     inputs.keyboard.origin = playing() ? renderer.onScreen(locals()[mouseSeat()]?.pid ?? -1) : null;
     fps += (1 / Math.max(dt, 0.001) - fps) * 0.05;
     inputs.poll(joined);
+    if (inputs.devices.some((d) => d instanceof Pad && d.fresh)) sound.unlock();
     // The owner's controller is gone: somebody else has to be able to close the menu
     if (menuOf && !menuOf.by.connected && !joined[menuOf.seat]?.connected) { inputs.cancel(); setOwner(null); }
     if (!demo && !net) reclaimPads();
@@ -1664,6 +1667,8 @@ async function boot(): Promise<void> {
     at: (pid: number) => renderer.onScreen(pid),
   } });
   document.body.classList.add('loaded');
+  // In a frame with allow="autoplay" the browser may allow it right away, otherwise the first input does it
+  if (!document.hidden) sound.unlock();
   requestAnimationFrame(frame);
 }
 
