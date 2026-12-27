@@ -37,6 +37,32 @@ test('lab: every level of the turret has its name, its picture and its sentence,
   await shot(page, 'levels-lab');
 });
 
+test('lab: of a weapon with two forms one can choose, and what was chosen stays on the way up', async ({ page }) => {
+  await page.goto('/?lab=engineer');
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  const panel = page.locator('#lab'), form = panel.locator('[data-form="weapons 0"]'), choice = panel.locator('[data-forms="0"]'), tier = (n: number) => panel.locator(`[data-a="weaponTier"][data-v="${n}"][data-s="0"]`);
+  await panel.locator('[data-a="weapon"][data-v="pistol"][data-s="0"]').click();
+  await expect(choice).toBeHidden();
+  await tier(2).click();
+  await expect(form).toContainText('Pistol II · Last Word');
+  await choice.getByText('Elbow Room').click();
+  await expect(form).toContainText('Pistol II · Elbow Room');
+  await expect(form.locator('img')).toHaveAttribute('src', /weapon-pistol-2b/);
+  await expect(choice.locator('.on')).toContainText('Elbow Room');
+  await tier(3).click();
+  await expect(form).toContainText('Pistol III · Tapper');
+  await choice.getByText('Fan Fire').click();
+  await expect(form).toContainText('Pistol III · Fan Fire');
+  await tier(4).click();
+  await expect(form).toContainText('Pistol IV · The Judge');
+  expect(await sim(page, 'sim.players[0].weapons[0]')).toEqual({ id: 'pistol', tier: 4, forms: 3 });
+  await expect(page.locator('#players .cell').first()).toContainText('Pistol IV');
+  // What was chosen can be taken back one by one
+  await choice.getByText('Last Word').click();
+  expect(await sim(page, 'sim.players[0].weapons[0]')).toEqual({ id: 'pistol', tier: 4, forms: 2 });
+  await shot(page, 'levels-forms');
+});
+
 test('shop: the card says what the next level is, and buying it shows the new form without holding anybody up', async ({ page }) => {
   await page.goto('/?seed=5');
   await expect(page.locator('body')).toHaveClass(/loaded/);
