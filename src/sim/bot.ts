@@ -16,7 +16,7 @@ import { isTool, toolReady, toolSlot } from './tools';
 import { isClone } from './kits/ninja';
 import { fallen, dares } from './kits/medic';
 import { rising } from './corpses';
-import { ripeness } from './bosses/brood';
+import { MOODS, furious, landing as comesDown } from './bosses/brood';
 import { DIGS, buried, stuck } from './bosses/digger';
 import { isLooter } from './looter';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
@@ -516,7 +516,7 @@ class SkillBot implements Bot {
   private side = { sign: 1, until: 0 };
   private felt = 0;
   /** Where the Gravedigger is on its way below. open: it comes up there in a moment. */
-  private ground: { x: number; y: number; open: boolean }[] = [];
+  private ground: { x: number; y: number; open: boolean; r: number }[] = [];
 
   constructor(private readonly pid: number, private readonly skill: BotSkill, private readonly rng: Rng) {
     this.limits = BOT_SKILLS[skill];
@@ -591,23 +591,26 @@ class SkillBot implements Bot {
   /** Looks around and makes up its mind */
   private decide(sim: Sim, p: Player): Plan {
     const l = this.limits, seen: Enemy[] = [], eggs: Nest[] = [];
-    let thief: Enemy | null = null;
+    let thief: Enemy | null = null, mother = 1e9;
     this.ground = [];
     for (let i = 0; i < sim.zn; i++) {
-      if (sim.zhp[i]! > 0 && buried(sim, i)) this.ground.push({ x: sim.zx[i]!, y: sim.zy[i]!, open: sim.zstate[i] === DIGS.crack });
+      if (sim.zhp[i]! > 0 && buried(sim, i)) this.ground.push({ x: sim.zx[i]!, y: sim.zy[i]!, open: sim.zstate[i] === DIGS.crack, r: GRAVE.up.radius });
+      const falls = sim.zhp[i]! > 0 ? comesDown(sim, i) : null;
+      if (falls) this.ground.push({ ...falls, open: true, r: BROOD.pounce.radius });
       if (sim.zhp[i]! <= 0 || sim.zrise[i]! > 0) continue;
       const x = sim.zx[i]!, y = sim.zy[i]!, d = Math.hypot(x - p.x, y - p.y), type = sim.ztype[i]!;
-      if (type === Z_EGG) { eggs.push({ x, y, d, left: (1 - ripeness(sim, i)) * BROOD.egg.seconds }); continue; }
+      if (type === Z_EGG) { eggs.push({ x, y, d, hp: sim.zhp[i]!, left: sim.zhp[i]! / sim.zmax[i]! }); continue; }
+      if (type === Z_BROOD) mother = Math.min(mother, sim.zhp[i]!);
       if (d > (isLooter(sim, i) ? LOOT.chase : 700)) continue;
       // A runner zigzags: whoever led every turn of it would miss, on the whole it comes straight on
       const home = Math.atan2(p.y - y, p.x - x), towards = Math.abs(angleDiff(home, sim.zrot[i]!)) < 0.8, rot = type === Z_RUNNER && towards ? home : sim.zrot[i]!;
-      const sp = sim.zstun[i]! > 0 || sim.lab?.frozen ? 0 : sim.zspd[i]!;
+      const sp = sim.zstun[i]! > 0 || sim.lab?.frozen ? 0 : furious(sim, i) ? BROOD.mad.speed : sim.zspd[i]!;
       if (isLooter(sim, i)) {
         // Harms nobody: something to fetch, not something to keep away from
         if (!thief || d < thief.d) thief = { x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: null, player: false };
         continue;
       }
-      seen.push({ x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: sim.zstate[i] && type !== Z_BROOD && type !== Z_DIGGER ? rot : null, player: false, comes: towards && !sim.zstate[i], ...(type === Z_BROOD && sim.zstate[i] && { blast: BROOD.scream.radius }), ...(type === Z_DIGGER && sim.zstate[i] === DIGS.blow && { blast: GRAVE.blow.reach, swings: sim.zrot[i]! }), ...(stuck(sim, i) && { stuck: true }) });
+      seen.push({ x, y, d, type, r: ZOMBIES[type]!.radius, vx: Math.cos(rot) * sp, vy: Math.sin(rot) * sp, charge: sim.zstate[i] && type !== Z_BROOD && type !== Z_DIGGER ? rot : null, player: false, comes: towards && !sim.zstate[i], ...(type === Z_BROOD && sim.zstate[i] === MOODS.breath && { blast: BROOD.scream.radius }), ...(type === Z_DIGGER && sim.zstate[i] === DIGS.blow && { blast: GRAVE.blow.reach, swings: sim.zrot[i]! }), ...(stuck(sim, i) && { stuck: true }) });
     }
     for (const o of sim.players) {
       if (!visible(o) || o.team === p.team || (sim.arena && !notices(sim, p, o))) continue;
@@ -619,7 +622,7 @@ class SkillBot implements Bot {
       if ((isClone(u.kind) || u.kind === 'image') && u.owner !== p.id && notices(sim, p, u)) seen.push({ x: u.x, y: u.y, d: Math.hypot(u.x - p.x, u.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: true });
     seen.sort((a, b) => a.d - b.d);
     // Opponents of the lab hunt the players and only care about zombies that get close
-    // Only when she is gone there are no more eggs: the Brood Mother comes before everybody who is not close, and so does whoever is stuck in the ground
+    // Her death is the end of all eggs: the Brood Mother comes before everybody who is not close, and so does whoever is stuck in the ground
     const worth = (e: Enemy) => (e.type === Z_BROOD || e.stuck ? Math.min(e.d, e.stuck ? DUG.stuck : EGG.mother) : e.d) + (p.team && !e.player && e.d > 140 ? 2000 : 0);
     let target: Enemy | null = null;
     for (const e of seen) {
@@ -632,12 +635,14 @@ class SkillBot implements Bot {
     const slot = this.pickSlot(p, target);
     const threats = seen.filter((e) => e.d < 330).slice(0, 40);
     const near = seen[0]?.d ?? 1e9;
+    // An egg costs time in which all of them go on hatching, and saves its broods for as long as their mother lives: worth it while she has more left than all of them together
+    const pays = (e: Nest) => e.hp * eggs.length < mother * BROOD.worth;
     // Only when nothing presses, and not away from a friend who needs help
-    const calm = !sim.arena && (sim.claim > 0 || (near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length))), begun = !sim.claim && !!sim.generator && sim.generator.state === 'idle' && sim.generator.t > 0 && sim.generator.by === p.id, egg = eggs.length && !begun ? this.nextEgg(sim, p, eggs, near, seen.some((e) => e.type === Z_BROOD)) : null, loot = egg || (calm && !begun) ? egg ?? thief ?? booty(sim, p) : null, place = loot ? null : post(sim, p, near);
+    const calm = !sim.arena && (sim.claim > 0 || (near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length))), begun = !sim.claim && !!sim.generator && sim.generator.state === 'idle' && sim.generator.t > 0 && sim.generator.by === p.id, egg = eggs.length && !begun ? this.nextEgg(sim, p, slot, eggs, near, pays) : null, loot = egg || (calm && !begun) ? egg ?? thief ?? booty(sim, p) : null, place = loot ? null : post(sim, p, near);
     // Nobody to shoot at: the crate, as soon as it is close enough
     const crate = !thief && loot && 'shut' in loot && loot.shut && (!target || target.d > LOOT.far) && Math.hypot(loot.x - p.x, loot.y - p.y) < LOOT.far && sim.map.lineOfSight(p.x, p.y, loot.x, loot.y)
       ? { x: loot.x, y: loot.y, d: Math.hypot(loot.x - p.x, loot.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: false } : null;
-    const prey: Enemy | null = calm && thief && (!target || target.d > LOOT.far) && sim.map.lineOfSight(p.x, p.y, thief.x, thief.y) ? thief : (this.shell(sim, p, slot, eggs, target) ?? this.trigger(sim, p, slot, seen) ?? (crate || null));
+    const prey: Enemy | null = calm && thief && (!target || target.d > LOOT.far) && sim.map.lineOfSight(p.x, p.y, thief.x, thief.y) ? thief : (this.shell(sim, p, slot, eggs, target, pays) ?? this.trigger(sim, p, slot, seen) ?? (crate || null));
     if (p.vanish > 0) return this.hide(sim, p, target, threats, slot, near);
     let move: Way & { danger: boolean } = this.walk(sim, p, useless(p) && !goal?.way ? null : prey ?? goal, threats, slot, useless(p), loot && this.route(sim, p, loot), place);
     const hit = !!sim.arena && p.hp < this.felt - p.stats.maxHp * 0.06;
@@ -692,23 +697,27 @@ class SkillBot implements Bot {
     return last && this.route(sim, p, last);
   }
 
-  /** The egg that is worth the walk: close enough to get there in time, and with nobody at the heels */
-  private nextEgg(sim: Sim, p: Player, eggs: readonly Nest[], near: number, mother: boolean): Nest | null {
-    if (near < EGG.calm) return null;
-    // Somebody else on this side is closer already
-    const mine = eggs.filter((e) => e.d / EGG.walk < e.left && !mates(sim, p).some((o) => Math.hypot(o.x - e.x, o.y - e.y) < e.d - 40));
-    return closest(mine, p, mother ? EGG.beside : EGG.far);
+  /** How far away an egg can be hit from */
+  private span(p: Player, slot: 0 | 1): number {
+    const def = weaponOf(p.weapons[slot]);
+    return def.kind === 'melee' ? def.range! + ZOMBIES[Z_EGG]!.radius : def.range! * 0.8;
   }
 
-  /** An egg in the line of fire: when nobody is close, or when it is about to hatch */
-  private shell(sim: Sim, p: Player, slot: 0 | 1, eggs: readonly Nest[], target: Enemy | null): Enemy | null {
-    const def = weaponOf(p.weapons[slot]), all = def.kind === 'melee' ? def.range! + 40 : def.range! * 0.9;
-    // With their mother in sight only those that are easy to hit
-    const reach = target?.type === Z_BROOD ? Math.min(all, EGG.beside) : all;
+  /** The egg that is worth the walk, with nobody at the heels. pays: whether it is worth the time. */
+  private nextEgg(sim: Sim, p: Player, slot: 0 | 1, eggs: readonly Nest[], near: number, pays: (e: Nest) => boolean): Nest | null {
+    if (near < EGG.calm) return null;
+    // Somebody else on this side is closer already
+    const next = closest(eggs.filter((e) => pays(e) && !mates(sim, p).some((o) => Math.hypot(o.x - e.x, o.y - e.y) < e.d - 40)), p, EGG.far);
+    return next && next.d < this.span(p, slot) && sim.map.lineOfSight(p.x, p.y, next.x, next.y) ? null : next;
+  }
+
+  /** An egg to shoot at or to hit: with nobody else close, and with their mother in sight only when it is worth the time. The most broken one first. */
+  private shell(sim: Sim, p: Player, slot: 0 | 1, eggs: readonly Nest[], target: Enemy | null, pays: (e: Nest) => boolean): Enemy | null {
+    const reach = this.span(p, slot), hers = target?.type === Z_BROOD, price = (e: Nest) => e.d + e.left * EGG.whole;
+    if (target && !hers && target.d < EGG.free) return null;
     let best: Nest | null = null;
     for (const e of eggs) {
-      const soon = e.left < EGG.soon;
-      if (e.d > reach || (best && best.left <= e.left) || (target && target.d < (soon ? EGG.close : EGG.free)) || !sim.map.lineOfSight(p.x, p.y, e.x, e.y)) continue;
+      if (e.d > reach || (hers && !pays(e)) || (best && price(best) <= price(e)) || !sim.map.lineOfSight(p.x, p.y, e.x, e.y)) continue;
       best = e;
     }
     return best && { x: best.x, y: best.y, d: best.d, type: Z_EGG, r: ZOMBIES[Z_EGG]!.radius, vx: 0, vy: 0, charge: null, player: false };
@@ -835,7 +844,7 @@ class SkillBot implements Bot {
         if (inside > 0) score -= l.dodge * 8 * (0.5 + inside);
       }
       // Away from the mound, and out of the circle as soon as the ground cracks
-      if (l.dodge) for (const h of this.ground) score -= l.dodge * (h.open ? 12 : 4) * Math.max(0, 1 - Math.hypot(h.x - x, h.y - y) / (h.open ? GRAVE.up.radius + DUG.room : DUG.mound));
+      if (l.dodge) for (const h of this.ground) score -= l.dodge * (h.open ? 12 : 4) * Math.max(0, 1 - Math.hypot(h.x - x, h.y - y) / (h.open ? h.r + DUG.room : DUG.mound));
       if (sim.drop) score -= Math.max(0, 1 - Math.hypot(sim.drop.x - x, sim.drop.y - y) / SUPPLY.push) * 6;
       if (loot) score += towards(p, loot, dx, dy) * LOOT.pull;
       if (there) score += towards(p, there, dx, dy) * place!.pull;
@@ -867,10 +876,10 @@ class SkillBot implements Bot {
 const LOOT = { calm: 170, far: 330, pull: 2, chase: 1000 };
 /** The Gravedigger. mound: they keep so far away from it, room: so much further than the cracks reach, stuck: then it counts as at most this far away */
 const DUG = { mound: 190, room: 45, stuck: 120 };
-/** An egg of the Brood Mother. left: seconds until it hatches */
-interface Nest extends Point { d: number; left: number }
-/** Eggs: worth a walk with nobody this close and not further away than `far`, or than `beside` as long as their mother lives, who counts as at most this far away, how fast somebody gets there, and when they are shot: with the closest zombie further away than `free`, those that hatch within `soon` seconds also with one as close as `close` */
-const EGG = { calm: 120, far: 750, beside: 300, mother: 200, walk: 170, free: 260, soon: 2.5, close: 130 };
+/** An egg of the Brood Mother. left: share of its health */
+interface Nest extends Point { d: number; hp: number; left: number }
+/** Eggs: worth a walk with nobody this close and not further away than `far`, and hit with the closest zombie further away than `free`. mother: the Brood Mother counts as at most this far away. A whole one counts as `whole` further away than one that is nearly broken. */
+const EGG = { calm: 120, far: 750, mother: 200, free: 190, whole: 250 };
 /** The generator: worth it from this far, with so many zombies left, this healthy and nobody closer than calm. Once begun they stay until somebody is as close as brave. Then they stay around the tower. */
 const POST = { far: 900, least: 12, health: 0.4, calm: 170, brave: 95, pull: 2.6, guard: 170, stay: 1.2 };
 /** Coins: how far away they are noticed, more so with nobody close and a reason to want them, and how much they pull. On top of that the health that is missing, and a magnet. */

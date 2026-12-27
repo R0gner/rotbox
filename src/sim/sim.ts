@@ -29,7 +29,7 @@ import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
 import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
 import { drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
-import { hatching, orphan, tend, type BroodDeed } from './bosses/brood';
+import { crackle, furious, hatching, orphan, rampage, tend, type BroodDeed } from './bosses/brood';
 import { buried, exposed, rooted, stalk, type DiggerDeed } from './bosses/digger';
 import { endCrates, ownArms, planCrates, stepCrates, type Arrival, type Aside, type Crate, type CrateKind, type Find } from './crates';
 import { barrelsBeside, interrupt, planGenerator, posts, stepGenerator, type GENERATOR_NEWS, type Generator } from './generator';
@@ -250,7 +250,7 @@ export type GameEvent =
   /** An arrow stays where it came down. Clients create this themselves. */
   | { t: 'landed'; x: number; y: number; a: number }
   | { t: 'swing'; player: number; weapon: WeaponId; hits: number; mode?: number }
-  | { t: 'hit'; x: number; y: number; a: number; dmg: number; crit: boolean; flame: boolean }
+  | { t: 'hit'; x: number; y: number; a: number; dmg: number; crit: boolean; flame: boolean; /** An egg: there is a shell, and no blood */ shell?: boolean }
   /** What a player did to a zombie, see dealt.ts */
   | { t: 'dealt'; player: number; x: number; y: number; dmg: number; how: HitKind }
   | { t: 'kill'; x: number; y: number; a: number; type: number; force: number }
@@ -402,9 +402,9 @@ export class Sim {
   readonly zchar = new Float32Array(MAX_ZOMBIES);
   /** 1: tougher than the others and worth more, see ELITE */
   readonly zelite = new Uint8Array(MAX_ZOMBIES);
-  /** Seconds until a boss does what only it does: the next eggs. Only the server knows. */
+  /** Seconds until a boss does what only it does: the next egg. For a furious Brood Mother how far she is going to jump. Only the server knows. */
   readonly znext = new Float32Array(MAX_ZOMBIES);
-  /** How often the Gravedigger has hit, and who was woken by it: 1 = worth nothing. See bosses/digger.ts. */
+  /** How often the Gravedigger has hit and how many eggs the Brood Mother has laid, and who was woken by it: 1 = worth nothing. See bosses/digger.ts. */
   readonly zblows = new Uint8Array(MAX_ZOMBIES);
   readonly zraised = new Uint8Array(MAX_ZOMBIES);
   /** Has lost an arm to a machete and bites half as hard */
@@ -1459,6 +1459,7 @@ export class Sim {
       let vx = 0, vy = 0;
       const dazed = zstun[i]! > 0;
       if (type === Z_EGG) { hatching(this, i, pace); continue; }
+      if (type === Z_BROOD && rampage(this, i, pace, def.damage * dmgScale)) continue;
       if (type === Z_DIGGER && rooted(this, i, tp, pace, def.damage * dmgScale)) continue;
       if (runs) {
         const to = flee(this, i, pace, Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0));
@@ -1541,7 +1542,7 @@ export class Sim {
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
-        if (td < reach && !afraid && type !== Z_DIGGER && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y, -1, { most: mostBlow(type) });
+        if (td < reach && !afraid && type !== Z_DIGGER && !furious(this, i) && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y, -1, { most: mostBlow(type) });
         if (td < reach - 3 && !afraid && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
       }
       // Nobody to be seen: they look around for whoever was just there
@@ -1598,9 +1599,10 @@ export class Sim {
   /** source and credit only matter for the statistics. credit: who gets the numbers, also where the attack has no owner */
   hurtZombie(i: number, dmg: number, kx: number, ky: number, owner: number, crit: boolean, flame: boolean, source: number, credit = owner): void {
     if (this.zhp[i]! <= 0 || buried(this, i)) return;
+    const egg = this.ztype[i] === Z_EGG;
     if (this.replica) {
       // Blood right away; whether it really hurt is up to the server
-      this.events.push({ t: 'hit', x: this.zx[i]!, y: this.zy[i]!, a: Math.atan2(ky, kx), dmg, crit, flame });
+      this.events.push({ t: 'hit', x: this.zx[i]!, y: this.zy[i]!, a: Math.atan2(ky, kx), dmg, crit, flame, ...(egg && { shell: true }) });
       return;
     }
     const def = ZOMBIES[this.ztype[i]!]!;
@@ -1633,10 +1635,11 @@ export class Sim {
     // A stab is reported right before its hit
     const plain = crit ? 1 : 0;
     noteHit(this, i, credit, dmg, flame ? 3 : this.events.at(-1)?.t === 'stab' ? 2 : plain);
-    this.events.push({ t: 'hit', x, y, a, dmg, crit, flame });
+    this.events.push({ t: 'hit', x, y, a, dmg, crit, flame, ...(egg && { shell: true }) });
+    if (egg) crackle(this, i, before);
     if (this.zhp[i]! > 0) return;
     // Nobody gets anything for an egg but the peace
-    if (this.ztype[i] === Z_EGG) { this.events.push({ t: 'kill', x, y, a, type: Z_EGG, force: Math.hypot(kx, ky) }); return; }
+    if (egg) { this.events.push({ t: 'kill', x, y, a, type: Z_EGG, force: Math.hypot(kx, ky) }); return; }
     const worth = shareOf(this.omen, this.ztype[i]!);
     if (p) { p.kills++; this.reward(p, worth); if (p.alive) KITS[p.char]?.kill?.(this, p, x, y, worth); }
     for (const o of this.players) if (o.alive) KITS[o.char]?.reap?.(this, o, x, y, worth);
