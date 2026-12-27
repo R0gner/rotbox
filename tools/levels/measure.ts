@@ -4,6 +4,9 @@
  * --seconds 40, --runs 4   how long and how often everything is played
  * --forms                  how often what only levels have was seen, for those in the hands of a knight
  * --json                   one line per level, --write adds them to tools/levels/baseline.json
+ * --today                  before a weapon gets its second forms: keeps what its levels do now in tools/levels/oneform.json
+ *
+ * A weapon with two forms at a level is played on every way there, as A and B for the forms of levels II and III.
  *
  *   crowd   damage per second without overkill, in a crowd that is always filled up again, and what it costs in health per minute
  *   single  damage per second to one boss that does not die
@@ -23,10 +26,12 @@ import { ABILITIES, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, Z_BLOATER, Z_BOS
 import { KITS } from '../../src/sim/kits';
 import { openLab } from '../../src/sim/lab';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, Sim, TICK, type Player } from '../../src/sim/sim';
+import { formsOf } from '../../src/sim/forms';
+import { climber, formAt, formsIn, tierIn } from '../../src/sim/rung';
 import { SOURCE, from } from '../../src/sim/tally';
 import { arg, simulation } from '../strategies/options';
 
-const FILE = 'tools/levels/baseline.json';
+const FILE = 'tools/levels/baseline.json', TODAY = 'tools/levels/oneform.json';
 const seconds = Number(arg('seconds', '40')), runs = Number(arg('runs', '4'));
 /** Structures are measured by themselves: two of them stand next to somebody who does nothing, and neither falls. Otherwise only the bot is measured. */
 const STANDS: readonly (WeaponId | AbilityId)[] = ['turret'];
@@ -40,7 +45,7 @@ function play(id: WeaponId | AbilityId, tier: number, seed: number, crowd: boole
   openLab(sim);
   p.cpu = 'hard';
   sim.wave = 14;
-  if (armed) p.weapons = [{ id: id as WeaponId, tier }, { id: id as WeaponId, tier }];
+  if (armed) p.weapons = [{ id: id as WeaponId, ...climber(tier) }, { id: id as WeaponId, ...climber(tier) }];
   else p.abilities[abilitySlot(id as AbilityId)] = { id: id as AbilityId, tier };
   sim.fillWeapons(p);
   const lab = sim.lab!;
@@ -122,20 +127,24 @@ export function measure(id: WeaponId | AbilityId, tier: number): Measured {
 const args = process.argv.slice(2), values = new Set(['seconds', 'runs'].map((n) => args[args.indexOf(`--${n}`) + 1]).filter((_, i) => args.includes(`--${['seconds', 'runs'][i]}`)));
 const wish = args.filter((a) => !a.startsWith('--') && !values.has(a));
 const all = [...Object.keys(WEAPONS), ...Object.keys(ABILITIES)] as (WeaponId | AbilityId)[];
-let known: Record<string, Measured[]> = {};
+let known: Record<string, Measured[]> = {}, today: typeof known = {};
 try { known = JSON.parse(readFileSync(FILE, 'utf8')) as typeof known; } catch { /* the first time */ }
+try { today = JSON.parse(readFileSync(TODAY, 'utf8')) as typeof known; } catch { /* the first time */ }
 await simulation();
 const found: typeof known = {};
 for (const id of wish.length ? all.filter((x) => wish.includes(x)) : all) {
-  const most = id in WEAPONS ? MAX_WEAPON_TIER : MAX_ABILITY_TIER;
-  found[id] = Array.from({ length: most }, (_, i) => measure(id, i + 1));
-  found[id].forEach((m, i) => {
-    const old = known[id]?.[i], change = (now: number, before?: number) => (before ? ` (${now >= before ? '+' : ''}${Math.round((now / before - 1) * 100)}%)` : '');
-    console.log(args.includes('--json') ? JSON.stringify({ id, tier: i + 1, ...m }) : `${id.padEnd(11)} ${i + 1}  power ${power(m)}${change(power(m), old && power(old))}  crowd ${m.crowd}${change(m.crowd, old?.crowd)}  single ${m.single}${change(m.single, old?.single)}  lost ${m.lost}${change(m.lost, old?.lost)}${m.stops === undefined ? '' : `  kept ${m.kept}${change(m.kept!, old?.kept)}  mate ${m.mate}${change(m.mate!, old?.mate)}  stops ${m.stops}${change(m.stops, old?.stops)}`}`);
+  const most = id in WEAPONS ? MAX_WEAPON_TIER : MAX_ABILITY_TIER, before = today[id] ?? known[id];
+  // Of a weapon with two forms every way to every level, all compared with that level when it had one form
+  const rungs = Array.from({ length: most }, (_, i) => i + 1).flatMap((n) => (id in WEAPONS ? formsOf(id as WeaponId, n) : [n]));
+  const rows = rungs.map((rung) => measure(id, rung));
+  found[id] = rows.filter((_, i) => !formsIn(rungs[i]!));
+  rows.forEach((m, i) => {
+    const rung = rungs[i]!, tier = tierIn(rung), way = formsOf(id as WeaponId, tier).length > 1 ? [2, 3].filter((n) => n <= tier).map((n) => 'AB'[formAt(rung, n as 2 | 3)]).join('') : '';
+    const old = before?.[tier - 1], change = (now: number, before?: number) => (before ? ` (${now >= before ? '+' : ''}${Math.round((now / before - 1) * 100)}%)` : '');
+    console.log(args.includes('--json') ? JSON.stringify({ id, tier, way, ...m }) : `${id.padEnd(11)} ${tier} ${way.padEnd(2)}  power ${power(m)}${change(power(m), old && power(old))}  crowd ${m.crowd}${change(m.crowd, old?.crowd)}  single ${m.single}${change(m.single, old?.single)}  lost ${m.lost}${change(m.lost, old?.lost)}${m.stops === undefined ? '' : `  kept ${m.kept}${change(m.kept!, old?.kept)}  mate ${m.mate}${change(m.mate!, old?.mate)}  stops ${m.stops}${change(m.stops, old?.stops)}`}`);
   });
 }
 if (args.includes('--forms')) for (const [what, n] of [...seen].sort()) console.log(what, Math.round(n * 10) / 10);
-if (args.includes('--write')) {
-  const rows = Object.entries({ ...known, ...found }).map(([id, levels]) => `  "${id}": ${JSON.stringify(levels)}`);
-  writeFileSync(FILE, `{\n${rows.join(',\n')}\n}\n`);
-}
+const write = (file: string, all: typeof known): void => writeFileSync(file, `{\n${Object.entries(all).map(([id, levels]) => `  "${id}": ${JSON.stringify(levels)}`).join(',\n')}\n}\n`);
+if (args.includes('--write')) write(FILE, { ...known, ...found });
+if (args.includes('--today')) write(TODAY, { ...today, ...found });
