@@ -1,5 +1,5 @@
 import { ARENA, CHARACTERS, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
-  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, FEEDS, ZONES, RAM, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
+  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, BOT_SWAP, FEEDS, ZONES, RAM, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type CharacterDef, type ItemId, type WeaponDef, type WeaponId,
   classOf, GENERATOR, SUPPLY,
 } from './content';
@@ -939,14 +939,14 @@ const idle = (p: Player, slot: number) => slot === 1 && p.weapons.every((w) => w
 const swift = (p: Player): boolean => ((CHARACTERS[p.char] as CharacterDef).stats.speed ?? 0) >= 10;
 const HEAVY = 0.85;
 
-/** So many times as good a new weapon has to be right now, because the experience with the old one is lost */
-const WORTH_IT = 1.1;
 /** A better weapon than the one it takes the place of. Whoever has only one does not trade a good one for a mere expensive one. */
 function better(p: Player, o: Arm): boolean {
   const cur = p.weapons[replaced(p, o.id)];
   if (!rivals(p, cur.id, o.id)) return false;
   if (swift(p) && weapon(o.id).move < HEAVY) return false;
-  return gain(p, cur, o) > WORTH_IT && (toolSlot(p) !== undefined || weapon(cur.id).price < weapon(o.id).price);
+  return toolSlot(p) === undefined
+    ? gain(p, cur, o) > BOT_SWAP.worth && weapon(cur.id).price < weapon(o.id).price
+    : gain(p, cur, o) > Math.max(1, BOT_SWAP.worth);
 }
 
 /** What the items are worth to a good player, who mainly shoots */
@@ -971,7 +971,7 @@ const healWorth = (p: Player): number => Math.max(0, medkitBelow(p, 0.75) - p.hp
 function worth(p: Player, o: Offer): number {
   if (o.kind === 'item') return ITEM_WORTH[o.id];
   const share = weaponShare(p, WEAPONS[o.id].kind), cur = akimbo(p) ? p.weapons[replaced(p, o.id)] : p.weapons.find((w) => rivals(p, w.id, o.id));
-  return cur ? Math.min(1.5, gain(p, cur, o) - WORTH_IT) * share : 0;
+  return cur ? Math.min(1.5, gain(p, cur, o) - BOT_SWAP.worth) * share : 0;
 }
 /** The same for the next level of something somebody carries */
 function levelWorth(p: Player, n: Place): number {

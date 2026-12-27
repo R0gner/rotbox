@@ -1442,6 +1442,8 @@ export const BOT_SKILLS = {
 } as const satisfies Record<string, BotLimits>;
 /** What the levels II to V of an ability are worth to a good computer player, see ITEM_WORTH in bot.ts */
 export const BOT_LEVELS = [30, 30, 60, 110];
+/** So many times as good a new weapon has to be for a computer player, because level and experience of the old one are lost. With 0 the dearer one always wins, as it was before levels by use. */
+export const BOT_SWAP = { worth: 1.1 };
 
 /**
  * What the players buy adds up and multiplies: without this, a run that got past the first ten waves could not be lost any more.
