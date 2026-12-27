@@ -131,6 +131,14 @@ describe('A phone as a controller', () => {
     d.poll();
     expect([d.sign('confirm'), d.sign('back'), d.sign('alt'), d.sign('next'), d.labels]).toEqual(['OK', 'Back', 'Weapon 2', '', ['Weapon 1', 'Weapon 2', 'Utility', 'Special']]);
   });
+  it('a tap that is over before the next picture counts once, and nothing but reading the input uses it up', () => {
+    const d = phoneOf(), read = () => { d.poll(); return d.menu(performance.now()).confirm; };
+    read();
+    at.pad([0]); at.pad([]);
+    d.rumble(1, 100);
+    at.company.members();
+    expect([read(), read(), read()]).toEqual([true, false, false]);
+  });
   it('without a lobby nothing is different: the browser is asked', () => {
     vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [], body: { classList: { toggle: () => {} } } });
     const inputs = new Inputs(structuredClone(DEFAULTS));

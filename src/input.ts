@@ -442,6 +442,8 @@ export class Pad extends Device {
   }
   get canRumble(): boolean { return !!this.raw?.vibrationActuator; }
   override rumble(strength: number, ms: number): void {
+    // Asking a phone outside of poll() would use up what was tapped on it, and it has no motor
+    if (!this.canRumble) return;
     this.source.of(this.index)?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.7 }).catch(() => {});
   }
 }

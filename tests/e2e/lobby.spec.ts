@@ -325,3 +325,42 @@ for (const language of ['en', 'de']) test(`in the window of a laptop nothing lie
   expect(found).toEqual([]);
   at.check();
 });
+
+test('20 taps on a phone are 20 taps, also those that begin and end between two pictures', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const [at, frame] = await open(browser, baseURL, [PHONE]);
+  await press(at, 'Cem', 'a');
+  await inMode(frame, 'setup');
+  await frame.evaluate(() => {
+    const w = window as any, name = () => document.querySelector('#slots .slot.on .who strong')!.textContent;
+    w.taps = { counted: 0, between: 0 };
+    let was = name(), down = false, pictures = 0;
+    addEventListener('message', ({ data }) => {
+      if (data?.t !== 'pad') return;
+      const now = data.buttons[15] > 0;
+      if (now && !down) pictures = 0;
+      if (!now && down && !pictures) w.taps.between++;
+      down = now;
+    });
+    // Every other picture takes long, as on a computer that has something else to do
+    let slow = false;
+    const picture = () => {
+      pictures++;
+      if (name() !== was) { was = name(); w.taps.counted++; }
+      slow = !slow;
+      for (const end = performance.now() + (slow ? 130 : 0); performance.now() < end;);
+      requestAnimationFrame(picture);
+    };
+    requestAnimationFrame(picture);
+  });
+  for (let i = 0; i < 20; i++) {
+    at.hold('Cem', { buttons: ['right'] });
+    await frame.waitForTimeout(30);
+    at.hold('Cem');
+    await frames(frame as unknown as Page, 4);
+  }
+  const taps = await frame.evaluate(() => (window as any).taps as { counted: number; between: number });
+  expect(taps.between, 'some were over before the game could look').toBeGreaterThan(0);
+  expect(taps.counted).toBe(20);
+  at.check();
+});
