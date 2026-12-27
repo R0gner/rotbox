@@ -1,6 +1,6 @@
 /** Knight: see CHARACTERS in content.ts */
 import { halt } from '../bosses/digger';
-import { byTier, BASH, SHIELD, TAUNT, ZOMBIES, ZONES, Z_BRUTE, isBig, isBoss, levelPower, gearScale } from '../content';
+import { byTier, BASH, SHIELD, TAUNT, ZOMBIES, ZONES, Z_BRUTE, isBig, isBoss, levelPower, gearScale, phasedIn } from '../content';
 import { rulesOf } from '../levels';
 import { BTN_ABILITY1, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, TICK, angleDiff, type Player, type Sim } from '../sim';
 import { foes } from '../duel';
@@ -33,13 +33,13 @@ export const knight: Kit = {
       p.spring = p.dash + SPRING;
       p.backX = p.x; p.backY = p.y;
       const shield = p.char === 'knight' && p.guard > 0 ? shieldOf(p) : null;
-      // Behind a shield only the front is safe, without one the whole rush
-      if (!shield) p.invuln = Math.max(p.invuln, p.dash + 0.08);
+      // Behind a shield only the front is safe, without one the whole rush. Against zombies a broken one is no better than a whole one.
+      if (!shield && (sim.arena || !shieldOf(p))) p.invuln = Math.max(p.invuln, p.dash + 0.08);
       ramThrough(sim, p, p.dash * 820 + 34, tier, power, shield);
     },
     taunt(sim, p, tier, power) {
       const shield = shieldOf(p);
-      if (shield) p.guard = shield.max;
+      if (shield) p.guard = sim.arena ? shield.max : Math.min(shield.max, Math.max(0, p.guard) + shield.max * TAUNT.mends);
       if (sim.replica) return;
       sim.zones = sim.zones.filter((z) => z.kind !== 'challenge' || z.owner !== p.id);
       addZone(sim, p, 'challenge', p.x, p.y, power);
@@ -89,12 +89,12 @@ export const knight: Kit = {
   hurt(sim, p, damage, fromX, fromY, by) {
     const horde = by < 0 && !sim.arena;
     const rush = bashing(p), shield = rush || p.raise > 0 ? shieldOf(p) : null;
-    if (!shield || !inFront(p, fromX, fromY, rush ? BASH.arc : shield.def.arc!)) { if (horde) p.worn = SHIELD.rest; return damage; }
+    if (!shield || !inFront(p, fromX, fromY, rush ? BASH.arc : shield.def.arc!)) { if (horde && !rush) scrape(sim, p); return damage; }
     // Zombies bite in every tick: a blocked bite has to wait as long as one that hurts
     if (by < 0) p.invuln = Math.max(p.invuln, 0.38);
     const a = Math.atan2(fromY - p.y, fromX - p.x), biter = by < 0 ? zombieAt(sim, fromX, fromY) : -1;
     const stopped = (how: 0 | 1 | 2, kept: number) => { if (!sim.replica) rules(shield).blocked?.(sim, p, shield, { how, kept, z: biter, by, a }); };
-    if (rush) { block(sim, p, shield, 0, 0); return 0; }
+    if (rush) { if (horde) scrape(sim, p); if (p.guard > 0) block(sim, p, shield, 0, 0); return 0; }
     if (p.raise <= SHIELD.perfect + TICK / 2) {
       perfect(sim, p, shield, a, biter, by < 0 && sim.shots.some((s) => Math.abs(s.x - s.vx * 0.1 - fromX) < 0.01 && Math.abs(s.y - s.vy * 0.1 - fromY) < 0.01));
       stopped(1, damage);
@@ -102,7 +102,7 @@ export const knight: Kit = {
     }
     if (horde) p.worn = SHIELD.rest;
     const absorbed = Math.min(damage, p.guard);
-    p.guard -= horde ? Math.min(damage + shield.max * SHIELD.wear, shield.max * SHIELD.most) : damage;
+    p.guard -= horde ? worn(sim, shield, damage) : damage;
     const broke = p.guard <= 0;
     if (broke) { p.guard = -SHIELD.broken; p.raise = 0; }
     block(sim, p, shield, broke ? 2 : 0, absorbed);
@@ -152,6 +152,19 @@ function stepRush(sim: Sim, p: Player, shield: Shield | null): void {
   const stopped = far < byTier(BASH.seconds, BASH.perTier, p.abilities[0].tier) * 820 * 0.8;
   for (const r of [bashRules(p), shield ? rules(shield) : {}]) r.landed?.(sim, p, a, stopped);
 }
+
+/** A hit that the shield has not stopped wears it down as well: lowering it saves nothing */
+function scrape(sim: Sim, p: Player): void {
+  const shield = shieldOf(p);
+  p.worn = SHIELD.rest;
+  if (!shield || p.guard < 0) return;
+  p.guard -= worn(sim, shield, 0);
+  if (p.guard > 0) return;
+  p.guard = -SHIELD.broken; p.raise = 0;
+  block(sim, p, shield, 2, 0);
+}
+/** What a hit of a zombie costs a shield */
+const worn = (sim: Sim, { max }: Shield, damage: number): number => Math.min(damage + max * SHIELD.wear * phasedIn(SHIELD, sim.wave), max * SHIELD.most);
 
 /** The zombie that stands exactly there, -1 if none does */
 function zombieAt(sim: Sim, x: number, y: number): number {

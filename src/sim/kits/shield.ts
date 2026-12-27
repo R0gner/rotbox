@@ -19,6 +19,8 @@ export function guardState(p: Player): { left: number; max: number; back: number
   const shield = shieldOf(p);
   return shield && { left: Math.max(0, p.guard), max: shield.max, back: p.guard < 0 ? 1 + p.guard / SHIELD.broken : 1 };
 }
+/** Share of the shield that is left, all of it for whoever has none */
+export const steadfast = (p: Player): number => { const g = guardState(p); return g ? Math.min(1, g.left / g.max) : 1; };
 /** From this share on it says that it is about to break */
 export const LOW_GUARD = 0.3;
 

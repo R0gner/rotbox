@@ -1610,7 +1610,7 @@ export class Sim {
     dmg *= spotted(this, i) * exposed(this, i);
     if (p) dmg = KITS[p.char]?.deal?.(p, dmg, this.zburn[i]! > 0) ?? dmg;
     dmg *= 1 + this.zlit[i]!;
-    if (flame || isFire(source)) dmg *= charred(this.zchar[i]!);
+    if (flame || isFire(source)) dmg *= charred(this.zchar[i]!, this.wave);
     struck(this, i, owner, source);
     const dealt = Math.min(dmg, this.zhp[i]!);
     if (p) {
