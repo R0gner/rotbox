@@ -316,6 +316,7 @@ export const de: Messages = {
     away: 'getrennt',
     addHint: 'Noch jemand an diesem Bildschirm:',
     connecting: 'Verbinde …',
+    stalled: 'Keine Verbindung …',
     reconnecting: 'Verbindung verloren. Verbinde neu …',
     joined: (who) => `${who} ist dabei`,
     left: (who) => `${who} ist gegangen`,

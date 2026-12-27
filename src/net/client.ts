@@ -33,14 +33,23 @@ export interface NetCallbacks {
   /** The run is over and everybody is back in the lobby. Comes after seats(). lost: the server has begun anew and knows nothing about it any more */
   lobby(lost: boolean): void;
   notice(kind: NoticeKind, pid: number): void;
-  /** full: there is no place or no room yet, it goes on trying. Only in a visit. */
-  status(s: 'connected' | 'reconnecting' | 'full'): void;
+  /** stalled: no snapshots are arriving. full: there is no place or no room yet, it goes on trying. Only in a visit. */
+  status(s: 'connected' | 'stalled' | 'reconnecting' | 'full'): void;
   /** The session is over for us */
   end(code: ErrorCode): void;
 }
 
 const RETRY_MS = 1000;
+const MAX_RETRY_MS = 5000;
 const GIVE_UP_MS = 85_000;
+/** Without a snapshot for this long, stop predicting the own player ahead of the server */
+export const PREDICT_MS = 500;
+/** Without a snapshot for this long in a running game, say so and freeze the picture */
+export const STALL_MS = 1500;
+/** Without a snapshot for this long, give up the silent connection and make a new one */
+export const DROP_MS = 6000;
+/** A reconnect attempt that gets no answer within this time is given up and tried again */
+export const CONNECT_MS = 5000;
 /** In a visit nobody types a code again, so it goes on trying as long as the page is open. After these it would not help. */
 const FINAL: ReadonlySet<ErrorCode> = new Set(['version', 'taken', 'moved']);
 /** What a visit says about itself right now. null: nobody sits at this screen. */
@@ -78,9 +87,16 @@ export class NetGame {
   /** Only in a visit */
   private hello: Hello | null = null;
   private opened = false;
+  private openedAt = 0;
   private trying = false;
+  private retryId = 0;
+  private attempt = 0;
   private ended = false;
   private lostAt = 0;
+  private heard = 0;
+  private stalled = false;
+  private hidden = false;
+  private sawOffline = false;
   private buffer: Snapshot[] = [];
   /** Server time that is currently shown, in seconds */
   private play = 0;
@@ -119,24 +135,99 @@ export class NetGame {
   tell(): void {
     if (this.ended || !this.hello) return;
     const message = this.hello();
-    if (!message) { this.hangUp(); return; }
+    if (!message) { this.cancelRetry(); this.hangUp(); return; }
     if (!this.socket) { this.open(message); return; }
     if (this.opened) this.send(message);
   }
   private hangUp(): void {
     const { socket } = this;
     this.socket = null;
+    this.opened = false;
     socket?.close();
+  }
+  private cancelRetry(): void {
+    this.retryId++;
+    this.trying = false;
+  }
+  private nextRetryMs(): number {
+    return Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** Math.min(4, this.attempt++));
   }
   /** Another try in a moment. Only one is on its way at a time. */
   private again(): void {
-    if (this.trying) return;
+    if (this.trying || this.ended) return;
     this.trying = true;
-    this.later(() => { this.trying = false; this.tell(); }, RETRY_MS);
+    const id = ++this.retryId;
+    this.later(() => {
+      if (this.ended || id !== this.retryId) return;
+      this.trying = false;
+      this.reconnect();
+    }, this.nextRetryMs());
+  }
+  private reconnect(): void {
+    if (this.ended) return;
+    if (this.hello) { this.tell(); return; }
+    if (!this.token) return;
+    if (this.now() - this.lostAt > GIVE_UP_MS) { this.finish('lost'); return; }
+    this.open({ t: 'resume', token: this.token, build: this.build });
   }
   private lost(): void {
     this.lostAt ||= this.now();
+    this.pending = [];
     this.again();
+  }
+  /** Gives up the current connection and reconnects. immediate: try at once instead of waiting. */
+  private drop(immediate: boolean): void {
+    this.hangUp();
+    this.cancelRetry();
+    this.pending = [];
+    const wasLost = !!this.lostAt;
+    this.stalled = false;
+    this.lostAt ||= this.now();
+    if (!wasLost) this.cb.status('reconnecting');
+    if (!this.hello && this.now() - this.lostAt > GIVE_UP_MS) { this.finish('lost'); return; }
+    if (immediate) { this.attempt = 0; this.reconnect(); return; }
+    this.again();
+  }
+  /** Checks whether snapshots have stopped arriving or a reconnect attempt is stuck */
+  watch(): void {
+    if (this.ended || this.hidden) return;
+    const now = this.now();
+    if (this.lostAt) {
+      if (!this.hello && now - this.lostAt > GIVE_UP_MS) { this.finish('lost'); return; }
+      if (this.socket && now - this.openedAt >= CONNECT_MS) this.drop(false);
+      return;
+    }
+    if (!this.sim || !this.online) return;
+    const quiet = now - this.heard;
+    if (quiet >= DROP_MS) { this.drop(true); return; }
+    if (quiet >= STALL_MS && !this.stalled) { this.stalled = true; this.cb.status('stalled'); }
+  }
+  /** A tab in the background gets no frames or snapshots and must not count as lost */
+  setHidden(hidden: boolean): void {
+    if (this.hidden === hidden) return;
+    this.hidden = hidden;
+    if (!hidden) this.woke();
+  }
+  /** Back from the background or sleep: the first snapshot is always late */
+  woke(): void {
+    if (this.ended || this.hidden) return;
+    if (!this.stalled && !this.lostAt) this.heard = this.now();
+    if (this.lostAt && !this.socket && this.trying) this.drop(true);
+  }
+  /** The browser noticed that the network went away or came back */
+  setOnline(on: boolean): void {
+    if (this.ended) return;
+    if (!on) { this.sawOffline = true; return; }
+    const needed = !!this.lostAt || this.stalled || this.sawOffline;
+    this.sawOffline = false;
+    if (!needed) return;
+    if (this.hello && !this.hello()) return;
+    if (!this.hello && !this.token) return;
+    this.drop(true);
+  }
+  /** No fresh state from the server: the picture stands still */
+  get frozen(): boolean {
+    return this.stalled || !!this.lostAt;
   }
   private refused(code: ErrorCode): void {
     if (!this.hello || FINAL.has(code)) { this.finish(code); return; }
@@ -171,29 +262,45 @@ export class NetGame {
     return this.menu !== null && !this.pause && this.online && this.started && this.buffer[0]?.asked === this.asked;
   }
   private get online(): boolean {
-    return !!this.token && !this.lostAt;
+    return !!this.socket && !!this.token && !this.lostAt;
   }
   send(msg: ClientMessage): void {
     this.socket?.send(JSON.stringify(msg));
   }
   leave(): void {
     this.ended = true;
+    this.cancelRetry();
     this.send({ t: 'leave' });
-    this.socket?.close();
+    this.hangUp();
   }
 
   private open(hello: ClientMessage): void {
+    this.hangUp();
+    this.cancelRetry();
     let opened = this.opened = false;
+    this.openedAt = this.now();
     const socket: Socket = this.connect({
-      open: () => { if (socket === this.socket) this.opened = true; opened = true; socket.send(JSON.stringify(this.hello?.() ?? hello)); },
-      message: (d) => { if (socket === this.socket) typeof d === 'string' ? this.text(JSON.parse(d) as ServerMessage) : this.snapshot(d); },
+      open: () => {
+        if (this.ended || socket !== this.socket) { socket.close(); return; }
+        this.opened = true;
+        opened = true;
+        const msg = this.hello ? this.hello() : hello;
+        if (msg) socket.send(JSON.stringify(msg)); else this.hangUp();
+      },
+      message: (d) => {
+        if (this.ended || socket !== this.socket) return;
+        if (typeof d === 'string') this.text(JSON.parse(d) as ServerMessage); else this.snapshot(d);
+      },
       close: () => {
         if (this.ended || socket !== this.socket) return;
-        if (this.hello) { this.socket = null; if (!this.lostAt) this.cb.status('reconnecting'); this.lost(); return; }
+        this.socket = null;
+        this.opened = false;
+        this.stalled = false;
+        if (this.hello) { if (!this.lostAt) this.cb.status('reconnecting'); this.lost(); return; }
         if (!this.token) { this.finish(opened ? 'lost' : 'unreachable'); return; }
-        if (!this.lostAt) { this.lostAt = this.now(); this.cb.status('reconnecting'); }
+        if (!this.lostAt) { this.lostAt = this.now(); this.pending = []; this.cb.status('reconnecting'); }
         if (this.now() - this.lostAt > GIVE_UP_MS) { this.finish('lost'); return; }
-        this.later(() => { if (!this.ended) this.open({ t: 'resume', token: this.token, build: this.build }); }, RETRY_MS);
+        this.again();
       },
     });
     this.socket = socket;
@@ -202,7 +309,8 @@ export class NetGame {
   private finish(code: ErrorCode): void {
     if (this.ended) return;
     this.ended = true;
-    this.socket?.close();
+    this.cancelRetry();
+    this.hangUp();
     this.cb.end(code);
   }
 
@@ -211,7 +319,10 @@ export class NetGame {
       case 'room':
         this.code = m.code;
         this.token = m.token;
-        if (this.lostAt) { this.lostAt = 0; this.asked = 0; this.back = true; this.buffer = []; this.cb.status('connected'); }
+        this.attempt = 0;
+        this.heard = this.now();
+        this.sawOffline = false;
+        if (this.lostAt || this.stalled) { this.lostAt = 0; this.stalled = false; this.asked = 0; this.back = true; this.buffer = []; this.pending = []; this.cb.status('connected'); }
         break;
       case 'seats':
         // What was sent for other people here says nothing about these
@@ -246,6 +357,7 @@ export class NetGame {
         this.play = 0;
         this.acc = 0;
         this.started = false;
+        this.heard = this.now();
         this.cb.run(sim, m.seed);
         break;
       }
@@ -270,6 +382,7 @@ export class NetGame {
     this.pause = null;
     this.shopLeft = 0;
     this.started = this.back = false;
+    if (this.stalled) { this.stalled = false; this.cb.status('connected'); }
   }
 
   private grow(count: number): void {
@@ -281,7 +394,10 @@ export class NetGame {
     const sim = this.sim;
     if (!sim) return;
     this.received += data.byteLength;
-    const s = decodeSnapshot(data), now = this.now() / 1000, prev = this.buffer.at(-1);
+    const ms = this.now(), now = ms / 1000, s = decodeSnapshot(data), prev = this.buffer.at(-1);
+    this.heard = ms;
+    this.sawOffline = false;
+    if (this.stalled) { this.stalled = false; this.cb.status('connected'); }
     this.grow(s.players.length);
     if (this.back) {
       this.back = false;
@@ -331,8 +447,10 @@ export class NetGame {
 
   /** Advances the game by one frame. read is called once per simulation step. Returns the fraction of the next step for drawing. */
   update(dt: number, read: () => PlayerInput[]): number {
+    this.watch();
     const sim = this.sim, newest = this.buffer.at(-1);
     if (!sim || !newest) return 1;
+    if (this.frozen) return this.acc / TICK;
     // Follow the server clock gently, jump only when far off
     const target = newest.frame * TICK + (this.now() / 1000 - this.arrived) - this.delay;
     this.play += dt;
@@ -358,8 +476,9 @@ export class NetGame {
     while (this.acc >= TICK) {
       this.acc -= TICK;
       if (sim.phase === 'wave' || sim.phase === 'cleared') {
-        // The pause has not reached the screen yet, but the server already takes no more inputs
-        const inputs = newest.pause ? [] : read().map(quantizeInput);
+        // The pause has not reached the screen yet, or snapshots have stopped coming: do not keep running ahead without the server
+        const quiet = this.now() - this.heard;
+        const inputs = newest.pause || (!this.hidden && quiet >= PREDICT_MS) ? [] : read().map(quantizeInput);
         if (inputs.length === this.own.length && !this.lostAt) {
           this.seq++;
           this.socket?.send(encodeInput(this.seq, inputs));
@@ -491,11 +610,12 @@ function applyFast(p: Sim['players'][number], f: FastState): void {
 export function webSocketConnect(url: string, lag = 0): Connect {
   const wait = lag > 0 ? (fn: () => void) => { setTimeout(fn, lag / 2); } : (fn: () => void) => fn();
   return (h) => {
+    let closed = false;
     const ws = new WebSocket(url);
     ws.binaryType = 'arraybuffer';
-    ws.onopen = () => h.open();
-    ws.onmessage = (e) => wait(() => h.message(e.data as string | ArrayBuffer));
-    ws.onclose = () => h.close();
-    return { send: (d) => wait(() => { if (ws.readyState === WebSocket.OPEN) ws.send(d); }), close: () => ws.close() };
+    ws.onopen = () => { if (!closed) h.open(); };
+    ws.onmessage = (e) => wait(() => { if (!closed) h.message(e.data as string | ArrayBuffer); });
+    ws.onclose = () => { if (!closed) h.close(); };
+    return { send: (d) => wait(() => { if (!closed && ws.readyState === WebSocket.OPEN) ws.send(d); }), close: () => { closed = true; ws.close(); } };
   };
 }

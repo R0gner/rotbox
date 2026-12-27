@@ -176,3 +176,60 @@ test('alone at a device: whatever is used last plays, without asking', async ({ 
   await it.page('Ben').keyboard.press('ArrowDown');
   await expect.poll(plays).toContain('Keyboard');
 });
+
+test('a silent loss of connection shows the sign and comes back into the same place', async ({ browser, baseURL }) => {
+  const it = await open(browser, baseURL, [ADA, CEM]);
+  await start(it, 'Ada');
+  for (const name of ['Ada', 'Cem']) await inMode(it, name, 'game');
+  const time = () => it.frame('Ada').then((f) => f.evaluate(() => (window as any).__ROTBOX__.sim.time as number));
+  await expect.poll(time, SLOW).toBeGreaterThan(0.3);
+  const { own } = await at(it, 'Ada');
+
+  // Offline leaves the open WebSocket alone: no close event arrives, only snapshots stop
+  await it.page('Ada').context().setOffline(true);
+  const sign = it.game('Ada').locator('#netStatus');
+  await expect(sign).toBeVisible({ timeout: 10_000 });
+  const frozenAt = await time();
+  await it.page('Ada').waitForTimeout(500);
+  expect(await time()).toBe(frozenAt);
+
+  await it.page('Ada').context().setOffline(false);
+  await expect(sign).toBeHidden(SLOW);
+  await expect.poll(time, SLOW).toBeGreaterThan(frozenAt);
+  expect(await at(it, 'Ada')).toMatchObject({ own, mode: 'game' });
+  const before = (await at(it, 'Cem')).players[own[0]!]!.x;
+  await it.page('Ada').keyboard.down('KeyD');
+  await expect.poll(async () => Math.abs((await at(it, 'Cem')).players[own[0]!]!.x - before), SLOW).toBeGreaterThan(40);
+  await it.page('Ada').keyboard.up('KeyD');
+  it.check();
+});
+
+test('on a small phone lying on its side, messages about newcomers stay off the menu buttons', async ({ browser, baseURL }) => {
+  const it = await open(browser, baseURL, [BEN]);
+  await it.page('Ben').setViewportSize({ width: 780, height: 360 });
+  await frames(await it.frame('Ben') as unknown as Page, 6);
+  expect(await it.join(ADA)).toBe(true);
+  expect(await it.join(CEM)).toBe(true);
+  const toasts = it.game('Ben').locator('#toasts > div');
+  await expect(toasts).toHaveCount(2, SLOW);
+  const frame = await it.frame('Ben');
+  const overlaps = await frame.evaluate(() => {
+    const boxes = [...document.querySelectorAll<HTMLElement>('#toasts > div')].map((e) => {
+      e.style.animation = 'none';
+      const r = e.getBoundingClientRect();
+      e.style.animation = '';
+      return { text: e.textContent ?? '', r };
+    });
+    const buttons = [...document.querySelectorAll<HTMLElement>('#lobbyList button')].filter((b) => b.checkVisibility()).map((b) => ({ text: b.textContent ?? '', r: b.getBoundingClientRect() }));
+    const bad: string[] = [];
+    for (const t of boxes) {
+      if (t.r.left < -1 || t.r.top < -1 || t.r.right > innerWidth + 1 || t.r.bottom > innerHeight + 1) bad.push(`cut off: ${t.text}`);
+      for (const b of buttons)
+        if (Math.min(t.r.right, b.r.right) - Math.max(t.r.left, b.r.left) > 1 && Math.min(t.r.bottom, b.r.bottom) - Math.max(t.r.top, b.r.top) > 1)
+          bad.push(`${t.text} overlaps ${b.text}`);
+    }
+    return bad;
+  });
+  expect(overlaps).toEqual([]);
+  it.check();
+});

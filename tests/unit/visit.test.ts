@@ -72,7 +72,8 @@ describe('A visit', () => {
   it('the page is loaded again while the old line still seems to be fine: the old one is told, the place stays', () => {
     const room = open(), old = new Device(room).says(hello('a', 1, 'a')), again = new Device(room).says(hello('a', 1, 'a'));
     expect(old.got.at(-1)).toEqual({ t: 'error', code: 'moved' });
-    expect([again.member!.own, room.members.length]).toEqual([[0], 1]);
+    expect(old.member!.link).toBeNull();
+    expect([again.member!.own, room.members.length, room.playing]).toEqual([[0], 1, false]);
   });
   it('whoever leaves the group is out at once, whoever only loses the line has some time', () => {
     const room = open(), a = new Device(room).says(hello('a', 1, 'abc')), b = new Device(room).says(hello('b', 1, 'abc')), c = new Device(room).says(hello('c', 1, 'abc'));
@@ -177,6 +178,27 @@ describe('The page of a visit', () => {
     p.say({ t: 'error', code: 'moved' });
     p.pass();
     expect([p.log.at(-1), p.lines.length]).toEqual(['end moved', 1]);
+  });
+  it('replaces a silent line in a running visit and ignores moved on the old one', () => {
+    let clock = 5000;
+    const lines: { h: SocketHandlers; sent: any[]; closed: boolean }[] = [], later: (() => void)[] = [], log: string[] = [];
+    const net = new NetGame((h) => { const l = { h, sent: [] as any[], closed: false }; lines.push(l); return { send: (d) => { l.sent.push(JSON.parse(String(d))); }, close: () => { l.closed = true; } }; }, 'b',
+      { seats: () => {}, run: () => log.push('run'), lobby: () => {}, notice: () => {}, status: (s) => log.push(s), end: (c) => log.push(`end ${c}`) }, () => clock, (fn) => { later.push(fn); });
+    net.visit(() => ({ t: 'visit', build: 'b', ...hello('a', 1, 'ab') }));
+    lines[0]!.h.open();
+    lines[0]!.h.message(JSON.stringify({ t: 'room', code: '', token: 't1' }));
+    lines[0]!.h.message(JSON.stringify({ t: 'run', match: 'm', seed: 1, count: 1, mode: 'waves', rounds: 0, friendlyFire: false, coins: [] }));
+    clock += 1600; net.watch();
+    expect(log.at(-1)).toBe('stalled');
+    // Coming back online replaces the silent socket at once
+    net.setOnline(true);
+    expect([lines.length, lines[0]!.closed, log.at(-1)]).toEqual([2, true, 'reconnecting']);
+    // The server sends moved to the old socket when the new one takes the place: the page ignores it
+    lines[0]!.h.message(JSON.stringify({ t: 'error', code: 'moved' }));
+    lines[1]!.h.open();
+    lines[1]!.h.message(JSON.stringify({ t: 'room', code: '', token: 't2' }));
+    expect([log.at(-1), lines[1]!.sent[0].t]).toEqual(['connected', 'visit']);
+    expect(log).not.toContain('end moved');
   });
 });
 
