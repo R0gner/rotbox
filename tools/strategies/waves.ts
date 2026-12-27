@@ -19,9 +19,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { Bots, type BotSkill } from '../../src/sim/bot';
-import { BOT_SKILLS, CHARACTERS, ENEMIES, ITEMS, ZOMBIES, item, priceScale, type CharacterId, type ItemId } from '../../src/sim/content';
+import { BOT_SKILLS, CHARACTERS, ENEMIES, ITEMS, ZOMBIES, WEAPONS, item, priceScale, type CharacterId, type ItemId, type WeaponId } from '../../src/sim/content';
 import { onTheWay } from '../../src/sim/coins';
+import { formsAt } from '../../src/sim/forms';
 import { PLACES, gearAt, learntTier, levelPrice, standing } from '../../src/sim/learning';
+import { formAt, rungOf, tierIn } from '../../src/sim/rung';
 import { Sim, TICK, type Player } from '../../src/sim/sim';
 import { applyChanges, arg, listed, simulation } from './options';
 
@@ -122,6 +124,8 @@ interface Mate {
   /** The level that the experience of each weapon is enough for */
   learnt?: number[];
   weapons: string[];
+  /** The rung of each weapon, see src/sim/rung.ts: its level, and which of two forms it has */
+  rungs?: number[];
   maxHp: number;
   armor: number;
   /** Damage they did by its source, what brought them down the first time, and whether that was within two seconds */
@@ -148,7 +152,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   const KINDS = ENEMIES as readonly string[], LOOTER = KINDS.indexOf('looter'), BROOD = KINDS.indexOf('brood'), DIGGER = KINDS.indexOf('digger'), EGG = KINDS.indexOf('egg');
   const lives = (type: number) => { for (let i = 0; i < sim.zn; i++) if (sim.ztype[i] === type && sim.zhp[i]! > 0) return true; return false; };
   const motherly = () => lives(BROOD), deed = (what: Deed) => ((now.deeds ??= {})[what] ??= [0, 0]);
-  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0, each: sim.players.map((p) => ({ abilities: p.abilities.map((a) => a.tier), tiers: p.weapons.map((x) => x.tier), learnt: p.weapons.map(learntTier), weapons: p.weapons.map((x) => x.id), maxHp: Math.round(p.stats.maxHp), armor: Math.round(p.stats.armor), dealt: {} })) }; landed.clear(); still = 0; rounds.push(now); };
+  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0, each: sim.players.map((p) => ({ abilities: p.abilities.map((a) => a.tier), tiers: p.weapons.map((x) => x.tier), learnt: p.weapons.map(learntTier), weapons: p.weapons.map((x) => x.id), rungs: p.weapons.map(rungOf), maxHp: Math.round(p.stats.maxHp), armor: Math.round(p.stats.armor), dealt: {} })) }; landed.clear(); still = 0; rounds.push(now); };
   const hurt = sim.hurtPlayer.bind(sim);
   const unhurt = chars.map(() => 0);
   sim.hurtPlayer = (p: Player, dmg, x, y, by, how) => {
@@ -176,8 +180,8 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     return ok;
   };
   const level = sim.levelUp.bind(sim);
-  sim.levelUp = (pid, place) => {
-    const price = levelPrice(sim, gearAt(sim.players[pid]!, place)), ok = level(pid, place), t = now.shop?.[pid];
+  sim.levelUp = (pid, place, rung) => {
+    const price = levelPrice(sim, gearAt(sim.players[pid]!, place)), ok = level(pid, place, rung), t = now.shop?.[pid];
     if (!ok || !t) return ok;
     t.spent += price;
     t.bought++;
@@ -308,6 +312,7 @@ function report(skill: string, runs: Run[]): void {
   console.log(`  weapon crates: closest player ${(sum((r) => r.landedAt) / far).toFixed(0)} away when it came, ${(sum((r) => r.openedAt) / far).toFixed(0)} when it was opened; loot runners ${mean(rounds.map((r) => r.looters)).toFixed(2)} per wave, caught ${(sum((r) => r.caught) / (sum((r) => r.looters) || 1) * 100).toFixed(0)}%, special barrels ${mean(rounds.map((r) => r.barrels)).toFixed(1)}, presents of bosses picked up ${sum((r) => r.awards)} of ${sum((r) => r.presents)}`);
   const share = (a: number, b: number) => `${((100 * a) / (b || 1)).toFixed(0)}%`, all = rounds.length;
   console.log(`  supply drops in ${share(sum((r) => r.drops ?? 0), all)} of the waves, opened ${share(sum((r) => r.dropsOpened ?? 0), sum((r) => r.drops ?? 0))}; generators in ${share(sum((r) => r.generators ?? 0), all)}, started ${share(sum((r) => r.started ?? 0), sum((r) => r.generators ?? 0))}`);
+  forms(runs);
   if (!process.argv.includes('--waves')) return;
   levels(runs);
   for (let wave = 1; wave <= w[n - 1]!; wave++) {
@@ -332,6 +337,27 @@ function levels(runs: Run[]): void {
     if (!all.length) continue;
     const of = (f: (m: Mate) => number) => mean(all.map(f)).toFixed(1), high = (l: number[] = [0]) => Math.max(...l), low = (l: number[] = [0]) => Math.min(...l);
     console.log(`  levels before wave ${String(wave).padStart(2)}: better weapon ${of((m) => high(m.tiers))} (${of((m) => high(m.learnt))}), other ${of((m) => low(m.tiers))} (${of((m) => low(m.learnt))}), abilities ${of((m) => mean(m.abilities))}`);
+  }
+}
+
+/**
+ * Weapons with two forms at a level: how many had which, and how far they came. Computer players choose by chance, so both forms meet the same
+ * kind of runs, and any real difference comes from the form. Counted from the first wave with it, whatever becomes of the weapon later.
+ */
+function forms(runs: Run[]): void {
+  for (const id of Object.keys(WEAPONS) as WeaponId[]) for (const level of [2, 3] as const) {
+    if (formsAt(id, level).length < 2) continue;
+    const taken: { wave: number; more: number }[][] = [[], []];
+    for (const r of runs) for (let pid = 0; pid < r.chars.length; pid++) {
+      for (const { wave, each } of r.rounds) {
+        const mate = each?.[pid], at = mate?.weapons.indexOf(id) ?? -1, rung = mate?.rungs?.[at] ?? 0;
+        if (tierIn(rung) < level) continue;
+        taken[formAt(rung, level)]!.push({ wave, more: r.wave - wave });
+        break;
+      }
+    }
+    const all = taken[0]!.length + taken[1]!.length;
+    if (all) console.log(`  ${id} ${'I'.repeat(level)}: ${taken.map((t, n) => `form ${'AB'[n]} ${t.length} times (${((100 * t.length) / all).toFixed(0)}%), first in wave ${mean(t.map((x) => x.wave)).toFixed(1)}, came to wave ${mean(t.map((x) => x.wave + x.more)).toFixed(1)}, ${around(t.map((x) => x.more))} waves with it`).join('; ')}`);
   }
 }
 
