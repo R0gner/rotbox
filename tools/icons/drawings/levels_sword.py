@@ -1,4 +1,4 @@
-"""Levels of the longsword: Whirling Blade, Oathblade, Dawnbringer"""
+"""Levels of the longsword: Whirling Blade or Lunge, Oathblade or Counter, Dawnbringer"""
 from kit import Icon, ell, icon, poly, star, sweep
 from drawings.melee import handle
 
@@ -53,4 +53,43 @@ def dawnbringer():
         # Wings for a guard
         k.part('M-38,-8C-44,-30 -34,-46 -8,-46C-20,-34 -14,-22 -16,0C-14,22 -20,34 -8,46C-34,46 -44,30 -38,8Z', 'gold', lo=6, hi=3)
         k.part(ell(-27, 0, 10), 'red', lo=4, line=3).on(ell(-30, -3, 4), 'red+')
+    return k
+
+
+@icon('weapon-sword-2b')
+def lunge():
+    k = Icon('weapon-sword-2b')
+    with k.at(rot=-46):
+        # Straight ahead: two streaks along the blade, and what it goes into
+        k.part(star(8, [34, 20], 12, 8, x=82), 'orange', line=3)
+        k.on(star(8, [20, 13], 8, 8, x=82), 'gold+')
+        for y in (-29, 29):
+            k.part(poly([(-30, y - 1, 1), (30, y - 7, 4), (46, y, 4), (30, y + 7, 4), (-30, y + 1, 1)]), 'orange', line=3)
+        # A needle of a blade
+        k.part(poly([(-26, -11, 1), (44, -9, 4), (92, 0, 1), (44, 9, 4), (-26, 11, 1)]), 'steel')
+        k.hi('M-30,-30L90,-30L90,-1L-30,-2Z').lo('M-30,5L56,4L92,0L90,40L-30,40Z')
+        handle(k, -62, -30, 15, 'red', 2)
+        k.part(ell(-68, 0, 10), 'steel', lo=4, hi=2)
+        # A cup for a guard
+        k.part('M-20,-26C-42,-24 -42,24 -20,26C-26,12 -26,-12 -20,-26Z', 'gold', lo=5, hi=2)
+    return k
+
+
+@icon('weapon-sword-3b')
+def counter():
+    k = Icon('weapon-sword-3b')
+    # A claw that gets no further
+    with k.at(24, -26, 42):
+        for x in (-19, 0, 19):
+            k.part(poly([(x - 9, -50, 3), (x + 9, -50, 3), (x + 2, 2, 2)]), 'bone', lo=4, line=3)
+    with k.at(rot=-46):
+        k.part(poly([(-26, -15, 1), (50, -14, 5), (74, 0, 2), (50, 14, 5), (-26, 15, 1)]), 'steel')
+        k.hi('M-30,-30L90,-30L90,-2L-30,-2Z').lo('M-30,6L56,6L80,0L90,40L-30,40Z')
+        handle(k, -62, -30, 16, 'violet', 2)
+        k.part(ell(-68, 0, 11), 'gold', lo=5, hi=2)
+        # The guard has prongs
+        k.part('M-34,-10C-42,-40 -20,-52 12,-46C-8,-40 -16,-28 -16,0C-16,28 -8,40 12,46C-20,52 -42,40 -34,10Z', 'gold', lo=6, hi=3)
+    # Where they meet
+    with k.at(22, -24):
+        k.part(star(8, [25, 15], 9, 10), 'gold', line=3).on(star(8, [14, 9], 6, 10), 'gold+')
     return k
