@@ -99,6 +99,8 @@ interface Round {
   /** Eggs that somebody destroyed while she was alive, and the seconds that she lived */
   broken?: number;
   mother?: number;
+  /** Whether she got furious */
+  mad?: number;
   /** The hardest single hit as a share of the full health, and how many fell within two seconds after they had been as good as unhurt */
   hardest?: number;
   sudden?: number;
@@ -203,6 +205,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
       if (e.t === 'award') now.awards++;
       if (e.t === 'brood' && e.what === 'lay') now.eggs = (now.eggs ?? 0) + 1;
       if (e.t === 'brood' && e.what === 'hatch') now.hatched = (now.hatched ?? 0) + 1;
+      if (e.t === 'brood' && e.what === 'rage') now.mad = 1;
       if (e.t === 'kill' && e.type === EGG && motherly()) now.broken = (now.broken ?? 0) + 1;
       if (e.t === 'prize') now.taken++;
       if (e.t === 'healed') now.hearts++;
@@ -289,7 +292,7 @@ function report(skill: string, runs: Run[]): void {
     const hits = everyone.map((r) => 100 * (r.hardest ?? 0)).sort((a, b) => a - b);
     const falls = `hardest hit ${hits[hits.length >> 1]!.toFixed(0)}% (one in twenty ${hits[Math.floor(hits.length * 0.95)]!.toFixed(0)}%), fell within 2 s ${everyone.reduce((all, r) => all + (r.sudden ?? 0), 0)}${ends.length ? `, first end after ${Math.min(...ends).toFixed(0)} s` : ''}`;
     const by = [...ENEMIES.filter((k) => k !== 'looter' && k !== 'egg'), 'other'].map((k) => `${k} ${col((r) => 100 * (r.by[k] ?? 0))}`).join(' ');
-    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  ${falls}  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop ?? []))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k] ?? 0, 1)).join(' ')}${all.some((r) => r.eggs) ? `  eggs hatched ${col((r) => r.hatched ?? 0, 1)} of ${col((r) => r.eggs ?? 0, 1)}, destroyed ${col((r) => r.broken ?? 0, 1)}, she lived ${col((r) => r.mother ?? 0)} s` : ''}`);
+    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  ${falls}  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop ?? []))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k] ?? 0, 1)).join(' ')}${all.some((r) => r.eggs) ? `  eggs hatched ${col((r) => r.hatched ?? 0, 1)} of ${col((r) => r.eggs ?? 0, 1)}, destroyed ${col((r) => r.broken ?? 0, 1)}, she lived ${col((r) => r.mother ?? 0)} s and got furious in ${col((r) => 100 * (r.mad ?? 0))}%` : ''}`);
   }
 }
 
