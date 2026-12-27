@@ -211,8 +211,8 @@ test('details: one button there and back, up and down go on in there, the should
 });
 
 /** Where every part of the shop is and how large. Lines count from the top of their list, it scrolls where the window is low. */
-const parts = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.col, .col > *, .offers h4, .offer, .offer > *, .offer .what > *, .hp > *, .foot > *, .deal > *, nav > *, .gear > *')].filter((e) => e.checkVisibility()).map((e) => {
-  const r = e.getBoundingClientRect(), list = e.closest('.offer') && e.closest<HTMLElement>('.page'), top = list ? list.scrollTop - list.getBoundingClientRect().top : 0;
+const parts = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.col, .col > *, .offers h4, .offer, .offer > *, .offer .what > *, .hp > *, .foot > *, .deal > *, nav > *, .arsenal > *')].filter((e) => e.checkVisibility()).map((e) => {
+  const r = e.getBoundingClientRect(), list = e.closest<HTMLElement>('.offer, .offers h4') && e.closest<HTMLElement>('.page'), top = list ? list.scrollTop - list.getBoundingClientRect().top : 0;
   return `${e.parentElement!.className.split(' ').slice(0, 2).join('.')} ${e.className.split(' ').filter((c) => c && !['cur', 'more', 'long', 'on', 'locked', 'goes'].includes(c)).join(' ')} ${e.closest<HTMLElement>('.offer')?.dataset.row ?? ''}: ${[r.left, r.top + top, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(' ')}`;
 }));
 for (const lang of ['en', 'de']) for (const n of [1, 4]) test(`nothing moves while somebody goes through the offers, in the overview and in the details: ${n} (${lang})`, async ({ page }) => {
@@ -289,7 +289,7 @@ const arms = async (page: Page) => (await state(page)).players[0].weapons.map((w
 test('a new weapon asks before it takes the place of an old one: which one goes, keep or swap, and coins only then', async ({ page }) => {
   await startWithKeyboard(page);
   await openShop(page);
-  const goes = page.locator('.gear .goes'), question = page.locator('.swap'), chosen = question.locator('[data-slot].on');
+  const goes = page.locator('.arsenal .goes'), question = page.locator('.swap'), chosen = question.locator('[data-slot].on');
   // Before it is asked the gear shows already what would go
   await expect(goes).toHaveAttribute('data-gear', '1');
   await tap(page, 'Enter');
@@ -327,10 +327,10 @@ test('the gear is next to the offers: levels are bought there, what is not unloc
   await startWithKeyboard(page);
   await openShop(page);
   await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.weapons[0].xp = 99999; p.weapons[1].xp = 0; });
-  const own = (n: number) => page.locator(`.gear [data-gear="${n}"]`), now = () => page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; return { money: p.money, tiers: [...p.weapons, ...p.abilities].map((g: any) => g.tier) }; });
+  const own = (n: number) => page.locator(`.arsenal [data-gear="${n}"]`), now = () => page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; return { money: p.money, tiers: [...p.weapons, ...p.abilities].map((g: any) => g.tier) }; });
   await expect(own(0)).toContainText('Level II unlocked');
   await expect(own(1)).toContainText('0% to level II');
-  await expect(page.locator('.gear .things button')).toHaveCount(3); // the passive and two kinds of items
+  await expect(page.locator('.arsenal .stash button')).toHaveCount(3); // the passive and two kinds of items
   await tap(page, 'KeyS'); await tap(page, 'KeyS');
   await tap(page, 'KeyD');
   await expect(own(0)).toHaveClass(/cur/);
@@ -360,8 +360,8 @@ for (const lang of ['en', 'de']) test(`one player at 1440 x 810: all five offers
   await openShop(page);
   await page.setViewportSize({ width: 1440, height: 810 });
   await frames(page);
-  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.offer, .deal > *, .foot > *, .gear > *, .own > *, [data-buy] span')].filter((e) => e.checkVisibility()).flatMap((e) => {
-    const r = e.getBoundingClientRect(), room = (e.closest('.page, .gear') ?? e.closest('.col')!).getBoundingClientRect();
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.offer, .deal > *, .foot > *, .arsenal > *, .held > *, [data-buy] span')].filter((e) => e.checkVisibility()).flatMap((e) => {
+    const r = e.getBoundingClientRect(), room = (e.closest('.page, .arsenal') ?? e.closest('.col')!).getBoundingClientRect();
     return r.top < room.top - 1 || r.bottom > room.bottom + 1 || r.left < room.left - 1 || r.right > room.right + 1 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' ? [`${e.className} ${e.textContent}`] : [];
   }))).toEqual([]);
 });
@@ -570,7 +570,7 @@ test('fits on small and large screens with one to four players', async ({ page }
           expect(foot.y + foot.height).toBeLessThanOrEqual(r.y + r.height);
           right = r.x + r.width;
           // Nothing sticks out sideways
-          expect(await c.evaluate((e) => [e, ...e.querySelectorAll('.page, nav, .foot, .gear, .deal')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.className))).toEqual([]);
+          expect(await c.evaluate((e) => [e, ...e.querySelectorAll('.page, nav, .foot, .arsenal, .deal')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.className))).toEqual([]);
         }
         expect(right).toBeLessThanOrEqual(width);
         for (let i = 0; i < n; i++) await press(page, i, 8);

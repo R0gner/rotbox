@@ -167,7 +167,10 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await openShop(page);
   await quick(page, 0, A);
   await expect(page.locator('.swap')).toBeVisible();
-  complete(await tour(page, [LEFT, RIGHT]), 'swap', 2, ['.row: back', '.row: confirm']);
+  const chosen = page.locator('.swap [data-slot].on');
+  await expect(page.locator('.foot [data-pad=back] kbd, .foot [data-pad=confirm] kbd')).toHaveCount(2);
+  await quick(page, 0, LEFT); await expect(chosen).toHaveAttribute('data-slot', '0');
+  await quick(page, 0, RIGHT); await expect(chosen).toHaveAttribute('data-slot', '1');
   await quick(page, 0, B);
   await expect(page.locator('.swap')).toHaveCount(0);
   await quick(page, 0, RT);

@@ -70,7 +70,7 @@ const problems = (page: Page): Promise<string[]> => page.evaluate(() => {
   const found: string[] = [], w = innerWidth, h = innerHeight;
   const name = (e: Element) => `${e.tagName.toLowerCase()}${e.id && `#${e.id}`}${typeof e.className === 'string' && e.className ? `.${e.className.trim().replace(/\s+/g, '.')}` : ''} "${(e as HTMLElement).innerText?.slice(0, 20).replace(/\s+/g, ' ')}"`;
   const things = [...document.querySelectorAll<HTMLElement>('.screen :is(button, input:not(#codeInput), .row[data-row], .slot:not(.on)), #hold button, #lab button, #showcase :is(button, input), #thumbs .tools button')].filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest('.osk:not(#codeKeys)'));
-  const scroller = (e: Element) => e.parentElement!.closest<HTMLElement>('.list, .slots, .page, .things, .entries, .screen .cards, #overText, #lab, #showcase');
+  const scroller = (e: Element) => e.parentElement!.closest<HTMLElement>('.list, .slots, .page, .stash, .entries, .screen .cards, #overText, #lab, #showcase');
   const root = document.documentElement;
   if (root.scrollWidth > root.clientWidth || root.scrollHeight > root.clientHeight) found.push(`the page is ${root.scrollWidth} x ${root.scrollHeight}`);
   if (!things.length) found.push('nothing to tap');

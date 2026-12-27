@@ -273,15 +273,17 @@ for (const players of [1, 4])
       for (let i = 0; i < players - 1; i++) await press(page, i, 4);
     }
     // The question before a weapon is replaced, and everything about something of the gear
-    await tap(page, 'Enter');
+    const column = page.locator('.col').first();
+    await column.locator('[data-row="0"]').click();
     await expect(page.locator('.swap')).toBeVisible();
     await everySize(page, `shop${players}-swap`);
-    await tap(page, 'KeyQ');
+    await column.locator('[data-keep]').click();
     await expect(page.locator('.swap')).toHaveCount(0);
-    await tap(page, 'KeyD'); await tap(page, 'KeyR');
+    await column.locator('[data-gear="4"]').click();
+    await column.locator('[data-details]').click();
     await expect(page.locator('.about')).toHaveCount(1);
     await everySize(page, `shop${players}-gear`);
-    await tap(page, 'KeyR'); await tap(page, 'KeyQ');
+    await column.locator('[data-details]').click();
     // The wheel moves the page of the shop and nothing else
     await page.setViewportSize({ width: 800, height: 600 });
     await tap(page, 'Tab'); await tap(page, 'Tab'); // the last round, the stats may all fit
