@@ -1143,11 +1143,11 @@ export const BROOD = {
   /** With so many hatchlings alive the eggs wait, and for every further player */
   young: 15, youngPerPlayer: 6,
   /** Seconds from one brood to the next, and how many come out. health: share of what their mother has. away, within: how far from the closest player it is laid. apart: from the next egg. */
-  egg: { seconds: 7, brood: 4, health: 0.2, away: 200, within: 780, apart: 230 },
+  egg: { seconds: 6, brood: 4, health: 0.2, away: 200, within: 780, apart: 230 },
   /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
   scream: { near: 150, windup: 0.9, radius: 215, push: 900, damage: 5, rest: 5 },
   /** Times the damage of her and her brood in the first wave that is hers alone, and so much more for every further player. With other bosses: TOGETHER */
-  fierce: { base: 1.5, perPlayer: 0.4 },
+  fierce: { base: 2.1, perPlayer: 0.9 },
 };
 
 /**
@@ -1192,7 +1192,7 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
 /** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches: that one for 1, 2, 3 and 4 players, measured so that the goal is about as hard for every team */
-export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [4, 3.1, 2.2, 2.6] };
+export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [7, 5, 3.3, 3.3] };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
