@@ -29,16 +29,21 @@ export interface NetCallbacks {
   seats(): void;
   /** A new run starts or we entered a running one */
   run(sim: Sim, seed: number): void;
-  /** The run is over and everybody is back in the lobby. Comes after seats(). */
-  lobby(): void;
+  /** The run is over and everybody is back in the lobby. Comes after seats(). lost: the server has begun anew and knows nothing about it any more */
+  lobby(lost: boolean): void;
   notice(kind: NoticeKind, pid: number): void;
-  status(s: 'connected' | 'reconnecting'): void;
+  /** full: there is no place or no room yet, it goes on trying. Only in a visit. */
+  status(s: 'connected' | 'reconnecting' | 'full'): void;
   /** The session is over for us */
   end(code: ErrorCode): void;
 }
 
 const RETRY_MS = 1000;
 const GIVE_UP_MS = 85_000;
+/** In a visit nobody types a code again, so it goes on trying as long as the page is open. After these it would not help. */
+const FINAL: ReadonlySet<ErrorCode> = new Set(['version', 'taken', 'moved']);
+/** What a visit says about itself right now. null: nobody sits at this screen. */
+export type Hello = () => ClientMessage | null;
 
 export class NetGame {
   code = '';
@@ -48,6 +53,10 @@ export class NetGame {
   /** Name and device of every player id */
   profiles: Profile[] = [];
   own: number[] = [];
+  /** Who it is for the lobby of Couchgames, by player id. Empty in a game with a code. */
+  people: readonly (string | null)[] = [];
+  /** Which run it is, for its result */
+  match = '';
   /** Settings of the room. Only the host may change them. */
   settings: MatchSettings = DEFAULT_SETTINGS;
   host = false;
@@ -65,6 +74,10 @@ export class NetGame {
 
   private token = '';
   private socket: Socket | null = null;
+  /** Only in a visit */
+  private hello: Hello | null = null;
+  private opened = false;
+  private trying = false;
   private ended = false;
   private lostAt = 0;
   private buffer: Snapshot[] = [];
@@ -96,6 +109,44 @@ export class NetGame {
   join(code: string, players: number, chars?: CharacterId[], profiles?: Profile[]): void {
     this.open({ t: 'join', code, players, chars, profiles, build: this.build });
   }
+  /** Out of the lobby of Couchgames. The places come back with what hello says, however long it takes and from whatever page. */
+  visit(hello: Hello): void {
+    this.hello = hello;
+    this.tell();
+  }
+  /** Something about the people at this screen or their group has changed */
+  tell(): void {
+    if (this.ended || !this.hello) return;
+    const message = this.hello();
+    if (!message) { this.hangUp(); return; }
+    if (!this.socket) { this.open(message); return; }
+    if (this.opened) this.send(message);
+  }
+  private hangUp(): void {
+    const { socket } = this;
+    this.socket = null;
+    socket?.close();
+  }
+  /** Another try in a moment. Only one is on its way at a time. */
+  private again(): void {
+    if (this.trying) return;
+    this.trying = true;
+    this.later(() => { this.trying = false; this.tell(); }, RETRY_MS);
+  }
+  private lost(): void {
+    this.lostAt ||= this.now();
+    this.again();
+  }
+  private refused(code: ErrorCode): void {
+    if (!this.hello || FINAL.has(code)) { this.finish(code); return; }
+    const full = code === 'full' || code === 'busy';
+    // Somebody else comes to this screen, but whoever leaves for them is still there. The others here just go on.
+    if (full && this.online) { this.again(); return; }
+    this.hangUp();
+    this.lost();
+    this.cb.status(full ? 'full' : 'reconnecting');
+  }
+
   /** Lobby only. Shown right away, the server confirms it with the next list of seats. */
   choose(pid: number, char: CharacterId): void {
     this.chars[pid] = char;
@@ -131,12 +182,13 @@ export class NetGame {
   }
 
   private open(hello: ClientMessage): void {
-    let opened = false;
+    let opened = this.opened = false;
     const socket: Socket = this.connect({
-      open: () => { opened = true; socket.send(JSON.stringify(hello)); },
+      open: () => { if (socket === this.socket) this.opened = true; opened = true; socket.send(JSON.stringify(this.hello?.() ?? hello)); },
       message: (d) => { if (socket === this.socket) typeof d === 'string' ? this.text(JSON.parse(d) as ServerMessage) : this.snapshot(d); },
       close: () => {
         if (this.ended || socket !== this.socket) return;
+        if (this.hello) { this.socket = null; if (!this.lostAt) this.cb.status('reconnecting'); this.lost(); return; }
         if (!this.token) { this.finish(opened ? 'lost' : 'unreachable'); return; }
         if (!this.lostAt) { this.lostAt = this.now(); this.cb.status('reconnecting'); }
         if (this.now() - this.lostAt > GIVE_UP_MS) { this.finish('lost'); return; }
@@ -161,15 +213,18 @@ export class NetGame {
         if (this.lostAt) { this.lostAt = 0; this.asked = 0; this.back = true; this.buffer = []; this.cb.status('connected'); }
         break;
       case 'seats':
+        // What was sent for other people here says nothing about these
+        if (m.own.join() !== this.own.join()) this.pending = [];
         this.seats = m.seats;
         this.chars = m.chars;
         this.profiles = m.profiles;
         this.own = m.own;
+        this.people = m.people ?? [];
         this.ownSet = new Set(m.own);
         this.running = m.running;
         this.settings = m.settings;
         this.host = m.host;
-        if (!m.running && this.sim) { this.reopen(); this.cb.seats(); this.cb.lobby(); } else this.cb.seats();
+        if (!m.running && this.sim) { const lost = this.back; this.reopen(); this.cb.seats(); this.cb.lobby(lost); } else this.cb.seats();
         break;
       case 'run': {
         const sim = new Sim(m.seed, m.count, { mode: m.mode, rounds: m.rounds, friendlyFire: m.friendlyFire });
@@ -183,6 +238,7 @@ export class NetGame {
         sim.generator = null;
         sim.coins = m.coins.map((c) => ({ ...c, px: c.x, py: c.y, vx: 0, vy: 0, age: 1, pull: false }));
         this.sim = sim;
+        this.match = m.match;
         this.running = true;
         this.buffer = [];
         this.pending = [];
@@ -198,7 +254,7 @@ export class NetGame {
         break;
       }
       case 'notice': this.cb.notice(m.kind, m.pid); break;
-      case 'error': this.finish(m.code); break;
+      case 'error': this.refused(m.code); break;
     }
   }
 

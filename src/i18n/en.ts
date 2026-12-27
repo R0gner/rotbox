@@ -429,6 +429,7 @@ export const en = {
     note: 'Everybody chooses with left and right. People can come and go at any time.',
     choosing: 'Choosing a figure', away: 'Away, a bot plays',
     dropped: (who: string) => `${who} is away, a bot takes over`,
+    full: 'There is no place yet. Trying again …',
   },
 
   online: {
@@ -477,6 +478,8 @@ export const en = {
       unreachable: 'The game server cannot be reached.',
       lost: 'The connection to the game was lost.',
       closed: 'The game was closed.',
+      taken: 'Somebody else is already playing in this place.',
+      moved: 'You are playing on another page now.',
     },
   },
 

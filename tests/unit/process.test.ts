@@ -53,6 +53,7 @@ const ODD: unknown[] = [null, true, -1, 1e308, 1.5, '', 'x', [], [[]], {}, { toS
 const FIELDS = {
   create: ['players', 'chars', 'profiles', 'build'], join: ['code', 'players', 'chars', 'profiles', 'build'], resume: ['token', 'build'],
   add: ['char', 'profile'], profile: ['pid', 'profile'], char: ['pid', 'char'], settings: ['settings'], drop: ['pid'], start: [], goOn: [], lobby: ['pid'],
+  visit: ['visit', 'build', 'seats', 'group', 'settings'],
   buy: ['pid', 'index', 'slot'], lock: ['pid', 'index', 'on'], heal: ['pid'], reroll: ['pid'], ready: ['pid', 'on'], pause: ['pid', 'on'], continue: ['pid'],
 };
 
@@ -66,11 +67,12 @@ test('whatever is in a message, the server and the games of others go on', async
   // First without a room, each on a connection of its own, then everything inside of one
   const sent: Record<string, unknown>[] = [];
   for (const [t, fields] of Object.entries(FIELDS)) for (const f of fields) for (const v of ODD) sent.push({ t, build, code: 'AAAA', token: 'x', players: 1, pid: 0, index: 0, [f]: v });
-  const entering = sent.filter((m) => ['create', 'join', 'resume'].includes(String(m.t)));
+  const entering = sent.filter((m) => ['create', 'join', 'resume', 'visit'].includes(String(m.t)));
   for (const m of entering) {
     const c = await connect();
     c.say(m);
-    await until(() => c.got.length > 0 || c.closed);
+    // A visit that makes no sense gets no answer at all
+    if (m.t === 'visit') await sleep(5); else await until(() => c.got.length > 0 || c.closed);
     c.say({ t: 'leave' });
     c.ws.close();
   }
@@ -139,6 +141,29 @@ test('one address has five rooms, and one is gone once the last one has left it'
   guest.say({ t: 'join', code: code(host), players: 1, build });
   await until(() => guest.has('room'));
   leave(guest);
+}, 30_000);
+
+test('a visit out of the lobby opens a room with the same limits, without a code, and does not hold up a new version', async () => {
+  const before = await open(), { playing } = (await health())!, home = '203.0.113.77', secret = (i: number) => `a-long-random-visit-${i}`;
+  const visit = (i: number, id: string) => ({ t: 'visit', build, visit: secret(i), seats: [{ id, key: `key-${id}`, char: 'medic', profile: { name: id, device: 'touch' } }], group: { revision: 1, host: 'a', people: ['a', 'b'] }, settings: {} });
+  const all = await Promise.all(Array.from({ length: 6 }, () => connect(home))), friend = await connect(), old = await connect();
+  for (const [i, c] of all.entries()) { c.say(visit(i, 'a')); await until(() => c.got.length > 0); }
+  expect(all.map((c) => errors(c).join())).toEqual(['', '', '', '', '', 'busy']);
+  // From anywhere: the visit counts, not the address
+  friend.say(visit(0, 'b'));
+  await until(() => friend.got.some((m) => m.t === 'seats' && m.people?.join() === 'a,b,,'));
+  expect([await open(), code(friend), (await health())!.playing]).toEqual([before + 5, '', playing]);
+  old.say({ ...visit(0, 'b'), build: 'older' });
+  await until(() => errors(old).length > 0);
+  expect(errors(old)).toEqual(['version']);
+  // Nobody comes in with a code, not even with the visit instead of one
+  for (const c of ['', secret(0), `visit ${secret(0)}`]) old.say({ t: 'join', code: c, players: 1, build });
+  await until(() => errors(old).length === 4);
+  expect(errors(old).slice(1)).toEqual(['notFound', 'notFound', 'notFound']);
+  friend.say({ t: 'start' });
+  await until(async () => (await health())!.playing === playing + 1);
+  [...all, friend, old].forEach(leave);
+  await until(async () => (await open()) === before, 3);
 }, 30_000);
 
 test('an error ends the connection it belongs to, with one line in the log', () => {

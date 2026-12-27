@@ -14,7 +14,7 @@ import { InfoBox } from './infobox';
 import { IDLE, Inputs, NOBODY, Pad, SCROLL_SPEED, type Device, type MenuButton, type MenuInput } from './input';
 import { LabPanel } from './labpanel';
 import { icon, loadIcons } from './icons';
-import { findLobby, type Member } from './lobby';
+import { findLobby, type Company, type Member } from './lobby';
 import { choice as chooser, either, glass, named, names, num, roundName, roundWinner, spoken } from './markup';
 import { notice } from './omentext';
 import { PadMenu } from './padmenu';
@@ -27,8 +27,10 @@ import { trackAfter, trackFor, type Scene, type Situation } from './music';
 import { canShare, couldFill, fillScreen, isApp, isPhone, noKeyboardLeft, onTouch, stepsBack } from './phone';
 import { stepVolume, VOLUME_STEPS, type Bus } from './mixer';
 import { NetGame, webSocketConnect } from './net/client';
-import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen, normalizeCode, readSettings, type BotChoice, type MatchSettings, type Profile } from './net/protocol';
-import { PLAYER_CSS, Renderer } from './render/renderer';
+import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen, normalizeCode, readSettings, type BotChoice, type ClientMessage, type ErrorCode, type MatchSettings, type Profile } from './net/protocol';
+import { Renderer } from './render/renderer';
+import { PLAYER_CSS, paint } from './colors';
+import { resultOf } from './result';
 import { Bots, botInput, botShop } from './sim/bot';
 import { leaders, ringCloses } from './sim/arena';
 import { ARENA, BOT_SKILLS, CHARACTERS, GOAL, arenaShare, toCharacter, type CharacterId } from './sim/content';
@@ -110,6 +112,8 @@ async function boot(): Promise<void> {
   let sim: Sim;
   let demo = true;
   let net: NetGame | null = null;
+  /** Everybody on their own device, out of the lobby of Couchgames: always online, and only the people of this device are here */
+  const away = company?.own ? company : null;
   /** Devices that asked for a seat in the online lobby and wait for the answer */
   let waiting: Device[] = [];
   let acc = 0, last = performance.now(), savedAt = last;
@@ -195,7 +199,7 @@ async function boot(): Promise<void> {
   /** Lab runs are for trying things out: they never count as a record and are nothing to keep. */
   const isLabRun = () => sim.lab !== null;
   const inCalm = (ears: { x: number; y: number } | null) => { const calm = calms(sim); return !!ears && calm.length > 0 && paceAt(calm, ears.x, ears.y) < 1; };
-  const locals = (): LocalPlayer[] => (net ? joined.slice(0, net.own.length).map((device, i) => ({ pid: net!.own[i]!, device })) : joined.map((device, pid) => ({ pid, device })).filter((l) => l.device !== NOBODY));
+  const locals = (): LocalPlayer[] => (net ? joined.slice(0, net.own.length).map((device, i) => ({ pid: net!.own[i]!, device })) : joined.map((device, pid) => ({ pid, device }))).filter((l) => l.device !== NOBODY);
 
   // ── Names ────────────────────────────────────────────────────────
 
@@ -211,7 +215,7 @@ async function boot(): Promise<void> {
   }
   ui.deviceName = deviceName;
   ui.forArena = () => (net?.settings ?? settings).mode === 'arena';
-  names.of = (pid) => (company ? called[pid] ?? '' : net ? net.profiles[pid]?.name ?? '' : joined[pid] ? deviceName(joined[pid]) : '');
+  names.of = (pid) => (company && !away ? called[pid] ?? '' : net ? net.profiles[pid]?.name ?? '' : joined[pid] ? deviceName(joined[pid]) : '');
 
   // ── People from the lobby ────────────────────────────────────────
 
@@ -220,7 +224,9 @@ async function boot(): Promise<void> {
   /** Seconds that somebody is away already */
   const awayFor = new Map<string, number>();
   const chosen = new Map<string, CharacterId>();
-  const deviceOf = (m: Member): Device => inputs.device(m.device)!;
+  /** What the only person at their own device has used last, whatever they came with */
+  let handy: Device | null = null;
+  const deviceOf = (m: Member): Device => (company?.alone && handy) || inputs.device(m.device)!;
   /** Between two runs everybody has a seat, in the order of the lobby */
   function seatEverybody(): void {
     if (!company) return;
@@ -230,7 +236,7 @@ async function boot(): Promise<void> {
     called = all.map((m) => m.name);
     all.forEach((m, i) => { if (!chosen.has(m.id)) chosen.set(m.id, choice(i)); });
   }
-  if (company) ui.visit = (seat) => { const m = company.members()[seat]; return !m || m.there ? '' : m.choosing ? t.lobby.choosing : t.lobby.away; };
+  if (company) ui.visit = (seat) => { const all = company.members(), m = away ? all.find((x) => x.id === net?.people[seat]) : all[seat]; if (away) return m?.choosing ? t.lobby.choosing : ''; return !m || m.there ? '' : m.choosing ? t.lobby.choosing : t.lobby.away; };
   /** Somebody has come, gone or changed places with a bot */
   function recast(): void {
     lookAfterPeople();
@@ -241,6 +247,7 @@ async function boot(): Promise<void> {
   /** In the middle of a run it goes on like online: a bot looks after whoever is away, whoever leaves is out, and whoever comes gets the place of a bot or a new one */
   function followPeople(dt: number): void {
     if (!company) return;
+    if (away) { followOwn(away); return; }
     if (demo) { seatEverybody(); return; }
     const all = company.members();
     cast.forEach((id, pid) => {
@@ -253,6 +260,19 @@ async function boot(): Promise<void> {
     const nobody = !all.some((m) => m.there);
     if (nobody) pause(null); // nobody would see what the bots do
     for (const m of all) followOne(m, nobody ? 0 : dt);
+  }
+  /** Controllers that were there in the last frame */
+  let plugged: Device[] = [];
+  /** On their own device: the server knows who has which place, this screen only who sits here with what */
+  function followOwn(visit: Company): void {
+    const used = visit.alone ? inputs.devices.find((d) => d instanceof Pad && d.connected && d.busy) : null;
+    if (used) handy = used;
+    const all = visit.members(), seats = net?.own.length ? net.own.map((pid) => all.find((m) => m.id === net!.people[pid])) : all, before = joined;
+    joined = seats.map((m) => (m ? deviceOf(m) : NOBODY));
+    if (joined.some((d, i) => d.kind !== before[i]?.kind)) net?.tell(); // the others see what everybody plays with
+    if (plugged.some((d) => !d.connected && joined.includes(d))) pause(null);
+    plugged = joined.filter((d) => d instanceof Pad && d.connected);
+    if (demo) keepCursor();
   }
   function leaveRun(pid: number): void {
     const who = called[pid]!;
@@ -289,6 +309,16 @@ async function boot(): Promise<void> {
   }
 
   // ── Characters ───────────────────────────────────────────────────
+
+  /** Everything about this device that the server has to know, see Visit in protocol.ts. null: nobody sits here at the moment */
+  function hello(visit: Company): ClientMessage | null {
+    const all = visit.members();
+    if (!all.length) return null;
+    return {
+      t: 'visit', visit: visit.visit, build: __BUILD__, group: visit.group, settings: net?.seats.length ? net.settings : settings,
+      seats: all.map((m, i) => ({ id: m.id, key: m.key, char: choice(i), profile: { name: m.name, device: deviceOf(m).kind, color: m.color } })),
+    };
+  }
 
   /** Remembered per seat at this screen, and per person as long as the lobby knows them */
   const choice = (i: number) => chosen.get(cast[i] ?? '') ?? toCharacter(store.get(`char${i}`));
@@ -431,7 +461,7 @@ async function boot(): Promise<void> {
     switch (mode) {
       case 'title': return [on('confirm', changing.has(entries()[ui.menuIndex]!) ? h.change : h.select)];
       case 'setup': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : mayLeave(d) ? [on('back', joined.length > 1 && !company ? t.setup.leave : h.back)] : []), ...info] : joined.length < MAX_PLAYERS ? [on('confirm', h.join)] : [];
-      case 'lobby': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : joined.length > 1 && mayLeave(d) ? [on('back', t.setup.leave)] : []), ...info] : net?.seats.some(isOpen) ? [on('confirm', h.join)] : [];
+      case 'lobby': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : !company && joined.length > 1 && mayLeave(d) ? [on('back', t.setup.leave)] : []), ...info] : !company && net?.seats.some(isOpen) ? [on('confirm', h.join)] : [];
       case 'connecting': return [on('back', h.cancel)];
       case 'pads': return []; // says it itself
       case 'soundlab': return [
@@ -534,6 +564,7 @@ async function boot(): Promise<void> {
   }
   /** Back from the attempt to get into a game. The cursor is on what was tried. */
   function stopConnecting(): void {
+    if (company) { company.leave(); return; }
     endGame();
     openOnlineMenu(attempt);
   }
@@ -561,10 +592,11 @@ async function boot(): Promise<void> {
     if (!plain) fillOnce();
     seatEverybody();
     demo = false;
-    const mates = plain ? [] : team(), away = company?.members().map((m) => !m.there) ?? [];
+    match = newMatch();
+    const mates = plain ? [] : team(), asleep = company?.members().map((m) => !m.there) ?? [];
     const enlist = (s: Sim) => {
       mates.forEach((b, i) => { s.players[joined.length + i]!.cpu = b.skill; });
-      if (away.includes(false)) away.forEach((is, i) => { if (is) s.players[i]!.cpu = 'normal'; });
+      if (asleep.includes(false)) asleep.forEach((is, i) => { if (is) s.players[i]!.cpu = 'normal'; });
     };
     newSim(joined.length + mates.length, enlist, { characters: [...choices(), ...mates.map((b) => b.char)], friendlyFire: !plain && settings.friendlyFire, ...(plain ? {} : { mode: settings.mode, rounds: settings.rounds }) });
     sim.endless = plain;
@@ -589,6 +621,7 @@ async function boot(): Promise<void> {
     sound.ui('start');
     setMode('game');
   }
+  /** code: null for a new game, and in a visit */
   function goOnline(code: string | null): void {
     if (code && !autoplay) fillOnce(); // whoever joins does not tap again when the host starts
     const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
@@ -599,20 +632,23 @@ async function boot(): Promise<void> {
       seats: () => {
         while (waiting.length && joined.length < game.own.length) joined.push(waiting.shift()!);
         if (!game.seats.some(isOpen)) waiting = [];
+        if (away) hosting &&= game.host; // whoever was the host may have changed something meanwhile
         if (game.host && !hosting) {
           hosting = true;
           // Whoever creates a game brings their settings along, whoever takes over later goes on with those of the game
-          if (code) settings = game.settings; else game.send({ t: 'settings', settings });
+          if (code || away) settings = game.settings; else game.send({ t: 'settings', settings });
         }
         renderer.focus = game.sim && !demo ? new Set(game.own) : null;
         ui.refresh();
-        gesture.address(`${location.pathname}${location.search}#${game.code}`);
+        if (away) paint(game.profiles.map((p) => p.color)); else gesture.address(`${location.pathname}${location.search}#${game.code}`);
         if (mode === 'connecting') setMode('lobby');
       },
       run: (s, seed) => {
         forgetRun();
+        const begins = demo;
         demo = false;
         sim = s;
+        match = game.match;
         warned = beat = 0;
         renderer.reset(s, seed);
         inputs.keyboard.aimByKeys();
@@ -620,9 +656,10 @@ async function boot(): Promise<void> {
         shopWave = 0;
         sound.ui('start');
         sound.tracks.rewind();
-        if (!inPause()) setMode('game');
+        if (begins || !inPause()) setMode('game');
       },
-      lobby: () => {
+      lobby: (lost) => {
+        if (lost) ui.toast(t.online.errors.closed, true);
         startDemo();
         releaseKeys();
         reopenedAt = performance.now();
@@ -633,8 +670,13 @@ async function boot(): Promise<void> {
         // Somebody has ended our pause: the menu goes with it, otherwise it would ask for the next one
         if (kind === 'continued' && !demo && inPause()) setMode('game');
       },
-      status: (s) => ui.status(s === 'reconnecting' ? t.online.reconnecting : null),
+      status: (s) => {
+        // Before anybody was in, the whole screen says that it is being tried
+        const trying = s === 'reconnecting' && mode === 'connecting' ? null : t.online.reconnecting;
+        ui.status(s === 'connected' ? null : s === 'full' ? t.lobby.full : trying);
+      },
       end: (error) => {
+        if (away) { endVisit(error); return; }
         ui.toast(t.online.errors[error], true);
         sound.ui('no');
         net = null;
@@ -644,9 +686,40 @@ async function boot(): Promise<void> {
     });
     net = game;
     setMode('connecting');
+    ui.connecting(null);
+    if (away) { away.onChange(() => game.tell()); game.visit(() => hello(away)); return; }
     const profiles = joined.map(profile);
     if (code) game.join(code, joined.length, choices(), profiles); else game.create(joined.length, choices(), profiles);
   }
+  const LOADED = 'rotbox.loaded';
+  /** This page is of no use any more, and trying again by itself would not help */
+  function endVisit(error: ErrorCode): void {
+    net = null;
+    // The server is newer: so is the page, once it is loaded again. Only one try for each version, or it might never end.
+    if (error === 'version' && sessionStorage.getItem(LOADED) !== __BUILD__) {
+      sessionStorage.setItem(LOADED, __BUILD__);
+      location.reload();
+      return;
+    }
+    endGame();
+    ui.connecting(t.online.errors[error]);
+    setMode('connecting');
+  }
+
+  // ── Results for the evening ──────────────────────────────────────
+
+  const newMatch = () => Array.from({ length: 3 }, () => Math.random().toString(36).slice(2)).join('');
+  /** Which run this is. Online the server says so, and it is the same on every device. */
+  let match = '', told = '';
+  /** The lobby hears about a match as soon as it is decided, once */
+  function tellResult(): void {
+    if (!company || demo || told === match) return;
+    const result = resultOf(sim, match, net ? net.people : cast);
+    if (!result) return;
+    told = match;
+    company.result(result);
+  }
+
   // ── The saved run ────────────────────────────────────────────────
 
   /** In the lobby a run belongs to the visit, the one of this browser is left alone */
@@ -656,7 +729,7 @@ async function boot(): Promise<void> {
     if (throwaway || demo || net || isLabRun()) return;
     if (sim.phase === 'over') { forgetRun(); return; }
     try {
-      store.set(RUN, JSON.stringify({ seed, ...(company ? { visit: company.visit, cast } : { devices: joined.map((d) => d.id) }), sim: saveSim(sim) }));
+      store.set(RUN, JSON.stringify({ seed, ...(company ? { visit: company.visit, cast, match } : { devices: joined.map((d) => d.id) }), sim: saveSim(sim) }));
     } catch {
       forgetRun(); // storage is full: rather no save than an outdated one
     }
@@ -687,10 +760,11 @@ async function boot(): Promise<void> {
     }
   }
   /** The page was loaded again. Whoever has left meanwhile goes in followPeople(). */
-  function restoreVisit(run: { visit?: unknown; cast?: unknown; seed: number }, saved: Sim): boolean {
+  function restoreVisit(run: { visit?: unknown; cast?: unknown; match?: unknown; seed: number }, saved: Sim): boolean {
     const all = company!.members();
     if (run.visit !== company!.visit || !Array.isArray(run.cast) || !run.cast.some((id) => all.some((m) => m.id === id))) return false;
     demo = false;
+    match = typeof run.match === 'string' ? run.match : newMatch();
     cast = run.cast.map((id) => (typeof id === 'string' ? id : null));
     joined = cast.map((id) => { const m = all.find((x) => x.id === id); return m ? deviceOf(m) : NOBODY; });
     called = cast.map((id) => all.find((m) => m.id === id)?.name ?? '');
@@ -931,7 +1005,7 @@ async function boot(): Promise<void> {
     up('title', from);
   }
   const closeSetup = () => upToTitle(openSetup), closeOnline = () => upToTitle(openOnline), closeDev = () => up('title', openDev);
-  const closeSettings = () => up(demo ? 'title' : 'pause', openSettings), closeSteering = () => up('settings', openSteering);
+  const closeSettings = () => up(!demo ? 'pause' : net ? 'lobby' : 'title', openSettings), closeSteering = () => up('settings', openSteering);
   function closeCatalogue(): void { up('dev', openCatalogue); }
   const openGraphics: Entry = ['', () => setMode('graphics')], openSound: Entry = ['', () => setMode('sound')];
   const closeGraphics = () => up('settings', openGraphics), closeSound = () => up('settings', openSound);
@@ -1004,6 +1078,7 @@ async function boot(): Promise<void> {
     if (sim.phase === 'goal') ask('stop'); else quitRun();
   }
   function leaveGame(): void {
+    if (company) { company.leave(); return; }
     if (othersHere()) ask('leave'); else leaveOnline();
   }
   const openPause = () => pause(seatFor(pointer()) >= 0 ? pointer() : null);
@@ -1077,8 +1152,7 @@ async function boot(): Promise<void> {
       case 'lobby': return [
         [t.online.start, startOnline],
         ...(net?.host ? [chooseMode(), modeOption()] : []),
-        [canShare() ? either(t.online.copy, t.online.shareLink) : t.online.copy, copyLink],
-        [t.online.leave, leaveOnline],
+        ...(company ? [openSettings, ...toLobby()] : [[canShare() ? either(t.online.copy, t.online.shareLink) : t.online.copy, copyLink], [t.online.leave, leaveOnline]] satisfies Entry[]),
         ...botEntries(),
       ];
       case 'pause': return [
@@ -1087,7 +1161,7 @@ async function boot(): Promise<void> {
         ...(!company && touch.active && isPhone() && couldFill() ? [[t.menu.fullscreen, fullscreen] satisfies Entry] : []),
         openSettings,
         ...othersEntry(),
-        net ? [t.online.leave, leaveOnline] : [t.menu.toTitle, quitRun],
+        ...outOfRun(),
         ...toLobby(),
       ];
       case 'settings': return [
@@ -1103,7 +1177,7 @@ async function boot(): Promise<void> {
         // During a game everybody finds their own in the pause menu
         ...(demo && !company ? locals().map(({ pid }, i) => deviceEntry(i, t.settings.plays(ui.name(pid)))) : []),
         openKeys,
-        ...(touch.connected && !company ? [openTouch] : []),
+        ...(touch.connected && (!company || away) ? [openTouch] : []),
         ...(!company || realPads().length ? [openTest] : []),
         [t.settings.back, closeSteering],
       ];
@@ -1161,17 +1235,19 @@ async function boot(): Promise<void> {
       case 'over': return sim.phase === 'goal' ? atGoal() : [
         [sim.arena ? t.arena.rematch : t.menu.again, () => (net ? startOnline() : startLocal())],
         ...othersEntry(),
-        net ? [t.online.leave, leaveOnline] : [t.menu.toTitle, quitRun],
+        ...outOfRun(),
         ...toLobby(),
       ];
       default: return [];
     }
   }
+  /** On their own devices there is only one way out, the one to the lobby */
+  const outOfRun = (): Entry[] => (away ? [] : [net ? [t.online.leave, leaveOnline] : [t.menu.toTitle, quitRun]]);
   /** Online only the host decides. Whoever leaves the others behind is asked first: there is nothing else to press. */
   function atGoal(): Entry[] {
-    const leave: Entry = [net ? t.online.leave : t.menu.toTitle, leaveEnd];
+    const leave: Entry = away ? openLobby : [net ? t.online.leave : t.menu.toTitle, leaveEnd];
     if (net && !net.host) return [leave];
-    return [[t.over.goOn, () => (net ? net.send({ t: 'goOn' }) : sim.goOn())], [t.menu.again, () => (net ? startOnline() : startLocal())], ...othersEntry(), leave, ...toLobby()];
+    return [[t.over.goOn, () => (net ? net.send({ t: 'goOn' }) : sim.goOn())], [t.menu.again, () => (net ? startOnline() : startLocal())], ...othersEntry(), leave, ...(away ? [] : toLobby())];
   }
   /** Below the result while the others wait for the host */
   const goalNote = () => (net && sim.phase === 'goal' ? `${net.host ? t.over.decide : t.over.hostDecides} ${t.shop.timeLeft(net.shopLeft)}` : '');
@@ -1288,15 +1364,15 @@ async function boot(): Promise<void> {
     for (const [d, m] of read) {
       const i = joined.indexOf(d);
       if (i < 0) {
-        if (!m.join || waiting.includes(d) || !game.seats.some(isOpen)) continue;
+        if (company || !m.join || waiting.includes(d) || !game.seats.some(isOpen)) continue;
         game.send({ t: 'add', char: choice(joined.length + waiting.length), profile: profile(d) });
         waiting.push(d);
         m.confirm = false;
         continue;
       }
-      if (joined.length > 1 && m.back && mayLeave(d)) { padMenu.drop(d); game.send({ t: 'drop', pid: game.own[i]! }); joined = joined.filter((x) => x !== d); continue; }
-      if (joined.length === 1 && m.back && !busyWithBot(d)) ui.menuIndex = menuLength() - 1; // alone it would end the game, so it only points there
-      if (m.alt) typeName(d);
+      if (!company && joined.length > 1 && m.back && mayLeave(d)) { padMenu.drop(d); game.send({ t: 'drop', pid: game.own[i]! }); joined = joined.filter((x) => x !== d); continue; }
+      if ((company || joined.length === 1) && m.back && !busyWithBot(d)) ui.menuIndex = menuLength() - 1; // alone it would end the game, so it only points there
+      if (m.alt && !company) typeName(d);
       pageButton(d, m);
       scrollCard(d, m);
       if (busyWithBot(d)) continue;
@@ -1476,7 +1552,7 @@ async function boot(): Promise<void> {
     if (net.menuOver && inPause()) setMode('game');
     const open = inPause(), missing = joined.findIndex((d) => !d.connected), { own, pause } = net;
     // A menu without an owner stands for the player whose controller is missing
-    net.setMenu(open ? own[menuOf?.seat ?? Math.max(0, missing)] ?? null : null);
+    net.setMenu(open || covered ? own[menuOf?.seat ?? Math.max(0, missing)] ?? null : null);
     ui.hold(pause && (pause.countdown || !(open || own.includes(pause.by))) ? pause : null, waitingHere(), startText());
   }
 
@@ -1584,7 +1660,8 @@ async function boot(): Promise<void> {
   });
   // In a frame the keyboard only arrives once the frame has the focus
   if (company) addEventListener('pointerdown', () => window.focus(), { capture: true, passive: true });
-  addEventListener('keydown', () => sound.unlock());
+  addEventListener('keydown', () => { sound.unlock(); handy = inputs.keyboard; });
+  addEventListener('pointerdown', () => { handy = pointer(); });
   // Safari counts a controller as input only in this moment, the others with every button, see frame()
   addEventListener('gamepadconnected', () => { if (!document.hidden) sound.unlock(); });
   keepEscape();
@@ -1716,7 +1793,7 @@ async function boot(): Promise<void> {
   }
   function readLocal(): PlayerInput[] {
     return locals().map(({ pid, device }, i) => {
-      if (mode !== 'game' || net?.pause) return NEUTRAL;
+      if (mode !== 'game' || net?.pause || covered) return NEUTRAL;
       if (device === padMenu.operator) return i === 0 ? showcase.drive(sim, NEUTRAL) : NEUTRAL;
       if (autoplay && i === 0) return botInput(sim, pid);
       // The demo of the lab plays for the first player
@@ -1742,7 +1819,7 @@ async function boot(): Promise<void> {
     return Math.min(1, acc / TICK);
   }
 
-  /** The lobby shows something over the game: it stands still, and what is pressed belongs to the lobby */
+  /** The lobby shows something over the game: it stands still, online for everybody as in a menu, and what is pressed belongs to the lobby */
   let covered = false, soundAt = 0;
   function followCover(now: number): void {
     if (!company) return;
@@ -1776,13 +1853,14 @@ async function boot(): Promise<void> {
     const alpha = advance(dt);
     if (!net || demo) { const ev = sim.events; sim.events = []; react(ev); }
     followPhase();
+    tellResult();
     simMs += (performance.now() - t0 - simMs) * 0.05;
 
     const byTouch = playing() ? locals().find((l) => l.device === touch) : undefined;
     touchView.update(!!byTouch, mode === 'game' ? sim : null, byTouch?.pid ?? 0, !!padMenu.operator);
     renderer.thumbs = touchView.room;
     const t1 = performance.now();
-    renderer.render(sim, alpha, held() || covered ? 0 : dt);
+    renderer.render(sim, alpha, held() || (covered && !net) ? 0 : dt);
     drawMs += (performance.now() - t1 - drawMs) * 0.05;
     if (playing()) ui.hud(sim, locals(), net?.bots ?? new Set());
     labPanel.update(playing() && mode === 'game' ? sim : null, locals(), now);
@@ -1803,10 +1881,14 @@ async function boot(): Promise<void> {
 
   await pictures;
   // With an invite in the address the player came to join, the saved run waits
-  if (throwaway || isInvited() || !restoreRun()) title();
+  function openFirst(): void {
+    if (away) { startDemo(); goOnline(null); return; }
+    if (throwaway || isInvited() || !restoreRun()) title();
+  }
+  openFirst();
   if (isInvited()) openOnlineMenu(joinGame);
   if (tryOut) { joined = [inputs.keyboard]; startLab([toCharacter(tryOut)]); }
-  if (stress || autoplay) { joined = [inputs.devices[0]!]; if (invited) goOnline(invited); else startLocal(); }
+  if (!away && (stress || autoplay)) { joined = [inputs.devices[0]!]; if (invited) goOnline(invited); else startLocal(); }
   // Read access for automated tests
   Object.assign(window, { __ROTBOX__: {
     get sim() { return sim; }, get mode() { return mode; }, get net() { return net; }, get perf() { return { fps, simMs, drawMs, backend: renderer.backend }; },

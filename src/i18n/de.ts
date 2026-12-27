@@ -292,6 +292,7 @@ export const de: Messages = {
     note: 'Alle wählen mit links und rechts. Man kann jederzeit dazukommen oder gehen.',
     choosing: 'Wählt eine Figur', away: 'Nicht da, ein Bot spielt',
     dropped: (who) => `${who} ist nicht da, ein Bot übernimmt`,
+    full: 'Noch kein Platz frei. Neuer Versuch …',
   },
 
   online: {
@@ -340,6 +341,8 @@ export const de: Messages = {
       unreachable: 'Der Spielserver ist nicht erreichbar.',
       lost: 'Die Verbindung zum Spiel ist abgebrochen.',
       closed: 'Das Spiel wurde beendet.',
+      taken: 'Auf diesem Platz spielt schon jemand anderes.',
+      moved: 'Du spielst jetzt auf einer anderen Seite.',
     },
   },
 

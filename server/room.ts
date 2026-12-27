@@ -1,4 +1,5 @@
 /** One online session. The server owns the game state, so the run goes on no matter who disconnects. */
+import { randomUUID } from 'node:crypto';
 import { forfeit } from '../src/sim/arena';
 import { Bots, botInput, botShop } from '../src/sim/bot';
 import { ARENA, toCharacter, type CharacterId } from '../src/sim/content';
@@ -6,8 +7,9 @@ import { WORLD_H, WORLD_W } from '../src/sim/map';
 import { BTN_ALL, Sim, type GameEvent, type PlayerInput } from '../src/sim/sim';
 import {
   DEFAULT_SETTINGS, MAX_PLAYERS, SNAPSHOT_TICKS, Writer, cleanProfile, decodeInput, encodeSnapshot, readSettings, slowState, statistics,
-  type ClientMessage, type MatchSettings, type NoticeKind, type Profile, type Seat, type ServerMessage,
+  type ClientMessage, type ErrorCode, type MatchSettings, type NoticeKind, type Profile, type Seat, type ServerMessage, type Visit,
 } from '../src/net/protocol';
+import { Guests } from './guests';
 
 /** A disconnected player's character is played by a bot for this long, then the slot becomes free. A room that nobody has played in waits as long for somebody to return. */
 export const GRACE_SECONDS = 90;
@@ -48,6 +50,8 @@ export interface Member {
   own: number[];
   /** In the order of own */
   profiles: Profile[];
+  /** Who they are for the lobby of Couchgames, in the order of own. Empty in a room with a code. */
+  people: string[];
   queue: { seq: number; inputs: PlayerInput[] }[];
   last: PlayerInput[];
   ack: number;
@@ -68,6 +72,8 @@ export interface Member {
 }
 
 const writer = new Writer();
+/** In a visit the lobby decides who sits where, and what they are called */
+const BY_LOBBY: ReadonlySet<unknown> = new Set(['add', 'drop', 'profile']);
 
 /** The browser sends an input 60 times a second, whether anybody is there or not. The aim does not count: it changes by itself when others push the player around. */
 const moved = (a: PlayerInput, b: PlayerInput): boolean => a.mx !== b.mx || a.my !== b.my || a.buttons !== b.buttons;
@@ -76,6 +82,7 @@ export class Room {
   readonly members: Member[] = [];
   sim: Sim | null = null;
   private seed = 0;
+  private match = '';
   private frame = 0;
   /** Ticks since the last one was gone */
   emptyFor = 0;
@@ -92,10 +99,13 @@ export class Room {
   /** Chosen character by player id */
   private chars: CharacterId[] = [];
   private settings: MatchSettings = DEFAULT_SETTINGS;
+  /** Those of the host, or somebody has changed them. Before that they are only what the first device brought along. */
+  private settled = false;
   /** Plays the seats that are bots. Not to be confused with botInput, which takes over for people. */
   private bots = new Bots(0);
 
-  constructor(readonly code: string, private readonly makeSeed: () => number, private readonly pauseSeconds = PAUSE_SECONDS) {}
+  /** guests: the room belongs to a visit from the lobby of Couchgames. It has no code then, and only people of the visit come in. */
+  constructor(readonly code: string, private readonly makeSeed: () => number, private readonly pauseSeconds = PAUSE_SECONDS, private readonly guests: Guests | null = null) {}
 
   /** True when the room can be deleted */
   get dead(): boolean {
@@ -125,9 +135,26 @@ export class Room {
     return Array.from({ length: MAX_PLAYERS }, (_, i) => i).filter((i) => !taken.has(i)).sort((a, b) => bot(a) - bot(b));
   }
 
-  /** Who may change the settings: the creator, or whoever is next when they are gone */
+  /** Who may change the settings: the host of the lobby or the creator, or whoever is next when they are gone */
   private get host(): Member | undefined {
-    return this.members.find((m) => m.link);
+    const there = this.members.filter((m) => m.link);
+    return there.find((m) => this.guests && m.people.includes(this.guests.host)) ?? there[0];
+  }
+
+  private newMember(link: Link | null, token: string): Member {
+    // A visit that only stands open does not count as playing: nobody has done anything for it
+    return { link, token, own: [], profiles: [], people: [], queue: [], last: [], ack: 0, silent: 0, awayFor: 0, idle: this.guests ? IDLE_SECONDS * HZ + 1 : 0, held: [], asked: 0, sentSlow: [], events: [], behind: false };
+  }
+  /** New people take part in a run that is going on */
+  private enter(sim: Sim, pids: readonly number[]): void {
+    // Player ids have to stay contiguous
+    for (const pid of [...pids].sort((a, b) => a - b)) {
+      while (sim.players.length < pid) sim.removePlayer(sim.addPlayer(sim.players.length).id);
+      // A person who takes the place of a bot gets its character
+      const bot = sim.players[pid];
+      if (bot?.cpu) Object.assign(bot, { cpu: null, ready: false, buttons: BTN_ALL });
+      else sim.addPlayer(pid, this.chars[pid]);
+    }
   }
 
   /** chars and profiles come straight from the browser, one per new player */
@@ -148,24 +175,91 @@ export class Room {
     // Characters taken back from bots stay what they were, only the person is a new one
     const wanted: unknown[] = Array.isArray(chars) ? chars : [], people: unknown[] = Array.isArray(profiles) ? profiles : [];
     fresh.forEach((pid, i) => { this.chars[pid] = toCharacter(wanted[returned + i]); });
-    const member: Member = {
-      link, token, own, profiles: own.map((_, i) => cleanProfile(people[i])), queue: [], last: [], ack: 0, silent: 0, awayFor: 0, idle: 0, held: [], asked: 0, sentSlow: [], events: [], behind: false,
-    };
+    const member: Member = { ...this.newMember(link, token), own, profiles: own.map((_, i) => cleanProfile(people[i])) };
     this.members.push(member);
-    if (this.sim) {
-      // Player ids have to stay contiguous
-      for (const pid of [...fresh].sort((a, b) => a - b)) {
-        while (this.sim.players.length < pid) this.sim.removePlayer(this.sim.addPlayer(this.sim.players.length).id);
-        // A person who takes the place of a bot gets its character
-        const bot = this.sim.players[pid];
-        if (bot?.cpu) Object.assign(bot, { cpu: null, ready: false, buttons: BTN_ALL });
-        else this.sim.addPlayer(pid, this.chars[pid]);
-      }
-    }
+    if (this.sim) this.enter(this.sim, fresh);
     this.send(member, { t: 'room', code: this.code, token });
     this.welcome(member);
     own.forEach((pid, i) => this.notice(i < returned ? 'returned' : 'joined', pid, member));
     return member;
+  }
+
+  /**
+   * A device out of the lobby: for the first time, after its line broke, or because something about its people has changed.
+   * old: who it was until now. Places belong to people and not to devices, so they come along wherever somebody goes on.
+   */
+  arrive(link: Link, token: string, old: Member | null, visit: Visit): Member | ErrorCode {
+    const guests = this.guests!, sitting = this.members.flatMap((m) => m.people), admitted = guests.admit(visit, sitting);
+    if (typeof admitted === 'string') return admitted;
+    const { seats, news } = admitted, holder = (id: string) => this.members.find((m) => m.people.includes(id));
+    // Whoever is not in the newest list has left, nobody waits for them
+    if (news) for (const id of sitting) if (!guests.has(id)) this.vacate(holder(id)!, id);
+    const fresh = seats.filter((s) => !holder(s.id));
+    if (fresh.length > this.freeSeats().length) return 'full';
+    const known = old && this.members.includes(old) ? old : null, member = known ?? this.newMember(link, token), first = !this.members.length;
+    if (!known) this.members.push(member);
+    // Somebody goes on at another device, which may not have said so yet
+    for (const id of [...member.people]) if (!seats.some((s) => s.id === id)) this.setAside(member, id);
+    const before = member.own.join(), pids = this.freeSeats(), back: number[] = [], joined: number[] = [];
+    const own = seats.map((s) => {
+      const from = holder(s.id);
+      if (from) { if (!from.link) back.push(from.own[from.people.indexOf(s.id)]!); return this.take(from, s.id, member); }
+      const pid = pids.shift()!;
+      this.chars[pid] = s.char;
+      joined.push(pid);
+      return pid;
+    });
+    Object.assign(member, { own, people: seats.map((s) => s.id), profiles: seats.map((s) => s.profile) });
+    if (own.join() !== before) this.forgetInputs(member);
+    if (!this.settled && !this.sim && (first || member.people.includes(guests.host))) {
+      this.settings = visit.settings;
+      this.settled = member.people.includes(guests.host);
+    }
+    if (this.sim) this.enter(this.sim, joined);
+    if (known) this.sendSeats(); else { this.send(member, { t: 'room', code: this.code, token }); this.welcome(member); }
+    for (const pid of back) this.notice('returned', pid, member);
+    for (const pid of joined) this.notice('joined', pid, member);
+    return member;
+  }
+  /** Inputs belong to the people who sat there when they were sent */
+  private forgetInputs(m: Member): void { Object.assign(m, { queue: [], last: [], held: [], silent: 0 }); }
+  /** Takes somebody away from a device and returns their player id. A page without anybody is told why. */
+  private take(from: Member, id: string, to: Member): number {
+    const i = from.people.indexOf(id), pid = from.own[i]!;
+    if (from === to) return pid;
+    if (this.pause?.pid === pid) this.release(from);
+    if (this.barred?.pid === pid) this.barred.member = to;
+    to.idle = Math.min(to.idle, from.idle);
+    for (const list of [from.people, from.own, from.profiles]) list.splice(i, 1);
+    this.forgetInputs(from);
+    if (from.own.length) return pid;
+    this.members.splice(this.members.indexOf(from), 1);
+    this.send(from, { t: 'error', code: 'moved' });
+    return pid;
+  }
+  /** Nobody sits at a device for them right now, but they are still in the group: like a lost line */
+  private setAside(m: Member, id: string): void {
+    const there = this.newMember(null, ''), i = m.people.indexOf(id);
+    there.profiles = [m.profiles[i]!];
+    there.people = [id];
+    // The device itself stays in the room, it is about to get other people
+    this.members.push(there);
+    if (this.pause?.pid === m.own[i]) this.release(m);
+    there.own = m.own.splice(i, 1);
+    m.people.splice(i, 1);
+    m.profiles.splice(i, 1);
+    there.idle = m.idle;
+  }
+  /** Somebody has left the group */
+  private vacate(m: Member, id: string): void {
+    if (m.own.length < 2) { this.leave(m); return; }
+    const i = m.people.indexOf(id), pid = m.own[i]!;
+    if (this.pause?.pid === pid) this.release(m);
+    for (const list of [m.people, m.own, m.profiles]) list.splice(i, 1);
+    this.forgetInputs(m);
+    this.sim?.removePlayer(pid);
+    for (const o of this.members) this.send(o, { t: 'notice', kind: 'left', pid });
+    this.sendSeats();
   }
 
   resume(link: Link, token: string): Member | null {
@@ -192,12 +286,12 @@ export class Room {
     if (this.sim) this.sendRun(m);
   }
 
-  /** The connection is gone, the character stays for a while. In the lobby only the last one keeps the place, and with it the room. */
+  /** The connection is gone, the character stays for a while. In the lobby only the last one keeps the place, and with it the room. In a visit everybody does. */
   disconnect(m: Member): void {
     if (!this.members.includes(m)) return;
     m.link = null;
     m.awayFor = 0;
-    if (!this.sim && this.connected) { this.leave(m); return; }
+    if (!this.guests && !this.sim && this.connected) { this.leave(m); return; }
     this.release(m);
     m.own.forEach((pid) => this.notice('dropped', pid, m));
     this.sendSeats();
@@ -250,6 +344,7 @@ export class Room {
   }
 
   message(m: Member, msg: ClientMessage): void {
+    if (this.guests && BY_LOBBY.has(msg.t)) return;
     // An open menu is reported by itself after a reconnect, everything else is somebody pressing something
     if (msg.t !== 'pause') this.active(m);
     const mine = (pid: unknown): pid is number => typeof pid === 'number' && m.own.includes(pid);
@@ -282,6 +377,7 @@ export class Room {
       case 'settings':
         if (m !== this.host || (this.sim && this.sim.phase !== 'over')) return;
         this.settings = readSettings(msg.settings);
+        this.settled = true;
         this.sendSeats();
         break;
       case 'start':
@@ -326,20 +422,24 @@ export class Room {
     m.held = d.inputs;
   }
 
-  /** Back to the lobby, with the same people, characters and settings. Whoever is not connected leaves, as always in a lobby. */
+  /** Back to the lobby, with the same people, characters and settings. Whoever is not connected leaves, as always in a lobby, but not in a visit. */
   private reopen(sim: Sim): void {
     // Whoever has taken the place of a bot has played its character
     for (const m of this.members) for (const pid of m.own) this.chars[pid] = sim.players[pid]!.char;
     this.sim = null;
     this.pause = this.barred = null;
-    for (const m of this.members.filter((x) => !x.link)) this.leave(m);
+    this.dropAway();
     for (const m of this.members) { m.queue = []; m.last = []; m.held = []; m.events = []; m.behind = false; m.sentSlow = []; }
     this.sendSeats();
   }
 
+  private dropAway(): void {
+    if (!this.guests) for (const m of this.members.filter((x) => !x.link)) this.leave(m);
+  }
+
   private start(): void {
     // Whoever is still away from the lobby is not in the run
-    if (!this.sim) for (const m of this.members.filter((x) => !x.link)) this.leave(m);
+    if (!this.sim) this.dropAway();
     // Nobody can fight alone. The lobby says so.
     if (this.settings.mode === 'arena' && this.taken().size + this.settings.bots.length < 2) return;
     // Close gaps so that player ids start at 0 again
@@ -348,6 +448,7 @@ export class Room {
     for (const m of this.members) m.own = m.own.map((pid) => { chars[next] = toCharacter(this.chars[pid]); return next++; });
     this.chars = chars;
     this.seed = this.makeSeed();
+    this.match = randomUUID();
     const { mode, rounds, friendlyFire } = this.settings, bots = this.settings.bots.slice(0, MAX_PLAYERS - next);
     this.sim = new Sim(this.seed, next + bots.length, { characters: [...chars, ...bots.map((b) => b.char)], mode, rounds, friendlyFire });
     bots.forEach((b, i) => { this.sim!.players[next + i]!.cpu = b.skill; });
@@ -483,19 +584,20 @@ export class Room {
     const free = this.freeSeats().slice(0, this.settings.bots.length);
     const bots = this.sim ? this.sim.players.filter((p) => p.cpu && !p.gone).map((p) => p.id) : free;
     const profiles = Array.from({ length: count }, () => cleanProfile(null));
-    for (const m of this.members) m.own.forEach((pid, i) => { profiles[pid] = m.profiles[i]!; });
+    const people = this.guests && Array.from({ length: count }, (): string | null => null);
+    for (const m of this.members) m.own.forEach((pid, i) => { profiles[pid] = m.profiles[i]!; if (people) people[pid] = m.people[i]!; });
     for (const m of this.members) {
       const seats: Seat[] = Array.from({ length: count }, (_, i) => (bots.includes(i) ? 'bot' : 'empty'));
       for (const o of this.members) for (const pid of o.own) seats[pid] = o === m ? 'here' : o.link ? 'remote' : 'away';
       const chars = seats.map((_, i) => toCharacter(this.sim?.players[i]?.char ?? this.settings.bots[free.indexOf(i)]?.char ?? this.chars[i]));
-      this.send(m, { t: 'seats', seats, chars, profiles, own: m.own, running: !!this.sim, settings: this.settings, host: m === host });
+      this.send(m, { t: 'seats', seats, chars, profiles, own: m.own, ...(people ? { people } : {}), running: !!this.sim, settings: this.settings, host: m === host });
     }
   }
 
   private sendRun(m: Member): void {
     const sim = this.sim!;
     m.sentSlow = [];
-    this.send(m, { t: 'run', seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, friendlyFire: sim.friendlyFire, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
+    this.send(m, { t: 'run', match: this.match, seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, friendlyFire: sim.friendlyFire, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
     this.sendSlow(m, sim);
   }
 

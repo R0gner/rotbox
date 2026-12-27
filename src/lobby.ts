@@ -1,8 +1,8 @@
 /** The only place that talks to the lobby of Couchgames. What it says and expects: docs/platform.md in R0gner/couchgames. */
-import { LOBBIES, connect, pads, type Lobby } from 'couchgames-sdk';
+import { LOBBIES, connect, pads, type Lobby, type Result } from 'couchgames-sdk';
 import { t } from './i18n';
 import type { PadSource, SeenPad } from './input';
-import { MAX_PLAYERS, cleanName } from './net/protocol';
+import { MAX_PLAYERS, cleanName, type GuestList } from './net/protocol';
 import { PHONE } from './pads';
 
 const isLocal = (origin: string) => ['localhost', '127.0.0.1'].includes(new URL(origin).hostname);
@@ -23,9 +23,16 @@ export async function findLobby(): Promise<Company | null> {
   return lobby && new Company(lobby);
 }
 
+/** From this number on it is a controller that the lobby has given to nobody */
+const SPARE = 100;
+
 export interface Member {
   id: string;
   name: string;
+  /** Like #2463d6 */
+  color: string;
+  /** Secret: with it the server gives them their place, see Guest in protocol.ts */
+  key: string;
   /** As Inputs.device() knows it */
   device: string;
   /** Can play right now. false: asleep, unplugged, or still choosing a figure on the phone. */
@@ -43,8 +50,18 @@ export class Company implements PadSource {
   constructor(private readonly lobby: Lobby) { this.controllers = pads(lobby); }
 
   get visit(): string { return this.lobby.start.visit; }
-  /** Everybody reads the same screen */
-  get language(): string { return this.lobby.start.shared; }
+  /** Everybody plays on their own device, over the server. Only the people of this one are at this screen. */
+  get own(): boolean { return this.lobby.start.role === 'own'; }
+  /** A screen for all is read by all */
+  get language(): string { const { language, shared } = this.lobby.start; return this.own ? language : shared; }
+  /** The whole group, for the server. Somebody who is not there does not decide for the others. */
+  get group(): GuestList {
+    const { revision, host, people } = this.lobby.group, there = people.filter((p) => p.here);
+    return { revision, host: there.some((p) => p.id === host) ? host : there[0]?.id ?? host, people: people.map((p) => p.id) };
+  }
+  /** Somebody came, left or sits somewhere else */
+  onChange(run: () => void): void { this.lobby.on('group', run); }
+  result(result: Result): void { this.lobby.result(result); }
   /** The lobby shows something over the game */
   get paused(): boolean { return this.lobby.paused; }
   get host(): string { return this.lobby.group.host; }
@@ -57,8 +74,8 @@ export class Company implements PadSource {
     return group.people.flatMap((p): Member[] => {
       const seat = seats.find((s) => s.person === p.id);
       if (!seat) return [];
-      const device = seat.input === 'controller' ? `pad${this.numberOf(p.id)}` : 'kb1';
-      return [{ id: p.id, name: cleanName(p.name), device, there: this.isThere(seat, p.here, !!p.choosing), choosing: !!p.choosing }];
+      const device = seat.input === 'controller' ? `pad${this.numberOf(p.id)}` : seat.input === 'touch' ? 'touch' : 'kb1';
+      return [{ id: p.id, name: cleanName(p.name), color: p.color, key: seat.key, device, there: this.isThere(seat, p.here, !!p.choosing), choosing: !!p.choosing }];
     }).slice(0, MAX_PLAYERS);
   }
   /** `here` is about the phone. Whoever plays with something else may have it in their pocket. */
@@ -75,8 +92,15 @@ export class Company implements PadSource {
     return at < 0 ? this.owners.push(person) - 1 : at;
   }
   private seatOf(index: number) { return this.lobby.seats.find((s) => s.person === this.owners[index] && s.input === 'controller'); }
-  all(): readonly number[] { return this.lobby.seats.filter((s) => s.input === 'controller').map((s) => this.numberOf(s.person)); }
+  all(): readonly number[] { return [...this.lobby.seats.filter((s) => s.input === 'controller').map((s) => this.numberOf(s.person)), ...this.spare()]; }
+  /** Whoever is alone at their own device takes whatever is there. The lobby only knows what they came with. */
+  get alone(): boolean { return this.own && this.lobby.seats.length === 1; }
+  private spare(): number[] {
+    if (!this.alone) return [];
+    return navigator.getGamepads().flatMap((g) => (g?.connected && g.index !== this.lobby.seats[0]!.pad ? [SPARE + g.index] : []));
+  }
   of(index: number): SeenPad | null {
+    if (index >= SPARE) return (this.alone && navigator.getGamepads()[index - SPARE]) as SeenPad | null || null;
     const seat = this.seatOf(index), pad = seat && this.controllers.of(seat.person);
     if (!seat) return null;
     // Before the first press in here, and while it is unplugged, the lobby still knows which one it is: enough for its signs

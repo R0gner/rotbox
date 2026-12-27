@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Lobby } from 'couchgames-sdk';
+import { checkDescription, type Lobby } from 'couchgames-sdk';
 
 vi.stubGlobal('location', { search: '' });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
@@ -121,7 +121,9 @@ describe('A phone as a controller', () => {
     clock.mockRestore();
   });
   it('the buttons are called on the screen as on the phone, in both languages, and each one there has a name', () => {
-    const file = JSON.parse(readFileSync(join(import.meta.dirname, '../../public/couchgame.json'), 'utf8')) as { pad: { rows: { button: number; name: { en: string; de: string } }[][] } };
+    const file = JSON.parse(readFileSync(join(import.meta.dirname, '../../public/couchgame.json'), 'utf8')) as { pad: { rows: { button: number; name: { en: string; de: string } }[][]; look: unknown } };
+    // The second stick has a name as well, the lobby would call it "Look around"
+    expect(checkDescription(file)).toMatchObject({ problems: [], description: { pad: { look: { en: 'Aim and shoot', de: 'Zielen und schießen' } } } });
     const places = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3'], all = file.pad.rows.flat();
     for (const [lang, t] of [['en', en], ['de', de]] as const) {
       const names = t.phonePad as Record<string, string>;
