@@ -249,7 +249,7 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
   if (type < 0) return false;
   w.u8(type);
   switch (e.t) {
-    case 'shot': w.coord(e.x); w.coord(e.y); w.angle(e.a); w.u8(WEAPON_IDS.indexOf(e.weapon)); w.i8(e.player); w.u8(Math.round((e.draw ?? 1) * 255) - (e.mode ?? 0)); break;
+    case 'shot': w.coord(e.x); w.coord(e.y); w.angle(e.a); w.u8(WEAPON_IDS.indexOf(e.weapon)); w.i8(e.player); w.u8(e.mode ?? 0); if (weapon(e.weapon).draw) w.u8(Math.round((e.draw ?? 1) * 255)); break;
     case 'swing': w.u8(e.player); w.u8(WEAPON_IDS.indexOf(e.weapon)); w.u8(Math.min(255, e.hits)); w.u8(e.mode ?? 0); break;
     case 'form': w.u8(SOURCE[e.of]); w.u8(e.tier | (e.seen ? 128 : 0)); w.u8(e.kind); w.coord(e.x); w.coord(e.y); w.angle(e.a); w.u8(e.n); w.i8(e.player); break;
     case 'dealt': w.u8(e.player); w.coord(e.x); w.coord(e.y); w.u16(Math.min(65535, e.dmg)); w.u8(e.how); break;
@@ -293,10 +293,10 @@ function readEvent(r: Reader): GameEvent {
   const t = EVENTS[r.u8()];
   switch (t) {
     case 'shot': {
-      const shot = { t, x: r.coord(), y: r.coord(), a: r.angle(), weapon: WEAPON_IDS[r.u8()]!, player: r.i8() }, draw = r.u8();
-      if (draw === 255) return shot;
-      // Bows send how far they were drawn, everything else what is special about the shot
-      return weapon(shot.weapon).draw ? { ...shot, draw: draw / 255 } : { ...shot, mode: 255 - draw };
+      const shot = { t, x: r.coord(), y: r.coord(), a: r.angle(), weapon: WEAPON_IDS[r.u8()]!, player: r.i8() }, mode = r.u8();
+      // Bows also say how far they were drawn
+      const draw = weapon(shot.weapon).draw ? r.u8() : 255;
+      return { ...shot, ...(mode && { mode }), ...(draw < 255 && { draw: draw / 255 }) };
     }
     case 'swing': {
       const swing = { t, player: r.u8(), weapon: WEAPON_IDS[r.u8()]!, hits: r.u8() }, mode = r.u8();
