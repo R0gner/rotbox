@@ -1,12 +1,24 @@
 /** The only place that talks to the lobby of Couchgames. What it says and expects: docs/platform.md in R0gner/couchgames. */
-import { connect, pads, type Lobby } from 'couchgames-sdk';
+import { LOBBIES, connect, pads, type Lobby } from 'couchgames-sdk';
 import { t } from './i18n';
 import type { PadSource, SeenPad } from './input';
 import { MAX_PLAYERS, cleanName } from './net/protocol';
 import { PHONE } from './pads';
 
-/** null: the page was opened directly. Then nobody is asked and nothing is waited for. */
+const isLocal = (origin: string) => ['localhost', '127.0.0.1'].includes(new URL(origin).hostname);
+/**
+ * Whether the page around this one can be the lobby. connect() waits 10 seconds for an answer, and in the frame of anybody else that
+ * would be 10 seconds without a game. Browsers say whose frame it is, or at least where the page was opened from. Not known: it may be.
+ */
+export function mayBeLobby(own: string, around: string | undefined, referrer: string): boolean {
+  const said = around || referrer, origin = URL.canParse(said) ? new URL(said).origin : own;
+  // After a reload or a link inside of the frame the referrer is this page itself, which says nothing
+  if (!around && origin === own) return true;
+  return LOBBIES.includes(origin) || (isLocal(own) && URL.canParse(origin) && isLocal(origin));
+}
+/** null: the page was opened directly, or by somebody who is no lobby. Then nobody is asked and nothing is waited for. */
 export async function findLobby(): Promise<Company | null> {
+  if (!mayBeLobby(location.origin, location.ancestorOrigins?.[0], document.referrer)) return null;
   const lobby = await connect();
   return lobby && new Company(lobby);
 }

@@ -14,7 +14,7 @@ export const TABLE = [
   [/^tests\/e2e\/affected\.mjs$/, []],
   [/^tests\/e2e\/tour\.ts$/, ['controller']],
 
-  [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'pads']],
+  [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'pads', 'autoplay']],
   [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'others', 'pause', 'menus', 'lobby']],
   [/^src\/icons(\.ts|\/)/, ['icons', 'viewport', 'phone']],
 
