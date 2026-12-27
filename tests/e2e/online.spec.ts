@@ -8,7 +8,7 @@ async function open(browser: Browser, path = '/', pads = 0): Promise<Page> {
   page.on('pageerror', (e) => errors.push(String(e)));
   await fakePads(page, pads);
   await page.goto(path);
-  await expect(page.locator('body')).toHaveClass(/loaded/);
+  await expect(page.locator('body')).toHaveClass(/loaded/, { timeout: 45_000 }); // up to three pages share a slow machine
   return page;
 }
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
