@@ -142,3 +142,37 @@ test('an arena is played to its end: every device tells the same result, once', 
   await expect(it.game('Cem').getByRole('button', { name: 'Back to the lobby' })).toBeVisible();
   await expect(it.game('Cem').getByRole('button', { name: 'Leave game' })).toHaveCount(0);
 });
+
+test('an old page loads itself again, and a line that breaks brings back the same place in the same run', async ({ browser, baseURL }) => {
+  const it = await open(browser, baseURL, [ADA, CEM]);
+  let old = true, cut = () => {};
+  await it.page('Ada').routeWebSocket(/\/ws$/, (ws) => {
+    if (old) { old = false; ws.onMessage(() => ws.send(JSON.stringify({ t: 'error', code: 'version' }))); return; }
+    ws.connectToServer();
+    cut = () => { void ws.close(); };
+  });
+  await it.reload('Ada');
+  await expect.poll(() => old).toBe(false);
+  await inMode(it, 'Ada', 'lobby');
+  await start(it, 'Ada');
+  await inMode(it, 'Ada', 'game');
+  const { own } = await at(it, 'Ada'), time = () => it.frame('Ada').then((f) => f.evaluate(() => (window as any).__ROTBOX__.sim.time as number));
+  cut();
+  await expect(it.game('Ada').locator('#netStatus')).toBeVisible();
+  await expect(it.game('Ada').locator('#netStatus')).toBeHidden(SLOW);
+  const before = await time();
+  await expect.poll(time, SLOW).toBeGreaterThan(before);
+  expect(await at(it, 'Ada')).toMatchObject({ own, mode: 'game' });
+  it.check();
+});
+
+test('alone at a device: whatever is used last plays, without asking', async ({ browser, baseURL }) => {
+  const it = await open(browser, baseURL, [{ name: 'Ben', input: 'keyboard' }]), frame = await it.frame('Ben');
+  const plays = () => it.game('Ben').locator('#lobbySeats .device').first().textContent();
+  expect(await plays()).toContain('Keyboard');
+  const finger = (type: string) => frame.evaluate((t) => { dispatchEvent(new PointerEvent('pointerdown', { pointerType: t, bubbles: true })); }, type);
+  await finger('touch');
+  await expect.poll(plays).toContain('Touch');
+  await it.page('Ben').keyboard.press('ArrowDown');
+  await expect.poll(plays).toContain('Keyboard');
+});
