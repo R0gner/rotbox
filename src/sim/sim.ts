@@ -5,7 +5,7 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, charred, levelFrom, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
+  byTier, charred, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
@@ -89,11 +89,8 @@ export type Offer = Priced & (
 
 /** The level that a player has of what is offered, 0 without it and for items */
 const levelOf = (p: Player, o: Offer): number => (o.kind === 'item' ? 0 : (o.kind === 'weapon' ? p.weapons : p.abilities).find((x) => x.id === o.id)?.tier ?? 0);
-/** What the own level does to the price: upgrades get more expensive with every one */
-function levelShare(o: Pick<Offer, 'kind' | 'id'>, level: number, arena: boolean): number {
-  if (!level) return 1;
-  return o.kind === 'ability' ? levelPrice(o.id as AbilityId, level, arena) : upgradePrice(level);
-}
+/** What the own level does to the price of a weapon: upgrades get more expensive with every one */
+const levelShare = (level: number): number => (level ? upgradePrice(level) : 1);
 
 /** Choices made before a run starts. Everything left out keeps its default. */
 export interface GameSetup {
@@ -2006,6 +2003,8 @@ export class Sim {
     return Math.round((REROLL.base + REROLL.perWave * this.wave) * (1 + REROLL.more * p.rerolls) * rerollFactor(p.stats.reroll));
   }
 
+  private levelPrice(id: AbilityId, tier: number): number { return levelPrice(id, tier, this.wave, !!this.arena); }
+
   /** New offers for all places but those that are locked */
   private rollOffers(p: Player): void {
     this.settleLocks(p);
@@ -2017,10 +2016,10 @@ export class Sim {
     const used = new Set<string>(kept.map((o) => o.id));
     // The abilities and the tool belong to the character, the shop makes them better: one of them in every offer until all are perfect
     const tool = p.weapons.find((w) => weapon(w.id).kind === 'tool' && w.tier < MAX_WEAPON_TIER);
-    const better = [...p.abilities.filter((a) => a.tier < MAX_ABILITY_TIER && this.wave >= levelFrom(a.tier, !!this.arena)), ...(tool ? [tool] : [])];
+    const better = [...p.abilities.filter((a) => a.tier < MAX_ABILITY_TIER), ...(tool ? [tool] : [])];
     if (missing > 0 && better.length && !kept.some((o) => o.kind === 'ability' || (o.kind === 'weapon' && weapon(o.id).kind === 'tool'))) {
       const own = this.rng.pick(better), isTool = own === tool, d = isTool ? weapon(tool!.id) : ABILITIES[own.id as AbilityId];
-      const price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * levelShare({ kind: isTool ? 'weapon' : 'ability', id: own.id } as Offer, own.tier, !!this.arena));
+      const usual = isTool ? d.price * scale * levelShare(own.tier) : this.levelPrice(own.id as AbilityId, own.tier), price = Math.round(usual * this.rng.range(0.92, 1.08));
       put({ kind: isTool ? 'weapon' : 'ability', id: own.id, rarity: d.rarity, price, sold: false } as Offer);
       missing--;
     }
@@ -2040,7 +2039,7 @@ export class Sim {
         used.add(id);
         // Upgrades of owned weapons get more expensive per tier, like those of abilities
         const o = { kind, id, rarity: rarity as Rarity, price: 0, sold: false } as Offer;
-        o.price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * levelShare(o, levelOf(p, o), !!this.arena));
+        o.price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * levelShare(levelOf(p, o)));
         put(o);
         break;
       }
@@ -2056,7 +2055,7 @@ export class Sim {
       if (o.sold || !helps(p, o)) { delete o.locked; continue; }
       const { level } = o.locked, now = levelOf(p, o);
       if (now === level) continue;
-      o.price = Math.round(o.price * levelShare(o, now, !!this.arena) / levelShare(o, level, !!this.arena));
+      o.price = Math.round(o.kind === 'ability' ? this.levelPrice(o.id, now) : o.price * levelShare(now) / levelShare(level));
       o.locked = { level: now };
     }
   }

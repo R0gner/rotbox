@@ -390,15 +390,14 @@ export const stockOf = (id: AbilityId, tier: number) => (id === 'wall' ? Math.ro
 /** What the next tier of an own weapon costs, compared with the price in WEAPONS */
 export const upgradePrice = (tier: number) => 0.8 + 0.35 * tier;
 /**
- * What the levels II to V of an ability cost: a share of its price in ABILITIES, and more coins that are the same for every ability.
- * from: the first wave whose shop has that level. The arena is short, there it is only 0.65 + 0.3 for every level so far.
+ * What the levels II to V of an ability cost. share: of its price in ABILITIES, which grows with the waves like every other price.
+ * fixed: so many coins instead, the same for every ability and in every wave. The last two levels are dear at first and come closer
+ * with every wave, so there is something left to save for. The arena is short and only knows shares.
  */
-export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], more: [0, 0, 0, 0], from: [1, 1, 1, 1] };
-/** What the next level costs, compared with the price in ABILITIES */
-export const levelPrice = (id: AbilityId, tier: number, arena: boolean) =>
-  arena ? 0.65 + 0.3 * tier : nth(LEVELS.share, tier) + nth(LEVELS.more, tier) / ABILITIES[id].price;
-/** The first wave whose shop has the next level */
-export const levelFrom = (tier: number, arena: boolean): number => (arena ? 1 : nth(LEVELS.from, tier));
+export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], fixed: [0, 0, 75, 175] };
+/** What the next level of an ability costs in this wave */
+export const levelPrice = (id: AbilityId, tier: number, w: number, arena: boolean): number =>
+  (!arena && nth(LEVELS.fixed, tier)) || ABILITIES[id].price * priceScale(w) * nth(LEVELS.share, tier);
 
 /**
  * The dive roll: a tumble in the walking direction, then getting back on the feet. Nobody attacks during either.
