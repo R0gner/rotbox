@@ -394,7 +394,7 @@ export const upgradePrice = (tier: number) => 0.8 + 0.35 * tier;
  * fixed: so many coins instead, the same for every ability and in every wave. The last two levels are dear at first and come closer
  * with every wave, so there is something left to save for. The arena is short and only knows shares.
  */
-export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], fixed: [0, 0, 75, 175] };
+export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], fixed: [0, 0, 60, 175] };
 /** What the next level of an ability costs in this wave */
 export const levelPrice = (id: AbilityId, tier: number, w: number, arena: boolean): number =>
   (!arena && nth(LEVELS.fixed, tier)) || ABILITIES[id].price * priceScale(w) * nth(LEVELS.share, tier);
@@ -1411,7 +1411,7 @@ export const BOT_SKILLS = {
   hard: { think: 0.11, reaction: 0.18, turn: 8.5, error: 0.04, keep: 170, dodge: 0.6, lead: 0.9, clumsy: 0, abilities: 1 },
 } as const satisfies Record<string, BotLimits>;
 /** What the levels II to V of an ability are worth to a good computer player, see ITEM_WORTH in bot.ts */
-export const BOT_LEVELS = [30, 30, 30, 30];
+export const BOT_LEVELS = [30, 30, 60, 110];
 
 /**
  * What the players buy adds up and multiplies: without this, a run that got past the first ten waves could not be lost any more.
@@ -1438,7 +1438,10 @@ export const gearScale = (w: number) => zombieHpScale(w) ** KEEPS.gear;
 export const toughness = (type: number, w: number) => zombieHpScale(w) ** (isBoss(type) ? KEEPS.boss : 1);
 /** What weapons out of crates do in a wave compared with the first one: as much more as the zombies endure. Nothing else makes them better or worse. */
 export const cratePower = zombieHpScale;
-export const zombieDamageScale = (w: number, arena = false) => 1 + (arena ? GROWTH.duel : GROWTH.damage) * (w - 1) + LATE.damage * late(w);
+/** In these waves the last levels of the abilities are still missing, see LEVELS: until everybody has had time for them, all zombies do this share less damage */
+export const LULL = { from: 8, to: 20, damage: 0.1 };
+const lull = (w: number) => (w >= LULL.from && w <= LULL.to ? 1 - LULL.damage : 1);
+export const zombieDamageScale = (w: number, arena = false) => (arena ? 1 + GROWTH.duel * (w - 1) + LATE.damage * late(w) : lull(w) * (1 + GROWTH.damage * (w - 1) + LATE.damage * late(w)));
 /** What every boss leaves besides its coins, and the time to pick it all up, see spoils.ts */
 export const SPOILS = {
   /** Seconds after a wave with a boss until the rest of the coins is divided. Over earlier when nothing lies there any more. */
