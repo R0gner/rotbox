@@ -11,7 +11,7 @@ import { byId, clock, either, fill, key, keys, name, named, num, playerName, rom
 import { creditLines } from './music';
 import type { Osk } from './osk';
 import { CODE_LENGTH, MAX_PLAYERS, NAME_LENGTH, isOpen, type BotChoice, type Pause, type Profile, type Seat } from './net/protocol';
-import { PLAYER_CSS } from './render/renderer';
+import { PLAYER_CSS } from './colors';
 import { Shop } from './shop';
 import { ARENA, BOT_SKILLS, FEEDS, GOAL, LOW_AMMO, abilityCooldown, rescuer, reviveSeconds, stockOf, weapon, weaponOf, type AbilityId, type CharacterId, type WeaponId, type ItemId } from './sim/content';
 import { rising } from './sim/corpses';
@@ -281,6 +281,8 @@ export class Ui {
     e.hidden = message === null;
     text(e, message ?? '');
   }
+  /** wrong: why it does not come about, null while it still may */
+  connecting(wrong: string | null): void { text($('connecting').querySelector('h2')!, wrong ?? t.online.connecting); }
 
   // ── Title, players and lobby ──────────────────────────────────────────────
 
@@ -362,9 +364,9 @@ export class Ui {
     text($('lobbySettings'), summary);
     const devices = locals.map((l) => l.device), open = seats.flatMap((s, i) => (isOpen(s) ? [i] : []));
     this.slots('lobbySeats', seats.slice(0, MAX_PLAYERS).map((s, i) => {
-      if (isOpen(s)) return this.open(i, open.indexOf(i), open.length, team, devices, `<i class="why">${t.online.addHint}<br></i>${this.joinHint(devices)}`);
+      if (isOpen(s)) return this.open(i, open.indexOf(i), open.length, team, devices, this.visit ? t.lobby.seat : `<i class="why">${t.online.addHint}<br></i>${this.joinHint(devices)}`);
       const d = locals.find((l) => l.pid === i)?.device, kind = profiles[i]?.device;
-      if (d) return this.own(d, i, chars[i]!, team, locals.length > 1);
+      if (d) return this.own(d, i, chars[i]!, team, !this.visit && locals.length > 1);
       const device = kind ? `<span class="device">${deviceTag(kind, t.devices[kind])}</span>` : '';
       return `<div class="slot on" style="--c:${PLAYER_CSS[i]}"><header><b>${this.name(i)}</b>${device}</header><div class="status">${s === 'away' ? t.online.away : t.online.remote}</div>${character(chars[i]!, i, { arrows: null, page: this.page(chars[i]!, i, false), turn: '' })}</div>`;
     }));

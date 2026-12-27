@@ -121,7 +121,13 @@ Opening the menu pauses the game for everybody. The others see who it was and ca
 
 ## In the lobby of Couchgames
 
-[Couchgames](https://couchgames.maxkroner.de) shows Rotbox in a frame and sends the people along: everybody in the lobby has a seat with their name, at the keyboard with the mouse, with a controller, or with their phone as a controller. The right stick of a phone aims and attacks at once, because one thumb cannot do both. Whoever comes late joins the run, whoever is away gets a bot until they are back. `npm run lobby` starts a pretended lobby to try that out. All of it goes through `src/lobby.ts`, what the lobby reads about the game is in `public/couchgame.json`. Opened directly nothing of this is there.
+[Couchgames](https://couchgames.maxkroner.de) shows Rotbox in a frame and sends the people along: everybody in the lobby has a seat with their name, at the keyboard with the mouse, with a controller, or with their phone as a controller. The right stick of a phone aims and attacks at once, because one thumb cannot do both. Whoever comes late joins the run, whoever is away gets a bot until they are back. `npm run lobby` starts a pretended lobby to try that out.
+
+It can also be played by everybody on their own device, one or several people at each, over the server and without a code: the lobby gives every visit a long secret id, and the first device that brings it opens the room (`t: 'visit'` in `src/net/protocol.ts`). Names and colours come from the lobby. A place belongs to a person and the secret key that the lobby has given them, not to a device: loading the page again or going on with the phone brings it back. Whoever leaves the group is out at once, whoever only loses the line has the usual 90 seconds. The host of the lobby is the host of the room, or the next one while they are gone. Such a room has the limits of all others, and counts as playing only once somebody has done something in it. Who gets in is decided by `server/guests.ts`.
+
+After every match that was played to its end the lobby hears the result (`src/result.ts`): in waves everybody has the same points, 50 for each wave, and has won at the goal. In the arena a round is 100 points for whoever wins it, and the others share what makes the average 50.
+
+All of it goes through `src/lobby.ts`, what the lobby reads about the game is in `public/couchgame.json`. Opened directly nothing of this is there.
 
 ## Development
 

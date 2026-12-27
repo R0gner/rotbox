@@ -583,6 +583,8 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 @media (max-height: 840px) { .slots { --portrait: 72px; --thing: 30px; --text: 12px; } }
 /* Four narrow cards: devices are only a picture in the hints */
 @media (min-width: 561px) and (max-width: 1100px) { .slot:has(.exact.long) .hints span:has(.scrolls) ~ span { display: none; } .slot .hints { gap: 5px; } .slot .hints .named { font-size: 0; } .slot .hints .named .icon { width: 14px; height: 14px; margin: 0; } }
+/* Out of the lobby of Couchgames nobody needs a code */
+.visit :is(#lobbyCode, #lobby .share) { display: none; }
 /* The code of the lobby takes room from the cards */
 @media (max-height: 1240px) { #lobby { gap: 8px; padding: 8px; } #lobby .list { gap: 2px; } #lobby .list button { padding: 2px 4px; font-size: 15px; } #lobby h2 { font-size: 26px; } #lobbyCode { font-size: 80px; } }
 @media (max-height: 890px) {

@@ -60,13 +60,35 @@ export const cleanName = (s: unknown): string =>
 export const DEVICE_KINDS = ['keyboard', 'pad', 'touch'] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
 /** What the others see of a player */
-export interface Profile { name: string; device: DeviceKind | null }
+export interface Profile { name: string; device: DeviceKind | null; /** Only of people from the lobby of Couchgames, like #2463d6 */ color?: string }
 export function cleanProfile(p: unknown): Profile {
-  const { name, device } = (typeof p === 'object' && p ? p : {}) as Record<string, unknown>;
-  return { name: cleanName(name), device: DEVICE_KINDS.find((k) => k === device) ?? null };
+  const { name, device, color } = (typeof p === 'object' && p ? p : {}) as Record<string, unknown>;
+  return { name: cleanName(name), device: DEVICE_KINDS.find((k) => k === device) ?? null, ...(typeof color === 'string' && /^#[\da-f]{6}$/i.test(color) ? { color } : {}) };
 }
 
-export type ErrorCode = 'notFound' | 'full' | 'version' | 'busy' | 'unreachable' | 'lost' | 'closed';
+/** Somebody the lobby of Couchgames has sent. key: secret, whoever has it gets this place, also from another device. */
+export interface Guest { id: string; key: string; char: CharacterId; profile: Profile }
+/** Who is in the group of the lobby, as one device knows it. The highest revision is right. host: decides for all */
+export interface GuestList { revision: number; host: string; people: string[] }
+export interface Visit { visit: string; seats: Guest[]; group: GuestList; /** Of this device. They count if it is the first one, or that of the host. */ settings: MatchSettings }
+
+const isText = (v: unknown, most: number, least = 1): v is string => typeof v === 'string' && v.length >= least && v.length <= most;
+function readGuest(v: unknown): Guest | null {
+  const { id, key, char, profile } = record(v);
+  return isText(id, 80) && isText(key, 200) ? { id, key, char: toCharacter(char), profile: cleanProfile(profile) } : null;
+}
+/** From outside. null: no page of ours says that. */
+export function readVisit(v: unknown): Visit | null {
+  const { visit, seats, group, settings } = record(v), { revision, host, people } = record(group);
+  if (!isText(visit, 200, 8) || !Array.isArray(seats) || !seats.length || seats.length > MAX_PLAYERS) return null;
+  const all = seats.map(readGuest).filter((g) => g !== null);
+  if (all.length < seats.length || new Set(all.map((g) => g.id)).size < all.length) return null;
+  if (!Number.isSafeInteger(revision) || !isText(host, 80, 0) || !Array.isArray(people) || people.length > 50 || !people.every((id) => isText(id, 80))) return null;
+  return { visit, seats: all, group: { revision: revision as number, host, people: people as string[] }, settings: readSettings(settings) };
+}
+
+/** Only with the lobby of Couchgames: taken: somebody else has this place, moved: the same people play on another page now */
+export type ErrorCode = 'notFound' | 'full' | 'version' | 'busy' | 'unreachable' | 'lost' | 'closed' | 'taken' | 'moved';
 
 /** Statistics for the shop. They are finished by then, and only the players at the receiving screen get their own. */
 export type Statistics = Pick<Player, 'last' | 'total'>;
@@ -92,6 +114,8 @@ export type ClientMessage =
   | { t: 'create'; players: number; chars?: CharacterId[]; profiles?: Profile[]; build: string }
   | { t: 'join'; code: string; players: number; chars?: CharacterId[]; profiles?: Profile[]; build: string }
   | { t: 'resume'; token: string; build: string }
+  /** Out of the lobby of Couchgames: first of all, and whenever something about the group has changed. The browser sends it by itself. */
+  | ({ t: 'visit'; build: string } & Visit)
   | { t: 'add'; char?: CharacterId; profile?: Profile }
   | { t: 'profile'; pid: number; profile: Profile }
   | { t: 'drop'; pid: number }
@@ -120,9 +144,10 @@ export type NoticeKind = 'joined' | 'left' | 'dropped' | 'returned' | 'continued
 
 export type ServerMessage =
   | { t: 'room'; code: string; token: string }
-  /** seats, chars and profiles by player id. own lists the player ids that belong to the receiver in the order of its devices */
-  | { t: 'seats'; seats: Seat[]; chars: CharacterId[]; profiles: Profile[]; own: number[]; running: boolean; settings: MatchSettings; host: boolean }
-  | { t: 'run'; seed: number; count: number; mode: Mode; rounds: number; friendlyFire: boolean; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
+  /** seats, chars, profiles and people by player id. people: who it is for the lobby of Couchgames, only in a room of a visit. own lists the player ids that belong to the receiver in the order of its devices */
+  | { t: 'seats'; seats: Seat[]; chars: CharacterId[]; profiles: Profile[]; own: number[]; people?: (string | null)[]; running: boolean; settings: MatchSettings; host: boolean }
+  /** match: another one for every run, the same for everybody in it */
+  | { t: 'run'; match: string; seed: number; count: number; mode: Mode; rounds: number; friendlyFire: boolean; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
   | { t: 'player'; pid: number; s: SlowState }
   | { t: 'notice'; kind: NoticeKind; pid: number }
   | { t: 'error'; code: ErrorCode };
