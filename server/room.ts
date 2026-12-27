@@ -11,10 +11,14 @@ import {
 
 /** A disconnected player's character is played by a bot for this long, then the slot becomes free. */
 export const GRACE_SECONDS = 90;
-/** An empty session waits this long for somebody to return. */
+/** A game that somebody has played in waits this long for somebody to return, everything else goes with the last one who leaves. */
 export const EMPTY_SECONDS = 180;
-/** Whoever has not done anything for this long has only forgotten to close the page. See Room.playing */
-export const IDLE_SECONDS = 15 * 60;
+/** Whoever has not done anything for this long does not hold back a new version. See Room.playing */
+export const IDLE_SECONDS = 60;
+/** So many events wait for a connection that does not keep up. After that it gets the whole state once it is free again. */
+export const MOST_EVENTS = 2000;
+/** Bytes waiting to be sent, from which on a connection does not keep up */
+const MOST_BACKLOG = 200_000;
 export const SHOP_SECONDS = 60;
 /** The host has so long to decide at the goal, then the run ends there */
 export const GOAL_SECONDS = 60;
@@ -50,7 +54,7 @@ export interface Member {
   /** Ticks since the last input arrived */
   silent: number;
   awayFor: number;
-  /** Ticks since the last thing this person did on purpose */
+  /** Ticks since the last thing this person did on purpose, while they are connected */
   idle: number;
   /** What their last input was holding, to notice when that changes */
   held: PlayerInput[];
@@ -59,6 +63,8 @@ export interface Member {
   sentSlow: string[];
   /** Events waiting for the next snapshot */
   events: GameEvent[];
+  /** Too many of them: none are collected any more, the whole state comes instead */
+  behind: boolean;
 }
 
 const writer = new Writer();
@@ -71,11 +77,12 @@ export class Room {
   sim: Sim | null = null;
   private seed = 0;
   private frame = 0;
-  private emptyFor = 0;
+  /** Ticks since the last one was gone */
+  emptyFor = 0;
+  /** Somebody has done something in a run, not only started it */
+  private played = false;
   /** Ticks in the shop, or at the goal */
   private shopTicks = 0;
-  /** Nobody has decided at the goal: this run keeps nobody any more */
-  private abandoned = false;
   /** The round in the arena that has had its countdown */
   private counted = 0;
   /** Somebody has opened their menu. left: ticks until the game goes on, null while the menu is still open. open: ticks it has been open. member: null at the start of a round */
@@ -92,16 +99,20 @@ export class Room {
 
   /** True when the room can be deleted */
   get dead(): boolean {
-    return this.members.length === 0 || this.emptyFor > EMPTY_SECONDS * HZ;
+    return this.members.length === 0 || (!this.connected && !this.played) || this.emptyFor > EMPTY_SECONDS * HZ;
+  }
+
+  get connected(): boolean {
+    return this.members.some((m) => m.link);
   }
 
   /**
    * True while a new version of the server would take the game away from somebody: a person who has done something lately,
-   * or one who has lost the connection and can still come back. Bots are no members. A run that has ended at the goal
-   * because nobody has decided does not count, until somebody does something again.
+   * or one who had when they lost the connection and can still come back. Bots are no members. A run that has ended at the
+   * goal because nobody has decided does not count, until somebody does something again.
    */
   get playing(): boolean {
-    return !this.dead && this.members.some((m) => (!m.link && !this.abandoned) || m.idle <= IDLE_SECONDS * HZ);
+    return !this.dead && this.members.some((m) => m.idle <= IDLE_SECONDS * HZ);
   }
 
   private taken(): Set<number> {
@@ -137,7 +148,7 @@ export class Room {
     const wanted: unknown[] = Array.isArray(chars) ? chars : [], people: unknown[] = Array.isArray(profiles) ? profiles : [];
     fresh.forEach((pid, i) => { this.chars[pid] = toCharacter(wanted[returned + i]); });
     const member: Member = {
-      link, token, own, profiles: own.map((_, i) => cleanProfile(people[i])), queue: [], last: [], ack: 0, silent: 0, awayFor: 0, idle: 0, held: [], asked: 0, sentSlow: [], events: [],
+      link, token, own, profiles: own.map((_, i) => cleanProfile(people[i])), queue: [], last: [], ack: 0, silent: 0, awayFor: 0, idle: 0, held: [], asked: 0, sentSlow: [], events: [], behind: false,
     };
     this.members.push(member);
     if (this.sim) {
@@ -175,6 +186,7 @@ export class Room {
   private welcome(m: Member): void {
     m.sentSlow = [];
     m.events = [];
+    m.behind = false;
     this.sendSeats();
     if (this.sim) this.sendRun(m);
   }
@@ -230,9 +242,15 @@ export class Room {
     this.send(pause.member, { t: 'notice', kind: 'continued', pid });
   }
 
+  /** This person has done something on purpose */
+  private active(m: Member): void {
+    m.idle = 0;
+    if (this.sim) this.played = true;
+  }
+
   message(m: Member, msg: ClientMessage): void {
     // An open menu is reported by itself after a reconnect, everything else is somebody pressing something
-    if (msg.t !== 'pause') m.idle = 0;
+    if (msg.t !== 'pause') this.active(m);
     const mine = (pid: unknown): pid is number => typeof pid === 'number' && m.own.includes(pid);
     switch (msg.t) {
       case 'add': {
@@ -303,7 +321,7 @@ export class Room {
     if (!this.sim || !d || d.inputs.length !== m.own.length || d.seq <= (m.queue.at(-1)?.seq ?? m.ack)) return;
     m.queue.push(d);
     m.silent = 0;
-    if (d.inputs.some((x, i) => moved(x, m.held[i] ?? NEUTRAL))) m.idle = 0;
+    if (d.inputs.some((x, i) => moved(x, m.held[i] ?? NEUTRAL))) this.active(m);
     m.held = d.inputs;
   }
 
@@ -313,9 +331,8 @@ export class Room {
     for (const m of this.members) for (const pid of m.own) this.chars[pid] = sim.players[pid]!.char;
     this.sim = null;
     this.pause = this.barred = null;
-    this.abandoned = false;
     for (const m of this.members.filter((x) => !x.link)) this.leave(m);
-    for (const m of this.members) { m.queue = []; m.last = []; m.held = []; m.events = []; m.sentSlow = []; }
+    for (const m of this.members) { m.queue = []; m.last = []; m.held = []; m.events = []; m.behind = false; m.sentSlow = []; }
     this.sendSeats();
   }
 
@@ -333,10 +350,9 @@ export class Room {
     bots.forEach((b, i) => { this.sim!.players[next + i]!.cpu = b.skill; });
     this.bots = new Bots(this.seed);
     this.shopTicks = 0;
-    this.abandoned = false;
     this.counted = 0;
     this.pause = this.barred = null;
-    for (const m of this.members) { m.sentSlow = []; m.queue = []; m.last = []; m.ack = 0; m.events = []; m.silent = 0; }
+    for (const m of this.members) { m.sentSlow = []; m.queue = []; m.last = []; m.ack = 0; m.events = []; m.behind = false; m.silent = 0; }
     this.sendSeats();
     for (const m of this.members) this.sendRun(m);
   }
@@ -345,8 +361,8 @@ export class Room {
 
   tick(): void {
     this.frame++;
-    for (const m of this.members) m.idle++;
-    if (this.members.every((m) => !m.link)) { this.emptyFor++; return; } // nobody is watching: pause
+    for (const m of this.members) if (m.link) m.idle++;
+    if (!this.connected) { this.emptyFor++; return; } // nobody is watching: pause
     this.emptyFor = 0;
     for (const m of [...this.members]) if (!m.link && ++m.awayFor > GRACE_SECONDS * HZ) this.leave(m);
     const sim = this.sim;
@@ -362,8 +378,15 @@ export class Room {
 
     const events = sim.events;
     sim.events = [];
-    if (events.length) for (const m of this.members) if (m.link) m.events.push(...events.filter((e) => e.t !== 'dealt' || m.own.includes(e.player)));
+    if (events.length) for (const m of this.members) if (m.link && !m.behind) this.queue(m, events);
     if (this.frame % SNAPSHOT_TICKS === 0) for (const m of this.members) this.snapshot(m, sim);
+  }
+
+  private queue(m: Member, events: GameEvent[]): void {
+    m.events.push(...events.filter((e) => e.t !== 'dealt' || m.own.includes(e.player)));
+    if (m.events.length <= MOST_EVENTS) return;
+    m.events = [];
+    m.behind = true;
   }
 
   /** One tick of whatever is going on: a pause, a fight or the shop */
@@ -433,7 +456,6 @@ export class Room {
   private goal(sim: Sim): void {
     if (++this.shopTicks <= GOAL_SECONDS * HZ) return;
     sim.stop();
-    this.abandoned = true;
     for (const m of this.members) m.idle = IDLE_SECONDS * HZ + 1;
   }
   /** Seconds left in the shop or at the goal */
@@ -485,9 +507,8 @@ export class Room {
   }
 
   private snapshot(m: Member, sim: Sim): void {
-    if (!m.link) return;
-    this.sendSlow(m, sim);
-    if (m.link.backlog > 200_000) return; // events stay queued until the line is free again
+    if (!m.link || m.link.backlog > MOST_BACKLOG) return; // events stay queued until the line is free again
+    if (m.behind) { m.behind = false; this.sendRun(m); } else this.sendSlow(m, sim);
     const events = m.events;
     m.events = [];
     const bots = new Set(this.members.filter((x) => this.isBot(x)).flatMap((x) => x.own));

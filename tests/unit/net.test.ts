@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTDOWN_SECONDS, PAUSE_SECONDS, REPAUSE_SECONDS, Room, SHOP_SECONDS, type Link, type Member } from '../../server/room';
+import { COUNTDOWN_SECONDS, MOST_EVENTS, PAUSE_SECONDS, REPAUSE_SECONDS, Room, SHOP_SECONDS, type Link, type Member } from '../../server/room';
 import { NetGame, type SocketHandlers } from '../../src/net/client';
 import {
   DEFAULT_SETTINGS, Writer, cleanName, cleanProfile, decodeInput, decodeSnapshot, encodeInput, encodeSnapshot, normalizeCode, quantizeInput, type ClientMessage, type Pause, type Profile,
@@ -511,6 +511,33 @@ describe('Online game', () => {
     s.openShop();
     w.run(0.5);
     for (const c of [a, b]) expect(blame(c.net.sim!)).toEqual([]);
+  });
+
+  it('a connection that does not keep up gets no endless list of events, but the whole state once it is free again', () => {
+    const w = new World(40), a = w.client(asBot), b = w.client(asBot);
+    a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
+    const s = w.room.sim!, slow = b.member!, line = slow.link as { backlog: number };
+    s.god = true;
+    let sent = 0;
+    const send = slow.link!.send;
+    slow.link!.send = (d) => { sent++; send(d); };
+    // A short while: nothing is lost
+    line.backlog = 1e6; w.run(1);
+    expect([sent, slow.behind, slow.events.length > 0]).toEqual([0, false, true]);
+    line.backlog = 0; w.run(0.5);
+    expect([b.log.filter((l) => l === 'run').length, slow.events.length < 50]).toEqual([1, true]);
+    // Too long
+    line.backlog = 1e6;
+    let most = 0;
+    const flood = () => { for (let i = 0; i < 20; i++) s.events.push({ t: 'buy', player: 0, ok: false }); most = Math.max(most, slow.events.length); };
+    w.run(5, flood);
+    expect([most <= MOST_EVENTS, slow.behind, slow.events]).toEqual([true, true, []]);
+    line.backlog = 0; w.run(1);
+    expect([slow.behind, b.log.filter((l) => l === 'run').length, a.log.filter((l) => l === 'run').length]).toEqual([false, 2, 1]);
+    expect([b.net.sim!.wave, b.net.sim!.coins.length]).toEqual([a.net.sim!.wave, a.net.sim!.coins.length]);
+    const { x, y } = b.me; w.run(2);
+    expect(Math.hypot(b.me.x - x, b.me.y - y)).toBeGreaterThan(20);
+    expect(Math.hypot(b.me.x - s.players[1]!.x, b.me.y - s.players[1]!.y)).toBeLessThan(80);
   });
 
   it('leaving frees the seat, an empty room gets deleted', () => {
