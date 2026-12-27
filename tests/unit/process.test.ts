@@ -25,6 +25,8 @@ const health = () => new Promise<Health | null>((done) => {
   }).on('error', () => done(null));
 });
 
+const open = async () => (await health())!.rooms;
+
 beforeAll(async () => {
   await promisify(execFile)('npx', ['vite', 'build', '--ssr', 'server/index.ts', '--logLevel', 'error', '--outDir', folder]);
   child = spawn(process.execPath, [join(folder, 'server.mjs')], { env: { SOCKET: at }, stdio: ['ignore', 'ignore', 'pipe'] });
@@ -44,6 +46,8 @@ async function connect(address = `198.51.100.${++addresses}`) {
   await until(() => c.closed || ws.readyState === WebSocket.OPEN);
   return c;
 }
+
+const leave = (c: Awaited<ReturnType<typeof connect>>) => { c.say({ t: 'leave' }); c.ws.close(); };
 
 const ODD: unknown[] = [null, true, -1, 1e308, 1.5, '', 'x', [], [[]], {}, { toString: 1, valueOf: 1 }, { toString: null }, [{ toString: 1, valueOf: 1 }], { length: 3 }, { name: { toString: 1, valueOf: 1 }, device: [] }, { mode: {}, rounds: [], bots: [null, 1, { char: {}, skill: [] }] }];
 const FIELDS = {
@@ -81,8 +85,61 @@ test('whatever is in a message, the server and the games of others go on', async
   const before = other.snapshots;
   await until(() => other.snapshots > before + 5);
   expect([child.exitCode, other.closed, inside.closed, said]).toEqual([null, 0, 0, '']);
-  [other, inside].forEach((c) => c.ws.close());
+  [other, inside].forEach(leave);
+  await until(async () => (await open()) === 0);
 }, 60_000);
+
+type Device = Awaited<ReturnType<typeof connect>>;
+const errors = (c: Device) => c.got.flatMap((m) => (m.t === 'error' ? [m.code] : []));
+const code = (c: Device) => c.got.flatMap((m) => (m.t === 'room' ? [m.code] : []))[0]!;
+
+test('wrong codes count for the address, whatever connection they come from', async () => {
+  const before = await open(), other = await connect(), home = '203.0.113.1';
+  other.say({ t: 'create', players: 1, build });
+  await until(() => other.has('room'));
+  const letters = 'ABCDEFGHJK'.split('').filter((l) => !code(other).includes(l)), codes = letters.flatMap((a) => letters.map((b) => `${a}${b}${a}${b}`)).slice(0, 30);
+  // The same one again and again is one
+  for (const list of [Array<string>(20).fill(codes[0]!), codes.slice(1, 11), codes.slice(11, 21), codes.slice(21, 29)]) {
+    const c = await connect(home);
+    for (const x of list) c.say({ t: 'join', code: x, players: 1, build });
+    await until(() => errors(c).length === list.length);
+    expect(new Set(errors(c))).toEqual(new Set(['notFound']));
+    c.ws.close();
+  }
+  const right = await connect(home), late = await connect(home), neighbour = await connect('203.0.113.2');
+  right.say({ t: 'join', code: code(other), players: 1, build });
+  await until(() => right.has('room'));
+  late.say({ t: 'join', code: codes[29], players: 1, build });
+  await until(() => late.got.length === 1);
+  for (const c of [late, neighbour]) c.say({ t: 'join', code: code(other), players: 1, build });
+  await until(() => errors(late).length === 2 && neighbour.has('room'));
+  expect(errors(late)).toEqual(['notFound', 'busy']);
+  [other, right, late, neighbour].forEach(leave);
+  await until(async () => (await open()) === before);
+}, 30_000);
+
+test('one address has five rooms, and one is gone once the last one has left it', async () => {
+  const before = await open(), home = '2001:db8:1:2::', all = await Promise.all(Array.from({ length: 6 }, (_, i) => connect(`${home}${i + 1}`))), other = await connect();
+  for (const c of [...all, other]) { c.say({ t: 'create', players: 1, build }); await until(() => c.got.length > 0); }
+  expect([...all, other].map((c) => errors(c).join())).toEqual(['', '', '', '', '', 'busy', '']);
+  all[0]!.say({ t: 'start' });
+  await until(() => all[0]!.snapshots > 0);
+  leave(all[0]!);
+  await until(async () => (await open()) === before + 5, 3);
+  all[5]!.say({ t: 'create', players: 1, build });
+  await until(() => all[5]!.has('room'));
+  [...all, other].forEach(leave);
+  await until(async () => (await open()) === before, 3);
+  // A lost connection is no leaving: the code still works
+  const host = await connect(), guest = await connect();
+  host.say({ t: 'create', players: 1, build });
+  await until(() => host.has('room'));
+  host.ws.terminate();
+  await sleep(500);
+  guest.say({ t: 'join', code: code(host), players: 1, build });
+  await until(() => guest.has('room'));
+  leave(guest);
+}, 30_000);
 
 test('an error ends the connection it belongs to, with one line in the log', () => {
   const lines: string[] = [];

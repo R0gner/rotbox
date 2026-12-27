@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, normalizeCode, type ClientMessage, type ErrorCode } from '../src/net/protocol';
 import { guarded } from './guard';
+import { Owners, WrongCodes, household, limited } from './limits';
 import { PAUSE_SECONDS, Room, type Link, type Member } from './room';
 
 declare const __BUILD__: string;
@@ -23,6 +24,7 @@ const MAX_CONNECTIONS = 150;
 
 const rooms = new Map<string, Room>();
 const perAddress = new Map<string, number>();
+const owners = new Owners(rooms), wrong = new WrongCodes();
 const started = Date.now();
 let load = 0;
 
@@ -55,13 +57,13 @@ const alive = new WeakSet<WebSocket>();
 
 wss.on('connection', (ws, req) => {
   // Caddy replaces this header with the real address, clients cannot fake it there
-  const address = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0]!.trim();
+  const address = household(String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0]!.trim()), owner = limited(address);
   const open = (perAddress.get(address) ?? 0) + 1;
   perAddress.set(address, open);
 
   const link: Link = { send: (d) => { if (ws.readyState === ws.OPEN) ws.send(d); }, get backlog() { return ws.bufferedAmount; } };
   let room: Room | null = null, member: Member | null = null;
-  let budget = 300, refilled = Date.now(), misses = 0;
+  let budget = 300, refilled = Date.now();
   const fail = (code: ErrorCode) => link.send(JSON.stringify({ t: 'error', code }));
 
   ws.on('close', () => {
@@ -103,12 +105,15 @@ wss.on('connection', (ws, req) => {
       const count = seats(msg.players);
       let target: Room | undefined;
       if (msg.t === 'create') {
-        if (rooms.size >= MAX_ROOMS) { fail('busy'); return; }
+        if (!owners.room(owner) || rooms.size >= MAX_ROOMS) { fail('busy'); return; }
         const code = newCode();
         rooms.set(code, (target = new Room(code, () => randomInt(2 ** 31), PAUSE)));
+        owners.add(owner, target);
       } else {
-        target = rooms.get(normalizeCode(text(msg.code)));
-        if (!target) { fail('notFound'); if (++misses > 15) ws.close(); return; } // makes guessing codes pointless
+        if (wrong.tooMany(owner, now)) { fail('busy'); return; }
+        const code = normalizeCode(text(msg.code));
+        target = rooms.get(code);
+        if (!target) { wrong.add(owner, code, now); fail('notFound'); return; }
       }
       const joined = target.join(link, randomBytes(16).toString('hex'), count, list(msg.chars), list(msg.profiles));
       if (joined === 'full') { fail('full'); return; }
@@ -124,6 +129,7 @@ wss.on('connection', (ws, req) => {
 
 // Drop dead connections, e.g. after a change of network
 const heartbeat = setInterval(() => {
+  wrong.tidy(Date.now());
   for (const ws of wss.clients) {
     if (!alive.has(ws)) { ws.terminate(); continue; }
     alive.delete(ws);
