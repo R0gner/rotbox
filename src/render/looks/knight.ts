@@ -105,8 +105,8 @@ export const knight: Look = {
     g.moveTo(x + Math.cos(from) * radius, y + Math.sin(from) * radius).arc(x, y, radius, from, from + span).stroke({ width: 5, color: 0x000000, alpha: (up ? 0.45 : 0.25) * see });
     const half = (span * share) / 2, a0 = p.face - half;
     if (share > 0) g.moveTo(x + Math.cos(a0) * radius, y + Math.sin(a0) * radius).arc(x, y, radius, a0, p.face + half).stroke({ width: up ? 4 : 2.5, color, alpha: (up ? 1 : 0.6) * see });
-    // Grey behind the rest while it cannot refill yet: whoever wants it back has to get away first
-    if (!up && p.worn > 0) g.moveTo(x + Math.cos(from) * radius, y + Math.sin(from) * radius).arc(x, y, radius, from, from + span * Math.min(1, p.worn / SHIELD.rest)).stroke({ width: 1.5, color: 0x9aa3b2, alpha: 0.8 * see });
+    // Grey outside of it while it cannot refill yet: whoever wants it back has to get away first
+    if (!up && p.worn > 0) g.moveTo(x + Math.cos(from) * (radius + 5), y + Math.sin(from) * (radius + 5)).arc(x, y, radius + 5, from, from + span * Math.min(1, p.worn / SHIELD.rest)).stroke({ width: 1.5, color: 0x9aa3b2, alpha: 0.8 * see });
     // Bright while a hit would be blocked perfectly
     if (p.raise > 0 && p.raise <= SHIELD.perfect) r.glow.put(r.atlas.glow, x + Math.cos(p.face) * 20, y + Math.sin(p.face) * 20, 0, 0.8, 0.8, 0xffffff, 0.8 * see);
     if (p.dash > 0 && p.abilities[0].id === 'bash')
