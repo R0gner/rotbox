@@ -1142,8 +1142,8 @@ export const BROOD = {
   first: 2.5, laying: 8, eggs: 5, eggsPerPlayer: 2,
   /** With so many hatchlings alive the eggs wait, and for every further player */
   young: 15, youngPerPlayer: 6,
-  /** Seconds from one brood to the next, and how many come out. health: share of what their mother has alone. away, within: how far from the closest player it is laid. apart: from the next egg. */
-  egg: { seconds: 8, brood: 3, health: 0.2, away: 200, within: 780, apart: 230 },
+  /** Seconds from one brood to the next, and how many come out. health: share of what their mother has. away, within: how far from the closest player it is laid. apart: from the next egg. */
+  egg: { seconds: 7, brood: 4, health: 0.2, away: 200, within: 780, apart: 230 },
   /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
   scream: { near: 150, windup: 0.9, radius: 215, push: 900, damage: 5, rest: 5 },
   /** Times the damage of her and her brood in the first wave that is hers alone, and so much more for every further player. With other bosses: TOGETHER */

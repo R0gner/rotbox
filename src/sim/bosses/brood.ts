@@ -8,7 +8,7 @@
  * `zcd` the rest after one, `znext` the time until the next egg, `zblows` how many she has laid. For an egg: `zt` the time until the next
  * brood, and `zrot` how far it is, because that is what clients get to see of it, see ripeness().
  */
-import { MOST_BLOW, BROOD, WAVE, Z_BROOD, Z_EGG, Z_HATCHLING, ZOMBIES } from '../content';
+import { MOST_BLOW, BROOD, Z_BROOD, Z_EGG, Z_HATCHLING, ZOMBIES } from '../content';
 import { standing } from '../crates';
 import { COLS, TILE, WORLD_H, WORLD_W } from '../map';
 import { PLAYER_RADIUS, TICK, angleDiff, visible, type Sim } from '../sim';
@@ -63,8 +63,8 @@ function lay(sim: Sim, mother: number): void {
   sim.spawnZombie(Z_EGG, at.x, at.y, 0.6);
   if (sim.zn === i) return;
   sim.zblows[mother]!++;
-  // As tough as she is in this wave, so that it is worth as much time early and late. Without what she has on top for a team: there are more eggs then.
-  sim.zhp[i] = sim.zmax[i] = (sim.zmax[mother]! * BROOD.egg.health) / (1 + WAVE.bossPerPlayer * (sim.headcount - 1));
+  // As tough as she is, so that it is worth as much time early and late, alone and in a team
+  sim.zhp[i] = sim.zmax[i] = sim.zmax[mother]! * BROOD.egg.health;
   sim.events.push({ t: 'brood', what: 'lay', ...at });
 }
 

@@ -239,8 +239,8 @@ describe('The Brood Mother', () => {
       s.wave = wave; s.god = true;
       const b = put(s, Z_BROOD, 1200, 800);
       step(s, 4 * SECOND);
-      const alone = s.zmax[b]! / (1 + WAVE.bossPerPlayer * (players - 1)), egg = of(s, Z_EGG)[0]!;
-      expect(s.zmax[egg]! / alone, `wave ${wave}`).toBeCloseTo(BROOD.egg.health);
+      const egg = of(s, Z_EGG)[0]!;
+      expect(s.zmax[egg]! / s.zmax[b]!, `wave ${wave}`).toBeCloseTo(BROOD.egg.health);
       expect(s.zhp[egg]).toBe(s.zmax[egg]);
     }
   });
