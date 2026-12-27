@@ -372,7 +372,7 @@ export const undead: LevelLooks = {
         // Ribbons around the bone, and an ear for the dead at its end
         art: (g) => { for (const s of [-1, 1]) shape(g, [3, s * 1, 0, s * 8, 7, s * 5, 8, s * 1], '#3f7d63', DARK, 1); bone(g, -4, 0, 18, 0, 3.4); for (const x of [2, 7, 12]) rr(g, x, -2.6, 2.2, 5.2, 0.8, '#54d99a', DARK, 0.8); for (const s of [-1, 1]) { bone(g, 17, 0, 25, s * 6, 2.4); bone(g, 25, s * 6, 29, s * 3, 1.8); } circle(g, 24, 0, 4, '#5dffa0', 1); circle(g, 24, 0, 1.8, '#e8fff0'); },
         // A ribbon that flutters where it hears something
-        gear: (g) => { rr(g, 8, -3.4, 3.4, 6.8, 1, '#54d99a', DARK, 0.9); for (const s of [-1, 1]) shape(g, [9, s * 3, 1, s * 9, 5, s * 9.5, 11, s * 3], '#54d99a', DARK, 0.9); },
+        gear: (g) => { rr(g, 14, -3.4, 3.4, 6.8, 1, '#54d99a', DARK, 0.9); for (const s of [-1, 1]) shape(g, [15, s * 3, 7, s * 10, 11, s * 10.5, 17, s * 3], '#54d99a', DARK, 0.9); },
         shot: flash(SOUL, 0.9),
         bullet: (r, b) => whisper(r, last, b, SOUL, 0.85),
         frame: (_r, sim) => { last = sim; },
@@ -384,7 +384,7 @@ export const undead: LevelLooks = {
         formSounds: { [WAND.whisper]: effect('hit', 0.36, (s) => { s.burst(0.3, 0.6, 'bandpass', 1800, 3600, 4, 0, 0.1); s.burst(0.22, 0.4, 'bandpass', 3100, 1700, 5, 0.09, 0.05); s.tone('sine', 880, 1320, 0.25, 0.1, 0.02, { attack: 0.08 }); }, { trim: 5, gate: 90 }) },
         or: {
           // A small skull that screams
-          gear: (g) => { skull(g, 12, 0, 4.4); circle(g, 15.2, 0, 1.5, '#12201a', 0); },
+          gear: (g) => { skull(g, 16.5, 0, 5.2); circle(g, 20.2, 0, 1.7, '#12201a', 0); },
           special: {
             [DREAD]: {
               shot: flash(FROST, 1.5),
@@ -414,7 +414,7 @@ export const undead: LevelLooks = {
         // Black bone, a violet eye between three claws
         art: (g) => { bone(g, -4, 0, 16, 0, 3.6); rr(g, -3, -2.8, 9, 5.6, 1.4, '#4a2d72', DARK, 1); for (const s of [-1, 1]) shape(g, [14, s * 1.4, 19, s * 9, 33, s * 6, 24, s * 5, 20, s * 1.4], '#2b1d3d', DARK, 1); circle(g, 25, 0, 4.8, '#c77dff', 1.2); g.beginPath(); g.ellipse(25, 0, 1.3, 3.8, 0, 0, 7); g.fillStyle = '#1a0c2c'; g.fill(); },
         // The violet eye looks along
-        gear: (g) => { circle(g, 19, 0, 3.2, '#c77dff', 1.1); shape(g, [19, -2.2, 19.8, 0, 19, 2.2, 18.2, 0], '#1a0c2c', '', 0); },
+        gear: (g) => { circle(g, 25, 0, 3.4, '#c77dff', 1.1); shape(g, [25, -2.3, 25.9, 0, 25, 2.3, 24.1, 0], '#1a0c2c', '', 0); },
         shot(r, e) { flash(e.mode & HEXED ? LILAC : SOUL, e.mode & HEXED ? 1.6 : 0.9)(r, e); },
         bullet(r, b) {
           if (!(b.mode & HEXED)) { whisper(r, last, b, SOUL, 0.88); return; }
