@@ -10,6 +10,15 @@ import { TICK, visible, type Player, type Sim } from './sim';
 /** The weapon a bullet came from, undefined for those of abilities */
 export const shotDef = (source: number, level = 1): WeaponDef | undefined => (Object.hasOwn(WEAPONS, SOURCES[source]!) ? weaponAt(SOURCES[source] as WeaponId, level) : undefined);
 
+/**
+ * What counts as fire besides hits that say so (`flame`): everything in BURN. All of it together: the flames of sprayer, flamethrower and
+ * fire hose, the hits of torch, flare gun, molotov and dragon cannon and what their levels do, the inferno with its ring, its storm and its
+ * rays, the fire dash, the flame tower, the breath of the third head of the dog. Burning ground and arrows of fire only set alight, and
+ * burning goes through sear(). Explosions are no fire, those of barrels, rockets and bloaters neither.
+ */
+export const isFire = (source: number): boolean => FIERY[source]!;
+const FIERY = SOURCES.map((s) => Object.hasOwn(BURN, s));
+
 /** Sets zombie i on fire, or keeps it burning. spread: how often the fire may still be passed on. */
 export function ignite(sim: Sim, i: number, seconds: number, dps: number, owner: number, source: number, spread: number): void {
   if (sim.replica || sim.zhp[i]! <= 0) return;
@@ -46,7 +55,8 @@ export function stepBurn(sim: Sim): void {
   stepScalds(sim);
   const bite = (sim.tick & 7) === 0, every = Math.round(FIRE.every / TICK);
   for (let i = 0; i < sim.zn; i++) {
-    if (sim.zburn[i]! <= 0 || sim.zhp[i]! <= 0) continue;
+    if (sim.zburn[i]! <= 0 || sim.zhp[i]! <= 0) { if (sim.zchar[i]! > 0) sim.zchar[i] = Math.max(0, sim.zchar[i]! - FIRE.char.cool * TICK); continue; }
+    sim.zchar[i] = Math.min(FIRE.char.most, sim.zchar[i]! + TICK);
     sim.zburn[i] = Math.max(0, sim.zburn[i]! - TICK);
     if (sim.zbgen[i]! > 0 && (sim.tick + sim.zid[i]!) % every === 0) pass(sim, i);
     if (!bite) continue;

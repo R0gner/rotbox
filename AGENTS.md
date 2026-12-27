@@ -1,6 +1,6 @@
 # Rotbox: rules for agents
 
-- Everything in this repository is in English: code, comments, docs, tests, commit messages, pull requests. Only `src/i18n/de.ts` and `src/i18n/levels/de/` contain German.
+- Everything on GitHub is in English, whatever language people write to their agents in: code, comments, docs, README, tests, commit messages, issues and pull requests. Only `src/i18n/de.ts` and `src/i18n/levels/de/` contain German. Every text exists in English and German from the start; the language of the device decides, English if the game does not have it.
 - No visible text outside `src/i18n/`. New texts go into `en.ts` and every other language.
 - No emojis and no symbol characters (arrows, check marks, shapes) anywhere, a test looks for them. Pictures come only from `icon()` in `src/icons.ts`. Whatever is added to `content.ts` needs an SVG of its own in `src/icons/`, drawn after `docs/icon-style.md`.
 - `src/sim/` stays free of DOM, Pixi, `Math.random()` and the clock. Randomness only through `sim.rng`, otherwise determinism and the online mode break.

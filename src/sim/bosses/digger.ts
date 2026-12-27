@@ -71,7 +71,7 @@ export function stalk(sim: Sim, i: number, foe: Way, d: number, pace: number): n
 function vanish(sim: Sim, i: number): void {
   begin(sim, i, DIGS.under, GRAVE.under.most);
   sim.zrise[i] = BURIED;
-  for (const a of [sim.zstun, sim.zburn, sim.zchill, sim.zmark, sim.zmarkt, sim.zwet, sim.zslow, sim.zfear]) a[i] = 0;
+  for (const a of [sim.zstun, sim.zburn, sim.zchar, sim.zchill, sim.zmark, sim.zmarkt, sim.zwet, sim.zslow, sim.zfear]) a[i] = 0;
 }
 
 /** The mound: a little quicker than people walk, but it turns slowly. Without anybody to be seen it waits. */

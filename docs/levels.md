@@ -198,6 +198,8 @@ Arena: nobody is finished off, so there are no souls and no second blade.
 
 ### Shields
 
+Against zombies every hit wears the shield down, also one that is not blocked or that comes during the bash (`SHIELD.wear`), and it refills only after 2.5 s without a hit (`SHIELD.rest`). A perfect block costs nothing. However hard one is, it never takes more than half (`SHIELD.most`): it stands up to a big blow, not to a crowd. The wear starts after wave 5 and counts in full from wave 10 on. In the arena a shield loses only the damage it blocks.
+
 **buckler**, finished
 
 | Level | Name | Rules | Sees | Hears |
@@ -289,6 +291,8 @@ Arena: hovering, the shadow and the catch do half.
 ### Fire
 
 Everything that burns goes through `src/sim/burn.ts`: of several fires only the strongest one counts, however many patches lie on top of each other. A player has 32 burning patches on the ground at most (`FIRE.patches`), and one right on top of another of its kind only feeds it. On screen no two flames of burning ground stand in the same place, and barrels are drawn above it.
+
+The longer a zombie burns, the less any fire does to it, no matter whose it is (`FIRE.char`, what counts as fire is at `isFire()`): fire is for many, not for one that lasts. Without flames it recovers just as fast. It starts after wave 5 and counts in full from wave 10 on, never in the arena, where only players burn.
 
 **torch**, finished
 
@@ -674,6 +678,8 @@ The storm fires the gun in the hand, but none of what the levels of that gun do:
 Arena: no missed rounds come back, and the crescendo keeps 84 % of the damage per round.
 
 **taunt**, finished
+
+Against zombies the armour of the challenge is worth as much as is left of the shield, and calling it mends a fifth of the shield (`TAUNT.mends`), in the arena all of it.
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|

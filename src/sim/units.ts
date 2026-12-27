@@ -6,6 +6,7 @@ import {
 import { SOURCE } from './tally';
 import { KIT_ENDS } from './kits';
 import { ignite } from './burn';
+import { steadfast } from './kits/shield';
 import { foes, passRing, tread } from './duel';
 import type { GameMap } from './map';
 import type { Prey } from './levels/types';
@@ -113,8 +114,9 @@ export function lurer(sim: Sim, among: readonly Zone[], x: number, y: number): P
 /** Extra armor of a player from their own effects on the ground, or from the banner of a friend */
 export const zoneArmor = (sim: Sim, p: Player): number =>
   Math.max(challenged(sim, p), ...sim.zones.filter((z) => z.kind === 'banner' && z.owner !== p.id && beside(sim, z, p)).map((z) => challenged(sim, sim.players[z.owner]!)));
+/** Against zombies it is worth as much as is left of the shield of whoever has called */
 const challenged = (sim: Sim, p: Player): number =>
-  sim.zones.reduce((most, z) => {
+  (sim.arena ? 1 : steadfast(p)) * sim.zones.reduce((most, z) => {
     const { armor, source }: ZoneDef = ZONES[z.kind];
     return z.owner === p.id && armor ? Math.max(most, armor + (rulesOf(source, p.abilities.find((a) => a.id === source)?.tier ?? 1).armour?.(sim, p) ?? 0)) : most;
   }, 0);

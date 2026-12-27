@@ -1,6 +1,6 @@
 import { byTier, BASH, SHIELD, ZOMBIES, type WeaponId } from '../../sim/content';
-import { bashing, raised, shieldOf, thrown } from '../../sim/kits/shield';
-import type { Player } from '../../sim/sim';
+import { LOW_GUARD, bashing, raised, shieldOf, thrown } from '../../sim/kits/shield';
+import type { BlockKind, Player } from '../../sim/sim';
 import { PLATE } from '../../synth';
 import { effect, type Effect } from '../../voices';
 import { t } from '../../i18n';
@@ -98,13 +98,15 @@ export const knight: Look = {
       }
       return;
     }
-    const share = Math.min(1, p.guard / shield.max), color = share < 0.3 ? 0xff6a40 : STEEL;
+    const share = Math.min(1, p.guard / shield.max), color = share < LOW_GUARD ? 0xff6a40 : STEEL;
     if (!up && share >= 0.999) return;
     // What is left: a bow at the front that gets shorter from both ends
     const span = up ? arc : 1.6, radius = 41, from = p.face - span / 2;
     g.moveTo(x + Math.cos(from) * radius, y + Math.sin(from) * radius).arc(x, y, radius, from, from + span).stroke({ width: 5, color: 0x000000, alpha: (up ? 0.45 : 0.25) * see });
     const half = (span * share) / 2, a0 = p.face - half;
     if (share > 0) g.moveTo(x + Math.cos(a0) * radius, y + Math.sin(a0) * radius).arc(x, y, radius, a0, p.face + half).stroke({ width: up ? 4 : 2.5, color, alpha: (up ? 1 : 0.6) * see });
+    // Grey outside of it while it cannot refill yet: whoever wants it back has to get away first
+    if (!up && p.worn > 0) g.moveTo(x + Math.cos(from) * (radius + 5), y + Math.sin(from) * (radius + 5)).arc(x, y, radius + 5, from, from + span * Math.min(1, p.worn / SHIELD.rest)).stroke({ width: 1.5, color: 0x9aa3b2, alpha: 0.8 * see });
     // Bright while a hit would be blocked perfectly
     if (p.raise > 0 && p.raise <= SHIELD.perfect) r.glow.put(r.atlas.glow, x + Math.cos(p.face) * 20, y + Math.sin(p.face) * 20, 0, 0.8, 0.8, 0xffffff, 0.8 * see);
     if (p.dash > 0 && p.abilities[0].id === 'bash')
@@ -136,6 +138,14 @@ export const knight: Look = {
       r.light(p.x, p.y, 420, 0xcfe8ff, 0.25);
       r.label(t.hud.perfect, p.x, p.y - 20, 0xffffff, 19);
       r.shake = Math.min(12, r.shake + 4);
+      return;
+    }
+    if (how === 3) {
+      // The pieces fly back to the arm and close with a flash
+      for (let i = 0; i < 12; i++) { const a = p.face + rand(-1.2, 1.2), d = rand(50, 80); r.emit({ tex: r.atlas.glow, x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, vx: -Math.cos(a) * d * 3, vy: -Math.sin(a) * d * 3, life: 0.2, size: rand(0.16, 0.3), tint: STEEL, glow: true, drag: 0 }); }
+      r.emit({ tex: r.atlas.ring, x: p.x + Math.cos(p.face) * 20, y: p.y + Math.sin(p.face) * 20, life: 0.3, size: 0.25, grow: 4, tint: STEEL, glow: true });
+      r.light(p.x, p.y, 320, 0xbfdcff, 0.2);
+      r.label(t.hud.shieldBack, p.x, p.y - 24, STEEL, 17);
       return;
     }
     for (let i = 0; i < 22; i++) {
@@ -218,7 +228,7 @@ export const knight: Look = {
 };
 
 /** By how the block event went */
-export const BLOCK_SOUNDS: Record<0 | 1 | 2, Effect> = {
+export const BLOCK_SOUNDS: Record<BlockKind, Effect> = {
   // Teeth and fists on wood with iron fittings
   0: effect('strike', 0.26, (s) => { s.knock([290, 610, 1250], 0.12, 1.1); s.thump(170, 90, 0.09, 0.4); s.ring(620, 0.2, 0.09, 0, PLATE); }, { gate: 90, trim: -3 }),
   // Exactly in time: it rings out clean
@@ -229,4 +239,9 @@ export const BLOCK_SOUNDS: Record<0 | 1 | 2, Effect> = {
     s.knock([205, 460, 990], 0.2, 0.7); s.ring(350, 0.55, 0.14, 0.01, PLATE);
     s.grains(10, 0.55, 0.32, 500, 2600, 0.07, 6, 0.04);
   }, { gate: 90, room: 'near' }),
+  // The pieces click into place, and it rings
+  3: effect('special', 0.6, (s) => {
+    for (const [at, f] of [[0, 330], [0.07, 440], [0.14, 590]] as const) s.knock([f, f * 2.1], 0.06, 0.5, at);
+    s.ring(660, 0.42, 0.2, 0.15, PLATE); s.thump(150, 95, 0.09, 0.45, 0.14);
+  }, { gate: 90, trim: -2 }),
 };

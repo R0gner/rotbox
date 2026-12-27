@@ -341,7 +341,7 @@ export const ABILITIES = {
   ram: { kind: 'utility', rarity: 1, price: 19, cooldown: 5 },
   blink: { kind: 'utility', rarity: 2, price: 26, cooldown: 6 },
   vanish: { kind: 'utility', rarity: 2, price: 27, cooldown: 9 },
-  bash: { kind: 'utility', rarity: 1, price: 19, cooldown: 4 },
+  bash: { kind: 'utility', rarity: 1, price: 19, cooldown: 5.5 },
   hop: { kind: 'utility', rarity: 1, price: 18, cooldown: 3.2 },
   wraith: { kind: 'utility', rarity: 2, price: 26, cooldown: 9 },
   leap: { kind: 'utility', rarity: 1, price: 19, cooldown: 5 },
@@ -850,7 +850,7 @@ export const ZONES = {
   rain: { radius: 140, life: 1.6, damage: 0, slow: 0, source: 'tribow' },
   // The ground a tank has broken, see levels/heavy.ts
   rubble: { radius: 230, life: 4, damage: 0, slow: 0.2, source: 'shockwave' },
-  challenge: { radius: 340, life: 5, damage: 0, slow: 0, source: 'taunt', lure: true, armor: 8 },
+  challenge: { radius: 340, life: 5, damage: 0, slow: 0, source: 'taunt', lure: true, armor: 4 },
   // A nail and a plank of the hammer, the heart of a Lazarus Machine and the tent of a pack, see levels/support.ts
   nail: { radius: 9, life: 14, damage: 0, slow: 0, source: 'hammer' },
   plank: { radius: 20, life: 15, damage: 0, slow: 0, source: 'hammer' },
@@ -869,6 +869,16 @@ export const SHIELD = {
   /** Seconds after lowering until it refills, and from empty to full */
   pause: 1,
   refill: 3,
+  /**
+   * Against zombies, not in the arena. wear: share of its full strength that every blocked hit costs on top of the damage, so that many
+   * small ones are what breaks it. Up to wave `from` nothing, from `full` on all of it, as with fire. most: a single hit never costs more than this share, however hard it is. rest: seconds without
+   * being hit until it refills.
+   */
+  wear: 0.15,
+  from: 5,
+  full: 10,
+  most: 0.5,
+  rest: 2.5,
   /** Seconds it is gone after breaking, and the share it comes back with */
   broken: 4,
   back: 0.35,
@@ -882,8 +892,8 @@ export const SHIELD = {
 };
 /** A short rush behind the shield */
 export const BASH = { seconds: 0.18, perTier: 0.025, damage: 16, knock: 640, stun: 0.9, stunPerTier: 0.18, width: 30, arc: 3.4 };
-/** How much bigger and longer the challenge gets with every tier, the rest is ZONES.challenge */
-export const TAUNT = { radiusPerTier: 40, secondsPerTier: 1 };
+/** How much bigger and longer the challenge gets with every tier, the rest is ZONES.challenge. mends: share of the shield that comes back with it, in the arena all of it */
+export const TAUNT = { radiusPerTier: 40, secondsPerTier: 1, mends: 0.2 };
 /** Shadow clone: how it bursts at its end, damage and stun grow with the tier. invuln: after swapping places with it */
 export const CLONE = { radius: 130, damage: 45, stun: 1.1, knock: 430, invuln: 0.25 };
 /**
@@ -927,6 +937,20 @@ export const FIRE = {
   /** The fireproof do this much more damage to burning zombies, and take this share of a barrel or bloater */
   bonus: 1.3,
   proof: 0.3,
+  /**
+   * The longer a zombie burns, the less any fire does to it, no matter whose it is: good against many, not against one that lasts.
+   * after: seconds of burning that change nothing. Every further one takes `each` off, down to `least`. most: it never counts more seconds
+   * than this. cool: seconds it forgets in every second without flames. from, full: up to the first wave nothing of this counts, so that
+   * the first boss is no harder for beginners, from the second one on all of it.
+   */
+  char: { after: 0.5, each: 0.4, least: 0.15, most: 6, cool: 1, from: 5, full: 10 },
+};
+/** 0 up to the wave `from`, 1 from `full` on: beginners meet the first boss without it */
+export const phasedIn = ({ from, full }: { from: number; full: number }, w: number): number => Math.min(1, Math.max(0, w - from) / (full - from));
+/** Share of the damage of fire that still counts for a zombie that has burned for so many seconds */
+export const charred = (seconds: number, w: number): number => {
+  const { after, each, least } = FIRE.char;
+  return 1 - phasedIn(FIRE.char, w) * Math.min(1 - least, each * Math.max(0, seconds - after));
 };
 
 // ── Characters ─────────────────────────────────────────────────────
@@ -1115,6 +1139,8 @@ export const BROOD = {
   egg: { seconds: 5, brood: 4, away: 200, within: 780, apart: 230 },
   /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
   scream: { near: 150, windup: 0.9, radius: 215, push: 900, damage: 5, rest: 5 },
+  /** Times the damage of her and her brood in the first wave that is hers alone, and so much more for every further player. With other bosses: TOGETHER */
+  fierce: { base: 1.5, perPlayer: 0.4 },
 };
 
 /**
@@ -1187,8 +1213,8 @@ const stamina = (w: number): number => bossesOf(w).reduce((n, type) => n + ZOMBI
 /** Share of its health that a boss of this wave has */
 export const bossHealth = (w: number): number => (bossesOf(w).length > 1 ? (TOGETHER.health * bossHealth(w - BOSS_EVERY) * stamina(w - BOSS_EVERY)) / stamina(w) : bossShare(DEBUT.boss, w));
 /** Times the usual damage that a boss of this wave and whoever comes with it does */
-export const bossDamage = (w: number, type: number): number => {
-  if (bossesOf(w).length < 2) return 1;
+export const bossDamage = (w: number, type: number, players = 1): number => {
+  if (bossesOf(w).length < 2) return w === firstWave(type) && (type === Z_BROOD || type === Z_HATCHLING) ? BROOD.fierce.base + BROOD.fierce.perPlayer * (players - 1) : 1;
   return isBoss(type) ? TOGETHER.damage : type === Z_HATCHLING ? TOGETHER.hatchling : 1;
 };
 /** Share of its coins that a boss of this wave has */

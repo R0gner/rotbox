@@ -85,7 +85,7 @@ const EVERY: GameEvent[] = [
   ...(Object.keys(ABILITIES) as AbilityId[]).filter((id) => id !== 'dash').flatMap((id) => [0, 1].map((strength): GameEvent => ({ t: 'ability', ...at, id, strength }))),
   ...UNIT_KINDS.map((kind: UnitKind): GameEvent => ({ t: 'broken', kind, x: 0, y: 0 })),
   ...ZOMBIES.map((_, type): GameEvent => ({ t: 'kill', ...at, type, force: 100 })),
-  ...([0, 1, 2] as const).map((how): GameEvent => ({ t: 'block', player: 0, how })),
+  ...([0, 1, 2, 3] as const).map((how): GameEvent => ({ t: 'block', player: 0, how })),
   ...[false, true].flatMap((yes): GameEvent[] => [
     { t: 'hit', ...at, dmg: 5, crit: yes, flame: false }, { t: 'explosion', x: 0, y: 0, r: yes ? 60 : 200, acid: yes }, { t: 'ignite', x: 0, y: 0, r: 40, big: yes }, { t: 'wave', n: 1, bosses: yes ? [5] : [] }, { t: 'brood', what: yes ? 'scream' : 'lay', x: 0, y: 0 }, { t: 'grave', what: yes ? 'up' : 'dig', x: 0, y: 0, a: 0 },
   ]),
