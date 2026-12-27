@@ -1774,7 +1774,8 @@ export class Sim {
   }
 
   private isArrow(i: number): boolean {
-    return (WEAPONS as Partial<Record<string, WeaponDef>>)[SOURCES[this.bsource[i]!]!]?.cat === 'bow' && !rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!).clears?.(this, i);
+    const rules = rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!);
+    return (WEAPONS as Partial<Record<string, WeaponDef>>)[SOURCES[this.bsource[i]!]!]?.cat === 'bow' && !rules.clears?.(this, i) && !rules.dry?.(this, i);
   }
 
   /** Turns bullet i by at most `turn` towards the zombie or enemy that is closest to its way. Also how clients replay it. */

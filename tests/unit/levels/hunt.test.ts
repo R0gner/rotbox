@@ -97,6 +97,8 @@ describe('Bow', () => {
     for (let n = 0; n < 90; n++) { s.run(1); most = Math.max(most, Array.from(s.sim.bmode.subarray(0, s.sim.bn)).filter((m) => m & SPLINTER).length); }
     expect(modes(s)).toEqual([0, WHOLE | PERFECT]);
     expect(s.forms(BOW_FORM.burst)).toHaveLength(1);
+    // Only the quick one lies there in one piece
+    expect(s.events.filter((e) => e.t === 'landed')).toHaveLength(1);
     expect(most).toBe(SHARDS.n);
     expect(lost(s, near)).toBeGreaterThanOrEqual(0);
     expect(s.sim.bn).toBe(0);

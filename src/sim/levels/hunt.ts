@@ -105,6 +105,8 @@ const bow: WeaponLevels = {
           show(sim, 'bow', sim.blevel[b]!, BOW_FORM.burst, { x: sim.bx[b]!, y: sim.by[b]!, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
           shatter(sim, b, { of: 'bow', angles: AROUND, speed: SHARDS.speed, range: SHARDS.range, share: SHARDS.share, mode: SPLINTER, knock: 60 });
         },
+        // Nothing whole is left of it
+        dry: (sim, b) => (sim.bmode[b]! & (WHOLE | SPLINTER)) > 0,
       },
     },
     {
