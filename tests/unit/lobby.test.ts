@@ -9,7 +9,7 @@ vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [] });
 const real = { id: 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', index: 2, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
 const browser = { there: true };
 vi.stubGlobal('navigator', { getGamepads: () => [null, null, browser.there ? real : null] });
-const { Company } = await import('../../src/lobby');
+const { Company, mayBeLobby } = await import('../../src/lobby');
 const { Inputs, Pad } = await import('../../src/input');
 const { DEFAULTS } = await import('../../src/controls');
 const { en } = await import('../../src/i18n/en');
@@ -34,6 +34,16 @@ let at = pretend();
 beforeEach(() => { at = pretend(); browser.there = true; });
 vi.stubGlobal('addEventListener', () => {});
 const phoneOf = () => new Pad(Number(at.company.members()[1]!.device.slice(3)), structuredClone(DEFAULTS), undefined, at.company);
+
+describe('Whose frame it is', () => {
+  const own = 'https://rotbox.maxkroner.de', real = 'https://couchgames.maxkroner.de', local = 'http://127.0.0.1:5173';
+  it.each([
+    ['the lobby', own, real, '', true], ['somebody else', own, 'https://example.com', '', false],
+    ['the lobby, only the referrer says so', own, undefined, `${real}/`, true], ['somebody else, only the referrer says so', own, undefined, 'https://example.com/a', false],
+    ['not known', own, undefined, '', true], ['loaded again inside of the frame', own, undefined, `${own}/`, true], ['a frame that hides who it is', own, 'null', `${real}/`, false],
+    ['the lobby of the SDK', local, 'http://localhost:4100', '', true], ['a local page around the real game', own, 'http://localhost:4100', '', false],
+  ])('%s', (_, page, around, referrer, may) => { expect(mayBeLobby(page, around, referrer)).toBe(may); });
+});
 
 describe('People from the lobby', () => {
   it('sit in its order, each with their device', () => {
