@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot, slowState, type SlowState } from '../../../src/net/protocol';
 import { LEVELS, looksOf, ofMode } from '../../../src/render/levels';
+import { botShop } from '../../../src/sim/bot';
 import { WEAPONS, isPrize, levelPower, weaponAt, type Held, type WeaponId } from '../../../src/sim/content';
 import { choices, drawForm, drawNext, formsOf, nextForms, takeForm } from '../../../src/sim/forms';
 import { hasForms, rulesOf } from '../../../src/sim/levels';
@@ -9,6 +10,7 @@ import { mark } from '../../../src/sim/levels/toolbox';
 import type { WeaponRules } from '../../../src/sim/levels/types';
 import { Rng } from '../../../src/sim/rng';
 import { below, climber, rungOf, wayTo } from '../../../src/sim/rung';
+import { Sim } from '../../../src/sim/sim';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { clashes } from './clash';
 import { FIRE, scene } from './scene';
@@ -34,6 +36,26 @@ describe('A rung', () => {
 });
 
 describe('Choosing', () => {
+  it('computer players give up a weapon with a second form for the same ones as with the first', () => {
+    const owner = { sword: 'knight', bow: 'hunter', wand: 'necromancer', pistol: 'engineer' } as const;
+    /** What they buy out of an offer of one weapon alone */
+    const taken = (id: keyof typeof owner, rung: number): string[] => every.filter((other) => other !== id).filter((other) => {
+      const { sim, p } = scene(owner[id], { weapon: [id, rung] });
+      p.weapons[1] = new Sim(1, 1, { characters: [owner[id]] }).players[0]!.weapons[1];
+      sim.openShop();
+      p.money = 1;
+      p.offers = [{ kind: 'weapon', id: other, tier: 3, rarity: 0, price: 1, sold: false }];
+      botShop(sim, 0);
+      return p.weapons.some((w) => w.id === other);
+    });
+    let some = 0;
+    for (const id of Object.keys(owner) as (keyof typeof owner)[]) {
+      const first = taken(id, 3);
+      some += first.length;
+      for (const rung of [11, 19, 27]) expect(taken(id, rung), `${id} ${rung}`).toEqual(first);
+    }
+    expect(some).toBeGreaterThan(0);
+  });
   it('a weapon with one form has nothing to choose', () => {
     for (const id of every.filter((x) => !hasForms(x))) {
       expect([1, 2, 3, 4].map((n) => formsOf(id, n))).toEqual([[1], [2], [3], [4]]);

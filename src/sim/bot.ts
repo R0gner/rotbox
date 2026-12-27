@@ -5,7 +5,7 @@ import { ARENA, CHARACTERS, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PA
 } from './content';
 import { drawNext } from './forms';
 import { helps } from './benefit';
-import { rungOf } from './rung';
+import { rungOf, tierIn } from './rung';
 import type { CrateKind, Find } from './crates';
 import { towerOf } from './generator';
 import { beyondRing, ringRadius } from './arena';
@@ -911,9 +911,12 @@ function towards(p: Point, o: Point, dx: number, dy: number): number {
   return d < 1 ? 0 : ((o.x - p.x) * dx + (o.y - p.y) * dy) / d;
 }
 
-/** Rough worth of a weapon: damage per second, with a bonus for hitting several */
-function power(id: WeaponId, tier: number): number {
-  const d = weaponAt(id, tier), dps = (d.damage * levelPower(id, tier) * (d.pellets ?? 1)) / (d.cooldown + (d.draw ?? 0));
+/**
+ * Rough worth of a weapon: damage per second, with a bonus for hitting several. Both forms of a level count the same: what the
+ * second one does is not in these numbers, and whoever went by them would give it away for the next best weapon.
+ */
+function power(id: WeaponId, rung: number): number {
+  const tier = tierIn(rung), d = weaponAt(id, tier), dps = (d.damage * levelPower(id, tier) * (d.pellets ?? 1)) / (d.cooldown + (d.draw ?? 0));
   if (d.kind === 'shield') return d.block! * levelPower(id, tier);
   if (d.kind === 'tool') return 1;
   if (d.kind === 'melee') return dps * (1 + d.arc! / 3);
