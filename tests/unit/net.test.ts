@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTDOWN_SECONDS, MOST_EVENTS, PAUSE_SECONDS, REPAUSE_SECONDS, Room, SHOP_SECONDS, type Link, type Member } from '../../server/room';
-import { NetGame, type SocketHandlers } from '../../src/net/client';
+import { CONNECT_MS, DROP_MS, NetGame, PREDICT_MS, STALL_MS, type SocketHandlers } from '../../src/net/client';
 import {
   DEFAULT_SETTINGS, Writer, cleanName, cleanProfile, decodeInput, decodeSnapshot, encodeInput, encodeSnapshot, normalizeCode, quantizeInput, type ClientMessage, type Pause, type Profile,
   readSettings, type BotChoice,
@@ -53,26 +53,34 @@ class Client {
   log: string[] = [];
   member: Member | null = null;
   frozen = false;
+  silent = false;
+  opened = 0;
+  live = 0;
+  delays: number[] = [];
   private handlers: SocketHandlers | null = null;
   online = true;
   alpha = 0;
   constructor(readonly w: World, private readonly input: (c: Client) => PlayerInput[]) {
     this.net = new NetGame((h) => this.connect(h), 'test', {
       seats: () => {}, run: () => this.log.push('run'), lobby: () => this.log.push('lobby'), notice: (k, p) => this.log.push(`${k} ${p}`), status: (s) => this.log.push(s), end: (c) => this.log.push(`end ${c}`),
-    }, () => this.w.ms, (fn, ms) => this.w.at(this.w.ms + ms, fn));
+    }, () => this.w.ms, (fn, ms) => { this.delays.push(ms); this.w.at(this.w.ms + ms, fn); });
   }
   private connect(h: SocketHandlers) {
     const w = this.w;
     let open = true, up = 0, down = 0;
-    const link: Link = { backlog: 0, send: (d) => { down = Math.max(down, w.ms + w.delay()); w.at(down, () => { if (open) h.message(typeof d === 'string' ? d : d.slice().buffer); }); } };
-    if (!this.online) { w.at(w.ms + 1, () => h.close()); return { send: () => {}, close: () => {} }; }
-    this.handlers = { ...h, close: () => { open = false; h.close(); } };
-    w.at(w.ms, () => h.open());
+    this.opened++;
+    this.live++;
+    const shut = () => { if (!open) return; open = false; this.live--; };
+    const link: Link = { backlog: 0, send: (d) => { down = Math.max(down, w.ms + w.delay()); w.at(down, () => { if (open && !this.silent) h.message(typeof d === 'string' ? d : d.slice().buffer); }); } };
+    if (!this.online) { w.at(w.ms + 1, () => { if (!open) return; shut(); h.close(); }); return { send: () => {}, close: shut }; }
+    this.handlers = { ...h, close: () => { shut(); h.close(); } };
+    w.at(w.ms, () => { if (open) h.open(); });
     return {
-      close: () => { open = false; },
+      close: shut,
       send: (d: string | Uint8Array<ArrayBuffer>) => {
         up = Math.max(up, w.ms + w.delay());
         w.at(up, () => {
+          if (this.silent) return;
           if (typeof d !== 'string') { if (this.member) w.room.input(this.member, d); return; }
           const m = JSON.parse(d) as ClientMessage;
           switch (m.t) {
@@ -1094,5 +1102,163 @@ describe('Online pause', () => {
     goOn(b); w.run(COUNTDOWN_SECONDS + 1.5);
     expect([s.phase, b.net.pause]).toEqual(['shop', null]);
     expect(b.net.shopLeft).toBeLessThan(left);
+  });
+});
+
+describe('Silent connection loss', () => {
+  it('shows the sign after 1.5 s without snapshots in a running game, not in the lobby, and clears when they return', () => {
+    const w = new World(40), a = w.client();
+    a.net.create(1); w.run(0.2);
+    // In the lobby the server sends no snapshots, so silence is normal
+    a.silent = true;
+    for (let i = 0; i < 600; i++) { w.ms += 1000 / 60; a.net.watch(); }
+    expect([a.log, a.net.frozen, a.opened]).toEqual([[], false, 1]);
+
+    a.silent = false; a.net.send({ t: 'start' }); w.run(1);
+    w.room.sim!.god = true;
+    a.silent = true;
+    w.run((STALL_MS - 150) / 1000);
+    expect([a.log.at(-1), a.net.frozen]).toEqual(['run', false]);
+    w.run(0.3);
+    expect([a.log.at(-1), a.net.frozen, a.opened]).toEqual(['stalled', true, 1]);
+    a.silent = false;
+    w.run(0.3);
+    expect([a.log.at(-1), a.net.frozen, a.opened]).toEqual(['connected', false, 1]);
+
+    // In a pause and in the shop the server keeps sending snapshots, so silence still shows up
+    a.net.setMenu(0); w.run(4);
+    expect(a.log.at(-1)).toBe('connected');
+    a.silent = true; w.run((STALL_MS + 200) / 1000);
+    expect(a.log.at(-1)).toBe('stalled');
+    a.silent = false; w.run(0.3);
+    expect(a.log.at(-1)).toBe('connected');
+    a.net.setMenu(null); w.run(COUNTDOWN_SECONDS + 0.5);
+
+    (w.room.sim as unknown as { openShop(): void }).openShop(); w.run(4);
+    expect(a.log.at(-1)).toBe('connected');
+    a.silent = true; w.run((STALL_MS + 200) / 1000);
+    expect(a.log.at(-1)).toBe('stalled');
+    a.silent = false; w.run(0.3);
+    expect(a.log.at(-1)).toBe('connected');
+  });
+
+  it('a hidden tab does not count as lost, and the first late frame after returning does not flash the sign', () => {
+    const w = new World(40), a = w.client();
+    a.net.create(1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
+    w.room.sim!.god = true;
+    a.net.setHidden(true);
+    a.silent = true;
+    w.run(10);
+    expect([a.log, a.net.frozen, a.opened]).toEqual([['run'], false, 1]);
+    // Back in sight: the first snapshot is still on its way
+    a.net.setHidden(false);
+    w.run(0.5);
+    expect([a.log, a.net.frozen]).toEqual([['run'], false]);
+    a.silent = false;
+    w.run(0.3);
+    expect([a.log, a.net.frozen, a.opened]).toEqual([['run'], false, 1]);
+    // If snapshots really stay gone after returning, the sign appears after 1.5 s
+    a.net.setHidden(true); a.silent = true; w.run(5);
+    a.net.setHidden(false); w.run((STALL_MS + 200) / 1000);
+    expect([a.log.at(-1), a.net.frozen]).toEqual(['stalled', true]);
+  });
+
+  it('prediction of the own player stops without the server and the picture freezes', () => {
+    const w = new World(40);
+    let input: PlayerInput = { mx: 1, my: 0, buttons: 0 };
+    const a = w.client(() => [input]);
+    a.net.create(1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
+    const s = w.room.sim!;
+    s.god = true; s.map.solid.fill(0); a.net.sim!.map.solid.fill(0); s.barrels = [];
+    const startX = a.me.x;
+    a.silent = true;
+    w.run((PREDICT_MS - 100) / 1000);
+    const aheadX = a.me.x;
+    expect(aheadX).toBeGreaterThan(startX + 40);
+    w.run(0.4);
+    const stoppedX = a.me.x;
+    w.run(3);
+    expect(a.me.x).toBe(stoppedX);
+    expect(a.net.frozen).toBe(true);
+    input = idle;
+  });
+
+  it('drops a silent socket after a few seconds, retries with growing pauses, and reconnects at once on online', () => {
+    const w = new World(40);
+    let input: PlayerInput = idle;
+    const a = w.client(() => [input]);
+    a.net.create(1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
+    const s = w.room.sim!;
+    s.god = true; s.map.solid.fill(0); s.barrels = []; s.players[0]!.money = 250;
+    let maxLive = 0;
+    const watch = () => { maxLive = Math.max(maxLive, a.live); };
+
+    a.silent = true; a.online = false;
+    w.run((STALL_MS + 100) / 1000, watch);
+    expect(a.log.at(-1)).toBe('stalled');
+    w.run((DROP_MS - STALL_MS) / 1000 + 0.2, watch);
+    expect(a.log.slice(-2)).toEqual(['stalled', 'reconnecting']);
+    expect(a.opened).toBe(2);
+    w.run(16, watch);
+    expect(a.delays.slice(0, 5)).toEqual([1000, 2000, 4000, 5000, 5000]);
+    expect(maxLive).toBeLessThanOrEqual(1);
+
+    // Network comes back while waiting on a 5 s retry timer: reconnects at once
+    a.silent = false; a.online = true;
+    a.net.setOnline(true);
+    w.run(0.25, watch);
+    expect([a.log.at(-2), a.log.at(-1), a.net.frozen, a.net.own]).toEqual(['connected', 'run', false, [0]]);
+    expect(a.me.money).toBeGreaterThanOrEqual(250);
+    expect(maxLive).toBeLessThanOrEqual(1);
+
+    // Inputs resume cleanly with no doubled or blocked sequence numbers
+    const before = s.players[0]!.x;
+    input = { mx: 1, my: 0, buttons: 0 };
+    w.run(0.6, watch);
+    expect(s.players[0]!.x - before).toBeGreaterThan(60);
+  });
+
+  it('an old socket waking up later does nothing, and a stuck reconnect attempt times out', () => {
+    let clock = 1000;
+    const lines: { h: SocketHandlers; sent: unknown[]; closed: boolean }[] = [];
+    const timers: { at: number; fn: () => void }[] = [];
+    const log: string[] = [];
+    const net = new NetGame((h) => {
+      const l = { h, sent: [] as unknown[], closed: false };
+      lines.push(l);
+      return { send: (d) => l.sent.push(d), close: () => { l.closed = true; } };
+    }, 'b', {
+      seats: () => {}, run: () => log.push('run'), lobby: () => {}, notice: () => {}, status: (s) => log.push(s), end: (c) => log.push(`end ${c}`),
+    }, () => clock, (fn, ms) => timers.push({ at: clock + ms, fn }));
+    const pass = () => { for (const t of timers.splice(0)) if (t.at <= clock) t.fn(); else timers.push(t); };
+
+    net.create(1);
+    lines[0]!.h.open();
+    lines[0]!.h.message(JSON.stringify({ t: 'room', code: 'TEST', token: 'tok' }));
+    lines[0]!.h.message(JSON.stringify({ t: 'run', match: 'm', seed: 1, count: 1, mode: 'waves', rounds: 0, friendlyFire: false, coins: [] }));
+
+    // Silent past DROP_MS: socket 0 is closed and socket 1 opens
+    clock += DROP_MS + 10;
+    net.watch();
+    expect([lines.length, lines[0]!.closed, log.at(-1)]).toEqual([2, true, 'reconnecting']);
+
+    // Old socket 0 wakes up later: must send nothing and change nothing
+    const sentBefore = lines[0]!.sent.length;
+    lines[0]!.h.open();
+    lines[0]!.h.message(JSON.stringify({ t: 'error', code: 'lost' }));
+    lines[0]!.h.close();
+    expect([lines[0]!.sent.length, lines.length, log.at(-1)]).toEqual([sentBefore, 2, 'reconnecting']);
+
+    // Socket 1 hangs without opening or closing: times out after CONNECT_MS and schedules a retry
+    clock += CONNECT_MS + 10;
+    net.watch();
+    expect([lines[1]!.closed, lines.length, timers.length]).toEqual([true, 2, 1]);
+
+    // Browser says online while retry is pending: opens socket 2 at once and cancels the old timer
+    net.setOnline(true);
+    expect(lines.length).toBe(3);
+    clock += 10_000;
+    pass();
+    expect(lines.length).toBe(3);
   });
 });

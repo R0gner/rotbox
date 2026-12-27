@@ -235,6 +235,7 @@ export class Room {
     if (from.own.length) return pid;
     this.members.splice(this.members.indexOf(from), 1);
     this.send(from, { t: 'error', code: 'moved' });
+    from.link = null;
     return pid;
   }
   /** Nobody sits at a device for them right now, but they are still in the group: like a lost line */
