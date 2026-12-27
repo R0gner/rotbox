@@ -166,12 +166,13 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
     hit: [
       { group: 'enemy', id: 'hit', icon: icon('weapon', 'pistol'), every: 85, event: (at) => ({ t: 'hit', ...at, a: 0, dmg: 5, crit: false, flame: false }) },
       { group: 'enemy', id: 'crit', icon: icon('weapon', 'rifle'), every: 250, event: (at) => ({ t: 'hit', ...at, a: 0, dmg: 10, crit: true, flame: false }) },
+      { group: 'enemy', id: 'shell', icon: icon('enemy', 'egg'), every: 120, event: (at) => ({ t: 'hit', ...at, a: 0, dmg: 5, crit: false, flame: false, shell: true }) },
     ],
     stab: [{ group: 'enemy', id: 'stab', icon: icon('passive', 'ambusher'), every: 300, event: (at) => ({ t: 'stab', ...at, a: 0, dmg: 9 }) }],
     spit: [{ group: 'enemy', id: 'spit', icon: icon('enemy', 'spitter'), every: 350, event: ({ x, y }) => ({ t: 'spit', x, y }) }],
     splash: [{ group: 'enemy', id: 'splash', icon: icon('enemy', 'spitter'), every: 350, event: ({ x, y }) => ({ t: 'splash', x, y }) }],
     windup: [{ group: 'enemy', id: 'windup', icon: icon('enemy', 'brute'), event: ({ x, y }) => ({ t: 'windup', x, y, r: 22 }) }],
-    brood: ([['broodLay', 'egg', 'lay'], ['broodHatch', 'hatchling', 'hatch'], ['broodBreath', 'brood', 'breath'], ['broodScream', 'brood', 'scream']] as const).map(([id, picture, what]): Example => ({ group: 'enemy', id, icon: icon('enemy', picture), event: ({ x, y }) => ({ t: 'brood', what, x, y }) })),
+    brood: ([['broodLay', 'egg', 'lay'], ['broodHatch', 'hatchling', 'hatch'], ['broodCrack', 'egg', 'crack'], ['broodBreath', 'brood', 'breath'], ['broodScream', 'brood', 'scream']] as const).map(([id, picture, what]): Example => ({ group: 'enemy', id, icon: icon('enemy', picture), event: ({ x, y }) => ({ t: 'brood', what, x, y }) })),
     grave: ([['graveDig', 'dig'], ['graveRumble', 'rumble'], ['graveCrack', 'crack'], ['graveUp', 'up'], ['graveSwing', 'swing'], ['graveBlow', 'blow'], ['graveRaise', 'raise']] as const).map(([id, what]): Example => ({ group: 'enemy', id, icon: icon('enemy', 'digger'), event: ({ x, y }) => ({ t: 'grave', what, x, y, a: 0 }) })),
     explosion: [
       blast('smallBlast', icon('weapon', 'flaregun'), 60), blast('blast', icon('weapon', 'launcher'), 95), blast('bigBlast', icon('thing', 'barrel'), 150),

@@ -1,25 +1,29 @@
 /**
- * The Brood Mother: slow, keeps away and lays eggs all over the map. A few quick ones hatch from every egg that is neither shot nor
- * walked over in time. She cannot be cornered, so everybody gets to her, and whoever does is thrown back by a scream now and then.
+ * The Brood Mother: slow, keeps away and lays a fixed number of eggs all over the map when she comes, and none after that. An egg stays
+ * and sends out one brood after the other until somebody destroys it, which takes a while, or until she dies. She cannot be cornered,
+ * so everybody gets to her, and whoever does is thrown back by a scream now and then.
  * Numbers in BROOD in content.ts.
  *
  * In the flat arrays of the zombies, for her: `zstate` 1 while she takes the breath for a scream and `zt` how long that still takes,
- * `zcd` the rest after one, `znext` the time until the next eggs. For an egg: `zt` the time until it hatches, and `zrot` how far it
- * is, because that is what clients get to see of it, see ripeness().
+ * `zcd` the rest after one, `znext` the time until the next egg, `zblows` how many she has laid. For an egg: `zt` the time until the next
+ * brood, and `zrot` how far it is, because that is what clients get to see of it, see ripeness().
  */
-import { MOST_BLOW, BROOD, Z_BROOD, Z_EGG, Z_HATCHLING, ZOMBIES } from '../content';
-import { reaching, standing } from '../crates';
+import { MOST_BLOW, BROOD, WAVE, Z_BROOD, Z_EGG, Z_HATCHLING, ZOMBIES } from '../content';
+import { standing } from '../crates';
 import { COLS, TILE, WORLD_H, WORLD_W } from '../map';
 import { PLAYER_RADIUS, TICK, angleDiff, visible, type Sim } from '../sim';
 
-/** lay: there is an egg. hatch: it is open. breath: a scream is about to come. */
-export type BroodDeed = 'lay' | 'hatch' | 'breath' | 'scream';
+/** lay: there is an egg. hatch: a brood comes out of it. breath: a scream is about to come. crack: an egg is more broken than before. */
+export type BroodDeed = 'lay' | 'hatch' | 'breath' | 'scream' | 'crack';
 interface Way { x: number; y: number }
 
 /** Up to here an egg turns while it ripens, less than once around */
 const RIPE = 6;
-/** 0 = just laid, 1 = about to hatch */
+/** 0 = just laid or just hatched, 1 = the next brood is about to come */
 export const ripeness = (sim: Sim, i: number): number => Math.min(1, Math.max(0, sim.zrot[i]! / RIPE));
+
+/** How broken an egg looks, 0 to 3 */
+export const cracks = (left: number): number => (left >= 1 ? 0 : Math.min(3, 1 + Math.floor((1 - Math.max(0, left)) * 3)));
 
 const alive = (sim: Sim, type: number): number[] => {
   const all: number[] = [];
@@ -49,36 +53,54 @@ function nest(sim: Sim, eggs: readonly Way[]): Way | null {
   return null;
 }
 
-function lay(sim: Sim): void {
-  const mates = sim.headcount - 1, eggs: Way[] = alive(sim, Z_EGG).map((i) => ({ x: sim.zx[i]!, y: sim.zy[i]! }));
-  const most = BROOD.most + BROOD.mostPerPlayer * mates;
-  for (let n = BROOD.clutch + BROOD.clutchPerPlayer * mates; n > 0 && eggs.length < most; n--) {
-    const at = nest(sim, eggs);
-    if (!at) return;
-    eggs.push(at);
-    sim.spawnZombie(Z_EGG, at.x, at.y, 0.6);
-    sim.events.push({ t: 'brood', what: 'lay', ...at });
-  }
+/** So many eggs she lays in her life. Whoever joins later brings theirs along. */
+const clutch = (sim: Sim): number => BROOD.eggs + BROOD.eggsPerPlayer * (sim.headcount - 1);
+
+/** The next egg, if there is one left and a place for it. Otherwise she tries again later. */
+function lay(sim: Sim, mother: number): void {
+  const at = nest(sim, alive(sim, Z_EGG).map((i) => ({ x: sim.zx[i]!, y: sim.zy[i]! }))), i = sim.zn;
+  if (!at) return;
+  sim.spawnZombie(Z_EGG, at.x, at.y, 0.6);
+  if (sim.zn === i) return;
+  sim.zblows[mother]!++;
+  // As tough as she is in this wave, so that it is worth as much time early and late. Without what she has on top for a team: there are more eggs then.
+  sim.zhp[i] = sim.zmax[i] = (sim.zmax[mother]! * BROOD.egg.health) / (1 + WAVE.bossPerPlayer * (sim.headcount - 1));
+  sim.events.push({ t: 'brood', what: 'lay', ...at });
 }
+
+/** Whether the field can take another brood */
+const room = (sim: Sim): boolean => {
+  let n = BROOD.egg.brood;
+  for (let i = 0; i < sim.zn; i++) if (sim.ztype[i] === Z_HATCHLING && sim.zhp[i]! > 0) n++;
+  return n <= BROOD.young + BROOD.youngPerPlayer * (sim.headcount - 1);
+};
 
 /** One tick of an egg. pace: how fast time goes for it. */
 export function hatching(sim: Sim, i: number, pace: number): void {
   sim.zkx[i] = sim.zky[i] = 0;
   const x = sim.zx[i]!, y = sim.zy[i]!, { seconds, brood } = BROOD.egg;
-  if (sim.players.some((p) => reaching(p) && Math.hypot(p.x - x, p.y - y) < ZOMBIES[Z_EGG]!.radius + PLAYER_RADIUS)) { burst(sim, i); return; }
   // Its time begins when it has come out of the ground
   if (sim.zt[i]! <= 0) sim.zt[i] = seconds;
   if (sim.zstun[i]! > 0) { sim.zstun[i]! -= TICK; return; }
+  // With enough of them around it waits, so that nobody who takes long drowns in them
+  if (!room(sim)) return;
   sim.zt[i]! -= TICK * pace;
   sim.zrot[i] = (1 - Math.max(0, sim.zt[i]!) / seconds) * RIPE;
   if (sim.zt[i]! > 0) return;
-  sim.zhp[i] = 0;
+  sim.zt[i] = seconds;
+  sim.zrot[i] = 0;
   sim.events.push({ t: 'brood', what: 'hatch', x, y });
   const turn = sim.rng.range(0, Math.PI * 2);
   for (let n = 0; n < brood; n++) {
     const a = turn + (n / brood) * Math.PI * 2;
     sim.spawnZombie(Z_HATCHLING, x + Math.cos(a) * 9, y + Math.sin(a) * 9, 0.3);
   }
+}
+
+/** An egg was hit. before: its health until then. */
+export function crackle(sim: Sim, i: number, before: number): void {
+  const most = sim.zmax[i]!, hp = sim.zhp[i]!;
+  if (hp > 0 && cracks(hp / most) > cracks(before / most)) sim.events.push({ t: 'brood', what: 'crack', x: sim.zx[i]!, y: sim.zy[i]! });
 }
 
 /** A boss has died. The eggs of the last Brood Mother die with her. */
@@ -108,8 +130,11 @@ export function tend(sim: Sim, i: number, foe: Way, ahead: Way, pace: number, da
     scream(sim, x, y, BROOD.scream.damage * damage);
     return still;
   }
-  sim.znext[i]! -= TICK * pace;
-  if (sim.znext[i]! <= 0) { sim.znext[i] = BROOD.every; lay(sim); }
+  const eggs = clutch(sim);
+  if (sim.zblows[i]! < eggs) {
+    sim.znext[i]! -= TICK * pace;
+    if (sim.znext[i]! <= 0) { sim.znext[i] = BROOD.laying / eggs; lay(sim, i); }
+  }
   const d = Math.hypot(foe.x - x, foe.y - y);
   if (d < near && sim.zcd[i]! <= 0) {
     sim.zstate[i] = 1; sim.zt[i] = windup;

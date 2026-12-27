@@ -1121,29 +1121,29 @@ export const ZOMBIES: readonly ZombieDef[] = [
   // Bites nobody and comes by itself, see LOOTER. Its coins are in the sack.
   { hp: 70, speed: 165, vary: 0, haste: 0, damage: 0, radius: 14, coins: 0, push: 0.5, from: 99, weight: 0 }, // loot runner
   // The Brood Mother and what comes from her, see BROOD. Only she has coins, so that nobody gets rich by waiting.
-  // Less health than The Box: she keeps away, and the eggs take shots as well.
+  // Less health than The Box: she keeps away. An egg that she lays has a share of hers instead, see BROOD.
   { hp: 850, speed: 58, vary: 0.05, haste: 0.3, damage: 11, radius: 46, coins: 45, push: 0.04, from: 99, weight: 0 }, // brood mother
-  { hp: 24, speed: 0, vary: 0, haste: 0, damage: 0, radius: 17, coins: 0, push: 0, from: 99, weight: 0 }, // egg
+  { hp: 60, speed: 0, vary: 0, haste: 0, damage: 0, radius: 17, coins: 0, push: 0, from: 99, weight: 0 }, // egg
   { hp: 7, speed: 230, vary: 0.08, haste: 0, damage: 3.2, radius: 9, coins: 0, push: 1.2, from: 99, weight: 0 }, // hatchling
   // It bites nobody, damage is what the shovel does: everything it does is announced, see GRAVE
   { hp: 1300, speed: 72, vary: 0.05, haste: 0.3, damage: 12, radius: 40, coins: 45, push: 0.04, from: 99, weight: 0 }, // gravedigger
 ];
 
 /**
- * The Brood Mother keeps away and lays eggs all over the map: walk or shoot, and decide what comes first. Whoever ignores the eggs has
- * her brood around them soon. Rules in bosses/brood.ts.
+ * The Brood Mother keeps away and lays eggs all over the map, once. They stay and hatch again and again: destroy them first, which takes
+ * a while, or go straight to her and live with what comes out. Rules in bosses/brood.ts.
  */
 export const BROOD = {
   /** She stays between these distances from the closest player, and this share closer when the wave has become furious */
   near: 300, far: 450, furious: 0.85,
   /** So far she stays away from the border, where nobody could get around her */
   edge: 300,
-  /** Seconds until her first eggs and between two clutches, how many she lays, and one more for every further player */
-  first: 2.5, every: 6, clutch: 5, clutchPerPlayer: 5,
-  /** Never more eggs than this, and for every further player */
-  most: 15, mostPerPlayer: 14,
-  /** Seconds until an egg hatches, and how many come out. away, within: how far from the closest player it is laid. apart: from the next egg. */
-  egg: { seconds: 5, brood: 4, away: 200, within: 780, apart: 230 },
+  /** Seconds until her first egg and within which she lays all of them, how many, and so many more for every further player */
+  first: 2.5, laying: 8, eggs: 5, eggsPerPlayer: 2,
+  /** With so many hatchlings alive the eggs wait, and for every further player */
+  young: 15, youngPerPlayer: 6,
+  /** Seconds from one brood to the next, and how many come out. health: share of what their mother has alone. away, within: how far from the closest player it is laid. apart: from the next egg. */
+  egg: { seconds: 8, brood: 3, health: 0.2, away: 200, within: 780, apart: 230 },
   /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
   scream: { near: 150, windup: 0.9, radius: 215, push: 900, damage: 5, rest: 5 },
   /** Times the damage of her and her brood in the first wave that is hers alone, and so much more for every further player. With other bosses: TOGETHER */

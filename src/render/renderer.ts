@@ -27,7 +27,7 @@ import {
   PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
-import { drawBossBars, drawDigger, drawEgg, drawMother } from './looks/bosses';
+import { chips, drawBossBars, drawDigger, drawEgg, drawMother } from './looks/bosses';
 import { stuck } from '../sim/bosses/digger';
 import { MARK_COLORS, drawCrates, drawSign, marked } from './looks/crates';
 import { drawTrophies } from './looks/spoils';
@@ -393,6 +393,7 @@ export class Renderer {
         }
         case 'hit':
           if (e.flame) { if (Math.random() < 0.3) this.emit({ tex: A.glow, x: e.x + rand(-8, 8), y: e.y + rand(-8, 8), vy: -40, life: 0.3, size: 0.2, tint: 0xff7a20, glow: true }); }
+          else if (e.shell) chips(this, e.x, e.y, e.crit ? 3 : 1);
           else this.blood(e.x, e.y, e.a, Math.ceil((e.crit ? 7 : 3) * busy), 260, BLOOD);
           break;
         case 'dealt': {

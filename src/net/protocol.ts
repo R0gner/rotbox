@@ -217,7 +217,7 @@ const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** 'hit' and 'spark' are missing on purpose: clients create them themselves. */
 const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'goal', 'supply', 'generator', 'trophy', 'award', 'claim', 'brood', 'grave'] as const;
 
-const DEEDS: readonly BroodDeed[] = ['lay', 'hatch', 'breath', 'scream'];
+const DEEDS: readonly BroodDeed[] = ['lay', 'hatch', 'breath', 'scream', 'crack'];
 
 function writeEvent(w: Writer, e: GameEvent): boolean {
   const type = (EVENTS as readonly string[]).indexOf(e.t);
@@ -472,7 +472,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   for (const i of bosses) { w.u16(sim.zid[i]! & 0xffff); w.u16(Math.round(Math.max(0, sim.zhp[i]! / sim.zmax[i]!) * 65535)); }
 
   w.u16(rare.length);
-  for (const i of rare) { w.u16(sim.zid[i]! & 0xffff); w.u8(sim.ztype[i]!); if (sim.ztype[i] === Z_DIGGER) { w.u8(sim.zstate[i]!); w.u8(Math.min(255, Math.round(Math.max(0, sim.zt[i]!) * 36))); } }
+  for (const i of rare) { w.u16(sim.zid[i]! & 0xffff); w.u8(sim.ztype[i]!); if (sim.ztype[i] === Z_EGG) w.u8(Math.ceil(Math.max(0, sim.zhp[i]! / sim.zmax[i]!) * 255)); if (sim.ztype[i] === Z_DIGGER) { w.u8(sim.zstate[i]!); w.u8(Math.min(255, Math.round(Math.max(0, sim.zt[i]!) * 36))); } }
   for (const some of [elites, wet]) {
     w.u16(some.length);
     for (const i of some) w.u16(sim.zid[i]! & 0xffff);
@@ -555,6 +555,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   for (let n = r.u16(); n > 0; n--) {
     const id = r.u16(), kind = r.u8();
     s.zkind[s.index.get(id)!] = kind;
+    if (kind === Z_EGG) s.boss.set(id, r.u8() / 255);
     if (kind === Z_DIGGER) s.digging.set(id, { state: r.u8(), t: r.u8() / 36 });
   }
   for (let n = r.u16(); n > 0; n--) s.elite.add(r.u16());

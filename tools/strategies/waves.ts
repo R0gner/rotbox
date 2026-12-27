@@ -96,6 +96,9 @@ interface Round {
   /** Eggs of the Brood Mother that were laid, and that hatched */
   eggs?: number;
   hatched?: number;
+  /** Eggs that somebody destroyed while she was alive, and the seconds that she lived */
+  broken?: number;
+  mother?: number;
   /** The hardest single hit as a share of the full health, and how many fell within two seconds after they had been as good as unhurt */
   hardest?: number;
   sudden?: number;
@@ -130,7 +133,8 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   for (const p of sim.players) p.cpu = skill;
   let now!: Round, still = 0, killer = '', bought = 0, won = 0;
   const landed = new Map<string, number>(), closest = (x: number, y: number) => Math.min(...sim.players.filter((p) => p.alive).map((p) => Math.hypot(p.x - x, p.y - y)), 2900);
-  const LOOTER = (ENEMIES as readonly string[]).indexOf('looter');
+  const KINDS = ENEMIES as readonly string[], LOOTER = KINDS.indexOf('looter'), BROOD = KINDS.indexOf('brood'), EGG = KINDS.indexOf('egg');
+  const motherly = () => { for (let i = 0; i < sim.zn; i++) if (sim.ztype[i] === BROOD && sim.zhp[i]! > 0) return true; return false; };
   const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0, each: sim.players.map((p) => ({ abilities: p.abilities.map((a) => a.tier), tiers: p.weapons.map((x) => x.tier), weapons: p.weapons.map((x) => x.id), maxHp: Math.round(p.stats.maxHp), armor: Math.round(p.stats.armor), dealt: {} })) }; landed.clear(); still = 0; rounds.push(now); };
   const hurt = sim.hurtPlayer.bind(sim);
   const unhurt = chars.map(() => 0);
@@ -182,6 +186,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     const from = sim.players.map((p) => [p.x, p.y] as const), fighting = sim.phase === 'wave' || sim.claim > 0;
     sim.step(bots.drive(sim, sim.players.map(() => ({ mx: 0, my: 0, buttons: 0 }))));
     for (const e of sim.events) if (e.t === 'spawn') now.kinds[e.type]!++;
+    if (sim.wave % 5 === 0 && motherly()) now.mother = (now.mother ?? 0) + TICK;
     for (const e of sim.events) {
       if (e.t === 'crate' && (e.open || e.kind !== 'supply')) now[e.open ? 'opened' : e.kind === 'weapon' ? 'weaponCrates' : 'medicalCrates']++;
       if (e.t === 'crate' && e.kind === 'supply') now[e.open ? 'dropsOpened' : 'drops']!++;
@@ -198,6 +203,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
       if (e.t === 'award') now.awards++;
       if (e.t === 'brood' && e.what === 'lay') now.eggs = (now.eggs ?? 0) + 1;
       if (e.t === 'brood' && e.what === 'hatch') now.hatched = (now.hatched ?? 0) + 1;
+      if (e.t === 'kill' && e.type === EGG && motherly()) now.broken = (now.broken ?? 0) + 1;
       if (e.t === 'prize') now.taken++;
       if (e.t === 'healed') now.hearts++;
       if (e.t === 'coin' && fighting) now.picked += e.value;
@@ -283,7 +289,7 @@ function report(skill: string, runs: Run[]): void {
     const hits = everyone.map((r) => 100 * (r.hardest ?? 0)).sort((a, b) => a - b);
     const falls = `hardest hit ${hits[hits.length >> 1]!.toFixed(0)}% (one in twenty ${hits[Math.floor(hits.length * 0.95)]!.toFixed(0)}%), fell within 2 s ${everyone.reduce((all, r) => all + (r.sudden ?? 0), 0)}${ends.length ? `, first end after ${Math.min(...ends).toFixed(0)} s` : ''}`;
     const by = [...ENEMIES.filter((k) => k !== 'looter' && k !== 'egg'), 'other'].map((k) => `${k} ${col((r) => 100 * (r.by[k] ?? 0))}`).join(' ');
-    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  ${falls}  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop ?? []))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k] ?? 0, 1)).join(' ')}${all.some((r) => r.eggs) ? `  eggs hatched ${col((r) => r.hatched ?? 0, 1)} of ${col((r) => r.eggs ?? 0, 1)}` : ''}`);
+    console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  ${falls}  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop ?? []))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k] ?? 0, 1)).join(' ')}${all.some((r) => r.eggs) ? `  eggs hatched ${col((r) => r.hatched ?? 0, 1)} of ${col((r) => r.eggs ?? 0, 1)}, destroyed ${col((r) => r.broken ?? 0, 1)}, she lived ${col((r) => r.mother ?? 0)} s` : ''}`);
   }
 }
 
