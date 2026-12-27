@@ -1,8 +1,8 @@
 /** Bow, crossbow, triple bow, leap, the dog and the dive roll at every level. The rules are in src/sim/levels/hunt.ts. */
 import { ZOMBIES, drawnAt, weapon } from '../../sim/content';
 import {
-  BOLT, BOUNCE, BOW_FORM, CARGO, DOGGY, FAN, HAUL, HEADS, HEAVEN, HUGE, HUNT, LEAPT, MEET, PERFECT, RAIN, ROLLED, RUN, SHARDS, SHARP, SPENT, SPLINTER, STAG, SWIFT, WIRE,
-  airTime, drop, life, meet, nextPin, sweet, swift, which,
+  BOLT, BOUNCE, BOW_FORM, CARGO, DOGGY, FAN, HAUL, HEADS, HEAVEN, HUGE, HUNT, LEAPT, MEET, PERFECT, RAIN, ROLLED, RUN, SHARDS, SHARP, SPENT, SPLINTER, STAG, WIRE,
+  airTime, drop, life, meet, nextPin, runs, sweet, which,
 } from '../../sim/levels/hunt';
 import { beatOf } from '../../sim/levels/toolbox';
 import { tumbling, type FormEvent, type Player, type Sim } from '../../sim/sim';
@@ -59,7 +59,7 @@ const flight = (perfect: number) => (r: Renderer, b: Flying): void => {
     return;
   }
   flying('arrow', b.mode & PERFECT ? perfect : STRAW)(r, b.x, b.y, b.a);
-  // Straight through everybody, on one long line of light
+  // On one long line of light
   if (b.mode & PERFECT) { r.glow.put(A.cut, b.x - Math.cos(b.a) * 40, b.y - Math.sin(b.a) * 40, b.a, 1.5, 1.6, perfect, 0.95); r.glow.put(A.glow, b.x + Math.cos(b.a) * 13, b.y + Math.sin(b.a) * 13, 0, 0.22, 0.22, 0xffffff, 0.9); }
 };
 /** The moment to let go: the tip flashes, and four thin rays run together there */
@@ -84,9 +84,9 @@ const torn = (r: Renderer, e: FormEvent): void => {
   ring(r, e.x, e.y, 0xff6a5a, 0.12, 2.6, 0.18);
   sparks(r, e.x, e.y, 0xff5a4a, 3 + e.n * 2, 190);
 };
-/** Enough of a run-up: the wind goes along with the feet */
+/** The wind goes along with the feet while it is drawn */
 const breeze: Frame = (r, _sim, p, _v, x, y) => {
-  if (!swift(p, p.active) || !p.moving) return;
+  if (!runs(p, p.active) || !p.moving) return;
   if (Math.random() < 0.45) { const a = p.dashA + Math.PI, s = rnd(-15, 15); r.emit({ tex: r.atlas.cut, x: x + Math.cos(a) * 14 - Math.sin(a) * s, y: y + Math.sin(a) * 14 + Math.cos(a) * s, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, rot: a, life: 0.2, size: 0.42, tint: BREEZE, glow: true, alpha: 0.7, drag: 3 }); }
   const tx = x + Math.cos(p.face) * 44, ty = y + Math.sin(p.face) * 44;
   if (p.charge >= 1) r.glow.put(r.atlas.glow, tx, ty, 0, 0.3, 0.3, BREEZE, 0.8 + 0.2 * Math.sin(r.time * 20));
@@ -121,16 +121,8 @@ const bow: NonNullable<LevelLooks['weapons']>['bow'] = [
       // Two feathers that stream back from the limbs
       gear: (g) => { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(17, s * 6); g.quadraticCurveTo(8, s * 15, -3, s * 13); g.quadraticCurveTo(6, s * 9, 13, s * 5); g.closePath(); g.fillStyle = '#c8f2ff'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = '#205068'; g.stroke(); } },
       frame: breeze,
-      special: {
-        [SWIFT]: {
-          shot(r, e) { ring(r, e.x, e.y, BREEZE, 0.12, 3, 0.18); for (const s of [-0.5, 0.5]) r.emit({ tex: r.atlas.cut, x: e.x, y: e.y, vx: Math.cos(e.a + s) * 160, vy: Math.sin(e.a + s) * 160, rot: e.a + s, life: 0.14, size: 0.6, tint: BREEZE, glow: true }); },
-          bullet(r, b) { for (const s of [-5, 5]) r.glow.put(r.atlas.cut, b.x - Math.cos(b.a) * 34 - Math.sin(b.a) * s, b.y - Math.sin(b.a) * 34 + Math.cos(b.a) * s, b.a, 1.1, 0.8, BREEZE, 0.75); },
-        },
-      },
-      modes: {
-        // The string, and a gust that goes after it
-        [SWIFT]: { shot: effect('gun', 0.6, (s) => { s.crack(0.3, 2600, 0, 0.006); s.tone('triangle', 290, 220, 0.26, 0.45, 0, { drop: 0.03, fm: [2.01, 0.8] }); s.burst(0.42, 0.6, 'bandpass', 900, 4200, 1.3, 0.01, 0.05); s.burst(0.2, 0.25, 'highpass', 3800, 6000, 0.8, 0.02, 0.03); }, { gate: 40, room: 'near' }) },
-      },
+      // Only air behind the string
+      sounds: { shot: effect('gun', 0.5, (s) => { s.crack(0.3, 2600, 0, 0.006); s.tone('triangle', 290, 220, 0.26, 0.45, 0, { drop: 0.03, fm: [2.01, 0.8] }); s.burst(0.32, 0.4, 'bandpass', 900, 3600, 1.3, 0.01, 0.05); }, { gate: 40, room: 'near' }) },
     },
   },
   {
@@ -139,8 +131,8 @@ const bow: NonNullable<LevelLooks['weapons']>['bow'] = [
     gear: (g) => { for (const s of [-1, 1]) shape(g, [[15, s * 2], [26, s * 5.4], [17, s * 6]], '#e04a3c', 1); },
     bullet: flight(0xff9a80),
     frame: (r, sim, p) => pins(r, sim, p),
-    forms: { [BOW_FORM.torn]: torn },
-    formSounds: { [BOW_FORM.torn]: effect('strike', 0.4, (s) => { for (let i = 0; i < 3; i++) { s.crack(0.4, 1900 - i * 260, i * 0.05, 0.006); s.squelch(0.08, 0.4, 900, i * 0.05 + 0.01); s.knock([520 + i * 90, 1180], 0.05, 0.4, i * 0.05); } }, { room: 'near', gate: 90 }) },
+    forms: { [BOW_FORM.third]: torn },
+    formSounds: { [BOW_FORM.third]: effect('strike', 0.4, (s) => { for (let i = 0; i < 3; i++) { s.crack(0.4, 1900 - i * 260, i * 0.05, 0.006); s.squelch(0.08, 0.4, 900, i * 0.05 + 0.01); s.knock([520 + i * 90, 1180], 0.05, 0.4, i * 0.05); } }, { room: 'near', gate: 90 }) },
     or: {
       // The wood is split, and resin runs out of it
       gear: (g) => { for (const [x, y, a] of [[18, -3, -0.5], [20, 0, 0], [18, 3, 0.5]] as const) { g.save(); g.translate(x, y); g.rotate(a); shape(g, [[-3, -1.6], [10, 0], [-3, 1.6]], '#ffc478', 1); g.restore(); } },

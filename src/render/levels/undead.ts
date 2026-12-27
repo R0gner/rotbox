@@ -1,7 +1,8 @@
 /** Raise Dead, Wand, Skull Staff and Soul Storm at every level. The rules are in src/sim/levels/undead.ts. */
 import { RISEN, UNITS, type UnitKind } from '../../sim/content';
-import { BEARERS, DREAD, EYE, EYE_OF, FORK, HEXED, HYDRA, JOINED, LICH, MANY, NOTE, OPENS, PLAYS, RAISED, SKULL, STORM, STRAY, UNDERTOW, WAND, WATCH, again, climbing, limbs, shoulders, waiting } from '../../sim/levels/undead';
+import { BEARERS, DREAD, EYE, EYE_OF, FORK, HYDRA, JOINED, LICH, MANY, NOTE, OPENS, PLAYS, RAISED, SKULL, STORM, STRAY, UNDERTOW, WAND, WATCH, again, climbing, limbs, shoulders, waiting } from '../../sim/levels/undead';
 import type { FormEvent, Player, Sim } from '../../sim/sim';
+import { SOURCE } from '../../sim/tally';
 import type { Unit } from '../../sim/units';
 import type { Synth } from '../../synth';
 import { effect, type Effect } from '../../voices';
@@ -107,31 +108,24 @@ const groan = (s: Synth, low: number, voices: readonly number[]) => {
 
 // ── Wand ───────────────────────────────────────────────────────────
 
-/** Who wears whose hex: id of the zombie, by player. Only for the picture. */
-const cursed = new Map<number, number>();
-function hexed(r: Renderer, e: FormEvent, sim: Sim): void {
-  let best = 40;
-  sim.forNear(e.x, e.y, 40, (z, d) => { if (d < best) { best = d; cursed.set(e.player, sim.zid[z]!); } });
+/** The curse is as strong as it gets */
+function cursed(r: Renderer, e: FormEvent): void {
   r.light(e.x, e.y, 200, LILAC, 0.2);
   r.emit({ tex: r.atlas.extra.hex!, x: e.x, y: e.y, vr: 9, life: 0.35, size: 2.2, grow: -3.6, tint: LILAC, glow: true, drag: 0 });
   sparks(r, e.x, e.y, LILAC, 6, 130);
 }
-/** The sign turns on the ground below whoever is hexed, as long as deaths are left for it */
-function sign(r: Renderer, sim: Sim, p: Player): void {
-  const id = cursed.get(p.id);
-  if (id === undefined) return;
+/** A sign turns on the ground below whoever is cursed. It grows with every hit. */
+function signs(r: Renderer, sim: Sim, p: Player): void {
   for (let i = 0; i < sim.zn; i++) {
-    if (sim.zid[i] !== id) continue;
-    if (!sim.zmark[i]) break;
-    r.things.put(r.atlas.extra.hex!, sim.zx[i]!, sim.zy[i]!, r.time * 1.6, 1.35 + 0.08 * Math.sin(r.time * 6), undefined, LILAC, 0.9);
-    return;
+    const n = Math.min(3, sim.zmark[i]!);
+    if (!n || (!sim.replica && (sim.zmarkof[i] !== SOURCE.wand || sim.zmarkby[i] !== p.id))) continue;
+    r.things.put(r.atlas.extra.hex!, sim.zx[i]!, sim.zy[i]!, r.time * (0.6 + n * 0.5), 0.55 + 0.32 * n + 0.05 * Math.sin(r.time * 6), undefined, LILAC, 0.5 + 0.15 * n);
   }
 }
-/** The more it has heard, the bigger and paler the bolt, with a ring for each */
-function whisper(r: Renderer, sim: { bcount: Uint8Array } | null, b: Flying, tint: number, size: number): void {
-  const heard = Math.min(3, sim?.bcount[b.i] ?? 0);
-  bolt(r, b.x, b.y, b.a, size * (1 + heard * 0.24), tint);
-  for (let k = 1; k <= heard; k++) r.glow.put(r.atlas.cut, b.x - Math.cos(b.a) * k * 9, b.y - Math.sin(b.a) * k * 9, b.a + Math.PI / 2, 0.34 - k * 0.05, 2.4, PALE, 0.8);
+/** A bolt that gets bigger and paler on its way, with a ring for each third of it */
+function grown(r: Renderer, b: Flying, tint: number, size: number): void {
+  bolt(r, b.x, b.y, b.a, size * (1 + b.k * 0.9), tint);
+  for (let k = 1; k <= b.k * 4; k++) r.glow.put(r.atlas.cut, b.x - Math.cos(b.a) * k * 9, b.y - Math.sin(b.a) * k * 9, b.a + Math.PI / 2, 0.36 - k * 0.05, 2.4, PALE, 0.8);
 }
 const FROST = 0xc4dcff, TONGUE = 0xff7a9a;
 /** One half of a bolt, thin and quick, that wriggles on its way */
@@ -140,9 +134,6 @@ function tongue(r: Renderer, b: Flying): void {
   bolt(r, b.x, b.y, b.a, 0.5, TONGUE);
   r.glow.put(r.atlas.cut, b.x - Math.cos(b.a) * 11, b.y - Math.sin(b.a) * 11, b.a + wave, 0.5, 1.4, TONGUE, 0.9 * fade);
 }
-/** The bullets belong to the simulation that was drawn last */
-let last: { bcount: Uint8Array } | null = null;
-const remember: NonNullable<LevelLook['frame']> = (r, sim, p) => { last = sim; sign(r, sim, p); };
 const flash = (tint: number, size: number): NonNullable<LevelLook['shot']> => (r, e) => {
   r.light(e.x, e.y, 150 * size, tint, 0.08);
   r.emit({ tex: r.atlas.glow, x: e.x, y: e.y, life: 0.12, size: 0.5 * size, tint, glow: true });
@@ -374,14 +365,9 @@ export const undead: LevelLooks = {
         // A ribbon that flutters where it hears something
         gear: (g) => { rr(g, 14, -3.4, 3.4, 6.8, 1, '#54d99a', DARK, 0.9); for (const s of [-1, 1]) shape(g, [15, s * 3, 7, s * 10, 11, s * 10.5, 17, s * 3], '#54d99a', DARK, 0.9); },
         shot: flash(SOUL, 0.9),
-        bullet: (r, b) => whisper(r, last, b, SOUL, 0.85),
-        frame: (_r, sim) => { last = sim; },
-        forms: {
-          [WAND.whisper](r, e) { ring(r, e.x, e.y, PALE, 0.35, -1.1, 0.22); drawn(r, e.x - Math.cos(e.a + 1.2) * 34, e.y - Math.sin(e.a + 1.2) * 34, e.a + 1.2, 34, SOUL, 0.2, 0.16); },
-        },
+        bullet: (r, b) => grown(r, b, SOUL, 0.7),
         // The same glass with breath around it
         sounds: { shot: effect('gun', 0.42, (s) => { glass(s, 0.94, 0.28); s.burst(0.34, 0.3, 'bandpass', 1300, 3100, 3.2, 0.02, 0.1); s.burst(0.24, 0.18, 'bandpass', 2600, 1500, 5, 0.1, 0.05); }, { trim: -4 }) },
-        formSounds: { [WAND.whisper]: effect('hit', 0.36, (s) => { s.burst(0.3, 0.6, 'bandpass', 1800, 3600, 4, 0, 0.1); s.burst(0.22, 0.4, 'bandpass', 3100, 1700, 5, 0.09, 0.05); s.tone('sine', 880, 1320, 0.25, 0.1, 0.02, { attack: 0.08 }); }, { trim: 5, gate: 90 }) },
         or: {
           // A small skull that screams
           gear: (g) => { skull(g, 16.5, 0, 5.2); circle(g, 20.2, 0, 1.7, '#12201a', 0); },
@@ -415,35 +401,25 @@ export const undead: LevelLooks = {
         art: (g) => { bone(g, -4, 0, 16, 0, 3.6); rr(g, -3, -2.8, 9, 5.6, 1.4, '#4a2d72', DARK, 1); for (const s of [-1, 1]) shape(g, [14, s * 1.4, 19, s * 9, 33, s * 6, 24, s * 5, 20, s * 1.4], '#2b1d3d', DARK, 1); circle(g, 25, 0, 4.8, '#c77dff', 1.2); g.beginPath(); g.ellipse(25, 0, 1.3, 3.8, 0, 0, 7); g.fillStyle = '#1a0c2c'; g.fill(); },
         // The violet eye looks along
         gear: (g) => { circle(g, 25, 0, 3.4, '#c77dff', 1.1); shape(g, [25, -2.3, 25.9, 0, 25, 2.3, 24.1, 0], '#1a0c2c', '', 0); },
-        shot(r, e) { flash(e.mode & HEXED ? LILAC : SOUL, e.mode & HEXED ? 1.6 : 0.9)(r, e); },
+        shot: flash(LILAC, 1.1),
         bullet(r, b) {
-          if (!(b.mode & HEXED)) { whisper(r, last, b, SOUL, 0.88); return; }
-          whisper(r, last, b, LILAC, 1.25);
-          r.glow.put(r.atlas.extra.hex!, b.x, b.y, r.time * 9, 0.72, 0.72, LILAC, 0.9);
+          grown(r, b, LILAC, 0.8);
+          r.glow.put(r.atlas.extra.hex!, b.x, b.y, r.time * 9, 0.5, 0.5, LILAC, 0.8);
         },
-        frame: remember,
+        frame: signs,
         forms: {
-          [WAND.hex]: hexed,
-          // The death comes flying and strikes the sign
-          [WAND.echo](r, e) {
-            for (let i = 0; i < 5; i++) { const k = i / 5; r.emit({ tex: r.atlas.cut, x: e.x + Math.cos(e.a) * e.n * k, y: e.y + Math.sin(e.a) * e.n * k, rot: e.a, life: 0.3 - 0.16 * k, size: 0.55, tint: LILAC, glow: true }); }
-            r.light(e.x, e.y, 220, LILAC, 0.16);
-            ring(r, e.x, e.y, LILAC, 0.2, 4, 0.2); sparks(r, e.x, e.y, 0xf0d0ff, 6, 190);
-          },
+          [WAND.curse]: cursed,
         },
-        modes: {
-          // A word that is spoken backwards: it swells and breaks off
-          [HEXED]: { shot: effect('gun', 0.62, (s) => { s.growl(150, 118, 0.42, 0.5, [420, 1050, 2300], 0, 0.36); s.tone('sine', 233, 466, 0.42, 0.34, 0, { attack: 0.38, fm: [1.5, 1.2] }); glass(s, 0.6, 0.3); s.click(1700, 0.5, 0.42); }, { room: 'near', trim: 0 }) },
-        },
+        // Darker, and something in it that breathes
+        sounds: { shot: effect('gun', 0.42, (s) => { glass(s, 0.78, 0.28); s.growl(150, 118, 0.22, 0.24, [420, 1050, 2300], 0, 0.04); }, { trim: -4 }) },
         formSounds: {
-          [WAND.hex]: effect('strike', 0.5, (s) => { for (const f of [311, 370, 466]) s.tone('triangle', f, f * 0.94, 0.42, 0.2, 0, { attack: 0.01, fm: [2.4, 0.8] }); s.burst(0.2, 0.3, 'bandpass', 900, 2600, 2); }, { room: 'near', trim: -2 }),
-          [WAND.echo]: effect('strike', 0.42, (s) => { s.burst(0.12, 0.4, 'bandpass', 600, 3000, 2, 0, 0.1); s.crack(0.4, 2300, 0.11, 0.008); s.ring(622, 0.3, 0.2, 0.11); s.thump(170, 64, 0.14, 0.8, 0.11); }, { room: 'near', gate: 90 }),
+          [WAND.curse]: effect('strike', 0.5, (s) => { for (const f of [311, 370, 466]) s.tone('triangle', f, f * 0.94, 0.42, 0.2, 0, { attack: 0.01, fm: [2.4, 0.8] }); s.burst(0.2, 0.3, 'bandpass', 900, 2600, 2); }, { room: 'near', trim: -2 }),
         },
         or: {
-          // A forked tongue flicks out at the tip
+          // A split tongue flicks out at the tip
           gear: (g) => { shape(g, [27, -1.6, 34, -1.4, 41, -6, 37.4, 0, 41, 6, 34, 1.4, 27, 1.6], '#ff6a8a', DARK, 1); },
           shot: flash(SOUL, 1),
-          bullet(r, b) { if (b.mode & FORK) tongue(r, b); else whisper(r, last, b, SOUL, 0.88); },
+          bullet(r, b) { if (b.mode & FORK) tongue(r, b); else grown(r, b, SOUL, 0.8); },
           forms: {
             [WAND.fork](r, e) { for (const s of [-0.75, 0.75]) r.emit({ tex: r.atlas.cut, x: e.x + Math.cos(e.a + s) * 14, y: e.y + Math.sin(e.a + s) * 14, rot: e.a + s, life: 0.16, size: 0.62, tint: TONGUE, glow: true }); ring(r, e.x, e.y, TONGUE, 0.1, 1.8, 0.15); },
           },
@@ -459,8 +435,8 @@ export const undead: LevelLooks = {
         bullet(r, b) {
           if (b.mode & FORK) { tongue(r, b); return; }
           if (b.mode & NOTE) { r.glow.put(r.atlas.bullet, b.x, b.y, b.a, 1.1, 2.4, NIGHT, 0.8, 1); r.fxBatch.put(r.atlas.extra.quaver!, b.x, b.y, Math.sin(r.time * 20 + b.i) * 0.3, 0.8); r.lights.put(r.atlas.glow, b.x, b.y, 0, 1.2, 1.2, NIGHT, 0.4); return; }
-          whisper(r, last, b, b.mode & (PLAYS | HEXED) ? LILAC : NIGHT, b.mode & (PLAYS | HEXED) ? 1.3 : 0.95);
-          if (b.mode & (PLAYS | HEXED)) r.glow.put(r.atlas.extra.hex!, b.x, b.y, r.time * 9, 0.75, 0.75, LILAC, 0.9);
+          grown(r, b, b.mode & PLAYS ? LILAC : NIGHT, b.mode & PLAYS ? 1.2 : 0.85);
+          if (b.mode & PLAYS) r.glow.put(r.atlas.extra.hex!, b.x, b.y, r.time * 9, 0.75, 0.75, LILAC, 0.9);
         },
         forms: played,
         sounds: { shot: effect('gun', 0.45, (s) => { s.tone('triangle', 880, 659.3, 0.36, 0.4, 0, { drop: 0.05, fm: [2, 0.9] }); s.tone('sine', 1760, 1318.6, 0.2, 0.12); s.thump(230, 110, 0.07, 0.35); s.burst(0.1, 0.2, 'bandpass', 2400, 5200, 2, 0, 0.03); }, { room: 'near', trim: -4 }) },

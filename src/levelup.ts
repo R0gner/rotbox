@@ -4,7 +4,7 @@
  * and no keys, and it makes way as soon as its player does anything. It only watches the levels, so it works online as well.
  */
 import './levelup.css';
-import { formIcon, formName, levelName, whatIsNew } from './levelwords';
+import { formIcon, formName, levelName, lineOf } from './levelwords';
 import { byId } from './markup';
 import { MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, type AbilityId, type WeaponId } from './sim/content';
 import { below, rungOf, tierIn } from './sim/rung';
@@ -58,7 +58,7 @@ export class LevelUps {
 
   private show(pid: number, { id, tier, last }: Raised, column: HTMLElement, arena: boolean): void {
     document.querySelector(`.levelup[data-of="${pid}"]`)?.remove();
-    const e = document.createElement('div'), at = column.getBoundingClientRect(), form = formName(id, tier), what = whatIsNew(id, tier, arena);
+    const e = document.createElement('div'), at = column.getBoundingClientRect(), form = formName(id, tier), what = lineOf(id, tier, arena);
     e.className = `levelup${last ? ' last' : ''}`;
     e.dataset.of = String(pid);
     e.dataset.since = String(performance.now());

@@ -533,6 +533,8 @@ export const en = {
     dropped: (who: string) => `${who} lost connection and is out for now`,
   },
 
+  /** What a form of a weapon is for, in one word that is understood at a glance */
+  purposes: { many: 'Many', one: 'One', reach: 'Reach', safe: 'Safety', speed: 'Speed', moment: 'Timing', move: 'Moving' },
   shop: {
     title: (wave: number) => `Wave ${wave} survived`,
     next: (wave: number) => `Up next: wave ${wave}`,
@@ -557,7 +559,7 @@ export const en = {
     first: 'new for you', firstShort: 'new', have: (n: string) => `have ${n}×`,
     gear: {
       place: (n: string) => `Weapon ${n}`, goes: 'Would be replaced', level: (n: string) => `Level ${n}`,
-      unlocked: (level: string) => `Level ${level} unlocked`, news: (name: string) => `New: ${name}.`,
+      unlocked: (level: string) => `Level ${level} unlocked`,
       /** waves: about how many more, if that can be said */
       onTheWay: (percent: string, level: string, waves: number | null) => `${percent} to level ${level}${waves ? `, about ${waves === 1 ? 'one wave' : `${waves} waves`}` : ''}`,
       perfect: 'Highest level', improve: (level: string) => `Upgrade to ${level}`, improveIt: 'Upgrade', locked: 'Use it more first',

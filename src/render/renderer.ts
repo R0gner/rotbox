@@ -1,6 +1,6 @@
 import type { GraphicsSettings } from '../graphics';
 import {
-  Application, BitmapText, Container, Graphics, Mesh, MeshGeometry, Particle, ParticleContainer, RenderTexture, Sprite, TextStyle, Texture, type RenderOptions,
+  Application, BitmapText, Container, Graphics, Mesh, MeshGeometry, Particle, ParticleContainer, Rectangle, RenderTexture, Sprite, TextStyle, Texture, type RenderOptions,
 } from 'pixi.js';
 import { t } from '../i18n';
 import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, Z_LOOTER, isBoss, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
@@ -197,7 +197,24 @@ export class Renderer {
   /** The part of the world in the window */
   private view = { l: 0, r: WORLD_W, t: 0, b: WORLD_H };
 
-  constructor(readonly app: Application) {}
+  /** Where a small picture is drawn, see small(). null: this is the field itself. */
+  private readonly root: Container | null;
+  /** What a small picture shows: the middle in the world, how large, and its size in pixels of the page */
+  readonly shown = { x: 0, y: 0, zoom: 1, w: 0, h: 0 };
+
+  /** field: only for a small picture, see small() */
+  constructor(readonly app: Application, private readonly field: Renderer | null = null) { this.root = field && new Container(); }
+
+  /**
+   * A second one for the small pictures of the menus. It shares the graphics card, the atlas and the ground with this one and has a scene, a camera
+   * and effects of its own. No darkness, no numbers, no stains and no shaking, and everybody who is hurt has a bar. It draws into the top left corner of the
+   * same canvas, so it goes first, and its picture has to be copied before the field is drawn over it.
+   */
+  small(): Renderer {
+    const r = new Renderer(this.app, this);
+    r.init();
+    return r;
+  }
 
   static async create(host: HTMLElement, preference: 'webgl' | 'webgpu'): Promise<Renderer> {
     const app = new Application();
@@ -231,11 +248,19 @@ export class Renderer {
   }
 
   private init(): void {
-    this.atlas = buildAtlas();
-    this.cone = buildCone();
+    this.atlas = this.field?.atlas ?? buildAtlas();
+    this.cone = this.field?.cone ?? buildCone();
     const t = this.atlas.dot;
     this.shadows = new Batch(t); this.zombies = new Batch(t); this.things = new Batch(t); this.fxBatch = new Batch(t);
     this.glow = new Batch(t, 'add'); this.lights = new Batch(t, 'add');
+    if (this.root) {
+      this.lightWorld.addChild(this.lights.view);
+      this.below.addChild(this.ground, this.shadows.view, this.things.view, this.zombies.view, this.players, this.fxBatch.view);
+      this.above.addChild(this.trails, this.glow.view, this.hud);
+      this.root.addChild(this.below, this.above);
+      this.ground.tint = 0xb4b8c4;
+      return;
+    }
     this.decalTex = RenderTexture.create({ width: WORLD_W, height: WORLD_H });
     this.ground.position.set(-BORDER);
     this.below.addChild(this.ground, new Sprite(this.decalTex), this.shadows.view, this.props, this.things.view, this.zombies.view, this.players, this.fxBatch.view);
@@ -252,9 +277,14 @@ export class Renderer {
 
   /** Set up a new arena */
   reset(sim: Sim, seed: number): void {
+    if (this.root) { this.forget(); return; }
     for (const s of [this.ground, this.props]) { const old = s.texture; s.texture = Texture.EMPTY; if (old !== Texture.EMPTY) old.destroy(true); }
     if (this.draws) { this.ground.texture = buildGround(sim.map, seed); this.props.texture = buildProps(sim.map, seed); }
     this.paint({ container: new Container(), target: this.decalTex, clear: true, clearColor: [0, 0, 0, 0] });
+    this.forget();
+  }
+  /** Nobody and no effect is left */
+  private forget(): void {
     this.players.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.cones.forEach((c) => c.destroy());
     this.cones = [];
@@ -334,10 +364,10 @@ export class Renderer {
     l.max = l.life;
   }
   light(x: number, y: number, r: number, tint: number, life: number): void {
-    if (this.flashes.length < 60) this.flashes.push({ x, y, r, tint, life, max: life });
+    if (!this.root && this.flashes.length < 60) this.flashes.push({ x, y, r, tint, life, max: life });
   }
   stamp(tex: Texture, x: number, y: number, rot: number, scale: number, tint: number, alpha: number): void {
-    if (this.stampCount > 400) return;
+    if (this.root || this.stampCount > 400) return;
     let s = this.stampPool[this.stampCount];
     if (!s) { s = new Sprite(); s.anchor.set(0.5); this.stampPool.push(s); }
     this.stampCount++;
@@ -346,7 +376,7 @@ export class Renderer {
   }
   /** stay: so many seconds longer, without going up */
   label(text: string, x: number, y: number, color: number, size: number, pop = 0, stay = 0): void {
-    if (this.labels.length > (pop ? 120 : 90)) return;
+    if (this.root || this.labels.length > (pop ? 120 : 90)) return;
     // Many come at once, and new ones are expensive: those that are over are used again
     const t = this.spareLabels.pop() ?? new BitmapText({ text, style: LABEL_STYLE, anchor: 0.5 });
     t.text = text; t.alpha = 1; t.scale.set(size / 40); t.tint = color; t.position.set(x + rand(-8, 8), y - 14);
@@ -768,21 +798,21 @@ export class Renderer {
     s.alpha = 0.4;
     const c = new Container();
     c.addChild(s);
-    this.paint({ container: c, target: this.decalTex, clear: false });
+    if (!this.root) this.paint({ container: c, target: this.decalTex, clear: false });
     c.destroy({ children: true });
   }
 
   // ── Drawing a frame ─────────────────────────────────────────────────
 
-  /** alpha: fraction between the last and the next simulation step */
-  render(sim: Sim, alpha: number, dt: number): void {
+  /** alpha: fraction between the last and the next simulation step. paints: only a small picture can go on without being drawn */
+  render(sim: Sim, alpha: number, dt: number, paints = true): void {
     this.time += dt;
     this.passed = dt;
     const A = this.atlas, lerp = (a: number, b: number) => a + (b - a) * alpha;
     this.addViews(sim);
     const pos = sim.players.map((p) => ({ x: lerp(p.px, p.x) + p.ex, y: lerp(p.py, p.y) + p.ey }));
     this.drawn = pos;
-    const view = this.view = this.camera(sim, pos, dt);
+    const view = this.view = this.root ? this.fixed() : this.camera(sim, pos, dt);
 
     this.shadows.begin(); this.zombies.begin(); this.things.begin(); this.fxBatch.begin(); this.glow.begin(); this.lights.begin();
     this.hud.clear(); // before units and ground effects, whose looks draw on it as well
@@ -806,6 +836,7 @@ export class Renderer {
       this.zombies.put(A.zombies[type]![(sim.zwalk[i]! | 0) & 3]!, x, top, turned, s * (1 + high / 130), s * (1 + high / 130), tint, up);
       const h = (EYES_AT[type] ?? 7) * size;
       if (up === 1) this.glow.put(A.eyes, x + Math.cos(rot) * h, top + Math.sin(rot) * h, rot, h / 7, h / 7, type === 2 ? 0xb8ff30 : sim.zstate[i] || furious(sim, i) ? 0xff2010 : 0xff9a20, 0.75);
+      if (this.root && sim.zhp[i]! < sim.zmax[i]! && sim.zhp[i]! > 0) this.damaged.push({ x, y: top - r - 12, left: sim.zhp[i]! / sim.zmax[i]!, soul: false });
       if (sim.zelite[i] && up === 1) this.glow.put(A.glow, x, top, 0, r / 13, r / 13, 0xffc020, 0.45);
       if (type === Z_BROOD && up === 1) drawMother(this, sim, i, x, y);
       if (type === Z_LOOTER && up === 1) drawLooter(this, x, y, rot);
@@ -854,6 +885,12 @@ export class Renderer {
     this.drawPlayers(sim, pos, dt);
     drawBolts(this, dt);
     this.stepFx(dt); // after the players, whose strikes add some
+    if (this.root) {
+      for (const c of this.cones) c.visible = false;
+      for (const b of [this.shadows, this.zombies, this.things, this.fxBatch, this.glow]) b.end();
+      if (paints) this.paint({ container: this.root, clear: true });
+      return;
+    }
     this.drawPointers(sim, pos, view);
     this.drawLights(sim, pos, dt);
     for (const b of [this.shadows, this.zombies, this.things, this.fxBatch, this.glow, this.lights]) b.end();
@@ -925,6 +962,22 @@ export class Renderer {
     return { l: cam.x - W / 2 / cam.zoom, r: cam.x + W / 2 / cam.zoom, t: cam.y - H / 2 / cam.zoom, b: cam.y + H / 2 / cam.zoom };
   }
 
+  /** The camera of a small picture, with the piece of the ground that is in it */
+  private fixed(): { l: number; r: number; t: number; b: number } {
+    const { x, y, zoom, w, h } = this.shown, l = x - w / 2 / zoom, t = y - h / 2 / zoom, ground = this.field!.ground.texture, piece = this.ground.texture;
+    for (const c of [this.below, this.above]) { c.scale.set(zoom); c.position.set(-l * zoom, -t * zoom); }
+    this.cam.zoom = zoom;
+    if (ground !== Texture.EMPTY) {
+      // Only as much of it as is seen: the rest of the canvas has nothing to do
+      if (piece.source !== ground.source) { if (piece !== Texture.EMPTY) piece.destroy(false); this.ground.texture = new Texture({ source: ground.source, frame: new Rectangle(), dynamic: true }); }
+      const { frame } = this.ground.texture;
+      Object.assign(frame, { x: l + BORDER, y: t + BORDER, width: w / zoom, height: h / zoom });
+      this.ground.texture.update();
+      this.ground.position.set(l, t);
+    }
+    return { l, r: l + w / zoom, t, b: t + h / zoom };
+  }
+
   private stepFx(dt: number): void {
     let n = 0;
     for (const f of this.fx) {
@@ -962,7 +1015,7 @@ export class Renderer {
       v.ribbon.visible = false;
       // Somebody with two guns may be reloading both
       const loading = ([0, 1] as const).filter((n) => reloadOf(p, n) > 0 && !!weapon(p.weapons[n].id).feed && !isTool(p, n));
-      v.note.visible = p.alive && loading.length > 0 && (own || !hidden);
+      v.note.visible = p.alive && !this.root && loading.length > 0 && (own || !hidden);
       // The reload note takes the place of the name
       if (v.tag) v.tag.visible = p.alive && !v.note.visible && !hidden && !(sim.arena && own && this.focus?.size === 1);
       if (!p.alive) { resetMotion(v.motion); return; }
@@ -1016,7 +1069,7 @@ export class Renderer {
       }
       if (p.dash > 0) this.emit({ tex: this.atlas.glow, x, y, life: 0.22, size: 0.5, tint: colorOf(p), glow: true, alpha: 0.5 });
 
-      loading.forEach((n, row) => {
+      if (!this.root) loading.forEach((n, row) => {
         const d = weaponOf(p.weapons[n]);
         this.drawReload(v.note, x, y - row * 10, d, p.ammo[n], Math.min(1, Math.max(0, 1 - reloadOf(p, n) / d.reload!)));
       });

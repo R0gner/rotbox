@@ -1,10 +1,10 @@
-"""Levels of the longsword: Whirling Blade or Lunge, Oathblade or Counter, Dawnbringer"""
+"""Levels of the longsword: Spin Cut or Stab, Light Wave or Parry, Dawnbringer"""
 from kit import Icon, ell, icon, poly, star, sweep
 from drawings.melee import handle
 
 
 @icon('weapon-sword-2')
-def whirling():
+def spin_cut():
     k = Icon('weapon-sword-2')
     # The way of the blade, all around
     k.part(sweep(0, 0, 60, 5, 280, 4, 20, 9), 'glass', line=3)
@@ -21,7 +21,7 @@ def whirling():
 
 
 @icon('weapon-sword-3')
-def oath():
+def light_wave():
     k = Icon('weapon-sword-3')
     # A crescent leaves the tip
     with k.at(rot=-46):
@@ -57,7 +57,7 @@ def dawnbringer():
 
 
 @icon('weapon-sword-2b')
-def lunge():
+def stab():
     k = Icon('weapon-sword-2b')
     with k.at(rot=-46):
         # Straight ahead: two streaks along the blade, and what it goes into
@@ -76,7 +76,7 @@ def lunge():
 
 
 @icon('weapon-sword-3b')
-def counter():
+def parry():
     k = Icon('weapon-sword-3b')
     # A claw that gets no further
     with k.at(24, -26, 42):

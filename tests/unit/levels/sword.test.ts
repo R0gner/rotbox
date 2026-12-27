@@ -56,18 +56,20 @@ describe('The sword', () => {
     };
     expect(after(true) - after(false)).toBeGreaterThan(max * 0.04);
   });
-  it('II B: every third cut in a row is a thrust, narrow and far, and hardest for the first one', () => {
-    const s = scene('knight', { weapon: ['sword', 10] }), first = s.dummy(970, 700), second = s.dummy(1010, 700), beside = s.dummy(900, 760);
-    while (swings(s).length < 2) s.run(1, FIRE);
-    const had = [first, second, beside].map(s.hp);
-    while (swings(s).length < 3) s.run(1, FIRE);
-    const lost = [first, second, beside].map((id, n) => had[n]! - s.hp(id));
+  it('II B: every third cut in a row is a stab, further than a cut, much harder and only for the closest one', () => {
+    const s = scene('knight', { weapon: ['sword', 10] }), first = s.dummy(970, 700), second = s.dummy(1010, 700), beside = s.dummy(900, 760), all = [first, second, beside];
+    const cut = () => { const had = all.map(s.hp), n = swings(s).length; while (swings(s).length === n) s.run(1, FIRE); return all.map((id, i) => had[i]! - s.hp(id)); };
+    const [plain] = [cut(), cut()], stab = cut();
     expect(swings(s)).toEqual([0, 0, LUNGE]);
-    expect(lost[1]).toBeGreaterThan(0);
-    expect(lost[0]! / lost[1]!).toBeCloseTo(THRUST.first, 1);
-    expect(lost[2]).toBe(0);
+    expect(stab[0]! / plain![0]!).toBeCloseTo(THRUST.damage, 1);
+    expect(stab.slice(1)).toEqual([0, 0]);
+    const far = scene('knight', { weapon: ['sword', 10] }), id = far.dummy(1010, 700);
+    while (swings(far).length < 2) far.run(1, FIRE);
+    expect(far.hp(id)).toBe(1e6);
+    while (swings(far).length < 3) far.run(1, FIRE);
+    expect(far.hp(id)).toBeLessThan(1e6);
   });
-  it('III B: a cut stops whoever is about to bite, and the next one hurts them more', () => {
+  it('III B: a cut stops whoever is about to bite, and hurts them no more than others', () => {
     const s = scene('knight', { weapon: ['sword', 19] }), id = s.dummy(935, 700), i = s.sim.zn - 1;
     s.sim.zstun[i] = 0; s.sim.zcd[i] = 1e6; s.sim.zspd[i] = 0.001;
     while (swings(s).length < 1) s.run(1, FIRE);
@@ -75,7 +77,7 @@ describe('The sword', () => {
     expect(s.forms(SWORD.parry)).toHaveLength(1);
     expect(s.sim.zstun[i]).toBeGreaterThan(0.3);
     while (swings(s).length < 2) s.run(1, FIRE);
-    expect((1e6 - s.hp(id) - plain) / plain).toBeGreaterThan(1.5);
+    expect((1e6 - s.hp(id) - plain) / plain).toBeCloseTo(1, 1);
     // Whoever is stunned already does not attack
     expect(s.forms(SWORD.parry)).toHaveLength(1);
   });

@@ -85,6 +85,8 @@ export interface WeaponRules extends ShieldRules, RushRules {
   swung?: ((s: Strike, hits: number) => void) | null;
   /** The blade is about to hit zombie z. Returns a factor on the damage. */
   cut?: ((s: Strike, z: number) => number) | null;
+  /** Bullet b is about to hurt zombie z, on the server or in a local game. Returns a factor on the damage. */
+  wounds?: ((sim: Sim, b: number, z: number) => number) | null;
   /** Bullet b has just hit zombie z, on the server or in a local game. dead: that was the end of it. True: the bullet flies on, whatever it can go through. */
   hit?: ((sim: Sim, b: number, z: number, dead: boolean) => boolean) | null;
   /** Bullet b flies, every tick */
@@ -117,8 +119,6 @@ export interface WeaponRules extends ShieldRules, RushRules {
   reloads?: ((sim: Sim, p: Player, slot: 0 | 1, left: number) => void) | null;
   /** Right now it does not slow down whoever fires it. Also part of the prediction. */
   brisk?: ((p: Player, slot: 0 | 1) => boolean) | null;
-  /** It is made for being used on foot: the menus try it out like that, see tryFight() in src/measure.ts */
-  afoot?: boolean;
   /** Every tick for whoever carries it, in the hand or not */
   carried?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** Somebody has just killed zombie z. by: who it was, -1 = nobody. Server and local games only. */
@@ -221,10 +221,37 @@ export interface AbilityRules extends RushRules {
 /** Shows a `form` event of this weapon or ability on a client that did not calculate it, e.g. by letting its bullets fly */
 type Replay = (sim: Sim, e: FormEvent) => void;
 
+/** What a form is for, in one word: against many, against one, reach, safety, speed, the right moment, freedom to move. The two of a choice never have the same. */
+export const PURPOSES = ['many', 'one', 'reach', 'safe', 'speed', 'moment', 'move'] as const;
+export type Purpose = (typeof PURPOSES)[number];
+
+/** Who stands there in the small picture of a form: a crowd ahead, one big one, a row one behind the other, or some that come from all sides */
+export type Extras = 'crowd' | 'big' | 'row' | 'around';
+/**
+ * What the small picture of a form shows, see src/sim/preview.ts. It plays the real weapon for about two seconds, and everything in here has
+ * a default that goes with the purpose. So most forms say nothing at all.
+ */
+export interface Preview {
+  who?: Extras;
+  /** How far away the first of them is */
+  far?: number;
+  /** How long one round takes */
+  seconds?: number;
+  /** Attacks that have gone before, so that the special one comes soon */
+  after?: number;
+  /** Rounds that are left in the magazine */
+  rounds?: number;
+  /** Whoever holds it walks away from them all the time */
+  walks?: boolean;
+}
+
+/** One entry of a level: rules, numbers, what it is for and how its small picture is set up */
+export interface WeaponForm extends LevelNumbers, WeaponRules { purpose?: Purpose; preview?: Preview }
+
 /**
  * One entry per level, the first one is level I. Whatever is left out is as on the level before. `or` is the second form of
  * level II or III: it has the numbers of the first form that it does not change, but none of its hooks. With one `or` in the
  * list the hooks of all levels run one after the other instead of replacing each other, so every level says only what it adds.
  */
-export interface WeaponLevels { levels: readonly (LevelNumbers & WeaponRules & Forked<LevelNumbers & WeaponRules>)[]; replay?: Replay }
+export interface WeaponLevels { levels: readonly (WeaponForm & Forked<WeaponForm>)[]; replay?: Replay }
 export interface AbilityLevels { levels: readonly AbilityRules[]; replay?: Replay }

@@ -8,8 +8,8 @@ import type { AbilityId, Category, CharacterId, EnemyId, Feed, ItemId, PassiveId
 
 /** Signs have one colour, that of the text around them */
 export const SIGNS = [
-  'check', 'closed', 'controller', 'copy', 'cross', 'crown', 'dead', 'demo', 'down', 'erase', 'flask', 'heart', 'keyboard', 'left', 'locked', 'mouse', 'open', 'pause', 'play',
-  'ps-circle', 'ps-cross', 'ps-square', 'ps-triangle', 'reset', 'right', 'shield', 'shift', 'space', 'sparkle', 'swords', 'thumb-down', 'thumb-up', 'touch', 'unlocked', 'up',
+  'check', 'closed', 'controller', 'copy', 'cross', 'crown', 'dead', 'demo', 'down', 'erase', 'flask', 'heart', 'keyboard', 'left', 'locked', 'many', 'moment', 'mouse', 'move', 'one', 'open', 'pause', 'play',
+  'ps-circle', 'ps-cross', 'ps-square', 'ps-triangle', 'reach', 'reset', 'right', 'shield', 'shift', 'space', 'sparkle', 'speed', 'swords', 'thumb-down', 'thumb-up', 'touch', 'unlocked', 'up',
 ] as const;
 export type SignId = (typeof SIGNS)[number];
 export const THINGS = ['barrel', 'coin', 'crate', 'generator', 'icebarrel', 'medcrate', 'medkit', 'supply', 'voltbarrel'] as const;

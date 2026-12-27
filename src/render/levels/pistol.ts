@@ -1,5 +1,5 @@
-/** Pistol: Last Word or Elbow Room, Tapper or Fan Fire, The Judge. The rules are in src/sim/levels/pistol.ts. */
-import { ELBOW, FAN, LAST, PISTOL, VERDICT } from '../../sim/levels/pistol';
+/** Pistol: Last Shot or Reload Shove, Double Shot or Fan Shot, The Judge. The rules are in src/sim/levels/pistol.ts. */
+import { FAN, LAST, PISTOL, SHOVE, VERDICT } from '../../sim/levels/pistol';
 import { effect } from '../../voices';
 import { circle, rr } from '../draw';
 import type { Renderer } from '../renderer';
@@ -8,7 +8,7 @@ import type { Flying, LevelLooks } from './types';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const BRASS = 0xffc24a, RED = 0xff5a3c, IVORY = 0xfff1c4, PADDED = 0xcfe4ff, HOT = 0xff8a3a;
 
-/** Muzzle flash with rays in the direction of the shot. big: 1 = the last word of the pistol */
+/** Muzzle flash with rays in the direction of the shot. big: 1 = the last round of the pistol */
 function flash(r: Renderer, x: number, y: number, a: number, tint: number, big: number): void {
   r.light(x, y, 260 + 260 * big, tint, 0.07 + 0.06 * big);
   r.emit({ tex: r.atlas.glow, x, y, life: 0.06 + 0.04 * big, size: 0.42 + 0.7 * big, tint, glow: true });
@@ -31,7 +31,7 @@ function streak(r: Renderer, b: Flying, tint: number, size: number): void {
 }
 
 /** The same bang with a floor under it and a brass bell behind */
-const LAST_WORD = effect('heavy', 0.75, (s) => {
+const LAST_SHOT = effect('heavy', 0.75, (s) => {
   s.crack(0.7, 1700, 0, 0.012);
   s.driven(4, 0.85, (d) => { d.burst(0.22, 1.3, 'lowpass', 3800, 260, 0.8); d.thump(190, 58, 0.24, 1.3, 0, 0.07); });
   s.ring(1240, 0.55, 0.12, 0.02); s.ring(1865, 0.4, 0.05, 0.02);
@@ -61,7 +61,7 @@ export const pistol: LevelLooks = {
           r.glow.put(r.atlas.glow, x + Math.cos(p.face) * d, y + Math.sin(p.face) * d, 0, 0.26 * beat, 0.26 * beat, BRASS, 0.9);
         },
         modes: {
-          [LAST]: { shot: LAST_WORD },
+          [LAST]: { shot: LAST_SHOT },
         },
         or: {
           // Two padded bumpers, one on each side
@@ -70,7 +70,7 @@ export const pistol: LevelLooks = {
             // Everybody close by is pushed away: a ring as far as it reaches, and dust that is blown off the ground
             [PISTOL.shove](r, e) {
               r.light(e.x, e.y, 200, PADDED, 0.1);
-              r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.2, size: 0.4, grow: (ELBOW.r / 57 - 0.4) / 0.2, tint: PADDED, glow: true });
+              r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.2, size: 0.4, grow: (SHOVE.r / 57 - 0.4) / 0.2, tint: PADDED, glow: true });
               const n = r.lowEffects ? 6 : 12, turn = rnd(0, 1);
               for (let i = 0; i < n; i++) {
                 const a = turn + (i / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
@@ -91,19 +91,6 @@ export const pistol: LevelLooks = {
         // The red sight goes along
         gear: (g) => circle(g, 4, 0, 1.9, '#ff5a3c', 0.8),
         bullet: (r, b) => streak(r, b, RED, 1.05),
-        forms: {
-          // The third tap on the same spot: it cracks open like glass
-          [PISTOL.crack](r, e) {
-            r.light(e.x, e.y, 260, RED, 0.12);
-            r.emit({ tex: r.atlas.glow, x: e.x, y: e.y, life: 0.09, size: 0.6, tint: 0xffd8c8, glow: true });
-            r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.22, size: 0.2, grow: 3.4, tint: RED, glow: true });
-            const turn = rnd(0, 1);
-            for (let i = 0; i < 5; i++) {
-              const a = turn + (i / 5) * Math.PI * 2;
-              r.emit({ tex: r.atlas.cut, x: e.x + Math.cos(a) * 20, y: e.y + Math.sin(a) * 20, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, rot: a, life: 0.17, size: 0.45, grow: -0.6, tint: 0xffa08a, glow: true, drag: 7 });
-            }
-          },
-        },
         sounds: {
           // Two dry clacks in one, a machine that knows what it does
           shot: effect('gun', 0.3, (s) => {
@@ -111,9 +98,6 @@ export const pistol: LevelLooks = {
             s.driven(3, 0.75, (d) => { d.burst(0.1, 1.1, 'lowpass', 4600, 620, 0.9); d.thump(275, 118, 0.1, 1.1); });
             s.knock([1900, 3100], 0.03, 0.22, 0.045);
           }, { room: 'near', gate: 28 }),
-        },
-        formSounds: {
-          [PISTOL.crack]: effect('strike', 0.42, (s) => { s.crack(0.35, 3400, 0, 0.004); s.burst(0.09, 0.5, 'highpass', 3200, 5200, 0.7, 0.004); s.ring(2350, 0.3, 0.1, 0.006); s.ring(3140, 0.22, 0.06, 0.03); s.thump(210, 90, 0.1, 0.6); }, { room: 'near' }),
         },
         or: {
           // Two short barrels more, splayed like fingers
@@ -131,7 +115,7 @@ export const pistol: LevelLooks = {
               s.driven(3, 0.7, (d) => { d.burst(0.08, 1, 'lowpass', 4200, 700, 0.9); d.thump(250, 120, 0.08, 0.9); });
               s.click(2900, 0.2, 0.06);
             }, { room: 'near', gate: 28 }) },
-            [FAN | LAST]: { shot: LAST_WORD },
+            [FAN | LAST]: { shot: LAST_SHOT },
           },
         },
       },

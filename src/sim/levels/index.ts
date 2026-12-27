@@ -1,6 +1,6 @@
 /** What the levels of weapons and abilities change in the rules. The idea of every level is in docs/levels.md. */
 import { abilityPower, setLevels, unit, type AbilityId, type WeaponId } from '../content';
-import { rungOf, wayTo } from '../rung';
+import { rungOf, tierIn, wayTo } from '../rung';
 import type { Source } from '../tally';
 import type { Player, Sim } from '../sim';
 import type { Unit } from '../units';
@@ -21,7 +21,7 @@ import * as thrown from './thrown';
 import * as turret from './turret';
 import * as undead from './undead';
 import { show } from './toolbox';
-import { BUILT, type AbilityLevels, type AbilityRules, type WeaponLevels, type WeaponRules } from './types';
+import { BUILT, type AbilityLevels, type AbilityRules, type WeaponForm, type WeaponLevels, type WeaponRules } from './types';
 
 export interface Family { weapons?: Partial<Record<WeaponId, WeaponLevels>>; abilities?: Partial<Record<AbilityId, AbilityLevels>> }
 
@@ -38,7 +38,7 @@ const JOIN: Partial<Record<keyof WeaponRules, (a: Hook, b: Hook) => Hook>> = {
   hit: either, clears: either, dry: either, brisk: either, lies: either,
   // As soon as one lets it go on, its way is not over for the others
   stops: (a, b) => (...of) => a(...of) || b(...of),
-  cut: times, stride: times, rate: times, repels: times, shelters: times,
+  cut: times, wounds: times, stride: times, rate: times, repels: times, shelters: times,
   bulk: (a, b) => (...of) => Math.max(a(...of) as number, b(...of) as number),
   advice: (a, b) => (...of) => a(...of) ?? b(...of),
 };
@@ -84,6 +84,9 @@ export function renew(sim: Sim, u: Unit): void {
 export const levelIn = (p: Player | undefined, id: Source): number => { const own = p?.weapons.find((w) => w.id === id) ?? p?.abilities.find((a) => a.id === id); return own ? rungOf(own) : 0; };
 /** The entries as they are written down, nothing for whatever has no levels of its own */
 export const levelsOf = (id: WeaponId | AbilityId): readonly { or?: object }[] => ((open().weapons[id] ?? open().abilities[id])?.levels ?? []) as readonly { or?: object }[];
+
+/** The entry of a rung alone, without what the levels before it do. undefined for whatever has no levels of its own */
+export const entryOf = (id: WeaponId, rung: number): WeaponForm | undefined => { const levels = open().weapons[id]?.levels; return levels && wayTo<WeaponForm>(levels, rung)[tierIn(rung) - 1]; };
 
 /** Every tick for every living player: what weapons and abilities do just by being carried */
 export function stepCarried(sim: Sim, p: Player): void {

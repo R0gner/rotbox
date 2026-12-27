@@ -178,6 +178,8 @@ export interface WeaponDef {
   draw?: number;
   /** Angle between the pellets, which then fly as a fan */
   fan?: number;
+  /** Distance between the pellets, which then fly one behind the other */
+  behind?: number;
   flame?: boolean;
   /** Its bullets turn towards zombies ahead of them, in rad/s */
   seek?: number;

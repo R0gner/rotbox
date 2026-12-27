@@ -6,7 +6,7 @@ import { levels as en } from '../../../src/i18n/levels/en';
 import { LEVELS, looksOf } from '../../../src/render/levels';
 import { Bots } from '../../../src/sim/bot';
 import { WEAPONS, levelPower, weaponAt, type WeaponId } from '../../../src/sim/content';
-import { rulesOf } from '../../../src/sim/levels';
+import { hasForms, rulesOf } from '../../../src/sim/levels';
 import { chain, chill, mark, splash, toss } from '../../../src/sim/levels/toolbox';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { Sim } from '../../../src/sim/sim';
@@ -30,8 +30,8 @@ describe('A level', () => {
     expect(looksOf('sword', 4).moves).toEqual(looksOf('sword', 2).moves);
     expect(weaponAt('sword', 4).girth).toBe(weaponAt('sword', 3).girth);
   });
-  it('is never weaker in its numbers', () => {
-    for (const id of Object.keys(WEAPONS) as WeaponId[]) for (let n = 2; n <= 4; n++) expect(levelPower(id, n), `${id} ${n}`).toBeGreaterThan(levelPower(id, n - 1));
+  it('is never weaker in its numbers, but with two forms, where more bullets may be weaker ones: see forms.test.ts', () => {
+    for (const id of (Object.keys(WEAPONS) as WeaponId[]).filter((x) => !hasForms(x))) for (let n = 2; n <= 4; n++) expect(levelPower(id, n), `${id} ${n}`).toBeGreaterThan(levelPower(id, n - 1));
   });
   it('changes nothing about the weapons themselves', () => {
     const before = JSON.stringify(WEAPONS.sword), s = scene('knight', { weapon: ['sword', 4] }), def = JSON.stringify(weaponAt('sword', 4));

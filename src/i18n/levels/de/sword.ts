@@ -3,10 +3,10 @@ import type { LevelTexts } from '../types';
 export const sword: LevelTexts = {
   sword: [
     {},
-    { name: 'Wirbelklinge', what: 'Jeder dritte Hieb in Folge ist ein Wirbel, der alle rundum trifft und zurückwirft.', sounds: { mode1: 'Wirbel' },
-      or: { name: 'Ausfall', what: 'Jeder dritte Hieb in Folge ist ein langer, schmaler Stich, der den Ersten in seinem Weg am härtesten trifft.', sounds: { mode2: 'Stich' } } },
-    { name: 'Eidklinge', what: 'Jeder Hieb schickt eine Sichel aus Licht voraus, die durch alle hindurchgeht.',
-      or: { name: 'Konter', what: 'Triff jemanden, der gerade zuschlagen will: Das stoppt ihn, und dein nächster Hieb trifft ihn viel härter.', arena: 'Triff jemanden, während er angreift: Das tut mehr weh und stoppt ihn kurz.', sounds: { form2: 'Konter' } } },
-    { name: 'Morgenbringer', what: 'Nach jedem dritten Hieb fällt ein Schwert aus Licht, wirft alle hoch und weiht den Boden: Gegner sind dort langsam, und dein Schild erholt sich.', sounds: { form1: 'Schwert aus Licht' } },
+    { name: 'Rundumhieb', line: 'Jeder dritte Hieb trifft alle um dich herum.', what: 'Jeder dritte Hieb in Folge geht einmal ganz herum und trifft alle in deiner Nähe.', sounds: { mode1: 'Rundumhieb' },
+      or: { name: 'Stich', line: 'Jeder dritte Hieb trifft einen viel härter.', what: 'Jeder dritte Hieb in Folge ist ein Stich. Er reicht weiter und trifft nur den Nächsten, dafür um ein Mehrfaches härter.', sounds: { mode2: 'Stich' } } },
+    { name: 'Lichtwelle', line: 'Jeder Hieb schickt eine Lichtwelle voraus.', what: 'Jeder Hieb schickt Licht voraus, das durch alle hindurchgeht.',
+      or: { name: 'Abwehrhieb', line: 'Dein Hieb stoppt jeden, der zuschlagen will.', what: 'Triffst du jemanden, der gerade zuschlagen will, bricht sein Angriff ab, und er steht kurz still. Das klappt bei bis zu drei auf einmal.', arena: 'Triffst du jemanden, während er angreift, stoppt ihn das kurz.', sounds: { form2: 'Abwehr' } } },
+    { name: 'Morgenbringer', line: 'Jeder dritte Hieb ruft ein Schwert aus Licht.', what: 'Nach jedem dritten Hieb fällt ein Schwert aus Licht und wirft alle hoch. Der Boden dort macht Gegner langsam und heilt deinen Schild.', sounds: { form1: 'Schwert aus Licht' } },
   ],
 };

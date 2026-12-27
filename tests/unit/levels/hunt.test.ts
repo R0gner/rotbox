@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
 import { DOG_STATE, WEAPONS, ZOMBIES, Z_BOSS, Z_BRUTE, levelPower, type AbilityId, type WeaponId } from '../../../src/sim/content';
-import { BOLT, BOUNCE, BOW_FORM, DOGGY, HAUL, HEAVEN, LEAPT, HUNT, PERFECT, PINS, RAIN, ROLLED, RUN, RUNUP, SHARDS, SPENT, SPLINTER, STAG, SWEET, SWIFT, WHOLE, WIRE, airTime, meeting, nextPin, which } from '../../../src/sim/levels/hunt';
+import { BOLT, BOUNCE, BOW_FORM, DOGGY, HAUL, HEAVEN, LEAPT, HUNT, PERFECT, RAIN, ROLLED, RUN, SHARDS, SPENT, SPLINTER, STAG, SWEET, THIRD, WHOLE, WIRE, airTime, meeting, nextPin, which } from '../../../src/sim/levels/hunt';
 import { COLS, TILE } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { Sim, tumbling, type PlayerInput } from '../../../src/sim/sim';
@@ -45,93 +45,86 @@ function duel(char: 'hunter' | 'acrobat', give: { weapon?: [WeaponId, number]; a
 }
 
 describe('Bow', () => {
-  it('II: let go within a moment after the full draw it hits harder and goes through everybody', () => {
+  it('II: let go within a moment after the full draw it hits harder', () => {
     const shot = (tier: number, late: number) => { const s = armed('bow', tier), row = Array.from({ length: 10 }, (_, n) => s.dummy(1000 + n * 30, 700)); loose(s, late); s.run(50); return { mode: modes(s)[0], hit: row.filter((z) => lost(s, z) > 0).length, first: lost(s, row[0]!) }; };
     const plain = shot(1, 1), good = shot(2, 1), late = shot(2, SWEET.ticks + 2);
     expect([plain.mode, good.mode, late.mode]).toEqual([0, PERFECT, 0]);
-    expect(good.hit).toBe(10);
-    expect(late.hit).toBeLessThan(7);
+    // One thing changes, not how many it goes through
+    expect(good.hit).toBe(late.hit);
     expect(good.first / late.first).toBeCloseTo(SWEET.damage, 2);
   });
   it('II: a quick shot is never a perfect one', () => { const s = armed('bow', 2); quick(s); expect(modes(s)).toEqual([0]); });
-  it('III: the third arrow tears all of them out, quick ones as well', () => {
+  it('III: the third arrow in the same one hits three times as hard, quick ones as well', () => {
     const s = armed('bow', 3), id = s.dummy(1000, 700), hits: number[] = [];
-    for (let n = 0; n < 3; n++) { const had = lost(s, id); quick(s); s.run(20); hits.push(lost(s, id) - had); }
-    expect(s.forms(BOW_FORM.torn).map((e) => e.n)).toEqual([PINS.most]);
-    expect(hits[2]! - hits[0]!).toBeCloseTo(WEAPONS.bow.damage * levelPower('bow', 3) * PINS.share * PINS.most, 0);
+    for (let n = 0; n < 6; n++) { const had = lost(s, id); quick(s); s.run(20); hits.push(lost(s, id) - had); }
+    expect(hits.map((h) => Math.round(h / hits[0]!))).toEqual([1, 1, THIRD.damage, 1, 1, THIRD.damage]);
+    expect(s.forms(BOW_FORM.third)).toHaveLength(2);
     expect(s.sim.zmark[at(s, id)]).toBe(0);
   });
-  it('III: the dog tears them out as well', () => {
+  it('III: the dog has nothing to do with it', () => {
     const s = armed('bow', 3, ['sic', 1]), id = s.dummy(1000, 700);
     quick(s); s.run(20);
-    expect(s.sim.zmark[at(s, id)]).toBe(1);
     s.run(1, useOf('sic')); s.run(60);
-    expect(s.forms(BOW_FORM.torn).map((e) => e.n)).toEqual([1]);
+    expect(s.sim.zmark[at(s, id)]).toBe(1);
+    expect(s.forms(BOW_FORM.third)).toEqual([]);
   });
-  it('II B: drawing on foot is no slower, and after a run-up the arrow flies faster and further', () => {
-    const way = (tier: number) => { const s = armed('bow', tier), x = s.p.x; walk(s, 30, 1, 0, FIRE); return s.p.x - x; };
+  it('II B: drawing makes nobody slower, and the arrow is one like any other', () => {
+    const way = (tier: number, buttons = FIRE) => { const s = armed('bow', tier), x = s.p.x; walk(s, 30, 1, 0, buttons); return s.p.x - x; };
+    expect(way(10)).toBeCloseTo(way(10, 0), 0);
     expect(way(10)).toBeGreaterThan(way(2) * 1.2);
     const s = armed('bow', 10);
-    walk(s, RUNUP.ticks + 2, 1, 0, FIRE); walk(s, 1, 1, 0);
-    const speed = () => Math.hypot(s.sim.bvx[0]!, s.sim.bvy[0]!);
-    expect(modes(s)).toEqual([SWIFT]);
-    const swift = speed();
-    s.run(120); quick(s);
-    expect(modes(s)).toEqual([SWIFT, 0]);
-    // Quick shots are drawn less far, so the full one is what to compare with
-    s.run(120); loose(s);
-    expect(modes(s)[2]).toBe(0);
-    expect(swift).toBeGreaterThan(speed());
-  });
-  it('II B: whoever stands still loses the run-up', () => {
-    const s = armed('bow', 10);
-    walk(s, 40, 1, 0); s.run(20); loose(s);
+    walk(s, 60, 1, 0, FIRE); walk(s, 1, 1, 0);
     expect(modes(s)).toEqual([0]);
   });
-  it('III B: a fully drawn arrow bursts where its way ends, a quick one does not, and splinters do not either', () => {
-    const s = armed('bow', 19), near = s.dummy(900 + 760 + 40, 740);
-    quick(s); s.run(60);
-    expect(s.forms(BOW_FORM.burst)).toEqual([]);
-    loose(s);
-    let most = 0;
-    for (let n = 0; n < 90; n++) { s.run(1); most = Math.max(most, Array.from(s.sim.bmode.subarray(0, s.sim.bn)).filter((m) => m & SPLINTER).length); }
-    expect(modes(s)).toEqual([0, WHOLE | PERFECT]);
-    expect(s.forms(BOW_FORM.burst)).toHaveLength(1);
-    // Only the quick one lies there in one piece
-    expect(s.events.filter((e) => e.t === 'landed')).toHaveLength(1);
-    expect(most).toBe(SHARDS.n);
-    expect(lost(s, near)).toBeGreaterThanOrEqual(0);
-    expect(s.sim.bn).toBe(0);
+  it('III B: every arrow bursts where its way ends, and splinters do not', () => {
+    for (const shoot of [quick, loose]) {
+      const s = armed('bow', 19);
+      shoot(s);
+      let most = 0;
+      for (let n = 0; n < 90; n++) { s.run(1); most = Math.max(most, Array.from(s.sim.bmode.subarray(0, s.sim.bn)).filter((m) => m & SPLINTER).length); }
+      expect(modes(s)[0]! & WHOLE).toBe(WHOLE);
+      expect(s.forms(BOW_FORM.burst)).toHaveLength(1);
+      // Nothing whole is left of it
+      expect(s.events.filter((e) => e.t === 'landed')).toHaveLength(0);
+      expect(most).toBe(SHARDS.n);
+      expect(s.sim.bn).toBe(0);
+    }
   });
   it('III B: no arrow stays in anybody', () => {
     const s = armed('bow', 19), id = s.dummy(1000, 700);
     for (let n = 0; n < 4; n++) { quick(s); s.run(20); }
-    expect([s.forms(BOW_FORM.torn).length, s.sim.zmark[at(s, id)]]).toEqual([0, 0]);
+    expect([s.forms(BOW_FORM.third).length, s.sim.zmark[at(s, id)]]).toEqual([0, 0]);
   });
-  it('IV: with Light Foot every third full draw calls the stag, without anybody looking for the right moment', () => {
-    const s = armed('bow', 12);
+  it('IV: every third full draw calls the stag on every way, without anybody looking for the right moment', () => {
+    for (const rung of [4, 12, 20, 28]) {
+    const s = armed('bow', rung);
     for (let n = 0; n < 6; n++) { loose(s, SWEET.ticks + 4); s.run(30); }
     expect(modes(s).map((m) => (m & HUNT) > 0)).toEqual([false, false, true, false, false, true]);
     expect(s.forms(BOW_FORM.stag)).toHaveLength(2);
+    }
   });
-  it('IV: only a perfect shot calls the stag, which throws everybody aside', () => {
-    const s = armed('bow', 4), beside = [s.dummy(1060, 672), s.dummy(1100, 728)];
+  it('IV: the stag throws everybody aside, and quick shots call none', () => {
+    const s = armed('bow', 4);
+    for (let n = 0; n < 2; n++) { loose(s); s.run(40); quick(s); s.run(40); }
+    expect(s.forms(BOW_FORM.stag)).toHaveLength(0);
+    const beside = [s.dummy(1060, 672), s.dummy(1100, 728)];
     loose(s); s.run(60);
     expect(s.forms(BOW_FORM.stag)).toHaveLength(1);
     expect(place(s, beside[0]!).y).toBeLessThan(650);
     expect(place(s, beside[1]!).y).toBeGreaterThan(750);
     for (const z of beside) expect(lost(s, z)).toBeGreaterThan(0);
-    const other = armed('bow', 4);
-    loose(other, SWEET.ticks + 2); other.run(30); quick(other); other.run(30);
-    expect(other.forms(BOW_FORM.stag)).toHaveLength(0);
   });
   it('IV: the stag tramples an opponent, too', () => {
     const { sim, p, o, step } = duel('hunter', { weapon: ['bow', 4] }, 200);
     o.y = 728;
+    // The third one calls it, and only the stag is wide enough to reach them
+    for (let n = 0; n < 2; n++) { while (p.charge < 1) step(1, FIRE); step(1); step(60); }
+    o.y = 728;
+    const before = o.hp;
     while (p.charge < 1) step(1, FIRE);
     step(1, FIRE); step(40);
     expect(sim.bn).toBeGreaterThanOrEqual(0);
-    expect(o.hp).toBeLessThan(1000);
+    expect(o.hp).toBeLessThan(before - 5);
   });
 });
 

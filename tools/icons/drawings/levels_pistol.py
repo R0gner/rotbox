@@ -1,4 +1,4 @@
-"""Levels of the pistol: Last Word or Elbow Room, Tapper or Fan Fire, The Judge"""
+"""Levels of the pistol: Last Shot or Reload Shove, Double Shot or Fan Shot, The Judge"""
 from kit import Icon, box, ell, icon, poly, star
 
 
@@ -13,10 +13,10 @@ def body(k, slide, frame, grip):
 
 
 @icon('weapon-pistol-2')
-def last_word():
+def last_shot():
     k = Icon('weapon-pistol-2')
     with k.at(rot=-24):
-        # The last word leaves the barrel: one big burst
+        # The last round leaves the barrel: one big burst
         k.part(star(8, [40, 26], 15, 8, x=78, y=-20), 'orange')
         k.on(star(8, [26, 17], 9, 8, x=76, y=-20), 'gold').on(ell(72, -20, 9), 'gold+')
         body(k, 'gold', 'gun', 'red')
@@ -29,20 +29,19 @@ def last_word():
 
 
 @icon('weapon-pistol-3')
-def tapper():
+def double_shot():
     k = Icon('weapon-pistol-3')
     with k.at(rot=-24):
-        # Brake at the muzzle
-        k.part(box(50, -36, 34, 34, 5), 'red', lo=7, hi=3)
-        k.line('M62,-34L62,-4M72,-34L72,-4', 'ink', 4)
-        body(k, 'night', 'gun', 'gun')
-        k.lo('M-60,-13L62,-13L62,10L-60,10Z').hi('M-14,-32L40,-32L40,-26L-14,-26Z')
-        # Three taps: three dots
-        for x in (-38, -20, -2):
-            k.on(ell(x, -18, 6.4), 'ink').on(ell(x, -18, 4), 'red+')
-        # Sight with a red eye
-        k.part(poly([(-26, -58, 6), (14, -58, 6), (18, -36, 3), (-30, -36, 3)]), 'gun', lo=5)
-        k.part(ell(4, -48, 7), 'red', line=2.6).on(ell(2, -50, 2.8), 'red+')
+        # Two bullets, one right behind the other
+        for x in (90, 62):
+            with k.at(x, -20):
+                k.part('M-20,-12L4,-12C16,-10 22,-5 25,0C22,5 16,10 4,12L-20,12Z', 'gold', lo=6, hi=3)
+                k.on(box(-20, -13, 9, 26, 1), 'orange')
+        with k.at(-14, 4, 0, .9):
+            body(k, 'night', 'gun', 'gun')
+            k.lo('M-60,-13L62,-13L62,10L-60,10Z').hi('M-14,-32L40,-32L40,-26L-14,-26Z')
+            for x in (-36, -14):
+                k.on(ell(x, -18, 8), 'ink').on(ell(x, -18, 5), 'gold+')
     return k
 
 
@@ -70,7 +69,7 @@ def judge():
 
 
 @icon('weapon-pistol-2b')
-def elbow_room():
+def reload_shove():
     k = Icon('weapon-pistol-2b')
     with k.at(rot=-24):
         # A shove to all sides, the pistol stands in the middle of it
@@ -85,7 +84,7 @@ def elbow_room():
 
 
 @icon('weapon-pistol-3b')
-def fan_fire():
+def fan_shot():
     k = Icon('weapon-pistol-3b')
     with k.at(rot=-24):
         # Three bullets at once, spread like a hand of cards

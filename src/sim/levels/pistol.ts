@@ -1,24 +1,24 @@
-/** Pistol: Last Word or Elbow Room, Tapper or Fan Fire, The Judge. See docs/levels.md. */
-import { capacity, levelPower, weaponAt, type WeaponId } from '../content';
+/** Pistol: Last Shot or Reload Shove, Double Shot or Fan Shot, The Judge. See docs/levels.md. */
+import { levelPower, weaponAt, type WeaponId } from '../content';
 import { rungOf, tierIn } from '../rung';
 import type { Player, Sim } from '../sim';
 import { SOURCES } from '../tally';
-import { mark, show, splash, unmark } from './toolbox';
+import { show, splash } from './toolbox';
 import type { Strike, WeaponLevels } from './types';
 
-/** Bits of Strike.mode: the Last Word, a shot of Fan Fire, the last round of The Judge */
-export const LAST = 1, FAN = 4, VERDICT = 16;
+/** Bits of Strike.mode: the last round, two bullets in a row, a fan, the last round of The Judge */
+export const LAST = 1, DOUBLE = 4, FAN = 8, VERDICT = 16;
 /** Kinds of its form events */
-export const PISTOL = { crack: 1, pass: 2, shove: 3 } as const;
+export const PISTOL = { pass: 2, shove: 3 } as const;
 
-/** What the Last Word does: factors on the damage and the knock, how many it goes through, and the damage in the hand of The Judge */
-const WORD = { damage: 3.5, knock: 4, pierce: 3, duel: 2, late: 2.6 };
-/** Elbow Room: how far it reaches, and it takes this share of the magazine to have been fired. damage: compared with a shot. */
-export const ELBOW = { r: 95, spent: 0.5, damage: 0.8, knock: 420, stun: 0.45, duel: 0.5 };
-/** The third hit on the same zombie, no longer than this apart: extra damage for it, and for everybody around */
-const TAP = { hits: 3, seconds: 2.5, extra: 0.6, around: 0.5, r: 60 };
-/** Fan Fire: from this share of the magazine on, so many bullets this far apart, each with its share of the damage, and how fast */
-const FANNED = { from: 0.5, pellets: 3, apart: 0.17, share: 0.5, duel: 0.35, rate: 2, recoil: 0.5 };
+/** The last round: factor on the damage, in the arena, and in the hand of The Judge */
+export const FINAL = { damage: 5, duel: 2, late: 2.6 };
+/** Reload Shove: how far it reaches. damage: compared with a shot. */
+export const SHOVE = { r: 95, damage: 0.8, knock: 420, stun: 0.45, duel: 0.5 };
+/** Double Shot: how far the second bullet is behind the first one, and the share of the damage that each of them has */
+export const TWICE = { behind: 26, share: 0.65 };
+/** Fan Shot: so many bullets this far apart, each with its share of the damage */
+export const FANNED = { pellets: 3, apart: 0.17, share: 0.5, duel: 0.4 };
 /** The Judge moves on to the next one this far away, so many times, and with the last round */
 const JUDGE = { range: 220, passes: 1, last: 3 };
 
@@ -30,7 +30,7 @@ const left = ({ p, slot, def, left: n }: Strike): number => n || (p.beat[slot] ?
 function shove(sim: Sim, p: Player, rung: number): void {
   const { x, y, id: by } = p, { damage } = weaponAt('pistol', rung);
   show(sim, 'pistol', rung, PISTOL.shove, { x, y, player: by, seen: true });
-  splash(sim, { of: 'pistol', by, x, y, r: ELBOW.r, dmg: sim.damageOf(p, damage * levelPower('pistol', rung) * ELBOW.damage, 'ranged'), knock: ELBOW.knock, stun: ELBOW.stun, fade: 0, duel: ELBOW.duel });
+  splash(sim, { of: 'pistol', by, x, y, r: SHOVE.r, dmg: sim.damageOf(p, damage * levelPower('pistol', rung) * SHOVE.damage, 'ranged'), knock: SHOVE.knock, stun: SHOVE.stun, fade: 0, duel: SHOVE.duel });
 }
 
 export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
@@ -38,24 +38,21 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       {
-        stats: { range: 380 }, power: 1.1,
+        purpose: 'one', preview: { rounds: 3 },
+        stats: { range: 380 }, power: 1.36,
         attack(s) {
           count(s);
           if (left(s) === 1) s.mode |= LAST;
         },
         shape(s) {
           if (!(s.mode & LAST)) return;
-          const damage = tierIn(s.tier) < 4 ? WORD.damage : WORD.late;
-          s.boost *= s.sim.arena ? Math.min(damage, WORD.duel) : damage;
-          s.def.knock *= WORD.knock;
-          s.def.pierce! += WORD.pierce;
+          const damage = tierIn(s.tier) < 4 ? FINAL.damage : FINAL.late;
+          s.boost *= s.sim.arena ? Math.min(damage, FINAL.duel) : damage;
         },
         or: {
+          purpose: 'safe', preview: { rounds: 2 },
           power: 1.16,
-          reloads(sim, p, slot, had) {
-            const rung = rungOf(p.weapons[slot]);
-            if (had <= capacity('pistol', rung) * (1 - ELBOW.spent)) shove(sim, p, rung);
-          },
+          reloads(sim, p, slot) { shove(sim, p, rungOf(p.weapons[slot])); },
           attack(s) {
             count(s);
             if (!s.left && left(s) === 1) shove(s.sim, s.p, s.tier);
@@ -63,32 +60,28 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        stats: { range: 420 }, power: [1.17, 1.27],
-        hit(sim, b, z, dead) {
-          if (dead || mark(sim, z, sim.bowner[b]!, 'pistol', TAP.seconds) < TAP.hits) return false;
-          const x = sim.zx[z]!, y = sim.zy[z]!, by = sim.bowner[b]!, dmg = sim.bdmg[b]! * TAP.extra;
-          unmark(sim, z);
-          show(sim, 'pistol', sim.blevel[b]!, PISTOL.crack, { x, y, player: by });
-          sim.hurtZombie(z, dmg, 1, 0, by, false, false, sim.bsource[b]!);
-          splash(sim, { of: 'pistol', by, x, y, r: TAP.r, dmg: dmg * TAP.around, skip: sim.zid[z], duel: 0 });
-          return false;
+        purpose: 'one',
+        stats: { range: 420 }, power: [1.08, 1.2],
+        attack(s) { s.mode |= DOUBLE; },
+        shape(s) {
+          if (!(s.mode & DOUBLE)) return;
+          s.def.pellets = 2; s.def.behind = TWICE.behind;
+          s.boost *= TWICE.share;
         },
         or: {
-          power: [0.93, 1.05],
-          rate(p, slot) {
-            const size = capacity('pistol', rungOf(p.weapons[slot])), now = p.stats.endless > 0 ? size - p.beat[slot] : p.ammo[slot];
-            return now <= size * FANNED.from ? FANNED.rate : 1;
-          },
-          attack(s) { if (left(s) <= s.def.capacity! * FANNED.from) s.mode |= FAN; },
+          purpose: 'many',
+          power: [1.05, 1.05],
+          attack(s) { s.mode |= FAN; },
           shape(s) {
             if (!(s.mode & FAN)) return;
-            s.def.pellets = FANNED.pellets; s.def.fan = FANNED.apart; s.def.recoil! *= FANNED.recoil;
+            s.def.pellets = FANNED.pellets; s.def.fan = FANNED.apart;
             s.boost *= s.sim.arena ? FANNED.duel : FANNED.share;
           },
         },
       },
       {
-        stats: { range: 460, capacity: 6, cooldown: 0.52, reload: 1.6, knock: 220, recoil: 150, speed: 1050 }, power: [2.35, 2.35, 1.95, 2.15],
+        purpose: 'many',
+        stats: { range: 460, capacity: 6, cooldown: 0.52, reload: 1.6, knock: 220, recoil: 150, speed: 1050 }, power: [2.1, 2.3, 1.85, 2.05],
         attack(s) { if (left(s) === 1) s.mode |= VERDICT; },
         // Whoever dies to it passes the bullet on
         hit(sim, b, z, dead) {

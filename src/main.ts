@@ -20,6 +20,7 @@ import { notice } from './omentext';
 import { PadMenu } from './padmenu';
 import { PadPrefs } from './pads';
 import { PadTest } from './padtest';
+import { Previews } from './previews';
 import { SoundLab } from './soundlab';
 import { NOTE_LENGTH } from './showcase/judge';
 import { BROWSE_KEYS, SHOWCASE_KEY, Showcase } from './showcase/showcase';
@@ -103,6 +104,7 @@ async function boot(): Promise<void> {
   const labPanel = new LabPanel(document.getElementById('lab')!, () => sound.ui('ok'), { pads: openPads, soundlab: openSoundLab });
   const padTest = new PadTest(document.getElementById('pads')!, { layouts, prefs: padPrefs, sound: ui.sound, toast: (message) => ui.toast(message), close: closePads });
   const soundLab = new SoundLab(document.getElementById('soundlab')!, { sound, toast: (message) => ui.toast(message), close: closeSoundLab, type: typeSoundNote, stopTyping: () => padMenu.close() });
+  const previews = new Previews(renderer);
   const showcase = new Showcase(renderer, () => sound.ui('ok'), (message) => ui.toast(message));
 
   let mode: Screen = 'title';
@@ -1873,6 +1875,7 @@ async function boot(): Promise<void> {
     touchView.update(!!byTouch, mode === 'game' ? sim : null, byTouch?.pid ?? 0, !!padMenu.operator);
     renderer.thumbs = touchView.room;
     const t1 = performance.now();
+    previews.update(mode === 'shop' ? document.getElementById('shopCols') : null, now);
     renderer.render(sim, alpha, held() || net?.frozen || (covered && !net) ? 0 : dt);
     drawMs += (performance.now() - t1 - drawMs) * 0.05;
     if (playing()) ui.hud(sim, locals(), net?.bots ?? new Set());
