@@ -16,7 +16,7 @@ A top-down zombie roguelike for 1 to 4 players, on one screen, online or both at
 - Free seats can go to bots, right where people join: click "Add a bot", or press up until the cursor is on the button and confirm. On the card of a bot, left and right change its character, confirm its skill, the button for the special removes it, and back returns to your own card. The keys are on the card. People come first: whoever joins when every seat is taken gets that of the last bot. Online, whoever created the game decides about the bots.
 - Between waves you go shopping: health, new weapons and items, which are random every time, and the next levels of what you carry.
 - The card of a player shows what one needs to choose a character: strengths and weaknesses, the weapons, abilities and passive by name, and three values to compare. Its button (R, or the right trigger) turns to the details, which scroll: how everything works, its values and keys, and what the character may carry.
-- The shop has three pages per player: the offers, your own stats explained, and the statistics of the last round and the whole run. Every offer is one calm line with its most important effects, the box below compares what is selected with what you have. R, or the right trigger, turns to everything about it: every value before and after, what is new at this level and what the next one brings. Up and down go on from there to the next offer.
+- The shop has three pages per player: the offers, your own stats explained, and the statistics of the last round and the whole run. New weapons and items stand below headings of their own. Every offer is one calm line that says in words whether a weapon is better than the one it would replace, and how many of an item you have already. Your gear is always in view next to the offers: weapons with the bar of what they have learnt, abilities and items. Right leads there and left back, and that is where the next levels are bought. A new weapon asks before it replaces an old one: both side by side, what you lose and what you gain. R, or the right trigger, turns to everything about what is selected, with every value before and after.
 - Guns run empty, reserve ammunition never does: magazines, single shells, rounds or grenades, a fuel tank, an ammunition belt. Throwing weapons and magic staffs work the same way, with blades, bottles and mana; bows take their time with every arrow, and the giant shuriken has to come back first. An empty gun is reloaded by itself, the reload button does it at any time. Attacking, switching the weapon or using an ability cancels a reload, walking and aiming do not. A magazine, tank or belt then starts over; single rounds that are already in stay, and a new pull of the trigger fires them. The rare and expensive endless supply ends reloading for good.
 - Health does not come back by itself.
 - A weapon gets better by being used. Every zombie it hurts fills the bar below its picture, a shield learns by blocking. A full bar unlocks the next of four levels, which coins buy in the shop after the wave or in any later one. Abilities and tools need no practice, only coins. A new weapon comes at a level that fits the wave, but the one it replaces is gone with everything it had learnt. The arena is too short for all that: there, coins are enough.
@@ -74,7 +74,7 @@ Now and then the shop has a sixth offer: an item with a catch. Some are bets on 
 
 The shop between two waves has these buttons:
 
-| | Buy | Details and back | Back | Pages | Reroll | Ready, hold it | Place of a new weapon |
+| | Buy | Details and back | Back | Pages | Reroll | Ready, hold it | To the gear and back, and which weapon goes |
 |---|---|---|---|---|---|---|---|
 | Keyboard | Enter / Space | R | Q | Tab | left Alt / V | E | A / D |
 | Xbox | A | RT | B | LB / RB | X | Y | left / right |
@@ -99,9 +99,9 @@ All menus work with a controller alone: stick or d-pad select, A confirms, B goe
 
 `M` toggles sound, `F` fullscreen, `F3` shows performance data. In Chrome and Edge `Escape` opens the menu in fullscreen as well, holding it leaves fullscreen. After `F11` and in other browsers it leaves right away. Under Settings → Graphics there are an FPS limit, the resolution and fewer effects, under Settings → Sound the volumes of music and effects. The interface is available in English and German, the flag in the corner of the title screen switches. Dev in the other corner has what helps with building the game: the lab, the sound lab, the catalog and an FPS counter.
 
-Rest the mouse on a weapon, ability, item, stat or character to read what it is: on the cards before a game, in the lobby, in the shop, in the lab and on your panel during a game, where it takes a little longer so that aiming never opens it.
+Rest the mouse on a weapon, ability, item, stat or character to read what it is: on the cards before a game, in the lobby, on the pages with the statistics in the shop, in the lab and on your panel during a game, where it takes a little longer so that aiming never opens it.
 
-On phones and tablets the menus work by tapping: everything is at least 44 pixels large, the button at the top right of the shop opens the menu. In the shop the first tap on an offer shows what it would change, the second one or the green button buys it. Hold a finger on a weapon, ability, item or character to read what it is, the next tap closes the box. Settings → Fullscreen also turns the screen to the side where the browser allows it. iPhones have no fullscreen for web pages: open the page in Safari and add it to the home screen, it starts without the bars of the browser from there.
+On phones and tablets the menus work by tapping: everything is at least 44 pixels large, the button at the top right of the shop opens the menu. In the shop the first tap on an offer or on your gear selects it, the second one or the green button buys it, and a new weapon asks first. Hold a finger on a weapon, ability, item or character to read what it is, the next tap closes the box. Settings → Fullscreen also turns the screen to the side where the browser allows it. iPhones have no fullscreen for web pages: open the page in Safari and add it to the home screen, it starts without the bars of the browser from there.
 
 The catalog under Dev lists every character, weapon, ability, item and enemy with its description and values, also per tier. Up and down scroll, left and right change the section, the mouse wheel works as well.
 
@@ -164,7 +164,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 | `src/audio.ts`, `src/mixer.ts` | What is heard when, and the volumes |
 | `src/sounds.ts`, `src/synth.ts`, `src/voices.ts` | The effects, all synthesized: what everything sounds like, the building blocks, and the playback with the level plan. Sounds of characters are in `src/render/looks/`. |
 | `src/music.ts`, `src/music/` | The music: which track plays when, loops and crossfades, and the pieces that take turns in the menu. `tools/music/build.sh` exchanges tracks, authors are in [docs/credits.md](docs/credits.md) |
-| `src/ui.ts`, `src/shop.ts` | Lobby, HUD, menus, and the shop |
+| `src/ui.ts`, `src/shop.ts` | Lobby, HUD, menus, and the shop: what an offer says is in `src/offers.ts`, the gear and the question before a weapon is replaced in `src/gear.ts` |
 | `src/statinfo.ts` | Explains stats, weapons and abilities in concrete numbers, with the formulas of the game |
 | `src/catalogue.ts` | The catalog: everything in `content.ts` as one long list |
 | `src/values.ts`, `src/measure.ts` | The values of weapons and abilities for shop, showcase and catalog. What is not written down in `content.ts` is tried out in a small simulation. |
