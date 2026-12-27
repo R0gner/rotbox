@@ -230,7 +230,9 @@ test('online: a guest chooses, the server decides, and everybody sees which way 
   await expect.poll(async () => (await raised(b)).length).toBe(1);
   s.startWave();
   s.god = true;
-  await mode(a).toBe('game');
-  await expect(a.locator('#players .pl').nth(1).locator('img[src*="weapon-bow-2b"]')).toHaveCount(1);
+  for (const p of [a, b]) await mode(p).toBe('game');
+  // The owner has its picture in the panel, the others see it on the field, which is drawn from this
+  await expect(b.locator('#players .cell img[src*="weapon-bow-2b"]')).toHaveCount(1);
+  expect(await weapon(a, 1)).toEqual(['bow', 2, 1]);
   await close();
 });
