@@ -388,7 +388,7 @@ export const abilityCooldown = (id: AbilityId, tier: number, cdr: number) => rec
 /** How many uses an ability can save up. Each comes back after one cooldown, one at a time. */
 export const stockOf = (id: AbilityId, tier: number) => (id === 'wall' ? Math.round(byTier(WALL.stock, WALL.stockPerTier, tier)) : 1);
 /** What the levels II, III and IV of an own weapon cost, compared with the price in WEAPONS */
-export const UPGRADE = [1.15, 1.5, 1.85];
+export const UPGRADE = [1.15, 2, 3];
 export const upgradePrice = (tier: number) => nth(UPGRADE, tier);
 /**
  * Experience of weapons, see learning.ts. wave: what one brings at most, base + perWave * w. enough: the share of what falls to one player
