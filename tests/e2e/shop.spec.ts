@@ -34,8 +34,8 @@ async function openShop(page: Page): Promise<void> {
     s.players.forEach((p: any) => {
       p.money = 500;
       p.offers = [
-        { kind: 'item', id: 'vest', rarity: 1, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false },
-        { kind: 'item', id: 'energy', rarity: 2, price: 50, sold: false }, { kind: 'ability', id: p.abilities[0].id, rarity: 0, price: 48, sold: false },
+        { kind: 'weapon', id: 'katana', tier: 1, rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'vest', rarity: 1, price: 30, sold: false },
+        { kind: 'item', id: 'energy', rarity: 2, price: 50, sold: false }, { kind: 'item', id: 'watch', rarity: 1, price: 48, sold: false },
         { kind: 'item', id: 'coffee', rarity: 0, price: 24, sold: false },
       ];
     });
@@ -62,18 +62,22 @@ test('Enter buys, the selection stays, and up and down go round through the offe
   await startWithKeyboard(page);
   await openShop(page);
   await expect(current(page)).toHaveAttribute('data-row', '0');
+  // Each kind has its heading, and a line says whether there are some already
+  await expect(page.locator('.offers h4')).toHaveText(['New weapon', 'Items']);
+  await expect(current(page)).toContainText('replaces Baseball Bat I');
+  await tap(page, 'KeyS');
   await expect(current(page)).toContainText('+4 Armor');
-  await expect(page.locator('.change')).toHaveText(/Armor\s*0\s*4\s*\+4/);
+  await expect(current(page)).toContainText('new for you');
   await shot(page, 'shop-offers');
   await tap(page, 'Enter');
   const s = await state(page);
   expect([s.phase, s.players[0].money, s.players[0].ready]).toEqual(['shop', 470, false]);
-  await expect(current(page)).toHaveAttribute('data-row', '0');
+  await expect(current(page)).toHaveAttribute('data-row', '1');
   await expect(current(page).locator('strong')).toHaveText('Sold');
   const seen: (string | null)[] = [];
   for (let i = 0; i < 6; i++) { await tap(page, 'KeyS'); seen.push(await current(page).getAttribute('data-row')); }
-  expect(seen).toEqual(['1', '2', '3', '4', null, '0']);
-  await tap(page, 'KeyW');
+  expect(seen).toEqual(['2', '3', '4', null, '0', '1']);
+  await tap(page, 'KeyW'); await tap(page, 'KeyW');
   await expect(page.locator('[data-heal]')).toHaveClass(/cur/);
   await tap(page, 'KeyW');
   await expect(current(page)).toHaveAttribute('data-row', '4');
@@ -167,20 +171,24 @@ test('details: one button there and back, up and down go on in there, the should
   await expect(page.locator('.deal')).toHaveText(/A\s*Buy\s*LT\s*Lock\s*RT\s*Details/);
   await press(page, 0, RT);
   await expect(col).toHaveClass(/detail/);
-  await expect(name).toHaveText('Body Armor');
-  await expect(page.locator('.about')).toContainText('Hits do 21% less damage');
+  await expect(name).toHaveText('Katana I');
+  await expect(page.locator('.about')).toContainText('Compared to Baseball Bat I');
+  await expect(page.locator('.about')).toContainText('Level II brings');
   await expect(page.locator('.deal')).toHaveText(/A\s*Buy\s*LT\s*Lock\s*RT\s*Overview/);
   await press(page, 0, 13);
-  await expect(name).toHaveText('Katana I');
-  await expect(page.locator('.about')).toContainText('Compared to Pistol I');
-  await expect(page.locator('.about')).toContainText('Level II brings');
-  // The place can be chosen in there as well, and what is bought stays in sight
-  await press(page, 0, 15);
-  await expect(page.locator('.about')).toContainText('Compared to Baseball Bat I');
+  await expect(name).toHaveText('Body Armor');
+  await expect(page.locator('.about .head').first()).toHaveText(/Value\s*before\s*after\s*difference/);
+  await expect(page.locator('.about')).toContainText('Hits do 21% less damage');
+  // What is bought stays in sight
   await press(page, 0, 0);
-  expect((await state(page)).players[0].weapons.map((w: any) => w.id)).toEqual(['pistol', 'katana']);
-  await expect(name).toHaveText('Katana I');
+  await expect(name).toHaveText('Body Armor');
   await expect(page.locator('.thing strong')).toHaveText('Sold');
+  // Right leads to the gear, and what is selected there is explained as well
+  await press(page, 0, 15);
+  await expect(name).toHaveText('Pistol I');
+  await expect(page.locator('.about')).toContainText('Level II brings');
+  await press(page, 0, 14);
+  await expect(name).toHaveText('Body Armor');
   // Back leads to the overview and no further
   await press(page, 0, B);
   await expect(col).not.toHaveClass(/detail/);
@@ -203,9 +211,9 @@ test('details: one button there and back, up and down go on in there, the should
 });
 
 /** Where every part of the shop is and how large. Lines count from the top of their list, it scrolls where the window is low. */
-const parts = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.col, .col > *, .offer, .offer > *, .offer .what > *, .hp > *, .foot > *, .deal > *, nav > *')].filter((e) => e.checkVisibility()).map((e) => {
-  const r = e.getBoundingClientRect(), list = e.closest('.offer') && e.closest<HTMLElement>('.page'), top = list ? list.scrollTop - list.getBoundingClientRect().top : 0;
-  return `${e.parentElement!.className.split(' ').slice(0, 2).join('.')} ${e.className.split(' ').filter((c) => c && !['cur', 'more', 'long', 'on', 'locked'].includes(c)).join(' ')} ${e.closest<HTMLElement>('.offer')?.dataset.row ?? ''}: ${[r.left, r.top + top, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(' ')}`;
+const parts = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.col, .col > *, .offers h4, .offer, .offer > *, .offer .what > *, .hp > *, .foot > *, .deal > *, nav > *, .arsenal > *')].filter((e) => e.checkVisibility()).map((e) => {
+  const r = e.getBoundingClientRect(), list = e.closest<HTMLElement>('.offer, .offers h4') && e.closest<HTMLElement>('.page'), top = list ? list.scrollTop - list.getBoundingClientRect().top : 0;
+  return `${e.parentElement!.className.split(' ').slice(0, 2).join('.')} ${e.className.split(' ').filter((c) => c && !['cur', 'more', 'long', 'on', 'locked', 'goes'].includes(c)).join(' ')} ${e.closest<HTMLElement>('.offer')?.dataset.row ?? ''}: ${[r.left, r.top + top, r.width, r.height].map((v) => Math.round(v * 10) / 10).join(' ')}`;
 }));
 for (const lang of ['en', 'de']) for (const n of [1, 4]) test(`nothing moves while somebody goes through the offers, in the overview and in the details: ${n} (${lang})`, async ({ page }) => {
   test.setTimeout(120_000);
@@ -216,22 +224,23 @@ for (const lang of ['en', 'de']) for (const n of [1, 4]) test(`nothing moves whi
   await startLocal(page);
   await openShop(page);
   // Something of every kind: sold, useless, too expensive, with and without a choice, with the longest texts
-  await page.evaluate(() => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = 100; p.hp = p.stats.maxHp; p.offers[0] = { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false }; p.offers[2].sold = true; p.offers[3].price = 900; p.offers.push({ kind: 'weapon', id: p.weapons[0].id, rarity: 0, price: 14, sold: false }); } });
+  await page.evaluate(() => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = 100; p.hp = p.stats.maxHp; p.offers[1] = { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false }; p.offers[2].sold = true; p.offers[3].price = 900; p.offers.splice(1, 0, { kind: 'weapon', id: p.weapons[0].id, tier: 1, rarity: 0, price: 14, sold: false }); } });
   for (const [width, height] of [[1920, 1080], [1280, 720]] as const) {
     await page.setViewportSize({ width, height });
+    await expect(page.locator('.offer', { hasText: '…' })).toHaveCount(0); // what the weapons do is still being tried out
     await frames(page, 8);
     for (const where of ['overview', 'details']) {
       const before = await parts(page), at = `${where} at ${width}`;
       expect(before.length).toBeGreaterThan(where === 'overview' ? 40 * n : 12 * n);
       for (let step = 0; step < 8; step++) {
-        for (let i = 0; i < n; i++) await press(page, i, step === 7 ? 15 : 13);
+        for (let i = 0; i < n; i++) await press(page, i, step === 7 ? 15 : 13); // the last step leads to the gear
         // Half of them are locked on the way
         if (step % 2) for (let i = 0; i < n; i++) await press(page, i, 6);
         await calm(page);
         // In place of what cannot be bought stands why, its half of the line stays the same
         expect.soft(await parts(page), `${at}, step ${step}`).toEqual(before);
       }
-      for (let i = 0; i < n; i++) await press(page, i, RT);
+      for (let i = 0; i < n; i++) { await press(page, i, 14); await press(page, i, RT); }
       await frames(page);
     }
   }
@@ -240,7 +249,7 @@ for (const lang of ['en', 'de']) for (const n of [1, 4]) test(`nothing moves whi
 for (const lang of ['en', 'de']) test(`every line says all it has to in one to four columns, nothing is cut off (${lang})`, async ({ page }) => {
   test.setTimeout(150_000);
   const stock = [
-    ['item', 'pandora'], ['item', 'berserk'], ['item', 'exo'], ['item', 'crown'], ['item', 'invite'], ['item', 'supply'], ['item', 'watch'], ['item', 'soup'], ['item', 'gym'], ['weapon', 'sledge'], ['weapon', 'katana'], ['weapon', 'shotgun'], ['ability', 'turret'], ['ability', 'grenade'], ['ability', 'dash'],
+    ['item', 'pandora'], ['item', 'berserk'], ['item', 'exo'], ['item', 'crown'], ['item', 'invite'], ['item', 'supply'], ['item', 'watch'], ['item', 'soup'], ['item', 'gym'], ['weapon', 'sledge'], ['weapon', 'katana'], ['weapon', 'shotgun'], ['weapon', 'flamer'], ['weapon', 'hammer'], ['weapon', 'smg'],
   ];
   for (const n of [1, 4]) {
     await page.goto(`/?seed=5&lang=${lang}`);
@@ -250,7 +259,7 @@ for (const lang of ['en', 'de']) test(`every line says all it has to in one to f
     await startLocal(page);
     await openShop(page);
     for (let from = 0; from < stock.length; from += 5) {
-      await page.evaluate((all) => { for (const p of (window as any).__ROTBOX__.sim.players) p.offers = all.map(([kind, id]) => ({ kind, id, rarity: 3, price: 120, sold: false })); }, stock.slice(from, from + 5));
+      await page.evaluate((all) => { for (const p of (window as any).__ROTBOX__.sim.players) p.offers = all.map(([kind, id]) => ({ kind, id, tier: 3, rarity: 3, price: 120, sold: false })); }, stock.slice(from, from + 5));
       for (const [width, height] of [[1920, 1080], [1280, 720]] as const) {
         await page.setViewportSize({ width, height });
         await expect.poll(() => page.locator('.offer').evaluateAll((all) => all.some((e) => e.textContent!.includes('…')))).toBe(false);
@@ -276,18 +285,85 @@ test('whoever still holds the trigger when the shop opens buys nothing', async (
   expect((await state(page)).players[0].money).toBe(500);
 });
 
-test('left and right choose the slot of a new weapon, Enter buys into it', async ({ page }) => {
+const arms = async (page: Page) => (await state(page)).players[0].weapons.map((w: any) => w.id);
+test('a new weapon asks before it takes the place of an old one: which one goes, keep or swap, and coins only then', async ({ page }) => {
   await startWithKeyboard(page);
   await openShop(page);
-  await tap(page, 'KeyS');
-  const slot = page.locator('.change [data-slot].on');
-  await expect(slot).toHaveText(/^Pistol\sI$/);
-  await tap(page, 'KeyD');
-  await expect(slot).toHaveText(/^Baseball Bat\sI$/);
-  await expect(page.locator('.change')).toContainText('Damage/s, one target');
-  await shot(page, 'shop-slot');
+  const goes = page.locator('.arsenal .goes'), question = page.locator('.swap'), chosen = question.locator('[data-slot].on');
+  // Before it is asked the gear shows already what would go
+  await expect(goes).toHaveAttribute('data-gear', '1');
   await tap(page, 'Enter');
-  expect((await state(page)).players[0].weapons.map((w: any) => w.id)).toEqual(['pistol', 'katana']);
+  await expect(question).toContainText('Swap weapon?');
+  await expect(question.locator('.two')).toHaveText(/Baseball Bat I.*yours.*Katana I/);
+  await expect(question.locator('.head')).toHaveText(/Value\s*now\s*new\s*difference/);
+  await expect(question.locator('.lose')).toContainText('Baseball Bat I');
+  await expect(chosen).toHaveText(/^Baseball Bat\sI$/);
+  await tap(page, 'KeyA');
+  await expect(chosen).toHaveText(/^Pistol\sI$/);
+  await expect(question.locator('.lose')).toContainText('Pistol I');
+  await expect(page.locator('.foot')).toHaveText(/Keep.*Swap/);
+  await shot(page, 'shop-swap');
+  // Back keeps everything
+  await tap(page, 'KeyQ');
+  await expect(question).toHaveCount(0);
+  await expect(current(page)).toHaveAttribute('data-row', '0');
+  expect([(await state(page)).players[0].money, await arms(page)]).toEqual([500, ['pistol', 'bat']]);
+  // Too poor: it can be looked at, and says why not
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].money = 20; });
+  await tap(page, 'Enter');
+  await expect(page.locator('[data-swap]')).toContainText('Not enough coins');
+  await tap(page, 'Enter');
+  await expect(question).toHaveCount(1);
+  expect(await arms(page)).toEqual(['pistol', 'bat']);
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].money = 500; });
+  await tap(page, 'Enter');
+  await expect(question).toHaveCount(0);
+  expect([(await state(page)).players[0].money, await arms(page)]).toEqual([410, ['pistol', 'katana']]);
+  await expect(page.locator('.offer').first()).toContainText('Sold');
+  await expect(goes).toHaveCount(0);
+});
+
+test('the gear is next to the offers: levels are bought there, what is not unlocked says so, and the way leads there and back', async ({ page }) => {
+  await startWithKeyboard(page);
+  await openShop(page);
+  await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.weapons[0] = { id: 'smg', tier: 1, xp: 99999 }; p.weapons[1].xp = 0; });
+  const own = (n: number) => page.locator(`.arsenal [data-gear="${n}"]`), now = () => page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; return { money: p.money, tiers: [...p.weapons, ...p.abilities].map((g: any) => g.tier) }; });
+  await expect(own(0)).toContainText('Level II unlocked');
+  await expect(own(1)).toContainText('0% to level II');
+  await expect(page.locator('.arsenal .stash button')).toHaveCount(3); // the passive and two kinds of items
+  await tap(page, 'KeyS'); await tap(page, 'KeyS');
+  await tap(page, 'KeyD');
+  await expect(own(0)).toHaveClass(/cur/);
+  await expect(page.locator('.deal')).toHaveText(/Upgrade/);
+  await tap(page, 'Enter');
+  await expect.poll(async () => (await now()).tiers).toEqual([2, 1, 1, 1]);
+  const { money } = await now();
+  expect(money).toBeLessThan(500);
+  await tap(page, 'KeyS');
+  await expect(own(1)).toHaveClass(/cur/);
+  await expect(page.locator('.deal')).toContainText('Use it more first');
+  await tap(page, 'Enter');
+  expect(await now()).toEqual({ money, tiers: [2, 1, 1, 1] });
+  // Abilities do not learn, theirs can always be bought. One click is enough.
+  await own(2).click();
+  await expect.poll(async () => (await now()).tiers).toEqual([2, 1, 2, 1]);
+  await shot(page, 'shop-gear');
+  // Back leads to the offer from before
+  await tap(page, 'KeyQ');
+  await expect(current(page)).toHaveAttribute('data-row', '2');
+});
+
+for (const lang of ['en', 'de']) test(`one player at 1440 x 810: all five offers, the whole gear and the button to buy are in sight (${lang})`, async ({ page }) => {
+  await page.goto(`/?seed=5&lang=${lang}`);
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  await startWithKeyboard(page);
+  await openShop(page);
+  await page.setViewportSize({ width: 1440, height: 810 });
+  await frames(page);
+  expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.offer, .deal > *, .foot > *, .arsenal > *, .held > *, [data-buy] span')].filter((e) => e.checkVisibility()).flatMap((e) => {
+    const r = e.getBoundingClientRect(), room = (e.closest('.page, .arsenal') ?? e.closest('.col')!).getBoundingClientRect();
+    return r.top < room.top - 1 || r.bottom > room.bottom + 1 || r.left < room.left - 1 || r.right > room.right + 1 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' ? [`${e.className} ${e.textContent}`] : [];
+  }))).toEqual([]);
 });
 
 const sold = (page: Page) => page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; return { locked: p.offers.map((o: any, i: number) => (o.locked ? i : -1)).filter((i: number) => i >= 0), ids: p.offers.map((o: any) => o.id), hp: p.hp, money: p.money, rerolls: p.rerolls }; });
@@ -305,7 +381,7 @@ test('T and a click on the lock keep an offer, everything locked leaves nothing 
   await shot(page, 'shop-locked');
   await tap(page, 'AltLeft');
   const after = await sold(page);
-  expect([after.ids[0], after.ids[2], after.locked, after.rerolls]).toEqual(['vest', 'energy', [0, 2], 1]);
+  expect([after.ids[0], after.ids[2], after.locked, after.rerolls]).toEqual(['katana', 'energy', [0, 2], 1]);
   for (const n of [...after.ids.keys()].filter((i) => i !== 0 && i !== 2)) await lock(n as number).click();
   await expect(reroll).toHaveText('Everything is locked');
   await tap(page, 'AltLeft');
@@ -328,8 +404,10 @@ test('the health is the button that heals: with the keys, with the mouse, and of
   await expect(heal).toHaveText(/Heal\s*20\s*55 \/ 100\s*9/);
   await tap(page, 'KeyW');
   await expect(heal).toHaveClass(/cur/);
-  await expect(page.locator('.change')).toContainText('First Aid Kit');
   await expect(page.locator('.deal')).toHaveText(/Heal/);
+  await tap(page, 'KeyR');
+  await expect(page.locator('.about')).toContainText('First Aid Kit');
+  await tap(page, 'KeyR');
   await tap(page, 'Enter');
   expect(await sold(page)).toMatchObject({ hp: 55, money: 491 });
   await heal.click(); await heal.click();
@@ -374,39 +452,42 @@ test('Tab turns the pages: own stats and the last round', async ({ page }) => {
   await tap(page, 'Tab');
   await expect(page.locator('nav .on')).toHaveText('Offers');
 
-  await page.getByText('Last round').click();
+  await page.locator('[data-page=round]').click();
   await expect(page.locator('.scope .on')).toContainText('Whole run');
   await page.locator('[data-scope="wave"]').click();
   await expect(page.locator('.scope .on')).toContainText('Wave 1');
 });
 
-test('pointing at an offer shows what it changes without buying it', async ({ page }) => {
+test('pointing at an offer selects it without buying it, a click on a weapon asks', async ({ page }) => {
   await startLocal(page);
   await openShop(page);
   await page.locator('[data-row="2"]').hover();
-  await expect(page.locator('.change')).toContainText('Attack speed');
   await expect(page.locator('[data-row="2"]')).toHaveClass(/cur/);
-  // A new weapon is chosen by a click, then the mouse may cross other lines on its way to the box
-  await page.locator('[data-row="1"]').click();
-  const from = (await page.locator('[data-row="1"]').boundingBox())!, to = (await page.locator('[data-slot="1"]').boundingBox())!;
-  await page.mouse.move(from.x + 50, from.y + 20);
-  await page.mouse.move(to.x + 20, to.y + 10, { steps: 40 });
-  await expect(page.locator('[data-row="1"]')).toHaveClass(/cur/);
-  await page.locator('[data-slot="1"]').click();
-  await expect(page.locator('.change [data-slot].on')).toContainText('Baseball Bat');
+  // Pointing at the gear selects there
+  await page.locator('[data-gear="1"]').hover();
+  await expect(page.locator('[data-gear="1"]')).toHaveClass(/cur/);
+  await page.locator('[data-row="0"]').click();
+  await expect(page.locator('.swap')).toBeVisible();
+  // While it is asked the mouse may cross everything on its way
+  await page.locator('[data-gear="2"]').hover();
+  await page.waitForTimeout(300);
+  await page.locator('.swap [data-slot="0"]').click();
+  await expect(page.locator('.swap [data-slot].on')).toContainText('Pistol');
+  await page.locator('[data-keep]').click();
+  await expect(page.locator('.swap')).toHaveCount(0);
   await page.locator('[data-details]').click();
   await expect(page.locator('.about')).toContainText('Compared to Baseball Bat');
   // Arrows for the mouse lead to the next offer without going back
   await page.locator('.steps [data-step="1"]').click();
-  await expect(page.locator('.thing b')).toHaveText('Energy Drink');
+  await expect(page.locator('.thing b')).toHaveText('Body Armor');
   expect((await state(page)).players[0].money).toBe(500);
 });
 
 test('a click counts although the line under the mouse changes before the button is let go', async ({ page }) => {
   await startLocal(page);
   await openShop(page);
-  const change = (what: string, price: number) => page.evaluate(([w, n]) => { const p = (window as any).__ROTBOX__.sim.players[0]; if (w === 'price') p.offers[1].price = n; else Object.assign(p.offers[1], { id: w, price: n }); }, [what, price] as const);
-  const line = page.locator('[data-row="1"]'), name = line.locator('b');
+  const change = (what: string, price: number) => page.evaluate(([w, n]) => { const p = (window as any).__ROTBOX__.sim.players[0]; if (w === 'price') p.offers[0].price = n; else Object.assign(p.offers[0], { id: w, price: n }); }, [what, price] as const);
+  const line = page.locator('[data-row="0"]'), name = line.locator('b'), slot = page.locator('.swap [data-slot="0"]');
   await expect(line).not.toContainText('…'); // the fights that try it out are over
   // On the way its numbers change, like they do when these fights end
   await name.hover();
@@ -414,11 +495,7 @@ test('a click counts although the line under the mouse changes before the button
   await change('price', 77);
   await expect(line).toContainText('77');
   await page.mouse.up();
-  await expect(line).toHaveClass(/cur/);
-  await page.mouse.move(5, 5);
-  await expect(page.locator('.change [data-slot]')).toHaveCount(2);
   // The same for the place it goes to
-  const slot = page.locator('.change [data-slot="1"]');
   await expect(slot).not.toHaveClass(/on/);
   await slot.hover();
   await page.mouse.down();
@@ -426,7 +503,8 @@ test('a click counts although the line under the mouse changes before the button
   await frames(page, 20);
   await page.mouse.up();
   await expect(slot).toHaveClass(/on/);
-  // Another weapon came to this place: nobody has clicked on that one
+  await page.locator('[data-keep]').click();
+  // Another weapon came to this place: nothing is bought, at most it asks
   await page.locator('[data-row="2"]').hover();
   await expect(page.locator('[data-row="2"]')).toHaveClass(/cur/);
   await name.hover();
@@ -492,7 +570,7 @@ test('fits on small and large screens with one to four players', async ({ page }
           expect(foot.y + foot.height).toBeLessThanOrEqual(r.y + r.height);
           right = r.x + r.width;
           // Nothing sticks out sideways
-          expect(await c.evaluate((e) => [e, ...e.querySelectorAll('.page, nav, .foot, .change')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.className))).toEqual([]);
+          expect(await c.evaluate((e) => [e, ...e.querySelectorAll('.page, nav, .foot, .arsenal, .deal')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.className))).toEqual([]);
         }
         expect(right).toBeLessThanOrEqual(width);
         for (let i = 0; i < n; i++) await press(page, i, 8);
@@ -528,7 +606,7 @@ const untidy = (page: Page, all = true): Promise<string[]> => page.evaluate((who
     if (e.children.length || !e.textContent) continue;
     range.selectNodeContents(e);
     const text = range.getBoundingClientRect();
-    if (text.width > r.width + 1 || text.height > e.closest<HTMLElement>('.value, .top, .arm, .skills > div, .items > span')!.getBoundingClientRect().height + 3) found.push(`cut off: ${e.textContent}`);
+    if (text.width > r.width + 1 || text.height > e.closest<HTMLElement>('.value, .top')!.getBoundingClientRect().height + 3) found.push(`cut off: ${e.textContent}`);
   }
   // One right edge per column, two of them where the halves stand next to each other
   for (const n of [1, 2, 3]) {
@@ -608,8 +686,7 @@ test('the info button of a controller explains the stats row by row', async ({ p
   const order: string[] = [];
   for (let i = 0; i < 25; i++) { order.push((await at.getAttribute('data-info'))!.split(':')[1]!); await press(page, 0, 13); }
   expect(order).toEqual(await page.locator('.value').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.info!.split(':')[1])));
-  await expect(at).toHaveAttribute('data-info', /^weapon:/);
-  for (let i = 0; i < 21; i++) await press(page, 0, 12);
+  for (let i = 0; i < 25 && !(await at.getAttribute('data-info'))!.startsWith('stat:dodge:'); i++) await press(page, 0, 12);
   await expect(at).toHaveAttribute('data-info', /^stat:dodge:/);
   await expect(box).toContainText('You avoid 50% of all hits.');
   await expect(box).toContainText('Totalmax. 50%');
@@ -682,22 +759,19 @@ test.describe('on a phone', () => {
   });
 });
 
-test('names, tiers and one decimal: the card shows what an upgrade changes', async ({ page }) => {
+test('names, tiers and one decimal: the details of the gear show what the next level changes', async ({ page }) => {
   await seats(page);
   await page.locator('#slots .name').fill('<b>Max');
   await startLocal(page);
   await openShop(page);
-  await page.evaluate(() => {
-    const p = (window as any).__ROTBOX__.sim.players[0];
-    p.abilities[1] = { id: 'rage', tier: 1 };
-    p.offers[0] = { kind: 'ability', id: 'rage', rarity: 2, price: 58, sold: false };
-    p.offers[3] = { kind: 'item', id: 'watch', rarity: 1, price: 28, sold: false };
-  });
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].abilities[1] = { id: 'rage', tier: 1 }; });
   await expect(page.locator('#shopCols header b')).toHaveText('<b>Max');
-  await expect(page.locator('[data-row="0"]')).toContainText('Cooldown -17%');
-  await expect(page.locator('.change')).toHaveText(/Cooldown\s*24 s\s*20 s/);
-  await expect(page.locator('.change')).toHaveText(/Lasts\s*2.8 s\s*4 s/);
   await expect(page.locator('[data-row="3"]')).toContainText('+18%');
+  await page.locator('[data-gear="3"]').hover();
+  await expect(page.locator('[data-gear="3"]')).toHaveClass(/cur/);
+  await page.locator('[data-details]').click();
+  await expect(page.locator('.about')).toHaveText(/Cooldown\s*24 s\s*20 s/);
+  await expect(page.locator('.about')).toHaveText(/Lasts\s*2.8 s\s*4 s/);
 });
 
 test('the dinner bell: everybody reads whose fault it is, and the next wave is bigger', async ({ page }) => {
@@ -717,7 +791,9 @@ test('the dinner bell: everybody reads whose fault it is, and the next wave is b
   await expect(row.locator('.neg').first()).toHaveText('50% more zombies');
   for (let i = 0; i < 5; i++) await tap(page, 'KeyS');
   await expect(row).toHaveClass(/cur/);
-  await expect(page.locator('.change').first()).toContainText('50% more zombies');
+  await tap(page, 'KeyR');
+  await expect(page.locator('.about').first()).toContainText('50% more zombies');
+  await tap(page, 'KeyR');
   await tap(page, 'Enter');
   await expect(row).toContainText('Sold');
   const names = await page.locator('.col').first().textContent();

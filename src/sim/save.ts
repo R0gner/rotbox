@@ -14,7 +14,8 @@ import type { Coin } from './coins';
 import { MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type EnemyShot, type Fuse, type Grenade, type Offer, type Phase, type Player } from './sim';
 import type { Arena } from './arena';
 import type { Corpse } from './corpses';
-import { CRATE_KINDS, FIND_KINDS, type Arrival, type Aside, type Crate, type Find } from './crates';
+import { usualXp, type Arm } from './learning';
+import { CRATE_KINDS, FIND_KINDS, ownArms, type Arrival, type Aside, type Crate, type Find } from './crates';
 import { GENERATOR_STATES, type Generator } from './generator';
 import type { Drop } from './supply';
 import type { Trophy } from './spoils';
@@ -93,20 +94,26 @@ const pair = <T>(item: Check<T>): Check<[T, T]> => (v) => list(item, 2, 2)(v) as
 /** Raise Dead used to bring skeletons */
 const unitKind: Check<UnitKind> = (v) => (v === 'skeleton' ? 'risenWalker' : id(UNITS)(v));
 /** A tier above the current maximum can only come from older balancing. */
-const gear = <T extends object>(table: T, maxTier: number) => shape<{ id: keyof T & string; tier: number }>({ id: id(table), tier: (v) => Math.min(maxTier, int(1)(v)) });
+const tier = (most: number): Check<number> => (v) => Math.min(most, int(1)(v));
+const gear = <T extends object>(table: T, maxTier: number) => shape<{ id: keyof T & string; tier: number }>({ id: id(table), tier: tier(maxTier) });
 /** A weapon with its forms. One that there is not (any more) is the first one. */
-const arm: Check<Held> = (v) => {
+const held: Check<Held> = (v) => {
   const w = gear(WEAPONS, MAX_WEAPON_TIER)(v), rung = rungOf({ tier: w.tier, forms: int(0)(obj(v).forms ?? 0) });
   return formsOf(w.id, w.tier).includes(rung) ? takeForm<Held>(w, rung) : w;
 };
+const arm: Check<Arm> = (v) => {
+  const { xp } = obj(v);
+  return { ...held(v), ...(xp !== undefined && { xp: num(xp) }) };
+};
 
+/** Older saves say at which level it was locked */
+const wasLocked = (v: unknown): true => { check(v === true || (typeof v === 'object' && v !== null)); return true; };
 const offer: Check<Offer> = (v) => {
-  const o = obj(v), base = { price: num(o.price), sold: bool(o.sold), ...(o.locked !== undefined && { locked: shape<{ level: number }>({ level: int(0) })(o.locked) }) };
+  const o = obj(v), base = { price: num(o.price), sold: bool(o.sold), ...(o.locked !== undefined && { locked: wasLocked(o.locked) }) };
   const rarity = int(0, 3)(o.rarity) as 0 | 1 | 2 | 3;
   if (o.kind === 'item') return { kind: 'item', id: id(ITEMS)(o.id), rarity, ...base };
-  if (o.kind === 'weapon') return { kind: 'weapon', id: id(WEAPONS)(o.id), rarity, ...base };
-  check(o.kind === 'ability');
-  return { kind: 'ability', id: id(ABILITIES)(o.id), rarity, ...base };
+  check(o.kind === 'weapon');
+  return { kind: 'weapon', ...held({ tier: 1, ...o }), rarity, ...base };
 };
 
 const items: Check<Player['items']> = (v) =>
@@ -128,23 +135,22 @@ function abilitiesToTools(o: Record<string, unknown>, more: number): Record<stri
   if (!Array.isArray(o.abilities) || o.aside) return o;
   const char = o.char === undefined ? DEFAULT_CHARACTER : id(CHARACTERS)(o.char), own = CHARACTERS[char], saved = o.abilities.map(obj);
   const moved = (v: unknown) => typeof v === 'string' && !Object.hasOwn(ABILITIES, v) && Object.hasOwn(WEAPONS, v) && weapon(v as WeaponId).kind === 'tool';
-  const offers = Array.isArray(o.offers) ? o.offers.map((v) => { const n = obj(v); return n.kind === 'ability' && moved(n.id) ? { ...n, kind: 'weapon' } : n; }) : o.offers;
-  const place = ([0, 1] as const).find((n) => weapon(own.weapons[n]).kind === 'tool'), weapons = pair(arm)(o.weapons);
-  if (place === undefined || weapons[place].id === own.weapons[place]) return { ...o, offers, abilities: saved.map((a, n) => (moved(a.id) ? { ...a, id: own.abilities[n === 0 ? 0 : 1] } : a)) };
+  const place = ([0, 1] as const).find((n) => weapon(own.weapons[n]).kind === 'tool'), weapons = pair(held)(o.weapons);
+  if (place === undefined || weapons[place].id === own.weapons[place]) return { ...o, abilities: saved.map((a, n) => (moved(a.id) ? { ...a, id: own.abilities[n === 0 ? 0 : 1] } : a)) };
   const tool = own.weapons[place], other = place ? 0 : 1, before = saved.find((a) => a.id === tool);
   const value = (w: (typeof weapons)[number]) => weapon(w.id).price * weaponTierFactor(w.tier);
   const best = weapons.filter((w) => fits(char, other, w.id)).sort((a, b) => value(b) - value(a))[0] ?? { id: own.weapons[other], tier: 1 };
   const level = { id: tool, tier: before ? Math.min(MAX_WEAPON_TIER, int(1)(before.tier) + more) : 1 };
   return {
-    ...o, offers, weapons: place ? [best, level] : [level, best], abilities: own.abilities.map((a) => saved.find((s) => s.id === a) ?? { id: a, tier: 1 }),
+    ...o, weapons: place ? [best, level] : [level, best], abilities: own.abilities.map((a) => saved.find((s) => s.id === a) ?? { id: a, tier: 1 }),
     ammo: undefined, active: other, reload: 0, reload2: 0, windup: 0, form: 0, weaponCd: [0, 0], abilityCd: [0, 0],
   };
 }
 
 /** What a character has instead of an ability that it no longer has, at the same level */
 const REPLACED: Partial<Record<CharacterId, Partial<Record<AbilityId, AbilityId>>>> = { engineer: { blink: 'springplate' }, gunner: { roll: 'bullettime' } };
-/** fresh is a new player: whatever the save does not have keeps its value. more: levels that every ability gets on top */
-function player(v: unknown, fresh: Player, more: number): Player {
+/** fresh is a new player: whatever the save does not have keeps its value. more: levels that every ability gets on top. waves: how many are behind them */
+function player(v: unknown, fresh: Player, more: number, waves: number): Player {
   const o = abilitiesToTools(obj(v), more);
   // Saves from before there were characters are all survivors
   const char = o.char === undefined ? DEFAULT_CHARACTER : id(CHARACTERS)(o.char);
@@ -152,14 +158,14 @@ function player(v: unknown, fresh: Player, more: number): Player {
   const special: Partial<Shape<Player>> = {
     round: tally, last: tally, total: tally,
     id: int(fresh.id, fresh.id), char: id(CHARACTERS),
-    weapons: pair(arm), abilities: pair(gear(ABILITIES, MAX_ABILITY_TIER)),
+    weapons: pair(arm), used: pair(num), abilities: pair(gear(ABILITIES, MAX_ABILITY_TIER)),
     weaponCd: pair(num), abilityCd: pair(num), ammo: pair(int(0)), beat: pair(int(0, 65535)), stock: pair(int(0, 255)), after: pair(num),
     active: (a) => int(0, 1)(a) as 0 | 1,
     aside: (a) => (a === null ? null : shape<Aside>({ weapons: pair(arm), ammo: pair(int(0)), reload: num, reload2: num, weaponCd: pair(num), beat: pair(int(0, 65535)), active: (n) => int(0, 1)(n) as 0 | 1 })(a)),
     prize: (w) => (w === null ? null : id(WEAPONS)(w)),
     stats: stats(characterStats(char)), items, fresh: items, grown: items, 
-    // First aid was an offer once
-    offers: (all) => list(offer)(Array.isArray(all) ? all.filter((v) => obj(v).kind !== 'medkit') : all),
+    // First aid and the levels of the own gear were offers once
+    offers: (all) => list(offer)(Array.isArray(all) ? all.filter((v) => !['medkit', 'ability'].includes(String(obj(v).kind))) : all),
     team: int(0, MAX_SIDES), rushTier: int(0, MAX_ABILITY_TIER), lifeline: int(0, 1),
     cpu: (c) => (c === null ? null : id(BOT_SKILLS)(c)),
   };
@@ -171,12 +177,17 @@ function player(v: unknown, fresh: Player, more: number): Player {
   // It starts out ready: the wait belonged to the old one
   if (now(p.abilities[0].id) !== p.abilities[0].id) p.abilityCd[0] = 0;
   for (const a of p.abilities) a.id = now(a.id);
-  for (const o of p.offers) if (o.kind === 'ability') o.id = now(o.id);
   // Saves from before every ability had its place: each kind takes the best one there is, otherwise what the character starts with
   if (p.abilities.some((a, n) => abilitySlot(a.id) !== n)) {
     const best = (slot: 0 | 1) => p.abilities.filter((a) => abilitySlot(a.id) === slot).sort((a, b) => b.tier - a.tier)[0];
     p.abilities = [best(0) ?? { id: CHARACTERS[char].abilities[0], tier: 1 }, best(1) ?? { id: CHARACTERS[char].abilities[1], tier: 1 }];
     p.abilityCd = [0, 0];
+  }
+  // From before weapons had experience: as much as usual use would have brought, and only new weapons and items are for sale
+  if (o.used === undefined) {
+    for (const w of ownArms(p).weapons) w.xp = usualXp(waves);
+    const arms = p.offers.filter((x) => x.kind === 'weapon' && (x.sold || !p.weapons.some((w) => w.id === x.id)));
+    p.offers = [...arms, ...p.offers.filter((x) => x.kind === 'item')];
   }
   // Saves from before weapons could run empty: full ones for the weapons that were saved
   if (o.ammo === undefined) p.ammo = [capacity(p.weapons[0].id, p.weapons[0].tier), capacity(p.weapons[1].id, p.weapons[1].tier)];
@@ -197,7 +208,7 @@ function read(data: unknown): Sim {
   const sim = new Sim(0, saved.length);
   const owner = int(0, saved.length - 1), credit = { by: maybe(int(-1, saved.length - 1)), keg: maybe(bool) };
   const old = o.levels === undefined;
-  saved.forEach((p, i) => { sim.players[i] = player(p, sim.players[i]!, old ? 2 : 0); });
+  saved.forEach((p, i) => { sim.players[i] = player(p, sim.players[i]!, old ? 2 : 0, int(1)(o.wave) - (o.phase === 'wave' ? 1 : 0)); });
   check(old || o.levels === MAX_ABILITY_TIER);
   if (old) for (const p of sim.players) for (const a of p.abilities) a.tier = Math.min(MAX_ABILITY_TIER, a.tier + 2);
 

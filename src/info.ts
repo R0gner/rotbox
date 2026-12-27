@@ -6,7 +6,7 @@ import { t } from './i18n';
 import { categoryIcon, icon, type IconKind } from './icons';
 import { comparable, rowHtml, weaponRows } from './compare';
 import type { Labels } from './input';
-import { formIcon, formName, nameOf, whatIsNew } from './levelwords';
+import { chosenForms, formIcon, formName, nameOf, whatIsNew } from './levelwords';
 import { key, modifiers, named, num, sign } from './markup';
 import {
   BASE_STATS, CHARACTERS, ENEMIES, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, PASSIVES, STAT_FACTOR, STAT_FLAG, abilitySlot, characterStats, weapon,
@@ -51,7 +51,7 @@ const mods = (m: Partial<Stats>, owner: Owner | null) => { const all = modifiers
 const keyOf = (owner: Owner | null, button: number) => (button >= 0 && owner?.labels ? key(owner.labels[button]!) : '');
 
 /** What its form is called, an addition to the name */
-const form = (id: WeaponId | AbilityId, tier: number) => [formName(id, tier)].filter(Boolean);
+const form = (id: WeaponId | AbilityId, tier: number) => [...new Set([formName(id, tier), ...chosenForms(id, tier)])].filter(Boolean);
 
 const weaponInfo: Describe = (at, owner, wanted, instead) => {
   const id = at as WeaponId, d = weapon(id), hand = owner?.gear.weapons.findIndex((w) => w.id === id) ?? -1, has = owner?.gear.weapons[hand], tier = wanted ?? (has ? rungOf(has) : 1);

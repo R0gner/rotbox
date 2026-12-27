@@ -104,7 +104,7 @@ describe('Saved runs', () => {
     q.money = 1e4;
     expect(r.reroll(0)).toBe(true);
     expect(q.offers[2]).toEqual({ ...before[2], locked: q.offers[2]!.locked });
-    data.players[0].offers[3].locked = true;
+    data.players[0].offers[3].locked = 'yes';
     expect(loadSim(data)).toBeNull();
   });
 

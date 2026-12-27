@@ -31,10 +31,7 @@ export function takeForm<T extends Held>(w: T, rung: number): T {
   delete w.forms;
   return Object.assign(w, climber(rung));
 }
-/** The next level. With rng it draws the form, which is how computer players choose, without it is the first one. */
-export function climb(w: Held, rng?: Rng): void {
-  const all = nextForms(w);
-  if (all.length) takeForm(w, rng && all.length > 1 ? rng.pick(all) : all[0]!);
-}
+/** The next level as a computer player takes it: one of two by chance. undefined at the last level. */
+export const drawNext = (w: Readonly<Held>, rng: Rng): number | undefined => { const all = nextForms(w); return all.length > 1 ? rng.pick(all) : all[0]; };
 /** One of the ways to have a weapon at a level, for those that are found or sold with some levels already */
 export const drawForm = (id: WeaponId, tier: number, rng: Rng): number => { const all = formsOf(id, tier); return all.length > 1 ? rng.pick(all) : all[0]!; };

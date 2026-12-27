@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA, MAX_WEAPON_TIER, OFFERS, upgradePrice, type ItemId } from '../../src/sim/content';
+import { ARENA, OFFERS, type ItemId } from '../../src/sim/content';
 import { isOdd } from '../../src/sim/omens';
 import { Sim, type Mode, type Offer } from '../../src/sim/sim';
 import { extra, usual } from './usual';
@@ -13,7 +13,7 @@ function shop(seed = 1, mode: Mode = 'waves', players = 1): Sim {
 const ids = (all: readonly Offer[]) => all.map((o) => o.id);
 /** An offer as it was, without the lock */
 const plain = ({ locked: _, ...o }: Offer) => o;
-const weaponAt = (s: Sim, index: number, id: 'katana' | 'pistol' | 'shotgun', price = 100): Offer => (s.players[0]!.offers[index] = { kind: 'weapon', id, rarity: 0, price, sold: false });
+const weaponAt = (s: Sim, index: number, id: 'katana' | 'pistol' | 'shotgun', price = 100): Offer => (s.players[0]!.offers[index] = { kind: 'weapon', id, tier: 1, rarity: 0, price, sold: false });
 
 describe('A locked offer', () => {
   it('stays in its place at the same price when the others are rerolled, and in the next shop', () => {
@@ -44,7 +44,6 @@ describe('A locked offer', () => {
         expect(new Set(ids(p.offers)).size, `${seed} ${n}`).toBe(p.offers.length);
         expect(usual(p)).toHaveLength(OFFERS);
         expect(extra(p).length).toBeLessThanOrEqual(1);
-        expect(p.offers.filter((o) => o.kind === 'ability')).toHaveLength(1);
         kept.forEach((id, i) => { if (id) expect(p.offers[i]!.id).toBe(id); });
       }
     }
@@ -82,30 +81,23 @@ describe('A locked offer', () => {
     expect(s.buy(0, 0)).toBe(true);
     expect([p.offers[0]!.sold, p.offers[0]!.locked]).toEqual([true, undefined]);
     expect(s.lock(0, 0, true)).toBe(false);
+    p.weapons[0] = { id: 'smg', tier: 1 };
     weaponAt(s, 1, 'pistol');
     expect(s.lock(0, 1, true)).toBe(true);
-    p.weapons[0] = { id: 'pistol', tier: MAX_WEAPON_TIER };
+    p.weapons[0] = { id: 'pistol', tier: 1 };
     s.openShop();
     expect(p.offers.some((o) => o.locked || o.id === 'pistol')).toBe(false);
     expect(usual(p)).toHaveLength(OFFERS);
   });
 
-  it('for another level than before costs what that level costs', () => {
+  it('keeps the level it had when it was locked, also when new ones come at a higher one', () => {
     const s = shop(4), p = s.players[0]!;
     p.weapons = [{ id: 'pistol', tier: 1 }, { id: 'bat', tier: 1 }];
-    weaponAt(s, 1, 'pistol');
+    weaponAt(s, 1, 'shotgun');
     s.lock(0, 1, true);
-    p.weapons[0].tier = 3;
-    s.wave++; s.openShop();
-    const price = Math.round(100 * upgradePrice(3) / upgradePrice(1));
-    expect(p.offers[1]).toMatchObject({ id: 'pistol', price, locked: { level: 3 } });
-    s.reroll(0);
-    expect(p.offers[1]!.price).toBe(price);
-    // The weapon makes way for another one: it is a new one again, and says so at once
-    p.money = 1e6;
-    weaponAt(s, 2, 'shotgun', 10);
-    expect(s.buy(0, 2, 0)).toBe(true);
-    expect(p.offers[1]).toMatchObject({ price: Math.round(price / upgradePrice(3)), locked: { level: 0 } });
+    s.wave = 15; s.openShop();
+    expect(p.offers[1]).toMatchObject({ id: 'shotgun', tier: 1, price: 100, locked: true });
+    expect(p.offers[0]).toMatchObject({ kind: 'weapon', tier: 3 });
   });
 
   it('is only for whoever is still shopping', () => {

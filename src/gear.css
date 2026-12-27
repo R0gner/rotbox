@@ -1,0 +1,102 @@
+/*
+ * The gear in the shop, see gear.ts. Small, it is a line of tiles below the offers: picture, level, and how far it has come or what the
+ * next level costs. With .wide on the columns it has the right half of each and says everything.
+ */
+.arsenal { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.arsenal:empty { display: none; }
+.arsenal h4 { display: none; }
+.arsenal button { position: relative; min-width: 0; padding: 0; border: 2px solid transparent; border-radius: 9px; background: rgba(255, 255, 255, .06); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.arsenal button.cur { border-color: var(--c); background: color-mix(in srgb, var(--c) 17%, transparent); }
+.mouse .arsenal button:hover { border-color: rgba(255, 255, 255, .35); } .mouse .arsenal button.cur:hover { border-color: var(--c); }
+.held { --icon: 20px; display: grid; grid-template: minmax(0, 1fr) 14px / auto minmax(0, 1fr); align-items: center; gap: 0 5px; height: 46px; line-height: 1.2; overflow: hidden; }
+.arsenal .held { padding: 2px 5px; }
+.held.goes { border: 2px dashed #ffb03a !important; } .held.goes.cur { border-color: var(--c) !important; }
+.held > em { line-height: 0; } .held .tier { font-size: 14px; }
+.held :is(.corner, .pips, .say, .new, .up > span, .up ~ .up), .held .what > :not(.tier) { display: none; }
+.held > :is(.learn, .ups) { grid-column: 1 / -1; }
+/* How far it is on its way to the next level. Full, the level is there to be bought. */
+.learn { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; } .learn i { display: block; height: 100%; border-radius: 3px; background: #7f9cc4; } .learn.full i { background: #ffcf63; }
+.held.open .learn { display: none; }
+.up { display: flex; align-items: center; justify-content: center; gap: 4px; color: #8fdc7c; font-size: 12px; line-height: 14px; } .up .icon { width: 11px; height: 11px; margin: 0; } .up .coins .icon { width: 13px; height: 13px; margin: 0 0 0 2px; }
+.arsenal .up strong { overflow: hidden; } .held.poor .up { color: var(--dim); } .held.poor .up strong { color: #ff8a78; }
+.stash { --icon: 20px; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; max-height: 55px; overflow: hidden auto; } .stash.lots { --icon: 16px; }
+.stash button { display: flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 2px !important; } .stash .icon { margin: 0; } .stash small { font-size: 11px; font-weight: 700; } .stash small:first-of-type:not(.brief) { margin-left: 1px; }
+/* Everything about one thing and the question have the room of the small one */
+.col:is(.detail, .asks) .arsenal { display: none; }
+
+/* ── Next to the offers ── */
+.wide .col { flex: 0 1 1000px; display: grid; grid-template: auto auto auto minmax(0, 1fr) auto auto auto / minmax(0, 1.12fr) minmax(0, 1fr); column-gap: 14px; }
+.wide .col > * { grid-column: 1; min-width: 0; }
+.wide .col > header { grid-row: 1; } .wide .col > .hp { grid-row: 2; } .wide .col > nav { grid-row: 3; } .wide .col > .page { grid-row: 4; } .wide .col > .steps { grid-row: 5; } .wide .col > .deal { grid-row: 6; } .wide .col > .foot { grid-row: 7; }
+.wide .col > .arsenal { grid-area: 1 / 2 / 8 / 3; min-height: 0; display: flex; flex-direction: column; gap: 7px; padding-left: 14px; border-left: 1px solid var(--line); }
+.wide .arsenal > * { flex: none; } .wide .arsenal h4 { display: block; }
+.wide .held { --icon: 40px; height: auto; font-size: 13px; overflow: hidden; }
+.wide .held.weapon { grid-template: auto auto / auto minmax(0, 1fr) auto; gap: 4px 10px; padding: 7px 10px; }
+.wide .held.weapon > em { grid-row: 1 / 3; } .wide .held .what > * { display: inline; } .wide .held .what > b { font-size: 15px; } .wide .held.ability .tier { margin-left: 5px; } .wide .held .what small { display: block; color: var(--dim); font-size: 12px; font-weight: 700; }
+.wide .held.weapon .what .tier { display: none; } .wide .held .corner { display: block; align-self: start; color: var(--dim); font-size: 12px; font-weight: 700; } .held.goes .corner { color: #ffc163 !important; }
+.wide .held.weapon .pips { grid-column: 2 / -1; display: flex; align-items: center; gap: 4px; } .pips i { width: 16px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .16); } .pips i.on { background: var(--c); } .pips small { margin-left: 5px; font-size: 12px; font-weight: 700; }
+.wide .held.weapon > :is(.learn, .say, .new) { grid-column: 1 / -1; display: block; } .wide .held.weapon > .ups { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 6px; } .wide .say:empty { display: none !important; }
+.wide .say { color: var(--dim); font-size: 12.5px; } .wide .open .say { color: #ffcf63; font-weight: 700; }
+.wide .new { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 1.3; color: #cbd0d8; overflow: hidden; } .new b { color: #ffcf63; } .wide .locked .new { color: var(--dim); } .wide .locked .new b { color: inherit; }
+.wide .up { gap: 7px; min-height: 28px; padding: 0 10px; border: 1px solid #4c7a37; border-radius: 8px; background: #24361f; font-size: 13.5px; font-weight: 700; color: #d9efcf; } .wide .up .icon { width: 13px; height: 13px; } .wide .up .coins .icon { width: 17px; height: 17px; }
+.wide .held.weapon .up { display: flex; justify-content: flex-start; } .wide .held.weapon .up > span { display: block; flex: 1; } .wide .held.weapon .up strong { display: block; }
+.wide .held.poor .up { border-color: var(--line); background: rgba(255, 255, 255, .05); color: var(--dim); }
+.wide .held.ability { --icon: 30px; grid-template: auto / auto minmax(0, 1fr) auto; gap: 10px; padding: 4px 8px; min-height: 42px; } .wide .held.ability > * { grid-row: 1; grid-column: auto; } .wide .held.ability .corner { display: none; } .wide .held.ability .say { display: block; }
+.wide .stash { --icon: 28px; flex: 0 1 auto; min-height: 36px; max-height: none; gap: 5px; align-content: flex-start; } .wide .stash button { position: relative; min-width: 36px; height: 36px; padding: 0 3px !important; } .wide .stash small { font-size: 12px; }
+.wide .stash.many { --icon: 24px; } .wide .stash.many button { min-width: 31px; height: 31px; } .wide .stash.lots { --icon: 20px; } .wide .stash.lots button { min-width: 27px; height: 27px; }
+.wide .col.detail .arsenal, .wide .col.asks .arsenal { display: flex; }
+@media (max-height: 800px) {
+  .wide .col > .arsenal { gap: 4px; } .wide .held.weapon { gap: 3px 8px; padding: 4px 8px; } .wide .held { --icon: 34px; font-size: 12px; } .wide .held .what > b { font-size: 14px; } .wide .up { min-height: 22px; font-size: 12.5px; } .wide .held.ability { min-height: 34px; padding: 2px 8px; --icon: 26px; } .wide .new { -webkit-line-clamp: 2; }
+}
+@media (max-height: 620px) { .wide .new { -webkit-line-clamp: 1; } .wide .stash { min-height: 27px; } }
+/* Two next to each other in a window that is not large: the offers are as narrow as with four */
+@container col (max-width: 760px) {
+  .wide .page { font-size: 12.5px; }
+  .wide .col nav button, .wide nav button { padding-inline: 2px; font-size: 11px; } .wide .offer { column-gap: 7px; padding: 0 6px; } .wide .offer b { font-size: 13.5px; } .wide .offer p { gap: 2px 3px; } .wide .offer p i { padding: 0 4px; font-size: 11px; }
+  .wide .deal { --lock: 40px; --details: 96px; gap: 3px; } .wide .deal > * { gap: 5px; padding: 0 3px; font-size: 12.5px; } .wide .deal .also, .wide .deal [data-lock] span { display: none; } .wide .deal [data-lock] .icon { display: inline-block; } .wide .deal.worded { --lock: 62px; } .wide .deal.worded [data-lock] .icon { display: none; }
+  .wide .row.btn { gap: 5px; padding: 0 3px; font-size: 12.5px; } .wide .pairs { column-gap: 7px; }
+  .wide .held.weapon .what { grid-column: 2 / -1; } .wide .held.weapon .pips { grid-column: 2; } .wide .held.weapon .corner { grid-area: 2 / 3; align-self: center; } .wide .held.ability .what { white-space: nowrap; overflow: hidden; } .wide .held.ability small { overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ── The question before a weapon is replaced ── */
+.swap h3 { margin-bottom: 6px; font-size: 17px; line-height: 1.2; color: #fff; }
+/* Two things that the next level can be: equal in size, however much there is to say about them */
+.swap .stays { margin: -3px 0 7px; color: var(--dim); }
+.forms-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } .forms-two button { --icon: 56px; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; padding: 8px; border: 2px solid var(--line); border-radius: 10px; background: #1d2129; color: #cbd0d8; font: inherit; line-height: 1.35; text-align: center; } .forms-two button.on { border-color: #ffb03a; background: #2a2620; }
+.forms-two b { display: block; margin: 4px 0; font-size: 15px; line-height: 1.2; color: #fff; } .forms-two .on > b { color: #ffcf63; } .forms-two .new { display: block; overflow-wrap: break-word; hyphens: auto; }
+.forms-two .pairs { width: 100%; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); grid-template-columns: 1fr auto auto; column-gap: 7px; font-size: .94em; text-align: left; } .forms-two .pair.head { display: none; } .forms-two .pair > :first-child { grid-column: 1 / -1; margin-top: 2px; line-height: 1.2; } .forms-two .pair > :nth-child(2) { text-align: left; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 8px; } .two > .icon { width: 16px; height: 16px; margin: 0; }
+.two > div { --icon: 48px; height: 100%; padding: 6px; border: 2px solid var(--line); border-radius: 10px; text-align: center; line-height: 1.25; } .two > .next { border-color: var(--r, #8b93a0); } .two b { display: block; font-size: 14px; } .two small { display: block; color: var(--dim); font-size: 12px; font-weight: 700; } .two .next .note { color: var(--r, #8b93a0); }
+.pair.head { color: var(--dim); font-size: .92em; font-weight: 700; box-shadow: 0 1px var(--line); margin-bottom: 2px; } .pair.head > * { color: inherit !important; }
+.pair u { display: block; height: 4px; margin: 1px 0 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; } .pair u i { display: block; height: 100%; margin-left: auto; border-radius: 2px; background: #8b93a0; } .pair u.next i { background: var(--c); }
+:is(.lose, .gain) { margin-top: 7px; padding: 5px 8px; border-radius: 8px; } .lose { background: rgba(255, 90, 70, .16); } .lose > b { color: #ff9a8a; } .gain { background: rgba(80, 200, 90, .14); } .gain > b { color: #8fdc7c; } .gain p { display: inline; color: inherit; }
+.which { margin-top: 8px; } .which > span { color: var(--dim); } .which > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 3px; }
+.which button { min-width: 0; display: flex; align-items: center; justify-content: center; min-height: 30px; padding: 2px 6px; border: 2px solid var(--line); border-radius: 8px; background: #1d2129; color: var(--dim); font-size: 12.5px; font-weight: 700; } .which button.on { border-color: #ffb03a; color: #fff; } .which button span { min-width: 0; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; } .which .icon { flex: none; }
+@container col (max-width: 330px) { .forms-two { gap: 5px; } .forms-two button { --icon: 40px; padding: 5px; font-size: 12px; } .forms-two b { font-size: 13px; } .forms-two .pairs { column-gap: 5px; } .two b { font-size: 12.5px; hyphens: auto; } .two > div { padding-inline: 3px; } .which button { font-size: 11.5px; } }
+.about .far { margin-bottom: 4px; } .about .far.open { color: #ffcf63; font-weight: 700; }
+.foot .off { filter: grayscale(.7); } .foot .poor.off > span { font-size: .92em; }
+@media (max-height: 800px) { .two > div { --icon: 36px; padding: 4px; } .swap h3 { font-size: 15px; margin-bottom: 3px; } .two { margin-bottom: 4px; } :is(.lose, .gain) { margin-top: 4px; padding: 3px 7px; } .which { margin-top: 4px; } }
+
+/* ── For fingers ── */
+.touch .wide .arsenal, .touch .wide .stash { gap: 8px; }
+.offer small .brief { display: none; }
+.touch .arsenal button { min-width: 44px; min-height: 44px; } .touch .stash button { flex: none; }
+@media (max-height: 520px) {
+  /* Which weapon goes comes first there: it must not be below the edge */
+  .page.swap { display: flex; flex-direction: column; } .page.swap > * { flex: none; } .page.swap:not(:has(.forms-two)) h3 { display: none; } .page.swap:has(.forms-two) { display: block; } .page.swap:has(.forms-two) :is(h3, .stays) { display: inline-block; margin: 0 8px 4px 0; }
+  .forms-two button { --icon: 30px; display: block; padding: 4px 7px; } .forms-two em { float: left; margin-right: 6px; } .forms-two b { margin: 0; min-height: 30px; display: flex; align-items: center; text-align: left; } .forms-two .new { clear: left; text-align: left; line-height: 1.25; } .forms-two .pairs { margin-top: 3px; padding-top: 3px; } .which { order: -1; display: flex; align-items: center; gap: 10px; margin: 0 0 6px; } .which > div { flex: 1; margin: 0; }
+  .two > div { --icon: 30px; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 0 8px; text-align: left; } .two em { grid-row: 1 / 4; } .two > div small:not(.note) { display: none; }
+  .page.swap .pair u { margin: 0 0 1px; height: 3px; }
+  /* One line: the items go on to the side */
+  .arsenal { display: flex; } .held { flex: 0 1 76px; height: 44px; } .stash { flex: 1 1 0; min-width: 44px; flex-wrap: nowrap; overflow: auto hidden; max-height: none; }
+  .touch .stash { gap: 8px; } .touch .arsenal { gap: 8px; } .touch .stash { touch-action: pan-x; }
+}
+@media (max-height: 520px) { .touch .col:not(:only-child) .held { flex: 1 1 44px; padding: 1px 2px; gap: 0 2px; --icon: 20px; } .touch .col:not(:only-child) .stash { display: none; } }
+@media (max-height: 520px) and (max-width: 930px) { .touch .col:only-child .offer small > span:first-child { display: none; } .touch .col:only-child .offer small .brief { display: inline; color: inherit; } }
+/* Several players with hardly any room: the four with levels come first, the items are in the details */
+@container col (max-width: 260px) { .offer .what { line-height: 16px; row-gap: 0; } .offer p i { line-height: 14px; } .arsenal { gap: 3px; } .arsenal .held { padding: 2px 3px; gap: 0 2px; } .up > .icon { display: none; } }
+@media (max-height: 520px) {
+  body:not(.touch) .col:not(:only-child) .held { flex: 1 1 0; height: 36px; padding: 0 2px; } body:not(.touch) .col:not(:only-child) .stash { display: none; }
+}
+/* Six offers and both headings in sight on a low phone */
+@media (max-height: 372px) and (min-height: 351px) { .touch #shop .col:only-child { --high: 54px; --chip: 14px; } .touch #shop .col:only-child .offer .what { line-height: 16px; } .touch #shop .col:only-child .offer p { gap: 1px 3px; } .touch #shop .col:only-child .offer p i { line-height: 14px; } .touch #shop .col:only-child .page.offers h4 { height: 12px; margin-bottom: -6px; line-height: 12px; } }

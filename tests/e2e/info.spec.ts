@@ -69,73 +69,46 @@ test('never in a fight, where the mouse aims, but in the break', async ({ page }
   await wellPlaced(page, cell);
 });
 
-test('shop: it lies next to the column and covers no other offer, and whoever passes by or clicks sees none', async ({ page }) => {
+test('shop: every stat and every source of damage is explained, passing by opens nothing, and the box survives a rebuilt column', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await open(page, '/?seed=5');
-  await startLocal(page);
-  await page.evaluate(() => (window as any).__ROTBOX__.sim.openShop());
-  await mode(page).toBe('shop');
-  // How often it has opened, counted in the page, so that a slow machine does not matter
-  await page.evaluate(() => {
-    const w = window as any, info = document.getElementById('info')!;
-    w.opened = 0;
-    new MutationObserver(() => { if (!info.hidden) w.opened++; }).observe(info, { attributes: true, attributeFilter: ['hidden'] });
-  });
-  const offer = '.row[data-info]', r = (await page.locator(offer).nth(1).boundingBox())!, col = (await page.locator('.col').first().boundingBox())!;
-  await page.mouse.move(r.x + 40, col.y + 5);
-  await page.mouse.move(r.x + 40, r.y + r.height / 2);
-  await page.mouse.move(5, 5);
-  await page.waitForTimeout(700);
-  expect(await page.evaluate(() => (window as any).opened)).toBe(0);
-  await page.mouse.move(r.x + 40, r.y + r.height / 2);
-  await expect(box(page)).toBeVisible();
-  const b = (await box(page).boundingBox())!;
-  expect(b.x >= col.x + col.width || b.x + b.width <= col.x).toBe(true);
-});
-
-test('shop: items, stats and own abilities, and the box survives a rebuilt column', async ({ page }) => {
   await open(page, '/?seed=5');
   await startLocal(page);
   await page.evaluate(() => {
     const s = (window as any).__ROTBOX__.sim, p = s.players[0];
     p.items = { clover: 2 };
     p.stats.luck = 24;
+    p.round.by = { pistol: { damage: 600, kills: 21, uses: 142, tries: 142, hits: 87 } };
     s.openShop();
   });
   await mode(page).toBe('shop');
-  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].offers[1] = { kind: 'ability', id: 'dash', rarity: 0, price: 900, sold: false }; });
-  await pointAt(page, '.offer[data-info^="ability:dash"]');
-  await expect(box(page)).toContainText('Level 2 of 5');
-  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].money = 77; });
+  // Offers and the gear have their details, no box lies on top of them
+  await pointAt(page, '.offer');
+  await page.waitForTimeout(900);
+  await expect(box(page)).toBeHidden();
+  await page.keyboard.press('Tab', { delay: 60 });
+  // How often it has opened, counted in the page, so that a slow machine does not matter
+  await page.evaluate(() => {
+    const w = window as any, info = document.getElementById('info')!;
+    w.opened = 0;
+    new MutationObserver(() => { if (!info.hidden) w.opened++; }).observe(info, { attributes: true, attributeFilter: ['hidden'] });
+  });
+  const luck = '.sheet [data-info^="stat:luck"]', r = (await page.locator(luck).boundingBox())!;
+  await page.mouse.move(r.x + 40, 5);
+  await page.mouse.move(r.x + 40, r.y + r.height / 2);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => (window as any).opened)).toBe(0);
+  await pointAt(page, luck);
+  await expect(box(page)).toContainText('Clover ×2');
+  await wellPlaced(page, luck);
+  await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.money = 77; p.stats.armor += 3; });
   await expect(page.locator('#shopCols header strong')).toContainText('77');
   await frames(page);
   await expect(box(page)).toBeVisible();
   await page.keyboard.press('Tab', { delay: 60 });
-  await expect(box(page)).not.toContainText('Level 2 of 5');
-  await pointAt(page, '.items [data-info^="item:clover"]');
-  await expect(box(page)).toContainText('The shop has rare things more often.');
-  await pointAt(page, '.sheet [data-info^="stat:luck"]');
-  await expect(box(page)).toContainText('Clover ×2');
-});
-
-test('shop: every spot of an offer opens the box, also with a mouse that keeps moving, and the next one follows at once', async ({ page }) => {
-  await open(page, '/?seed=5');
-  await startLocal(page);
-  await page.evaluate(() => (window as any).__ROTBOX__.sim.openShop());
-  await mode(page).toBe('shop');
-  const offers = page.locator('.row[data-info]');
-  await expect(offers.first()).toBeVisible();
-  const r = (await offers.first().boundingBox())!;
-  for (let k = 0; k <= 30; k++) {
-    await page.mouse.move(r.x + 20 + (k * (r.width - 40)) / 30, r.y + r.height / 2 + (k % 3) * 2);
-    await page.waitForTimeout(16);
-  }
-  await expect(box(page)).toBeVisible();
-  const first = await box(page).textContent();
-  const next = (await offers.nth(1).boundingBox())!;
-  await page.mouse.move(next.x + next.width / 2, next.y + next.height / 2, { steps: 6 });
-  await expect(box(page)).toBeVisible();
-  await expect(box(page)).not.toHaveText(first!);
+  await expect(box(page)).toBeHidden();
+  await pointAt(page, '.page.round [data-info^="weapon:pistol"]');
+  await expect(box(page)).toContainText('Reliable and precise.');
 });
 
 test('online lobby: the cards of others too, and their names stay text', async ({ browser }) => {

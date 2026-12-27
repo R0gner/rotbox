@@ -4,13 +4,12 @@ import { foes } from '../duel';
 import { SOURCE, SOURCES } from '../tally';
 import { PLAYER_RADIUS, TICK, angleDiff, timerOf, visible, type FormEvent, type Player, type Sim } from '../sim';
 import { addZone, type Zone } from '../units';
-import { THUNDER_LEAP } from './blades';
 import { daze, later, mark, marked, placeOf, radiusOf, sever, shoot, show, splash, unmark } from './toolbox';
 import type { Due, Strike, WeaponLevels } from './types';
 
 /** Kinds of the form events */
 export const SHURIKEN = { back: 1, loose: 2, line: 3 } as const;
-export const KUNAI = { pin: 1, seal: 2, spark: 3, leap: THUNDER_LEAP } as const;
+export const KUNAI = { pin: 1, seal: 2, spark: 3, leap: 4 } as const;
 export const AXE = { taken: 1, home: 2, ring: 3 } as const;
 export const FUMA = { cut: 1, moon: 2, caught: 3 } as const;
 /** Strike.mode of the shuriken: one that draws the lines, and stars that have come loose */

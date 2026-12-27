@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot, slowState, type SlowState } from '../../../src/net/protocol';
 import { LEVELS, looksOf, ofMode } from '../../../src/render/levels';
 import { WEAPONS, isPrize, levelPower, weaponAt, type Held, type WeaponId } from '../../../src/sim/content';
-import { choices, climb, drawForm, formsOf, nextForms, takeForm } from '../../../src/sim/forms';
+import { choices, drawForm, drawNext, formsOf, nextForms, takeForm } from '../../../src/sim/forms';
 import { hasForms, rulesOf } from '../../../src/sim/levels';
 import { mark } from '../../../src/sim/levels/toolbox';
 import type { WeaponRules } from '../../../src/sim/levels/types';
@@ -55,15 +55,16 @@ describe('Choosing', () => {
     expect(choices('pistol', 12).map((all) => all.map((o) => o.rung))).toEqual([[4, 12], [12, 28]]);
     expect(choices('pistol', 10).map((all) => all.map((o) => o.at))).toEqual([[2, 10]]);
   });
-  it('takes the first form by itself, computer players draw one', () => {
-    const own: Held = { id: 'pistol', tier: 1 }, rng = new Rng(3), met = new Set<number>();
-    for (let n = 0; n < 3; n++) climb(own);
-    expect(own).toEqual({ id: 'pistol', tier: 4 });
-    for (let n = 0; n < 60; n++) { const w: Held = { id: 'pistol', tier: 1 }; for (let k = 0; k < 3; k++) climb(w, rng); met.add(rungOf(w)); }
+  it('computer players draw one of two, and use up no chance where there is only one', () => {
+    const own: Held = { id: 'smg', tier: 1 }, rng = new Rng(3), met = new Set<number>();
+    for (let n = 0; n < 3; n++) takeForm(own, drawNext(own, rng)!);
+    expect([own, drawNext(own, rng), rng.state]).toEqual([{ id: 'smg', tier: 4 }, undefined, new Rng(3).state]);
+    for (let n = 0; n < 60; n++) { const w: Held = { id: 'pistol', tier: 1 }; for (let k = 0; k < 3; k++) takeForm(w, drawNext(w, rng)!); met.add(rungOf(w)); }
     expect([...met].sort((a, b) => a - b)).toEqual([4, 12, 20, 28]);
     expect(formsOf('pistol', 3)).toContain(drawForm('pistol', 3, rng));
-    expect(takeForm(own, 2)).toEqual({ id: 'pistol', tier: 2 });
-    expect(takeForm(own, 27)).toEqual({ id: 'pistol', tier: 3, forms: 3 });
+    const it: Held = { id: 'pistol', tier: 1 };
+    expect(takeForm(it, 27)).toEqual({ id: 'pistol', tier: 3, forms: 3 });
+    expect(takeForm(it, 2)).toEqual({ id: 'pistol', tier: 2 });
   });
 });
 

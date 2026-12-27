@@ -7,7 +7,7 @@ export const hunt: LevelTexts = {
       or: { name: 'Leichtfuß', what: 'Spannen macht dich nicht mehr langsamer, und nach ein paar Schritten fliegt der Pfeil schneller und weiter und trifft härter.', sounds: { mode2: 'Schuss im Lauf' } } },
     { name: 'Nadelkissen', what: 'Pfeile bleiben stecken, auch die schneller Schüsse. Der dritte oder ein Biss des Hundes reißt alle heraus, und jeder tut noch einmal weh.', arena: 'Ein dunklerer, härterer Bogen mit Dornen aus Stahl: Jeder Pfeil macht mehr Schaden, ob schnell oder voll gespannt.', sounds: { form1: 'Pfeile herausgerissen' },
       or: { name: 'Splitterholz', what: 'Ein voll gespannter Pfeil zerbirst, wo sein Weg endet, und seine Splitter fliegen in alle Richtungen.', sounds: { form3: 'Pfeil zerbirst' } } },
-    { name: 'Wilde Jagd', what: 'Ein perfekter Schuss, mit Leichtfuß jeder dritte voll gespannte, ruft einen weißen Hirsch. Er läuft mit dem Pfeil mit und wirft alle zur Seite.', sounds: { mode16: 'Schuss, der den Hirsch ruft', form2: 'Hufe des Hirschs' } },
+    { name: 'Wilde Jagd', what: 'Ein perfekter Schuss, mit Leichtfuß jeder dritte voll gespannte, ruft einen weißen Hirsch. Er läuft mit dem Pfeil mit und wirft alle zur Seite.', ways: ['Ein perfekter Schuss, losgelassen beim Aufblitzen, ruft einen weißen Hirsch. Er läuft mit dem Pfeil mit und wirft alle zur Seite.', 'Jeder dritte voll gespannte Schuss ruft einen weißen Hirsch. Er läuft mit dem Pfeil mit und wirft alle zur Seite.'], sounds: { mode16: 'Schuss, der den Hirsch ruft', form2: 'Hufe des Hirschs' } },
   ],
   crossbow: [
     {},

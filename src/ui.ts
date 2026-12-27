@@ -19,6 +19,7 @@ import { opposes } from './sim/lab';
 import { rungOf, tierIn } from './sim/rung';
 import { toolWait } from './sim/tools';
 import { LOW_GUARD, guardState } from './sim/kits/shield';
+import { XP_BAR, showXp } from './xpbar';
 import { abilityStock, abilityWait, akimbo, reloadOf, type Player, type Sim } from './sim/sim';
 
 const $ = byId;
@@ -119,7 +120,7 @@ function reveal(box: HTMLElement, card: Element, fresh: boolean): void {
 /** All menus and displays as HTML above the playing field. Works with every controller, keyboard and mouse. */
 export class Ui {
   private slotHtml = new Map<string, string>();
-  private hudParts = new Map<number, { hp: HTMLElement; hpText: HTMLElement; money: HTMLElement | null; cells: HTMLElement[]; cds: HTMLElement[]; ammo: HTMLElement[]; names: HTMLElement[]; reloads: HTMLElement[]; rush: HTMLElement; root: HTMLElement }>();
+  private hudParts = new Map<number, { hp: HTMLElement; hpText: HTMLElement; money: HTMLElement | null; cells: HTMLElement[]; cds: HTMLElement[]; ammo: HTMLElement[]; names: HTMLElement[]; reloads: HTMLElement[]; xps: HTMLElement[]; rush: HTMLElement; root: HTMLElement }>();
   private hudKey = '';
   private bannerTimer = 0;
   menuIndex = 0;
@@ -397,7 +398,7 @@ export class Ui {
         const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><i class="cd"></i><em>${picture}</em><span>${title(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
         // One out of a crate lies in both hands, so it takes both places and both buttons
         return `<div class="pl${touched.has(p.id) ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}<div class="top">${who}${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
-          p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, rungOf(w)), nameOf(w.id), rungOf(w), p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b><i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
+          p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, rungOf(w)), nameOf(w.id), rungOf(w), p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b>${XP_BAR}<i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
           p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, [l[n + 2]!], '<b class="left"></b>')).join('')}</div></div>`;
       }).join('');
       this.hudParts = new Map(list.map((p, i) => {
@@ -405,7 +406,7 @@ export class Ui {
         return [p.id, {
           root: r, rush: r.querySelector<HTMLElement>('.rush')!, hp: r.querySelector<HTMLElement>('.bar i')!, hpText: r.querySelector<HTMLElement>('.bar span')!, money: r.querySelector<HTMLElement>('u i'),
           cells: [...r.querySelectorAll<HTMLElement>('.cell')], cds: [...r.querySelectorAll<HTMLElement>('.cd')],
-          ammo: [...r.querySelectorAll<HTMLElement>('.ammo i')], names: [...r.querySelectorAll<HTMLElement>('.cell span')], reloads: [...r.querySelectorAll<HTMLElement>('.rl')],
+          ammo: [...r.querySelectorAll<HTMLElement>('.ammo i')], names: [...r.querySelectorAll<HTMLElement>('.cell span')], reloads: [...r.querySelectorAll<HTMLElement>('.rl')], xps: [...r.querySelectorAll<HTMLElement>('.xp')],
         }];
       }));
     }
@@ -428,6 +429,7 @@ export class Ui {
       });
       h.cells.forEach((c, n) => c.classList.toggle('act', n === p.active || (n < 2 && (!!p.aside || akimbo(p)))));
       p.weapons.forEach((w, n) => {
+        showXp(h.xps[n]!, sim, p, n as 0 | 1);
         if (w.id === 'defib') { reviving(sim, p, w.id, h.cells[n]!); text(h.cells[n]!.querySelector<HTMLElement>('.left')!, reviveLeft(p)); }
         const d = weaponOf(w), endless = p.stats.endless > 0 && !p.aside, left = p.ammo[p.aside ? 0 : n]!;
         const reload = reloadOf(p, n as 0 | 1), busy = !!d.feed && reload > 0, tool = d.kind === 'tool', wait = tool ? toolWait(w.id, rungOf(w), p.stats.cooldown) : d.reload ?? 0;

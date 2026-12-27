@@ -1,14 +1,16 @@
 import { ARENA, CHARACTERS, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
-  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
+  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, FEEDS, ZONES, RAM, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type CharacterDef, type ItemId, type WeaponDef, type WeaponId,
   classOf, GENERATOR, SUPPLY,
 } from './content';
+import { drawNext } from './forms';
 import { helps } from './benefit';
 import { rungOf } from './rung';
 import type { CrateKind, Find } from './crates';
 import { towerOf } from './generator';
 import { beyondRing, ringRadius } from './arena';
 import { foes } from './duel';
+import { PLACES, canLevel, gearAt, levelPrice, type Arm, type Place } from './learning';
 import { isOdd } from './omens';
 import { KITS } from './kits';
 import { planHop, underfoot } from './kits/builder';
@@ -93,27 +95,36 @@ export function botInput(sim: Sim, pid: number): PlayerInput {
 /** Below this share of the health a bot buys first aid. For whom it does little, only in need: otherwise all the money goes there. */
 const medkitBelow = (p: Player, usual: number) => (medkitShare(p.char) < MEDKIT_HEAL / 2 ? usual / 2 : usual);
 
+/** Computer players take one of two forms by chance */
+const raiseIt = (sim: Sim, pid: number, at: Place): boolean => sim.levelUp(pid, at, at < 2 ? drawNext(sim.players[pid]!.weapons[at as 0 | 1], sim.rng) : undefined);
 export function botShop(sim: Sim, pid: number): void {
   const p = sim.players[pid]!;
+  // One level of an ability or of the tool, so that something is left for everything else. The others have to wait until nothing else is wanted.
+  const skill = () => cheapest(sim, p, PLACES.filter((n) => n > 1 || isTool(p, n as 0 | 1)));
+  const armed = () => cheapest(sim, p, ([0, 1] as const).filter((n) => !isTool(p, n) && !idle(p, n)));
+  let trained = false;
   for (let guard = 0; guard < 40; guard++) {
     if (p.hp < p.stats.maxHp * medkitBelow(p, 0.7) && sim.heal(pid)) continue;
-    const wanted = (o: Offer) => {
-      if (o.sold || !helps(p, o) || refuses(o) || o.price > p.money) return false;
-      return o.kind !== 'weapon' || better(p, o.id);
-    };
-    // Whoever has a tool has only one weapon, and that comes first
-    const arm = toolSlot(p) === undefined ? -1 : p.offers.findIndex((o) => o.kind === 'weapon' && weapon(o.id).kind !== 'tool' && wanted(o));
-    const i = arm < 0 ? p.offers.findIndex(wanted) : arm;
-    if (i < 0) {
-      if (p.money > sim.rerollPrice(p) * 6 && sim.reroll(pid)) continue;
-      break;
-    }
-    const o = p.offers[i]!;
-    // A new weapon replaces the one of its kind, which is not the same slot for every character
-    const slot = o.kind === 'weapon' ? replaced(p, o.id) : 0;
-    if (!sim.buy(pid, i, slot)) break;
+    const first = trained ? undefined : skill();
+    trained = true;
+    const wanted = (o: Offer) => !o.sold && helps(p, o) && !refuses(o) && o.price <= p.money && (o.kind !== 'weapon' || better(p, o));
+    const arm = p.offers.findIndex((o) => o.kind === 'weapon' && wanted(o)), other = p.offers.findIndex(wanted), own = armed();
+    if (first !== undefined && raiseIt(sim, pid, first)) continue;
+    // A better weapon comes before a level of the one it takes the place of
+    if (arm >= 0 && sim.buy(pid, arm, replaced(p, p.offers[arm]!.id as WeaponId))) continue;
+    if (own !== undefined && raiseIt(sim, pid, own)) continue;
+    if (other >= 0 && sim.buy(pid, other)) continue;
+    const more = skill();
+    if (more !== undefined && raiseIt(sim, pid, more)) continue;
+    if (p.money > sim.rerollPrice(p) * 6 && sim.reroll(pid)) continue;
+    break;
   }
   sim.setReady(pid, true);
+}
+/** The cheapest level among these that can be bought right now */
+function cheapest(sim: Sim, p: Player, places: readonly Place[]): Place | undefined {
+  const price = (n: Place) => levelPrice(sim, gearAt(p, n));
+  return places.filter((n) => canLevel(sim, p, n)).sort((a, b) => price(a) - price(b))[0];
 }
 
 // ── Computer players with skill levels ─────────────────────────────
@@ -894,7 +905,7 @@ function towards(p: Point, o: Point, dx: number, dy: number): number {
 /** Rough worth of a weapon: damage per second, with a bonus for hitting several */
 function power(id: WeaponId, tier: number): number {
   const d = weaponAt(id, tier), dps = (d.damage * levelPower(id, tier) * (d.pellets ?? 1)) / (d.cooldown + (d.draw ?? 0));
-  if (d.kind === 'shield') return d.block!;
+  if (d.kind === 'shield') return d.block! * levelPower(id, tier);
   if (d.kind === 'tool') return 1;
   if (d.kind === 'melee') return dps * (1 + d.arc! / 3);
   return dps * (1 + 0.2 * Math.min(4, d.pierce!)) * (d.blast ? 2 : 1) * (d.range! < 250 ? 0.75 : 1);
@@ -909,8 +920,8 @@ function might(p: Player, id: WeaponId, tier: number): number {
 /** Next to a tool there is only one weapon. Then a blade counts for less, because it can never keep anybody away. */
 const alone = (id: WeaponId) => (weapon(id).kind === 'melee' ? 0.45 : 1);
 /** How many times as good a new weapon is as the one it would replace */
-const gain = (p: Player, own: Player['weapons'][number], id: WeaponId): number =>
-  toolSlot(p) === undefined ? power(id, 1) / power(own.id, rungOf(own)) : (might(p, id, 1) * alone(id)) / (might(p, own.id, rungOf(own)) * alone(own.id));
+const gain = (p: Player, own: Arm, o: Arm): number =>
+  toolSlot(p) === undefined ? power(o.id, rungOf(o)) / power(own.id, rungOf(own)) : (might(p, o.id, rungOf(o)) * alone(o.id)) / (might(p, own.id, rungOf(own)) * alone(own.id));
 
 /** Two blades and nothing to shoot with: only the first one is ever used, see pickSlot */
 const idle = (p: Player, slot: number) => slot === 1 && p.weapons.every((w) => weapon(w.id).kind === 'melee');
@@ -919,14 +930,14 @@ const idle = (p: Player, slot: number) => slot === 1 && p.weapons.every((w) => w
 const swift = (p: Player): boolean => ((CHARACTERS[p.char] as CharacterDef).stats.speed ?? 0) >= 10;
 const HEAVY = 0.85;
 
-/** An upgrade, or a better weapon than the one it takes the place of. Whoever has only one does not trade a good one for a mere expensive one. */
-function better(p: Player, id: WeaponId): boolean {
-  const own = p.weapons.findIndex((w) => w.id === id);
-  if (own >= 0) return !idle(p, own);
-  const cur = p.weapons[replaced(p, id)];
-  if (!rivals(p, cur.id, id)) return false;
-  if (swift(p) && weapon(id).move < HEAVY) return false;
-  return toolSlot(p) === undefined ? weapon(cur.id).price < weapon(id).price : gain(p, cur, id) > 1;
+/** So many times as good a new weapon has to be right now, because the experience with the old one is lost */
+const WORTH_IT = 1.1;
+/** A better weapon than the one it takes the place of. Whoever has only one does not trade a good one for a mere expensive one. */
+function better(p: Player, o: Arm): boolean {
+  const cur = p.weapons[replaced(p, o.id)];
+  if (!rivals(p, cur.id, o.id)) return false;
+  if (swift(p) && weapon(o.id).move < HEAVY) return false;
+  return gain(p, cur, o) > WORTH_IT && (toolSlot(p) !== undefined || weapon(cur.id).price < weapon(o.id).price);
 }
 
 /** What the items are worth to a good player, who mainly shoots */
@@ -950,11 +961,14 @@ function weaponShare(p: Player, kind: WeaponDef['kind']): number {
 const healWorth = (p: Player): number => Math.max(0, medkitBelow(p, 0.75) - p.hp / p.stats.maxHp) * 400 * (medkitShare(p.char) / MEDKIT_HEAL);
 function worth(p: Player, o: Offer): number {
   if (o.kind === 'item') return ITEM_WORTH[o.id];
-  if (o.kind === 'ability') return BOT_LEVELS[(p.abilities.find((a) => a.id === o.id)?.tier ?? 1) - 1] ?? 0;
-  const share = weaponShare(p, WEAPONS[o.id].kind), own = p.weapons.findIndex((w) => w.id === o.id);
-  if (own >= 0) return p.weapons[own]!.tier < MAX_WEAPON_TIER && !idle(p, own) ? share * 0.45 : 0;
-  const cur = akimbo(p) ? p.weapons[replaced(p, o.id)] : p.weapons.find((w) => rivals(p, w.id, o.id));
-  return cur ? Math.min(1.5, gain(p, cur, o.id) - 1.1) * share : 0;
+  const share = weaponShare(p, WEAPONS[o.id].kind), cur = akimbo(p) ? p.weapons[replaced(p, o.id)] : p.weapons.find((w) => rivals(p, w.id, o.id));
+  return cur ? Math.min(1.5, gain(p, cur, o) - WORTH_IT) * share : 0;
+}
+/** The same for the next level of something somebody carries */
+function levelWorth(p: Player, n: Place): number {
+  const g = gearAt(p, n);
+  if (g.kind === 'ability') return BOT_LEVELS[g.tier - 1] ?? 0;
+  return idle(p, n) ? 0 : weaponShare(p, weapon(g.id).kind) * 0.45;
 }
 
 /** A new weapon would take the place of this one. Whoever has a tool has only one place left for everything else. */
@@ -968,8 +982,6 @@ function slotFor(p: Player, o: Offer): 0 | 1 {
 
 /** The slot a new weapon goes to: that of its kind. Of two guns at once the cheaper one. */
 function replaced(p: Player, id: WeaponId): 0 | 1 {
-  const own = p.weapons.findIndex((w) => w.id === id);
-  if (own >= 0) return own as 0 | 1;
   if (akimbo(p)) return weapon(p.weapons[1].id).price < weapon(p.weapons[0].id).price ? 1 : 0;
   const i = p.weapons.findIndex((w) => rivals(p, w.id, id));
   return i < 0 ? 1 : (i as 0 | 1);
@@ -981,10 +993,12 @@ const SHOP: Record<BotSkill, (sim: Sim, pid: number, rng: Rng) => void> = {
     const p = sim.players[pid]!;
     if (p.hp < p.stats.maxHp * 0.4) sim.heal(pid);
     for (let n = rng.int(1, 2); n > 0; n--) {
-      const can = p.offers.map((o, i) => ({ o, i })).filter(({ o }) => !o.sold && !refuses(o) && helps(p, o) && o.price <= p.money);
+      const can = [
+        ...p.offers.flatMap((o, i) => (!o.sold && !refuses(o) && helps(p, o) && o.price <= p.money ? [() => sim.buy(pid, i, slotFor(p, o))] : [])),
+        ...PLACES.filter((at) => canLevel(sim, p, at)).map((at) => () => raiseIt(sim, pid, at)),
+      ];
       if (!can.length) break;
-      const { o, i } = rng.pick(can);
-      sim.buy(pid, i, slotFor(p, o));
+      rng.pick(can)();
     }
     sim.setReady(pid, true);
   },
@@ -994,12 +1008,11 @@ const SHOP: Record<BotSkill, (sim: Sim, pid: number, rng: Rng) => void> = {
     const p = sim.players[pid]!;
     for (let guard = 0; guard < 30; guard++) {
       const price = sim.medkitPrice(p), aid = sim.arena || price > p.money ? 0 : healWorth(p) / Math.max(1, price);
-      let best = -1, value = Math.max(0.35, aid);
-      p.offers.forEach((o, i) => {
-        const v = o.sold || !helps(p, o) || o.price > p.money ? 0 : worth(p, o) / Math.max(1, o.price);
-        if (v > value) { value = v; best = i; }
-      });
-      if (best >= 0) { if (sim.buy(pid, best, slotFor(p, p.offers[best]!))) continue; break; }
+      let best: (() => boolean) | null = null, value = Math.max(0.35, aid);
+      const weigh = (v: number, buy: () => boolean) => { if (v > value) { value = v; best = buy; } };
+      p.offers.forEach((o, i) => { if (!o.sold && helps(p, o) && o.price <= p.money) weigh(worth(p, o) / Math.max(1, o.price), () => sim.buy(pid, i, slotFor(p, o))); });
+      for (const at of PLACES) if (canLevel(sim, p, at)) weigh(levelWorth(p, at) / levelPrice(sim, gearAt(p, at)), () => raiseIt(sim, pid, at));
+      if (best) { if ((best as () => boolean)()) continue; break; }
       if (aid > 0.35 && sim.heal(pid)) continue;
       if (p.money > sim.rerollPrice(p) * 5 && sim.reroll(pid)) continue;
       break;

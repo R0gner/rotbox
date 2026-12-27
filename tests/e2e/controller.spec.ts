@@ -57,7 +57,7 @@ async function openShop(page: Page, money = 500): Promise<void> {
     for (const p of s.players) {
       p.money = coins;
       p.offers = [
-        { kind: 'item', id: 'vest', rarity: 1, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'energy', rarity: 2, price: 50, sold: false },
+        { kind: 'weapon', id: 'katana', tier: 1, rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'vest', rarity: 1, price: 30, sold: false }, { kind: 'item', id: 'energy', rarity: 2, price: 50, sold: false },
       ];
     }
   }, money);
@@ -156,11 +156,30 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   complete(await tour(page, [DOWN]), 'pause', 5, CLOSE);
   await quick(page, 0, B); await mode(page).toBe('game');
   await openShop(page);
-  // Three offers, the button that heals, a slot choice, three pages and the switch of the statistics. Everything else has its button, the next test presses them.
+  // Three offers, the button that heals, two weapons, two abilities, the passive, two items, three pages and the switch of the statistics. Everything else has its button, the next test presses them.
   // The way ends on another page than the offers, only those have the buttons to buy and for details.
   const BUTTONS = ['.row: alt', '.row: extra'];
   await expect(page.locator('#shop .deal [data-pad=confirm], #shop .deal [data-pad=lock], #shop .deal [data-pad=details]')).toHaveCount(3);
-  complete(await tour(page, [DOWN, RIGHT, LEFT, RB, UP]), 'shop', 9, BUTTONS);
+  complete(await tour(page, [DOWN, RIGHT, LEFT, RB, UP]), 'shop', 16, BUTTONS);
+  // The question before a weapon is replaced: both that could go, and an answer each has its button
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.startWave(); });
+  await mode(page).toBe('game');
+  await openShop(page);
+  await quick(page, 0, A);
+  await expect(page.locator('.swap')).toBeVisible();
+  const chosen = page.locator('.swap [data-slot].on');
+  await expect(page.locator('.foot [data-pad=back] kbd, .foot [data-pad=confirm] kbd')).toHaveCount(2);
+  await quick(page, 0, LEFT); await expect(chosen).toHaveAttribute('data-slot', '0');
+  await quick(page, 0, RIGHT); await expect(chosen).toHaveAttribute('data-slot', '1');
+  await quick(page, 0, B);
+  await expect(page.locator('.swap')).toHaveCount(0);
+  // Which of two forms: none is chosen at first, a direction leads to either
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].weapons[0] = { id: 'pistol', tier: 1, xp: 1e4 }; });
+  await quick(page, 0, RIGHT); await quick(page, 0, A);
+  await expect(page.locator('.forms-two')).toBeVisible();
+  await expect(chosen).toHaveCount(0);
+  complete(await tour(page, [LEFT, RIGHT]), 'shop forms', 2, BUTTONS);
+  await quick(page, 0, B); await quick(page, 0, LEFT);
   await quick(page, 0, RT);
   complete(await tour(page, [RIGHT, LEFT, DOWN, RB]), 'shop details', 5, BUTTONS);
   await quick(page, 0, START); await mode(page).toBe('pause'); await quick(page, 0, START);
@@ -328,8 +347,8 @@ test('lab: every button of both panels can be reached, tabs change, a note is wr
 });
 
 /**
- * How the info box lies to what it explains. Both are measured at the same moment: the details of the shop change as soon
- * as a value has been worked out, and one call after the other would sometimes see the time before and the time after that.
+ * How the info box lies to what it explains. Both are measured at the same moment: one call after the other
+ * would sometimes see the time before a change and the time after it.
  */
 const beside = (page: Page) => page.evaluate(() => {
   const [b, a] = ['.info:not(#info)', '.look'].map((s) => { const e = document.querySelector(s); return e?.checkVisibility() ? e.getBoundingClientRect() : null; });
@@ -337,33 +356,27 @@ const beside = (page: Page) => page.evaluate(() => {
   return b.left >= a.right - 1 || b.right <= a.left + 1 || b.top >= a.bottom - 1 || b.bottom <= a.top + 1 ? 'beside' : 'on top of it';
 });
 
-test('the info box stays when the details of the shop change below it', async ({ page }) => {
+test('the info box stays when the stats in the shop change below it', async ({ page }) => {
   await open(page);
   await join(page);
   await play(page);
   await openShop(page);
-  await quick(page, 0, RT); await quick(page, 0, R3);
+  await quick(page, 0, RB); await quick(page, 0, R3);
   await expect.poll(() => beside(page)).toBe('beside');
-  // Other stats have to be worked out again, until then dots stand there. A message comes after the frame has been drawn, so this sees what a player sees.
+  // A message comes after the frame has been drawn, so this sees what a player sees
   const seen = await page.evaluate(async () => {
     const p = (window as any).__ROTBOX__.sim.players[0], place = document.querySelector('.col .page')!, { port1, port2 } = new MessageChannel();
-    let changed = 0, gone = 0;
-    for (const damage of [50, 100, 150]) {
-      let dots = false, over = false;
-      p.stats.damage = damage;
-      // Working it out takes many frames
-      for (let n = 0; n < 900 && !over; n++) {
-        await new Promise((done) => { port1.onmessage = done; requestAnimationFrame(() => port2.postMessage(0)); });
-        if (!document.querySelector('.look')?.checkVisibility() || !document.querySelector('.info:not(#info)')?.checkVisibility()) gone++;
-        const now = place.textContent!.includes('…');
-        over = dots && !now;
-        dots ||= now;
-      }
-      if (over) changed++;
+    let changed = 0, gone = 0, before = place.textContent;
+    for (let n = 1; n <= 60; n++) {
+      p.stats.damage = n * 10;
+      await new Promise((done) => { port1.onmessage = done; requestAnimationFrame(() => port2.postMessage(0)); });
+      if (!document.querySelector('.look')?.checkVisibility() || !document.querySelector('.info:not(#info)')?.checkVisibility()) gone++;
+      if (place.textContent !== before) changed++;
+      before = place.textContent;
     }
-    return { changed, gone };
+    return { changed: changed > 30, gone };
   });
-  expect(seen).toEqual({ changed: 3, gone: 0 });
+  expect(seen).toEqual({ changed: true, gone: 0 });
 });
 
 test('everything the info box explains can be asked about: players, shop, pause and lab', async ({ page }) => {
@@ -383,9 +396,8 @@ test('everything the info box explains can be asked about: players, shop, pause 
   await look('#slots', 6);
   await play(page);
   await openShop(page);
-  await look('.col', 3);
-  await quick(page, 0, RT); await look('.col', 2);
-  await quick(page, 0, RB); await look('.col', 5);
+  await quick(page, 0, RB); await look('.col', 25);
+  await quick(page, 0, RB); await look('.col', 1);
   await quick(page, 0, START); await mode(page).toBe('pause');
   await look('#players', 5);
   await quick(page, 0, UP); await quick(page, 0, B); await mode(page).toBe('shop');
@@ -723,8 +735,8 @@ for (const kind of Object.keys(KINDS) as Kind[])
       await openShop(page);
       for (let i = 0; i < turn; i++) await quick(page, 0, next);
       for (const b of way) await quick(page, 0, b);
-      // Also with the second place of a weapon selected
-      if (await page.locator('.places').count()) await quick(page, 0, RIGHT);
+      // Also with something of the gear selected
+      if (!turn && row === 2) await quick(page, 0, RIGHT);
       const before = (await me()).rerolls;
       await quick(page, 0, button);
       expect.soft((await me()).rerolls, `page ${turn}, line ${row}`).toBe(before + 1);
@@ -733,6 +745,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
     }
     // Too poor: nothing is bought, and it says why. The hint for buying is gone.
     await openShop(page, 2);
+    await quick(page, 0, DOWN);
     await expect(page.locator('.deal')).toContainText('Not enough coins');
     await expect(page.locator('.deal [data-buy]')).toHaveCount(0);
     await quick(page, 0, button);
@@ -743,6 +756,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
     expect((await me()).money).toBe(2);
     // The hint for buying buys
     await openShop(page);
+    await quick(page, 0, DOWN);
     await quick(page, 0, number(await label('.deal [data-buy] kbd')));
     expect((await me()).money).toBeLessThan(500);
     // Whoever is ready cannot reroll, so there is no hint either. Here two play, otherwise the wave would start.
@@ -783,16 +797,16 @@ for (const kind of Object.keys(KINDS) as Kind[])
     expect((await me()).locked).toEqual([true, false, false]);
     await expect(page.locator('.offer.cur .lock')).toHaveClass(/on/);
     await quick(page, 0, reroll);
-    expect(await me()).toMatchObject({ first: 'vest' });
+    expect(await me()).toMatchObject({ first: 'katana' });
     await quick(page, 0, lock);
     expect((await me()).locked).not.toContain(true);
     // Everything locked: the button has no key any more, and says why
     for (let i = 0; i < (await me()).locked.length; i++) { await quick(page, 0, lock); await quick(page, 0, DOWN); }
     await expect(page.locator('[data-reroll]')).toHaveText('Everything is locked');
-    // Down from the last offer leads to first aid, which cannot be locked
+    // Down from the last offer leads to first aid, which cannot be locked but has its details
     await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.hp = 20; p.money = 500; });
     await expect(page.locator('[data-heal]')).toHaveClass(/cur/);
-    await expect(page.locator('.deal [data-lock], .deal [data-details]')).toHaveCount(0);
+    await expect(page.locator('.deal [data-lock]')).toHaveCount(0);
     await quick(page, 0, confirm);
     expect(await me()).toMatchObject({ hp: 55 });
     expect((await me()).money).toBeLessThan(500);
@@ -803,7 +817,7 @@ test('two at one screen: the shop belongs to each, explanations stay inside of t
   await join(page, 2);
   await play(page);
   await openShop(page);
-  for (const pad of [0, 1]) await press(page, pad, R3);
+  for (const pad of [0, 1]) { await press(page, pad, RB); await press(page, pad, R3); }
   const box = page.locator('.info:not(#info)');
   await expect(box).toHaveCount(2);
   for (const i of [0, 1]) {

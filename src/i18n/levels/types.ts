@@ -8,6 +8,8 @@ export interface LevelText {
   what: string;
   /** If it is something else there */
   arena?: string;
+  /** Level IV of a weapon with two forms, if it is something else for whoever took the first or the second one at II. `what` is about both then, for the catalogue. */
+  ways?: readonly [string, string];
   /** For the sound lab: what is heard, by `mode<n>` for a special shot or strike and `form<n>` for an event of the level */
   sounds?: Record<string, string>;
 }
