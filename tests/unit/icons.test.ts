@@ -58,7 +58,7 @@ describe('Pictures in the interface', () => {
     expect(ENEMIES).toHaveLength(ZOMBIES.length);
     const code = CODE.filter((f) => f.endsWith('.ts') && f !== join('src', 'icons.ts')).map(read).join('\n');
     // Either icon('ui', ...) or the table of drawn keys
-    const used = [...code.matchAll(/'ui', [^)]*|KEY_SIGNS[^;]*/g)].join('\n');
+    const used = [...code.matchAll(/'ui', [^)]*|(?:KEY|PURPOSE)_SIGNS[^;]*/g)].join('\n');
     expect(SIGNS.filter((id) => !used.includes(`'${id}'`)), 'These signs are not used anywhere').toEqual([]);
   });
 

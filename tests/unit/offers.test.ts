@@ -71,7 +71,7 @@ describe('An offer in the shop', () => {
         expect(text(html), id).toContain(t.shop.classes[WEAPONS[id].cat]);
         // The numbers are in the details
         expect(better, id).toMatch(/^[^\d%…]+$/);
-        expect(more.join(), id).not.toMatch(/[\d%]/);
+        expect(text(more.join()), id).not.toMatch(/[\d%]/);
       }
       const { sim, p } = shop(), line = () => text(offerLine(sim, itemOffer('scope'), p, 0, false));
       expect(line()).toContain(t.shop.first);
@@ -219,17 +219,17 @@ describe('The own gear', () => {
       expect(wavesLeft(sim, p, 0)).toBe(2);
       expect(wavesLeft(sim, p, 1)).toBeNull();
       expect(first()).toContain(text(G.onTheWay(currentLang() === 'de' ? '50 %' : '50%', 'II', 2)));
-      expect(first()).toContain(`${G.level('II')}: ${form.name}. ${form.what} ${G.level('II')}: ${other.name}. ${other.what}`);
+      expect(first()).toContain(`${G.level('II')}: ${form.name} * ${t.purposes.one} ${form.line} ${G.level('II')}: ${other.name} * ${t.purposes.safe} ${other.line}`);
       expect(refuses(sim, p, gearAt(p, 0))).toBe(G.locked);
       p.weapons[0].xp = LEARN.needs[1]!;
-      expect(first()).toContain(`${G.unlocked('II')} ${G.news(form.name!)} ${form.what} ${G.news(other.name!)} ${other.what} * ${form.name} ${levelPrice(sim, gearAt(p, 0))}* * ${other.name} ${levelPrice(sim, gearAt(p, 0))}*`);
+      expect(first()).toContain(`${G.unlocked('II')} ${form.name} * ${t.purposes.one} ${form.line} ${other.name} * ${t.purposes.safe} ${other.line} * ${form.name} ${levelPrice(sim, gearAt(p, 0))}* * ${other.name} ${levelPrice(sim, gearAt(p, 0))}*`);
       expect(refuses(sim, p, gearAt(p, 0))).toBe('');
       p.money = 1;
       expect(refuses(sim, p, gearAt(p, 0))).toBe(t.shop.poor);
       expect(text(gearPanel(sim, p, null, 0)[1]!)).toContain(t.shop.poor);
       p.weapons[0].tier = MAX_WEAPON_TIER;
       expect(first()).toContain(G.perfect);
-      expect(first()).not.toContain(form.what!);
+      expect(first()).not.toContain(form.line!);
     });
   });
 
@@ -257,8 +257,9 @@ describe('The own gear', () => {
       for (let tier = 1; tier < most - 1; tier++) {
         if (tier === 1) g.tier = 1;
         if (at < 2) for (const n of [tier, tier + 1, tier + 2]) if (WEAPONS[p.weapons[at as 0 | 1].id].kind === 'ranged' || WEAPONS[p.weapons[at as 0 | 1].id].kind === 'melee') weaponFight(p.weapons[at as 0 | 1].id, n, p.stats);
-        const then = new Map(page().map((v) => [v.label, v.next]));
-        // With two forms the numbers of the second one come last
+        // With two forms the numbers of the second one come last, in a table of their own
+        const forms = at < 2 ? nextForms(p.weapons[at as 0 | 1]).length : 1, tables = ownPage(sim, p, at, false).split('</section>')[0]!.split('<div class="pairs">').slice(1);
+        const then = new Map((tables.length < forms ? [] : values(tables.at(-1)!)).map((v) => [v.label, v.next]));
         Object.assign(g, at < 2 ? climber(nextForms(p.weapons[at as 0 | 1]).at(-1)!) : { tier: tier + 1 });
         for (const v of page()) if (then.has(v.label)) expect(v.now, `${char} ${g.id} ${tier}: ${v.label}`).toBe(then.get(v.label));
       }
@@ -266,22 +267,29 @@ describe('The own gear', () => {
   });
 
   it('has room for two things that the next level can be, at the same price', () => {
-    const { sim } = shop(), p = learnt(sim, LEARN.needs[1]!), step = (name: string) => ({ rung: 2, picture: '<img>', name, what: `${name} does this.`, price: 20 }), two = [step('One'), step('Two')];
+    const { sim } = shop(), p = learnt(sim, LEARN.needs[1]!), step = (name: string) => ({ rung: 2, picture: '<img>', name, line: `${name} does this.`, price: 20 }), two = [step('One'), step('Two')];
     const small = tile(sim, p, 0, false, false, two);
     expect(small.match(/class="up"/g)).toHaveLength(2);
     expect(text(small)).toContain('One does this.');
   });
 
-  it('asks which of two forms: both with what they do and what changes, none chosen before somebody has, and says that it stays', () => {
+  it('asks which of two forms at a glance: a word, a picture, a name and a line each, and everything else only for the details', () => {
     languages(() => {
       const { sim } = shop(), p = learnt(sim, 1e4), S = t.shop.swap, form = t.levels.pistol![1]!;
       expect(mustChoose(sim, gearAt(p, 0))).toBe(true);
-      const page = choosePage(sim, p, 0, null), sides = page.split('data-slot=').slice(1).map(text);
+      const page = choosePage(sim, p, 0, false), all = choosePage(sim, p, 0, true), sides = page.split('data-slot=').slice(1).map(text);
       expect(sides).toHaveLength(2);
       expect(page).not.toContain('class="on"');
       expect(text(page)).toContain(S.stays);
-      for (const [n, { name, what }] of [form, form.or!].entries()) { expect(sides[n]).toContain(`${name} ${what}`); expect(page.split('data-slot=')[n + 1]).toContain('class="pair"'); }
-      expect(choosePage(sim, p, 0, 1)).toContain('data-slot="1" class="on"');
+      for (const [n, { name, line, what }] of [form, form.or!].entries()) {
+        const word = t.purposes[n ? 'safe' : 'one'];
+        expect(sides[n]!.replace(/^.*?> | <button.*$/g, '')).toBe(`* ${word} ${name} ${line}`);
+        expect(page).toContain(`data-show="pistol ${n ? 10 : 2}"`);
+        const long = all.split('data-slot=')[n + 1]!;
+        expect(text(long)).toContain(`${word} ${name} ${what}`);
+        expect(long).toContain('class="pair"');
+        expect(long).not.toContain('<canvas');
+      }
       // Also without the coins for it, but not before it is unlocked, and not where there is only one
       p.money = 0;
       expect(mustChoose(sim, gearAt(p, 0))).toBe(true);
@@ -294,19 +302,11 @@ describe('The own gear', () => {
     });
   });
 
-  it('the last level of the bow says what it does with the way that was chosen', () => {
-    languages(() => {
-      const { sim, p } = shop('hunter'), [first, second] = t.levels.bow![3]!.ways!, page = (forms: number) => { p.weapons[0] = { id: 'bow', tier: 3, forms, xp: 1e4 }; return text(gearPanel(sim, p, null, null)[1]!); };
-      for (const forms of [0, 2]) { expect(page(forms)).toContain(first); expect(page(forms)).not.toContain(second); }
-      for (const forms of [1, 3]) { expect(page(forms)).toContain(second); expect(page(forms)).not.toContain(first); }
-    });
-  });
-
   it('a weapon in the shop says which form it has', () => {
     const { sim, p } = shop(), said = (forms: number) => { const o = { ...weaponOffer('pistol', 2), forms } as Offer; return text(offerLine(sim, o, p)); };
-    expect(said(0)).toContain('Last Word');
-    expect(said(1)).toContain('Elbow Room');
-    expect(said(1)).not.toContain('Last Word');
+    expect(said(0)).toContain('Last Shot');
+    expect(said(1)).toContain('Reload Shove');
+    expect(said(1)).not.toContain('Last Shot');
   });
 });
 

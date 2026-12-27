@@ -5,7 +5,7 @@ import { byTier, LEAP, DOG, DOG_STATE, DUEL, UNITS, ZOMBIES, Z_BOSS, Z_BROOD, Z_
 import { TICK, angleDiff, visible, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { rulesOf } from '../levels';
-import { DOGGY, HEADS, airTime, gather, hamstring, tear, toFetch } from '../levels/hunt';
+import { DOGGY, HEADS, airTime, gather, hamstring, toFetch } from '../levels/hunt';
 import { daze, show, splash } from '../levels/toolbox';
 import { addUnit, addZone, type Unit } from '../units';
 
@@ -89,7 +89,6 @@ function bite(sim: Sim, u: Unit, t: Prey, damage: number, knock: number): void {
   const p = sim.players[u.owner]!, a = Math.atan2(t.y - u.y, t.x - u.x);
   if (t.i < 0) { sim.strike(sim.players[-t.i - 1]!, u.owner, damage * u.power, u.x, u.y, { source: SOURCE.sic, stun: damage === DOG.pounce ? DUEL.pounce / DUEL.stun : 0 }); return; }
   sim.hurtZombie(t.i, sim.damageOf(p, damage * u.power * gearScale(sim.wave), 'other'), Math.cos(a) * knock, Math.sin(a) * knock, u.owner, false, false, SOURCE.sic);
-  tear(sim, p, t.i);
   hamstring(sim, p, t.i);
 }
 

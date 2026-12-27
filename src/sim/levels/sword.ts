@@ -1,11 +1,11 @@
-/** Sword: Whirling Blade or Lunge, Oathblade or Counter, Dawnbringer. See docs/levels.md. */
+/** Sword: Spin Cut or Stab, Light Wave or Parry, Dawnbringer. See docs/levels.md. */
 import { ZONES, type WeaponId } from '../content';
 import { shieldOf } from '../kits/shield';
 import { foes } from '../duel';
 import { PLAYER_RADIUS, TICK, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addZone } from '../units';
-import { daze, mark, marked, radiusOf, shoot, show, splash, unmark } from './toolbox';
+import { daze, radiusOf, shoot, show, splash } from './toolbox';
 import type { Strike, WeaponLevels } from './types';
 
 /** Bits of Strike.mode: the third cut in a row goes all the way around, or it is a thrust */
@@ -14,11 +14,11 @@ export const SWORD = { dawn: 1, parry: 2 } as const;
 
 /** Cuts in a row, and seconds without one after the pause of the weapon that break the row */
 const ROW = { cuts: 3, rest: 0.7 };
-const SPIN = { arc: Math.PI * 2, knock: 2.4, damage: 1.18 };
-/** The thrust: how narrow and how much further, and how much harder it is for the first one it meets */
-export const THRUST = { arc: 0.6, range: 1.75, damage: 1, first: 2.2 };
-/** Counter: how close somebody has to be to be about to bite, how many at once, how long they are stopped and open, and what the next cut does to them */
-const PARRY = { reach: 36, most: 3, stun: 0.7, seconds: 2.5, open: 1.8, duel: 0.25 };
+const SPIN = { arc: Math.PI * 2, damage: 1.18 };
+/** The stab: how narrow and how much further it looks for somebody, and how much harder it hits that one. Nobody else is hurt. */
+export const THRUST = { arc: 0.6, range: 1.75, damage: 2.6 };
+/** Parry: how close somebody has to be to be about to bite, how many at once, and how long they are stopped */
+const PARRY = { reach: 36, most: 3, stun: 0.9, duel: 0.25 };
 /** The crescent that flies ahead: share of the damage of the cut, how far and how fast, and where it begins */
 const CRESCENT = { damage: 0.3, range: 170, speed: 640, from: 44 };
 /** The great sword: how far ahead and how wide it comes down, share of the damage of a cut, seconds in the air, share for the arena */
@@ -29,7 +29,6 @@ const HALLOW = 0.12;
 const damage = (s: Strike) => s.sim.damageOf(s.p, s.def.damage, 'melee') * s.boost;
 
 function crescent(s: Strike): void {
-  if (s.mode & WHIRL) return;
   const { sim, p } = s, cx = Math.cos(p.face), cy = Math.sin(p.face);
   shoot(sim, { of: 'sword', tier: s.tier, by: p.id, x: p.x + cx * CRESCENT.from, y: p.y + cy * CRESCENT.from, a: p.face, speed: CRESCENT.speed, range: CRESCENT.range, dmg: damage(s) * s.power * CRESCENT.damage, knock: 40, pierce: 99 });
 }
@@ -38,7 +37,7 @@ function dawn(s: Strike): void {
   const { sim, p } = s, x = p.x + Math.cos(p.face) * DAWN.ahead, y = p.y + Math.sin(p.face) * DAWN.ahead;
   show(sim, 'sword', s.tier, SWORD.dawn, { x, y, a: p.face, player: p.id, seen: true });
   if (sim.replica) return;
-  splash(sim, { of: 'sword', by: p.id, x, y, r: DAWN.r, dmg: (damage(s) / (s.mode & WHIRL ? SPIN.damage : THRUST.damage)) * s.power * DAWN.damage, fade: 0.3, knock: DAWN.knock, air: DAWN.air, duel: DAWN.duel });
+  splash(sim, { of: 'sword', by: p.id, x, y, r: DAWN.r, dmg: (damage(s) / (s.mode & WHIRL ? SPIN.damage : 1)) * s.power * DAWN.damage, fade: 0.3, knock: DAWN.knock, air: DAWN.air, duel: DAWN.duel });
   sim.zones = sim.zones.filter((z) => z.kind !== 'hallow' || z.owner !== p.id);
   addZone(sim, p, 'hallow', x, y, 1);
 }
@@ -58,7 +57,7 @@ const row = (third: number) => (s: Strike): void => {
 };
 const breaks = (_sim: Sim, p: Player, slot: 0 | 1): void => { if (p.weaponCd[slot] < -ROW.rest) p.beat[slot] = 0; };
 
-/** What a cut has to remember while it goes through everybody: whom the thrust meets first, and how many attacks it has broken off */
+/** What a cut has to remember while it goes through everybody: whom the stab is for, and how many attacks it has broken off */
 const minds = new WeakMap<Strike, { first: number; parried: number }>();
 function mindOf(s: Strike): { first: number; parried: number } {
   let mind = minds.get(s);
@@ -84,40 +83,41 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       {
+        purpose: 'many', preview: { who: 'around', after: 1 },
         power: 1.22,
         attack: row(WHIRL),
         shape(s) {
           if (!(s.mode & WHIRL)) return;
           s.def.arc = SPIN.arc;
-          s.def.knock *= SPIN.knock;
           s.boost *= SPIN.damage;
         },
         carried: breaks,
         or: {
+          purpose: 'one', preview: { after: 1 },
           power: 1.07,
           attack: row(LUNGE),
           shape(s) {
             if (!(s.mode & LUNGE)) return;
             s.def.arc = THRUST.arc;
             s.def.range! *= THRUST.range;
-            s.boost *= THRUST.damage;
           },
-          cut: (s, z) => (s.mode & LUNGE && mindOf(s).first === z ? THRUST.first : 1),
+          cut: (s, z) => (!(s.mode & LUNGE) ? 1 : mindOf(s).first === z ? THRUST.damage : 0),
           carried: breaks,
         },
       },
       {
+        purpose: 'reach',
         power: [1.3, 1.1], stats: { girth: 24, enters: true }, swung: crescent,
         or: {
-          power: [1.1, 0.95],
+          purpose: 'safe',
+          power: [1.14, 1.08],
           cut(s, z) {
             const { sim, p } = s, mind = mindOf(s);
-            if (marked(sim, z, p.id, 'sword')) { unmark(sim, z); return PARRY.open; }
-            if (mind.parried >= PARRY.most || !attacks(sim, p, z)) return 1;
+            // A stab only stops the one it is for
+            if (mind.parried >= PARRY.most || (s.mode & LUNGE && mind.first !== z) || !attacks(sim, p, z)) return 1;
             mind.parried++;
             sim.zstate[z] = sim.replica ? sim.zstate[z]! : 0;
             daze(sim, z, PARRY.stun);
-            mark(sim, z, p.id, 'sword', PARRY.seconds);
             show(sim, 'sword', s.tier, SWORD.parry, { x: sim.zx[z]!, y: sim.zy[z]!, a: p.face, player: p.id });
             return 1;
           },
@@ -134,7 +134,8 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        power: [1.32, 1.2, 1.1, 0.97],
+        purpose: 'many', preview: { after: 1 },
+        power: [1.28, 1.2, 1.12, 1.1],
         swung(s) { if (s.mode & (WHIRL | LUNGE)) dawn(s); },
         carried: hallowed,
       },

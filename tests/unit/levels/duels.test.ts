@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { WEAPONS, type CharacterId, type WeaponId } from '../../../src/sim/content';
+import { WEAPONS, levelPower, type CharacterId, type WeaponId } from '../../../src/sim/content';
 import { DREAD, WAND } from '../../../src/sim/levels/undead';
-import { BOW_FORM, SHARDS, SPLINTER, SWIFT } from '../../../src/sim/levels/hunt';
-import { PISTOL } from '../../../src/sim/levels/pistol';
+import { BOW_FORM, SHARDS, SPLINTER } from '../../../src/sim/levels/hunt';
+import { FANNED, PISTOL, TWICE } from '../../../src/sim/levels/pistol';
 import { LUNGE, SWORD, WHIRL } from '../../../src/sim/levels/sword';
 import { climber } from '../../../src/sim/rung';
 import { BTN_RELOAD, Sim, type GameEvent } from '../../../src/sim/sim';
@@ -43,24 +43,24 @@ function attacks(d: Duel, times: number, after = 20): { mode: number; took: numb
 const loose = (d: Duel, mx = 0) => { while (d.p.charge < 1) d.step(1, FIRE, mx); d.step(30, FIRE, mx); d.step(1); d.step(90); };
 
 describe('The second forms against another player', () => {
-  it('Elbow Room pushes them away and hardly hurts, and only those who are close', () => {
-    const reload = (far: number, ammo: number) => { const d = duel('gunner', 'pistol', 10, far); d.p.ammo[0] = ammo; d.p.stats.endless = 0; d.step(1, BTN_RELOAD); d.step(30); return { took: d.lost(), pushed: d.o.x - 900 - far, kinds: kinds(d.events) }; };
-    const close = reload(60, 3), [plain] = attacks(duel('gunner', 'pistol', 10, 60), 1);
+  it('Reload Shove pushes them away and hardly hurts, and only those who are close', () => {
+    const reload = (far: number) => { const d = duel('gunner', 'pistol', 10, far); d.p.ammo[0] = 3; d.p.stats.endless = 0; d.step(1, BTN_RELOAD); d.step(30); return { took: d.lost(), pushed: d.o.x - 900 - far, kinds: kinds(d.events) }; };
+    const close = reload(60), [plain] = attacks(duel('gunner', 'pistol', 10, 60), 1);
     expect(close.kinds).toEqual([PISTOL.shove]);
     expect(close.pushed).toBeGreaterThan(25);
     expect(close.took).toBeGreaterThan(0);
     expect(close.took).toBeLessThan(plain!.took * 0.5);
-    expect(reload(200, 3)).toMatchObject({ took: 0, pushed: 0 });
-    expect(reload(60, 9)).toEqual({ took: 0, pushed: 0, kinds: [] });
+    expect(reload(200)).toMatchObject({ took: 0, pushed: 0 });
   });
 
-  it('Fan Fire: all three of a fan together hurt about as much as one shot', () => {
-    const shot = (ammo: number) => { const d = duel('gunner', 'pistol', 19, 40); d.p.ammo[0] = ammo; d.p.stats.endless = 0; d.step(1, FIRE); d.step(12); return d.lost(); };
-    expect(shot(12)).toBeGreaterThan(0);
-    expect(shot(4) / shot(12)).toBeCloseTo(1.05, 2);
+  it('Double Shot and Fan Shot: all bullets of a shot together hurt only a little more than one', () => {
+    const shot = (rung: number) => { const d = duel('gunner', 'pistol', rung, 40); d.p.ammo[0] = 9; d.p.stats.endless = 0; d.step(1, FIRE); d.step(12); return d.lost() / levelPower('pistol', rung); };
+    const one = shot(2);
+    expect(shot(3) / one).toBeCloseTo(2 * TWICE.share, 2);
+    expect(shot(19) / one).toBeCloseTo(3 * FANNED.duel, 2);
   });
 
-  it('Lunge reaches them where no cut does, but is no harder than a cut', () => {
+  it('Stab reaches them where no cut does, but is no harder than a cut', () => {
     const far = attacks(duel('knight', 'sword', 10, 135), 3, 12), near = attacks(duel('knight', 'sword', 10, 40), 3, 12), whirl = attacks(duel('knight', 'sword', 2, 135), 3, 12);
     expect(far.map((a) => [a.mode, a.took > 0])).toEqual([[0, false], [0, false], [LUNGE, true]]);
     expect(whirl.map((a) => [a.mode, a.took > 0])).toEqual([[0, false], [0, false], [WHIRL, false]]);
@@ -68,7 +68,7 @@ describe('The second forms against another player', () => {
     expect(far[2]!.took).toBeCloseTo(near[0]!.took, 5);
   });
 
-  it('Counter hurts a quarter more and staggers, but only whoever is attacking right now', () => {
+  it('Parry hurts a quarter more and staggers, but only whoever is attacking right now', () => {
     const cut = (busy: boolean) => { const d = duel('knight', 'sword', 19, 50); d.o.using = busy ? 1 : 0; d.step(1, FIRE); const stun = d.o.stun; d.step(3); return { took: d.lost(), stun, kinds: kinds(d.events) }; };
     const calm = cut(false), busy = cut(true);
     expect([calm.stun, calm.kinds]).toEqual([0, []]);
@@ -77,14 +77,13 @@ describe('The second forms against another player', () => {
     expect(busy.took / calm.took).toBeCloseTo(1.25, 2);
   });
 
-  it('Light Foot: a shot on the run hits harder, as it does everybody', () => {
-    const shot = (mx: number) => { const d = duel('hunter', 'bow', 10, 500); loose(d, mx); return { took: d.lost(), modes: d.events.flatMap((e) => (e.t === 'shot' ? [e.mode ?? 0] : [])) }; };
-    const still = shot(0), run = shot(1);
-    expect([still.modes, run.modes]).toEqual([[0], [SWIFT]]);
-    expect(run.took / still.took).toBeCloseTo(1.18, 2);
+  it('Draw on the Run: a shot on the run hits like one on the spot', () => {
+    const shot = (mx: number) => { const d = duel('hunter', 'bow', 10, 500); loose(d, mx); return d.lost(); };
+    expect(shot(1)).toBeGreaterThan(0);
+    expect(shot(1)).toBeCloseTo(shot(0), 5);
   });
 
-  it('Splinterwood: whoever was hit gets no splinter of the same arrow, whoever stands beside its end gets one at most', () => {
+  it('Splinter Arrow: whoever was hit gets no splinter of the same arrow, whoever stands beside its end gets one at most', () => {
     const shot = (far: number, off: number) => { const d = duel('hunter', 'bow', 19, far, off); loose(d); return { took: d.lost(), kinds: kinds(d.events), left: d.sim.bmode.subarray(0, d.sim.bn).includes(SPLINTER) }; };
     const hit = shot(200, 0), beside = shot(WEAPONS.bow.range! - 20, 60);
     expect([hit.kinds, beside.kinds]).toEqual([[BOW_FORM.burst], [BOW_FORM.burst]]);
@@ -93,10 +92,10 @@ describe('The second forms against another player', () => {
     expect([hit.left, beside.left]).toEqual([false, false]);
     const whole = duel('hunter', 'bow', 3, 200);
     loose(whole);
-    expect(hit.took / whole.lost()).toBeCloseTo(1.28 / 1.24, 1);
+    expect(hit.took / whole.lost()).toBeCloseTo(levelPower('bow', 19) / levelPower('bow', 3), 1);
   });
 
-  it('Dread scares nobody who plays: every fourth bolt hits a third harder and pushes', () => {
+  it('Fear Bolt scares nobody who plays: every fourth bolt hits a third harder and pushes', () => {
     const d = duel('necromancer', 'wand', 10, 120), all = attacks(d, 8);
     expect(all.map((a) => a.mode & DREAD)).toEqual([0, 0, 0, DREAD, 0, 0, 0, DREAD]);
     expect(all[3]!.took / all[0]!.took).toBeCloseTo(1.35, 2);
@@ -104,10 +103,10 @@ describe('The second forms against another player', () => {
     expect(kinds(d.events)).not.toContain(WAND.dread);
   });
 
-  it('Forked Tongue: the two halves fly on, whoever was hit is not hit again by them', () => {
+  it('Split Bolt: the two halves fly on, whoever was hit is not hit again by them', () => {
     const d = duel('necromancer', 'wand', 19, 120), all = attacks(d, 3, 40), [plain] = attacks(duel('necromancer', 'wand', 3, 120), 1, 40);
     expect(kinds(d.events)).toEqual([WAND.fork, WAND.fork, WAND.fork]);
     for (const a of all) expect(a.took).toBeCloseTo(all[0]!.took, 5);
-    expect(all[0]!.took).toBeLessThan(plain!.took);
+    expect(all[0]!.took / plain!.took).toBeCloseTo(levelPower('wand', 19) / levelPower('wand', 3), 2);
   });
 });

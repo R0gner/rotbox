@@ -1,6 +1,6 @@
 /** Which of two forms a weapon gets: chosen in the shop with a controller alone, with fingers alone, by four at one screen and online. */
 import { expect, test, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, joinOnline, press, shot, startLocal, state, stick } from './helpers';
+import { createOnline, draws, fakePads, frames, joinOnline, press, shot, startLocal, state, stick } from './helpers';
 import { host } from './host';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -9,7 +9,7 @@ const watch = (page: Page) => page.on('pageerror', (e) => errors.push(String(e))
 test.beforeEach(({ page }) => { errors = []; watch(page); });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const A = 0, B = 1, DOWN = 13, LEFT = 14, RIGHT = 15;
+const A = 0, B = 1, DETAILS = 7, DOWN = 13, LEFT = 14, RIGHT = 15;
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
 const weapon = (page: Page, pid = 0, place = 0) => page.evaluate(([i, n]) => { const { id, tier, forms = 0 } = (window as any).__ROTBOX__.sim.players[i!].weapons[n!]; return [id, tier, forms]; }, [pid, place]);
 const money = (page: Page, pid = 0) => page.evaluate((i) => (window as any).__ROTBOX__.sim.players[i].money as number, pid);
@@ -46,23 +46,34 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await press(page, 0, RIGHT);
   const own = page.locator('[data-gear="0"]');
   await expect(own).toHaveClass(/cur/);
-  await expect(own).toContainText('Last Word');
-  await expect(own).toContainText('Elbow Room');
+  await expect(own).toContainText('Last Shot');
+  await expect(own).toContainText('Reload Shove');
   await press(page, 0, A);
 
-  // Both next to each other and equal in size, with picture, name, a sentence and numbers
+  // Both next to each other and equal in size: a word, a picture, a name, one line, and no number anywhere
   await expect(cards(page)).toHaveCount(2);
-  await expect(cards(page).nth(0)).toContainText('Last Word');
-  await expect(cards(page).nth(1)).toContainText('Elbow Room');
-  for (const c of await cards(page).all()) {
-    await expect(c.locator('em img, em svg')).toHaveCount(1);
-    expect((await c.locator('.does').innerText()).length).toBeGreaterThan(20);
-    await expect(c.locator('.pair').first()).toBeAttached();
+  for (const [n, all] of [['One', 'Last Shot', 'The last round hits far harder.'], ['Safety', 'Reload Shove', 'Reloading shoves away everybody close by.']].entries()) {
+    const card = cards(page).nth(n);
+    expect((await card.innerText()).split(/\n+/).filter(Boolean)).toEqual(all);
+    await expect(card.locator('.purpose svg')).toHaveCount(1);
+    await expect(card.locator('canvas')).toHaveCount(1);
   }
   const [one, two] = await Promise.all([0, 1].map((n) => cards(page).nth(n).boundingBox()));
   expect([two!.y, two!.width, two!.height].map(Math.round)).toEqual([one!.y, one!.width, one!.height].map(Math.round));
   await expect(page.locator('.stays')).toHaveText('Your choice stays for this run.');
   await shot(page, 'forms-two');
+
+  // Everything else is behind the button for details, and the way back is the same
+  await press(page, 0, DETAILS);
+  await expect(question(page)).toHaveClass(/exact/);
+  for (const c of await cards(page).all()) {
+    expect((await c.locator('.long').innerText()).length).toBeGreaterThan(45);
+    await expect(c.locator('.pair').first()).toBeAttached();
+    await expect(c.locator('canvas')).toHaveCount(0);
+  }
+  await expect(page.locator('.deal [data-details]')).toHaveText(/Overview/);
+  await press(page, 0, DETAILS);
+  await expect(page.locator('.forms-two canvas')).toHaveCount(2);
 
   // Nothing is chosen, so confirm buys nothing and does not show its key
   await expect(chosen(page)).toHaveCount(0);
@@ -73,12 +84,12 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await expect(question(page)).toBeVisible();
 
   await press(page, 0, RIGHT);
-  await expect(chosen(page)).toContainText('Elbow Room');
+  await expect(chosen(page)).toContainText('Reload Shove');
   await expect(go(page).locator('kbd')).toHaveCount(1);
   await press(page, 0, LEFT);
-  await expect(chosen(page)).toContainText('Last Word');
+  await expect(chosen(page)).toContainText('Last Shot');
   await push(page, 1);
-  await expect(chosen(page)).toContainText('Elbow Room');
+  await expect(chosen(page)).toContainText('Reload Shove');
 
   await press(page, 0, B);
   await expect(question(page)).toHaveCount(0);
@@ -89,11 +100,11 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await expect(chosen(page)).toHaveCount(0);
   await press(page, 0, RIGHT);
   await press(page, 0, A);
-  await expect.poll(() => raised(page)).toEqual(['Elbow Room']);
+  await expect.poll(() => raised(page)).toEqual(['Reload Shove']);
   await expect.poll(() => weapon(page)).toEqual(['pistol', 2, 1]);
   expect(await money(page)).toBeLessThan(900);
   await expect(question(page)).toHaveCount(0);
-  await expect(own).toContainText('Elbow Room');
+  await expect(own).toContainText('Reload Shove');
   await expect(own.locator('> em img')).toHaveAttribute('src', /weapon-pistol-2b/);
 
   await pay(page, 9000);
@@ -105,7 +116,7 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await press(page, 0, A);
   await expect.poll(() => weapon(page)).toEqual(['pistol', 4, 1]);
   await expect(question(page)).toHaveCount(0);
-  await expect(own).toContainText('Elbow Room · Tapper');
+  await expect(own).toContainText('Reload Shove · Double Shot');
   await shot(page, 'forms-way');
 });
 
@@ -123,7 +134,7 @@ test('without the coins both can be looked at, and it says how many are missing'
   const missing = Number(/\d+/.exec(await go(page).innerText())![0]);
   // Pointing at one chooses it, a click on it would buy it
   await cards(page).nth(1).hover();
-  await expect(chosen(page)).toContainText('Elbow Room');
+  await expect(chosen(page)).toContainText('Reload Shove');
   await cards(page).nth(1).click();
   await page.keyboard.press('Enter', { delay: 60 });
   await frames(page);
@@ -176,17 +187,21 @@ test.describe('on a phone', () => {
     await own.tap(); await own.tap();
     await expect(cards(page)).toHaveCount(2);
     // The names, what they do and both buttons are in sight without scrolling
-    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.forms-two :is(em, b, .does), .stays, [data-keep], [data-swap]')].flatMap((e) => {
+    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.forms-two :is(.purpose, canvas, b, .does), .stays, [data-details], [data-keep], [data-swap]')].flatMap((e) => {
       const r = e.getBoundingClientRect(), room = (e.closest('.page') ?? document.body).getBoundingClientRect();
       return r.top < room.top - 1 || r.bottom > room.bottom + 1 || r.left < room.left - 1 || r.right > room.right + 1 ? [e.textContent] : [];
     }))).toEqual([]);
     await shot(page, 'forms-phone');
     await go(page).tap();
     expect(await weapon(page)).toEqual(['pistol', 1, 0]);
+    await page.locator('[data-details]').tap();
+    await expect(question(page)).toHaveClass(/exact/);
+    await page.locator('[data-details]').tap();
+    await expect(question(page)).not.toHaveClass(/exact/);
     await cards(page).nth(1).tap();
-    await expect(chosen(page)).toContainText('Elbow Room');
+    await expect(chosen(page)).toContainText('Reload Shove');
     await cards(page).nth(0).tap();
-    await expect(chosen(page)).toContainText('Last Word');
+    await expect(chosen(page)).toContainText('Last Shot');
     expect(await weapon(page)).toEqual(['pistol', 1, 0]);
     await page.locator('[data-keep]').tap();
     await expect(question(page)).toHaveCount(0);
@@ -236,4 +251,29 @@ test('online: a guest chooses, the server decides, and everybody sees which way 
   await expect(b.locator('#players .cell img[src*="weapon-bow-2b"]')).toHaveCount(1);
   expect(await weapon(a, 1)).toEqual(['bow', 2, 1]);
   await close();
+});
+
+/** Colours and place of every dot of the small pictures, as one number each */
+const pictures = (page: Page) => page.locator('.forms-two canvas').evaluateAll((all) => all.map((c) => {
+  const { width, height } = c as HTMLCanvasElement, { data } = (c as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, width, height);
+  let sum = 0;
+  for (let i = 0; i < data.length; i++) sum = (sum * 31 + data[i]!) | 0;
+  return { sum, colours: new Set(new Uint32Array(data.buffer)).size };
+}));
+test('the small pictures play the weapon, and only the one that is chosen moves', async ({ page }) => {
+  draws(page);
+  await page.setViewportSize({ width: 960, height: 540 });
+  await page.goto('/?seed=5');
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  await page.keyboard.press('Space', { delay: 60 });
+  await expect(page.locator('#slots .slot.on')).toHaveCount(1);
+  await page.keyboard.press('Enter', { delay: 60 });
+  await mode(page).toBe('game');
+  await openShop(page);
+  await page.locator('[data-gear="0"]').click();
+  await expect.poll(async () => (await pictures(page)).every((p) => p.colours > 200), { timeout: 60_000 }).toBe(true);
+  await cards(page).nth(1).hover();
+  await expect(chosen(page)).toContainText('Reload Shove');
+  // The first one goes on to its best moment and stays there, the second one goes on and on
+  await expect.poll(async () => { const one = await pictures(page); await frames(page); await frames(page); const two = await pictures(page); return [one[0]!.sum === two[0]!.sum, one[1]!.sum === two[1]!.sum]; }, { timeout: 60_000 }).toEqual([true, false]);
 });

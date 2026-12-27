@@ -42,6 +42,7 @@ export const TABLE = [
   [/^src\/pad(art|teach|test)\.|^src\/pads\.ts$/, ['pads', 'controller', 'lobby', 'phone', 'viewport', 'icons']],
   [/^src\/(padmenu|focus|osk)\.ts$/, ['controller', 'pads', 'bots', 'shop', 'lab', 'soundlab', 'catalogue', 'info', 'local', 'online', 'viewport', 'characters', 'menus']],
   [/^src\/controls\.ts$/, ['settings', 'local', 'controller', 'info', 'lab', 'bots', 'pads', 'touch', 'characters', 'menus']],
+  [/^src\/(sim\/preview|previews)\.ts$/, ['forms', 'pictures', 'shop', 'draws', 'phone']],
   [/^src\/xpbar\.ts$/, ['touch', 'local', 'viewport', 'phone']],
   [/^src\/touch|^src\/phone\.(ts|css)$/, ['touch', 'phone', 'viewport', 'back', 'soundlab', 'icons', 'controller', 'characters', 'menus']],
   [/^src\/(back|fullscreen)\.ts$/, ['back', 'phone', 'touch', 'settings', 'viewport', 'menus']],

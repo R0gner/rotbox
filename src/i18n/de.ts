@@ -472,6 +472,7 @@ export const de: Messages = {
     dropped: (who) => `${who} ist getrennt und erst mal raus`,
   },
 
+  purposes: { many: 'Viele', one: 'Einer', reach: 'Reichweite', safe: 'Schutz', speed: 'Tempo', moment: 'Timing', move: 'Bewegung' },
   shop: {
     title: (wave) => `Welle ${wave} überstanden`,
     next: (wave) => `Als Nächstes: Welle ${wave}`,
@@ -492,7 +493,7 @@ export const de: Messages = {
     first: 'neu für dich', firstShort: 'neu', have: (n) => `hast du ${n}×`,
     gear: {
       place: (n) => `Waffe ${n}`, goes: 'Würde ersetzt', level: (n) => `Stufe ${n}`,
-      unlocked: (level) => `Stufe ${level} freigespielt`, news: (name) => `Neu: ${name}.`,
+      unlocked: (level) => `Stufe ${level} freigespielt`,
       onTheWay: (percent, level, waves) => `${percent} bis Stufe ${level}${waves ? `, etwa ${waves === 1 ? 'eine Welle' : `${waves} Wellen`}` : ''}`,
       perfect: 'Höchste Stufe', improve: (level) => `Auf ${level} verbessern`, improveIt: 'Verbessern', locked: 'Erst mehr benutzen',
       learning: 'Eine Waffe lernt, wenn du sie benutzt. Ein voller Balken spielt die nächste Stufe frei.',

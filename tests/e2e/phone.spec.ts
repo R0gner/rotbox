@@ -778,10 +778,16 @@ for (const lang of ['en', 'de']) test(`one player at a phone and others elsewher
     for (const [width, height] of [[390, 844], [667, 375], [740, 360], [780, 360], [844, 390], ...LOW] as const) {
       await page.setViewportSize({ width, height });
       await frames(page, 4);
-      const lost = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.forms-two :is(button, b, .does, .pair > *)')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => `cut off: ${e.textContent}`));
-      const names = await page.evaluate(() => { document.querySelector('.page')!.scrollTop = 0; return [...document.querySelectorAll('.forms-two b:not(.pair b)')].filter((e) => e.getBoundingClientRect().bottom > document.querySelector('.page')!.getBoundingClientRect().bottom).map((e) => `below the edge: ${e.textContent}`); });
+      const cutOff = () => [...document.querySelectorAll<HTMLElement>('.forms-two :is(button, b, .purpose, .does, .long, .pair > *)')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => `cut off: ${e.textContent}`);
+      const lost = await page.evaluate(cutOff);
+      const names = await page.evaluate(() => { document.querySelector('.page')!.scrollTop = 0; return [...document.querySelectorAll('.forms-two:not(.exact) :is(.purpose, canvas, .does), .forms-two b:not(.pair b)')].filter((e) => e.getBoundingClientRect().bottom > document.querySelector('.page')!.getBoundingClientRect().bottom).map((e) => `below the edge: ${e.textContent}`); });
       expect.soft([...lost, ...names, ...await alwaysThere(page), ...await problems(page)], `${id} ${tier} at ${width} x ${height}`).toEqual([]);
       await shot(page, `visit-forms-${lang}-${id}${tier}-${width}x${height}`);
+      // And the same with everything about both
+      await page.locator('[data-details]').tap();
+      await expect(page.locator('.forms-two')).toHaveClass(/exact/);
+      expect.soft([...await page.evaluate(cutOff), ...await alwaysThere(page), ...await problems(page)], `${id} ${tier} in detail at ${width} x ${height}`).toEqual([]);
+      await page.locator('[data-details]').tap();
     }
     await page.locator('[data-keep]').tap();
   }

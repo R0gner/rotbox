@@ -7,7 +7,7 @@ import { t } from './i18n';
 import { changeBy, comparable, itemSummary, shieldWords, side, weaponRows, weaponVerdict, weaponWords, type Held, type Row } from './compare';
 import { icon } from './icons';
 import { statTotal } from './info';
-import { chosenForms, formIcon, formName, levelName, whatIsNew } from './levelwords';
+import { chosenForms, formIcon, formName, levelName, lineOf, purposeWord, whatIsNew } from './levelwords';
 import { coins, num, roman, sign } from './markup';
 import { fightKnown, type Wanted } from './measure';
 import { catches, coloured, effectsOf } from './omentext';
@@ -129,7 +129,7 @@ export const healed = (p: Player): readonly [now: number, next: number] => [Math
 function weaponChips(sim: Sim, o: WeaponOffer, p: Player): Chip[] {
   const d = deal(o, p, null), { old, next } = d, form = formName(next.id, rungOf(next)), goes: Chip = { text: t.shop.instead(levelName(old.id, old.tier)), mood: 'goes' };
   const said = !comparable(old, next) ? shieldWords(old, next) : known(fightsOfDeal(d, p)) ? weaponWords(old, next, other(d, p), p.stats, shareOf(sim, p)) : [{ text: PENDING, mood: '' as const }];
-  return [goes, ...said.map(({ text, mood }): Chip => ({ text, mood: mood || 'dim' })), ...(form ? [{ text: form, mood: 'form' } as const] : [])];
+  return [goes, ...said.map(({ text, mood }): Chip => ({ text, mood: mood || 'dim' })), ...(form ? [{ text: `${form} ${purposeWord(next.id, rungOf(next))}`, mood: 'form' } as const] : [])];
 }
 /** Of every time and condition something, and that first: nobody must miss the catch where there is little room */
 function itemChips(sim: Sim, id: ItemId): Chip[] {
@@ -198,10 +198,10 @@ export const notes = (all: readonly string[]) => all.map((n) => `<p>${n}</p>`).j
 export const section = (title: string, html: string) => (html ? `<section><h4>${title}</h4>${html}</section>` : '');
 /** Only what it is, without anything to compare */
 export const single = (list: readonly Value[], tier: number) => table(list.filter((v) => v.at(tier) !== NONE).map((v) => ({ label: v.label, now: '', next: v.at(tier), by: '', mood: '' })), 'bare');
-/** What a level brings that the one before did not have, by its name */
-export function newsOf(sim: Sim, id: WeaponId | AbilityId, tier: number): string {
-  const what = whatIsNew(id, tier, !!sim.arena), before = tierIn(tier) > 1 ? formName(id, below(tier)) : '', form = formName(id, tier);
-  return what && `<p>${form && form !== before ? `<b>${form}.</b> ` : ''}${what}</p>`;
+/** What a level brings that the one before did not have, by its name: what it is for, in one line, and long: the whole text below it */
+export function newsOf(sim: Sim, id: WeaponId | AbilityId, tier: number, long = true): string {
+  const arena = !!sim.arena, line = lineOf(id, tier, arena), what = whatIsNew(id, tier, arena), before = tierIn(tier) > 1 ? formName(id, below(tier)) : '', form = formName(id, tier);
+  return line && `<p>${form && form !== before ? `<b>${form}.</b> ` : ''}${purposeWord(id, tier)} ${line}</p>${long && what !== line ? `<p class="dim">${what}</p>` : ''}`;
 }
 /** The first lines of every page: picture, name, what it is and what it costs. more: at its end */
 export const thing = (c: { picture: string; name: string; tag: string; desc: string }, look: string, price: string, more = '') =>

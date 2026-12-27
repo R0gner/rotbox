@@ -3,10 +3,10 @@ import type { LevelTexts } from '../types';
 export const sword: LevelTexts = {
   sword: [
     {},
-    { name: 'Whirling Blade', what: 'Every third cut in a row is a whirl that hits everybody around you and throws them back.', sounds: { mode1: 'whirl' },
-      or: { name: 'Lunge', what: 'Every third cut in a row is a long, narrow thrust that hits the first one in its way hardest.', sounds: { mode2: 'thrust' } } },
-    { name: 'Oathblade', what: 'Every cut sends a crescent of light ahead that goes through everybody.',
-      or: { name: 'Counter', what: 'Cut somebody who is about to hit you: it stops them, and your next cut into them hits much harder.', arena: 'Cut somebody while they attack: it hurts more and stops them for a moment.', sounds: { form2: 'counter' } } },
-    { name: 'Dawnbringer', what: 'After every third cut a sword of light falls, throws everybody up and hallows the ground: opponents are slow on it, and your shield mends.', sounds: { form1: 'sword of light' } },
+    { name: 'Spin Cut', line: 'Every third cut hits everybody around you.', what: 'Every third cut in a row goes all the way around and hits everybody close to you.', sounds: { mode1: 'spin' },
+      or: { name: 'Stab', line: 'Every third cut hits one, much harder.', what: 'Every third cut in a row is a stab. It reaches further and hits only the closest one, but several times as hard.', sounds: { mode2: 'stab' } } },
+    { name: 'Light Wave', line: 'Every cut sends a wave of light ahead.', what: 'Every cut sends light flying ahead that goes through everybody.',
+      or: { name: 'Parry', line: 'Your cut stops whoever is about to strike.', what: 'If you cut somebody who is about to hit you, their attack is broken off and they stand still for a moment. That works on up to three at once.', arena: 'If you cut somebody while they attack, it stops them for a moment.', sounds: { form2: 'parry' } } },
+    { name: 'Dawnbringer', line: 'Every third cut calls down a sword of light.', what: 'After every third cut a sword of light falls and throws everybody up. The ground it leaves behind slows opponents down and mends your shield.', sounds: { form1: 'sword of light' } },
   ],
 };

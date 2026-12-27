@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
 import { NO_OMEN, SHIFT, UNITS, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, Z_RUNNER, Z_SPITTER, Z_WALKER, unit, type AbilityId, type UnitKind, type WeaponId } from '../../../src/sim/content';
 import {
-  BAT, BEARERS, BLOOD, CLAWS, CLOTS, DREAD, EYE, FED, FORK, GHOST, HEXED, HYDRA, JOINED, LAST, LICH, MANY, MOON, NOTE, NOTES, OPENS, PLAYS, RAISED, REAPER, ROOST, SCATTER, SKULL, STORM, STRAY, THROWN, UNDERTOW, WAND, WATCH, WOUNDS,
+  BAT, BEARERS, BLOOD, CLAWS, CLOTS, CURSE, DREAD, EYE, FAR, FED, FORK, GHOST, HYDRA, JOINED, LAST, LICH, MANY, MOON, NOTE, NOTES, OPENS, PLAYS, RAISED, REAPER, ROOST, SCATTER, SKULL, STORM, STRAY, THROWN, UNDERTOW, WAND, WATCH, WOUNDS,
   again, chosen, climbing, clots, dueSouls, inTide, limbs, moon, roosting, sheaf, shoulders, waiting,
 } from '../../../src/sim/levels/undead';
 import { loadSim, saveSim } from '../../../src/sim/save';
@@ -126,17 +126,12 @@ describe('Raise Dead', () => {
 });
 
 describe('The bone wand', () => {
-  it('II: a bolt grows with every one of the own dead it passes, three at most', () => {
-    const dealt = (dead: number) => {
-      const s = armed('wand', 2), id = s.dummy(1220, 700);
-      for (let n = 0; n < dead; n++) { const u = addUnit(s.sim, s.p, 'risenWalker', 960 + n * 60, 705, 1)!; u.life = 30; u.cd = 1e9; u.state = 1 | (14 << 3); }
-      s.run(1, FIRE); s.run(50);
-      return { hurt: 1e6 - s.hp(id), heard: s.forms(WAND.whisper).length };
-    };
-    const [none, two, four] = [dealt(0), dealt(2), dealt(4)];
-    expect([none.heard, two.heard, four.heard]).toEqual([0, 2, 3]);
-    expect(two.hurt / none.hurt).toBeCloseTo(1.6, 1);
-    expect(four.hurt / none.hurt).toBeCloseTo(1.9, 1);
+  it('II: the further a bolt has flown, the harder it hits', () => {
+    const dealt = (far: number) => { const s = armed('wand', 2), id = s.dummy(900 + far, 700); s.run(1, FIRE); s.run(70); return 1e6 - s.hp(id); };
+    const [near, middle, end] = [dealt(60), dealt(240), dealt(440)];
+    expect(middle).toBeGreaterThan(near! * 1.2);
+    expect(end).toBeGreaterThan(middle! * 1.2);
+    expect(end! / near!).toBeLessThan(1 + FAR.more);
   });
   it('II B: every fourth bolt frightens whoever it hits', () => {
     const s = armed('wand', 10); s.dummy(1050, 700);
@@ -170,27 +165,13 @@ describe('The bone wand', () => {
       expect([0, 1, 2, 3, 4].flatMap((k) => s.forms(WAND.note + k)).length, `${rung}`).toBeGreaterThan(2);
     }
   });
-  it('II: whoever has just fallen counts as well', () => {
-    const s = armed('wand', 2);
-    kill(s, s.dummy(1000, 700, 10));
-    s.dummy(1200, 700);
-    s.run(1, FIRE); s.run(40);
-    expect(s.forms(WAND.whisper)).toHaveLength(1);
-  });
-  it('III: every sixth bolt hexes, and three deaths nearby strike the hexed one', () => {
-    const s = armed('wand', 3), id = s.dummy(1050, 700);
-    while (modes(s).length < 6 && s.sim.tick < 2000) s.run(1, FIRE);
-    expect(modes(s)).toEqual([0, 0, 0, 0, 0, HEXED]);
-    s.run(40);
-    expect(s.forms(WAND.hex)).toHaveLength(1);
-    kill(s, s.dummy(1050 + 400, 700, 10));
-    let before = s.hp(id);
-    for (let n = 0; n < 4; n++) {
-      kill(s, s.dummy(1060, 760, 10));
-      const now = s.hp(id);
-      expect(now < before, `death ${n + 1}`).toBe(n < 3);
-      before = now;
-    }
+  it('III: every hit on the same one hurts more, up to a limit, and it fades', () => {
+    const s = armed('wand', 11), id = s.dummy(1050, 700), hits: number[] = [], shot = () => { const had = s.hp(id); s.p.weaponCd[0] = 0; s.run(1, FIRE); s.run(30); return had - s.hp(id); };
+    for (let n = 0; n < 6; n++) hits.push(shot());
+    expect(hits.map((h) => Math.round((h / hits[0]! - 1) / CURSE.each))).toEqual([0, 1, 2, 3, 3, 3]);
+    expect(s.forms(WAND.curse)).toHaveLength(1);
+    s.run(CURSE.seconds * 60 + 10);
+    expect(shot()).toBeCloseTo(hits[0]!, 1);
   });
   it('IV: every bolt leaves a note, and the sixth plays them one after the other', () => {
     const s = armed('wand', 4), id = s.dummy(1100, 700);

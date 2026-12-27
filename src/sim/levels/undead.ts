@@ -1,5 +1,5 @@
 /**
- * Raise Dead: Pallbearers, Old Habits, Again, King of Graves. Wand: Whisper or Dread, Hex or Forked Tongue, Bone Conductor. Skull Staff: Chatterer,
+ * Raise Dead: Pallbearers, Old Habits, Again, King of Graves. Wand: Far Bolt or Fear Bolt, Growing Curse or Split Bolt, Bone Conductor. Skull Staff: Chatterer,
  * Company, Lich Lord. Soul Storm: Undertow, Lament, Eye of the Storm. Claws: Open Wounds, Feast, Elder Blood. Scythe: Harvest,
  * Reaper's Due, Last Harvest. Wraith Form: Cold Touch, Collector, Possession, Banshee. Bat Form: Blood Trail, Scatter, Roost,
  * Night Court. Blood Nova: Clot, Red Tide, Transfusion, Blood Moon. See docs/levels.md.
@@ -14,7 +14,7 @@ import { SOURCE } from '../tally';
 import { PLAYER_RADIUS, TICK, abilityWait, visible, type FormEvent, type Player, type Sim } from '../sim';
 import { addUnit, addZone, type Unit } from '../units';
 import { unitLevel } from '.';
-import { chill, mark, radiusOf, scare, shatter, shoot, show, splash, unmark, usual } from './toolbox';
+import { chill, mark, marked, radiusOf, scare, shatter, shoot, show, splash, usual } from './toolbox';
 import type { AbilityLevels, Prey, Strike, WeaponLevels } from './types';
 
 const off = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -182,56 +182,41 @@ function heads(sim: Sim, u: Unit): boolean {
 
 // ── Wand ───────────────────────────────────────────────────────────
 
-/** Bits of Strike.mode: the bolt that frightens, the one with the hex, a half of one that has split, the one that plays the notes, and such a note */
-export const DREAD = 2, HEXED = 4, FORK = 8, PLAYS = 16, NOTE = 32;
+/** Bits of Strike.mode: the bolt that frightens, a half of one that has split, the one that plays the notes, and such a note */
+export const DREAD = 2, FORK = 8, PLAYS = 16, NOTE = 32;
 /** note: the first of five kinds, each a tone higher */
-export const WAND = { whisper: 1, hex: 2, echo: 3, dread: 4, fork: 5, note: 10 } as const;
+export const WAND = { curse: 2, dread: 4, fork: 5, note: 10 } as const;
 
-/** Who has just fallen can be heard for so many seconds. r: how close the bolt has to pass, each: what it gets on top, most: so many times */
-const WHISPER = { seconds: 3, r: 30, each: 0.3, most: 3 };
+/** Far Bolt: how much stronger a bolt is at the end of its way */
+export const FAR = { more: 0.9 };
 /** Every so many bolts, and seconds of fear. An opponent is thrown back instead. */
 const FRIGHT = { every: 4, seconds: 1.8, duel: 1.35, knock: 6 };
 /** A bolt that hits goes on as two: angle to its way, how far and how fast, share of the damage */
 const SPLIT = { angles: [-0.75, 0.75], range: 190, speed: 460, share: 0.4 };
 /** Bolts are counted once for all levels, up to a number that all of them divide */
 const BOLTS = 12;
-/** Every so many bolts, how many deaths it echoes, how close they have to be, seconds until it is gone, share of the damage of a bolt. bolt: factor on the one that brings it */
-const HEX = { every: 6, deaths: 3, r: 170, seconds: 8, damage: 1.2, bolt: 1.7 };
+/** Growing Curse: every hit makes the next ones on the same body so much harder, up to so many, and seconds until it fades */
+export const CURSE = { each: 0.2, most: 3, seconds: 4 };
+/** The bolt that plays the notes */
+const SCORE = 6;
 /** Notes that can wait, how far each one finds somebody, seconds between two, share of the damage of a bolt */
 export const NOTES = { most: 5, range: 420, apart: 0.08, damage: 0.28, speed: 640 };
 
-/** A bolt that comes past one of the own dead, or past a place where somebody has just fallen, takes strength along */
-function listen(sim: Sim, b: number): void {
-  if (sim.replica || sim.bmode[b]! & NOTE || sim.bcount[b]! >= WHISPER.most) return;
-  const by = sim.bowner[b]!, x = sim.bx[b]!, y = sim.by[b]!, px = x - sim.bvx[b]! * TICK, py = y - sim.bvy[b]! * TICK, first = sim.bmax[b]! - sim.blife[b]! < TICK * 1.5;
-  const passes = (at: { x: number; y: number }) => Math.abs(at.x - x) < WHISPER.r && Math.hypot(at.x - x, at.y - y) < WHISPER.r && (first || Math.hypot(at.x - px, at.y - py) >= WHISPER.r);
-  if (!sim.units.some((u) => u.owner === by && isRaised(u) && passes(u)) && !sim.corpses.some((c) => c.age < WHISPER.seconds && passes(c))) return;
-  const n = sim.bcount[b]!++;
-  sim.bdmg[b]! *= (1 + WHISPER.each * (n + 1)) / (1 + WHISPER.each * n);
-  show(sim, 'wand', sim.blevel[b]!, WAND.whisper, { x, y, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), n: n + 1, player: by });
+/** It gathers strength on its way */
+function ripen(sim: Sim, b: number): void {
+  if (sim.replica || sim.bmode[b]! & (FORK | NOTE)) return;
+  const share = (flown: number) => 1 + (FAR.more * Math.max(0, flown)) / sim.bmax[b]!, now = sim.bmax[b]! - sim.blife[b]!;
+  sim.bdmg[b]! *= share(now) / share(now - TICK);
 }
 const count = ({ p, slot }: Strike): void => { p.beat[slot] = (p.beat[slot] + 1) % BOLTS; };
 /** This bolt is one of every so many. Level I has counted it already. */
 const every = (n: number, mode: number) => (s: Strike): void => { if (s.p.beat[s.slot] % n === 0) s.mode |= mode; };
-function curse(sim: Sim, b: number, z: number, dead: boolean): boolean {
-  if (dead || !(sim.bmode[b]! & HEXED)) return false;
-  const by = sim.bowner[b]!;
-  mark(sim, z, by, 'wand', HEX.seconds);
-  // Everybody sees by the marks how many are left
-  sim.zmark[z] = HEX.deaths;
-  show(sim, 'wand', sim.blevel[b]!, WAND.hex, { x: sim.zx[z]!, y: sim.zy[z]!, player: by });
-  return false;
-}
-/** Somebody dies: whoever is hexed close by feels it */
-function echo(sim: Sim, p: Player, slot: 0 | 1, dead: number): void {
-  const x = sim.zx[dead]!, y = sim.zy[dead]!, tier = rungOf(p.weapons[slot]);
-  let cursed = -1;
-  sim.forNear(x, y, HEX.r, (z) => { if (z !== dead && sim.zhp[z]! > 0 && sim.zmark[z]! > 0 && sim.zmarkby[z] === p.id && sim.zmarkof[z] === SOURCE.wand) cursed = z; });
-  if (cursed < 0) return;
-  const tx = sim.zx[cursed]!, ty = sim.zy[cursed]!, n = --sim.zmark[cursed]!;
-  if (!n) unmark(sim, cursed);
-  show(sim, 'wand', tier, WAND.echo, { x: tx, y: ty, a: Math.atan2(y - ty, x - tx), n: Math.hypot(x - tx, y - ty), player: p.id });
-  sim.hurtZombie(cursed, shotDamage(sim, p, 'wand', tier) * HEX.damage * shareOf(sim.omen, sim.ztype[dead]!), 1, 0, p.id, false, false, SOURCE.wand);
+function curse(sim: Sim, b: number, z: number): number {
+  const by = sim.bowner[b]!, had = marked(sim, z, by, 'wand');
+  mark(sim, z, by, 'wand', CURSE.seconds);
+  sim.zmark[z] = Math.min(CURSE.most, had + 1);
+  if (had === CURSE.most - 1) show(sim, 'wand', sim.blevel[b]!, WAND.curse, { x: sim.zx[z]!, y: sim.zy[z]!, player: by });
+  return 1 + CURSE.each * had;
 }
 const notesOf = (sim: Sim, p: Player) => sim.zones.filter((z) => z.kind === 'note' && z.owner === p.id);
 /** The power of a note that is about to be played is below 0 */
@@ -244,7 +229,7 @@ function writeDown(sim: Sim, b: number): void {
 }
 /** The sixth bolt plays all that is written: one after the other, so that it becomes a tune */
 function strikeUp(s: Strike): void {
-  every(HEX.every, PLAYS)(s);
+  every(SCORE, PLAYS)(s);
   if (s.sim.replica || !(s.mode & PLAYS)) return;
   notesOf(s.sim, s.p).filter(waits).forEach((z, n) => { z.power = -n - 1; z.life = NOTES.apart * n + TICK; });
 }
@@ -763,28 +748,24 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       { attack: count },
       {
-        stats: { range: 400 }, power: 1.3, fly: listen,
+        purpose: 'reach', preview: { who: 'big', far: 320 },
+        stats: { range: 460 }, power: 1.2, fly: ripen,
         or: {
+          purpose: 'safe', preview: { after: 2 },
           power: 1.2, attack: every(FRIGHT.every, DREAD), hit: frighten,
           shape(s) { if (s.mode & DREAD && s.sim.arena) { s.boost *= FRIGHT.duel; s.def.knock *= FRIGHT.knock; } },
         },
       },
       {
-        power: [1.54, 1.52], attack: every(HEX.every, HEXED),
-        shape(s) { if (s.mode & HEXED) s.boost *= HEX.bolt; },
-        hit: curse, reaped: echo,
-        or: { power: [1.4, 1.32], stops: fork },
+        purpose: 'one',
+        power: [1.18, 1.38], wounds: curse,
+        or: { purpose: 'many', power: [1.18, 1.32], stops: fork },
       },
-      { power: [1.55, 1.52, 1.4, 1.42], attack: strikeUp, ends: writeDown, carried: play },
+      { purpose: 'many', preview: { seconds: 3.4 }, power: [1.14, 1.24, 1.3, 1.42], attack: strikeUp, ends: writeDown, carried: play },
     ],
     replay(sim, e) {
       const by = Math.max(0, e.player);
-      if (e.kind >= WAND.note) { note(sim, by, e.x, e.y, e.a, e.tier, 0); return; }
-      if (e.kind !== WAND.whisper) return;
-      // Which of the bolts here it was: the closest one
-      let best = 60, b = -1;
-      for (let i = 0; i < sim.bn; i++) { const d = Math.hypot(sim.bx[i]! - e.x, sim.by[i]! - e.y); if (d < best && sim.bsource[i] === SOURCE.wand && sim.bowner[i] === e.player) { best = d; b = i; } }
-      if (b >= 0) sim.bcount[b] = e.n;
+      if (e.kind >= WAND.note) note(sim, by, e.x, e.y, e.a, e.tier, 0);
     },
   },
   skullstaff: {

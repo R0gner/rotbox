@@ -3,11 +3,11 @@ import type { LevelTexts } from '../types';
 export const hunt: LevelTexts = {
   bow: [
     {},
-    { name: 'Sweet Spot', what: 'Draw it all the way and let go the moment the tip flashes: that shot hits a quarter harder and goes straight through everybody.', sounds: { mode1: 'perfect shot' },
-      or: { name: 'Light Foot', what: 'Drawing no longer slows you down, and after a few steps the arrow flies faster and further and hits harder.', sounds: { mode2: 'shot on the run' } } },
-    { name: 'Pin Cushion', what: 'Arrows stay stuck, those of quick shots too. The third one, or a bite of the dog, tears all of them out, and each hurts once more.', arena: 'A darker, harder bow with steel thorns: every arrow does more damage, quick shots as well as full ones.', sounds: { form1: 'arrows torn out' },
-      or: { name: 'Splinterwood', what: 'A fully drawn arrow bursts where its way ends, and its splinters fly in all directions.', sounds: { form3: 'arrow bursts' } } },
-    { name: 'Wild Hunt', what: 'A perfect shot, with Light Foot every third full draw, calls a white stag. It runs along with the arrow and throws everybody aside.', ways: ['A perfect shot, let go as the tip flashes, calls a white stag. It runs along with the arrow and throws everybody aside.', 'Every third full draw calls a white stag. It runs along with the arrow and throws everybody aside.'], sounds: { mode16: 'shot that calls the stag', form2: 'hooves of the stag' } },
+    { name: 'Perfect Shot', line: 'Let go as the tip flashes: a much harder hit.', what: 'Draw it all the way and let go the moment the tip flashes: that arrow hits half as hard again.', sounds: { mode1: 'perfect shot' },
+      or: { name: 'Draw on the Run', line: 'Drawing no longer slows you down.', what: 'You walk at full speed while you draw the bow, and every arrow hits a little harder.' } },
+    { name: 'Third Arrow', line: 'The third arrow in the same one hits triple.', lineArena: 'Every arrow hits harder.', what: 'Arrows stay stuck. Every third one in the same body hits three times as hard, quick shots count as well.', arena: 'A darker, harder bow with steel thorns: every arrow does more damage.', sounds: { form1: 'third arrow' },
+      or: { name: 'Splinter Arrow', line: 'Every arrow bursts into splinters.', what: 'Every arrow bursts where its way ends, and its splinters fly in all directions.', sounds: { form3: 'arrow bursts' } } },
+    { name: 'Wild Hunt', line: 'Every third full draw calls a white stag.', what: 'Every third arrow at full draw calls a white stag. It runs along with the arrow and throws everybody aside.', sounds: { mode16: 'shot that calls the stag', form2: 'hooves of the stag' } },
   ],
   crossbow: [
     {},

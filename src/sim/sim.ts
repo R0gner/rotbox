@@ -1059,7 +1059,8 @@ export class Sim {
     const { apiece } = rulesOf(SOURCES[source]!, level), luck = critOf(p, def), more = def.flame || def.blast || def.cat === 'crate' ? 0 : p.stats.pierce;
     for (let n = 0; n < def.pellets!; n++) {
       const crit = this.rng.next() * 100 < luck;
-      this.spawnBullet(x, y, aim + (n - (def.pellets! - 1) / 2) * (def.fan ?? 0) + this.rng.range(-1, 1) * def.spread!, def.speed! * this.rng.range(0.95, 1.05), def.lob ? lobLife(this, p, aim, def) : flight(def), dmg * (crit ? 2 : 1), knock,
+      const back = (def.behind ?? 0) * n;
+      this.spawnBullet(x - Math.cos(aim) * back, y - Math.sin(aim) * back, aim + (n - (def.pellets! - 1) / 2) * (def.fan ?? 0) + this.rng.range(-1, 1) * def.spread!, def.speed! * this.rng.range(0.95, 1.05), def.lob ? lobLife(this, p, aim, def) : flight(def), dmg * (crit ? 2 : 1), knock,
         def.pierce! + more, def.blast ?? 0, p.id, crit, !!def.flame, source, level, apiece ? mode + n : mode);
     }
   }
@@ -1767,7 +1768,8 @@ export class Sim {
           if (!this.firstContact(i, this.zid[z]!) && !once) return;
           if (blast) { gone = true; return; }
           if (fresh) this.countBulletHit(i);
-          this.hurtZombie(z, this.bdmg[i]!, Math.cos(a) * this.bknock[i]!, Math.sin(a) * this.bknock[i]!, this.bowner[i]!, this.bcrit[i] === 1, flame, this.bsource[i]!);
+          const dmg = this.bdmg[i]! * (this.replica ? 1 : rules.wounds?.(this, i, z) ?? 1);
+          this.hurtZombie(z, dmg, Math.cos(a) * this.bknock[i]!, Math.sin(a) * this.bknock[i]!, this.bowner[i]!, this.bcrit[i] === 1, flame, this.bsource[i]!);
           if (!this.replica && rules.hit?.(this, i, z, this.zhp[z]! <= 0)) { bounced = true; return; }
           if (--this.bpierce[i]! < 0) { gone = true; return; }
           if (def?.ricochet) bounced = this.ricochet(i, x, y, def.ricochet);

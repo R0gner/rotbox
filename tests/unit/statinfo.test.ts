@@ -120,7 +120,10 @@ describe('Explained stats', () => {
       for (let i = 0; i < 120 && !first; i++) { s.step([{ mx: 0, my: 0, buttons: drawTicks && i > drawTicks + 1 ? 0 : 1 }]); first = (s.events.find((e) => e.t === 'hit') as any)?.dmg ?? 0; }
       const { hit } = weaponPower(id, 2, p.stats);
       // Explosions lose strength with the distance
-      if (weapon(id).blast) { expect(first).toBeGreaterThan(hit * 0.5); expect(first).toBeLessThanOrEqual(hit); } else expect(first, id).toBeCloseTo(hit, 1);
+      if (weapon(id).blast) { expect(first).toBeGreaterThan(hit * 0.5); expect(first).toBeLessThanOrEqual(hit); } else {
+        // The bolt of the wand has grown a little on its way
+        expect(first / hit, id).toBeCloseTo(1, id === 'wand' ? 1 : 3);
+      }
     }
   });
 });

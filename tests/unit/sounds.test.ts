@@ -75,7 +75,7 @@ const at = { x: 0, y: 0, a: 0, player: 0 };
 const ids = Object.keys(WEAPONS) as WeaponId[];
 /** One of every event, with every variety that sounds different */
 const EVERY: GameEvent[] = [
-  { t: 'form', of: 'pistol', tier: 3, kind: 1, ...at, a: 0, n: 0, seen: false },
+  { t: 'form', of: 'pistol', tier: 4, kind: 2, ...at, a: 0, n: 0, seen: false },
   ...ids.flatMap((id): GameEvent[] => [
     ...(weapon(id).kind === 'ranged' ? [{ t: 'shot' as const, ...at, weapon: id }, { t: 'dry' as const, player: 0, weapon: id }] : []),
     ...(weapon(id).kind === 'melee' ? [0, 3].map((hits) => ({ t: 'swing' as const, player: 0, weapon: id, hits })) : []),
