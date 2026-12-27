@@ -328,8 +328,8 @@ test('lab: every button of both panels can be reached, tabs change, a note is wr
 });
 
 /**
- * How the info box lies to what it explains. Both are measured at the same moment: the details of the shop are built again as soon
- * as a value has been worked out, and one call after the other would sometimes ask an element that is just being replaced.
+ * How the info box lies to what it explains. Both are measured at the same moment: the details of the shop change as soon
+ * as a value has been worked out, and one call after the other would sometimes see the time before and the time after that.
  */
 const beside = (page: Page) => page.evaluate(() => {
   const [b, a] = ['.info:not(#info)', '.look'].map((s) => { const e = document.querySelector(s); return e?.checkVisibility() ? e.getBoundingClientRect() : null; });
@@ -337,30 +337,33 @@ const beside = (page: Page) => page.evaluate(() => {
   return b.left >= a.right - 1 || b.right <= a.left + 1 || b.top >= a.bottom - 1 || b.bottom <= a.top + 1 ? 'beside' : 'on top of it';
 });
 
-test('the info box stays when the details of the shop are built again below it', async ({ page }) => {
+test('the info box stays when the details of the shop change below it', async ({ page }) => {
   await open(page);
   await join(page);
   await play(page);
   await openShop(page);
   await quick(page, 0, RT); await quick(page, 0, R3);
   await expect.poll(() => beside(page)).toBe('beside');
-  // Other stats mean other values. A message comes after the frame has been drawn, so this sees what a player sees.
+  // Other stats have to be worked out again, until then dots stand there. A message comes after the frame has been drawn, so this sees what a player sees.
   const seen = await page.evaluate(async () => {
     const p = (window as any).__ROTBOX__.sim.players[0], place = document.querySelector('.col .page')!, { port1, port2 } = new MessageChannel();
-    let built = 0, gone = 0;
+    let changed = 0, gone = 0;
     for (const damage of [50, 100, 150]) {
-      const old = place.querySelector('.thing');
+      let dots = false, over = false;
       p.stats.damage = damage;
       // Working it out takes many frames
-      for (let n = 0; n < 900 && place.querySelector('.thing') === old; n++) {
+      for (let n = 0; n < 900 && !over; n++) {
         await new Promise((done) => { port1.onmessage = done; requestAnimationFrame(() => port2.postMessage(0)); });
         if (!document.querySelector('.look')?.checkVisibility() || !document.querySelector('.info:not(#info)')?.checkVisibility()) gone++;
+        const now = place.textContent!.includes('…');
+        over = dots && !now;
+        dots ||= now;
       }
-      if (place.querySelector('.thing') !== old) built++;
+      if (over) changed++;
     }
-    return { built, gone };
+    return { changed, gone };
   });
-  expect(seen).toEqual({ built: 3, gone: 0 });
+  expect(seen).toEqual({ changed: 3, gone: 0 });
 });
 
 test('everything the info box explains can be asked about: players, shop, pause and lab', async ({ page }) => {
