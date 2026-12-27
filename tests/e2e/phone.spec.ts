@@ -408,6 +408,8 @@ test('shop: the first tap shows, the second one or the button buys, scrolling bu
   await page.locator('[data-details]').tap();
   await own.tap(); await own.tap();
   await expect.poll(tier).toBe(2);
+  await expect(page.locator('.levelup')).toBeVisible();
+  await expect(page.locator('.levelup')).toHaveCount(0); // its moment lies over the column on purpose
   await title(0).tap();
 
   // Everything about it, from one offer to the next, and back. The buttons stay where they are.

@@ -173,8 +173,13 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await quick(page, 0, RIGHT); await expect(chosen).toHaveAttribute('data-slot', '1');
   await quick(page, 0, B);
   await expect(page.locator('.swap')).toHaveCount(0);
+  // The details, one after the other: all offers and first aid, and to the right everything of the gear
   await quick(page, 0, RT);
-  complete(await tour(page, [RIGHT, LEFT, DOWN, RB]), 'shop details', 5, BUTTONS);
+  const through = async (n: number) => { const names: (string | null)[] = []; for (let i = 0; i < n; i++) { names.push(await page.locator('.thing b').first().textContent()); await quick(page, 0, DOWN); } return names; };
+  expect(await through(4)).toEqual(['Katana I', 'Body Armor', 'Energy Drink', 'First Aid Kit']);
+  await quick(page, 0, RIGHT);
+  expect(new Set(await through(7)).size).toBe(7);
+  await quick(page, 0, B);
   await quick(page, 0, START); await mode(page).toBe('pause'); await quick(page, 0, START);
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.startWave(); s.god = false; });
   await expect(async () => {

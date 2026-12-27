@@ -696,8 +696,10 @@ test('the info button of a controller explains the stats row by row', async ({ p
 /** Nothing, one item, and more than there will ever be: where the columns are, and whether all of the notice can be read */
 async function notices(page: Page): Promise<{ at: string[]; full: boolean[] }> {
   const at: string[] = [], full: boolean[] = [];
-  for (const items of [{}, { megaphone: 1 }, { megaphone: 1, crown: 1, metronome: 1, fuse: 1, tooth: 1, socks: 1, hourglass: 1, invite: 1, soup: 1 }]) {
-    await page.evaluate((own) => { (window as any).__ROTBOX__.sim.players.forEach((p: any, i: number) => { p.items = i % 2 && Object.keys(own).length > 1 ? { megaphone: 1 } : own; p.fresh = p.items; }); }, items);
+  // As many different ones each time, only what they say about the next wave is different
+  const calm = Object.fromEntries(['vest', 'plaster', 'clover', 'steak', 'boots', 'scope', 'gloves', 'coffee', 'magnet'].map((id) => [id, 1])), { magnet: _, ...rest } = calm;
+  for (const items of [calm, { ...rest, megaphone: 1 }, { megaphone: 1, crown: 1, metronome: 1, fuse: 1, tooth: 1, socks: 1, hourglass: 1, invite: 1, soup: 1 }]) {
+    await page.evaluate(([own, before]) => { (window as any).__ROTBOX__.sim.players.forEach((p: any, i: number) => { p.items = i % 2 && 'crown' in own ? before : own; p.fresh = p.items; }); }, [items, { ...rest, megaphone: 1 }]);
     await frames(page);
     at.push(await page.evaluate(() => [...document.querySelectorAll('.col, .col > *, .page .row, .foot > *')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }).join(' ')));
     full.push(await page.locator('#shopNews').evaluate((e) => e.scrollHeight <= e.clientHeight + 1));
