@@ -4,6 +4,7 @@ import { rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, normalizeCode, type ClientMessage, type ErrorCode } from '../src/net/protocol';
+import { guarded } from './guard';
 import { PAUSE_SECONDS, Room, type Link, type Member } from './room';
 
 declare const __BUILD__: string;
@@ -45,6 +46,11 @@ function newCode(): string {
   }
 }
 
+// Everything in a message comes from outside, whatever its type says
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const seats = (v: unknown): number => (typeof v === 'number' && v >= 1 ? Math.min(MAX_PLAYERS, Math.floor(v)) : 1);
+
 const alive = new WeakSet<WebSocket>();
 
 wss.on('connection', (ws, req) => {
@@ -62,7 +68,7 @@ wss.on('connection', (ws, req) => {
     const n = (perAddress.get(address) ?? 1) - 1;
     if (n > 0) perAddress.set(address, n); else perAddress.delete(address);
     // A resumed session may already be using a newer connection
-    if (room && member?.link === link) room.disconnect(member);
+    guarded(() => { if (room && member?.link === link) room.disconnect(member); }, () => undefined);
   });
   ws.on('error', () => ws.terminate());
   if (open > MAX_PER_ADDRESS || wss.clients.size > MAX_CONNECTIONS) { fail('busy'); ws.close(); return; }
@@ -70,6 +76,10 @@ wss.on('connection', (ws, req) => {
   ws.on('pong', () => alive.add(ws));
 
   ws.on('message', (data, binary) => {
+    if (ws.readyState === ws.OPEN) guarded(() => receive(data as Buffer, binary), () => ws.close(1011));
+  });
+
+  function receive(bytes: Buffer, binary: boolean): void {
     // 60 inputs per second are normal, bursts after a hiccup are fine
     const now = Date.now();
     budget = Math.min(300, budget + (now - refilled) * 0.15);
@@ -77,7 +87,6 @@ wss.on('connection', (ws, req) => {
     if (--budget < 0) { ws.close(1008, 'too many messages'); return; }
 
     if (member && member.link !== link) return; // late mail from before a reconnect
-    const bytes = data as Buffer;
     if (binary) { if (room && member) room.input(member, bytes); return; }
     let msg: ClientMessage;
     try { msg = JSON.parse(bytes.toString()) as ClientMessage; } catch { return; }
@@ -87,21 +96,21 @@ wss.on('connection', (ws, req) => {
       if (room) return;
       if (msg.build !== __BUILD__) { fail('version'); return; }
       if (msg.t === 'resume') {
-        for (const r of rooms.values()) { member = r.resume(link, String(msg.token)); if (member) { room = r; return; } }
+        for (const r of rooms.values()) { member = r.resume(link, text(msg.token)); if (member) { room = r; return; } }
         fail('lost');
         return;
       }
-      const count = Math.min(MAX_PLAYERS, Math.max(1, Math.floor(Number(msg.players)) || 1));
+      const count = seats(msg.players);
       let target: Room | undefined;
       if (msg.t === 'create') {
         if (rooms.size >= MAX_ROOMS) { fail('busy'); return; }
         const code = newCode();
         rooms.set(code, (target = new Room(code, () => randomInt(2 ** 31), PAUSE)));
       } else {
-        target = rooms.get(normalizeCode(String(msg.code)));
+        target = rooms.get(normalizeCode(text(msg.code)));
         if (!target) { fail('notFound'); if (++misses > 15) ws.close(); return; } // makes guessing codes pointless
       }
-      const joined = target.join(link, randomBytes(16).toString('hex'), count, msg.chars, msg.profiles);
+      const joined = target.join(link, randomBytes(16).toString('hex'), count, list(msg.chars), list(msg.profiles));
       if (joined === 'full') { fail('full'); return; }
       room = target;
       member = joined;
@@ -110,7 +119,7 @@ wss.on('connection', (ws, req) => {
     if (!room || !member) return;
     room.message(member, msg);
     if (msg.t === 'leave') { room = null; member = null; }
-  });
+  }
 });
 
 // Drop dead connections, e.g. after a change of network
