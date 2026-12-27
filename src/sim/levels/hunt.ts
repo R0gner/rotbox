@@ -449,7 +449,7 @@ export const RUN = { seconds: 1, faster: 1.15 };
 /** III: how long the sure hit waits, and how close something has to come to miss */
 export const SHARP = { seconds: 2.5, near: 12 };
 /** IV: whoever is rolled into. duel: share of the damage in the arena */
-const PINBALL = { reach: 14, damage: 2.5, stun: 0.45, knock: 380, duel: 0.5 };
+const PINBALL = { reach: 14, damage: 7, stun: 0.8, knock: 380, duel: 0.5 };
 /**
  * V: a second press while it is shown rolls on to the next one. seconds: how long it can be pressed, near and far: how far away the
  * next one is, safe: how long nothing hurts after a bounce, rest: how long the next roll has to wait after a bounce, cone: how far from the way of the feet, more: how much harder every bounce hits, away: how far off an opponent in the arena
