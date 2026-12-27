@@ -132,7 +132,7 @@ export class Shop {
     this.views = new Map(locals.map((l) => [l.pid, { page: 'offers', detail: false, row: 0, last: 0, own: 0, asks: false, slot: null, run: false, denied: null, tapped: NOTHING, over: null, held: null }]));
     this.refresh();
     this.shown.clear();
-    byId('shopCols').innerHTML = locals.map((l) => `<section class="col" data-p="${l.pid}" style="--c:${PLAYER_CSS[l.pid]}"><header></header><div class="hp"></div><nav></nav><div class="page"></div><div class="steps"></div><div class="gear"></div><div class="deal"></div><div class="foot"></div></section>`).join('');
+    byId('shopCols').innerHTML = locals.map((l) => `<section class="col" data-p="${l.pid}" style="--c:${PLAYER_CSS[l.pid]}"><header></header><div class="hp"></div><nav></nav><div class="page"></div><div class="steps"></div><div class="arsenal"></div><div class="deal"></div><div class="foot"></div></section>`).join('');
   }
 
   // ── Input ────────────────────────────────────────────────────────
@@ -175,9 +175,10 @@ export class Shop {
       return;
     }
     if (v.detail) { if (sideways) { if (way === 'left') this.toOffers(v); } else this.step(p, v, way === 'down' ? 1 : -1, arena); return; }
-    const all = [...byId('shopCols').querySelectorAll<HTMLElement>(`[data-p="${p.id}"] .gear [data-gear]`)], stops = all.map((e): Stop => ({ rect: e.getBoundingClientRect(), scroller: -1, seen: true }));
-    const next = stops[at] ? nextTo(stops[at], stops, way) : -1;
-    if (next >= 0) { this.choose(v, rowOf(next)); return; }
+    const all = [...byId('shopCols').querySelectorAll<HTMLElement>(`[data-p="${p.id}"] .arsenal [data-gear]`)].filter((e) => e.checkVisibility()), stops = all.map((e): Stop => ({ rect: e.getBoundingClientRect(), scroller: -1, seen: true }));
+    // Where there is no room for the items only the details lead to them
+    const from = stops[all.findIndex((e) => Number(e.dataset.gear) === at)] ?? stops[0], next = from ? nextTo(from, stops, way) : -1;
+    if (next >= 0) { this.choose(v, rowOf(Number(all[next]!.dataset.gear))); return; }
     // The way back: to the side, and up from the small panel below the offers
     if (way === 'left' || (way === 'up' && !isWide())) this.toOffers(v);
   }

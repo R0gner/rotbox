@@ -104,8 +104,8 @@ h1 span { color: var(--red); }
 /* The details: they scroll without a bar, the one exception to the look of all scrollbars. The edge is soft as long as there is more below. */
 .slot .exact { flex: 1; min-height: 0; padding-right: 2px; font-size: var(--text); line-height: 1.3; }
 /* These say with a soft edge that there is more */
-.slot .exact, .page.about, .page.offers, .things { scrollbar-width: none; }
-:is(.exact, .page, .things)::-webkit-scrollbar { display: none; }
+.slot .exact, .page.about, .page.offers, .stash { scrollbar-width: none; }
+:is(.exact, .page, .stash)::-webkit-scrollbar { display: none; }
 .exact.more { mask-image: linear-gradient(to top, transparent, #000 34px); }
 .exact section + section { margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, .14); }
 .slot .exact header { --icon: 32px; gap: 8px; line-height: 1.2; }
@@ -394,7 +394,7 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 .page > * { flex: none; }
 /* The gear below them keeps its height. Where the window is low the list scrolls. */
 .page.offers { min-height: var(--high); overflow: hidden auto; }
-.offers h4, .gear h4 { height: 17px; font-size: 13px; line-height: 17px; color: #cfd4dc; }
+.offers h4, .arsenal h4 { height: 17px; font-size: 13px; line-height: 17px; color: #cfd4dc; }
 .steps { flex: none; display: flex; align-items: center; gap: 8px; text-align: center; font-weight: 700; color: var(--dim); } .steps:empty { display: none; } .steps span { flex: 0 0 4em; }
 /* A value: what it is, now, then, and by how much. All lines share the columns, so the numbers stand below each other. */
 .pairs { display: grid; grid-template-columns: minmax(37%, 1fr) auto auto auto; gap: 1px 12px; font-variant-numeric: tabular-nums; }
@@ -651,8 +651,8 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
   /* The only column gets wide instead: offers and the box at the left, everything else at the right */
   .col:only-child { flex-basis: 860px; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(190px, 34%, 300px); grid-template-rows: auto auto auto minmax(0, 1fr) 0 auto auto; column-gap: 10px; }
   .col:only-child > * { grid-column: 2; }
-  .col:only-child > .page { grid-area: 1 / 1 / 8 / 2; } .col:only-child:not(.detail, .asks):has(> .gear:not(:empty)) > .page { grid-row: 1 / 7; }
-  .col:only-child > .gear { grid-area: 7 / 1; } .col.detail:only-child:has(> .steps:not(:empty)) > .page { grid-row: 1 / 7; }
+  .col:only-child > .page { grid-area: 1 / 1 / 8 / 2; } .col:only-child:not(.detail, .asks):has(> .arsenal:not(:empty)) > .page { grid-row: 1 / 7; }
+  .col:only-child > .arsenal { grid-area: 7 / 1; } .col.detail:only-child:has(> .steps:not(:empty)) > .page { grid-row: 1 / 7; }
   .col:only-child > .steps { grid-area: 7 / 1; }
   .col:only-child > .deal { grid-row: 6; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); } .deal [data-lock] span, .deal .also { display: none; } .deal [data-lock] .icon { display: inline-block; } .deal > * { gap: 4px; padding: 0 3px; } .col:only-child > .foot { grid-row: 7; }
   .col:only-child nav { gap: 3px; } .col:only-child nav button { min-width: min-content; padding: 3px 1px; font-size: 11px; white-space: normal; line-height: 1.1; }

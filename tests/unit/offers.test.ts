@@ -228,7 +228,7 @@ describe('The own gear', () => {
 
   it('marks the weapon that would make way, and only that one', () => {
     const { sim, p } = shop(), panel = gearPanel(sim, p, 1, null);
-    expect(panel.map((x) => /class="own[^"]* goes"/.test(x))).toEqual([false, false, true, false, false, false]);
+    expect(panel.map((x) => /class="held[^"]* goes"/.test(x))).toEqual([false, false, true, false, false, false]);
     expect(text(panel[2]!)).toContain(t.shop.gear.goes);
   });
 

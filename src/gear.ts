@@ -71,7 +71,7 @@ export function tile(sim: Sim, p: Player, place: Place, goes: boolean, poor: boo
   const g = gearAt(p, place), G = t.shop.gear, state = standing(sim, g), next = roman(g.tier + 1), one = steps.length === 1;
   const most = g.kind === 'weapon' ? MAX_WEAPON_TIER : MAX_ABILITY_TIER, bar = g.kind === 'weapon' && learns(sim, g);
   const kind = g.kind === 'weapon' ? classOfWeapon(g.id) : `${place === 2 ? t.actions.ability1 : t.actions.ability2} · ${seconds(abilityCooldown(g.id, g.tier, p.stats.cooldown))}`;
-  const look = ['own', g.kind, state, state === 'open' && levelPrice(sim, g) > p.money && 'poor', goes && 'goes'].filter(Boolean).join(' ');
+  const look = ['held', g.kind, state, state === 'open' && levelPrice(sim, g) > p.money && 'poor', goes && 'goes'].filter(Boolean).join(' ');
   return `<button tabindex="-1" class="${look}" data-gear="${place}"><em>${formIcon(g.id, g.tier)}</em><span class="what"><b>${nameOf(g.id)}</b><b class="tier">${roman(g.tier)}</b><small>${kind}</small></span>`
     + `<span class="corner">${goes ? G.goes : g.kind === 'weapon' ? G.place(num(place + 1)) : ''}</span><span class="pips">${Array.from({ length: most }, (_, n) => `<i class="${n < g.tier ? 'on' : ''}"></i>`).join('')}<small>${G.level(roman(g.tier))}</small></span>`
     + `${bar ? `<span class="learn${progress(g) >= 1 ? ' full' : ''}"><i style="width:${(progress(g) * 100).toFixed(0)}%"></i></span>` : ''}<span class="say">${sayOf(sim, p, place, g)}</span>`
@@ -87,7 +87,7 @@ function things(p: Player, forNow: string): string {
     const name = nameOfOwn(o), count = o.kind === 'item' && o.n > 1 ? `<small>×${o.n}</small>` : '', passes = o.kind === 'item' && item(o.id).next && p.fresh[o.id];
     return `<button tabindex="-1" data-gear="${i + 4}" aria-label="${name}">${icon(o.kind, o.id)}${count}${passes ? `<small class="brief">${forNow}</small>` : ''}</button>`;
   });
-  return `<div class="things${all.length > 24 ? ' lots' : all.length > 12 ? ' many' : ''}">${all.join('')}</div>`;
+  return `<div class="stash${all.length > 24 ? ' lots' : all.length > 12 ? ' many' : ''}">${all.join('')}</div>`;
 }
 const nameOfOwn = (o: Exclude<Own, { kind: 'gear' }>): string => (o.kind === 'item' ? `${t.items[o.id]}${o.n > 1 ? ` ×${o.n}` : ''}` : t.passives[o.id].name);
 /** What the selected one is called, where its button would be. Weapons and abilities have one. */
