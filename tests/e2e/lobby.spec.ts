@@ -21,8 +21,38 @@ const look = (frame: Frame) => frame.evaluate(() => {
   return { mode: r.mode as string, phase: r.sim.phase as string, time: r.sim.time as number, players: r.sim.players.map((p: any) => ({ x: p.x as number, y: p.y as number, face: p.face as number, char: p.char as string, cpu: p.cpu as string | null, gone: p.gone as boolean, ammo: p.ammo })) };
 });
 const inMode = (frame: Frame, mode: string) => expect.poll(() => look(frame).then((s) => s.mode), SLOW).toBe(mode);
-/** The game looks once for every picture, and a busy machine draws few of them */
-const press = (at: TestLobby, name: string, button: Button) => at.press(name, button, 160);
+/**
+ * Presses a button and lets go of it. The game looks at controllers once for every picture, like every game in a browser. After a change of
+ * the window a slow machine takes so long for one that a press of a fixed length begins and ends before the next. So this waits until
+ * the news has reached the game and pictures have followed, for both halves.
+ */
+async function press(at: TestLobby, name: string, button: Button): Promise<void> {
+  const frame = await at.frame();
+  for (const down of [true, false]) {
+    await frame.evaluate((want) => {
+      (window as any).HEARD = new Promise<void>((done) => {
+        addEventListener('message', function heard({ data }) {
+          const pads = data?.couchgamesTestPads as Record<string, { buttons: number[] } | null> | undefined;
+          const now = pads ? Object.values(pads).flatMap((p) => p?.buttons ?? []) : data?.t === 'pad' ? data.buttons as number[] : null;
+          if (!now || now.some((v) => v > 0) !== want) return;
+          removeEventListener('message', heard);
+          done();
+        });
+      });
+    }, down);
+    at.hold(name, down ? { buttons: [button] } : {});
+    await frame.evaluate(() => (window as any).HEARD);
+    await frames(frame as unknown as Page, 3);
+  }
+}
+/** The same for a key: without a picture after it, the next press would look like the same one, still held */
+async function type(at: TestLobby, key: string): Promise<void> {
+  const frame = await at.frame(), { keyboard } = at.page();
+  await keyboard.down(key);
+  await frames(frame as unknown as Page, 3);
+  await keyboard.up(key);
+  await frames(frame as unknown as Page, 3);
+}
 /** Nobody comes, but the wave goes on: only the way of the input counts */
 const calm = (frame: Frame) => frame.evaluate(() => { const { sim } = (window as any).__ROTBOX__; sim.god = true; sim.toSpawn = 1; sim.spawnAcc = -1e9; sim.zn = 0; });
 /** Laptops, also with the bars of the browser around the page */
@@ -95,7 +125,7 @@ test('keyboard with mouse and a real controller: from the lobby into a wave, and
   const [at, frame] = await open(browser, baseURL, [KEYS, PAD]), game = at.game(), page = at.page();
   await expect(game.locator('#titleList')).toContainText('Back to the lobby');
   await expect(game.locator('#titleList')).not.toContainText('Online');
-  await page.keyboard.press('Enter', { delay: 120 });
+  await type(at, 'Enter');
   await inMode(frame, 'setup');
   await expect(game.locator('#slots .slot.on b.name')).toHaveText(['Ada', 'Ben']);
   await expect(game.locator('#slots .device')).toHaveText(['Keyboard', 'Controller']);
@@ -228,14 +258,14 @@ test('in the middle of a run people fall asleep, come back, change what they pla
 });
 
 test('after a defeat whoever has just come can start the next run, and a keyboard that belongs to nobody helps out', async ({ browser, baseURL }) => {
-  const [at, frame] = await open(browser, baseURL, [PHONE]), game = at.game(), { keyboard } = at.page();
-  for (const mode of ['setup', 'game']) { await keyboard.press('Enter', { delay: 120 }); await inMode(frame, mode); }
+  const [at, frame] = await open(browser, baseURL, [PHONE]), game = at.game();
+  for (const mode of ['setup', 'game']) { await type(at, 'Enter'); await inMode(frame, mode); }
   expect((await look(frame)).players).toHaveLength(1);
   await calm(frame);
-  await keyboard.press('Escape', { delay: 120 });
+  await type(at, 'Escape');
   await inMode(frame, 'pause');
   await expect(game.locator('#pause .whose')).toHaveCount(1);
-  await keyboard.press('Escape', { delay: 120 });
+  await type(at, 'Escape');
   await inMode(frame, 'game');
   // Everybody is away: nobody would see what a bot does
   await at.sleep('Cem');
