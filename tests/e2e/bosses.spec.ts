@@ -10,12 +10,12 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => expect(errors).toEqual([]));
 
 const BROOD = 7, EGG = 8, HATCHLING = 9, DIGGER = 10;
-/** An empty field in wave 10 with these around the player, [kind, dx, dy, how ripe an egg is] */
-const field = (page: Page, all: readonly (readonly [number, number, number, number?])[]) => page.evaluate((list) => {
+/** An empty field in wave 10 with these around the player, [kind, dx, dy, how ripe an egg is, share of its health that is left] */
+const field = (page: Page, all: readonly (readonly [number, number, number, number?, number?])[]) => page.evaluate((list) => {
   const s = (window as any).__ROTBOX__.sim, p = s.players[0];
   s.wave = 10; s.arrivals = []; s.loot = 0; s.barrels = []; s.map.solid.fill(0); s.zn = 0; s.bossPending = 0; s.toSpawn = 1; s.spawnStep = () => {}; s.stepZombies = () => {}; s.god = true;
   p.x = p.px = 1100; p.y = p.py = 800;
-  for (const [type, dx, dy, ripe = 0] of list) { s.spawnZombie(type, p.x + dx, p.y + dy, 0); if (ripe) s.zrot[s.zn - 1] = ripe * 6; }
+  for (const [type, dx, dy, ripe = 0, left = 1] of list) { s.spawnZombie(type, p.x + dx, p.y + dy, 0); s.zhp[s.zn - 1] *= left; if (ripe) s.zrot[s.zn - 1] = ripe * 6; }
 }, all);
 
 test('the announcement and the shop name the boss that comes', async ({ page }) => {
@@ -62,6 +62,38 @@ test.describe('with a picture', () => {
     await frames(page, 8);
     await shot(page, 'brood-marks');
     expect(await teal(930, 70)).toBeGreaterThan(edge + 60);
+  });
+
+  test('an egg looks different with every step that it is more broken, and is marked at the edge', async ({ page }) => {
+    await draws(page);
+    await startRun(page);
+    /** Dark pixels in the middle of an egg above the player: the cracks */
+    const dark = async () => {
+      const png = (await page.screenshot({ clip: { x: 486, y: 162, width: 28, height: 36 } })).toString('base64');
+      return page.evaluate(async (data) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${data}`;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d')!;
+        g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i]! + d[i + 1]! + d[i + 2]! < 260) n++;
+        return n;
+      }, png);
+    };
+    const seen: number[] = [];
+    for (const left of [1, 0.8, 0.5, 0.2]) {
+      await field(page, [[EGG, 0, -100, 0.1, left]]);
+      await frames(page, 8);
+      seen.push(await dark());
+    }
+    for (let n = 1; n < seen.length; n++) expect(seen[n], seen.join(' ')).toBeGreaterThan(seen[n - 1]! + 8);
+    await field(page, [[EGG, -210, -110, 0.1], [EGG, -70, -110, 0.1, 0.8], [EGG, 70, -110, 0.5, 0.5], [EGG, 210, -110, 0.9, 0.2], [EGG, 1000, -40], [EGG, 1000, 100, 0.2, 0.4]]);
+    await frames(page, 8);
+    await shot(page, 'eggs');
   });
 
   test('the Gravedigger: the mound, the cracks, the blow and being stuck all look different, and the mound is marked at the edge', async ({ page }) => {
