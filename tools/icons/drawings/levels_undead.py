@@ -39,22 +39,21 @@ def spirit(k, x, y, rot, s=1., ramp='soul'):
 
 # --- Bone Wand -----------------------------------------------------------------------------------------
 @icon('weapon-wand-2')
-def whisper():
+def far_bolt():
     k = Icon('weapon-wand-2')
     with k.at(rot=45):
-        # Two bony hands listen for the dead
-        for s in (-1, 1):
-            with k.at(sx=s, sy=1):
-                k.part('M4,-2C24,-2 40,-16 38,-40C37,-52 28,-60 20,-56C30,-46 26,-24 6,-18Z', 'bone', lo=5)
-        flame(k, 0, -20, 0, .74, c=SOULFIRE)
-        k.part(BONE, 'bone', lo=6)
-        for y in (6, 24):
-            k.part(poly([(-11, y, 3), (11, y - 4, 3), (11, y + 8, 3), (-11, y + 12, 3)]), 'soul', lo=4, line=3)
+        # The bolt grows on its way
+        flame(k, 0, -50, 0, .86, c=SOULFIRE)
+        k.part(ell(0, -14, 10), 'soul', line=3.4)
+        k.part(ell(0, 9, 6), 'soul', line=3)
+        with k.at(0, 34, 0, .8):
+            k.part(BONE, 'bone', lo=6)
+            k.part(poly([(-11, 14, 3), (11, 10, 3), (11, 22, 3), (-11, 26, 3)]), 'soul', lo=4, line=3)
     return k
 
 
 @icon('weapon-wand-3')
-def hex_():
+def growing_curse():
     k = Icon('weapon-wand-3')
     with k.at(rot=45):
         # A violet eye in three claws of black bone
@@ -70,7 +69,7 @@ def hex_():
 
 
 @icon('weapon-wand-2b')
-def dread():
+def fear_bolt():
     k = Icon('weapon-wand-2b')
     with k.at(rot=45):
         k.part(BONE, 'bone', lo=6)
@@ -86,7 +85,7 @@ def dread():
 
 
 @icon('weapon-wand-3b')
-def forked_tongue():
+def split_bolt():
     k = Icon('weapon-wand-3b')
     with k.at(rot=45):
         # The tongue of a snake out of the mouth of the bone

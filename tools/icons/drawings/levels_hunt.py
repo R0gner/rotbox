@@ -22,7 +22,7 @@ def limbs(k, wood, fat=1):
 
 
 @icon('weapon-bow-2')
-def sweet_spot():
+def perfect_shot():
     k = Icon('weapon-bow-2')
     with k.at(rot=-45):
         string(k, -44)
@@ -36,14 +36,14 @@ def sweet_spot():
 
 
 @icon('weapon-bow-3')
-def pin_cushion():
+def third_arrow():
     k = Icon('weapon-bow-3')
-    # A cushion with a face nobody wants to be, full of arrows
-    for a, r in ((-150, 60), (-112, 64), (-74, 62), (-38, 60)):
+    # Three arrows in the same head, the third one is the one that counts
+    for a, r, wide, shaft, end in ((-140, 60, 8, 'wood+', 'red'), (-40, 60, 8, 'wood+', 'red'), (-90, 62, 13, 'gold', 'gold')):
         with k.at(0, 6, a):
-            k.part(box(20, -4, r - 22, 8, 1), 'wood+', line=3)
+            k.part(box(16, -wide / 2, r - 18, wide, 1), shaft, line=3)
             for s in (-1, 1):
-                k.part(poly([(r - 14, s * 1, 1), (r - 4, s * 13, 2), (r + 15, s * 13, 2), (r + 6, s * 1, 1)]), 'red', line=3)
+                k.part(poly([(r - 14, s * 1, 1), (r - 4, s * wide * 1.6, 2), (r + 15, s * wide * 1.6, 2), (r + 6, s * 1, 1)]), end, line=3)
     k.part(poly([(-40, -20, 18), (40, -20, 18), (46, 46, 20), (-46, 46, 20)]), 'zombie', lo=9, hi=5)
     for x in (-17, 17):
         k.part(ell(x, 10, 10, 9), 'gold+', line=3)
@@ -55,7 +55,7 @@ def pin_cushion():
 
 
 @icon('weapon-bow-2b')
-def light_foot():
+def draw_on_the_run():
     k = Icon('weapon-bow-2b')
     # The bow has grown wings, and runs
     with k.at(8, 0, -45):
@@ -71,7 +71,7 @@ def light_foot():
 
 
 @icon('weapon-bow-3b')
-def splinterwood():
+def splinter_arrow():
     k = Icon('weapon-bow-3b')
     with k.at(-4, 4, -45):
         # The shaft ends in the middle of its way, everything else flies on by itself
