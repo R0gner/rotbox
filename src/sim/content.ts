@@ -1126,7 +1126,7 @@ export const ZOMBIES: readonly ZombieDef[] = [
   { hp: 60, speed: 0, vary: 0, haste: 0, damage: 0, radius: 17, coins: 0, push: 0, from: 99, weight: 0 }, // egg
   { hp: 7, speed: 230, vary: 0.08, haste: 0, damage: 3.2, radius: 9, coins: 0, push: 1.2, from: 99, weight: 0 }, // hatchling
   // It bites nobody, damage is what the shovel does: everything it does is announced, see GRAVE
-  { hp: 800, speed: 72, vary: 0.05, haste: 0.3, damage: 22, radius: 40, coins: 45, push: 0.04, from: 99, weight: 0 }, // gravedigger
+  { hp: 800, speed: 72, vary: 0.05, haste: 0.3, damage: 20, radius: 40, coins: 45, push: 0.04, from: 99, weight: 0 }, // gravedigger
 ];
 
 /**
