@@ -1,6 +1,6 @@
-import { ARENA, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
+import { ARENA, CHARACTERS, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
   BLINK, DOG, BOT_LEVELS, BOT_SKILLS, FEEDS, ZONES, MAX_WEAPON_TIER, RAM, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
-  type AbilityId, type BotLimits, type ItemId, type WeaponDef, type WeaponId,
+  type AbilityId, type BotLimits, type CharacterDef, type ItemId, type WeaponDef, type WeaponId,
   classOf, GENERATOR, SUPPLY,
 } from './content';
 import { helps } from './benefit';
@@ -914,12 +914,17 @@ const gain = (p: Player, own: Player['weapons'][number], id: WeaponId): number =
 /** Two blades and nothing to shoot with: only the first one is ever used, see pickSlot */
 const idle = (p: Player, slot: number) => slot === 1 && p.weapons.every((w) => weapon(w.id).kind === 'melee');
 
+/** Whoever is fast by nature lives from it, and gives none of it away for a heavy gun */
+const swift = (p: Player): boolean => ((CHARACTERS[p.char] as CharacterDef).stats.speed ?? 0) >= 10;
+const HEAVY = 0.85;
+
 /** An upgrade, or a better weapon than the one it takes the place of. Whoever has only one does not trade a good one for a mere expensive one. */
 function better(p: Player, id: WeaponId): boolean {
   const own = p.weapons.findIndex((w) => w.id === id);
   if (own >= 0) return !idle(p, own);
   const cur = p.weapons[replaced(p, id)];
   if (!rivals(p, cur.id, id)) return false;
+  if (swift(p) && weapon(id).move < HEAVY) return false;
   return toolSlot(p) === undefined ? weapon(cur.id).price < weapon(id).price : gain(p, cur, id) > 1;
 }
 

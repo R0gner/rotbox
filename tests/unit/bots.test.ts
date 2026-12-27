@@ -97,6 +97,19 @@ describe('Computer players', () => {
     expect(buys('builder', 'hammer', 1, 'smg')).toBe(true);
   });
 
+  it('as an Acrobat keep their speed instead of buying a heavy gun, others take it', () => {
+    const buys = (char: CharacterId, id: WeaponId) => {
+      const s = new Sim(3, 1, { characters: [char] }), p = s.players[0]!;
+      p.cpu = 'normal';
+      s.openShop();
+      p.money = 60;
+      p.offers = [{ kind: 'weapon', id, rarity: 2, price: 60, sold: false }];
+      new Bots(1).shop(s);
+      return p.weapons.some((w) => w.id === id);
+    };
+    expect([buys('acrobat', 'launcher'), buys('acrobat', 'minigun'), buys('acrobat', 'kunai'), buys('survivor', 'launcher')]).toEqual([false, false, true, true]);
+  });
+
   it('go and get the last zombies when a wave takes too long', () => {
     const s = game(1, ['normal']), p = s.players[0]!, bots = new Bots(1);
     s.map.solid.fill(0);
