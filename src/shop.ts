@@ -13,7 +13,7 @@ import { formIcon, nameOf } from './levelwords';
 import { byId, clock, coins, fill, key, name, named, num, playerName, renew, roman, roundWinner, sign, text } from './markup';
 import { fightsFor, type Wanted } from './measure';
 import { allowed, fightsOf, healBox, healed, lockable, needsSlot, offerBox, offerLine, offerPage, reason, target } from './offers';
-import { PLAYER_CSS } from './render/renderer';
+import { PLAYER_CSS } from './colors';
 import { ABILITIES, CHARACTERS, STAT_FLAG, WEAPONS, abilityCooldown, bossesOf, isBossWave, isGood, item, weapon, type AbilityId, type ItemId, type WeaponId } from './sim/content';
 import { isExtra } from './sim/arena';
 import type { Player, Sim } from './sim/sim';

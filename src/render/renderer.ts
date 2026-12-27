@@ -35,12 +35,11 @@ import { drawCoins } from './looks/coins';
 import { drawGenerator } from './looks/generator';
 import { drawSupply } from './looks/supply';
 import { drawBarrels, drawLooter } from './looks/field';
+import { PLAYER_COLORS } from '../colors';
 import { names } from '../markup';
 import { ringCloses, ringRadius, type Arena } from '../sim/arena';
 import { opposes } from '../sim/lab';
 
-export const PLAYER_COLORS = [0x4aa8ff, 0xff6b57, 0x5fd66b, 0xffc845];
-export const PLAYER_CSS = ['#4aa8ff', '#ff6b57', '#5fd66b', '#ffc845'];
 const K = 1 / S;
 /** Ring and name tag of the opponents in the lab, and their dark clothes */
 const FOE = 0xff2424, FOE_BODY = 0x6a5670;

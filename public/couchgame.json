@@ -5,7 +5,10 @@
   "about": { "en": "Together against zombies, wave after wave", "de": "Zusammen gegen Zombies, Welle um Welle" },
   "icon": "favicon.svg",
   "players": { "min": 1, "max": 4 },
-  "modes": { "couch": { "inputs": ["controller", "keyboard"] } },
+  "modes": {
+    "couch": { "inputs": ["controller", "keyboard"] },
+    "own": { "inputs": ["controller", "keyboard", "touch"], "perDevice": 4 }
+  },
   "minutes": 15,
   "pad": {
     "look": { "en": "Aim and shoot", "de": "Zielen und schießen" },

@@ -258,7 +258,7 @@ test('in the middle of a run people fall asleep, come back, change what they pla
 });
 
 test('after a defeat whoever has just come can start the next run, and a keyboard that belongs to nobody helps out', async ({ browser, baseURL }) => {
-  const [at, frame] = await open(browser, baseURL, [PHONE]), game = at.game();
+  const [at, frame] = await open(browser, baseURL, [PHONE]), game = at.game(), cem = at.idOf('Cem');
   for (const mode of ['setup', 'game']) { await type(at, 'Enter'); await inMode(frame, mode); }
   expect((await look(frame)).players).toHaveLength(1);
   await calm(frame);
@@ -277,6 +277,8 @@ test('after a defeat whoever has just come can start the next run, and a keyboar
   await frame.evaluate(() => { const { sim } = (window as any).__ROTBOX__; sim.god = false; for (const p of sim.players) { p.invuln = 0; sim.hurtPlayer(p, 9999, 0, 0); } });
   await inMode(frame, 'over');
   await expect(game.locator('#overList')).toContainText('Back to the lobby');
+  // The evening hears about it, once: together, and lost
+  await expect.poll(() => at.results).toMatchObject([{ together: true, rounds: 1, points: { [cem]: 50 }, winners: [] }]);
   await at.join(OTHER);
   at.leave('Cem');
   await frame.waitForTimeout(1200); // presses right after a defeat do not count
