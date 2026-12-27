@@ -421,6 +421,16 @@ export const en = {
   signNames: { ArrowUp: 'Arrow up', ArrowLeft: 'Arrow left', ArrowDown: 'Arrow down', ArrowRight: 'Arrow right', PsCross: 'Cross', PsSquare: 'Square', PsCircle: 'Circle', PsTriangle: 'Triangle' },
   devices: { pad: 'Controller', keyboard: 'Keyboard', touch: 'Touch', padNumber: (n: number) => `Controller ${n}` },
 
+  /** What is written on a phone that is a controller, by the place of the button. The same names stand in public/couchgame.json. */
+  phonePad: { A: 'OK', B: 'Back', Start: 'Menu', X: 'Weapon 2', LB: 'Utility', Y: 'Special', RT: 'Weapon 1', R3: 'Reload', LT: 'Lock' },
+  /** Opened by the lobby of Couchgames */
+  lobby: {
+    back: 'Back to the lobby', phone: 'Phone', seat: 'Whoever comes into the lobby plays here.',
+    note: 'Everybody chooses with left and right. People can come and go at any time.',
+    choosing: 'Choosing a figure', away: 'Away, a bot plays',
+    dropped: (who: string) => `${who} is away, a bot takes over`,
+  },
+
   online: {
     title: 'Online',
     create: 'Create a game',
@@ -634,7 +644,7 @@ export const en = {
     leaveHeld: (buttons: string) => `Back: hold ${buttons}, Esc or click`,
     models: {
       xbox: 'Xbox', playstation: 'PlayStation', dualsense: 'PlayStation 5', switchPro: 'Switch Pro Controller', joyconPair: 'Joy-Con, both', joyconLeft: 'Joy-Con, left', joyconRight: 'Joy-Con, right',
-      nintendo: 'Nintendo Switch', bitdo: '8BitDo', unknown: 'Unknown kind',
+      nintendo: 'Nintendo Switch', bitdo: '8BitDo', phone: 'Phone', unknown: 'Unknown kind',
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
     /** What the buttons do in menus */

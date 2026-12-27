@@ -7,6 +7,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "lobby": "couchgames-lobby http://localhost:5173 -- npm run dev",
     "dev:server": "npm run build:server && node dist-server/server.mjs",
     "build": "tsc --noEmit && npm run build:client && npm run build:server",
     "build:client": "vite build",
@@ -21,6 +22,7 @@
     "release": "bash scripts/release.sh"
   },
   "dependencies": {
+    "couchgames-sdk": "https://github.com/R0gner/couchgames/releases/download/sdk-v1.0.0-beta.7/couchgames-sdk-1.0.0-beta.7.tgz",
     "pixi.js": "^8.23.0",
     "ws": "^8.23.3"
   },

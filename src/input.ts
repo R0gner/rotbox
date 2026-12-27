@@ -3,8 +3,9 @@ import { t } from './i18n';
 import type { SignId } from './icons';
 import type { DeviceKind } from './net/protocol';
 import { PadPrefs, inMenus, profileOf, readPad, type PadButton, type PadKey, type PadState, type Profile, type RawPad } from './pads';
+import { AutoAim } from './sim/autoaim';
 import type { Touch } from './touch';
-import { BTN_ABILITY1, BTN_ABILITY2, BTN_ALL, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, type PlayerInput } from './sim/sim';
+import { BTN_ABILITY1, BTN_ABILITY2, BTN_ALL, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, type PlayerInput, type Sim } from './sim/sim';
 
 /** Labels of the four action buttons: primary weapon, secondary weapon, ability 1, ability 2 */
 export type Labels = readonly [string, string, string, string];
@@ -154,6 +155,19 @@ export abstract class Device {
 
   rumble(_strength: number, _ms: number): void {}
 }
+
+/** The place of somebody who has left in the middle of a run */
+class Vacant extends Device {
+  readonly id = 'nobody';
+  readonly kind = 'pad';
+  readonly name = '';
+  readonly labels: Labels = ['', '', '', ''];
+  readonly pageLabel = '';
+  override connected = false;
+  sign(): string { return ''; }
+  protected read(): void {}
+}
+export const NOBODY: Device = new Vacant();
 
 const held = new Set<string>();
 const tapped = new Set<string>();
@@ -315,7 +329,27 @@ const MENU_BUTTONS: Record<MenuButton, readonly [PadKey, number]> = {
 
 /** Dead zones: up to here a stick does nothing, and from "full" on it walks at full speed. Aiming needs a clear direction. */
 export const DEAD = { walk: 0.22, full: 0.92, aim: 0.35 } as const;
-type Rumbling = Gamepad & { vibrationActuator?: { playEffect(t: string, o: object): Promise<unknown> } | null };
+/** A controller as it is right now. Phones in the lobby have no motor. */
+export interface SeenPad extends RawPad {
+  readonly connected: boolean;
+  readonly vibrationActuator?: { playEffect(t: string, o: object): Promise<unknown> } | null;
+}
+/** Where controllers come from: the browser, or the lobby of Couchgames, which also has phones. The number stays the same as long as somebody plays with it. */
+export interface PadSource {
+  all(): readonly number[];
+  of(index: number): SeenPad | null;
+  /** What it is called, null: by its number */
+  name(index: number): string | null;
+}
+const gamepads = () => navigator.getGamepads?.() ?? [];
+const BROWSER: PadSource = { all: () => gamepads().flatMap((p) => (p ? [p.index] : [])), of: (index) => (gamepads()[index] ?? null) as SeenPad | null, name: () => null };
+
+/** A phone as a controller: every button does one thing, and is called by it. The names stand in public/couchgame.json and in t.phonePad. */
+const PHONE_LAYOUT: Layout = { primary: ['RT', 'A'], secondary: ['X'], ability1: ['LB'], ability2: ['Y'], reload: ['R3'] };
+/** Buttons that the aiming help listens to, and for how many milliseconds after letting go: an arrow flies then */
+const ATTACKS = BTN_PRIMARY | BTN_SECONDARY, LINGER = 250;
+/** So many milliseconds more a thumb may take from the stick to an ability */
+const FROM_STICK = 500;
 /** Nobody has seen it yet */
 const NO_PAD: RawPad = { id: '', mapping: 'standard', buttons: [], axes: [] };
 
@@ -323,7 +357,7 @@ export class Pad extends Device {
   readonly id: string;
   readonly kind = 'pad';
   /** What the browser reports, null while it is not there. */
-  raw: Gamepad | null = null;
+  raw: SeenPad | null = null;
   /** Everything that is pressed and pushed right now, by position */
   state: PadState = readPad(NO_PAD, { buttons: {}, sticks: {} });
   private before: PadState = this.state;
@@ -331,11 +365,14 @@ export class Pad extends Device {
   private known: Profile = profileOf(NO_PAD);
   private knownFor = '';
   get profile(): Profile { return this.known; }
-  get name(): string { return t.devices.padNumber(this.index + 1); }
+  get name(): string { return this.source.name(this.index) ?? t.devices.padNumber(this.index + 1); }
+  /** A phone that the lobby has made a controller */
+  get isPhone(): boolean { return this.known.model === 'phone'; }
+  private get layout(): Layout { return this.isPhone ? PHONE_LAYOUT : this.layouts.pad; }
   /** The first button of each action that is there: a single Joy-Con has only one trigger */
   get labels(): Labels {
     const { missing } = this.known;
-    return BUTTONS.map(([a]) => { const all = this.layouts.pad[a]!; return this.cap(all.find((k) => !missing.includes(k as PadKey)) ?? all[0]!); }) as unknown as Labels;
+    return BUTTONS.map(([a]) => { const all = this.layout[a]!; return this.cap(all.find((k) => !missing.includes(k as PadKey)) ?? all[0]!); }) as unknown as Labels;
   }
   override get menuLabels(): Labels { return (['confirm', 'alt', 'back', 'extra'] as const).map((b) => this.sign(b)) as unknown as Labels; }
   get pageLabel(): string { return this.sign('page'); }
@@ -349,25 +386,25 @@ export class Pad extends Device {
   }
   sign(b: MenuButton): string { return this.cap(this.button(b)); }
   /** What is printed on a button that has this name in the layouts */
-  cap(key: string): string { return (this.known.labels as Partial<Record<string, string>>)[key] ?? key; }
+  cap(key: string): string { return this.isPhone ? (t.phonePad as Partial<Record<string, string>>)[key] ?? '' : (this.known.labels as Partial<Record<string, string>>)[key] ?? key; }
   private tilt = 0;
   protected override get menuScroll(): number { return this.tilt; }
   /** Something on it is pressed or moved */
   get busy(): boolean { return this.state.down.size > 0 || !!(this.mx || this.my || this.ax || this.ay); }
   /** A button that was not pressed a moment ago. Those that no layout knows do not count. */
   get fresh(): string | null { return PAD_NAMES.find((k) => this.state.down.has(k) && !this.before.down.has(k)) ?? null; }
-  constructor(readonly index: number, private readonly layouts: Layouts, private readonly prefs = new PadPrefs()) {
+  constructor(readonly index: number, private readonly layouts: Layouts, private readonly prefs = new PadPrefs(), private readonly source: PadSource = BROWSER) {
     super();
     this.id = `pad${index}`;
   }
-  private recognise(p: Gamepad): void {
+  private recognise(p: SeenPad): void {
     const key = `${this.prefs.version} ${p.mapping} ${p.buttons.length} ${p.axes.length} ${p.id}`;
     if (key === this.knownFor) return;
     this.knownFor = key;
     this.known = profileOf(p, this.prefs.of(p.id));
   }
   protected read(): void {
-    const p = this.raw = navigator.getGamepads?.()[this.index] ?? null;
+    const p = this.raw = this.source.of(this.index);
     this.connected = !!p?.connected;
     this.buttons = this.menuBits = 0; this.tilt = 0; this.mx = 0; this.my = 0; this.ax = 0; this.ay = 0;
     this.before = this.state;
@@ -380,14 +417,32 @@ export class Pad extends Device {
     if (dx || dy) { const l = Math.hypot(dx, dy); this.mx = dx / l; this.my = dy / l; }
     if (on('Start')) this.buttons |= START;
     if (on(PAGE_KEYS.pad as PadKey)) this.buttons |= PAGE;
-    for (const [a, bit] of BUTTONS) if (this.layouts.pad[a]!.some((k) => on(k as PadKey))) this.buttons |= bit;
-    if (this.layouts.pad.reload!.some((k) => on(k as PadKey))) this.buttons |= BTN_RELOAD;
+    for (const [a, bit] of BUTTONS) if (this.layout[a]!.some((k) => on(k as PadKey))) this.buttons |= bit;
+    if (this.layout.reload!.some((k) => on(k as PadKey))) this.buttons |= BTN_RELOAD;
     for (const b of Object.keys(MENU_BUTTONS) as MenuButton[]) if (on(this.button(b))) this.menuBits |= MENU_BUTTONS[b][1];
+    if (this.isPhone) this.byThumbs(performance.now());
   }
-  get canRumble(): boolean { return !!(this.raw as Rumbling | null)?.vibrationActuator; }
+  /** The last direction of the right thumb, and until when it counts */
+  private thumb = { x: 0, y: 0, until: -Infinity };
+  private attackedUntil = -Infinity;
+  /** One thumb cannot aim and hold a button: pushing the stick attacks, as on a touch screen. Letting go lets a bow shoot where it was aimed. */
+  private byThumbs(now: number): void {
+    if (this.ax || this.ay) { this.buttons |= BTN_PRIMARY; this.thumb = { x: this.ax, y: this.ay, until: now + LINGER }; }
+    // The thumb goes from the stick to a grenade or a wall, which is meant for where it aimed just now
+    if (this.buttons & (BTN_ABILITY1 | BTN_ABILITY2) && now < this.thumb.until + FROM_STICK) this.thumb.until = now + LINGER;
+    if (now < this.thumb.until) { this.ax = this.thumb.x; this.ay = this.thumb.y; }
+    if (this.buttons & ATTACKS) this.attackedUntil = now + LINGER;
+  }
+  private helper: AutoAim | null = null;
+  /** Whoever attacks with a button of a phone is turned towards the nearest zombie in the window, see touch.ts */
+  assist(sim: Sim, pid: number, input: PlayerInput, sees: (x: number, y: number) => boolean): PlayerInput {
+    if (!this.isPhone) return input;
+    this.helper ??= new AutoAim({ onlyZombies: true, sees });
+    return this.helper.apply(sim, pid, input, input.ax !== undefined || performance.now() > this.attackedUntil);
+  }
+  get canRumble(): boolean { return !!this.raw?.vibrationActuator; }
   override rumble(strength: number, ms: number): void {
-    const p = navigator.getGamepads()[this.index] as Rumbling | null;
-    p?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.7 }).catch(() => {});
+    this.source.of(this.index)?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.7 }).catch(() => {});
   }
 }
 const PAD_NAMES: readonly PadKey[] = [...PAD_KEYS, 'Start'];
@@ -411,7 +466,7 @@ export class Inputs {
   private answeredByMouse = -1e9;
 
   /** layouts is read all the time, so changes in there work right away */
-  constructor(private readonly layouts: Layouts, private readonly prefs = new PadPrefs(), private readonly touch: Touch | null = null) {
+  constructor(private readonly layouts: Layouts, private readonly prefs = new PadPrefs(), private readonly touch: Touch | null = null, private readonly source: PadSource = BROWSER) {
     this.keyboard = new Keyboard(layouts);
     this.devices = touch ? [this.keyboard, touch] : [this.keyboard];
     const board = (navigator as { keyboard?: { getLayoutMap?(): Promise<Iterable<[string, string]>> } }).keyboard;
@@ -523,7 +578,7 @@ export class Inputs {
     if (id.startsWith('kb')) return this.keyboard;
     let found = this.devices.find((d) => d.id === id);
     const pad = /^pad(\d+)$/.exec(id);
-    if (!found && pad) this.devices.push((found = new Pad(Number(pad[1]), this.layouts, this.prefs)));
+    if (!found && pad) this.devices.push((found = new Pad(Number(pad[1]), this.layouts, this.prefs, this.source)));
     return found ?? null;
   }
 
@@ -532,8 +587,7 @@ export class Inputs {
     this.answered = false;
     this.keyboardPlays = joined.includes(this.keyboard);
     document.body.classList.toggle('mouse', this.keyboardPlays && this.keyboard.mouseAims);
-    for (const p of navigator.getGamepads?.() ?? [])
-      if (p && !this.devices.some((d) => d instanceof Pad && d.index === p.index)) this.devices.push(new Pad(p.index, this.layouts, this.prefs));
+    for (const index of this.source.all()) this.device(`pad${index}`);
     for (const d of this.devices) d.poll();
     tapped.clear();
     const q = this.question;

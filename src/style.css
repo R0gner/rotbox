@@ -135,6 +135,7 @@ h1 span { color: var(--red); }
 .naming { display: flex; align-items: center; gap: 6px; }
 .slot .name { height: var(--field); }
 .name { flex: 1; min-width: 0; width: 100%; padding: 2px 8px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 7px; background: rgba(0, 0, 0, .3); color: #fff; font: inherit; font-size: 15px; font-weight: 700; user-select: text; }
+b.name { border-color: transparent; background: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .name:focus { outline: 2px solid var(--c); border-color: transparent; }
 /* The keyboard on the screen takes the place of everything else in the card */
 .slot.typing { height: auto; }
@@ -557,6 +558,11 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 #close { position: fixed; z-index: 6; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); width: 40px; height: 36px; display: var(--close, none); align-items: center; justify-content: center; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 #close .icon { width: 18px; height: 18px; margin: 0; }
 :where(body:not(.touch)) #close:hover { background: rgba(255, 255, 255, .24); }
+/* The lobby of Couchgames shows its code at the top right, for people who come late */
+.visit #close { right: auto; left: 16px; }
+.visit #feed { top: max(14px, 10vh); }
+.visit { --toasts: max(16px, 10vh); }
+.visit :is(#setup, #shop) { padding-top: 10vh; }
 .closable { --close: flex; --toasts: max(60px, env(safe-area-inset-top) + 46px); }
 #catalogue > header, #soundlab > header { padding-right: 52px; }
 #ask { background: rgba(8, 9, 12, .86); }

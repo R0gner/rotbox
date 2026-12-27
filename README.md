@@ -118,6 +118,10 @@ Opening the menu pauses the game for everybody. The others see who it was and ca
 
 "Other characters" in the menu and at the end of a run leads back to the choice of characters, with the same people, bots and options. Online the code stays the same. While a run could still go on only the host has it, after a defeat everybody.
 
+## In the lobby of Couchgames
+
+[Couchgames](https://couchgames.maxkroner.de) shows Rotbox in a frame and sends the people along: everybody in the lobby has a seat with their name, at the keyboard with the mouse, with a controller, or with their phone as a controller. The right stick of a phone aims and attacks at once, because one thumb cannot do both. Whoever comes late joins the run, whoever is away gets a bot until they are back. `npm run lobby` starts a pretended lobby to try that out. All of it goes through `src/lobby.ts`, what the lobby reads about the game is in `public/couchgame.json`. Opened directly nothing of this is there.
+
 ## Development
 
 ```bash
