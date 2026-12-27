@@ -196,3 +196,33 @@ test('in the middle of a run people fall asleep, come back, change what they pla
   expect((await look(again)).players.map((p) => p.gone)).toEqual([false, false, false]);
   at.check();
 });
+
+test('after a defeat whoever has just come can start the next run, and a keyboard that belongs to nobody helps out', async ({ browser, baseURL }) => {
+  const [at, frame] = await open(browser, baseURL, [PHONE]), game = at.game(), { keyboard } = at.page();
+  for (const mode of ['setup', 'game']) { await keyboard.press('Enter', { delay: 120 }); await inMode(frame, mode); }
+  expect((await look(frame)).players).toHaveLength(1);
+  await calm(frame);
+  await keyboard.press('Escape', { delay: 120 });
+  await inMode(frame, 'pause');
+  await expect(game.locator('#pause .whose')).toHaveCount(1);
+  await keyboard.press('Escape', { delay: 120 });
+  await inMode(frame, 'game');
+  // Everybody is away: nobody would see what a bot does
+  await at.sleep('Cem');
+  await inMode(frame, 'pause');
+  expect((await look(frame)).players[0]!.cpu).toBe(null);
+  await at.wake('Cem');
+  await press(at, 'Cem', 'b');
+  await inMode(frame, 'game');
+  await frame.evaluate(() => { const { sim } = (window as any).__ROTBOX__; sim.god = false; for (const p of sim.players) { p.invuln = 0; sim.hurtPlayer(p, 9999, 0, 0); } });
+  await inMode(frame, 'over');
+  await expect(game.locator('#overList')).toContainText('Back to the lobby');
+  await at.join(OTHER);
+  at.leave('Cem');
+  await frame.waitForTimeout(1200); // presses right after a defeat do not count
+  await press(at, 'Dora', 'a');
+  await inMode(frame, 'game');
+  expect((await look(frame)).players).toHaveLength(1);
+  await expect(game.locator('#players')).toContainText('Dora');
+  at.check();
+});
