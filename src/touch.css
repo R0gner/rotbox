@@ -26,6 +26,9 @@
 :is(#thumbs, #arrange) .thumb .mend i { font-style: normal; }
 :is(#thumbs, #arrange) .thumb .mend:not(.ready) .icon { opacity: .4; filter: grayscale(1); }
 :is(#thumbs, #arrange) .thumb .mend.ready { background: #1f8f4c; }
+/* Experience, just above the number of shots */
+#thumbs .thumb .xp { position: absolute; left: 27%; right: 27%; bottom: 15px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .25); overflow: hidden; }
+#thumbs .thumb .xp::before { content: ''; position: absolute; inset: 0; background: #8fb0d8; transform: scaleX(var(--far, 0)); transform-origin: left; } #thumbs .thumb .xp.full::before { background: #ffd23a; }
 /* Where the finger aims, at the rim of its button */
 :is(#thumbs, #arrange) .thumb .dir { position: absolute; inset: -11px; display: none; transform: rotate(var(--turn, 0rad)); }
 :is(#thumbs, #arrange) .thumb.aims .dir { display: block; }

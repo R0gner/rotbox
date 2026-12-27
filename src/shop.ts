@@ -16,6 +16,7 @@ import { allowed, fightsOf, healBox, healed, lockable, needsSlot, offerBox, offe
 import { PLAYER_CSS } from './render/renderer';
 import { ABILITIES, CHARACTERS, STAT_FLAG, WEAPONS, abilityCooldown, bossesOf, isBossWave, isGood, item, weapon, type AbilityId, type ItemId, type WeaponId } from './sim/content';
 import { isExtra } from './sim/arena';
+import type { Place } from './sim/learning';
 import type { Player, Sim } from './sim/sim';
 import type { Source, SourceTally, Tally } from './sim/tally';
 import { brief } from './sim/omens';
@@ -31,6 +32,7 @@ export interface ShopActions {
   buy(pid: number, index: number, slot: 0 | 1): void;
   lock(pid: number, index: number, on: boolean): void;
   heal(pid: number): void;
+  level(pid: number, place: Place): void;
   reroll(pid: number): void;
   ready(pid: number, on: boolean): void;
 }

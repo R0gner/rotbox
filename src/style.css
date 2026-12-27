@@ -217,6 +217,9 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
 .pl .rush[hidden], .pl .rush:not(.safe) .sign { display: none; }
 .pl .rush .sign { --icon: 13px; color: #ff8fb8; }
 .pl .rush i { font-style: normal; }
+/* Experience of a weapon on its way to the next level, gold once it can be bought */
+.cell .xp { position: relative; flex: none; width: calc(100% - 10px); height: 4px; margin: 0 0 4px; border-radius: 2px; background: rgba(255, 255, 255, .16); overflow: hidden; } .cell .xp[hidden] { display: none; }
+.cell .xp::before { content: ''; position: absolute; inset: 0; background: #8fb0d8; transform: scaleX(var(--far, 0)); transform-origin: left; } .cell .xp.full::before { background: #ffd23a; }
 .cell .rl { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: #ffd763; transform: scaleX(0); transform-origin: left; }
 @keyframes blink { to { opacity: .45; } }
 

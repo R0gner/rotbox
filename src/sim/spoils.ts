@@ -49,7 +49,7 @@ function backfires(p: Player, id: ItemId): boolean {
 
 /** Everything of one kind that a present for this player can hold */
 export const presents = (p: Player, rarity: Rarity): ItemId[] =>
-  (Object.keys(ITEMS) as ItemId[]).filter((id) => item(id).rarity === rarity && !isOdd(id) && !backfires(p, id) && helps(p, { kind: 'item', id, rarity, price: 0, sold: false }));
+  (Object.keys(ITEMS) as ItemId[]).filter((id) => item(id).rarity === rarity && !isOdd(id) && !backfires(p, id) && helps(p, { kind: 'item', id }));
 
 /** Whoever has picked it up: everybody who is still in the run has the same chance, also the fallen */
 function award(sim: Sim, { x, y }: Trophy): void {

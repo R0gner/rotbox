@@ -196,7 +196,7 @@ describe('adrenaline online and in saves', () => {
       offers: [{ kind: 'ability', id: 'defib', rarity: 2, price: 60, sold: false }], mend: 1, mendCd: 5,
     });
     expect(loadSim(data)!.players[0]).toMatchObject({
-      weapons: [{ id: 'smg', tier: 3 }, { id: 'defib', tier: 3 }], abilities: [{ id: 'medpack', tier: 2 }, { id: 'adrenaline', tier: 1 }], offers: [{ kind: 'weapon', id: 'defib', price: 60 }], rush: 0,
+      weapons: [{ id: 'smg', tier: 3 }, { id: 'defib', tier: 3 }], abilities: [{ id: 'medpack', tier: 2 }, { id: 'adrenaline', tier: 1 }], offers: [], rush: 0,
     });
     data.players[0].abilities[1].tier = 5;
     expect(loadSim(data)!.players[0]!.weapons[1]).toEqual({ id: 'defib', tier: 4 });

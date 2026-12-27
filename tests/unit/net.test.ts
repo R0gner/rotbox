@@ -467,6 +467,22 @@ describe('Online game', () => {
     expect(a.net.sim!.phase).toBe('wave');
   });
 
+  it('shop: everybody buys the levels of their own gear, and sees the experience before', () => {
+    const w = new World(40), a = w.client(), b = w.client();
+    a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
+    const s = w.room.sim!, [p, q] = s.players as [Player, Player];
+    s.openShop();
+    for (const x of [p, q]) { x.money = 1000; x.weapons[0].xp = 30; }
+    w.run(0.5);
+    expect(a.me.weapons[0]).toMatchObject({ tier: 1, xp: 30 });
+    a.net.send({ t: 'level', pid: 0, place: 0 }); a.net.send({ t: 'level', pid: 0, place: 2 });
+    a.net.send({ t: 'level', pid: 1, place: 0 }); // not mine
+    a.net.send({ t: 'level', pid: 0, place: 9 as 0 });
+    w.run(0.4);
+    expect([a.me.weapons[0].tier, a.me.abilities[0].tier, p.weapons[0].tier, q.weapons[0].tier, q.money]).toEqual([2, 2, 2, 1, 1000]);
+    expect(a.me.money).toBeLessThan(1000);
+  });
+
   it('shop: everybody locks and heals for themselves, and sees it at once', () => {
     const w = new World(40), a = w.client(), b = w.client();
     a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);

@@ -390,13 +390,23 @@ export const stockOf = (id: AbilityId, tier: number) => (id === 'wall' ? Math.ro
 /** What the next tier of an own weapon costs, compared with the price in WEAPONS */
 export const upgradePrice = (tier: number) => 0.8 + 0.35 * tier;
 /**
+ * Experience of weapons, see learning.ts. wave: what one brings at most, base + perWave * w. enough: the share of what falls to one player
+ * that has to be done with a weapon for that. needs: experience for the levels I to IV, counted from the first wave on. usual: share of all
+ * that usual use brings. block: what a hit that a shield has stopped counts for, as a share of the wave, and as much again for the damage of a bite.
+ */
+export const LEARN = { wave: { base: 10, perWave: 0.15 }, enough: 0.3, needs: [0, 24, 68, 135], usual: 0.9, block: 0.05, bite: 5 };
+/** Experience in a wave for all of the work of one player */
+export const learnPay = (w: number) => LEARN.wave.base + LEARN.wave.perWave * w;
+/** After which waves new weapons come at the levels I, II and III, and what they cost then compared with the price in WEAPONS */
+export const ARRIVAL = { from: [0, 7, 13], price: [1, 1.35, 1.75] };
+/**
  * What the levels II to V of an ability cost. share: of its price in ABILITIES, which grows with the waves like every other price.
  * fixed: so many coins instead, the same for every ability and in every wave. The last two levels are dear at first and come closer
  * with every wave, so there is something left to save for. The arena is short and only knows shares.
  */
 export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], fixed: [0, 0, 50, 175] };
 /** What the next level of an ability costs in this wave */
-export const levelPrice = (id: AbilityId, tier: number, w: number, arena: boolean): number =>
+export const abilityLevelPrice = (id: AbilityId, tier: number, w: number, arena: boolean): number =>
   (!arena && nth(LEVELS.fixed, tier)) || ABILITIES[id].price * priceScale(w) * nth(LEVELS.share, tier);
 
 /**
@@ -594,8 +604,10 @@ export const FAST_SECONDS = 14;
 export const STEADY = 0.25;
 /** Seconds that a wave may take for a bet on its speed */
 export const fastLimit = (w: number) => waveSpawnSeconds(w) + FAST_SECONDS;
-/** So many offers the shop has, without the one with a catch. First aid is no offer, see Sim.heal() */
+/** So many offers the shop has, without the one with a catch. First aid is no offer, see Sim.heal(), and neither are levels, see learning.ts */
 export const OFFERS = 5;
+/** The first one is a new weapon and all others are items, but the second one is a weapon as well with this chance */
+export const SECOND_ARM = 0.35;
 /** Chance that the shop has something that changes the waves, on top of the usual offers. So it never takes the place of anything else. */
 export const ODD_OFFER = 0.6;
 
@@ -1547,6 +1559,8 @@ export const waveFury = (w: number, seconds: number) => Math.min(1, Math.max(0, 
 /** Times the usual damage of the zombies in a wave that does not end */
 export const waveWrath = (w: number, seconds: number) => 1 + FURY.wrath.perMinute * Math.max(0, (seconds - furyStart(w) - FURY.rise) / 60 - FURY.wrath.after);
 export const waveBonus = (w: number) => BONUS.base + BONUS.perWave * w;
+/** What all zombies of a wave are worth to one player */
+export const pursePay = (w: number) => curve(PURSE, w);
 /** Everything a usual wave pays, the coins of its zombies and the bonus */
 const wavePay = (w: number) => curve(PURSE, w) + waveBonus(w);
 /** Share of that for the waves somebody has missed */

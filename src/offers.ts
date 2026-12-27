@@ -13,13 +13,13 @@ import { fightKnown, type Wanted } from './measure';
 import { catches, coloured, effectsOf } from './omentext';
 import { helps } from './sim/benefit';
 import {
-  MAX_ABILITY_TIER, MAX_WEAPON_TIER, MEDKIT_HEAL, STAT_FLAG, abilitySlot, fits, isGood, item, medkitShare, weapon,
+  MAX_WEAPON_TIER, MEDKIT_HEAL, STAT_FLAG, fits, isGood, item, medkitShare, weapon,
   type AbilityId, type ItemId, type Stats, type WeaponId,
 } from './sim/content';
 import { tooMuch } from './sim/omens';
 import type { Offer, Player, Sim } from './sim/sim';
 import { counted, explain, shareOf, statsWith } from './statinfo';
-import { NONE, abilityValues, cooldownValue, growing, weaponValues, type Value } from './values';
+import { NONE, weaponValues, type Value } from './values';
 import { words } from './words';
 
 type Slot = 0 | 1;
@@ -52,15 +52,10 @@ export function reason(p: Player, o: Offer): string {
 /** Whether it can be kept for later. The same rules as in Sim.lock */
 export const lockable = (p: Player, o: Offer | undefined): boolean => !!o && !p.ready && !o.sold && helps(p, o);
 
-/** The level that is for sale: one more than the own one, or the first. What has been bought is the own one. */
-function tierOf(o: Offer, own: { tier: number } | undefined, most: number): number {
-  if (!own) return 1;
-  return o.sold ? own.tier : Math.min(most, own.tier + 1);
-}
 interface Deal { own: Held | undefined; old: Held; next: Held }
 function deal(o: Offer & { kind: 'weapon' }, p: Player, slot: Slot): Deal {
   const own = p.weapons.find((w) => w.id === o.id);
-  return { own, old: own ?? p.weapons[target(o, p, slot)], next: { id: o.id, tier: tierOf(o, own, MAX_WEAPON_TIER) } };
+  return { own, old: own ?? p.weapons[target(o, p, slot)], next: { id: o.id, tier: o.tier } };
 }
 
 /** The fights that the page of this offer needs, the most important ones first. In the overview an item needs none. */
@@ -107,14 +102,6 @@ function gearLines(d: Deal, p: Player, through: number | undefined, minor: boole
   const list = (id: WeaponId) => weaponValues(id, p.stats, through).filter((v) => minor || !v.minor);
   return valueLines(list(d.old.id), d.old.tier, list(d.next.id), d.next.tier, d.old.id === d.next.id);
 }
-/** all: every value, not only the most important that a better level improves */
-function skillLines(o: Offer & { kind: 'ability' }, p: Player, through: number | undefined, all: boolean): Line[] {
-  const own = p.abilities.find((a) => a.id === o.id), old = own ?? p.abilities[abilitySlot(o.id)], tier = tierOf(o, own, MAX_ABILITY_TIER);
-  const list = (id: AbilityId) => [...(all ? abilityValues(id, through) : growing(id, through)), cooldownValue(id, p.stats.cooldown)];
-  // Two different abilities have little to compare, only how long one waits for them
-  return own || all ? valueLines(list(old.id), old.tier, list(o.id), tier, !!own) : valueLines([cooldownValue(old.id, p.stats.cooldown)], old.tier, [cooldownValue(o.id, p.stats.cooldown)], tier, true);
-}
-
 /** More health in percent shows up as more health */
 const shownAs = (k: keyof Stats): keyof Stats => (k === 'bulk' ? 'maxHp' : k);
 function itemLines(sim: Sim, id: ItemId, p: Player): Line[] {
@@ -142,7 +129,6 @@ function mainLines(sim: Sim, o: Offer, p: Player, slot: Slot): Line[] {
   const through = shareOf(sim, p);
   switch (o.kind) {
     case 'item': return itemLines(sim, o.id, p);
-    case 'ability': return changed(skillLines(o, p, through, false));
     case 'weapon': {
       const d = deal(o, p, slot);
       return comparable(d.old, d.next) ? fightLines(d, p, through) : changed(gearLines(d, p, through, false));
@@ -176,12 +162,6 @@ function chipsOf(sim: Sim, o: Offer, p: Player, slot: Slot): Chip[] {
   const better = (id: WeaponId | AbilityId, tier: number, chips: Chip[]): Chip[] => (whatIsNew(id, tier, arena) ? [{ text: t.shop.news, mood: 'news' as const }, ...chips] : chips).slice(0, MOST_CHIPS);
   switch (o.kind) {
     case 'item': return itemChips(sim, o.id);
-    case 'ability': {
-      if (o.sold) return [];
-      const own = p.abilities.find((a) => a.id === o.id), tier = tierOf(o, own, MAX_ABILITY_TIER), chips = mainLines(sim, o, p, slot).map(short), wait = cooldownValue(o.id, p.stats.cooldown);
-      // Another ability that takes just as long
-      return chips.length || own ? better(o.id, tier, chips) : [{ text: `${wait.label} ${wait.at(tier)}`, mood: 'dim' }];
-    }
     case 'weapon': {
       if (o.sold) return [];
       const d = deal(o, p, slot), chips = comparable(d.old, d.next) ? weaponChips(d, p, through) : mainLines(sim, o, p, slot).map(short);
@@ -207,10 +187,6 @@ function cardOf(sim: Sim, o: Offer, p: Player, slot: Slot): Card {
         picture: formIcon(id, tier), name: levelName(id, tier), tag: all(form, kind, rarity), short: form || all(kind, rarity), desc: said.weapons[id].desc,
         info: about('weapon', id, p.id, tier, own ? p.weapons.findIndex((w) => w.id === id) : target(o, p, slot)), rarity: o.rarity,
       };
-    }
-    case 'ability': {
-      const { id } = o, tier = tierOf(o, p.abilities.find((a) => a.id === id), MAX_ABILITY_TIER), form = formName(id, tier), role = abilitySlot(id) ? t.actions.ability2 : t.actions.ability1;
-      return { picture: formIcon(id, tier), name: levelName(id, tier), tag: all(form, role, t.rarity[o.rarity]!), short: form || role, desc: said.abilities[id].desc, info: about('ability', id, p.id, tier), rarity: o.rarity };
     }
   }
 }
@@ -291,14 +267,6 @@ function weaponPage(sim: Sim, o: Offer & { kind: 'weapon' }, p: Player, slot: Sl
 /** Only what it is, without anything to compare */
 const single = (list: readonly Value[], tier: number) => table(list.filter((v) => v.at(tier) !== NONE).map((v) => ({ label: v.label, now: '', next: v.at(tier), by: '', mood: '' })));
 
-function abilityPage(sim: Sim, o: Offer & { kind: 'ability' }, p: Player): string {
-  const through = shareOf(sim, p), { id } = o, own = p.abilities.find((a) => a.id === id), tier = tierOf(o, own, MAX_ABILITY_TIER), list = [...abilityValues(id, through), cooldownValue(id, p.stats.cooldown)];
-  // They are measured without the items of whoever has it
-  const plain = Object.keys(p.items).length ? `<p class="dim">${t.info.plain}</p>` : '';
-  const values = o.sold ? section(t.shop.values, single(list, tier) + plain) : section(own ? t.shop.changes : t.shop.versus(nameOf(p.abilities[abilitySlot(id)].id)), table(skillLines(o, p, through, true)) + plain);
-  return `${values}${levels(sim, id, tier, MAX_ABILITY_TIER, list)}`;
-}
-
 function itemPage(sim: Sim, o: Offer & { kind: 'item' }, p: Player): string {
   const { id } = o, arena = !!sim.arena, waves = arena ? '' : section(t.shop.waves, notes(catches(id, sim.wave)));
   // Bought already, so there is no before and after any more
@@ -309,7 +277,7 @@ function itemPage(sim: Sim, o: Offer & { kind: 'item' }, p: Player): string {
 }
 
 const PAGE: { [K in Offer['kind']]: (sim: Sim, o: Offer & { kind: K }, p: Player, slot: Slot) => string } = {
-  item: itemPage, weapon: weaponPage, ability: abilityPage,
+  item: itemPage, weapon: weaponPage,
 };
 /** Everything about one offer. It scrolls where it is longer than its room. */
 export function offerPage(sim: Sim, o: Offer, p: Player, slot: Slot, poor: boolean, row = 0): string {

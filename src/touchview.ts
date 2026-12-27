@@ -11,6 +11,7 @@ import { isTool, toolWait } from './sim/tools';
 import { crowding } from './sim/units';
 import { LOW_GUARD, guardState } from './sim/kits/shield';
 import { abilityWait, akimbo, reloadOf, type Player, type Sim } from './sim/sim';
+import { XP_BAR, showXp } from './xpbar';
 import type { Touch } from './touch';
 import { STICK, type Finger } from './touchfingers';
 import { PARTS, THUMBS, circleOf, isWalkArea, placeAt, resized, thumbRoom, unitOf, type Circle, type Frame, type PartId, type ThumbId, type TouchSettings } from './touchlayout';
@@ -52,7 +53,7 @@ export class TouchView {
 
   constructor(private readonly touch: Touch, private readonly settings: () => TouchSettings) {
     const stick = (what: string) => `<div class="stick ${what}"><i></i></div>`;
-    const thumb = (id: ThumbId) => `<div class="thumb ${id}" data-b="${id}"><em></em><i class="cd"></i><i class="dir"></i><b class="secs"></b><b class="count"></b>${id === 'weapon2' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b>` : ''}</div>`;
+    const thumb = (id: ThumbId) => `<div class="thumb ${id}" data-b="${id}"><em></em><i class="cd"></i><i class="dir"></i><b class="secs"></b><b class="count"></b>${XP_BAR}${id === 'weapon2' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b>` : ''}</div>`;
     this.root.innerHTML = `${stick('walk')}${stick('aiming')}${THUMBS.map(thumb).join('')}<p class="turn"></p>
       <div class="tools"><button tabindex="-1" data-do="panels" data-pad="page">${icon('ui', 'sparkle')}</button><button tabindex="-1" data-do="menu" data-pad="start">${icon('ui', 'pause')}</button></div>`;
     this.buttons = Object.fromEntries(THUMBS.map((id) => [id, this.root.querySelector<HTMLElement>(`[data-b=${id}]`)!])) as Record<ThumbId, HTMLElement>;
@@ -164,6 +165,7 @@ export class TouchView {
     text(e.querySelector('.count')!, count);
   }
   private weapon(e: HTMLElement, sim: Sim, p: Player, n: 0 | 1): void {
+    showXp(e.querySelector('.xp')!, sim, p, n);
     if (isTool(p, n)) { this.tool(e, sim, p, n); return; }
     const guard = weaponOf(p.weapons[n]).kind === 'shield' && !p.aside ? guardState(p) : null;
     if (guard) { this.shield(e, p, n, guard); return; }

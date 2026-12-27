@@ -5,6 +5,7 @@ import {
 } from '../../src/sim/content';
 import { addItem, addOpponent, giveAbility, openLab } from '../../src/sim/lab';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, Sim, TICK, type GameEvent, type PlayerInput } from '../../src/sim/sim';
+import { gearAt, levelPrice } from '../../src/sim/learning';
 import { usual } from './usual';
 
 const idle: PlayerInput = { mx: 0, my: 0, buttons: 0 };
@@ -41,66 +42,59 @@ describe('Utility and special', () => {
     for (const [id, c] of Object.entries(CHARACTERS)) expect(c.abilities.map((a) => ABILITIES[a].kind), id).toEqual(['utility', 'special']);
   });
 
-  const shop = (char: CharacterId, id: AbilityId) => {
-    const s = new Sim(1, 1, { characters: [char] }), p = s.players[0]!;
-    s.phase = 'shop';
-    p.money = 999;
-    p.offers = [{ kind: 'ability', id, rarity: 2, price: 5, sold: false }];
+  const shop = (char: CharacterId, wave = 8, rounds = 0) => {
+    const s = new Sim(5, rounds ? 2 : 1, { characters: [char, 'tank'], ...(rounds && { mode: 'arena' as const, rounds }) }), p = s.players[0]!;
+    s.wave = wave;
+    s.openShop();
+    p.money = 1e6;
     return { s, p };
   };
 
-  it('both belong to the character: others cannot be bought, the own ones get better up to the last level', () => {
-    for (const id of ['springplate', 'turret'] as const) {
-      const { s, p } = shop('survivor', id);
-      expect(s.buy(0, 0)).toBe(false);
-      expect([p.abilities.map((a) => a.id), p.money]).toEqual([['dash', 'grenade'], 999]);
-      expect(abilitySlot(id)).toBe(id === 'springplate' ? 0 : 1);
-    }
-    for (const [slot, id] of (['dash', 'grenade'] as const).entries()) {
-      const { s, p } = shop('survivor', id);
-      for (let tier = 2; tier <= MAX_ABILITY_TIER; tier++) {
-        p.offers[0]!.sold = false;
-        expect(s.buy(0, 0)).toBe(true);
-        expect(p.abilities[slot]).toEqual({ id, tier });
+  it('both get better up to the last level in any shop, without any experience, and so does a tool', () => {
+    for (const char of Object.keys(CHARACTERS) as CharacterId[]) {
+      const { s, p } = shop(char, 1);
+      for (const place of [2, 3] as const) {
+        for (let tier = 2; tier <= MAX_ABILITY_TIER; tier++) {
+          const { money } = p, price = levelPrice(s, gearAt(p, place));
+          expect(s.levelUp(0, place), char).toBe(true);
+          expect([p.abilities[place - 2]!.tier, p.money], char).toEqual([tier, money - price]);
+        }
+        expect(s.levelUp(0, place), char).toBe(false);
       }
-      p.offers[0]!.sold = false;
-      expect(s.buy(0, 0)).toBe(false);
+      for (const place of [0, 1] as const) if (weapon(p.weapons[place].id).kind === 'tool') {
+        for (let tier = 2; tier <= MAX_WEAPON_TIER; tier++) expect(s.levelUp(0, place), char).toBe(true);
+        expect([p.weapons[place].tier, s.levelUp(0, place)], char).toEqual([MAX_WEAPON_TIER, false]);
+      }
     }
   });
 
   it('the last two levels have a price of their own that never grows, so they come closer with every wave', () => {
-    const offered = (wave: number, tier: number, rounds = 0) => {
-      const s = new Sim(5, rounds ? 2 : 1, { characters: ['survivor', 'tank'], ...(rounds && { mode: 'arena' as const, rounds }) }), p = s.players[0]!;
-      for (const a of p.abilities) a.tier = tier;
-      s.wave = wave;
-      s.openShop();
-      return p.offers.find((o) => o.kind === 'ability')!;
+    const price = (wave: number, tier: number, rounds = 0) => {
+      const { s, p } = shop('survivor', wave, rounds);
+      p.abilities[0].tier = tier;
+      return [levelPrice(s, gearAt(p, 2)), ABILITIES[p.abilities[0].id].price] as const;
     };
-    const near = (price: number, usual: number) => { expect(price).toBeGreaterThanOrEqual(Math.floor(usual * 0.92)); expect(price).toBeLessThanOrEqual(Math.ceil(usual * 1.08)); };
     for (const wave of [5, 12, 19]) {
-      near(offered(wave, 3).price, LEVELS.fixed[2]!);
-      near(offered(wave, 4).price, LEVELS.fixed[3]!);
+      expect(price(wave, 3)[0]).toBe(LEVELS.fixed[2]!);
+      expect(price(wave, 4)[0]).toBe(LEVELS.fixed[3]!);
       // Those before cost a share of the ability and grow like everything else
-      const o = offered(wave, 2);
-      near(o.price, ABILITIES[o.id as AbilityId].price * priceScale(wave) * LEVELS.share[1]!);
+      const [next, whole] = price(wave, 2);
+      expect(next).toBe(Math.round(whole * priceScale(wave) * LEVELS.share[1]!));
     }
     // The arena is over before anything could come closer
-    const o = offered(3, 4, 5);
-    near(o.price, ABILITIES[o.id as AbilityId].price * priceScale(3) * LEVELS.share[3]!);
+    const [next, whole] = price(3, 4, 5);
+    expect(next).toBe(Math.round(whole * priceScale(3) * LEVELS.share[3]!));
   });
 
-  it('every visit to the shop offers the next level of one of the two, or of the tool, until all are perfect', () => {
+  it('are never among the offers, and neither is what somebody carries', () => {
     for (const char of Object.keys(CHARACTERS) as CharacterId[]) {
-      const s = new Sim(5, 1, { characters: [char] }), p = s.players[0]!, seen = new Set<string>(), tool = p.weapons.find((w) => weapon(w.id).kind === 'tool');
-      s.wave = 8;
-      s.openShop();
-      const offered = () => p.offers.flatMap((o) => (o.kind === 'ability' || (o.kind === 'weapon' && o.id === tool?.id) ? [o.id as string] : []));
-      for (let i = 0; i < 60; i++) { p.money = 1e9; s.reroll(0); expect(offered().length, char).toBe(1); seen.add(offered()[0]!); expect(usual(p), char).toHaveLength(5); }
-      expect([...seen].sort(), char).toEqual([...CHARACTERS[char].abilities, ...(tool ? [tool.id] : [])].sort());
-      for (const a of p.abilities) a.tier = MAX_ABILITY_TIER;
-      if (tool) tool.tier = MAX_WEAPON_TIER;
-      s.reroll(0);
-      expect([offered(), usual(p).length], char).toEqual([[], 5]);
+      const { s, p } = shop(char);
+      for (let i = 0; i < 40; i++) {
+        p.money = 1e9;
+        s.reroll(0);
+        expect(usual(p), char).toHaveLength(5);
+        expect(p.offers.every((o) => (o.kind === 'weapon' ? p.weapons.every((w) => w.id !== o.id) : o.kind === 'item')), char).toBe(true);
+      }
     }
   });
 

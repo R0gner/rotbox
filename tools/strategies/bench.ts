@@ -8,6 +8,7 @@
 import { AutoAim } from '../../src/sim/autoaim';
 import { botInput, botShop } from '../../src/sim/bot';
 import { CHARACTERS, DEFAULT_CHARACTER, type CharacterId } from '../../src/sim/content';
+import { canLevel } from '../../src/sim/learning';
 import { BTN_ABILITY1, BTN_ABILITY2, Sim, TICK, type PlayerInput } from '../../src/sim/sim';
 import { applyChanges, arg, simulation } from './options';
 import type { Decision, Strategy } from './types';
@@ -32,6 +33,8 @@ export function play(strategy: Strategy, seed: number, char: CharacterId = strat
   let end: Run['end'] = 'dead';
   while (sim.phase !== 'over') {
     if (sim.phase === 'shop') {
+      // The next levels of the own gear are no offers. These players are from before that, so all of them buy what they can
+      for (const place of [0, 1, 2, 3] as const) if (canLevel(sim, sim.players[0]!, place)) sim.levelUp(0, place);
       mind.shop(sim);
       if ((sim.phase as string) === 'shop') sim.setReady(0, true);
       queue.length = 0;

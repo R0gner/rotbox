@@ -118,7 +118,7 @@ describe('shield', () => {
     const s = arena(), p = s.players[0]!;
     s.phase = 'shop';
     p.money = 999;
-    p.offers = [{ kind: 'weapon', id: 'tower', rarity: 3, price: 1, sold: false }];
+    p.offers = [{ kind: 'weapon', id: 'tower', tier: 1, rarity: 3, price: 1, sold: false }];
     expect(s.buy(0, 0, 0)).toBe(true);
     expect(p.weapons.map((w) => w.id)).toEqual(['sword', 'tower']);
     expect(shieldStrength('tower', 2)).toBeGreaterThan(shieldStrength('tower', 1));
