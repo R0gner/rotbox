@@ -394,7 +394,7 @@ export const upgradePrice = (tier: number) => 0.8 + 0.35 * tier;
  * fixed: so many coins instead, the same for every ability and in every wave. The last two levels are dear at first and come closer
  * with every wave, so there is something left to save for. The arena is short and only knows shares.
  */
-export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], fixed: [0, 0, 60, 175] };
+export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], fixed: [0, 0, 50, 175] };
 /** What the next level of an ability costs in this wave */
 export const levelPrice = (id: AbilityId, tier: number, w: number, arena: boolean): number =>
   (!arena && nth(LEVELS.fixed, tier)) || ABILITIES[id].price * priceScale(w) * nth(LEVELS.share, tier);
@@ -1192,7 +1192,7 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
 /** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches: that one for 1, 2, 3 and 4 players, measured so that the goal is about as hard for every team */
-export const TOGETHER = { health: 1.5, coins: 1.5, damage: 5, hatchling: [4, 3.1, 2.2, 2.6] };
+export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [4, 3.1, 2.2, 2.6] };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
@@ -1439,7 +1439,7 @@ export const toughness = (type: number, w: number) => zombieHpScale(w) ** (isBos
 /** What weapons out of crates do in a wave compared with the first one: as much more as the zombies endure. Nothing else makes them better or worse. */
 export const cratePower = zombieHpScale;
 /** In these waves the last levels of the abilities are still missing, see LEVELS: until everybody has had time for them, all zombies do this share less damage */
-export const LULL = { from: 8, to: 20, damage: 0.1 };
+export const LULL = { from: 8, to: 20, damage: 0.14 };
 const lull = (w: number) => (w >= LULL.from && w <= LULL.to ? 1 - LULL.damage : 1);
 export const zombieDamageScale = (w: number, arena = false) => (arena ? 1 + GROWTH.duel * (w - 1) + LATE.damage * late(w) : lull(w) * (1 + GROWTH.damage * (w - 1) + LATE.damage * late(w)));
 /** What every boss leaves besides its coins, and the time to pick it all up, see spoils.ts */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../src/net/protocol';
 import {
-  ABILITIES, AMBUSH_SECONDS, BLINK, CHARACTERS, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, SECOND_WIND, VANISH, Z_BRUTE, Z_RUNNER, Z_WALKER, abilityCooldown, abilitySlot, isGood, weapon, type AbilityId, type CharacterId, type Stats,
+  ABILITIES, AMBUSH_SECONDS, BLINK, CHARACTERS, ITEMS, LEVELS, priceScale, MAX_ABILITY_TIER, MAX_WEAPON_TIER, SECOND_WIND, VANISH, Z_BRUTE, Z_RUNNER, Z_WALKER, abilityCooldown, abilitySlot, isGood, weapon, type AbilityId, type CharacterId, type Stats,
 } from '../../src/sim/content';
 import { addItem, addOpponent, giveAbility, openLab } from '../../src/sim/lab';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, Sim, TICK, type GameEvent, type PlayerInput } from '../../src/sim/sim';
@@ -66,6 +66,27 @@ describe('Utility and special', () => {
       p.offers[0]!.sold = false;
       expect(s.buy(0, 0)).toBe(false);
     }
+  });
+
+  it('the last two levels have a price of their own that never grows, so they come closer with every wave', () => {
+    const offered = (wave: number, tier: number, rounds = 0) => {
+      const s = new Sim(5, rounds ? 2 : 1, { characters: ['survivor', 'tank'], ...(rounds && { mode: 'arena' as const, rounds }) }), p = s.players[0]!;
+      for (const a of p.abilities) a.tier = tier;
+      s.wave = wave;
+      s.openShop();
+      return p.offers.find((o) => o.kind === 'ability')!;
+    };
+    const near = (price: number, usual: number) => { expect(price).toBeGreaterThanOrEqual(Math.floor(usual * 0.92)); expect(price).toBeLessThanOrEqual(Math.ceil(usual * 1.08)); };
+    for (const wave of [5, 12, 19]) {
+      near(offered(wave, 3).price, LEVELS.fixed[2]!);
+      near(offered(wave, 4).price, LEVELS.fixed[3]!);
+      // Those before cost a share of the ability and grow like everything else
+      const o = offered(wave, 2);
+      near(o.price, ABILITIES[o.id as AbilityId].price * priceScale(wave) * LEVELS.share[1]!);
+    }
+    // The arena is over before anything could come closer
+    const o = offered(3, 4, 5);
+    near(o.price, ABILITIES[o.id as AbilityId].price * priceScale(3) * LEVELS.share[3]!);
   });
 
   it('every visit to the shop offers the next level of one of the two, or of the tool, until all are perfect', () => {
