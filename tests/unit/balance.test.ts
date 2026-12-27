@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeSnapshot, encodeSnapshot, Writer } from '../../src/net/protocol';
 import {
-  BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, ZOMBIES, Z_SPITTER, Z_WALKER, COINS, bossHealth, bossesOf, coinHeal, coinShare, toughness, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, waveWrath, zombieDamageScale, zombieHpScale,
+  BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, ZOMBIES, Z_SPITTER, Z_WALKER, COINS, BROOD, Z_BROOD, Z_HATCHLING, Z_DIGGER, bossDamage, bossHealth, bossesOf, coinHeal, coinShare, toughness, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, waveWrath, zombieDamageScale, zombieHpScale,
 } from '../../src/sim/content';
 import { openLab } from '../../src/sim/lab';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -206,5 +206,15 @@ describe('Late waves', () => {
     const worth = (w: number) => waveCount(w, 1) * coinShare(1, w) / priceScale(w);
     // Before, a wave paid for ten times as much in the end as the first shop
     for (let w = 10; w <= 30; w++) expect(worth(w) / worth(LATE.from), `wave ${w}`).toBeLessThan(2);
+  });
+});
+
+describe('the Brood Mother on her own', () => {
+  it('and her brood hit harder with every further player, other bosses do not', () => {
+    const { base, perPlayer } = BROOD.fierce;
+    for (const type of [Z_BROOD, Z_HATCHLING]) { expect(bossDamage(10, type)).toBeCloseTo(base); expect(bossDamage(10, type, 3)).toBeCloseTo(base + 2 * perPlayer); }
+    expect(bossDamage(15, Z_DIGGER, 3)).toBe(1);
+    expect(bossDamage(10, Z_WALKER, 3)).toBe(1);
+    expect(bossDamage(20, Z_HATCHLING, 3)).toBe(bossDamage(20, Z_HATCHLING));
   });
 });

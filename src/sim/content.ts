@@ -1140,7 +1140,7 @@ export const BROOD = {
   /** Whoever is within `near` makes her scream: after `windup` seconds it throws back everybody within `radius`. rest: seconds until the next one */
   scream: { near: 150, windup: 0.9, radius: 215, push: 900, damage: 5, rest: 5 },
   /** Times the damage of her and her brood in a wave that is hers alone, and so much more for every further player. With other bosses: TOGETHER */
-  fierce: { base: 1.3, perPlayer: 0.7 },
+  fierce: { base: 1.7, perPlayer: 0.3 },
 };
 
 /**

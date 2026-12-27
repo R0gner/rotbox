@@ -102,7 +102,7 @@ const abilities: Record<AbilityId, Described> = {
   leap: { name: 'Leap', desc: 'Jump backwards, away from your aim, and leave caltrops behind that hurt and slow down. You are invulnerable meanwhile.' },
   firedash: { name: 'Fire Dash', desc: 'A dash that leaves fire behind. You are invulnerable meanwhile.' },
   bats: { name: 'Bat Form', desc: 'Scatter into bats and fly over everything. Nothing can hurt you, but you cannot attack. Press again to land.' },
-  taunt: { name: 'Challenge', desc: 'All zombies around come for you, even off your friends. You take less damage and your shield is whole again.' },
+  taunt: { name: 'Challenge', desc: 'All zombies around come for you, even off your friends. A part of your shield comes back, and the more is left of it, the less damage you take.' },
   clone: { name: 'Shadow Clone', desc: 'A copy of you draws the zombies, then bursts and stuns. Press again to swap places once.' },
   wall: { name: 'Wall', desc: 'Hold to aim, let go to build, any other button calls it off. An unfinished piece protects from nothing: zombies wreck it and shots fly over it. Nobody shoots or hits through a finished wall. It stays until zombies tear it down, because the way around is long, or your own attacks do. The more pieces there are, the longer the next one takes.' },
   raise: { name: 'Raise Dead', desc: 'Whatever died close to you a moment ago glows, rises where it fell and fights for you, as what it was. Its health runs down by itself, and faster when it is attacked. At zero it crumbles. Runners are fast, brutes hit hard, bloaters burst. A boss returns as a bone colossus.' },

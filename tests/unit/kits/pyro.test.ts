@@ -3,6 +3,7 @@ import { BURN, FIRE, type CharacterId, type WeaponId } from '../../../src/sim/co
 import { decodeSnapshot, encodeSnapshot, Writer } from '../../../src/net/protocol';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, Sim } from '../../../src/sim/sim';
+import { SOURCE } from '../../../src/sim/tally';
 import { addZone } from '../../../src/sim/units';
 
 const IDLE = { mx: 0, my: 0, buttons: 0 };
@@ -63,12 +64,42 @@ describe('burning', () => {
     s.hurtZombie(i, 100, 0, 0, 0, false, false, 0);
     expect(s.zhp[i]).toBeCloseTo(1000 - 100 * FIRE.bonus);
   });
+  it('the longer a zombie burns, the less fire does to it, no matter whose or which', () => {
+    const s = arena('survivor'), seconds = FIRE.char.most, taken = (source: number, flame: boolean, char: number) => {
+      const i = zombie(s, 1200, 900);
+      s.zchar[i] = char;
+      s.hurtZombie(i, 100, 0, 0, 0, false, flame, source);
+      return 1000 - s.zhp[i]!;
+    };
+    s.wave = FIRE.char.full;
+    for (const id of ['torch', 'flaregun', 'molotov', 'inferno', 'firehose', 'firedash'] as const) {
+      expect(taken(SOURCE[id], false, 0), id).toBeCloseTo(100);
+      expect(taken(SOURCE[id], false, seconds), id).toBeCloseTo(100 * FIRE.char.least);
+    }
+    // The flame tower and the dog say so themselves
+    expect(taken(SOURCE.turret, true, seconds)).toBeCloseTo(100 * FIRE.char.least);
+    expect(taken(SOURCE.turret, false, seconds)).toBeCloseTo(100);
+    expect(taken(SOURCE.pistol, false, seconds)).toBeCloseTo(100);
+    s.wave = FIRE.char.from;
+    expect(taken(SOURCE.inferno, true, seconds)).toBeCloseTo(100);
+  });
+  it('a zombie counts how long it has burned and forgets it without flames', () => {
+    const s = arena(), i = zombie(s, 1200, 900);
+    s.zburn[i] = 2;
+    run(s, 60);
+    expect(s.zchar[i]).toBeCloseTo(1);
+    s.zburn[i] = 0;
+    run(s, 30);
+    expect(s.zchar[i]).toBeCloseTo(1 - 0.5 * FIRE.char.cool);
+    run(s, 60);
+    expect(s.zchar[i]).toBe(0);
+  });
   it('is saved, and old saves load without it', () => {
     const s = arena(), i = zombie(s, 960, 700);
     s.zburn[i] = 2; s.zbdps[i] = 5;
     const data = JSON.parse(JSON.stringify(saveSim(s)));
     expect(loadSim(data)!.zburn[i]).toBe(2);
-    for (const k of ['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen']) delete data.zombies[k];
+    for (const k of ['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zchar']) delete data.zombies[k];
     expect(loadSim(data)!.zburn[i]).toBe(0);
   });
   it('is sent to clients', () => {

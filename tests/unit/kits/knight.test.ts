@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { decodeSnapshot, encodeSnapshot, Writer } from '../../../src/net/protocol';
-import { BOT_SKILLS, SHIELD, WEAPONS, Z_SPITTER, Z_WALKER, type CharacterId } from '../../../src/sim/content';
+import { BOT_SKILLS, SHIELD, TAUNT, WEAPONS, ZONES, Z_SPITTER, Z_WALKER, type CharacterId } from '../../../src/sim/content';
 import { createBot } from '../../../src/sim/bot';
-import { shieldOf, shieldStrength } from '../../../src/sim/kits/shield';
+import { guardState, shieldOf, shieldStrength } from '../../../src/sim/kits/shield';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, Sim } from '../../../src/sim/sim';
 
@@ -130,11 +130,67 @@ describe('shield', () => {
     const s = arena(), p = s.players[0]!;
     run(s, 5, BTN_SECONDARY);
     p.guard = 12.5;
-    expect(loadSim(JSON.parse(JSON.stringify(saveSim(s))))?.players[0]).toMatchObject({ guard: 12.5, raise: p.raise });
+    p.worn = 1.5;
+    expect(loadSim(JSON.parse(JSON.stringify(saveSim(s))))?.players[0]).toMatchObject({ guard: 12.5, worn: 1.5, raise: p.raise });
     s.events = [{ t: 'block', player: 0, how: 2 }];
     const snap = decodeSnapshot(encodeSnapshot(new Writer(), s, { frame: 1, ack: 0, shopLeft: 0, area: { l: 0, r: 3000, t: 0, b: 3000 }, bots: new Set(), events: s.events, own: new Set() }));
-    expect(snap?.players[0]?.guard).toBe(12.5);
+    expect(snap?.players[0]).toMatchObject({ guard: 12.5, worn: 1.5 });
     expect(snap?.events).toEqual(s.events);
+  });
+});
+
+describe('wear', () => {
+  const hurt = (s: Sim, damage: number, side = 1) => { const p = s.players[0]!; p.invuln = 0; (s as unknown as { hurtPlayer(q: typeof p, d: number, x: number, y: number): void }).hurtPlayer(p, damage, p.x + side * 30, p.y); };
+  /** Behind a raised shield, long enough for no perfect block */
+  const behind = (wave: number) => { const s = arena(); s.wave = wave; run(s, 20, BTN_SECONDARY); return s; };
+
+  it('many small bites break a shield that one big blow does not', () => {
+    const s = behind(SHIELD.full), p = s.players[0]!, full = p.guard;
+    hurt(s, 1e4);
+    expect(p.guard).toBeCloseTo(full * (1 - SHIELD.most));
+    p.guard = full;
+    let n = 0;
+    while (p.guard > 0 && n < 100) { hurt(s, 0.1); n++; }
+    expect(n).toBe(Math.ceil(1 / (SHIELD.wear + 0.1 / full)));
+    expect(events(s).at(-1)).toBe(2);
+    expect(hp(s)).toBe(p.stats.maxHp);
+  });
+  it('is nothing in the first waves', () => {
+    const s = behind(SHIELD.from), full = s.players[0]!.guard;
+    hurt(s, 3);
+    expect(s.players[0]!.guard).toBeCloseTo(full - 3);
+  });
+  it('hits that are not blocked count as well, also when it is lowered', () => {
+    const s = arena(), p = s.players[0]!, full = p.guard;
+    s.wave = SHIELD.full;
+    hurt(s, 1, -1);
+    expect(p.guard).toBeCloseTo(full * (1 - SHIELD.wear));
+  });
+  it('refills only after a break, and every hit starts it anew', () => {
+    const s = arena(), p = s.players[0]!;
+    p.guard = 20;
+    hurt(s, 1, -1);
+    run(s, SHIELD.rest * 60 - 10);
+    hurt(s, 1, -1);
+    const left = p.guard;
+    run(s, SHIELD.rest * 60 - 10);
+    expect(p.guard).toBe(left);
+    run(s, 30);
+    expect(p.guard).toBeGreaterThan(left);
+  });
+  it('says once when a broken one is back', () => {
+    const s = arena(), p = s.players[0]!;
+    p.guard = -0.5;
+    s.events = [];
+    run(s, 60);
+    expect(events(s)).toEqual([3]);
+    expect(p.guard).toBeGreaterThan(0);
+  });
+  it('the display knows what is left and how far it is on its way back', () => {
+    const p = arena().players[0]!, max = shieldStrength('buckler', 1);
+    expect(guardState(p)).toEqual({ left: max, max, back: 1 });
+    p.guard = -SHIELD.broken / 4;
+    expect(guardState(p)).toEqual({ left: 0, max, back: 0.75 });
   });
 });
 
@@ -162,14 +218,16 @@ describe('bash', () => {
 });
 
 describe('challenge', () => {
-  it('pulls zombies off a friend, adds armor, refills the shield and ends', () => {
+  it('pulls zombies off a friend, adds armor, mends a part of the shield and ends', () => {
     const s = arena(['knight', 'gunner']), [p, mate] = s.players as [Sim['players'][0], Sim['players'][0]];
     mate.x = mate.px = p.x + 340;
     const i = zombie(s, 250);
     p.guard = -3;
     s.god = true;
     run(s, 1, BTN_ABILITY2);
-    expect(p.guard).toBe(shieldStrength('buckler', 1));
+    const full = shieldStrength('buckler', 1);
+    expect(p.guard).toBeCloseTo(full * TAUNT.mends);
+    p.guard = full;
     const x = s.zx[i]!;
     run(s, 20);
     expect(s.zx[i]).toBeLessThan(x); // the friend stands on the other side of it
@@ -177,7 +235,12 @@ describe('challenge', () => {
     s.god = false;
     p.invuln = 0;
     (s as unknown as { hurtPlayer(q: typeof p, d: number, x: number, y: number): void }).hurtPlayer(p, 25, p.x - 30, p.y);
-    expect(p.stats.maxHp - p.hp).toBeCloseTo(25 * (15 / (15 + p.stats.armor + 8)), 4);
+    expect(p.stats.maxHp - p.hp).toBeCloseTo(25 * (15 / (15 + p.stats.armor + ZONES.challenge.armor)), 4);
+    p.guard = -2;
+    p.invuln = 0;
+    const before = p.hp;
+    (s as unknown as { hurtPlayer(q: typeof p, d: number, x: number, y: number): void }).hurtPlayer(p, 25, p.x - 30, p.y);
+    expect(before - p.hp).toBeCloseTo(25 * (15 / (15 + p.stats.armor)), 4);
     run(s, 60 * 6);
     expect(s.zones).toEqual([]);
   });
