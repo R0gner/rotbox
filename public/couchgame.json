@@ -11,7 +11,7 @@
   },
   "minutes": 15,
   "pad": {
-    "look": true,
+    "look": { "en": "Aim and shoot", "de": "Zielen und schießen" },
     "rows": [
       [{ "button": 2, "name": { "en": "Weapon 2", "de": "Waffe 2" } }, { "button": 4, "name": { "en": "Utility", "de": "Hilfe" } }, { "button": 3, "name": { "en": "Special", "de": "Spezial" } }],
       [{ "button": 7, "name": { "en": "Weapon 1", "de": "Waffe 1" } }, { "button": 11, "name": { "en": "Reload", "de": "Nachladen" } }, { "button": 6, "name": { "en": "Lock", "de": "Merken" } }]
