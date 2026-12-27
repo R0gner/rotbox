@@ -66,7 +66,7 @@ describe('offers without any use', () => {
     const all = (Object.keys(CHARACTERS) as CharacterId[]).map((char) => new Sim(1, 1, { characters: [char] }).players[0]!);
     for (const id of Object.keys(ITEMS) as ItemId[]) expect(all.some((p) => helps(p, item(id))), id).toBe(true);
     // Those out of crates are never offered
-    for (const id of (Object.keys(WEAPONS) as WeaponId[]).filter((w) => !isPrize(w))) expect(all.some((p) => helps(p, { kind: 'weapon', id, rarity: 0, price: 0, sold: false })), id).toBe(true);
+    for (const id of (Object.keys(WEAPONS) as WeaponId[]).filter((w) => !isPrize(w))) expect(all.some((p) => helps({ ...p, weapons: [{ id: 'vulcan', tier: 1 }, { id: 'vulcan', tier: 1 }] }, { kind: 'weapon', id })), id).toBe(true);
   });
 });
 

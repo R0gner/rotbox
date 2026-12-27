@@ -5,22 +5,25 @@ import type { Wanted } from '../../src/measure';
 vi.stubGlobal('location', { search: '?lang=en' });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
 vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [] });
-const { currentLang, nextLang, t } = await import('../../src/i18n');
+const i18n = await import('../../src/i18n'), { currentLang, nextLang } = i18n;
+let { t } = i18n;
 const { fightKnown, fightsFor, weaponFight } = await import('../../src/measure');
-const { fightsOf, needsSlot, offerBox, offerLine, offerPage, healBox, lockable, places, target } = await import('../../src/offers');
+const { fightsOf, healPage, lockable, needsSlot, offerLine, offerPage, target } = await import('../../src/offers');
+const { choosePage, gearPanel, owned, ownPage, refuses, swapPage, tile, wavesLeft } = await import('../../src/gear');
+const { gearAt, levelPrice } = await import('../../src/sim/learning');
 const { statTotal } = await import('../../src/info');
-const { ABILITIES, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, abilitySlot, fits, isPrize, item } = await import('../../src/sim/content');
+const { cooldownText } = await import('../../src/values');
+const { BASE_STATS, CHARACTERS, LEARN, DEFAULT_CHARACTER, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, fits, isPrize, item } = await import('../../src/sim/content');
 const { Sim } = await import('../../src/sim/sim');
 type WeaponId = keyof typeof WEAPONS;
-type AbilityId = keyof typeof ABILITIES;
 type ItemId = keyof typeof ITEMS;
 
 /** Without the pictures, but something stands for each */
 const text = (html: string) => html.replace(/<(img|svg)[^>]*>/g, '*').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 /** Every value of a table: what it is, now, then */
-const values = (html: string) => [...html.matchAll(/<div class="pair"[^>]*><span>(.*?)<\/span><span>(.*?)<\/span><b class="\w*">(.*?)<\/b><b class="(\w*)">(.*?)<\/b>/g)].map(([, label, now, next, mood, by]) => ({ label: text(label!), now: text(now!), next: text(next!), mood, by: text(by!) }));
+const values = (html: string) => [...html.matchAll(/<div class="pair"><span>(.*?)<\/span><span>(.*?)<\/span><b class="\w*">(.*?)<\/b><b class="(\w*)">(.*?)<\/b>/g)].map(([, label, now, next, mood, by]) => ({ label: text(label!), now: text(now!), next: text(next!), mood, by: text(by!) }));
 /** The labels of a line. The words in front of them do not count. */
-const chips = (html: string) => [...html.matchAll(/<i class="(pos|neg|news|dim|)">(.*?)<\/i>/g)].map((m) => m[2]!);
+const chips = (html: string) => [...html.matchAll(/<i class="(pos|neg|goes|form|dim|)">(.*?)<\/i>/g)].map((m) => m[2]!);
 
 function shop(char: keyof typeof CHARACTERS = DEFAULT_CHARACTER) {
   const sim = new Sim(1, 1, { characters: [char] });
@@ -28,8 +31,7 @@ function shop(char: keyof typeof CHARACTERS = DEFAULT_CHARACTER) {
   sim.players[0]!.money = 1e6;
   return { sim, p: sim.players[0]! };
 }
-const weaponOffer = (id: WeaponId): Offer => ({ kind: 'weapon', id, rarity: 0, price: 10, sold: false });
-const abilityOffer = (id: AbilityId): Offer => ({ kind: 'ability', id, rarity: 0, price: 10, sold: false });
+const weaponOffer = (id: WeaponId, tier = 1): Offer => ({ kind: 'weapon', id, tier, rarity: 0, price: 10, sold: false });
 const itemOffer = (id: ItemId): Offer => ({ kind: 'item', id, rarity: item(id).rarity, price: 10, sold: false });
 function buy(sim: InstanceType<typeof Sim>, p: Player, o: Offer, slot: 0 | 1 = 0): Offer {
   p.offers = [o];
@@ -38,39 +40,57 @@ function buy(sim: InstanceType<typeof Sim>, p: Player, o: Offer, slot: 0 | 1 = 0
   return p.offers[0]!;
 }
 const CHARS = Object.keys(CHARACTERS) as (keyof typeof CHARACTERS)[];
-const ITEM_IDS = Object.keys(ITEMS) as ItemId[], ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
+const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 const WEAPON_IDS = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => !isPrize(id));
 /** Somebody who may carry it */
 const carrier = (id: WeaponId) => CHARS.find((c) => fits(c, 0, id) || fits(c, 1, id))!;
-const languages = (check: () => void) => { for (let n = 0; n < 2; n++) { check(); nextLang(); } };
-afterEach(() => { while (currentLang() !== 'en') nextLang(); });
+const languages = (check: () => void) => { for (let n = 0; n < 2; n++) { check(); nextLang(); ({ t } = i18n); } };
+afterEach(() => { while (currentLang() !== 'en') nextLang(); ({ t } = i18n); });
 
 describe('An offer in the shop', () => {
   it('has at most three labels and says how many more there are, in every language', () => {
     const { sim, p } = shop();
     languages(() => {
-      for (const o of [...ITEM_IDS.map(itemOffer), ...ABILITY_IDS.map(abilityOffer), ...WEAPON_IDS.map(weaponOffer)]) {
-        for (const w of fightsOf(o, p, 0)) if (o.kind === 'weapon') weaponFight(...w);
-        const all = chips(offerLine(sim, o, p, 0, 0, false)), more = all.filter((c) => /^\+\d+ (more|weitere)$/.test(c));
+      for (const o of ITEM_IDS.map(itemOffer)) {
+        const all = chips(offerLine(sim, o, p, 0, false)), more = all.filter((c) => /^\+\d+ (more|weitere)$/.test(c));
         expect(all.length - more.length, JSON.stringify(o)).toBeLessThanOrEqual(3);
         expect(all.length, JSON.stringify(o)).toBeGreaterThan(0);
       }
     });
   });
 
+  it('a weapon says its class, what it would replace and in words whether it is better, an item how many there are already', () => {
+    languages(() => {
+      for (const id of WEAPON_IDS) {
+        const { sim, p } = shop(carrier(id)), o = weaponOffer(id, 2);
+        if (p.weapons.some((w) => w.id === id)) continue;
+        for (const w of fightsOf(o, p, null)) weaponFight(...w);
+        const html = offerLine(sim, o, p, 0, false), [goes, better, ...more] = chips(html), old = p.weapons[target(o as Offer & { kind: 'weapon' }, p)];
+        expect(goes, id).toBe(t.shop.instead(`${t.weapons[old.id].name} I`));
+        expect(text(html), id).toContain(t.shop.classes[WEAPONS[id].cat]);
+        // The numbers are in the details
+        expect(better, id).toMatch(/^[^\d%…]+$/);
+        expect(more.join(), id).not.toMatch(/[\d%]/);
+      }
+      const { sim, p } = shop(), line = () => text(offerLine(sim, itemOffer('scope'), p, 0, false));
+      expect(line()).toContain(t.shop.first);
+      p.items.scope = 3;
+      expect(line()).toContain(t.shop.have('3'));
+    });
+  });
+
   it('never hides the catch: every time and condition has a label', () => {
     const { sim, p } = shop();
-    const line = offerLine(sim, itemOffer('pandora'), p, 0, 0, false);
+    const line = offerLine(sim, itemOffer('pandora'), p, 0, false);
     expect(line).toContain(t.shop.brief.next);
     expect(line).toContain(t.shop.brief.wins);
   });
 
   it('shows the stats that an item really leads to', () => {
     for (const id of ITEM_IDS) {
-      const { sim, p } = shop(), o = itemOffer(id), page = offerPage(sim, o, p, 0, false), box = offerBox(sim, o, p, 0);
-      const keys = [...page.matchAll(/data-info="stat:(\w+):/g)].map((m) => m[1] as keyof typeof BASE_STATS), shown = values(page);
-      expect(shown.length, id).toBe(keys.length);
-      const before = keys.map((k) => statTotal(k, p.stats[k]));
+      const { sim, p } = shop(), o = itemOffer(id), shown = values(offerPage(sim, o, p, null, false)), names = new Map((Object.keys(BASE_STATS) as (keyof typeof BASE_STATS)[]).map((k) => [t.stats[k], k]));
+      const keys = shown.map((v) => names.get(v.label.replace(`${t.omens.next} `, ''))!), before = keys.map((k) => statTotal(k, p.stats[k]));
+      expect(keys.every(Boolean), id).toBe(true);
       p.offers = [o];
       sim.buy(p.id, 0, 0);
       if (!p.offers[0]!.sold) continue; // of no use to this one
@@ -78,11 +98,10 @@ describe('An offer in the shop', () => {
         expect(shown[i]!.now, `${id} ${k}`).toBe(text(before[i]!) || '–');
         expect(shown[i]!.next, `${id} ${k}`).toBe(text(statTotal(k, p.stats[k])) || '–');
       });
-      expect(values(box).map((v) => v.next), id).toEqual(shown.map((v) => v.next));
     }
   });
 
-  it('shows the values that the next level of a weapon and an ability really has, and keeps its level when it is sold', () => {
+  it('shows the values that a new weapon really has, and keeps its level when it is sold', () => {
     const check = (sim: InstanceType<typeof Sim>, p: Player, o: Offer, what: string) => {
       for (const w of fightsOf(o, p, 0)) weaponFight(...w);
       const before = offerPage(sim, o, p, 0, false), next = new Map(values(before.split('</section>')[0]!).map((v) => [v.label, v.next]));
@@ -95,39 +114,57 @@ describe('An offer in the shop', () => {
       // What was measured in a fight stands there in place of what is on paper
       for (const v of own) if (next.has(v.label)) expect(next.get(v.label), `${what}: ${v.label}`).toBe(v.next);
     };
-    for (const id of ABILITY_IDS) {
-      const { sim, p } = shop();
-      p.abilities[abilitySlot(id)] = { id, tier: 1 };
-      for (let n = 2; n <= MAX_ABILITY_TIER; n++) check(sim, p, abilityOffer(id), `${id} ${n}`);
-    }
     for (const id of WEAPON_IDS) {
-      const { sim, p } = shop(carrier(id)), slot = fits(p.char, 0, id) ? 0 : 1;
-      p.weapons[slot] = { id, tier: 1 };
-      for (let n = 2; n <= MAX_WEAPON_TIER; n++) check(sim, p, weaponOffer(id), `${id} ${n}`);
+      const slot = fits(carrier(id), 0, id) ? 0 : 1;
+      for (let n = 1; n <= MAX_WEAPON_TIER; n++) {
+        const { sim, p } = shop(carrier(id));
+        // Nobody can buy what they carry
+        for (const w of p.weapons) if (w.id === id) w.id = 'vulcan';
+        check(sim, p, weaponOffer(id, n), `${id} ${n}`);
+      }
     }
   });
 
-  it('asks which weapon a new one replaces only where there are two, and marks the only one otherwise', () => {
+  it('asks which weapon goes only where there are two, and says before anybody has chosen which one it would be', () => {
     for (const char of CHARS) for (const id of WEAPON_IDS) {
-      const { sim, p } = shop(char), o = weaponOffer(id), both = fits(char, 0, id) && fits(char, 1, id);
-      if (!fits(char, 0, id) && !fits(char, 1, id)) continue;
-      const mine = p.weapons.some((w) => w.id === id), html = places(o, p, 0);
-      expect(needsSlot(o, p), `${char} ${id}`).toBe(both && !mine);
-      expect(html.match(/data-slot/g)?.length ?? 0, `${char} ${id}`).toBe(mine ? 0 : both ? 2 : 1);
-      if (!mine) expect(html).toMatch(new RegExp(`data-slot="${target(o, p, 0)}" class="on"`));
-      expect(sim.phase).toBe('shop');
+      const { sim, p } = shop(char), o = weaponOffer(id) as Offer & { kind: 'weapon' }, both = fits(char, 0, id) && fits(char, 1, id);
+      if ((!fits(char, 0, id) && !fits(char, 1, id)) || p.weapons.some((w) => w.id === id)) continue;
+      const at = target(o, p), html = swapPage(sim, o, p, null), what = `${char} ${id}`;
+      expect(fits(char, at, id), what).toBe(true);
+      expect(needsSlot(o, p), what).toBe(both);
+      expect(html.match(/data-slot/g)?.length ?? 0, what).toBe(both ? 2 : 0);
+      if (both) expect(html, what).toContain(`data-slot="${at}" class="on"`);
+      expect(target(o, p, 1), what).toBe(fits(char, 1, id) ? 1 : 0);
     }
+    // The one of its kind, and of two the lower level
+    const { p } = shop(), to = (a: WeaponId, b: WeaponId, tiers: [number, number], id: WeaponId) => { p.weapons = [{ id: a, tier: tiers[0] }, { id: b, tier: tiers[1] }]; return target(weaponOffer(id) as Offer & { kind: 'weapon' }, p); };
+    expect([to('pistol', 'bat', [1, 3], 'katana'), to('bat', 'pistol', [1, 1], 'smg'), to('pistol', 'smg', [2, 1], 'shotgun'), to('pistol', 'smg', [1, 1], 'katana')]).toEqual([1, 1, 1, 0]);
+  });
+
+  it('the question before a swap says what is lost and what is won, with a table that says what its columns are', () => {
+    languages(() => {
+      const { sim, p } = shop(), o = weaponOffer('katana', 2) as Offer & { kind: 'weapon' };
+      p.weapons = [{ id: 'pistol', tier: 2, xp: LEARN.needs[1]! + (LEARN.needs[2]! - LEARN.needs[1]!) / 2 }, { id: 'bat', tier: 1 }];
+      for (const slot of [0, 1] as const) for (const w of fightsOf(o, p, slot)) weaponFight(...w);
+      const html = swapPage(sim, o, p, 0), H = t.shop.heads;
+      expect(text(html)).toContain(`${H.value} ${H.now} ${H.next} ${H.by}`);
+      expect(html.match(/<u /g)!.length).toBe(2 * values(html).length);
+      expect(text(html)).toContain(t.shop.swap.progress(`${t.weapons.pistol.name} II (${t.levels.pistol![1]!.name})`, currentLang() === 'de' ? '50 %' : '50%', 'III').replace(/\u00a0/g, ' '));
+      expect(text(html)).toContain(t.levels.katana![1]!.what!);
+      // Nothing learnt yet: only the weapon itself is lost
+      expect(text(swapPage(sim, o, p, 1))).toContain(`${t.shop.swap.lose} ${t.weapons.bat.name} I ${t.shop.swap.gain}`);
+    });
   });
 
   it('has the same lines before and after the fights were tried out, and then the measured numbers', () => {
-    const { sim, p } = shop(), o = weaponOffer('sledge'), id = 'sledge';
+    const { sim, p } = shop(), id = 'sledge', o = weaponOffer(id) as Offer & { kind: 'weapon' };
     p.weapons = [{ id: 'pistol', tier: 1 }, { id: 'bat', tier: 1 }];
     p.stats.damage += 3; // nobody has asked for these before
-    const wait = offerBox(sim, o, p, 0);
-    expect(values(wait).map((v) => v.now)).toEqual(['…', '…', '…', '…']);
+    const wait = values(swapPage(sim, o, p, 0));
+    expect(wait.map((v) => v.now)).toEqual(['…', '…', '…', '…']);
     for (const w of fightsOf(o, p, 0)) weaponFight(...w);
-    const done = values(offerBox(sim, o, p, 0));
-    expect(done.map((v) => v.label)).toEqual(values(wait).map((v) => v.label));
+    const done = values(swapPage(sim, o, p, 0));
+    expect(done.map((v) => v.label)).toEqual(wait.map((v) => v.label));
     expect(done[0]!.next).toBe(Math.round(weaponFight(id, 1, p.stats).single).toString());
     expect(offerPage(sim, o, p, 0, false)).not.toContain('…');
   });
@@ -135,8 +172,8 @@ describe('An offer in the shop', () => {
   it('has a page for everything in both languages, without anything left open', () => {
     const { sim, p } = shop();
     languages(() => {
-      for (const o of [...ITEM_IDS.map(itemOffer), ...ABILITY_IDS.map(abilityOffer)]) for (const sold of [false, true]) {
-        const html = offerLine(sim, { ...o, sold }, p, 0, 0, false) + offerPage(sim, { ...o, sold }, p, 0, false) + offerBox(sim, { ...o, sold }, p, 0);
+      for (const o of [...ITEM_IDS.map(itemOffer)]) for (const sold of [false, true]) {
+        const html = offerLine(sim, { ...o, sold }, p, 0, false) + offerPage(sim, { ...o, sold }, p, 0, false);
         expect(html, JSON.stringify(o)).not.toMatch(/undefined|NaN|Infinity|\[object/);
       }
     });
@@ -145,17 +182,17 @@ describe('An offer in the shop', () => {
 
 describe('What stands next to the offers', () => {
   it('first aid says what it does, or that nothing is missing', () => {
-    const { p } = shop();
+    const { sim, p } = shop();
     p.hp = p.stats.maxHp;
-    expect(text(healBox(p))).toBe(t.shop.fullHealth);
+    expect(text(healPage(sim, p))).toContain(t.shop.fullHealth);
     p.hp = 20;
-    expect(values(healBox(p))).toEqual([{ label: t.shop.medkit.tag, now: '20', next: '55', mood: 'pos', by: '+35' }]);
-    expect(healBox(p)).toContain(t.shop.medkit.desc);
+    expect(values(healPage(sim, p))[0]).toEqual({ label: t.shop.medkit.tag, now: '20', next: '55', mood: 'pos', by: '+35' });
+    expect(healPage(sim, p)).toContain(t.shop.medkit.desc);
   });
   it('a line has a lock where it can be locked, and shows a locked one to whoever waits', () => {
-    const { sim, p } = shop(), o = itemOffer('vest'), line = () => offerLine(sim, o, p, 0, 3, false);
+    const { sim, p } = shop(), o = itemOffer('vest'), line = () => offerLine(sim, o, p, 3, false);
     expect(line()).toContain(`data-lock="3" data-pad="lock" aria-label="${t.shop.lock}"`);
-    o.locked = { level: 0 };
+    o.locked = true;
     expect(line()).toContain(t.shop.unlock);
     expect(line()).toMatch(/class="row offer r\d [^"]*locked"/);
     p.ready = true;
@@ -163,6 +200,78 @@ describe('What stands next to the offers', () => {
     expect(line()).toContain('<span class="lock on"><svg');
     p.ready = false;
     expect(lockable(p, { ...o, sold: true })).toBe(false);
+  });
+});
+
+describe('The own gear', () => {
+  it('says how much sooner the next level of an ability comes back', () => {
+    const { sim, p } = shop(), cooldown = (tier: number) => text(cooldownText('rage', tier));
+    p.abilities[1] = { id: 'rage', tier: 1 };
+    expect(values(ownPage(sim, p, 3, false))).toContainEqual(expect.objectContaining({ label: t.shop.cooldownName, now: cooldown(1), next: cooldown(2) }));
+  });
+  const learnt = (sim: InstanceType<typeof Sim>, xp: number, tier = 1) => { const p = sim.players[0]!; p.weapons = [{ id: 'pistol', tier, xp }, { id: 'bat', tier: 1 }]; return p; };
+  it('says how far a weapon has come, what the next level brings by its name, and what it costs once it is unlocked', () => {
+    languages(() => {
+      const { sim } = shop(), G = t.shop.gear, form = t.levels.pistol![1]!, first = () => text(gearPanel(sim, p, null, null)[1]!);
+      const p = learnt(sim, LEARN.needs[1]! / 2);
+      p.used = [LEARN.enough, 0];
+      expect(wavesLeft(sim, p, 0)).toBe(2);
+      expect(wavesLeft(sim, p, 1)).toBeNull();
+      expect(first()).toContain(text(G.onTheWay(currentLang() === 'de' ? '50 %' : '50%', 'II', 2)));
+      expect(first()).toContain(`${G.level('II')}: ${form.name}. ${form.what}`);
+      expect(refuses(sim, p, gearAt(p, 0))).toBe(G.locked);
+      p.weapons[0].xp = LEARN.needs[1]!;
+      expect(first()).toContain(`${G.unlocked('II')} ${G.news(form.name!)} ${form.what} * ${G.improve('II')} ${levelPrice(sim, gearAt(p, 0))}`);
+      expect(refuses(sim, p, gearAt(p, 0))).toBe('');
+      p.money = 1;
+      expect(refuses(sim, p, gearAt(p, 0))).toBe(t.shop.poor);
+      expect(text(gearPanel(sim, p, null, 0)[1]!)).toContain(t.shop.poor);
+      p.weapons[0].tier = MAX_WEAPON_TIER;
+      expect(first()).toContain(G.perfect);
+      expect(first()).not.toContain(form.what!);
+    });
+  });
+
+  it('marks the weapon that would make way, and only that one', () => {
+    const { sim, p } = shop(), panel = gearPanel(sim, p, 1, null);
+    expect(panel.map((x) => /class="held[^"]* goes"/.test(x))).toEqual([false, false, true, false, false, false]);
+    expect(text(panel[2]!)).toContain(t.shop.gear.goes);
+  });
+
+  it('has a page about everything, with the values that the next level really has', () => {
+    languages(() => {
+      const { sim, p } = shop();
+      p.items = { scope: 3, vest: 1 };
+      expect(owned(p)).toHaveLength(7);
+      for (const at of owned(p).keys()) {
+        const html = ownPage(sim, p, at, false);
+        expect(html, String(at)).not.toMatch(/undefined|NaN|\[object/);
+        expect(html, String(at)).toContain('<p>');
+      }
+      expect(text(ownPage(sim, p, 5, false))).toContain(t.shop.have('3'));
+    });
+    for (const char of CHARS) for (const at of [0, 1, 2, 3] as const) {
+      const { sim, p } = shop(char), page = () => values(ownPage(sim, p, at, false));
+      const most = at < 2 ? MAX_WEAPON_TIER : MAX_ABILITY_TIER, g = at < 2 ? p.weapons[at as 0 | 1] : p.abilities[(at - 2) as 0 | 1];
+      for (let tier = 1; tier < most - 1; tier++) {
+        g.tier = tier;
+        if (at < 2) for (const n of [tier, tier + 1, tier + 2]) if (WEAPONS[p.weapons[at as 0 | 1].id].kind === 'ranged' || WEAPONS[p.weapons[at as 0 | 1].id].kind === 'melee') weaponFight(p.weapons[at as 0 | 1].id, n, p.stats);
+        const then = new Map(page().map((v) => [v.label, v.next]));
+        g.tier = tier + 1;
+        for (const v of page()) if (then.has(v.label)) expect(v.now, `${char} ${g.id} ${tier}: ${v.label}`).toBe(then.get(v.label));
+      }
+    }
+  });
+
+  it('has room for two things that the next level can be, at the same price', () => {
+    const { sim } = shop(), p = learnt(sim, LEARN.needs[1]!), step = (name: string) => ({ picture: '<img>', name, what: `${name} does this.`, price: 20 }), two = [step('One'), step('Two')];
+    const small = tile(sim, p, 0, false, false, two);
+    expect(small.match(/class="up"/g)).toHaveLength(2);
+    expect(text(small)).toContain('One does this.');
+    const page = choosePage(two, 2, 1);
+    expect(page.match(/data-slot/g)).toHaveLength(2);
+    expect(page).toContain('data-slot="1" class="on"');
+    expect(text(page)).toContain('Two does this.');
   });
 });
 

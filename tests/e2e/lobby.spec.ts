@@ -308,16 +308,20 @@ for (const language of ['en', 'de']) test(`in the window of a laptop nothing lie
     for (const p of sim.players) {
       p.money = 1234; p.hp = 5;
       p.offers = [
-        { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false },
-        { kind: 'ability', id: 'blink', rarity: 2, price: 48, sold: false }, { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false },
+        { kind: 'weapon', id: 'katana', tier: 1, rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false },
+        { kind: 'item', id: 'watch', rarity: 2, price: 48, sold: false }, { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false },
       ];
     }
   });
   await inMode(frame, 'shop');
   found.push(...await misplaced(at, frame));
-  // The details of an offer
+  // The details of an offer, and the question before a weapon is replaced
   await press(at, 'Maximilian', 'rt');
   found.push(...await misplaced(at, frame));
+  await press(at, 'Maximilian', 'a');
+  await expect(frame.locator('.swap')).toBeVisible();
+  found.push(...await misplaced(at, frame));
+  await press(at, 'Maximilian', 'b');
   for (const name of ['Maximilian', 'Constantin']) at.hold(name, { buttons: ['y'] });
   await inMode(frame, 'game');
   for (const name of ['Maximilian', 'Constantin']) at.hold(name);
@@ -325,6 +329,25 @@ for (const language of ['en', 'de']) test(`in the window of a laptop nothing lie
   await inMode(frame, 'over');
   found.push(...await misplaced(at, frame));
   expect(found).toEqual([]);
+  at.check();
+});
+
+for (const language of ['en', 'de']) test(`with the keyboard the words on the buttons of the shop are whole, their room for the names on a phone is not needed (${language})`, async ({ browser, baseURL }) => {
+  const [at, frame] = await open(browser, baseURL, [KEYS], language);
+  await expect(async () => { await type(at, 'Enter'); expect((await look(frame)).mode).toBe('game'); }).toPass(SLOW);
+  await calm(frame);
+  await frame.evaluate(() => {
+    const { sim } = (window as any).__ROTBOX__;
+    sim.openShop();
+    Object.assign(sim.players[0], { money: 500, hp: 5, offers: [{ kind: 'weapon', id: 'katana', tier: 1, rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }] });
+  });
+  await inMode(frame, 'shop');
+  for (const [width, height] of LAPTOPS) {
+    await at.page().setViewportSize({ width, height });
+    await frames(frame as unknown as Page, 6);
+    await expect(frame.locator('.deal > *')).toHaveCount(3);
+    expect.soft(await frame.locator('.deal span, .foot span').evaluateAll((all) => all.filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), `${width} x ${height}`).toEqual([]);
+  }
   at.check();
 });
 

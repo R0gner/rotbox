@@ -264,13 +264,15 @@ describe('Shop', () => {
     expect(s.buy(0, 1)).toBe(false);
   });
 
-  it('a weapon goes into the chosen slot, a duplicate levels up', () => {
+  it('a weapon goes into the chosen slot at its level, and the one that was there is gone with its experience', () => {
     const s = shop(1000), p = s.players[0]!;
-    p.offers[1] = { kind: 'weapon', id: 'shotgun', rarity: 1, price: 10, sold: false };
-    p.offers[2] = { kind: 'weapon', id: 'pistol', rarity: 0, price: 10, sold: false };
-    s.buy(0, 1, 1);
-    s.buy(0, 2, 1);
-    expect(p.weapons).toEqual([{ id: 'pistol', tier: 2 }, { id: 'shotgun', tier: 1 }]);
+    p.weapons[1].xp = 20;
+    p.offers[1] = { kind: 'weapon', id: 'shotgun', tier: 2, rarity: 1, price: 10, sold: false };
+    p.offers[2] = { kind: 'weapon', id: 'pistol', tier: 1, rarity: 0, price: 10, sold: false };
+    expect(s.buy(0, 1, 1)).toBe(true);
+    // Nobody carries the same one twice
+    expect(s.buy(0, 2, 1)).toBe(false);
+    expect(p.weapons).toEqual([{ id: 'pistol', tier: 1 }, { id: 'shotgun', tier: 2 }]);
   });
 
   it('starts only when everyone is ready', () => {

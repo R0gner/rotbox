@@ -13,12 +13,6 @@ const sim = <T>(page: Page, what: string) => page.evaluate((code) => new Functio
 const tap = async (page: Page, key: string) => { await page.keyboard.press(key, { delay: 60 }); await frames(page); };
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
 
-/** What the engineer finds in the shop: the turret one level up, and nothing else that could be selected first */
-const stock = (s: any, pid: number, id: string, rarity: number) => {
-  s.players[pid].money = 900;
-  s.players[pid].offers = [{ kind: id === 'turret' ? 'ability' : 'weapon', id, price: 40, rarity, sold: false }];
-};
-
 test('lab: every level of the turret has its name, its picture and its sentence, and stands there as itself', async ({ page }) => {
   await page.goto('/?lab=engineer');
   await expect(page.locator('body')).toHaveClass(/loaded/);
@@ -37,25 +31,29 @@ test('lab: every level of the turret has its name, its picture and its sentence,
   await shot(page, 'levels-lab');
 });
 
-test('shop: the card says what the next level is, and buying it shows the new form without holding anybody up', async ({ page }) => {
+test('shop: the gear says what the next level is, and buying it shows the new form without holding anybody up', async ({ page }) => {
   await page.goto('/?seed=5');
   await expect(page.locator('body')).toHaveClass(/loaded/);
   await tap(page, 'Space'); await tap(page, 'Enter');
   await mode(page).toBe('game');
-  await page.evaluate((code) => {
+  await page.evaluate(() => {
     const s = (window as any).__ROTBOX__.sim, p = s.players[0];
     p.abilities[1] = { id: 'turret', tier: 1 };
     s.openShop();
-    new Function('s', 'pid', 'id', 'rarity', `(${code})(s, pid, id, rarity)`)(s, 0, 'turret', 1);
-  }, stock.toString());
+    p.money = 900;
+  });
   await mode(page).toBe('shop');
   await frames(page);
-  const cols = page.locator('#shopCols');
-  // The name stays, what the form is called is an addition
-  await expect(cols.locator('[data-row="0"] b').first()).toHaveText('Turret II');
-  await expect(cols).toContainText('Flame Tower');
+  const turret = page.locator('[data-gear="3"]'), details = page.locator('.about');
+  await expect(turret).toContainText('Upgrade to II');
+  await turret.hover();
+  await expect(turret).toHaveClass(/cur/);
+  await tap(page, 'KeyR');
+  await expect(details).toContainText('Level II brings');
+  await expect(details).toContainText('Flame Tower');
   await shot(page, 'levels-offer');
-  await page.locator('[data-row="0"]').first().click();
+  await tap(page, 'KeyR');
+  await turret.click();
   const moment = page.locator('.levelup');
   await expect(moment.locator('b')).toHaveText('Turret II');
   await expect(moment.locator('small')).toHaveText('Flame Tower');
@@ -68,13 +66,9 @@ test('shop: the card says what the next level is, and buying it shows the new fo
   await page.waitForTimeout(250);
   await expect(moment).toHaveCount(0, { timeout: 100 });
   // The last level is the bigger moment
-  await page.evaluate((code) => {
-    const s = (window as any).__ROTBOX__.sim;
-    s.players[0].abilities[1].tier = 4;
-    new Function('s', 'pid', 'id', 'rarity', `(${code})(s, pid, id, rarity)`)(s, 0, 'turret', 4);
-  }, stock.toString());
-  await expect(cols).toContainText('Bastion');
-  await page.locator('[data-row="0"]').first().click();
+  await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.abilities[1].tier = 4; p.money = 2000; });
+  await expect(turret).toContainText('Upgrade to V');
+  await turret.click();
   await expect(page.locator('.levelup.last')).toContainText('Bastion');
   await page.waitForTimeout(700);
   await shot(page, 'levels-last');
@@ -123,10 +117,9 @@ test('online: one player levels up, the other one sees the new form', async ({ b
   const s = room.sim!;
   s.players[0]!.abilities[1] = { id: 'turret', tier: 1 };
   s.openShop();
-  stock(s, 0, 'turret', 1);
+  s.players[0]!.money = 900;
   for (const p of [a, b]) await mode(p).toBe('shop');
-  await expect(a.locator('#shopCols')).toContainText('Flame Tower');
-  await a.locator('[data-row="0"]').first().click();
+  await a.locator('[data-gear="3"]').click();
   await expect(a.locator('.levelup')).toContainText('Flame Tower');
   expect(s.players[0]!.abilities[1]).toEqual({ id: 'turret', tier: 2 });
   await expect.poll(() => sim<number>(b, 'sim.players[0].abilities[1].tier')).toBe(2);

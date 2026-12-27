@@ -1,6 +1,7 @@
 /** Knight: see CHARACTERS in content.ts */
 import { halt } from '../bosses/digger';
 import { byTier, BASH, SHIELD, TAUNT, ZOMBIES, ZONES, Z_BRUTE, isBig, isBoss, levelPower, gearScale, phasedIn } from '../content';
+import { parried } from '../learning';
 import { rulesOf } from '../levels';
 import { BTN_ABILITY1, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, TICK, angleDiff, type Player, type Sim } from '../sim';
 import { foes } from '../duel';
@@ -177,6 +178,7 @@ function zombieAt(sim: Sim, x: number, y: number): number {
 function block(sim: Sim, p: Player, shield: Shield, how: 0 | 1 | 2, absorbed: number): void {
   sim.events.push({ t: 'block', player: p.id, how });
   sim.countUse(p, SOURCE[shield.id]);
+  parried(sim, p, SOURCE[shield.id], absorbed);
   // For shields "hits" holds the damage that was kept away
   from(p.round, SOURCE[shield.id]).hits += absorbed;
 }

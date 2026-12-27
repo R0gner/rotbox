@@ -550,12 +550,32 @@ export const en = {
     useless: 'No use to you',
     /** Next to the button that has to be held */
     hold: 'hold',
-    /** In front of the weapons that a new one can replace */
-    instead: 'replaces',
+    /** Headings: what is for sale, and what this player has */
+    groups: { weapon: 'New weapon', item: 'Items', gear: 'Your gear' },
+    instead: (what: string) => `replaces ${what}`,
+    /** An item is always one more, whether there are some already or not */
+    first: 'new for you', firstShort: 'new', have: (n: string) => `have ${n}×`,
+    gear: {
+      place: (n: string) => `Weapon ${n}`, goes: 'Would be replaced', level: (n: string) => `Level ${n}`,
+      unlocked: (level: string) => `Level ${level} unlocked`, news: (name: string) => `New: ${name}.`,
+      /** waves: about how many more, if that can be said */
+      onTheWay: (percent: string, level: string, waves: number | null) => `${percent} to level ${level}${waves ? `, about ${waves === 1 ? 'one wave' : `${waves} waves`}` : ''}`,
+      perfect: 'Highest level', improve: (level: string) => `Upgrade to ${level}`, improveIt: 'Upgrade', locked: 'Use it more first',
+      learning: 'A weapon learns by being used. A full bar unlocks the next level.',
+    },
+    swap: {
+      title: 'Swap weapon?', have: 'yours', lose: 'You lose', gain: 'You gain', which: 'Which weapon do you give up?', keep: 'Keep', go: 'Swap',
+      /** The next level can be one of two */
+      choose: (level: string) => `Which level ${level}?`,
+      progress: (what: string, percent: string, level: string) => `${what} and ${percent} of the way to level ${level}`,
+    },
+    /** Above the numbers */
+    heads: { value: 'Value', before: 'before', after: 'after', now: 'now', next: 'new', by: 'difference' },
+    /** What one of a class is called, see categories for all of them */
+    classes: { gun: 'Gun', fire: 'Fire', bow: 'Bow', magic: 'Magic', thrown: 'Thrown', blade: 'Blade', heavy: 'Heavy', shield: 'Shield', tool: 'Tool', crate: 'Out of a crate' },
     /** Labels of an offer: at most three, so they are short */
-    brief: { damage: 'Damage', single: 'One target', crowd: 'Crowd', range: 'Range', move: 'Speed', next: 'Next wave', every: 'Every wave', grows: 'Per wave', wins: 'Bet', shift: (count: string, health: string) => `${count} zombies, ${health} health` },
+    brief: { crowds: 'Better against crowds', singles: 'Better against one target', notCrowds: 'Worse against crowds', notSingles: 'Worse against one target', next: 'Next wave', every: 'Every wave', grows: 'Per wave', wins: 'Bet', shift: (count: string, health: string) => `${count} zombies, ${health} health` },
     more: (n: string) => `+${n} more`,
-    news: 'Something new',
     versus: (what: string) => `Compared to ${what}`,
     changes: 'What changes', values: 'Values', waves: 'Waves, coins and bets',
     newAt: (level: string) => `New at level ${level}`, nextLevel: (level: string) => `Level ${level} brings`, lastLevel: 'This is the last level.',
@@ -575,13 +595,13 @@ export const en = {
     level: (n: string, of: string) => `Level ${n} of ${of}`,
     seconds: (s: string) => `${s} s`,
     perSecond: (v: string) => `${v}/s`,
-    table: { stat: 'Stat', base: 'Base', change: 'Items', total: 'Total', min: 'min.', max: 'max.', weapons: 'Weapons', hit: 'Hit', rate: 'Attacks/s', dps: 'Damage/s', abilities: 'Abilities', cooldown: 'Cooldown' },
-    blocks: (damage: string) => `blocks ${damage} damage`,
+    table: { stat: 'Stat', base: 'Base', change: 'Items', total: 'Total', min: 'min.', max: 'max.' },
     compare: {
       single: 'Damage/s, one target', crowd: 'Damage/s, crowd', move: 'Speed while attacking', overall: 'Overall', damage: 'Damage', toughness: 'Toughness', pace: 'Pace',
       muchMore: 'Much more damage', more: 'More damage', equal: 'About the same damage', less: 'Less damage', muchLess: 'Much less damage',
       forCrowds: 'Better against crowds, worse against a single target', forSingles: 'Better against a single target, worse against crowds',
       farther: 'more range', closer: 'less range', faster: 'faster while attacking', slower: 'slower while attacking', noRanged: 'nothing left for long range', but: 'but',
+      blocksMore: 'blocks more', blocksEqual: 'blocks about the same', blocksLess: 'blocks less', lighter: 'lighter', heavier: 'heavier',
     },
   },
 

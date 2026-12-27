@@ -85,7 +85,7 @@ describe('Computer players', () => {
       p.weapons[0] = { ...p.weapons[0], id: own, tier };
       s.openShop();
       p.money = 100;
-      p.offers = [{ ...p.offers[0]!, kind: 'weapon', id, price: 30, sold: false } as Offer];
+      p.offers = [{ ...p.offers[0]!, kind: 'weapon', id, tier: 1, price: 30, sold: false } as Offer];
       new Bots(1).shop(s);
       return p.weapons[0].id === id;
     };
@@ -102,8 +102,8 @@ describe('Computer players', () => {
       const s = new Sim(3, 1, { characters: [char] }), p = s.players[0]!;
       p.cpu = 'normal';
       s.openShop();
-      p.money = 60;
-      p.offers = [{ kind: 'weapon', id, rarity: 2, price: 60, sold: false }];
+      p.money = 100; // enough for a level of an ability as well
+      p.offers = [{ kind: 'weapon', id, tier: 1, rarity: 2, price: 60, sold: false }];
       new Bots(1).shop(s);
       return p.weapons.some((w) => w.id === id);
     };

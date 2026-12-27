@@ -21,6 +21,7 @@ import { readFileSync } from 'node:fs';
 import { Bots, type BotSkill } from '../../src/sim/bot';
 import { BOT_SKILLS, CHARACTERS, ENEMIES, ITEMS, ZOMBIES, item, priceScale, type CharacterId, type ItemId } from '../../src/sim/content';
 import { onTheWay } from '../../src/sim/coins';
+import { PLACES, gearAt, learntTier, levelPrice, standing } from '../../src/sim/learning';
 import { Sim, TICK, type Player } from '../../src/sim/sim';
 import { applyChanges, arg, listed, simulation } from './options';
 
@@ -44,6 +45,8 @@ interface Till {
   healing: number;
   spent: number;
   bought: number;
+  /** Of these the levels of the own gear, which are no offers. can, within and offers count those that can be bought as well. */
+  levels?: number;
   rerolls: number;
 }
 
@@ -116,6 +119,8 @@ interface Mate {
   /** Levels of both abilities and of both weapons, and which weapons */
   abilities: number[];
   tiers: number[];
+  /** The level that the experience of each weapon is enough for */
+  learnt?: number[];
   weapons: string[];
   maxHp: number;
   armor: number;
@@ -143,7 +148,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   const KINDS = ENEMIES as readonly string[], LOOTER = KINDS.indexOf('looter'), BROOD = KINDS.indexOf('brood'), DIGGER = KINDS.indexOf('digger'), EGG = KINDS.indexOf('egg');
   const lives = (type: number) => { for (let i = 0; i < sim.zn; i++) if (sim.ztype[i] === type && sim.zhp[i]! > 0) return true; return false; };
   const motherly = () => lives(BROOD), deed = (what: Deed) => ((now.deeds ??= {})[what] ??= [0, 0]);
-  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0, each: sim.players.map((p) => ({ abilities: p.abilities.map((a) => a.tier), tiers: p.weapons.map((x) => x.tier), weapons: p.weapons.map((x) => x.id), maxHp: Math.round(p.stats.maxHp), armor: Math.round(p.stats.armor), dealt: {} })) }; landed.clear(); still = 0; rounds.push(now); };
+  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0, each: sim.players.map((p) => ({ abilities: p.abilities.map((a) => a.tier), tiers: p.weapons.map((x) => x.tier), learnt: p.weapons.map(learntTier), weapons: p.weapons.map((x) => x.id), maxHp: Math.round(p.stats.maxHp), armor: Math.round(p.stats.armor), dealt: {} })) }; landed.clear(); still = 0; rounds.push(now); };
   const hurt = sim.hurtPlayer.bind(sim);
   const unhurt = chars.map(() => 0);
   sim.hurtPlayer = (p: Player, dmg, x, y, by, how) => {
@@ -168,6 +173,15 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     if (!ok || !o || !t) return ok;
     t.spent += price;
     t.bought++;
+    return ok;
+  };
+  const level = sim.levelUp.bind(sim);
+  sim.levelUp = (pid, place) => {
+    const price = levelPrice(sim, gearAt(sim.players[pid]!, place)), ok = level(pid, place), t = now.shop?.[pid];
+    if (!ok || !t) return ok;
+    t.spent += price;
+    t.bought++;
+    t.levels = (t.levels ?? 0) + 1;
     return ok;
   };
   sim.heal = (pid) => {
@@ -244,7 +258,8 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
 }
 
 function till(sim: Sim, p: Player): Till {
-  const prices = p.offers.map((o) => o.price).sort((a, b) => a - b);
+  const levels = PLACES.map((n) => gearAt(p, n)).filter((g) => standing(sim, g) === 'open').map((g) => levelPrice(sim, g));
+  const prices = [...p.offers.map((o) => o.price), ...levels].sort((a, b) => a - b);
   const pay = (money: number) => {
     let left = money - sim.medkitPrice(p), n = 0;
     for (const price of prices) if ((left -= price) >= 0) n++;
@@ -276,7 +291,7 @@ function counter(all: Till[]): string {
   // Another version may not have counted that
   if (!all.length) return 'shop: unknown';
   const of = (f: (t: Till) => number, digits = 1) => mean(all.map(f)).toFixed(digits);
-  return `shop: money ${of((t) => t.money, 0)} (median ${middle(all.map((t) => t.money))}), healing ${of((t) => t.healing, 0)}, can pay ${of((t) => t.can)} (median ${middle(all.map((t) => t.can))}), ${(100 * mean(all.map((t) => t.within / t.offers))).toFixed(0)}% of the offers within the money, mean price ${of((t) => t.price, 0)}, bought ${of((t) => t.bought)}, rerolled ${of((t) => t.rerolls)}`;
+  return `shop: money ${of((t) => t.money, 0)} (median ${middle(all.map((t) => t.money))}), healing ${of((t) => t.healing, 0)}, can pay ${of((t) => t.can)} (median ${middle(all.map((t) => t.can))}), ${(100 * mean(all.map((t) => t.within / t.offers))).toFixed(0)}% of the offers within the money, mean price ${of((t) => t.price, 0)}, bought ${of((t) => t.bought)} (levels ${of((t) => t.levels ?? 0)}), rerolled ${of((t) => t.rerolls)}`;
 }
 
 function report(skill: string, runs: Run[]): void {
@@ -294,6 +309,7 @@ function report(skill: string, runs: Run[]): void {
   const share = (a: number, b: number) => `${((100 * a) / (b || 1)).toFixed(0)}%`, all = rounds.length;
   console.log(`  supply drops in ${share(sum((r) => r.drops ?? 0), all)} of the waves, opened ${share(sum((r) => r.dropsOpened ?? 0), sum((r) => r.drops ?? 0))}; generators in ${share(sum((r) => r.generators ?? 0), all)}, started ${share(sum((r) => r.started ?? 0), sum((r) => r.generators ?? 0))}`);
   if (!process.argv.includes('--waves')) return;
+  levels(runs);
   for (let wave = 1; wave <= w[n - 1]!; wave++) {
     // Only waves that were survived
     const all = runs.flatMap((r) => r.rounds.filter((x) => x.wave === wave && x.wave < r.wave)), died = runs.filter((r) => r.wave === wave).length;
@@ -305,6 +321,17 @@ function report(skill: string, runs: Run[]): void {
     const falls = `hardest hit ${hits[hits.length >> 1]!.toFixed(0)}% (one in twenty ${hits[Math.floor(hits.length * 0.95)]!.toFixed(0)}%), fell within 2 s ${everyone.reduce((all, r) => all + (r.sudden ?? 0), 0)}${ends.length ? `, first end after ${Math.min(...ends).toFixed(0)} s` : ''}`;
     const by = [...ENEMIES.filter((k) => k !== 'looter' && k !== 'egg'), 'other'].map((k) => `${k} ${col((r) => 100 * (r.by[k] ?? 0))}`).join(' ');
     console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  ${falls}  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop ?? []))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k] ?? 0, 1)).join(' ')}${all.some((r) => r.eggs) ? `  eggs hatched ${col((r) => r.hatched ?? 0, 1)} of ${col((r) => r.eggs ?? 0, 1)}, destroyed ${col((r) => r.broken ?? 0, 1)}, she lived ${col((r) => r.mother ?? 0)} s and got furious in ${col((r) => 100 * (r.mad ?? 0))}%` : ''}${all.some((r) => r.digger) ? `  the Gravedigger lived ${col((r) => r.digger ?? 0)} s, ${(['up', 'blow', 'thud'] as const).map((d) => `${d} ${col((r) => r.deeds?.[d]?.[0] ?? 0, 1)} hurt ${col((r) => r.deeds?.[d]?.[1] ?? 0, 1)}`).join(', ')}` : ''}`);
+  }
+}
+
+/** How good the gear is that everybody goes into a wave with: of the weapon with the higher level, of the other one, and of the abilities. In brackets what the experience is enough for. */
+function levels(runs: Run[]): void {
+  const mates = (wave: number) => runs.flatMap((r) => r.rounds.filter((x) => x.wave === wave).flatMap((x) => x.each ?? []));
+  for (const wave of [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]) {
+    const all = mates(wave);
+    if (!all.length) continue;
+    const of = (f: (m: Mate) => number) => mean(all.map(f)).toFixed(1), high = (l: number[] = [0]) => Math.max(...l), low = (l: number[] = [0]) => Math.min(...l);
+    console.log(`  levels before wave ${String(wave).padStart(2)}: better weapon ${of((m) => high(m.tiers))} (${of((m) => high(m.learnt))}), other ${of((m) => low(m.tiers))} (${of((m) => low(m.learnt))}), abilities ${of((m) => mean(m.abilities))}`);
   }
 }
 

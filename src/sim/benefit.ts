@@ -1,8 +1,6 @@
 /** Which offers of the shop are of any use to a player. The server refuses the others, the shop greys them out. */
-import {
-  CHARACTERS, DODGE_MAX, REROLL_LEAST, isGood, item, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, fits, weapon, type AbilityId, type Stats, type WeaponDef, type WeaponId,
-} from './content';
-import type { Offer, Player } from './sim';
+import { DODGE_MAX, REROLL_LEAST, isGood, item, WEAPONS, fits, weapon, type AbilityId, type ItemId, type Stats, type WeaponDef, type WeaponId } from './content';
+import type { Player } from './sim';
 
 /** The player has such a weapon, or can get one */
 const canCarry = (p: Player, is: (d: WeaponDef) => boolean) =>
@@ -25,18 +23,15 @@ const HELPS: Partial<Record<keyof Stats, (p: Player) => boolean>> = {
 /** Nobody lends anything to somebody who already gives away so many percent of their coins */
 const MOST_DEBT = -48;
 
+type Ware = { kind: 'item'; id: ItemId } | { kind: 'weapon'; id: WeaponId };
 /** One effect that helps is enough. What an item takes away does not matter here. */
-export function helps(p: Player, o: Offer): boolean {
+export function helps(p: Player, o: Ware): boolean {
   switch (o.kind) {
     case 'item': {
       const { mods, next, grows, wins, coins } = item(o.id), all = [mods, next, grows, wins?.mods].flatMap((m) => Object.entries(m ?? {}) as [keyof Stats, number][]);
       return !!wins?.coins || (!!coins && p.stats.greed > MOST_DEBT) || all.some(([k, n]) => isGood(k, n) && (HELPS[k]?.(p) ?? true));
     }
-    // Utility and special belong to the character: only what a player has gets better
-    case 'ability': return (p.abilities.find((a) => a.id === o.id)?.tier ?? MAX_ABILITY_TIER) < MAX_ABILITY_TIER;
-    case 'weapon': {
-      const own = p.weapons.find((w) => w.id === o.id);
-      return own ? own.tier < MAX_WEAPON_TIER : CHARACTERS[p.char].slots.some((_, slot) => fits(p.char, slot as 0 | 1, o.id));
-    }
+    // What somebody has already gets better by its levels, see learning.ts
+    case 'weapon': return !p.weapons.some((w) => w.id === o.id) && (fits(p.char, 0, o.id) || fits(p.char, 1, o.id));
   }
 }

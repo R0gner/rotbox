@@ -161,23 +161,22 @@ for (const lang of ['en', 'de'] as const) {
       }
       s.openShop();
       s.players[1].money = 0;
-      s.players[0].offers = [{ kind: 'item', id: 'vest', rarity: 1, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false }, { kind: 'ability', id: s.players[0].abilities[0].id, rarity: 0, price: 48, sold: true }];
-      s.players[1].offers[0] = { kind: 'item', id: 'iou', rarity: 0, price: 0, sold: false }; // coins in a chip
+      s.players[0].offers = [{ kind: 'weapon', id: 'katana', tier: 1, rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'vest', rarity: 1, price: 30, sold: false }, { kind: 'item', id: 'watch', rarity: 1, price: 48, sold: true }];
+      s.players[1].offers[2] = { kind: 'item', id: 'iou', rarity: 0, price: 0, sold: false }; // coins in a chip
       return s.players[0].offers.length;
     });
     await mode(page).toBe('shop');
-    await expect(page.locator('.col').first().locator('[data-info^="weapon:katana"]')).toBeVisible(); // these offers, not the ones before
+    await expect(page.locator('.col').first().locator('.offer', { hasText: 'Katana' })).toBeVisible(); // these offers, not the ones before
     await expect(page.locator('.offer', { hasText: '…' })).toHaveCount(0); // what the weapons do is still being tried out
     await check(page, 'shop-offers', offers * 2);
-    // The mouse on the picture itself: that lets it through to what is explained
-    for (const [what, name] of [['.row[data-info^="weapon:katana"]', 'weapon'], ['.row[data-info^="item:vest"]', 'item'], ['.row[data-info^="ability"]', 'ability']] as const) {
-      const r = (await page.locator('.col').first().locator(what).first().locator('.icon').first().boundingBox())!;
-      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 3 });
-      await expect(page.locator('#info header .icon')).toBeVisible();
-      await check(page, `info-${name}`, offers * 2 + 1);
-      await page.mouse.move(5, 5);
-      await expect(page.locator('#info')).toBeHidden();
-    }
+    // The question before a weapon is replaced, and everything about something of the gear
+    await press(page, 0, 0);
+    await expect(page.locator('.swap')).toBeVisible();
+    await check(page, 'shop-swap', offers);
+    await press(page, 0, 1); await press(page, 0, 15); await press(page, 0, 7);
+    await expect(page.locator('.about')).toHaveCount(1);
+    await check(page, 'shop-gear', offers);
+    await press(page, 0, 7); await press(page, 0, 1);
     for (const name of ['stats', 'round']) {
       for (const pad of [0, 1]) await press(page, pad, 8);
       await check(page, `shop-${name}`, 8);
@@ -244,11 +243,11 @@ test('icons keep their place with four players in a small window', async ({ page
   await page.evaluate(() => {
     const s = (window as any).__ROTBOX__.sim;
     s.openShop();
-    for (const p of s.players) p.offers = [{ kind: 'weapon', id: 'hammer', rarity: 1, price: 148, sold: false }, { kind: 'ability', id: 'medpack', rarity: 1, price: 134, sold: false }, { kind: 'weapon', id: 'flamer', rarity: 2, price: 160, sold: false }];
+    for (const p of s.players) p.offers = [{ kind: 'weapon', id: 'hammer', tier: 2, rarity: 1, price: 148, sold: false }, { kind: 'weapon', id: 'flamer', tier: 3, rarity: 2, price: 160, sold: false }, { kind: 'item', id: 'pandora', rarity: 3, price: 134, sold: false }];
   });
   await mode(page).toBe('shop');
   for (const name of ['offers', 'stats', 'round']) {
-    await check(page, `small-shop-${name}`, 16);
+    await check(page, `small-shop-${name}`, name === 'offers' ? 16 : 8);
     for (const pad of [0, 1, 2, 3]) await press(page, pad, 8);
   }
 });

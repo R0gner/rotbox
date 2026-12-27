@@ -241,11 +241,11 @@ describe('Supplies', () => {
     expect([p.ammo, p.reload]).toEqual([[12, 0], 0]);
     (s as unknown as { openShop: () => void }).openShop();
     p.money = 1000;
-    for (const [index, id] of [[1, 'shotgun'], [2, 'shotgun']] as const) {
-      p.offers[index] = { kind: 'weapon', id, rarity: 1, price: 1, sold: false };
+    p.offers[1] = { kind: 'weapon', id: 'shotgun', tier: 1, rarity: 1, price: 1, sold: false };
+    for (const bought of [() => s.buy(0, 1, 1), () => { p.weapons[1].xp = 1e3; return s.levelUp(0, 1); }]) {
       p.ammo = [0, 0];
       p.reload = 1;
-      s.buy(0, index, 1);
+      expect(bought()).toBe(true);
       expect([p.ammo, p.reload]).toEqual([[12, 6], 0]);
     }
     expect(s.addPlayer(1).ammo).toEqual([12, 0]);

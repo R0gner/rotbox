@@ -5,7 +5,7 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, charred, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
+  byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
@@ -17,6 +17,7 @@ import { arenaStep, enterArena, felled, openArena, roundGold, startRound, type A
 import { foes, hit, stunned, type Blow } from './duel';
 import { SOURCE, SOURCES, addTally, countHit, from, newTally, type Source, type Tally } from './tally';
 import { helps } from './benefit';
+import { PLACES, arrivalTier, canLevel, gearAt, levelPrice, practise, usualXp, type Arm, type Place } from './learning';
 import { divide, onTheWay, stepCoins, type Coin } from './coins';
 import { gather, isOdd, judge, settle, tooMuch } from './omens';
 import { FORMS, KITS, KIT_ABILITIES, KIT_LASTING, KIT_RECASTS, KIT_STEPS, KIT_USABLE } from './kits';
@@ -80,17 +81,12 @@ export interface GameSetup {
   rounds: number;
 }
 
-/** locked: stays when the others are rerolled, and for the next shop. level: what the player had of it then, 0 is nothing */
-interface Priced { rarity: Rarity; price: number; sold: boolean; locked?: { level: number } }
+/** locked: stays when the others are rerolled, and for the next shop */
+interface Priced { rarity: Rarity; price: number; sold: boolean; locked?: true }
+/** Only what somebody does not have yet: levels of the own gear are bought apart from the offers, see learning.ts. tier: the level the weapon comes at */
 export type Offer = Priced & (
   | { kind: 'item'; id: ItemId }
-  | { kind: 'weapon'; id: WeaponId }
-  | { kind: 'ability'; id: AbilityId });
-
-/** The level that a player has of what is offered, 0 without it and for items */
-const levelOf = (p: Player, o: Offer): number => (o.kind === 'item' ? 0 : (o.kind === 'weapon' ? p.weapons : p.abilities).find((x) => x.id === o.id)?.tier ?? 0);
-/** What the own level does to the price of a weapon: upgrades get more expensive with every one */
-const levelShare = (level: number): number => (level ? upgradePrice(level) : 1);
+  | { kind: 'weapon'; id: WeaponId; tier: number });
 
 /** Choices made before a run starts. Everything left out keeps its default. */
 export interface GameSetup {
@@ -109,7 +105,9 @@ export interface Player {
   hp: number;
   alive: boolean;
   invuln: number;
-  weapons: [{ id: WeaponId; tier: number }, { id: WeaponId; tier: number }];
+  weapons: [Arm, Arm];
+  /** What has been done with each of them in this wave, compared with what falls to one player, see learning.ts */
+  used: [number, number];
   /** The own weapons while one out of a crate is in both hands, see crates.ts. Seconds until somebody knows what they have found, and what it will be: only the server knows. */
   aside: Aside | null;
   reel: number;
@@ -546,7 +544,7 @@ export class Sim {
     const { weapons: [w1, w2], abilities: [a1, a2] } = CHARACTERS[char], stats = characterStats(char);
     return {
       id, char, x, y, px: x, py: y, kx: 0, ky: 0, moving: false, face, hp: stats.maxHp, alive: true, invuln: 0,
-      weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], aside: null, reel: 0, prize: null, weaponCd: [0, 0], active: 0, swap: 0, using: 0,
+      weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], used: [0, 0], aside: null, reel: 0, prize: null, weaponCd: [0, 0], active: 0, swap: 0, using: 0,
       ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, slowmo: 0, raise: 0, worn: 0,
       swing: 0, swingDir: 1, abilities: [{ id: a1, tier: 1 }, { id: a2, tier: 1 }], abilityCd: [0, 0],
       dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, souls: 0, beat: [0, 0], stock: [0, 0], after: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, dose: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
@@ -564,8 +562,11 @@ export class Sim {
     const mate = this.players.find((p) => p.alive);
     const p = this.newPlayer(pid, mate?.x ?? WORLD_W / 2, mate?.y ?? WORLD_H / 2, 0, char);
     // Latecomers get a good part of what the others could have earned so far
-    p.money = latecomerPurse(this.wave - (this.phase === 'shop' || this.phase === 'goal' ? 0 : 1));
+    const waves = this.wave - (this.phase === 'shop' || this.phase === 'goal' ? 0 : 1);
+    p.money = latecomerPurse(waves);
     p.invuln = 2.5;
+    // And their weapons are not behind for good
+    if (!this.arena) for (const w of p.weapons) w.xp = usualXp(waves);
     this.players[pid] = p;
     if (this.arena) enterArena(this, p);
     if (this.phase === 'shop' && !this.replica) this.rollOffers(p);
@@ -605,6 +606,7 @@ export class Sim {
       p.ready = false;
       p.abilityCd = [0, 0];
       p.weaponCd = [0, 0];
+      p.used = [0, 0];
       p.stock = [0, 0];
       p.after = [0, 0];
       this.fillWeapons(p);
@@ -1626,6 +1628,7 @@ export class Sim {
       if (p.alive && p.stats.lifesteal > 0 && source !== SOURCE.bats) p.hp = Math.min(p.stats.maxHp, p.hp + (dealt * p.stats.lifesteal * (this.arena ? 1 : leechShare(this.wave))) / 100);
       p.round.lifesteal += p.hp - hp;
     }
+    if (p) practise(this, p, source, (dealt / this.zmax[i]!) * this.coinsOf(i) * this.headcount / pursePay(this.wave));
     const round = this.players[credit]?.round;
     if (round) countHit(round, source, dealt, crit, dealt >= this.zhp[i]!);
     const before = this.zhp[i]!;
@@ -1654,8 +1657,14 @@ export class Sim {
     if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7 * worth, owner, hurts: true, acid: true, by: credit });
     if (isBoss(this.ztype[i]!)) { leaveTrophy(this, x, y); orphan(this, i); }
     if (!def.coins || this.zraised[i]) return;
-    const n = def.coins > 10 ? 15 : 1, value = def.coins * coinShare(this.headcount, this.wave) * (this.zelite[i] ? ELITE.coins : 1) * worth * (isBoss(this.ztype[i]!) ? bossCoins(this.wave) : 1);
+    const n = def.coins > 10 ? 15 : 1, value = this.coinsOf(i);
     for (let c = 0; c < n; c++) this.dropCoin(x, y, value / n);
+  }
+
+  /** What a zombie is worth in coins, 0 for those that somebody has called */
+  private coinsOf(i: number): number {
+    const type = this.ztype[i]!;
+    return this.zraised[i] ? 0 : ZOMBIES[type]!.coins * coinShare(this.headcount, this.wave) * (this.zelite[i] ? ELITE.coins : 1) * shareOf(this.omen, type) * (isBoss(type) ? bossCoins(this.wave) : 1);
   }
 
   /** Passive effects of a kill. worth: of how many zombies */
@@ -2014,61 +2023,52 @@ export class Sim {
     return Math.round((REROLL.base + REROLL.perWave * this.wave) * (1 + REROLL.more * p.rerolls) * rerollFactor(p.stats.reroll));
   }
 
-  private levelPrice(id: AbilityId, tier: number): number { return levelPrice(id, tier, this.wave, !!this.arena); }
-
-  /** New offers for all places but those that are locked */
+  /** New offers for all places but those that are locked: weapons first, then items */
   private rollOffers(p: Player): void {
     this.settleLocks(p);
     const places: (Offer | undefined)[] = p.offers.map((o) => (o.locked ? o : undefined)), kept = places.filter((o) => o !== undefined);
-    const odd = kept.some((o) => o.kind === 'item' && isOdd(o.id));
-    const put = (o: Offer) => { const free = places.findIndex((x) => !x); places[free < 0 ? places.length : free] = o; };
-    let missing = OFFERS - kept.length + (odd ? 1 : 0);
-    const scale = priceScale(this.wave), weights = rarityWeights(this.wave, p.stats.luck);
-    const used = new Set<string>(kept.map((o) => o.id));
-    // The abilities and the tool belong to the character, the shop makes them better: one of them in every offer until all are perfect
-    const tool = p.weapons.find((w) => weapon(w.id).kind === 'tool' && w.tier < MAX_WEAPON_TIER);
-    const better = [...p.abilities.filter((a) => a.tier < MAX_ABILITY_TIER), ...(tool ? [tool] : [])];
-    if (missing > 0 && better.length && !kept.some((o) => o.kind === 'ability' || (o.kind === 'weapon' && weapon(o.id).kind === 'tool'))) {
-      const own = this.rng.pick(better), isTool = own === tool, d = isTool ? weapon(tool!.id) : ABILITIES[own.id as AbilityId];
-      const usual = isTool ? d.price * scale * levelShare(own.tier) : this.levelPrice(own.id as AbilityId, own.tier), price = Math.round(usual * this.rng.range(0.92, 1.08));
-      put({ kind: isTool ? 'weapon' : 'ability', id: own.id, rarity: d.rarity, price, sold: false } as Offer);
-      missing--;
-    }
-    for (; missing > 0; missing--) {
-      for (let tries = 0; tries < 40; tries++) {
-        const kind = this.rng.next() < 0.67 ? 'item' : 'weapon';
-        let roll = this.rng.next() * weights.reduce((a, b) => a + b, 0), rarity = 0;
-        while (rarity < 3 && (roll -= weights[rarity]!) > 0) rarity++;
-        const pool = kind === 'item' ? ITEMS : WEAPONS;
-        const ids = Object.entries(pool).filter(([id, d]) => d.rarity === rarity && !used.has(id) && !(kind === 'item' && isOdd(id as ItemId)) && !(this.arena && ARENA.without.includes(id))
-          && !p.weapons.some((w) => w.id === id && w.tier >= MAX_WEAPON_TIER) && !('kind' in d && d.kind === 'tool')
-          && (kind !== 'weapon' || fits(p.char, 0, id as WeaponId) || fits(p.char, 1, id as WeaponId))
-          // A second endless supply would do nothing
-          && !(p.stats.endless > 0 && 'mods' in d && 'endless' in d.mods));
-        if (!ids.length) continue;
-        const [id, d] = this.rng.pick(ids);
-        used.add(id);
-        // Upgrades of owned weapons get more expensive per tier, like those of abilities
-        const o = { kind, id, rarity: rarity as Rarity, price: 0, sold: false } as Offer;
-        o.price = Math.round(d.price * scale * this.rng.range(0.92, 1.08) * levelShare(levelOf(p, o)));
-        put(o);
-        break;
-      }
-    }
+    const odd = kept.some((o) => o.kind === 'item' && isOdd(o.id)), weights = rarityWeights(this.wave, p.stats.luck), used = new Set<string>(kept.map((o) => o.id));
+    // With a locked one with a catch there is a place more
+    const all = OFFERS + (odd ? 1 : 0), second = this.rng.next() < SECOND_ARM;
+    for (let n = 0; n < all; n++) places[n] ??= (n === 0 || (n === 1 && second) ? this.newWeapon(p, weights, used) : undefined) ?? this.newItem(p, weights, used);
     p.offers = places.filter((o) => o !== undefined);
-    if (!odd) this.oddOffer(p, scale, weights);
+    if (!odd) this.oddOffer(p, weights);
+  }
+  /** Around the price it should have in this wave */
+  private priced(price: number): number { return Math.round(price * priceScale(this.wave) * this.rng.range(0.92, 1.08)); }
+  private rarity(weights: readonly number[]): Rarity {
+    let roll = this.rng.next() * weights.reduce((a, b) => a + b, 0), rarity = 0;
+    while (rarity < 3 && (roll -= weights[rarity]!) > 0) rarity++;
+    return rarity as Rarity;
+  }
+  /** One of these, as rare as it is drawn. Not every rarity has something for everybody, then another one is drawn. */
+  private pickRare<T extends string>(all: readonly T[], rarityOf: (id: T) => Rarity, weights: readonly number[]): T | undefined {
+    for (let tries = 0; tries < 40 && all.length; tries++) {
+      const rarity = this.rarity(weights), some = all.filter((id) => rarityOf(id) === rarity);
+      if (some.length) return this.rng.pick(some);
+    }
+    return all.length ? this.rng.pick(all) : undefined;
+  }
+  private newWeapon(p: Player, weights: readonly number[], used: Set<string>): Offer | undefined {
+    const all = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => !used.has(id) && helps(p, { kind: 'weapon', id }) && !(this.arena && ARENA.without.includes(id)));
+    const id = this.pickRare(all, (w) => weapon(w).rarity, weights), tier = arrivalTier(this.wave);
+    if (!id) return undefined;
+    used.add(id);
+    return { kind: 'weapon', id, tier, rarity: weapon(id).rarity, price: this.priced(weapon(id).price * ARRIVAL.price[tier - 1]!), sold: false };
+  }
+  private newItem(p: Player, weights: readonly number[], used: Set<string>): Offer | undefined {
+    const all = (Object.keys(ITEMS) as ItemId[]).filter((id) => !used.has(id) && !isOdd(id) && !(this.arena && ARENA.without.includes(id))
+      // A second endless supply would do nothing
+      && !(p.stats.endless > 0 && 'endless' in item(id).mods));
+    const id = this.pickRare(all, (i) => item(i).rarity, weights);
+    if (!id) return undefined;
+    used.add(id);
+    return { kind: 'item', id, rarity: item(id).rarity, price: this.priced(item(id).price), sold: false };
   }
 
-  /** A locked offer that does not help any more gives its place back. One for another level than before gets the price of that level. */
+  /** A locked offer that does not help any more gives its place back */
   private settleLocks(p: Player): void {
-    for (const o of p.offers) {
-      if (!o.locked) continue;
-      if (o.sold || !helps(p, o)) { delete o.locked; continue; }
-      const { level } = o.locked, now = levelOf(p, o);
-      if (now === level) continue;
-      o.price = Math.round(o.kind === 'ability' ? this.levelPrice(o.id, now) : o.price * levelShare(now) / levelShare(level));
-      o.locked = { level: now };
-    }
+    for (const o of p.offers) if (o.locked && (o.sold || !helps(p, o))) delete o.locked;
   }
 
   /** Keeps an offer for later, or lets it go again */
@@ -2076,24 +2076,22 @@ export class Sim {
     const p = this.players[pid], o = p?.offers[index];
     if (this.phase !== 'shop' || !p || !o || p.ready || o.sold || !helps(p, o)) return false;
     if (!on) delete o.locked;
-    else o.locked ??= { level: levelOf(p, o) };
+    else o.locked = true;
     return true;
   }
   /** Nothing would be different: every offer is locked */
   allLocked(p: Player): boolean { return p.offers.length > 0 && p.offers.every((o) => o.locked); }
 
   /** Now and then something with a catch comes on top, see omens.ts */
-  private oddOffer(p: Player, scale: number, weights: readonly number[]): void {
+  private oddOffer(p: Player, weights: readonly number[]): void {
     if (this.rng.next() >= ODD_OFFER) return;
-    let roll = this.rng.next() * weights.reduce((a, b) => a + b, 0), rarity = 0;
-    while (rarity < 3 && (roll -= weights[rarity]!) > 0) rarity++;
-    const ids = (Object.keys(ITEMS) as ItemId[]).filter((id) => isOdd(id) && item(id).rarity === rarity && !(this.arena && ARENA.without.includes(id)) && !tooMuch(this, id));
+    const rarity = this.rarity(weights), ids = (Object.keys(ITEMS) as ItemId[]).filter((id) => isOdd(id) && item(id).rarity === rarity && !(this.arena && ARENA.without.includes(id)) && !tooMuch(this, id));
     if (!ids.length) return;
     const id = this.rng.pick(ids);
-    p.offers.push({ kind: 'item', id, rarity: rarity as Rarity, price: Math.round(item(id).price * scale * this.rng.range(0.92, 1.08)), sold: false });
+    p.offers.push({ kind: 'item', id, rarity, price: this.priced(item(id).price), sold: false });
   }
 
-  /** Buys an offer. slot picks the place for weapons, abilities have a fixed one. */
+  /** Buys an offer. slot picks the place for weapons: what was there is gone, with its level and its experience. */
   buy(pid: number, index: number, slot: 0 | 1 = 0): boolean {
     const p = this.players[pid], o = p?.offers[index];
     const ok = this.phase === 'shop' && !!p && !!o && !p.ready && !o.sold && p.money >= o.price && helps(p, o) && !(o.kind === 'item' && tooMuch(this, o.id)) && this.apply(p, o, slot);
@@ -2101,6 +2099,18 @@ export class Sim {
       p!.money -= o!.price;
       o!.sold = true;
       this.settleLocks(p!);
+    }
+    this.events.push({ t: 'buy', player: pid, ok });
+    return ok;
+  }
+
+  /** Buys the next level of something somebody carries */
+  levelUp(pid: number, place: Place): boolean {
+    const p = this.players[pid], ok = this.phase === 'shop' && !!p && PLACES.includes(place) && !p.ready && canLevel(this, p, place);
+    if (ok) {
+      p!.money -= levelPrice(this, gearAt(p!, place));
+      if (place < 2) { p!.weapons[place as 0 | 1].tier++; this.fillWeapons(p!); }
+      else p!.abilities[(place - 2) as 0 | 1].tier++;
     }
     this.events.push({ t: 'buy', player: pid, ok });
     return ok;
@@ -2124,22 +2134,11 @@ export class Sim {
   }
 
   private apply(p: Player, o: Offer, slot: 0 | 1): boolean {
-    switch (o.kind) {
-      case 'item': this.giveItem(p, o.id); p.money += payout(item(o.id).coins ?? 0, this.wave); break;
-      case 'weapon': {
-        const own = p.weapons.find((w) => w.id === o.id);
-        if (own) own.tier = Math.min(MAX_WEAPON_TIER, own.tier + 1);
-        else p.weapons[fits(p.char, slot, o.id) ? slot : slot ? 0 : 1] = { id: o.id, tier: 1 };
-        this.fillWeapons(p);
-        break;
-      }
-      case 'ability': {
-        const own = p.abilities.find((a) => a.id === o.id);
-        if (!own) return false;
-        own.tier = Math.min(MAX_ABILITY_TIER, own.tier + 1);
-        break;
-      }
-    }
+    if (o.kind === 'item') { this.giveItem(p, o.id); p.money += payout(item(o.id).coins ?? 0, this.wave); return true; }
+    const at = fits(p.char, slot, o.id) ? slot : slot ? 0 : 1;
+    p.weapons[at] = { id: o.id, tier: o.tier };
+    p.used[at] = 0;
+    this.fillWeapons(p);
     return true;
   }
 

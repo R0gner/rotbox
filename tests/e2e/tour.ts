@@ -23,7 +23,7 @@ export function buttonOf(kind: Kind, label: string): number {
 /** Runs inside of the page: presses, and what is selected. Every press takes a few frames, thousands of them have to be quick. */
 export async function installTour(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const w = window as any, MARKS = '.cur, nav .on, .places .on, .scope .on';
+    const w = window as any, MARKS = '.cur, nav .on, .swap [data-slot].on, .scope .on';
     const shown = (e: Element) => e.checkVisibility({ visibilityProperty: true });
     const wait = async (n: number) => { while (n--) await new Promise(requestAnimationFrame); };
     const press = async (pad: number, button: number) => {

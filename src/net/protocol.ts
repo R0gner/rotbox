@@ -13,6 +13,7 @@ import type { Trophy } from '../sim/spoils';
 import { CRATE_KINDS, FIND_KINDS, type Crate, type Find } from '../sim/crates';
 import { GENERATOR_NEWS, GENERATOR_STATES, type Generator } from '../sim/generator';
 import type { Drop } from '../sim/supply';
+import type { Place } from '../sim/learning';
 import { SOURCE, SOURCES, roundTally } from '../sim/tally';
 import { UNIT_KINDS, ZONE_KINDS, type Unit, type Zone } from '../sim/units';
 import type { HitKind } from '../sim/dealt';
@@ -94,10 +95,12 @@ export type Statistics = Pick<Player, 'last' | 'total'>;
 export const statistics = (p: Player): Statistics => ({ last: roundTally(p.last), total: roundTally(p.total) });
 
 /** Player data that changes rarely. Sent as JSON only when it differs from the last version. */
-export type SlowState = Pick<Player, 'char' | 'weapons' | 'aside' | 'abilities' | 'stats' | 'items' | 'fresh' | 'grown' | 'offers' | 'rerolls' | 'medkits' | 'ready' | 'kills' | 'damage' | 'cpu'> & Partial<Statistics>;
+export type SlowState = Pick<Player, 'char' | 'weapons' | 'used' | 'aside' | 'abilities' | 'stats' | 'items' | 'fresh' | 'grown' | 'offers' | 'rerolls' | 'medkits' | 'ready' | 'kills' | 'damage' | 'cpu'> & Partial<Statistics>;
+/** Experience in whole numbers: it grows with every hit, and what is needed for a level is a whole number as well */
+const learnt = (all: Player['weapons']) => all.map((w) => (w.xp === undefined ? w : { ...w, xp: Math.floor(w.xp) })) as Player['weapons'];
 export function slowState(p: Player, withScore: boolean): SlowState {
   return {
-    char: p.char, weapons: p.weapons, aside: p.aside, abilities: p.abilities, stats: p.stats, items: p.items, fresh: p.fresh, grown: p.grown, offers: p.offers, rerolls: p.rerolls, medkits: p.medkits, ready: p.ready, cpu: p.cpu,
+    char: p.char, weapons: learnt(p.weapons), used: withScore ? p.used : [0, 0], aside: p.aside && { ...p.aside, weapons: learnt(p.aside.weapons) }, abilities: p.abilities, stats: p.stats, items: p.items, fresh: p.fresh, grown: p.grown, offers: p.offers, rerolls: p.rerolls, medkits: p.medkits, ready: p.ready, cpu: p.cpu,
     kills: withScore ? p.kills : 0, damage: withScore ? Math.round(p.damage) : 0,
   };
 }
@@ -126,6 +129,8 @@ export type ClientMessage =
   | { t: 'buy'; pid: number; index: number; slot: 0 | 1 }
   | { t: 'lock'; pid: number; index: number; on: boolean }
   | { t: 'heal'; pid: number }
+  /** The next level of something this player carries */
+  | { t: 'level'; pid: number; place: Place }
   | { t: 'reroll'; pid: number }
   | { t: 'ready'; pid: number; on: boolean }
   /** This player has opened or closed their menu */
