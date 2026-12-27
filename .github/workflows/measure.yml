@@ -73,6 +73,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
+      # All runs of this account share 20 machines, and others wait behind these
+      max-parallel: 5
       matrix:
         job: ${{ fromJSON(needs.plan.outputs.jobs) }}
     steps:

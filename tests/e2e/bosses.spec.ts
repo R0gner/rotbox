@@ -10,12 +10,12 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => expect(errors).toEqual([]));
 
 const BROOD = 7, EGG = 8, HATCHLING = 9, DIGGER = 10;
-/** An empty field in wave 10 with these around the player, [kind, dx, dy, how ripe an egg is] */
-const field = (page: Page, all: readonly (readonly [number, number, number, number?])[]) => page.evaluate((list) => {
+/** An empty field in wave 10 with these around the player, [kind, dx, dy, how ripe an egg is, share of its health that is left] */
+const field = (page: Page, all: readonly (readonly [number, number, number, number?, number?])[]) => page.evaluate((list) => {
   const s = (window as any).__ROTBOX__.sim, p = s.players[0];
   s.wave = 10; s.arrivals = []; s.loot = 0; s.barrels = []; s.map.solid.fill(0); s.zn = 0; s.bossPending = 0; s.toSpawn = 1; s.spawnStep = () => {}; s.stepZombies = () => {}; s.god = true;
   p.x = p.px = 1100; p.y = p.py = 800;
-  for (const [type, dx, dy, ripe = 0] of list) { s.spawnZombie(type, p.x + dx, p.y + dy, 0); if (ripe) s.zrot[s.zn - 1] = ripe * 6; }
+  for (const [type, dx, dy, ripe = 0, left = 1] of list) { s.spawnZombie(type, p.x + dx, p.y + dy, 0); s.zhp[s.zn - 1] *= left; if (ripe) s.zrot[s.zn - 1] = ripe * 6; }
 }, all);
 
 test('the announcement and the shop name the boss that comes', async ({ page }) => {
@@ -62,6 +62,82 @@ test.describe('with a picture', () => {
     await frames(page, 8);
     await shot(page, 'brood-marks');
     expect(await teal(930, 70)).toBeGreaterThan(edge + 60);
+  });
+
+  test('an egg looks different with every step that it is more broken, and is marked at the edge', async ({ page }) => {
+    await draws(page);
+    await startRun(page);
+    /** An egg above the player: dark pixels in the middle of it, which are the cracks, and how much is left of the bar below it */
+    const look = async () => {
+      const png = (await page.screenshot({ clip: { x: 480, y: 146, width: 40, height: 46 } })).toString('base64');
+      return page.evaluate(async (data) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${data}`;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d')!;
+        g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let cracks = 0, bar = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const x = (i / 4) % c.width, y = Math.floor(i / 4 / c.width), [r, green] = [d[i]!, d[i + 1]!];
+          if (x >= 10 && x < 30 && y < 24 && r + green + d[i + 2]! < 260) cracks++;
+          if (y >= 34 && (green > r + 80 || r > green + 80)) bar++;
+        }
+        return { cracks, bar };
+      }, png);
+    };
+    const seen: { cracks: number; bar: number }[] = [];
+    for (const left of [1, 0.8, 0.5, 0.2]) {
+      await field(page, [[EGG, 0, -100, 0.1, left]]);
+      await frames(page, 8);
+      seen.push(await look());
+    }
+    const [whole, first, half, nearly] = seen, all = JSON.stringify(seen);
+    for (const { cracks } of [half!, nearly!]) expect(cracks, all).toBeGreaterThan(whole!.cracks + 25);
+    expect(whole!.bar, all).toBe(0);
+    expect(nearly!.bar, all).toBeGreaterThan(5);
+    expect(half!.bar, all).toBeGreaterThan(nearly!.bar + 10);
+    expect(first!.bar, all).toBeGreaterThan(half!.bar + 10);
+    await field(page, [[EGG, -210, -110, 0.1], [EGG, -70, -110, 0.1, 0.8], [EGG, 70, -110, 0.5, 0.5], [EGG, 210, -110, 0.9, 0.2], [EGG, 1000, -40], [EGG, 1000, 100, 0.2, 0.4]]);
+    await frames(page, 8);
+    await shot(page, 'eggs');
+  });
+
+  test('the furious Brood Mother is red, and the place where she comes down is marked', async ({ page }) => {
+    await draws(page);
+    await startRun(page);
+    /** How much more red than anything else there is around this place */
+    const red = async (x: number, y: number) => {
+      const png = (await page.screenshot({ clip: { x: x - 60, y: y - 60, width: 120, height: 120 } })).toString('base64');
+      return page.evaluate(async (data) => {
+        const img = new Image();
+        img.src = `data:image/png;base64,${data}`;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d')!;
+        g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) n += Math.max(0, d[i]! - d[i + 2]!);
+        return n / d.length;
+      }, png);
+    };
+    /** furious, what she does, for how long, and how far she jumps to the right */
+    const pose = (mad: boolean, state = 0, t = 0, far = 0) => page.evaluate((v) => { const s = (window as any).__ROTBOX__.sim; s.zblows[0] = v.mad ? 255 : 0; s.zstate[0] = v.state; s.zt[0] = v.t; s.zrot[0] = 0; s.znext[0] = v.far; }, { mad, state, t, far });
+    await field(page, [[BROOD, -260, -120]]);
+    const at = [292, 143] as const, there = [560, 143] as const, seen: Record<string, number[]> = {};
+    for (const [name, ...how] of [['calm', false], ['mad', true], ['crouch', true, 4, 0.3, 340], ['leap', true, 5, 0.17, 340]] as const) {
+      await pose(...(how as unknown as [boolean, number, number, number]));
+      await frames(page, 10);
+      await shot(page, `brood-${name}`);
+      seen[name] = [await red(...at), await red(...there)];
+    }
+    expect(seen.mad![0], JSON.stringify(seen)).toBeGreaterThan(seen.calm![0]! + 4);
+    // Nothing there is red before, and the circle pulses
+    for (const name of ['crouch', 'leap']) expect(seen[name]![1], JSON.stringify(seen)).toBeGreaterThan(seen.mad![1]! + 1);
   });
 
   test('the Gravedigger: the mound, the cracks, the blow and being stuck all look different, and the mound is marked at the edge', async ({ page }) => {

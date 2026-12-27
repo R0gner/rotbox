@@ -29,7 +29,8 @@ import {
   PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
-import { drawBossBars, drawDigger, drawEgg, drawMother } from './looks/bosses';
+import { furious } from '../sim/bosses/brood';
+import { chips, hop, drawBossBars, drawDigger, drawEgg, drawMother } from './looks/bosses';
 import { stuck } from '../sim/bosses/digger';
 import { MARK_COLORS, drawCrates, drawSign, marked } from './looks/crates';
 import { drawTrophies } from './looks/spoils';
@@ -394,7 +395,8 @@ export class Renderer {
         }
         case 'hit':
           if (e.flame) { if (Math.random() < 0.3) this.emit({ tex: A.glow, x: e.x + rand(-8, 8), y: e.y + rand(-8, 8), vy: -40, life: 0.3, size: 0.2, tint: 0xff7a20, glow: true }); }
-          else this.blood(e.x, e.y, e.a, Math.ceil((e.crit ? 7 : 3) * busy), 260, BLOOD);
+          if (e.shell && !e.flame) chips(this, e.x, e.y, e.crit ? 3 : 1);
+          if (!e.shell && !e.flame) this.blood(e.x, e.y, e.a, Math.ceil((e.crit ? 7 : 3) * busy), 260, BLOOD);
           break;
         case 'dealt': {
           const by = sim.players[e.player], [color, size, pop, mark] = BLOWS[e.how];
@@ -798,12 +800,12 @@ export class Renderer {
       const flash = sim.zflash[i]! > 0, wind = sim.zstate[i] === 1 ? 1 + 0.07 * Math.sin(this.time * 50) : 1;
       const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * size * (flash ? 1.1 : 1);
       this.shadows.put(A.shadow, x + 5, y + 7, 0, (r / 20) * up);
-      const high = up === 1 ? drawStatus(this, sim, i, x, y) : 0, top = y - high;
-      const tint = flash ? 0xff9a90 : sim.zchill[i]! > 0 ? CHILLED : sim.zstun[i]! > 0 ? 0x9cc8ff : stuck(sim, i) ? 0xffe9a0 : sim.zstate[i] ? 0xffa090 : sim.zburn[i]! > 0 ? 0xffa45c : sim.zelite[i] ? 0xffd84a : calm.length && paceAt(calm, x, y) < 1 ? SLOWED : 0xffffff;
+      const high = up === 1 ? drawStatus(this, sim, i, x, y) + hop(sim, i) : 0, top = y - high;
+      const tint = flash ? 0xff9a90 : sim.zchill[i]! > 0 ? CHILLED : sim.zstun[i]! > 0 ? 0x9cc8ff : stuck(sim, i) ? 0xffe9a0 : sim.zstate[i] || furious(sim, i) ? 0xffa090 : sim.zburn[i]! > 0 ? 0xffa45c : sim.zelite[i] ? 0xffd84a : calm.length && paceAt(calm, x, y) < 1 ? SLOWED : 0xffffff;
       const turned = rot + (sim.zstun[i]! > 0 ? twitch(this, x, y, r, sim.zid[i]!) : 0);
       this.zombies.put(A.zombies[type]![(sim.zwalk[i]! | 0) & 3]!, x, top, turned, s * (1 + high / 130), s * (1 + high / 130), tint, up);
       const h = (EYES_AT[type] ?? 7) * size;
-      if (up === 1) this.glow.put(A.eyes, x + Math.cos(rot) * h, top + Math.sin(rot) * h, rot, h / 7, h / 7, type === 2 ? 0xb8ff30 : sim.zstate[i] ? 0xff2010 : 0xff9a20, 0.75);
+      if (up === 1) this.glow.put(A.eyes, x + Math.cos(rot) * h, top + Math.sin(rot) * h, rot, h / 7, h / 7, type === 2 ? 0xb8ff30 : sim.zstate[i] || furious(sim, i) ? 0xff2010 : 0xff9a20, 0.75);
       if (sim.zelite[i] && up === 1) this.glow.put(A.glow, x, top, 0, r / 13, r / 13, 0xffc020, 0.45);
       if (type === Z_BROOD && up === 1) drawMother(this, sim, i, x, y);
       if (type === Z_LOOTER && up === 1) drawLooter(this, x, y, rot);
