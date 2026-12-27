@@ -6,8 +6,11 @@ import { levels as de } from '../../../src/i18n/levels/de';
 import { levels as en } from '../../../src/i18n/levels/en';
 import type { LevelText } from '../../../src/i18n/levels/types';
 import { LEVELS } from '../../../src/render/levels';
+import type { LevelLook } from '../../../src/render/levels/types';
 import { ABILITIES, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, isPrize, type AbilityId, type WeaponId } from '../../../src/sim/content';
-import { levelsOf } from '../../../src/sim/levels';
+import { formsAt } from '../../../src/sim/forms';
+import { hasForms, levelsOf } from '../../../src/sim/levels';
+import { formAt, tierIn, wayTo } from '../../../src/sim/rung';
 
 export type LevelId = WeaponId | AbilityId;
 /** Who does what, as in docs/levels.md */
@@ -27,6 +30,8 @@ export const PACKAGES = {
 
 const ICONS = join(import.meta.dirname, '../../../src/icons');
 const SEEN = ['art', 'shot', 'bullet', 'strike', 'units', 'used', 'frame', 'forms'], HEARD = ['sounds', 'modes', 'formSounds'];
+/** The same for a second form, which is known by what lies on the weapon as well */
+const SEEN_ON_TOP = ['shot', 'bullet', 'strike', 'frame', 'forms', 'special', 'moves'];
 export const steps = (id: LevelId): number => (id in WEAPONS ? MAX_WEAPON_TIER : MAX_ABILITY_TIER);
 /** Weapons out of crates have no levels */
 export const every: readonly LevelId[] = [...(Object.keys(WEAPONS) as WeaponId[]).filter((id) => !isPrize(id)), ...Object.keys(ABILITIES)] as LevelId[];
@@ -42,23 +47,27 @@ export function checkLevels(name: keyof typeof PACKAGES, open: readonly LevelId[
     for (const id of own.filter((x) => !open.includes(x))) it(`${id}: every level does something new, and one can read, see and hear it`, () => {
       const rules = levelsOf(id), looks = LEVELS[id] ?? [], most = steps(id), kind = id in WEAPONS ? 'weapon' : 'ability';
       expect([rules.length, looks.length, en[id]?.length, de[id]?.length], 'one entry per level in rules, looks and both languages').toEqual([most, most, most, most]);
-      for (let n = 2; n <= most; n++) {
-        const { power: _, stats = {}, ...hooks } = rules[n - 1] as { power?: number; stats?: Record<string, unknown> }, look = looks[n - 1]!, at = `${id} ${n}`;
+      // Of a level with two forms both
+      for (const rung of Array.from({ length: most - 1 }, (_, i) => i + 2).flatMap((n) => (kind === 'weapon' ? formsAt(id as WeaponId, n) : [n]))) {
+        const n = tierIn(rung), other = (n === 2 || n === 3) && formAt(rung, n) === 1, pick = <T extends object>(all: readonly T[]): T => wayTo(all, rung)[n - 1]!, file = `${kind}-${id}-${n}${other ? 'b' : ''}.svg`;
+        const { power: _, or: ___, stats = {}, ...hooks } = pick(rules) as { power?: unknown; or?: unknown; stats?: Record<string, unknown> }, look = pick(looks as readonly LevelLook[]), at = `${id} ${n}${other ? ' B' : ''}`;
         const { damage: __, ...numbers } = stats;
         expect(Object.keys(hooks).length + Object.keys(numbers).length, `${at} is only more damage`).toBeGreaterThan(0);
-        expect(SEEN.some((k) => k in look), `${at} looks as before`).toBe(true);
+        expect((other ? SEEN_ON_TOP : SEEN).some((k) => k in look), `${at} looks as before`).toBe(true);
+        if (kind === 'weapon' && hasForms(id) && n < most) expect('gear' in look, `${at} puts nothing onto the weapon, so nobody sees at IV which way it went`).toBe(true);
         expect(HEARD.some((k) => k in look), `${at} sounds as before`).toBe(true);
         for (const [lang, all] of [['en', en], ['de', de]] as const) {
-          const text = all[id]![n - 1] as LevelText;
+          const way = wayTo<Partial<LevelText>>(all[id]!, rung), text = way[n - 1] as LevelText;
+          if (hasForms(id) && n < most) expect(text.name, `${at} ${lang} needs a name of its own, so that one can choose`).toBeTruthy();
           expect(text.what?.length, `${at} ${lang}: what is new?`).toBeGreaterThan(15);
           expect(text.what.length, `${at} ${lang}: one sentence, it has to fit onto a card`).toBeLessThan(170);
           expect(`${text.what} ${text.arena ?? ''}`, `${at} ${lang} is read in the arena as well`).not.toMatch(/zombie|walker|\bwaves?\b|welle\b|wellen|schlurfer/i);
           // Every sound that only this level has needs a name in the sound lab
           const kinds = [...Object.keys(look.modes ?? {}).map((k) => `mode${k}`), ...Object.keys(look.formSounds ?? {}).map((k) => `form${k}`)];
-          const named = (key: string) => all[id]!.slice(0, n).some((x) => (x as Partial<LevelText>).sounds?.[key]);
+          const named = (key: string) => way.some((x) => x.sounds?.[key]);
           expect(kinds.filter((k) => !named(k)), `${at} ${lang}: sounds without a name`).toEqual([]);
         }
-        expect(existsSync(join(ICONS, `${kind}-${id}-${n}.svg`)), `src/icons/${kind}-${id}-${n}.svg`).toBe(true);
+        expect(existsSync(join(ICONS, file)), `src/icons/${file}`).toBe(true);
       }
       // The last one is a form of its own
       expect((en[id]!.at(-1) as LevelText).name, `${id} needs a name for its last form`).toBeTruthy();

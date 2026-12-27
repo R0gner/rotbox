@@ -6,7 +6,7 @@ import type { Texture } from 'pixi.js';
 import { S, type Atlas } from '../render/atlas';
 import { WEAPON_ANCHOR } from '../render/draw';
 import { extraAt, extraTexture, figure, hasHead, partAngle, type Extra, type Part } from '../render/figure';
-import { weaponPicture } from '../render/levels';
+import { gearOf, weaponPicture } from '../render/levels';
 import { gunPose } from '../render/melee';
 import { CHARACTERS, type CharacterId, type WeaponId } from '../sim/content';
 
@@ -103,7 +103,7 @@ export function paintCharacter(canvas: HTMLCanvasElement, atlas: Atlas, id: Char
 }
 
 export function paintWeapon(canvas: HTMLCanvasElement, atlas: Atlas, id: WeaponId, time: number, tier = 1): void {
-  const g = prepare(canvas, 100), t = weaponPicture(atlas, id, tier), pictures: [Texture, x: number, ax: number][] = [[t, 0, WEAPON_ANCHOR]];
+  const g = prepare(canvas, 100), t = weaponPicture(atlas, id, tier), pictures: [Texture, x: number, ax: number][] = [[t, 0, WEAPON_ANCHOR], ...gearOf(atlas, id, tier).map((g): [Texture, number, number] => [g, 0, WEAPON_ANCHOR])];
   // Heads are pictures of their own
   if (hasHead(id)) {
     const e: Extra = { x: 0, y: 0, rot: 0, sx: 1, sy: 1, ax: 0.5 };

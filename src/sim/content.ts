@@ -1,5 +1,7 @@
 /** All game content and balancing in one place: weapons, abilities, items, zombies, waves. Names live in src/i18n. */
 
+import { formAt, formsIn, rungOf, tierIn, wayTo, type Climber, type Forked } from './rung';
+
 export interface Stats {
   maxHp: number;
   /** Health points per second */
@@ -295,29 +297,39 @@ export const weapon = (id: WeaponId): WeaponDef => WEAPONS[id];
 export type LevelStats = Partial<Omit<WeaponDef, 'cat' | 'kind' | 'rarity' | 'price' | 'feed' | 'litres' | 'tiers'>>;
 /** The numbers of one level, see src/sim/levels. power: instead of weaponTierFactor */
 /** plain: factor on the damage when an ability fires the weapon, which leaves out all rules of its level. The same as power if left out. */
-export interface LevelNumbers { stats?: LevelStats; power?: number; plain?: number }
-let levelsOf: ((id: WeaponId) => readonly LevelNumbers[]) | null = null;
+/** Several numbers for power or plain: one for every way that leads to this level, in the order first first, second first, first second, second second. */
+export interface LevelNumbers { stats?: LevelStats; power?: number | readonly number[]; plain?: number | readonly number[] }
+let levelsOf: ((id: WeaponId) => readonly (LevelNumbers & Forked<LevelNumbers>)[]) | null = null;
 /** src/sim/levels hands its numbers over here, because this file must not import anything of the simulation */
 export const setLevels = (read: NonNullable<typeof levelsOf>): void => { levelsOf = read; };
 const merged = new Map<WeaponId, WeaponDef[]>();
-const numbersOf = (id: WeaponId) => {
+/** The numbers up to a rung (see rung.ts). A second form has those of the first one that it does not change. */
+const numbersOf = (id: WeaponId, rung: number): readonly LevelNumbers[] => {
   if (!levelsOf) throw new Error('The levels are missing: import src/sim/levels first');
-  return levelsOf(id);
+  const all = levelsOf(id), way = wayTo<LevelNumbers>(all, rung);
+  return way.flatMap((l, i) => (l === all[i] ? [l] : [all[i]!, l]));
 };
+/** Of several numbers the one for the way that leads there: at level III only the form of level II counts */
+const onWay = (n: number | readonly number[] | undefined, rung: number): number | undefined => (typeof n === 'object' ? n[n.length > 2 ? formsIn(rung) : formAt(rung, 2)] : n);
+const powers = new Map<WeaponId, number[]>();
 /**
- * Values of a weapon at a tier, starting at 1: those in WEAPONS, changed by every level up to this one.
+ * Values of a weapon at a tier, starting at 1, or at a rung, see rung.ts: those in WEAPONS, changed by every level up to this one.
  * Damage is scaled separately by levelPower. Always the same object, so copy it before changing anything.
  */
 export function weaponAt(id: WeaponId, tier: number): WeaponDef {
   const known = merged.get(id) ?? merged.set(id, []).get(id)!;
-  return (known[tier] ??= Object.assign({ ...weapon(id), ...weapon(id).tiers?.[tier - 2] }, ...numbersOf(id).slice(0, tier).map((l) => l.stats)) as WeaponDef);
+  return (known[tier] ??= Object.assign({ ...weapon(id), ...weapon(id).tiers?.[tierIn(tier) - 2] }, ...numbersOf(id, tier).map((l) => l.stats)) as WeaponDef);
 }
 /** Factor on the damage of a weapon at a tier */
-export const levelPower = (id: WeaponId, tier: number): number => numbersOf(id).slice(0, tier).reduce((n, l) => l.power ?? n, weaponTierFactor(tier));
+export function levelPower(id: WeaponId, tier: number): number {
+  const known = powers.get(id) ?? powers.set(id, []).get(id)!;
+  return (known[tier] ??= numbersOf(id, tier).reduce((n, l) => onWay(l.power, tier) ?? n, weaponTierFactor(tierIn(tier))));
+}
 /** The same for what an ability fires, see LevelNumbers */
-export const plainPower = (id: WeaponId, tier: number): number => numbersOf(id).slice(0, tier).reduce((n, l) => l.plain ?? n, 0) || levelPower(id, tier);
-/** A weapon somebody carries */
-export const weaponOf = (w: { id: WeaponId; tier: number }): WeaponDef => weaponAt(w.id, w.tier);
+export const plainPower = (id: WeaponId, tier: number): number => numbersOf(id, tier).reduce((n, l) => onWay(l.plain, tier) ?? n, 0) || levelPower(id, tier);
+/** A weapon somebody carries. Its forms are chosen with src/sim/forms.ts. */
+export interface Held extends Climber { id: WeaponId }
+export const weaponOf = (w: Readonly<Held>): WeaponDef => weaponAt(w.id, rungOf(w));
 /** Shots of a full weapon, 0 for melee weapons, which never run empty. Out of a crate they do: so many blows and it is worn out. */
 export const capacity = (id: WeaponId, tier = 1) => (tier === 1 ? weapon(id) : weaponAt(id, tier)).capacity ?? 0;
 /** A weapon with this share of its shots or less is almost empty */

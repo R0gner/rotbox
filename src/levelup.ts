@@ -7,6 +7,7 @@ import './levelup.css';
 import { formIcon, formName, levelName, whatIsNew } from './levelwords';
 import { byId } from './markup';
 import { MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, type AbilityId, type WeaponId } from './sim/content';
+import { below, rungOf, tierIn } from './sim/rung';
 import type { Player } from './sim/sim';
 
 /** Milliseconds it stays */
@@ -14,12 +15,13 @@ const STAY = 1500, STAY_LAST = 2600;
 /** At least this long, and how fast it makes way after that */
 const LEAST = 550, LEAVE = 160;
 type Id = WeaponId | AbilityId;
+/** tier: of a weapon with two forms the rung */
 export interface Raised { id: Id; tier: number; last: boolean }
 
-const carried = (p: Player) => new Map<Id, number>([...p.weapons, ...p.abilities].map((x) => [x.id, x.tier]));
+const carried = (p: Player) => new Map<Id, number>([...p.weapons, ...p.abilities].map((x) => [x.id, rungOf(x)]));
 /** What has a higher level than before. null if there is nothing. */
 export function raised(before: ReadonlyMap<Id, number>, now: ReadonlyMap<Id, number>): Raised | null {
-  for (const [id, tier] of now) if (tier > (before.get(id) ?? tier)) return { id, tier, last: tier === (id in WEAPONS ? MAX_WEAPON_TIER : MAX_ABILITY_TIER) };
+  for (const [id, tier] of now) if (tierIn(tier) > tierIn(before.get(id) ?? tier)) return { id, tier, last: tierIn(tier) === (id in WEAPONS ? MAX_WEAPON_TIER : MAX_ABILITY_TIER) };
   return null;
 }
 
@@ -61,7 +63,7 @@ export class LevelUps {
     e.dataset.of = String(pid);
     e.dataset.since = String(performance.now());
     e.style.cssText = `left:${at.left}px;top:${at.top}px;width:${at.width}px;height:${at.height}px`;
-    e.innerHTML = `<div class="burst"></div><div class="lift"><div class="turn"><em>${formIcon(id, tier - 1)}</em><em>${formIcon(id, tier)}</em></div>
+    e.innerHTML = `<div class="burst"></div><div class="lift"><div class="turn"><em>${formIcon(id, below(tier))}</em><em>${formIcon(id, tier)}</em></div>
       <b>${levelName(id, tier)}</b>${form ? `<small>${form}</small>` : ''}${what ? `<p>${what}</p>` : ''}</div>`;
     byId('shop').append(e);
     setTimeout(() => e.remove(), last ? STAY_LAST : STAY);

@@ -1,4 +1,5 @@
 import { flight, AMBUSH_SECONDS, CLONE, weaponOf } from '../../sim/content';
+import { rungOf } from '../../sim/rung';
 import { opposes } from '../../sim/lab';
 import type { Sim } from '../../sim/sim';
 import { effect } from '../../voices';
@@ -64,7 +65,7 @@ const figures = new Map<string, Part[]>();
 
 /** Draws the clone like the player themselves: standing with the weapon in hand, ring and arrow */
 export function clone(r: Renderer, u: Unit, x: number, y: number, sim: Sim): void {
-  const p = sim.players[u.owner]!, A = r.atlas, color = r.colorOf(p), { id: w, tier } = p.weapons[p.active], { id: other, tier: second } = p.weapons[p.active ? 0 : 1], key = `${p.char} ${w} ${tier} ${other} ${second}`;
+  const p = sim.players[u.owner]!, A = r.atlas, color = r.colorOf(p), { id: w } = p.weapons[p.active], { id: other } = p.weapons[p.active ? 0 : 1], tier = rungOf(p.weapons[p.active]), second = rungOf(p.weapons[p.active ? 0 : 1]), key = `${p.char} ${w} ${tier} ${other} ${second}`;
   const c = Math.cos(u.face), s = Math.sin(u.face), at = (fx: number, fy: number) => [x + c * fx - s * fy, y + s * fx + c * fy] as const;
   let parts = figures.get(key);
   if (!parts) figures.set(key, (parts = figure(A, p.char, w, other, [tier, second])));

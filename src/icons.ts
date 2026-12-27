@@ -3,6 +3,7 @@
  * drawn after docs/icon-style.md. Emojis and symbol characters are not used anywhere, a test looks for them.
  */
 import type { Lang } from './i18n';
+import { formAt, tierIn } from './sim/rung';
 import type { AbilityId, Category, CharacterId, EnemyId, Feed, ItemId, PassiveId, WeaponId } from './sim/content';
 
 /** Signs have one colour, that of the text around them */
@@ -39,16 +40,19 @@ function find(files: ReadonlyMap<string, string>, name: string): string {
 
 const picture = (name: string) => `<img class="icon" src="${find(PICTURES, name)}" alt="" draggable="false" decoding="sync">`;
 const sign = (name: string) => find(DRAWN, name).replace('<svg ', '<svg class="icon sign" aria-hidden="true" ').trim();
-/** The file of a level is called <kind>-<id>-<level>.svg. Levels without one look like the last one before that has it. */
+/** The file of a level is called <kind>-<id>-<level>.svg, that of its second form <kind>-<id>-<level>b.svg. Levels without one look like the last one before that has it. */
 function ofLevel(name: string, tier: number): string {
-  for (let n = tier; n > 1; n--) if (PICTURES.has(`${name}-${n}`)) return `${name}-${n}`;
+  for (let n = tierIn(tier); n > 1; n--) {
+    const own = `${name}-${n}${(n === 2 || n === 3) && formAt(tier, n) ? 'b' : ''}`;
+    if (PICTURES.has(own)) return own;
+  }
   return name;
 }
 const made = new Map<string, string>();
 
 /**
  * The icon of a thing as HTML, because all menus are built from strings. The style decides about the size: --icon, see
- * style.css. tier: the level of a weapon or an ability. It is decoration for screen readers, so its name has to stand next to it.
+ * style.css. tier: the level of a weapon or an ability, or its rung. It is decoration for screen readers, so its name has to stand next to it.
  */
 export function icon<K extends IconKind>(kind: K, id: Ids[K], tier = 1): string {
   const name = `${kind}-${id}`, asked = `${name} ${tier}`;

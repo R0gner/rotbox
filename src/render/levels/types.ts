@@ -1,6 +1,7 @@
 import type { AbilityId, UnitKind, WeaponId, ZoneKind } from '../../sim/content';
 import type { FormEvent, Grenade, Player, Sim } from '../../sim/sim';
 import type { Unit, Zone } from '../../sim/units';
+import type { Forked } from '../../sim/rung';
 import type { Effect } from '../../voices';
 import type { Ctx } from '../draw';
 import type { WeaponSound } from '../looks/types';
@@ -19,6 +20,13 @@ export interface LevelSounds extends WeaponSound { reload?: Effect; insert?: Eff
 export interface LevelLook {
   /** The weapon in the hand: grip at x=0, pointing right, at most 86 long and 34 wide */
   art?: (g: Ctx) => void;
+  /** Only with two forms: the small thing this form puts onto the weapon, in the place of art and over it. It stays on all later levels. */
+  gear?: (g: Ctx) => void;
+  /**
+   * Only with two forms, by the bits of Strike.mode: what is drawn on top of the shot, the bullet or the strike of that mode,
+   * whatever the level draws there otherwise. When several bits are set, all of them are drawn.
+   */
+  special?: Record<number, Pick<LevelLook, 'shot' | 'bullet' | 'strike'>>;
   /** Name of a texture for the second picture of a weapon: head of a hammer, blade of a scythe, scabbard, claws */
   extra?: string;
   /** Instead of muzzle flash, smoke and shell */
@@ -42,15 +50,19 @@ export interface LevelLook {
   /** What its form events show, by kind */
   forms?: Record<number, (r: Renderer, e: FormEvent, sim: Sim) => void>;
   sounds?: LevelSounds;
-  /** Sounds instead of those for shots and swings of a mode */
+  /** Sounds instead of those for shots and swings of a mode. With two forms the highest bit of the mode that has one is heard. */
   modes?: Record<number, WeaponSound>;
   /** What its form events sound like, by kind */
   formSounds?: Record<number, Effect>;
 }
 
-/** Everything in one file next to this one. The first entry of a list is level I and mostly empty. */
+/**
+ * Everything in one file next to this one. The first entry of a list is level I and mostly empty. `or` is the second form of
+ * level II or III: it wears what the first one does (art, extra, shot, bullet, strike, trail and sounds) unless it says
+ * otherwise, and has nothing else of it. What tells the two apart in the hand is gear, so there is no second art. The frames of all levels on the way are drawn one after the other.
+ */
 export interface LevelLooks {
-  weapons?: Partial<Record<WeaponId, readonly LevelLook[]>>;
+  weapons?: Partial<Record<WeaponId, readonly (LevelLook & Forked<Omit<LevelLook, 'art'>>)[]>>;
   abilities?: Partial<Record<AbilityId, readonly LevelLook[]>>;
   /** Further graphics, see Look.textures. The names have to be unique. */
   textures?: Record<string, [number, number, (g: Ctx) => void]>;

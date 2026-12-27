@@ -12,6 +12,7 @@ import { HEARTS, NOVAS, worth } from './sim/levels/undead';
 import { openLab } from './sim/lab';
 import { WORLD_H, WORLD_W } from './sim/map';
 import { Rng } from './sim/rng';
+import { climber } from './sim/rung';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, PLAYER_RADIUS, Sim, TICK, moving, type GameEvent, type Player } from './sim/sim';
 import { burstDamage, burstRadius, plateRange, plateUses } from './sim/levels/springplate';
 import { THREE } from './sim/levels/shadows';
@@ -180,7 +181,7 @@ function tryDog(tier: number): Partial<Effect> {
 function tryRange(id: WeaponId, tier: number): number {
   const { sim, p, step } = arena();
   p.x = 100;
-  p.weapons[0] = { id, tier };
+  p.weapons[0] = { id, ...climber(tier) };
   sim.fillWeapons(p);
   for (let n = 0; !sim.bn && n < 200; n++) step(!weaponAt(id, 1).draw || p.charge < 1 ? BTN_PRIMARY : 0);
   let far = 0;
@@ -221,7 +222,7 @@ function* tryFight(id: WeaponId, tier: number, stats: Stats, crowd: boolean): Ge
   sim.rng.next = () => dice.next();
   // Critical hits are added afterwards, luck would only blur a comparison
   Object.assign(p, { stats: { ...stats, crit: 0 } });
-  p.weapons[0] = { id, tier };
+  p.weapons[0] = { id, ...climber(tier) };
   sim.fillWeapons(p);
   const near = melee ? 45 : Math.min(150, weaponAt(id, tier).range! * 0.5), at: [number, number][] = [];
   if (crowd) for (let row = 0; row < 4; row++) for (let n = -2; n <= 2; n++) at.push([near + row * 32, n * 32]);

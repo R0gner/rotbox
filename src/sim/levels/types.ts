@@ -1,4 +1,5 @@
 import type { LevelNumbers, WeaponDef, WeaponId } from '../content';
+import type { Forked } from '../rung';
 import type { Shield } from '../kits/shield';
 import type { FormEvent, Grenade, Player, Sim } from '../sim';
 import type { Source } from '../tally';
@@ -19,12 +20,17 @@ export interface Strike {
   p: Player;
   slot: 0 | 1;
   id: WeaponId;
+  /** Its rung, see src/sim/rung.ts: the level itself as long as the weapon has no second forms, otherwise tierIn(tier) is the level */
   tier: number;
   def: WeaponDef;
   /** Factor on the damage, and levelPower of this level, which comes on top */
   boost: number;
   readonly power: number;
-  /** What is special about this shot, 0 = nothing, at most 254. It travels to every client and stays with the bullets as sim.bmode. */
+  /**
+   * What is special about this shot, 0 = nothing, at most 254. It travels to every client and stays with the bullets as sim.bmode.
+   * With two forms it is a set of bits, because both levels may have something to say about the same shot: 1 and 2 belong to
+   * level II, 4 and 8 to level III, 16 and 32 to level IV. Set them with |=, ask with &.
+   */
   mode: number;
   /** Rounds in the weapon, this one included. 0 if it never runs empty. */
   left: number;
@@ -105,6 +111,10 @@ export interface WeaponRules extends ShieldRules, RushRules {
   dodged?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** A step of reloading is done. full: the last one. had: rounds in it before */
   loaded?: ((sim: Sim, p: Player, slot: 0 | 1, full: boolean, had: number) => void) | null;
+  /** How many times as fast it attacks right now. Only from the player: also part of the prediction. */
+  rate?: ((p: Player, slot: 0 | 1) => number) | null;
+  /** Reloading has just begun, with so many rounds left. Also part of the prediction. */
+  reloads?: ((sim: Sim, p: Player, slot: 0 | 1, left: number) => void) | null;
   /** Right now it does not slow down whoever fires it. Also part of the prediction. */
   brisk?: ((p: Player, slot: 0 | 1) => boolean) | null;
   /** Every tick for whoever carries it, in the hand or not */
@@ -209,6 +219,10 @@ export interface AbilityRules extends RushRules {
 /** Shows a `form` event of this weapon or ability on a client that did not calculate it, e.g. by letting its bullets fly */
 type Replay = (sim: Sim, e: FormEvent) => void;
 
-/** One entry per level, the first one is level I. Whatever is left out is as on the level before. */
-export interface WeaponLevels { levels: readonly (LevelNumbers & WeaponRules)[]; replay?: Replay }
+/**
+ * One entry per level, the first one is level I. Whatever is left out is as on the level before. `or` is the second form of
+ * level II or III: it has the numbers of the first form that it does not change, but none of its hooks. With one `or` in the
+ * list the hooks of all levels run one after the other instead of replacing each other, so every level says only what it adds.
+ */
+export interface WeaponLevels { levels: readonly (LevelNumbers & WeaponRules & Forked<LevelNumbers & WeaponRules>)[]; replay?: Replay }
 export interface AbilityLevels { levels: readonly AbilityRules[]; replay?: Replay }

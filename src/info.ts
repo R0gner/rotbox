@@ -15,6 +15,7 @@ import {
 } from './sim/content';
 import { SCENES, type Scene, type SceneId } from './sim/scenes';
 import type { Player } from './sim/sim';
+import { climber, rungOf, tierIn } from './sim/rung';
 import { itemEffects } from './omentext';
 import { brief, given } from './sim/omens';
 import { counted, explain, statLevel } from './statinfo';
@@ -53,12 +54,12 @@ const keyOf = (owner: Owner | null, button: number) => (button >= 0 && owner?.la
 const form = (id: WeaponId | AbilityId, tier: number) => [formName(id, tier)].filter(Boolean);
 
 const weaponInfo: Describe = (at, owner, wanted, instead) => {
-  const id = at as WeaponId, d = weapon(id), hand = owner?.gear.weapons.findIndex((w) => w.id === id) ?? -1, tier = wanted ?? owner?.gear.weapons[hand]?.tier ?? 1;
-  const values = weaponValues(id, owner?.gear.stats, owner?.through).filter((v) => !v.minor), old = instead === undefined ? undefined : owner?.gear.weapons[instead], next = { id, tier };
+  const id = at as WeaponId, d = weapon(id), hand = owner?.gear.weapons.findIndex((w) => w.id === id) ?? -1, has = owner?.gear.weapons[hand], tier = wanted ?? (has ? rungOf(has) : 1);
+  const values = weaponValues(id, owner?.gear.stats, owner?.through).filter((v) => !v.minor), old = instead === undefined ? undefined : owner?.gear.weapons[instead], next = { id, ...climber(tier) };
   // What is compared does not stand there a second time
   const versus = owner && old && comparable(old, next) ? weaponRows(old, next, owner.gear.stats, owner.through) : [], compared = [t.catalogue.values.dps, t.catalogue.values.range, t.catalogue.values.move];
   return {
-    picture: formIcon(id, tier), name: nameOf(id), tags: [...form(id, tier), t.shop[d.kind], isPrize(id) ? t.catalogue.finds[classOf(id)] : t.shop.level(num(tier), num(MAX_WEAPON_TIER))], key: keyOf(owner, hand),
+    picture: formIcon(id, tier), name: nameOf(id), tags: [...form(id, tier), t.shop[d.kind], isPrize(id) ? t.catalogue.finds[classOf(id)] : t.shop.level(num(tierIn(tier)), num(MAX_WEAPON_TIER))], key: keyOf(owner, hand),
     desc: say(owner).weapons[id].desc, news: whatIsNew(id, tier, owner?.through !== undefined), rows: [...versus.map((r): [string, string] => [r.label, rowHtml(r)]), ...rows(versus.length ? values.filter((v) => !compared.includes(v.label)) : values, tier)],
   };
 };

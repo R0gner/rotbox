@@ -7,7 +7,7 @@ import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   byTier, charred, levelPrice, upgradePrice, SEARCH, ABILITIES, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
+  AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
@@ -17,6 +17,8 @@ import { arenaStep, enterArena, felled, openArena, roundGold, startRound, type A
 import { foes, hit, stunned, type Blow } from './duel';
 import { SOURCE, SOURCES, addTally, countHit, from, newTally, type Source, type Tally } from './tally';
 import { helps } from './benefit';
+import { climb } from './forms';
+import { rungOf } from './rung';
 import { divide, onTheWay, stepCoins, type Coin } from './coins';
 import { gather, isOdd, judge, settle, tooMuch } from './omens';
 import { FORMS, KITS, KIT_ABILITIES, KIT_LASTING, KIT_RECASTS, KIT_STEPS, KIT_USABLE } from './kits';
@@ -109,7 +111,7 @@ export interface Player {
   hp: number;
   alive: boolean;
   invuln: number;
-  weapons: [{ id: WeaponId; tier: number }, { id: WeaponId; tier: number }];
+  weapons: [Held, Held];
   /** The own weapons while one out of a crate is in both hands, see crates.ts. Seconds until somebody knows what they have found, and what it will be: only the server knows. */
   aside: Aside | null;
   reel: number;
@@ -622,7 +624,7 @@ export class Sim {
   /** Every weapon full and no reload running. One out of a crate stays as it is. */
   fillWeapons(p: Player): void {
     const own = ownArms(p), [a, b] = own.weapons;
-    own.ammo = [capacity(a.id, a.tier), capacity(b.id, b.tier)];
+    own.ammo = [capacity(a.id, rungOf(a)), capacity(b.id, rungOf(b))];
     own.reload = own.reload2 = 0;
   }
 
@@ -780,7 +782,7 @@ export class Sim {
 
     let sp = 208 * (1 + s.speed / 100) * (1 + 0.3 * rage) * (p.vanish > 0 ? VANISH.speed : 1) * (ghost(p) ? WRAITH.speed : 1) * rushPace(p) * sprint(p);
     sp *= KITS[p.char]?.speed?.(this, p) ?? 1;
-    sp *= rulesOf(p.weapons[p.active].id, p.weapons[p.active].tier).stride?.(p, p.active) ?? 1;
+    sp *= rulesOf(p.weapons[p.active].id, rungOf(p.weapons[p.active])).stride?.(p, p.active) ?? 1;
     sp *= 1 - p.slow;
     const usual = sp, light = lightFeet(p);
     if (p.using > 0 && !light) sp *= handling(p, attack);
@@ -848,7 +850,7 @@ export class Sim {
     const slot = wantedSlot(p, buttons, pressed);
     // With a melee weapon in hand, the reload button takes out the gun
     const other = p.active ? 0 : 1;
-    if (slot < 0 && pressed & BTN_RELOAD && !moving(p) && !capacity(p.weapons[p.active].id) && !isTool(p, other) && p.ammo[other] < capacity(p.weapons[other].id, p.weapons[other].tier)) { p.active = other; p.swap = 0.1; }
+    if (slot < 0 && pressed & BTN_RELOAD && !moving(p) && !capacity(p.weapons[p.active].id) && !isTool(p, other) && p.ammo[other] < capacity(p.weapons[other].id, rungOf(p.weapons[other]))) { p.active = other; p.swap = 0.1; }
     const trigger = slot >= 0 && canFire(p);
     if (trigger && slot !== p.active) { if (weapon(p.weapons[p.active].id).draw) p.charge = 0; p.active = slot as 0 | 1; p.swap = 0.1; stopReload(p); }
     const size = supply(p, p.active);
@@ -909,7 +911,7 @@ export class Sim {
     }
     if (!p.charge || !ready) return;
     const w = p.weapons[p.active];
-    p.weaponCd[p.active] = Math.max(MIN_COOLDOWN, weaponAt(w.id, w.tier).cooldown / (attackRate(p.stats.attackSpeed) * rushRate(p)));
+    p.weaponCd[p.active] = Math.max(MIN_COOLDOWN, weaponOf(w).cooldown / (attackRate(p.stats.attackSpeed) * rushRate(p)));
     this.attack(p);
     p.charge = 0;
     p.using = 0.12;
@@ -924,12 +926,12 @@ export class Sim {
     // Almost half a tick of slack, so that the rounded numbers of a snapshot end in the same tick. Not exactly half: adrenaline
     // takes away one and a half at a time, and what is left would then be right on the edge
     if (p[timer] > TICK * 0.47) return;
-    const { id, tier } = p.weapons[slot], def = weaponAt(id, tier), had = p.ammo[slot];
+    const { id } = p.weapons[slot], def = weaponOf(p.weapons[slot]), had = p.ammo[slot];
     p.ammo[slot] = FEEDS[def.feed!].single ? p.ammo[slot] + 1 : size;
     const full = p.ammo[slot] >= size;
     p[timer] = full ? 0 : def.reload!;
     this.events.push({ t: full ? 'reloaded' : 'insert', player: p.id, weapon: id });
-    rulesOf(id, tier).loaded?.(this, p, slot, full, had);
+    rulesOf(id, rungOf(p.weapons[slot])).loaded?.(this, p, slot, full, had);
   }
 
   /** An empty weapon is reloaded by itself, as soon as nothing else is going on. asked = by the reload button. */
@@ -939,6 +941,7 @@ export class Sim {
     const id = p.weapons[slot].id;
     p[timer] = weaponOf(p.weapons[slot]).reload!;
     this.events.push({ t: 'reload', player: p.id, weapon: id });
+    rulesOf(id, rungOf(p.weapons[slot])).reloads?.(this, p, slot, p.ammo[slot]);
   }
 
   /** crate: a weapon out of a crate is as strong in everybody's hands */
@@ -949,12 +952,12 @@ export class Sim {
     return base * (p.ambush > 0 ? 1 + s.ambush / 100 : 1) * rallied(this, p) * damageBoost(s.damage) * damageBoost(k);
   }
 
-  attack(p: Player, slot: 0 | 1 = p.active, { gun = p.weapons[slot], angle, side = 0, widen = 1, boost = 1, source: from, level = gun.tier, mode: how = 0 }: Aim = {}): void {
-    const w = gun, base = drawnAt(weaponAt(w.id, w.tier), p.charge), s = p.stats;
+  attack(p: Player, slot: 0 | 1 = p.active, { gun = p.weapons[slot], angle, side = 0, widen = 1, boost = 1, source: from, level = rungOf(gun), mode: how = 0 }: Aim = {}): void {
+    const w = gun, rung = rungOf(w), base = drawnAt(weaponOf(w), p.charge), s = p.stats;
     if (base.kind === 'shield' || base.kind === 'tool') return; // see kits/knight.ts and tools.ts
-    const helper = rulesOf(p.abilities[0].id, p.abilities[0].tier), strike: Strike = { sim: this, p, slot, id: w.id, tier: w.tier, def: { ...base, ...(widen !== 1 && { spread: base.spread! * widen }) }, boost, power: from === undefined ? levelPower(w.id, w.tier) : plainPower(w.id, w.tier), mode: how, left: capacity(w.id) && (s.endless <= 0 || p.aside) ? p.ammo[slot] : 0 };
+    const helper = rulesOf(p.abilities[0].id, p.abilities[0].tier), strike: Strike = { sim: this, p, slot, id: w.id, tier: rung, def: { ...base, ...(widen !== 1 && { spread: base.spread! * widen }) }, boost, power: from === undefined ? levelPower(w.id, rung) : plainPower(w.id, rung), mode: how, left: capacity(w.id) && (s.endless <= 0 || p.aside) ? p.ammo[slot] : 0 };
     // What a level does with the weapon belongs to the weapon in the hand, not to an ability that fires it
-    const rules = from === undefined ? rulesOf(w.id, w.tier) : {}, { def } = strike;
+    const rules = from === undefined ? rulesOf(w.id, rung) : {}, { def } = strike;
     if (def.kind === 'melee' && p.follow > 0) helper.follows?.(strike);
     rules.attack?.(strike);
     rules.shape?.(strike);
@@ -1030,7 +1033,7 @@ export class Sim {
       if (d >= reach || (d > 34 && Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) >= half) || this.map.walled(p.x, p.y, x, y)) continue;
       // Walls take hits from everybody, whoever built them. Other units only from enemies, or with friendly fire on.
       if (!block && this.players[u.owner]?.team === p.team && !(this.friendlyFire && unit(u.kind).cover)) continue;
-      if (!block || this.players[u.owner]?.team !== p.team || !rulesOf(p.weapons[p.active].id, p.weapons[p.active].tier).gentle) hurtUnit(this, u, dmg);
+      if (!block || this.players[u.owner]?.team !== p.team || !rulesOf(p.weapons[p.active].id, rungOf(p.weapons[p.active])).gentle) hurtUnit(this, u, dmg);
       if (block) this.events.push({ t: 'chip', x, y });
     }
     // Good timing pays off: melee swats acid balls away
@@ -1170,7 +1173,7 @@ export class Sim {
     }
     KITS[p.char]?.used?.(this, p, id, tier);
     rules.used?.(this, p, tier, pow);
-    if (!slot && !this.replica) for (const n of [0, 1] as const) rulesOf(p.weapons[n].id, p.weapons[n].tier).dodged?.(this, p, n);
+    if (!slot && !this.replica) for (const n of [0, 1] as const) rulesOf(p.weapons[n].id, rungOf(p.weapons[n])).dodged?.(this, p, n);
     // Where it began: a jump ends somewhere else
     this.events.push({ t: 'ability', player: p.id, id, x, y, strength: id === 'grenade' ? windupStrength(p) : 0 });
     return true;
@@ -1651,8 +1654,8 @@ export class Sim {
   reward(p: Player, worth = 1): void {
     // Nothing goes back into a weapon out of a crate, and there is no reaching the own ones
     // With two guns in hand the emptier one is refilled
-    const share = (n: 0 | 1) => p.ammo[n] / (capacity(p.weapons[n].id, p.weapons[n].tier) || 1);
-    const s = p.stats, slot = akimbo(p) && share(1) < share(0) ? 1 : p.active, size = capacity(p.weapons[slot].id, p.weapons[slot].tier);
+    const share = (n: 0 | 1) => p.ammo[n] / (capacity(p.weapons[n].id, rungOf(p.weapons[n])) || 1);
+    const s = p.stats, slot = akimbo(p) && share(1) < share(0) ? 1 : p.active, size = capacity(p.weapons[slot].id, rungOf(p.weapons[slot]));
     if (s.recharge > 0) p.abilities.forEach((a, n) => { p.abilityCd[n as 0 | 1] = Math.max(0, p.abilityCd[n]! - (abilityCooldown(a.id, a.tier, s.cooldown) * s.recharge * worth) / 100 / crowding(this, p, a.id)); });
     if (s.recharge > 0) hastenTools(p, (s.recharge * worth) / 100);
     if (!p.aside && s.refund > 0 && p.ammo[slot] < size && this.rng.next() * 100 < s.refund * worth) p.ammo[slot] = Math.min(size, p.ammo[slot] + Math.max(1, Math.round(size * REFUND)));
@@ -2117,7 +2120,7 @@ export class Sim {
       case 'item': this.giveItem(p, o.id); p.money += payout(item(o.id).coins ?? 0, this.wave); break;
       case 'weapon': {
         const own = p.weapons.find((w) => w.id === o.id);
-        if (own) own.tier = Math.min(MAX_WEAPON_TIER, own.tier + 1);
+        if (own) climb(own, p.cpu ? this.rng : undefined);
         else p.weapons[fits(p.char, slot, o.id) ? slot : slot ? 0 : 1] = { id: o.id, tier: 1 };
         this.fillWeapons(p);
         break;
@@ -2201,9 +2204,9 @@ export class Sim {
   }
 
   /** The attack of somebody else, as far as it shows */
-  private shown(p: Player, w: { id: WeaponId; tier: number }, mode = 0, draw = 1): Strike {
-    const strike: Strike = { sim: this, p, slot: p.weapons[1].id === w.id ? 1 : 0, ...w, def: { ...drawnAt(weaponOf(w), draw) }, boost: 1, power: 1, mode, left: 0 };
-    rulesOf(w.id, w.tier).shape?.(strike);
+  private shown(p: Player, w: Held, mode = 0, draw = 1): Strike {
+    const strike: Strike = { sim: this, p, slot: p.weapons[1].id === w.id ? 1 : 0, id: w.id, tier: rungOf(w), def: { ...drawnAt(weaponOf(w), draw) }, boost: 1, power: 1, mode, left: 0 };
+    rulesOf(w.id, rungOf(w)).shape?.(strike);
     if (p.follow > 0) rulesOf(p.abilities[0].id, p.abilities[0].tier).rides?.(strike);
     return strike;
   }
@@ -2219,16 +2222,16 @@ export class Sim {
           this.volley(p, def, e.a, 0, def.knock, e.x, e.y, SOURCE.storm, id === 'storm' ? tier : 1, e.mode);
           break;
         }
-        const lvl = this.players[e.player]?.weapons.find((w) => w.id === e.weapon)?.tier ?? 1, { def } = this.shown(p, { id: e.weapon, tier: lvl }, e.mode, e.draw);
+        const own = this.players[e.player]?.weapons.find((w) => w.id === e.weapon) ?? { id: e.weapon, tier: 1 }, lvl = rungOf(own), { def } = this.shown(p, own, e.mode, e.draw);
         this.volley(p, def, e.a, def.damage * levelPower(e.weapon, lvl), def.knock, e.x, e.y, SOURCE[e.weapon], lvl, e.mode);
         break;
       }
       case 'swing': {
-        const p = this.players[e.player]!, tier = p.weapons.find((w) => w.id === e.weapon)?.tier ?? 1, strike = this.shown(p, { id: e.weapon, tier }, e.mode), { def } = strike;
+        const p = this.players[e.player]!, own = p.weapons.find((w) => w.id === e.weapon) ?? { id: e.weapon, tier: 1 }, strike = this.shown(p, own, e.mode), { def } = strike;
         p.swing = Math.min(0.18, def.cooldown);
         p.swingDir = -p.swingDir;
         if (e.hits) this.sweep(p, def, def.damage, def.knock, SOURCE[e.weapon]);
-        rulesOf(e.weapon, tier).swung?.(strike, e.hits);
+        rulesOf(e.weapon, rungOf(own)).swung?.(strike, e.hits);
         break;
       }
       case 'ability': {
@@ -2321,11 +2324,11 @@ function stopReload(p: Player): void {
   for (const slot of [0, 1] as const) if (!isTool(p, slot)) p[timerOf(p, slot)] = 0;
 }
 /** Shots a slot holds when full, 0 where there is nothing to reload: melee, a weapon that never runs empty, or tools, which do that themselves */
-const supply = (p: Player, slot: 0 | 1): number => ((p.stats.endless > 0 && !p.aside) || isTool(p, slot) ? 0 : capacity(p.weapons[slot].id, p.weapons[slot].tier));
+const supply = (p: Player, slot: 0 | 1): number => ((p.stats.endless > 0 && !p.aside) || isTool(p, slot) ? 0 : capacity(p.weapons[slot].id, rungOf(p.weapons[slot])));
 const BOTH = BTN_PRIMARY | BTN_SECONDARY;
 /** How much what is being used slows down */
 function handling(p: Player, buttons: number): number {
-  const held = akimbo(p) ? buttons & BOTH : 0, move = (n: 0 | 1) => (rulesOf(p.weapons[n].id, p.weapons[n].tier).brisk?.(p, n) ? 1 : weaponOf(p.weapons[n]).move);
+  const held = akimbo(p) ? buttons & BOTH : 0, move = (n: 0 | 1) => (rulesOf(p.weapons[n].id, rungOf(p.weapons[n])).brisk?.(p, n) ? 1 : weaponOf(p.weapons[n]).move);
   if (held === BOTH) return move(0) * move(1) * AKIMBO.move;
   return move(held === BTN_SECONDARY ? 1 : p.active);
 }
@@ -2334,7 +2337,7 @@ function handling(p: Player, buttons: number): number {
 const cooldownOf = (p: Player, slot: 0 | 1, rage: number): number => {
   const w = p.weapons[slot];
   const own = isPrize(w.id) ? 1 : attackRate(p.stats.attackSpeed) * (KITS[p.char]?.haste?.(p) ?? 1);
-  return Math.max(MIN_COOLDOWN, weaponAt(w.id, w.tier).cooldown / (own * (1 + 0.4 * rage) * rushRate(p)));
+  return Math.max(MIN_COOLDOWN, weaponOf(w).cooldown / (own * (rulesOf(w.id, rungOf(w)).rate?.(p, slot) ?? 1) * (1 + 0.4 * rage) * rushRate(p)));
 };
 /** Percent of critical hits. Those out of crates do not know who holds them. */
 const critOf = (p: Player, def: WeaponDef): number => def.sure ? 100 : def.cat === 'crate' ? 0 : p.stats.crit;
@@ -2351,7 +2354,7 @@ function recoil(p: Player, buttons: number, rage: number): number {
 }
 
 /** How an attack differs from the usual one out of the hand: another gun, a fixed direction, the other hand, ... */
-export interface Aim { gun?: { id: WeaponId; tier: number }; angle?: number; side?: number; widen?: number; boost?: number; source?: number; level?: number; mode?: number }
+export interface Aim { gun?: Held; angle?: number; side?: number; widen?: number; boost?: number; source?: number; level?: number; mode?: number }
 
 /** In the air part of a dive roll, before getting up */
 export const tumbling = (p: Player): boolean => p.roll > ROLL.recovery;

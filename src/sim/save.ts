@@ -3,9 +3,11 @@
  * balancing comes from content.ts of whatever version loads the save.
  */
 import {
-  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId,
+  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId, type Held,
 } from './content';
+import { formsOf, takeForm } from './forms';
 import { COLS, ROWS, type Prop } from './map';
+import { rungOf } from './rung';
 import { SOURCES, readTally, type Tally } from './tally';
 import { BARREL_KINDS } from './barrels';
 import type { Coin } from './coins';
@@ -92,6 +94,11 @@ const pair = <T>(item: Check<T>): Check<[T, T]> => (v) => list(item, 2, 2)(v) as
 const unitKind: Check<UnitKind> = (v) => (v === 'skeleton' ? 'risenWalker' : id(UNITS)(v));
 /** A tier above the current maximum can only come from older balancing. */
 const gear = <T extends object>(table: T, maxTier: number) => shape<{ id: keyof T & string; tier: number }>({ id: id(table), tier: (v) => Math.min(maxTier, int(1)(v)) });
+/** A weapon with its forms. One that there is not (any more) is the first one. */
+const arm: Check<Held> = (v) => {
+  const w = gear(WEAPONS, MAX_WEAPON_TIER)(v), rung = rungOf({ tier: w.tier, forms: int(0)(obj(v).forms ?? 0) });
+  return formsOf(w.id, w.tier).includes(rung) ? takeForm<Held>(w, rung) : w;
+};
 
 const offer: Check<Offer> = (v) => {
   const o = obj(v), base = { price: num(o.price), sold: bool(o.sold), ...(o.locked !== undefined && { locked: shape<{ level: number }>({ level: int(0) })(o.locked) }) };
@@ -122,7 +129,7 @@ function abilitiesToTools(o: Record<string, unknown>, more: number): Record<stri
   const char = o.char === undefined ? DEFAULT_CHARACTER : id(CHARACTERS)(o.char), own = CHARACTERS[char], saved = o.abilities.map(obj);
   const moved = (v: unknown) => typeof v === 'string' && !Object.hasOwn(ABILITIES, v) && Object.hasOwn(WEAPONS, v) && weapon(v as WeaponId).kind === 'tool';
   const offers = Array.isArray(o.offers) ? o.offers.map((v) => { const n = obj(v); return n.kind === 'ability' && moved(n.id) ? { ...n, kind: 'weapon' } : n; }) : o.offers;
-  const place = ([0, 1] as const).find((n) => weapon(own.weapons[n]).kind === 'tool'), weapons = pair(gear(WEAPONS, MAX_WEAPON_TIER))(o.weapons);
+  const place = ([0, 1] as const).find((n) => weapon(own.weapons[n]).kind === 'tool'), weapons = pair(arm)(o.weapons);
   if (place === undefined || weapons[place].id === own.weapons[place]) return { ...o, offers, abilities: saved.map((a, n) => (moved(a.id) ? { ...a, id: own.abilities[n === 0 ? 0 : 1] } : a)) };
   const tool = own.weapons[place], other = place ? 0 : 1, before = saved.find((a) => a.id === tool);
   const value = (w: (typeof weapons)[number]) => weapon(w.id).price * weaponTierFactor(w.tier);
@@ -145,10 +152,10 @@ function player(v: unknown, fresh: Player, more: number): Player {
   const special: Partial<Shape<Player>> = {
     round: tally, last: tally, total: tally,
     id: int(fresh.id, fresh.id), char: id(CHARACTERS),
-    weapons: pair(gear(WEAPONS, MAX_WEAPON_TIER)), abilities: pair(gear(ABILITIES, MAX_ABILITY_TIER)),
+    weapons: pair(arm), abilities: pair(gear(ABILITIES, MAX_ABILITY_TIER)),
     weaponCd: pair(num), abilityCd: pair(num), ammo: pair(int(0)), beat: pair(int(0, 65535)), stock: pair(int(0, 255)), after: pair(num),
     active: (a) => int(0, 1)(a) as 0 | 1,
-    aside: (a) => (a === null ? null : shape<Aside>({ weapons: pair(gear(WEAPONS, MAX_WEAPON_TIER)), ammo: pair(int(0)), reload: num, reload2: num, weaponCd: pair(num), beat: pair(int(0, 65535)), active: (n) => int(0, 1)(n) as 0 | 1 })(a)),
+    aside: (a) => (a === null ? null : shape<Aside>({ weapons: pair(arm), ammo: pair(int(0)), reload: num, reload2: num, weaponCd: pair(num), beat: pair(int(0, 65535)), active: (n) => int(0, 1)(n) as 0 | 1 })(a)),
     prize: (w) => (w === null ? null : id(WEAPONS)(w)),
     stats: stats(characterStats(char)), items, fresh: items, grown: items, 
     // First aid was an offer once

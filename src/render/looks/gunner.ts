@@ -1,4 +1,5 @@
 import { effect } from '../../voices';
+import { rungOf } from '../../sim/rung';
 import { FEEDS, STORM, weapon } from '../../sim/content';
 import { reloadOf } from '../../sim/sim';
 import { ownArms } from '../../sim/crates';
@@ -53,7 +54,7 @@ export const gunner: Look = {
       for (const turn of [0, Math.PI]) r.glow.put(r.atlas.slash, x, y, spin + turn - 0.7, 1, 1, 0xffd27a, 0.45);
     }
     for (const slot of [0, 1] as const) {
-      const sprite = slot ? v.off : v.weapon, side = slot ? -1 : 1, w = weapons[slot], gun = weapon(w.id), texture = weaponPicture(r.atlas, w.id, w.tier);
+      const sprite = slot ? v.off : v.weapon, side = slot ? -1 : 1, w = weapons[slot], gun = weapon(w.id), texture = weaponPicture(r.atlas, w.id, rungOf(w));
       if (sprite.texture !== texture) sprite.texture = texture;
       // Held out and drawn large, so that both are seen from far above
       sprite.scale.set(1.3 / S);

@@ -1,4 +1,5 @@
 /** What everybody may ask about a shield. No import of the simulation, so menus and looks can use it on their own. */
+import { rungOf } from '../rung';
 import { SHIELD, weapon, weaponAt, levelPower, type WeaponDef, type WeaponId } from '../content';
 import type { Player } from '../sim';
 
@@ -10,7 +11,7 @@ export const shieldStrength = (id: WeaponId, tier: number): number => Math.round
 export function shieldOf(p: Player): Shield | null {
   const slot = p.weapons.findIndex((w) => weapon(w.id).kind === 'shield');
   if (slot < 0) return null;
-  const { id, tier } = p.weapons[slot]!;
+  const { id } = p.weapons[slot]!, tier = rungOf(p.weapons[slot]!);
   return { slot: slot as 0 | 1, id, tier, def: weaponAt(id, tier), max: shieldStrength(id, tier) };
 }
 

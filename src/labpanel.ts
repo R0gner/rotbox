@@ -4,7 +4,7 @@
  */
 import { t } from './i18n';
 import { icon } from './icons';
-import { formIcon, fullName, whatIsNew } from './levelwords';
+import { formIcon, formLabel, fullName, whatIsNew } from './levelwords';
 import { about, type NoteId } from './info';
 import { fill, named, num as decimal, playerName, roman, text } from './markup';
 import type { BotSkill } from './sim/bot';
@@ -16,6 +16,8 @@ import {
   MAX_OPPONENTS, addItem, addOpponent, clearEnemies, giveAbility, giveWeapon, labDps, opponents, refill, removeItem, removeOpponent, resetLab, setCharacter,
   setEndless, setFrozen, setWave, spawnGroup, type Lab,
 } from './sim/lab';
+import { choices } from './sim/forms';
+import { rungOf } from './sim/rung';
 import type { Player, Sim } from './sim/sim';
 import type { LocalPlayer } from './ui';
 
@@ -47,7 +49,8 @@ export class LabPanel {
     spawn: { run: (c) => spawnGroup(c.sim, c.pid, c.n, this.amount) },
     wave: { run: (c) => setWave(c.sim, c.sim.wave + c.n) },
     weapon: { run: (c) => giveWeapon(c.sim, c.pid, c.slot, c.id as WeaponId, c.p.weapons[c.slot].tier), on: (c) => c.p.weapons[c.slot].id === c.id },
-    weaponTier: { run: (c) => giveWeapon(c.sim, c.pid, c.slot, c.p.weapons[c.slot].id, c.n), on: (c) => c.p.weapons[c.slot].tier === c.n },
+    weaponTier: { run: (c) => giveWeapon(c.sim, c.pid, c.slot, c.p.weapons[c.slot].id, rungOf({ tier: c.n, forms: c.p.weapons[c.slot].forms })), on: (c) => c.p.weapons[c.slot].tier === c.n },
+    weaponForm: { run: (c) => giveWeapon(c.sim, c.pid, c.slot, c.p.weapons[c.slot].id, c.n), on: (c) => rungOf(c.p.weapons[c.slot]) === c.n },
     ability: { run: (c) => giveAbility(c.sim, c.pid, c.id as AbilityId, c.p.abilities[c.slot].tier), on: (c) => c.p.abilities[c.slot].id === c.id },
     abilityTier: { run: (c) => giveAbility(c.sim, c.pid, c.p.abilities[c.slot].id, c.n), on: (c) => c.p.abilities[c.slot].tier === c.n },
     items: { run: () => { this.itemsOpen = !this.itemsOpen; } },
@@ -124,7 +127,7 @@ export class LabPanel {
       <div class="tiers">${explained('wave', 'wave', '−5', -5)}${explained('wave', 'wave', '−1', -1)}<b data-n="wave"${about('note', 'wave')}></b>${explained('wave', 'wave', '+1', 1)}${explained('wave', 'wave', '+5', 5)}</div>
       <div class="grid">${button('invulnerable', t.lab.invulnerable)}${explained('frozen', 'frozen', t.lab.frozen)}${explained('endless', 'endless', t.lab.endless)}${explained('unlimited', 'unlimited', t.lab.unlimited)}${explained('refill', 'refill', t.lab.refill)}${button('clear', t.lab.clear)}${explained('resetLab', 'reset', t.lab.reset)}${button('pads', t.pads.title)}${button('soundlab', t.soundlab.title)}</div>
       <div class="grid">${explained('allWeapons', 'allWeapons', t.lab.allWeapons)}</div>
-      ${slots.map((s) => `<h3>${t.lab.weapon(s + 1)}</h3>${tiers('weaponTier', MAX_WEAPON_TIER, s)}<p class="form" data-form="weapons ${s}"></p><div class="grid">${
+      ${slots.map((s) => `<h3>${t.lab.weapon(s + 1)}</h3>${tiers('weaponTier', MAX_WEAPON_TIER, s)}<div class="grid" data-forms="${s}"></div><p class="form" data-form="weapons ${s}"></p><div class="grid">${
         this.weaponsFor(sim.players[this.pid]!, s as 0 | 1).map((id) => button('weapon', named(icon('weapon', id), t.weapons[id].name), id, s, about('weapon', id, this.pid))).join('')}</div>`).join('')}
       ${slots.map((s) => `<h3>${t.lab.ability(s + 1)}</h3>${tiers('abilityTier', MAX_ABILITY_TIER, s)}<p class="form" data-form="abilities ${s}"></p><div class="grid">${
         (Object.keys(ABILITIES) as AbilityId[]).filter((id) => abilitySlot(id) === s).map((id) => button('ability', named(icon('ability', id), t.abilities[id].name), id, s, about('ability', id, this.pid))).join('')}</div>`).join('')}
@@ -149,9 +152,15 @@ export class LabPanel {
     for (const e of this.root.querySelectorAll<HTMLElement>('[data-n]')) text(e, numbers[e.dataset.n!]!);
     // The form of the level in use, and what is new about it
     for (const e of this.root.querySelectorAll<HTMLElement>('[data-form]')) {
-      const [list, slot] = e.dataset.form!.split(' ') as ['weapons' | 'abilities', string], { id, tier } = p[list][Number(slot)]!, news = whatIsNew(id, tier, false);
+      const [list, slot] = e.dataset.form!.split(' ') as ['weapons' | 'abilities', string], { id } = p[list][Number(slot)]!, tier = rungOf(p[list][Number(slot)]!), news = whatIsNew(id, tier, false);
       e.hidden = !news;
       fill(e, news ? `${formIcon(id, tier)}<span><b>${fullName(id, tier)}</b> ${news}</span>` : '');
+    }
+    // Where there are two forms to choose from, both of every level so far
+    for (const e of this.root.querySelectorAll<HTMLElement>('[data-forms]')) {
+      const slot = Number(e.dataset.forms), w = p.weapons[slot as 0 | 1], all = choices(w.id, rungOf(w)).flat();
+      e.hidden = !all.length;
+      fill(e, all.map(({ at, rung }) => button('weaponForm', formLabel(w.id, at), rung, slot)).join(''));
     }
     for (const e of this.root.querySelectorAll<HTMLElement>('[data-item]')) text(e, String(p.items[e.dataset.item as ItemId] ?? 0));
     for (const e of this.root.querySelectorAll<HTMLElement>('button')) {

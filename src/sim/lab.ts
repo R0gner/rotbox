@@ -6,6 +6,7 @@ import type { BotSkill } from './bot';
 import { ZOMBIES, Z_RUNNER, abilitySlot, capacity, characterStats, isCommon, isPrize, rescuer, shareOf, toughness, type AbilityId, type CharacterId, type ItemId, type WeaponId } from './content';
 import { dig, rising } from './corpses';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
+import { climber } from './rung';
 import { endCrates, lend, stepLoan, takeBack } from './crates';
 import { gather } from './omens';
 import { MAX_ZOMBIES, TICK, akimbo, timerOf, type Player, type Sim } from './sim';
@@ -221,9 +222,9 @@ export function giveWeapon(sim: Sim, pid: number, slot: 0 | 1, id: WeaponId, tie
   // Whatever comes out of a crate is in both hands, and as soon as something else is chosen the own weapons are back
   if (isPrize(id)) { lend(sim, p, id); return; }
   takeBack(sim, p);
-  p.weapons[slot] = { id, tier };
+  p.weapons[slot] = { id, ...climber(tier) };
   p.weaponCd[slot] = p.beat[slot] = 0;
-  p.ammo[slot] = capacity(id, p.weapons[slot].tier);
+  p.ammo[slot] = capacity(id, tier);
   if (akimbo(p) || slot === p.active) p[timerOf(p, slot)] = 0;
 }
 

@@ -16,6 +16,7 @@ import { Shop } from './shop';
 import { ARENA, BOT_SKILLS, FEEDS, GOAL, LOW_AMMO, abilityCooldown, rescuer, reviveSeconds, stockOf, weapon, weaponOf, type AbilityId, type CharacterId, type WeaponId, type ItemId } from './sim/content';
 import { rising } from './sim/corpses';
 import { opposes } from './sim/lab';
+import { rungOf, tierIn } from './sim/rung';
 import { toolWait } from './sim/tools';
 import { LOW_GUARD, guardState } from './sim/kits/shield';
 import { abilityStock, abilityWait, akimbo, reloadOf, type Player, type Sim } from './sim/sim';
@@ -381,13 +382,13 @@ export class Ui {
   // ── HUD ──────────────────────────────────────────────────────────
 
   hud(sim: Sim, locals: readonly LocalPlayer[], bots: ReadonlySet<number>): void {
-    const title = (name: string, tier: number) => `${name}${tier > 1 ? ` ${roman(tier)}` : ''}`;
+    const title = (name: string, tier: number) => `${name}${tier > 1 ? ` ${roman(tierIn(tier))}` : ''}`;
     const labels = new Map<number, Labels>(locals.map((l) => [l.pid, l.device.labels]));
     // Whoever plays by touch has all of it on the buttons, see touchview.ts
     const touched = new Set(locals.filter((l) => l.device.kind === 'touch').map((l) => l.pid));
     // Own players first. Opponents of the lab have no panel.
     const list = sim.players.filter((p) => !p.gone && !opposes(p)).sort((a, b) => Number(labels.has(b.id)) - Number(labels.has(a.id)) || a.id - b.id);
-    const k = list.map((p) => (labels.has(p.id) ? `${p.id}${p.char}${labels.get(p.id)}${touched.has(p.id)}${p.weapons.map((w) => w.id + w.tier)}${p.abilities.map((a) => a.id + a.tier)}` : `${p.id}${p.char}${bots.has(p.id)}${p.cpu}`) + this.name(p.id)).join(';');
+    const k = list.map((p) => (labels.has(p.id) ? `${p.id}${p.char}${labels.get(p.id)}${touched.has(p.id)}${p.weapons.map((w) => w.id + rungOf(w))}${p.abilities.map((a) => a.id + a.tier)}` : `${p.id}${p.char}${bots.has(p.id)}${p.cpu}`) + this.name(p.id)).join(';');
     if (k !== this.hudKey) {
       this.hudKey = k;
       $('players').innerHTML = list.map((p) => {
@@ -396,7 +397,7 @@ export class Ui {
         const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><i class="cd"></i><em>${picture}</em><span>${title(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
         // One out of a crate lies in both hands, so it takes both places and both buttons
         return `<div class="pl${touched.has(p.id) ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}<div class="top">${who}${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
-          p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, w.tier), nameOf(w.id), w.tier, p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b><i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
+          p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, rungOf(w)), nameOf(w.id), rungOf(w), p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b><i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
           p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, [l[n + 2]!], '<b class="left"></b>')).join('')}</div></div>`;
       }).join('');
       this.hudParts = new Map(list.map((p, i) => {
@@ -429,7 +430,7 @@ export class Ui {
       p.weapons.forEach((w, n) => {
         if (w.id === 'defib') { reviving(sim, p, w.id, h.cells[n]!); text(h.cells[n]!.querySelector<HTMLElement>('.left')!, reviveLeft(p)); }
         const d = weaponOf(w), endless = p.stats.endless > 0 && !p.aside, left = p.ammo[p.aside ? 0 : n]!;
-        const reload = reloadOf(p, n as 0 | 1), busy = !!d.feed && reload > 0, tool = d.kind === 'tool', wait = tool ? toolWait(w.id, w.tier, p.stats.cooldown) : d.reload ?? 0;
+        const reload = reloadOf(p, n as 0 | 1), busy = !!d.feed && reload > 0, tool = d.kind === 'tool', wait = tool ? toolWait(w.id, rungOf(w), p.stats.cooldown) : d.reload ?? 0;
         const guard = d.kind === 'shield' && !p.aside ? guardState(p) : null, unfed = p.aside ? t.feeds.rounds.gauge(num(left), num(d.capacity!)) : '';
         text(h.ammo[n]!, guard ? t.feeds.rounds.gauge(num(Math.ceil(guard.left)), num(guard.max)) : !d.feed ? unfed : endless ? '∞' : t.feeds[d.feed].gauge(supply(d, left), fullSupply(d)));
         text(h.names[n]!, busy && !tool ? t.feeds[d.feed!].reloading : title(nameOf(w.id), w.tier));

@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Lang } from '../../src/i18n';
 import { SIGNS, THINGS, icon, type IconKind } from '../../src/icons';
-import { ABILITIES, CHARACTERS, ENEMIES, FEEDS, ITEMS, PASSIVES, WEAPONS, ZOMBIES } from '../../src/sim/content';
+import { ABILITIES, CHARACTERS, ENEMIES, FEEDS, ITEMS, PASSIVES, WEAPONS, ZOMBIES, type WeaponId } from '../../src/sim/content';
+import { formsAt } from '../../src/sim/forms';
 
 const ROOT = join(import.meta.dirname, '../..');
 const files = (dir: string): string[] => readdirSync(join(ROOT, dir), { recursive: true, encoding: 'utf8' }).map((f) => join(dir, f));
@@ -31,7 +32,9 @@ const wanted = Object.entries(ids).flatMap(([kind, all]) => all.map((id) => `${k
 const all = readdirSync(join(ROOT, 'src/icons')).sort();
 /** Pictures of higher levels, <kind>-<id>-<level>.svg. Whether each level has one is checked in levels.test.ts. */
 const ofLevel = (f: string) => /^(weapon|ability)-\w+-[2-5]\.svg$/.test(f) && wanted.includes(f.replace(/-\d\.svg$/, '.svg'));
-const there = all.filter((f) => !ofLevel(f));
+/** And of second forms, <kind>-<id>-<level>b.svg, only where there is one */
+const ofForm = (f: string) => { const [, id, level] = /^weapon-(\w+)-([23])b\.svg$/.exec(f) ?? []; return !!id && id in WEAPONS && formsAt(id as WeaponId, Number(level)).length > 1; };
+const there = all.filter((f) => !ofLevel(f) && !ofForm(f));
 
 describe('Pictures in the interface', () => {
   it('are never emojis or symbol characters', () => {

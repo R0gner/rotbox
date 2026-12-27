@@ -1,4 +1,5 @@
 import { byTier, BASH, SHIELD, ZOMBIES, type WeaponId } from '../../sim/content';
+import { rungOf } from '../../sim/rung';
 import { LOW_GUARD, bashing, raised, shieldOf, thrown } from '../../sim/kits/shield';
 import type { BlockKind, Player } from '../../sim/sim';
 import { PLATE } from '../../synth';
@@ -78,7 +79,7 @@ export const knight: Look = {
     if (p.weapons[p.active].id === 'claws') { v.extra.visible = false; v.arms[1][2].visible = true; }
     const arc = shield.def.arc!;
     if (guard.held > 0) {
-      v.off.texture = weaponPicture(r.atlas, shield.id, shield.tier);
+      v.off.texture = weaponPicture(r.atlas, shield.id, rungOf(shield));
       v.off.visible = v.head.visible && !thrown(p);
       // On top of everything, so that it is always seen
       v.off.zIndex = LAYER.shield;
@@ -86,7 +87,7 @@ export const knight: Look = {
       v.off.rotation = guard.a;
       v.off.scale.set(guard.size / S, (guard.size * (1 + (arc - 2) * 0.25 * guard.up)) / S);
     }
-    looksOf(shield.id, shield.tier).frame?.(r, sim, p, v, x, y, dt);
+    looksOf(shield.id, rungOf(shield)).frame?.(r, sim, p, v, x, y, dt);
     const g = r.hud;
     const see = p.vanish > 0 ? 0.25 : 1;
     if (broken) {

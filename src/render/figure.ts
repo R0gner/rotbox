@@ -1,10 +1,11 @@
 /** How a person is put together: arms, hands and what belongs to a weapon. Only places, no sprites. */
 import { CHARACTERS, PASSIVES, weapon, type CharacterId, type WeaponId } from '../sim/content';
+import { tierIn } from '../sim/rung';
 import type { Texture } from 'pixi.js';
 import type { Atlas } from './atlas';
 import { ARM, WEAPON_ANCHOR } from './draw';
 import { createGuard, stepGuard } from './guard';
-import { looksOf, weaponPicture } from './levels';
+import { looksOf, gearOf, weaponPicture } from './levels';
 import { gunPose, hands, isMelee, restPose, size, type Pose } from './melee';
 
 /** From bottom to top within a player. What is held above the head goes over everything. */
@@ -78,11 +79,11 @@ const CLOTH: Partial<Record<CharacterId, readonly (readonly [layer: number, name
 /**
  * Everything that is needed to draw somebody who just stands there, from bottom to top, for places without sprites
  * of players: the shadow clone, or a picture in a menu. other: the weapon in the other slot, which is only seen if it
- * is a shield or if the character shoots with both hands. tiers: the levels of both.
+ * is a shield or if the character shoots with both hands. tiers: the levels of both, or their rungs.
  */
 export function figure(atlas: Atlas, char: CharacterId, id: WeaponId, other?: WeaponId, tiers: readonly [number, number] = [1, 1]): Part[] {
   const both = other !== undefined && PASSIVES[CHARACTERS[char].passive] === PASSIVES.akimbo;
-  const shield = other !== undefined && weapon(other).kind === 'shield' ? other : null, bow = atlas.extra[`${id}rest${tiers[0]}`] ?? atlas.extra[`${id}rest`];
+  const shield = other !== undefined && weapon(other).kind === 'shield' ? other : null, bow = atlas.extra[`${id}rest${tierIn(tiers[0])}`] ?? atlas.extra[`${id}rest`];
   const p: Pose = { ...(isMelee(id) ? restPose(id) : gunPose()) }, art = atlas.characters[char], k = size(p), over = p.lift > 0.5;
   // With a gun in each hand the body faces straight ahead
   if (both) p.twist = 0;
@@ -95,13 +96,15 @@ export function figure(atlas: Atlas, char: CharacterId, id: WeaponId, other?: We
   put(0, atlas.foot, p.step - 1, -7);
   put(0, atlas.foot, -p.step * 0.5 - 1, 7);
   for (const [layer, name, place] of CLOTH[char] ?? []) put(layer, atlas.extra[name]!, p.lean, p.side, 0, { ...place, x: p.lean + (place.x ?? 0) });
+  /** A weapon with the small things its forms have put onto it */
+  const arm = (layer: number, of: WeaponId, rung: number, tex: Texture, x: number, y: number, rot: number, more: Partial<Part>) => { for (const one of [tex, ...gearOf(atlas, of, rung)]) put(layer, one, x, y, rot, more); };
   // What is in the hands, and with some weapons the hands go to it
   const hold = () => {
     if (both) {
       // As in looks/gunner.ts
       for (const [slot, gun] of [id, other].entries()) {
         const side = slot ? -1 : 1, rot = side * 0.05;
-        put(LAYER.weapon, weaponPicture(atlas, gun, tiers[slot]!), 17, side * 12, rot, { sx: 1.3, sy: 1.3, ax: WEAPON_ANCHOR });
+        arm(LAYER.weapon, gun, tiers[slot]!, weaponPicture(atlas, gun, tiers[slot]!), 17, side * 12, rot, { sx: 1.3, sy: 1.3, ax: WEAPON_ANCHOR });
         h[slot * 2] = 17 + Math.cos(rot); h[slot * 2 + 1] = side * 12 + Math.sin(rot);
       }
       return;
@@ -109,11 +112,11 @@ export function figure(atlas: Atlas, char: CharacterId, id: WeaponId, other?: We
     if (bow) {
       // As in looks/hunter.ts: the left hand holds the bow, the right one waits next to it
       const x = p.x + 2;
-      put(LAYER.weapon, bow, x, p.y, p.a, { ax: WEAPON_ANCHOR });
+      arm(LAYER.weapon, id, tiers[0], bow, x, p.y, p.a, { ax: WEAPON_ANCHOR });
       h[0] = x - 1; h[1] = 7; h[2] = x + 13; h[3] = 0;
       return;
     }
-    put(id === 'claws' ? LAYER.claws : over ? LAYER.weaponOver : LAYER.weapon, weaponPicture(atlas, id, tiers[0]), p.x, p.y, p.a, { sx: k * p.len, sy: k, ax: WEAPON_ANCHOR });
+    arm(id === 'claws' ? LAYER.claws : over ? LAYER.weaponOver : LAYER.weapon, id, tiers[0], weaponPicture(atlas, id, tiers[0]), p.x, p.y, p.a, { sx: k * p.len, sy: k, ax: WEAPON_ANCHOR });
   };
   hold();
   const second = extraTexture(atlas, id, tiers[0]);
@@ -126,7 +129,7 @@ export function figure(atlas: Atlas, char: CharacterId, id: WeaponId, other?: We
   if (shield) {
     const g = createGuard();
     stepGuard(g, shield, { raised: false, bashing: false, broken: false }, 1);
-    put(LAYER.shield, weaponPicture(atlas, shield, tiers[1]), g.x, g.y, g.a, { sx: g.size, sy: g.size, ax: WEAPON_ANCHOR });
+    arm(LAYER.shield, shield, tiers[1], weaponPicture(atlas, shield, tiers[1]), g.x, g.y, g.a, { sx: g.size, sy: g.size, ax: WEAPON_ANCHOR });
     h[2] = g.hx; h[3] = g.hy;
   }
   put(LAYER.body, art.body, p.lean, p.side, p.twist, { tinted: true });

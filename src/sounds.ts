@@ -9,7 +9,7 @@ import type { CrateKind } from './sim/crates';
 import type { GENERATOR_NEWS } from './sim/generator';
 import type { GameEvent } from './sim/sim';
 import { ALL_LOOKS } from './render/looks';
-import { looksOf } from './render/levels';
+import { looksOf, ofMode } from './render/levels';
 import { BLOCK_SOUNDS } from './render/looks/knight';
 import type { Look, WeaponSound } from './render/looks/types';
 import { STEEL, vary, type Synth } from './synth';
@@ -559,7 +559,7 @@ type Heard = { [T in GameEvent['t']]: ((e: Extract<GameEvent, { t: T }>, say: Sa
 /** The sound of a weapon at a level. mode: see Strike.mode in src/sim/levels/types.ts */
 function weaponSound(id: WeaponId, tier: number, mode = 0): WeaponSound {
   const { modes, sounds } = looksOf(id, tier);
-  return { ...WEAPON_SOUNDS[id], ...sounds, ...modes?.[mode] };
+  return { ...WEAPON_SOUNDS[id], ...sounds, ...ofMode(modes, mode, id) };
 }
 
 const feed = (step: 'reload' | 'insert' | 'reloaded') => (e: { weapon: WeaponId }, say: Say, tier: number): void => {

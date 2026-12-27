@@ -24,9 +24,9 @@ describe('The packages', () => {
 
 describe('A level', () => {
   it('has everything of the level before that it does not change', () => {
-    expect(rulesOf('pistol', 4).attack).toBe(rulesOf('pistol', 2).attack);
-    expect(rulesOf('pistol', 1).attack).toBeUndefined();
-    expect(looksOf('pistol', 4).frame).toBe(looksOf('pistol', 2).frame);
+    expect(rulesOf('rifle', 3).attack).toBe(rulesOf('rifle', 2).attack);
+    expect(rulesOf('rifle', 1).attack).toBeUndefined();
+    expect(looksOf('machete', 3).frame).toBe(looksOf('machete', 2).frame);
     expect(looksOf('sword', 4).moves).toEqual(looksOf('sword', 2).moves);
     expect(weaponAt('sword', 4).girth).toBe(weaponAt('sword', 3).girth);
   });
