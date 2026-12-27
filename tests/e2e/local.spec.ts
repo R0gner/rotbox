@@ -286,7 +286,7 @@ test('four controllers play at once and shop separately', async ({ page }) => {
   await expect(page.locator('#shop .col')).toHaveCount(4);
   // Every column has to fit on the screen without scrolling
   for (const c of await page.locator('#shop .col').all()) { const r = (await c.boundingBox())!; expect(r.y + r.height).toBeLessThanOrEqual(1080); }
-  await press(page, 1, 0); // player 2 buys the highlighted offer
+  await press(page, 1, 0); await press(page, 1, 0); // player 2 buys the highlighted offer, a weapon asks first
   const c = await state(page);
   expect(c.players[1].money).toBeLessThan(500);
   expect(c.players[0].money).toBe(500);
@@ -298,13 +298,13 @@ test('four controllers play at once and shop separately', async ({ page }) => {
   await mode(page).toBe('game');
 });
 
-test('shop with the mouse: put a weapon into slot 2 and go on', async ({ page }) => {
+test('shop with the mouse: swap the second weapon and go on', async ({ page }) => {
   await startLocal(page);
   await openShop(page, 500);
-  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].offers[2] = { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false }; });
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].offers[2] = { kind: 'weapon', id: 'katana', tier: 1, rarity: 3, price: 90, sold: false }; });
   await page.locator('[data-row="2"]').click();
   await page.locator('[data-slot="1"]').click();
-  await page.locator('[data-buy]').click();
+  await page.locator('[data-swap]').click();
   const s = await state(page);
   expect(s.players[0].weapons.map((w: any) => w.id)).toEqual(['pistol', 'katana']);
   expect(s.players[0].money).toBe(410);

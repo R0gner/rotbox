@@ -44,8 +44,8 @@ async function openShop(page: Page): Promise<void> {
     for (const p of s.players) {
       p.money = 500;
       p.offers = [
-        { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false },
-        { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false }, { kind: 'ability', id: 'blink', rarity: 2, price: 48, sold: false }, { kind: 'item', id: 'coffee', rarity: 0, price: 24, sold: false },
+        { kind: 'weapon', id: 'katana', tier: 1, rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false },
+        { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false }, { kind: 'item', id: 'watch', rarity: 2, price: 48, sold: false }, { kind: 'item', id: 'coffee', rarity: 0, price: 24, sold: false },
         // With a long text, on top of the usual offers, and a notice about the next wave above it all
         { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false },
       ];
@@ -272,6 +272,16 @@ for (const players of [1, 4])
       await tap(page, 'Tab');
       for (let i = 0; i < players - 1; i++) await press(page, i, 4);
     }
+    // The question before a weapon is replaced, and everything about something of the gear
+    await tap(page, 'Enter');
+    await expect(page.locator('.swap')).toBeVisible();
+    await everySize(page, `shop${players}-swap`);
+    await tap(page, 'KeyQ');
+    await expect(page.locator('.swap')).toHaveCount(0);
+    await tap(page, 'KeyD'); await tap(page, 'KeyR');
+    await expect(page.locator('.about')).toHaveCount(1);
+    await everySize(page, `shop${players}-gear`);
+    await tap(page, 'KeyR'); await tap(page, 'KeyQ');
     // The wheel moves the page of the shop and nothing else
     await page.setViewportSize({ width: 800, height: 600 });
     await tap(page, 'Tab'); await tap(page, 'Tab'); // the last round, the stats may all fit

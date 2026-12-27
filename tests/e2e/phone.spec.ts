@@ -39,7 +39,7 @@ async function openShop(page: Page): Promise<void> {
     s.openShop();
     p.money = 500;
     p.offers = [
-      { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false },
+      { kind: 'weapon', id: 'katana', tier: 1, rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false },
       { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false }, { kind: 'item', id: 'coffee', rarity: 0, price: 10, sold: false }, { kind: 'item', id: 'gloves', rarity: 0, price: 9, sold: false },
       // With a long text, on top of the usual offers. The three items above have made the notice about the next wave long as well.
       { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false },
@@ -70,7 +70,7 @@ const problems = (page: Page): Promise<string[]> => page.evaluate(() => {
   const found: string[] = [], w = innerWidth, h = innerHeight;
   const name = (e: Element) => `${e.tagName.toLowerCase()}${e.id && `#${e.id}`}${typeof e.className === 'string' && e.className ? `.${e.className.trim().replace(/\s+/g, '.')}` : ''} "${(e as HTMLElement).innerText?.slice(0, 20).replace(/\s+/g, ' ')}"`;
   const things = [...document.querySelectorAll<HTMLElement>('.screen :is(button, input:not(#codeInput), .row[data-row], .slot:not(.on)), #hold button, #lab button, #showcase :is(button, input), #thumbs .tools button')].filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest('.osk:not(#codeKeys)'));
-  const scroller = (e: Element) => e.parentElement!.closest<HTMLElement>('.list, .slots, .page, .entries, .screen .cards, .change, #overText, #lab, #showcase');
+  const scroller = (e: Element) => e.parentElement!.closest<HTMLElement>('.list, .slots, .page, .things, .entries, .screen .cards, #overText, #lab, #showcase');
   const root = document.documentElement;
   if (root.scrollWidth > root.clientWidth || root.scrollHeight > root.clientHeight) found.push(`the page is ${root.scrollWidth} x ${root.scrollHeight}`);
   if (!things.length) found.push('nothing to tap');
@@ -118,7 +118,7 @@ const problems = (page: Page): Promise<string[]> => page.evaluate(() => {
 });
 /** What goes on or back has to be there at once, before anybody has scrolled: these are never part of what scrolls away */
 const alwaysThere = (page: Page): Promise<string[]> => page.evaluate(() => {
-  for (const e of document.querySelectorAll('.list, .slots, .page, .change, #overText')) e.scrollTop = 0;
+  for (const e of document.querySelectorAll('.list, .slots, .page, #overText')) e.scrollTop = 0;
   const all = [...document.querySelectorAll<HTMLElement>('#close, #shopMenu, .foot button, .hp button, .deal button, #setupList button:first-child, #lobbyList button:first-child, #overList button, #askList button, .screen > .list button:last-child, #pads > .back, #hold button')];
   return all.filter((e) => e.checkVisibility({ visibilityProperty: true })).flatMap((e) => {
     const r = e.getBoundingClientRect();
@@ -368,28 +368,47 @@ test('shop: the first tap shows, the second one or the button buys, scrolling bu
   expect((await me(page)).money).toBe(500);
   await title(2).tap();
   await expect(row(2)).toHaveClass(/cur/);
-  await expect(page.locator('.change')).not.toBeEmpty();
   expect((await me(page)).money).toBe(500);
   await title(2).tap();
   await expect.poll(async () => (await me(page)).items.brain).toBe(1);
   expect((await me(page)).money).toBe(450);
 
   // A finger that scrolls, twice at the same place
-  await title(0).tap();
-  for (const dy of [-60, 60]) await finger(page, title(0), { dy });
+  await title(1).tap();
+  for (const dy of [-60, 60]) await finger(page, title(1), { dy });
   expect((await me(page)).money).toBe(450);
   await page.locator('[data-buy]').tap();
   await expect.poll(async () => (await me(page)).items.exo).toBe(1);
 
-  // A weapon asks for its place
-  await title(1).tap();
-  expect((await me(page)).weapons).not.toContain('katana');
-  await page.locator('[data-slot="1"]').tap();
-  await expect(page.locator('[data-slot].on')).toContainText('Baseball Bat');
+  // A weapon asks what goes for it, the first tap only selects it like every other line
+  const question = page.locator('.swap');
+  await title(0).tap();
+  await expect(question).toHaveCount(0);
+  await title(0).tap();
+  await expect(question).toBeVisible();
+  await measure(page, 'shop-swap');
+  await page.locator('[data-slot="0"]').tap();
+  await expect(page.locator('[data-slot].on')).toContainText('Pistol');
+  await page.locator('[data-keep]').tap();
+  await expect(question).toHaveCount(0);
   expect((await me(page)).weapons).toEqual(['pistol', 'bat']);
   await page.locator('[data-buy]').tap();
+  await expect(page.locator('[data-slot].on')).toContainText('Baseball Bat');
+  await page.locator('[data-swap]').tap();
   await expect.poll(async () => (await me(page)).weapons).toEqual(['pistol', 'katana']);
-  await expect(row(1)).toContainText('Sold');
+  await expect(row(0)).toContainText('Sold');
+
+  // The gear: the first tap shows, the second one buys the level
+  const own = page.locator('[data-gear="2"]'), tier = () => page.evaluate(() => (window as any).__ROTBOX__.sim.players[0].abilities[0].tier);
+  await own.tap();
+  await expect(own).toHaveClass(/cur/);
+  expect(await tier()).toBe(1);
+  await page.locator('[data-details]').tap();
+  await measure(page, 'shop-gear');
+  await page.locator('[data-details]').tap();
+  await own.tap(); await own.tap();
+  await expect.poll(tier).toBe(2);
+  await title(0).tap();
 
   // Everything about it, from one offer to the next, and back. The buttons stay where they are.
   const at = () => page.locator('.foot, .deal').evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); })), before = await at();
@@ -442,24 +461,24 @@ test('shop: a tap on the lock locks and buys nothing, first aid needs a second t
     // All six lines are in sight at once
     expect.soft(await page.locator('.page').evaluate((e) => e.scrollHeight - e.clientHeight), `${width} x ${height}`).toBeLessThanOrEqual(1);
   }
-  // The box below the offers keeps some room even with a notice, and no letters are smaller than 11 px
+  // No letters are smaller than 11 px, even with a notice
   await page.setViewportSize({ width: 832, height: 300 });
   await page.locator('.page [data-row="1"] b').first().tap();
   await frames(page);
   expect.soft(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#shop *')].filter((e) => !(e instanceof SVGElement) && e.checkVisibility() && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.textContent))).toEqual([]);
-  expect.soft(await page.locator('.change').evaluate((e) => e.clientHeight)).toBeGreaterThanOrEqual(44);
   await page.setViewportSize({ width: 780, height: 360 });
   await shot(page, 'phone-locked');
   await heal.tap();
   await expect(heal).toHaveClass(/cur/);
-  await expect(page.locator('.change')).toContainText('First Aid Kit');
+  await expect(page.locator('.deal')).toContainText('Heal');
   expect((await now()).hp).toBe(20);
   await heal.tap();
   await expect.poll(async () => (await now()).hp).toBe(55);
   // From another page the first tap shows what it does as well
   await page.locator('[data-page=stats]').tap();
   await heal.tap();
-  await expect(page.locator('.change')).toContainText('First Aid Kit');
+  await expect(heal).toHaveClass(/cur/);
+  expect((await now()).hp).toBe(55);
   await page.locator('[data-buy]').tap();
   await expect.poll(async () => (await now()).hp).toBe(90);
 });
@@ -471,26 +490,27 @@ test('a level-up is in nobody\'s way: not of the next tap, the menu or the back 
   const stock = (tier: number) => page.evaluate((n) => {
     const p = (window as any).__ROTBOX__.sim.players[0];
     p.abilities[1] = { id: 'turret', tier: n };
-    p.offers = [{ kind: 'ability', id: 'turret', rarity: 0, price: 10, sold: false }, { kind: 'item', id: 'coffee', rarity: 0, price: 10, sold: false }];
+    p.money = 2000;
+    p.offers = [{ kind: 'item', id: 'coffee', rarity: 0, price: 10, sold: false }];
   }, tier);
-  const title = (n: number) => page.locator(`.page [data-row="${n}"] b`).first(), moment = page.locator('.levelup');
+  const own = page.locator('[data-gear="3"]'), name = own.locator('.tier'), coffee = page.locator('.page [data-row="0"] b').first(), moment = page.locator('.levelup');
   await stock(2);
-  await expect(title(0)).toHaveText('Turret III');
-  await title(0).tap(); await title(0).tap();
+  await expect(name).toHaveText('II');
+  await own.tap(); await own.tap();
   await expect(moment).toContainText('Rocket Tower');
   // It lies over the column on purpose, but no finger may hit it
   expect((await problems(page)).filter((p) => !/ and div\.levelup.* overlap$/.test(p))).toEqual([]);
   // The next one is bought at once, with two taps like always, and then it is out of the way
-  await title(1).tap();
-  await expect(page.locator('.page [data-row="1"]')).toHaveClass(/cur/);
+  await coffee.tap();
+  await expect(page.locator('.page [data-row="0"]')).toHaveClass(/cur/);
   expect((await me(page)).items.coffee ?? 0).toBe(0);
-  await title(1).tap();
+  await coffee.tap();
   await expect.poll(async () => (await me(page)).items.coffee).toBe(1);
   await expect(moment).toHaveCount(0, { timeout: 900 });
   // One step back leads into the menu as always, and the moment does not begin again behind it
   await stock(4);
-  await expect(title(0)).toHaveText('Turret V');
-  await title(0).tap(); await title(0).tap();
+  await expect(name).toHaveText('IV');
+  await own.tap(); await own.tap();
   await expect(moment).toContainText('Bastion');
   await page.goBack({ waitUntil: 'commit' });
   await mode(page).toBe('pause');
@@ -500,8 +520,8 @@ test('a level-up is in nobody\'s way: not of the next tap, the menu or the back 
   await expect(moment).toHaveCount(0, { timeout: 300 });
   // The same with the button in the corner
   await stock(3);
-  await expect(title(0)).toHaveText('Turret IV');
-  await title(0).tap(); await title(0).tap();
+  await expect(name).toHaveText('III');
+  await own.tap(); await own.tap();
   await expect(moment).toContainText('Storm Tower');
   await page.locator('#shopMenu').tap();
   await mode(page).toBe('pause');
@@ -533,9 +553,9 @@ test('holding a finger explains, clicks nothing, and the next tap only closes', 
   await entry(page, 'setupList', 'Go').tap();
   await mode(page).toBe('game');
   await openShop(page);
-  const offer = page.locator('.page [data-row="3"]');
-  await offer.locator('b').first().tap(); // the next one would buy
-  await finger(page, offer.locator('b').first(), { ms: 600 });
+  await page.locator('[data-page=stats]').tap();
+  const line = page.locator('.sheet .value').nth(3);
+  await finger(page, line, { ms: 600 });
   await expect(box).toBeVisible();
   await page.waitForTimeout(300);
   expect((await me(page)).money).toBe(500);
@@ -543,7 +563,7 @@ test('holding a finger explains, clicks nothing, and the next tap only closes', 
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
     await frames(page);
-    for (const e of [page.locator('.page [data-row="0"]'), offer]) {
+    for (const e of [page.locator('.sheet .value').first(), line]) {
       await page.touchscreen.tap(2, 2);
       await e.scrollIntoViewIfNeeded();
       await finger(page, e, { ms: 550 });

@@ -308,16 +308,20 @@ for (const language of ['en', 'de']) test(`in the window of a laptop nothing lie
     for (const p of sim.players) {
       p.money = 1234; p.hp = 5;
       p.offers = [
-        { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false },
-        { kind: 'ability', id: 'blink', rarity: 2, price: 48, sold: false }, { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false },
+        { kind: 'weapon', id: 'katana', tier: 1, rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false },
+        { kind: 'item', id: 'watch', rarity: 2, price: 48, sold: false }, { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false },
       ];
     }
   });
   await inMode(frame, 'shop');
   found.push(...await misplaced(at, frame));
-  // The details of an offer
+  // The details of an offer, and the question before a weapon is replaced
   await press(at, 'Maximilian', 'rt');
   found.push(...await misplaced(at, frame));
+  await press(at, 'Maximilian', 'a');
+  await expect(frame.locator('.swap')).toBeVisible();
+  found.push(...await misplaced(at, frame));
+  await press(at, 'Maximilian', 'b');
   for (const name of ['Maximilian', 'Constantin']) at.hold(name, { buttons: ['y'] });
   await inMode(frame, 'game');
   for (const name of ['Maximilian', 'Constantin']) at.hold(name);
