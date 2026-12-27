@@ -453,6 +453,7 @@ export const en = {
     away: 'disconnected',
     addHint: 'Another player at this screen:',
     connecting: 'Connecting …',
+    stalled: 'No connection …',
     reconnecting: 'Connection lost. Reconnecting …',
     joined: (who: string) => `${who} joined`,
     left: (who: string) => `${who} left`,
