@@ -23,10 +23,12 @@ function lab(players = 1): Sim {
   return s;
 }
 
-function play(seed: number, players: number, maxTicks: number): Sim {
+/** Until everybody is dead, this many ticks are over or this wave begins. look: once a second */
+function play(seed: number, players: number, maxTicks: number, cap = Infinity, look?: (s: Sim) => void): Sim {
   const s = new Sim(seed, players);
-  for (let t = 0; t < maxTicks && s.phase !== 'over'; t++) {
+  for (let t = 0; t < maxTicks && s.phase !== 'over' && s.wave < cap; t++) {
     s.events = [];
+    if (t % 60 === 0) look?.(s);
     if (s.phase === 'shop') s.players.forEach((p) => botShop(s, p.id));
     else s.step(s.players.map((p) => botInput(s, p.id)));
   }
@@ -329,17 +331,17 @@ describe('Whole runs', () => {
   it('the bot survives several waves and nobody leaves the arena', () => {
     const waves: number[] = [];
     for (let seed = 1; seed <= 6; seed++) {
-      const s = play(seed, 1, 60 * 60 * 12);
+      // Up to the wave after the first boss. Everybody is looked at once a second, not only at the end.
+      const outside: string[] = [], inside = (v: number, most: number) => v >= 0 && v <= most;
+      const s = play(seed, 1, 60 * 60 * 12, 6, (s) => {
+        for (let i = 0; i < s.zn; i++) if (!inside(s.zx[i]!, COLS * TILE) || !inside(s.zy[i]!, ROWS * TILE)) outside.push(`${s.time}: ${s.zx[i]} ${s.zy[i]}`);
+      });
+      expect(outside).toEqual([]);
       waves.push(s.wave);
-      for (let i = 0; i < s.zn; i++) {
-        expect(Number.isFinite(s.zx[i]!)).toBe(true);
-        expect(s.zx[i]!).toBeGreaterThanOrEqual(0);
-        expect(s.zx[i]!).toBeLessThanOrEqual(COLS * TILE);
-      }
     }
     console.log('Waves reached by the bot:', waves.join(', '));
     expect(Math.max(...waves)).toBeGreaterThanOrEqual(4);
-  }, 60_000);
+  });
 
   it('2,000 zombies fit easily into a 60 Hz tick', () => {
     const s = lab(4);
