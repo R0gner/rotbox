@@ -1206,7 +1206,7 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
 /** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches: that one for 1, 2, 3 and 4 players, measured so that the goal is about as hard for every team */
-export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [7, 5, 2.6, 2.8] };
+export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [7, 5, 3.2, 3.8] };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
   const boss = type === Z_EGG || type === Z_HATCHLING ? Z_BROOD : type;
