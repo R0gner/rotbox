@@ -31,6 +31,12 @@ export function setLang(next: Lang): void {
   localStorage.setItem(STORAGE, next);
   applyStatic();
 }
+/** The language that several people at one screen have agreed on. Nothing is remembered for the next time. English if the game does not have it. */
+export function speak(wanted: string): void {
+  const short = wanted.slice(0, 2).toLowerCase();
+  lang = known(short) ? short : 'en';
+  t = LANGUAGES[lang];
+}
 
 export function nextLang(): void {
   const all = Object.keys(LANGUAGES) as Lang[];

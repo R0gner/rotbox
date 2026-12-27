@@ -286,6 +286,14 @@ export const de: Messages = {
   signNames: { ArrowUp: 'Pfeil hoch', ArrowLeft: 'Pfeil links', ArrowDown: 'Pfeil runter', ArrowRight: 'Pfeil rechts', PsCross: 'Kreuz', PsSquare: 'Quadrat', PsCircle: 'Kreis', PsTriangle: 'Dreieck' },
   devices: { pad: 'Controller', keyboard: 'Tastatur', touch: 'Touch', padNumber: (n) => `Controller ${n}` },
 
+  phonePad: { A: 'OK', B: 'Zurück', Start: 'Menü', X: 'Waffe 2', LB: 'Hilfe', Y: 'Spezial', RT: 'Waffe 1', R3: 'Nachladen', LT: 'Merken' },
+  lobby: {
+    back: 'Zurück zur Lobby', phone: 'Handy', seat: 'Wer in die Lobby kommt, spielt hier mit.',
+    note: 'Alle wählen mit links und rechts. Man kann jederzeit dazukommen oder gehen.',
+    choosing: 'Wählt eine Figur', away: 'Nicht da, ein Bot spielt',
+    dropped: (who) => `${who} ist nicht da, ein Bot übernimmt`,
+  },
+
   online: {
     title: 'Online',
     create: 'Spiel erstellen',
@@ -568,7 +576,7 @@ export const de: Messages = {
     leaveHeld: (buttons) => `Zurück: ${buttons} halten, Esc oder Klick`,
     models: {
       xbox: 'Xbox', playstation: 'PlayStation', dualsense: 'PlayStation 5', switchPro: 'Switch Pro Controller', joyconPair: 'Joy-Con, beide', joyconLeft: 'Joy-Con, links', joyconRight: 'Joy-Con, rechts',
-      nintendo: 'Nintendo Switch', bitdo: '8BitDo', unknown: 'Unbekannte Art',
+      nintendo: 'Nintendo Switch', bitdo: '8BitDo', phone: 'Handy', unknown: 'Unbekannte Art',
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
     menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neu würfeln, Namen tippen', extra: 'Halten: bereit. Bot entfernen', details: 'Details und Übersicht', lock: 'Angebot sperren', prev: 'Vorige Seite', next: 'Nächste Seite', info: 'Erklären', start: 'Menü öffnen oder schließen', page: 'Umblättern' },

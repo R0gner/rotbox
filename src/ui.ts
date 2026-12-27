@@ -133,6 +133,8 @@ export class Ui {
   detailed: (who: Device | number) => boolean = () => false;
   /** Whose values and keys the details show. Set by main.ts. */
   ownerOf: (seat: number) => Owner | null = () => null;
+  /** Opened by the lobby: names and seats come from there. What stands on the card instead of the device, empty: they are there. null: opened directly. */
+  visit: ((seat: number) => string) | null = null;
   /** The controller used last: hints for everybody show its letters. null: there is none */
   pad: Pad | null = null;
   private readonly hints = document.createElement('p');
@@ -202,7 +204,8 @@ export class Ui {
       if (osk && old !== osk.root) { card.append(osk.root); card.scrollIntoView({ block: 'nearest' }); }
     }
   }
-  private nameInput(d: Device): string {
+  private nameInput(d: Device, seat: number): string {
+    if (this.visit) return `<div class="naming"><b class="name">${playerName(seat)}</b></div>`;
     return `<div class="naming"><input class="name" data-device="${d.id}" data-pad="alt" maxlength="${NAME_LENGTH}" placeholder="${t.setup.name}" aria-label="${t.setup.name}" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false">${key(d.sign('alt'))}</div>`;
   }
 
@@ -218,6 +221,7 @@ export class Ui {
 
   /** One way to join per kind of device. There is only one keyboard, so it is not offered twice. */
   private joinHint(joined: readonly Device[]): string {
+    if (this.visit) return t.lobby.seat;
     const pad = `${key(this.sign('confirm'))} ${deviceTag('pad', t.devices.pad)}`, keyboard = joined.some((d) => d.kind === 'keyboard') ? '' : `${key(t.keyNames.Space)} ${deviceTag('keyboard', t.devices.keyboard)}<br>`;
     // One person per touch screen, whoever comes next needs a controller
     return either(`${keyboard}${pad}`, joined.some((d) => d.kind === 'touch') ? pad : deviceTag('touch', t.setup.tap));
@@ -292,11 +296,11 @@ export class Ui {
     const people = Math.max(1, joined.length);
     this.slots('slots', Array.from({ length: MAX_PLAYERS }, (_, i) => {
       const d = joined[i];
-      return d ? this.own(d, i, chars[i]!, team, true) : this.open(i, i - people, MAX_PLAYERS - people, team, joined);
+      return d ? this.own(d, i, chars[i]!, team, !this.visit) : this.open(i, i - people, MAX_PLAYERS - people, team, joined);
     }));
     this.fillNames('slots', joined);
     const pads = devices.filter((d) => d.id.startsWith('pad') && d.connected).length;
-    text($('padinfo'), pads ? t.setup.pads(pads) : t.setup.noPads);
+    text($('padinfo'), this.visit ? '' : pads ? t.setup.pads(pads) : t.setup.noPads);
     text($('setupNote'), note.text);
     $('setupNote').classList.toggle('urgent', note.urgent);
     this.list('setupList', entries);
@@ -310,13 +314,13 @@ export class Ui {
     const keys = away ? [`${key(d.sign('back'))} ${t.setup.back}`] : [...(details ? [this.scrolling(d)] : []), `${leftRight()} ${t.setup.character}`, ...(leaves ? [`${key(d.sign('back'))} ${t.setup.leave}`] : [])];
     const leave = leaves ? `<button tabindex="-1" class="leave tap-only" data-pad="back" data-do="leave" data-seat="${seat}" aria-label="${t.setup.leave}">${icon('ui', 'cross')}</button>` : '';
     const look = { arrows: `data-do="seat" data-seat="${seat}"`, page: this.page(char, seat, details), turn: this.turn(details, `data-seat="${seat}"`, away ? null : d) };
-    return `<div class="slot on" style="--c:${PLAYER_CSS[seat]}"><header><b>${t.hud.player(seat + 1)}</b><span class="device">${deviceTag(d.kind, d.name)}</span>${leave}</header>${this.nameInput(d)}${character(char, seat, look)}${d.kind === 'touch' ? '' : hints(...keys)}</div>`;
+    return `<div class="slot on" style="--c:${PLAYER_CSS[seat]}"><header><b>${t.hud.player(seat + 1)}</b><span class="device">${this.visit?.(seat) || deviceTag(d.kind, d.name)}</span>${leave}</header>${this.nameInput(d, seat)}${character(char, seat, look)}${d.kind === 'touch' ? '' : hints(...keys)}</div>`;
   }
 
   /** A seat without a person, the nth of all: a bot has it, or nobody. n below 0: kept for a person */
   private open(seat: number, n: number, all: number, team: Team, joined: readonly Device[], how = this.joinHint(joined)): string {
     const bot = team.bots[n], here = team.at === n && n >= 0, next = n === team.bots.length;
-    if (bot) return this.bot(seat, n, bot, team, team.bots.length === all && n === all - 1 ? `${this.joinHint(joined)} ${t.setup.joinInstead}` : '');
+    if (bot) return this.bot(seat, n, bot, team, !this.visit && team.bots.length === all && n === all - 1 ? `${this.joinHint(joined)} ${t.setup.joinInstead}` : '');
     const label = here ? ` ${key(team.by!.sign('confirm'))}` : next && joined.length ? ` ${key('ArrowUp')}` : '';
     const add = team.change && n >= 0 ? `<button tabindex="-1" class="add${here ? ' cur' : ''}" data-do="add"${next ? '' : ' data-pad="confirm"'}>+ ${t.setup.addBot}${label}</button>` : '';
     return `<div class="slot" data-pad="confirm"><b>${t.setup.free}</b><span>${how}</span>${add}</div>`;

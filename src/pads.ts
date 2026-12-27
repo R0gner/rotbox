@@ -41,7 +41,7 @@ export interface Mapping { buttons: Partial<Record<PadButton, Source>>; sticks: 
 
 export const FAMILIES = ['xbox', 'playstation', 'nintendo'] as const;
 export type Family = (typeof FAMILIES)[number];
-export type Model = 'xbox' | 'playstation' | 'dualsense' | 'switchPro' | 'joyconPair' | 'joyconLeft' | 'joyconRight' | 'nintendo' | 'bitdo' | 'unknown';
+export type Model = 'xbox' | 'playstation' | 'dualsense' | 'switchPro' | 'joyconPair' | 'joyconLeft' | 'joyconRight' | 'nintendo' | 'bitdo' | 'phone' | 'unknown';
 /** What a browser says about a controller, as far as it matters here */
 export interface RawPad {
   readonly id: string;
@@ -67,6 +67,7 @@ const OWN: Partial<Record<Model, Partial<LabelsOf>>> = {
 };
 /** What a single Joy-Con does not have */
 const NOT_THERE: Partial<Record<Model, readonly PadButton[]>> = {
+  phone: ['RB', 'Back', 'L3', 'Up', 'Down', 'Left', 'Right', 'Home', 'Extra'],
   joyconLeft: ['RT', 'R3', 'Up', 'Down', 'Left', 'Right', 'Extra'], joyconRight: ['LT', 'R3', 'Up', 'Down', 'Left', 'Right', 'Extra'],
 };
 
@@ -155,7 +156,10 @@ const BITDO_FOR_XBOX = new Set([0x3011, 0x3012, 0x3013, 0x3015, 0x3016, 0x3017, 
 const BITDO_AS_XBOX = (product: number) => [0x20, 0x21].includes(product >> 8) || [0x3106, 0x310a, 0x310b].includes(product);
 
 interface Known { model: Model; family: Family; mapping?: Mapping }
+/** What a phone is called that the lobby of Couchgames has made a controller */
+export const PHONE = 'Couchgames phone';
 const NAMES: readonly (readonly [RegExp, Known])[] = [
+  [new RegExp(`^${PHONE}$`), { model: 'phone', family: 'xbox' }],
   [/xbox|xinput|x-box/i, { model: 'xbox', family: 'xbox' }],
   [/dualsense/i, { model: 'dualsense', family: 'playstation' }],
   [/playstation|dualshock/i, { model: 'playstation', family: 'playstation' }],

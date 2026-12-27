@@ -14,7 +14,8 @@ export const TABLE = [
   [/^tests\/e2e\/affected\.mjs$/, []],
   [/^tests\/e2e\/tour\.ts$/, ['controller']],
 
-  [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'others', 'pause', 'menus']],
+  [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'pads']],
+  [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'others', 'pause', 'menus', 'lobby']],
   [/^src\/icons(\.ts|\/)/, ['icons', 'viewport', 'phone']],
 
   [/^src\/render\/looks\/coins\.ts$|^src\/sim\/coins\.ts$/, ['coins', 'draws', 'lab', 'local', 'online']],
@@ -35,7 +36,7 @@ export const TABLE = [
   [/^src\/(info|infobox|statinfo|values|measure|words)\.ts$/, ['info', 'shop', 'catalogue', 'lab', 'controller', 'phone', 'viewport', 'icons', 'characters']],
 
   [/^src\/card\.ts$/, ['characters', 'controller', 'info', 'bots', 'phone', 'viewport', 'icons']],
-  [/^src\/pad(art|teach|test)\.|^src\/pads\.ts$/, ['pads', 'controller', 'phone', 'viewport', 'icons']],
+  [/^src\/pad(art|teach|test)\.|^src\/pads\.ts$/, ['pads', 'controller', 'lobby', 'phone', 'viewport', 'icons']],
   [/^src\/(padmenu|focus|osk)\.ts$/, ['controller', 'pads', 'bots', 'shop', 'lab', 'soundlab', 'catalogue', 'info', 'local', 'online', 'viewport', 'characters', 'menus']],
   [/^src\/controls\.ts$/, ['settings', 'local', 'controller', 'info', 'lab', 'bots', 'pads', 'touch', 'characters', 'menus']],
   [/^src\/touch|^src\/phone\.(ts|css)$/, ['touch', 'phone', 'viewport', 'back', 'soundlab', 'icons', 'controller', 'characters', 'menus']],
