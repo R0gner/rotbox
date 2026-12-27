@@ -131,6 +131,40 @@ describe('A phone as a controller', () => {
     d.poll();
     expect([d.sign('confirm'), d.sign('back'), d.sign('alt'), d.sign('next'), d.labels]).toEqual(['OK', 'Back', 'Weapon 2', '', ['Weapon 1', 'Weapon 2', 'Utility', 'Special']]);
   });
+  it('a tap that is over before the next picture counts once, and nothing but reading the input uses it up', () => {
+    const d = phoneOf(), read = () => { d.poll(); return d.menu(performance.now()).confirm; };
+    read();
+    at.pad([0]); at.pad([]);
+    d.rumble(1, 100);
+    at.company.members();
+    expect([read(), read(), read()]).toEqual([true, false, false]);
+  });
+  // A fast screen draws pictures without a step of the simulation, a slow one several steps in one picture
+  it.each([30, 60, 144, 240])('20 short taps are 20 strikes at %i Hz', (hz) => {
+    const timeline = { currentTime: 0 }, TICK = 1 / 60, d = phoneOf();
+    vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [], timeline });
+    let acc = 0, before = 0, strikes = 0, empty = 0;
+    /** One picture, in the order of frame() and advance() in main.ts */
+    const picture = () => {
+      timeline.currentTime += 1000 / hz;
+      d.poll();
+      acc += 1 / hz;
+      if (acc < TICK) empty++;
+      for (; acc >= TICK; acc -= TICK) {
+        const now = d.consume().buttons & BTN_ABILITY2;
+        if (now && !before) strikes++;
+        before = now;
+      }
+    };
+    picture();
+    for (let i = 0; i < 20; i++) {
+      at.pad([3]); at.pad([]);
+      // Not always at the same place between two steps
+      for (let n = Math.ceil(hz / 10) + (i % 5); n > 0; n--) picture();
+    }
+    expect(empty > 0).toBe(hz > 60);
+    expect(strikes).toBe(20);
+  });
   it('without a lobby nothing is different: the browser is asked', () => {
     vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [], body: { classList: { toggle: () => {} } } });
     const inputs = new Inputs(structuredClone(DEFAULTS));
