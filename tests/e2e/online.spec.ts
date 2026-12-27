@@ -80,9 +80,11 @@ test('everybody sees everybody move and shoot', async ({ browser }) => {
   await b.keyboard.down('KeyJ');
   await expect.poll(async () => (await state(a)).bullets, { intervals: [70] }).toBeGreaterThan(0);
   await b.keyboard.up('KeyJ');
-  await a.waitForTimeout(400);
-  const [sa, sb] = [await state(a), await state(b)];
-  for (let i = 0; i < 3; i++) expect(Math.hypot(sa.players[i].x - sb.players[i].x, sa.players[i].y - sb.players[i].y)).toBeLessThan(6);
+  // Now they stand still. How long it takes until both show that depends on the machine.
+  await expect.poll(async () => {
+    const [sa, sb] = [await state(a), await state(b)];
+    return Math.max(...[0, 1, 2].map((i) => Math.hypot(sa.players[i].x - sb.players[i].x, sa.players[i].y - sb.players[i].y)));
+  }, { timeout: 15_000 }).toBeLessThan(6);
 });
 
 test('the creator leaves, the others play on with bots, and somebody returns with the same code', async ({ browser }) => {
