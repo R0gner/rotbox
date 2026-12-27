@@ -5,7 +5,7 @@
 import { t } from './i18n';
 import { comparable, type Held } from './compare';
 import { icon } from './icons';
-import { formIcon, formName, levelName, nameOf, whatIsNew } from './levelwords';
+import { chosenForms, formIcon, formName, levelName, nameOf, whatIsNew } from './levelwords';
 import { coins, num, roman } from './markup';
 import type { Wanted } from './measure';
 import {
@@ -13,7 +13,9 @@ import {
   type Deal, type Slot, type WeaponOffer,
 } from './offers';
 import { CHARACTERS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, abilityCooldown, item, learnPay, type ItemId, type PassiveId } from './sim/content';
+import { nextForms } from './sim/forms';
 import { gearAt, hasNext, lesson, levelPrice, needOf, progress, standing, xpOf, type Gear, type Place } from './sim/learning';
+import { climber, rungOf } from './sim/rung';
 import type { Player, Sim } from './sim/sim';
 import { percent, shareOf } from './statinfo';
 import { abilityValues, cooldownValue, seconds, weaponValues } from './values';
@@ -53,13 +55,15 @@ function sayOf(sim: Sim, p: Player, place: Place, g: Gear): string {
   return progress(g) >= 1 ? G.unlocked(next) : G.onTheWay(percent(t, Math.floor(progress(g) * 100)), next, wavesLeft(sim, p, place as Slot));
 }
 /** One thing the next level can be. Whoever takes it has bought it. */
-export interface Step { picture: string; name: string; what: string; price: number }
-/** What the next level can be, all at the same price. Today that is always one thing. With two, both are shown next to each other, see choosePage(). */
+export interface Step { rung: number; picture: string; name: string; what: string; price: number }
+/** What the next level can be, all at the same price. With two of them both are shown next to each other before anything is bought, see choosePage(). */
 export function stepsOf(sim: Sim, g: Gear): Step[] {
   if (standing(sim, g) === 'perfect') return [];
-  const tier = g.tier + 1;
-  return [{ picture: formIcon(g.id, tier), name: formName(g.id, tier), what: whatIsNew(g.id, tier, !!sim.arena), price: levelPrice(sim, g) }];
+  return (g.kind === 'weapon' ? nextForms(g) : [g.tier + 1])
+    .map((rung) => ({ rung, picture: formIcon(g.id, rung), name: formName(g.id, rung), what: whatIsNew(g.id, rung, !!sim.arena), price: levelPrice(sim, g) }));
 }
+/** Somebody has to choose before they buy. They can also look at both without the coins for it. */
+export const mustChoose = (sim: Sim, g: Gear): boolean => standing(sim, g) === 'open' && stepsOf(sim, g).length > 1;
 /** The price of the next level, or that there are not enough coins if somebody has just tried */
 const priceTag = (sim: Sim, g: Gear, poor: boolean) => (poor ? t.shop.poor : coins(levelPrice(sim, g)));
 
@@ -70,9 +74,9 @@ const priceTag = (sim: Sim, g: Gear, poor: boolean) => (poor ? t.shop.poor : coi
 export function tile(sim: Sim, p: Player, place: Place, goes: boolean, poor: boolean, steps = stepsOf(sim, gearAt(p, place))): string {
   const g = gearAt(p, place), G = t.shop.gear, state = standing(sim, g), next = roman(g.tier + 1), one = steps.length === 1;
   const most = g.kind === 'weapon' ? MAX_WEAPON_TIER : MAX_ABILITY_TIER, bar = g.kind === 'weapon' && learns(sim, g);
-  const kind = g.kind === 'weapon' ? classOfWeapon(g.id) : `${place === 2 ? t.actions.ability1 : t.actions.ability2} · ${seconds(abilityCooldown(g.id, g.tier, p.stats.cooldown))}`;
+  const rung = rungOf(g), kind = g.kind === 'weapon' ? chosenForms(g.id, rung).join(' · ') || classOfWeapon(g.id) : `${place === 2 ? t.actions.ability1 : t.actions.ability2} · ${seconds(abilityCooldown(g.id, g.tier, p.stats.cooldown))}`;
   const look = ['held', g.kind, state, state === 'open' && levelPrice(sim, g) > p.money && 'poor', goes && 'goes'].filter(Boolean).join(' ');
-  return `<button tabindex="-1" class="${look}" data-gear="${place}"><em>${formIcon(g.id, g.tier)}</em><span class="what"><b>${nameOf(g.id)}</b><b class="tier">${roman(g.tier)}</b><small>${kind}</small></span>`
+  return `<button tabindex="-1" class="${look}" data-gear="${place}"><em>${formIcon(g.id, rung)}</em><span class="what"><b>${nameOf(g.id)}</b><b class="tier">${roman(g.tier)}</b><small>${kind}</small></span>`
     + `<span class="corner">${goes ? G.goes : g.kind === 'weapon' ? G.place(num(place + 1)) : ''}</span><span class="pips">${Array.from({ length: most }, (_, n) => `<i class="${n < g.tier ? 'on' : ''}"></i>`).join('')}<small>${G.level(roman(g.tier))}</small></span>`
     + `${bar ? `<span class="learn${progress(g) >= 1 ? ' full' : ''}"><i style="width:${(progress(g) * 100).toFixed(0)}%"></i></span>` : ''}<span class="say">${sayOf(sim, p, place, g)}</span>`
     + `${g.kind === 'weapon' ? steps.map(({ name, what }) => (what ? `<span class="new">${name ? `<b>${state === 'open' ? G.news(name) : `${G.level(next)}: ${name}.`}</b> ` : ''}${what}</span>` : '')).join('') : ''}`
@@ -100,47 +104,52 @@ export function gearPanel(sim: Sim, p: Player, goes: Slot | null, poor: number |
 
 // ── The page about one of them ─────────────────────────────────────
 
-/** From this level to the next one */
-const raise = (g: Held): Deal => ({ old: { id: g.id, tier: g.tier }, next: { id: g.id, tier: g.tier + 1 } });
+/** From this level to one of the next */
+const raise = (g: Held, rung: number): Deal => ({ old: g, next: { id: g.id, ...climber(rung) } });
 export function fightsOfOwn(p: Player, at: number): Wanted[] {
   if (at > 1) return [];
   const w = p.weapons[at as Slot];
-  return w.tier < MAX_WEAPON_TIER ? fightsOfDeal(raise(w), p) : [];
+  return nextForms(w).flatMap((rung) => fightsOfDeal(raise(w, rung), p));
 }
 /** Everything about something this player has: what the next level brings, in words and in numbers, and what it can do now */
 export function ownPage(sim: Sim, p: Player, at: number, poor: boolean): string {
   const o = owned(p)[at] ?? owned(p)[0]!, said = words(!!sim.arena);
   if (o.kind === 'item') return `${thing({ picture: icon('item', o.id), name: t.items[o.id], tag: `${t.rarity[item(o.id).rarity]!} · ${t.shop.have(num(o.n))}`, desc: said.itemDescs[o.id] }, `r${item(o.id).rarity}`, '')}${itemValues(sim, o.id)}`;
   if (o.kind === 'passive') { const { name, desc } = said.passives[o.id]; return thing({ picture: icon('passive', o.id), name, tag: t.lab.show.passive, desc }, '', ''); }
-  const g = gearAt(p, o.place), G = t.shop.gear, state = standing(sim, g), next = g.tier + 1, list = g.kind === 'weapon' ? weaponValues(g.id, p.stats, shareOf(sim, p)) : [cooldownValue(g.id, p.stats.cooldown), ...abilityValues(g.id, shareOf(sim, p))];
-  const lines = state === 'perfect' ? [] : g.kind === 'weapon' ? changed(dealLines(sim, raise(g), p)) : changed(valueLines(list, g.tier, list, next, true));
+  const g = gearAt(p, o.place), G = t.shop.gear, state = standing(sim, g), now = rungOf(g), next = roman(g.tier + 1), list = g.kind === 'weapon' ? weaponValues(g.id, p.stats, shareOf(sim, p)) : [cooldownValue(g.id, p.stats.cooldown), ...abilityValues(g.id, shareOf(sim, p))];
+  const lines = (rung: number) => (g.kind === 'weapon' ? changed(dealLines(sim, raise(g, rung), p)) : changed(valueLines(list, g.tier, list, rung, true)));
+  const kind = g.kind === 'weapon' ? classOfWeapon(g.id) : o.place === 2 ? t.actions.ability1 : t.actions.ability2;
   const head = thing({
-    picture: formIcon(g.id, g.tier), name: levelName(g.id, g.tier), tag: [formName(g.id, g.tier), g.kind === 'weapon' ? classOfWeapon(g.id) : o.place === 2 ? t.actions.ability1 : t.actions.ability2].filter(Boolean).join(' · '),
+    picture: formIcon(g.id, now), name: levelName(g.id, now), tag: [...new Set([...chosenForms(g.id, now), formName(g.id, now)]), kind].filter(Boolean).join(' · '),
     desc: g.kind === 'weapon' ? said.weapons[g.id].desc : said.abilities[g.id].desc,
   }, state === 'open' && levelPrice(sim, g) > p.money ? 'poor' : '', state === 'open' ? priceTag(sim, g, poor) : '');
   const far = sayOf(sim, p, o.place, g);
-  return `${head}${far && `<p class="far ${state}">${far}${state === 'locked' ? `. <span class="dim">${G.learning}</span>` : ''}</p>`}${state === 'perfect' ? '' : section(t.shop.nextLevel(roman(next)), `${newsOf(sim, g.id, next)}${table(lines)}`)}`
-    + `${section(t.shop.newAt(roman(g.tier)), newsOf(sim, g.id, g.tier))}${state === 'perfect' ? section(t.shop.values, single(list, g.tier)) : ''}`;
+  return `${head}${far && `<p class="far ${state}">${far}${state === 'locked' ? `. <span class="dim">${G.learning}</span>` : ''}</p>`}${state === 'perfect' ? '' : section(t.shop.nextLevel(next), stepsOf(sim, g).map(({ rung }) => `${newsOf(sim, g.id, rung)}${table(lines(rung))}`).join(''))}`
+    + `${section(t.shop.newAt(roman(g.tier)), newsOf(sim, g.id, now))}${state === 'perfect' ? section(t.shop.values, single(list, now)) : ''}`;
 }
 
 // ── Before a weapon is replaced ────────────────────────────────────
 
-const card = ({ id, tier }: Held, note: string, look: string) => `<div class="${look}"><em>${formIcon(id, tier)}</em><b>${levelName(id, tier)}</b><small>${classOfWeapon(id)}</small><small class="note">${note}</small></div>`;
+const card = (w: Held, note: string, look: string) => `<div class="${look}"><em>${formIcon(w.id, rungOf(w))}</em><b>${levelName(w.id, w.tier)}</b><small>${classOfWeapon(w.id)}</small><small class="note">${note}</small></div>`;
 /** What is given up with this weapon: its level, and what it has learnt on the way to the next one */
 function loses(sim: Sim, w: Player['weapons'][number]): string {
-  const form = formName(w.id, w.tier), what = `${levelName(w.id, w.tier)}${form && ` (${form})`}`, far = Math.floor(progress(w) * 100);
+  const form = formName(w.id, rungOf(w)), what = `${levelName(w.id, w.tier)}${form && ` (${form})`}`, far = Math.floor(progress(w) * 100);
   return learns(sim, { kind: 'weapon', ...w }) && far > 0 ? t.shop.swap.progress(what, percent(t, far), roman(w.tier + 1)) : what;
 }
-/** Which of two things the next level is to be: next to each other, each with its picture and what it does. chosen: the one that would be bought */
-export function choosePage(steps: readonly Step[], tier: number, chosen: number): string {
-  const one = ({ picture, name, what }: Step, n: number) => `<button tabindex="-1" data-slot="${n}" class="${n === chosen ? 'on' : ''}"><em>${picture}</em><b>${name}</b><span>${what}</span></button>`;
-  return `<h3>${t.shop.swap.choose(roman(tier))}</h3><div class="forms-two">${steps.map(one).join('')}</div>`;
+/**
+ * Which of two things the next level is to be: next to each other, each with its picture, what it does and the numbers that change with it.
+ * chosen: the one that would be bought, null as long as nobody has pointed at one
+ */
+export function choosePage(sim: Sim, p: Player, at: Slot, chosen: Slot | null): string {
+  const w = p.weapons[at], S = t.shop.swap;
+  const one = ({ rung, picture, name, what }: Step, n: number) => `<button tabindex="-1" data-slot="${n}" class="${n === chosen ? 'on' : ''}"><em>${picture}</em><b>${name}</b><span class="does">${what}</span>${table(changed(dealLines(sim, raise(w, rung), p)))}</button>`;
+  return `<h3>${S.choose(roman(w.tier + 1))}</h3><p class="stays">${S.stays}</p><div class="forms-two">${stepsOf(sim, gearAt(p, at)).map(one).join('')}</div>`;
 }
 /** The question itself. Nothing is paid before it is answered. */
 export function swapPage(sim: Sim, o: WeaponOffer, p: Player, chosen: Slot | null): string {
   const S = t.shop.swap, at = target(o, p, chosen), d = deal(o, p, at), old = p.weapons[at], said = words(!!sim.arena), lines = comparable(d.old, d.next) ? fightLines(d, p, shareOf(sim, p)) : changed(dealLines(sim, d, p));
-  const which = needsSlot(o, p) ? `<div class="which"><span>${S.which}</span><div>${p.weapons.map((w, n) => `<button tabindex="-1" data-slot="${n}" class="${n === at ? 'on' : ''}">${formIcon(w.id, w.tier)}<span>${levelName(w.id, w.tier)}</span></button>`).join('')}</div></div>` : '';
-  const gain = newsOf(sim, o.id, o.tier) || `<p>${said.weapons[o.id].desc}</p>`;
+  const which = needsSlot(o, p) ? `<div class="which"><span>${S.which}</span><div>${p.weapons.map((w, n) => `<button tabindex="-1" data-slot="${n}" class="${n === at ? 'on' : ''}">${formIcon(w.id, rungOf(w))}<span>${levelName(w.id, w.tier)}</span></button>`).join('')}</div></div>` : '';
+  const gain = newsOf(sim, o.id, rungOf(o)) || `<p>${said.weapons[o.id].desc}</p>`;
   return `<h3>${S.title}</h3><div class="two">${card(old, S.have, '')}${icon('ui', 'right')}${card(d.next, t.rarity[o.rarity]!, `next r${o.rarity}`)}</div>`
     + `${table(lines, 'swap')}<div class="lose"><b>${S.lose}</b> ${loses(sim, old)}</div><div class="gain"><b>${S.gain}</b> ${gain}</div>${which}`;
 }

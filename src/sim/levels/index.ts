@@ -1,5 +1,6 @@
 /** What the levels of weapons and abilities change in the rules. The idea of every level is in docs/levels.md. */
 import { abilityPower, setLevels, unit, type AbilityId, type WeaponId } from '../content';
+import { rungOf, wayTo } from '../rung';
 import type { Source } from '../tally';
 import type { Player, Sim } from '../sim';
 import type { Unit } from '../units';
@@ -25,6 +26,31 @@ import { BUILT, type AbilityLevels, type AbilityRules, type WeaponLevels, type W
 export interface Family { weapons?: Partial<Record<WeaponId, WeaponLevels>>; abilities?: Partial<Record<AbilityId, AbilityLevels>> }
 
 type Rules = WeaponRules & AbilityRules;
+type Hook = (...of: unknown[]) => unknown;
+/**
+ * Weapons with two forms have the hooks of every level on their way, one after the other: no form replaces what another one
+ * does. What comes out of it depends on what the answer means, both() is for those without one.
+ */
+const both = (a: Hook, b: Hook): Hook => (...of) => { a(...of); b(...of); };
+const either = (a: Hook, b: Hook): Hook => (...of) => { const one = a(...of), two = b(...of); return !!one || !!two; };
+const times = (a: Hook, b: Hook): Hook => (...of) => (a(...of) as number) * (b(...of) as number);
+const JOIN: Partial<Record<keyof WeaponRules, (a: Hook, b: Hook) => Hook>> = {
+  hit: either, clears: either, dry: either, brisk: either, lies: either,
+  // As soon as one lets it go on, its way is not over for the others
+  stops: (a, b) => (...of) => a(...of) || b(...of),
+  cut: times, stride: times, rate: times, repels: times, shelters: times,
+  bulk: (a, b) => (...of) => Math.max(a(...of) as number, b(...of) as number),
+  advice: (a, b) => (...of) => a(...of) ?? b(...of),
+};
+/** null still switches off what came before. Only the check of the forms needs it outside, tests/unit/levels/clash.ts. */
+export function join(way: readonly WeaponRules[]): Rules {
+  const all: Record<string, unknown> = {};
+  for (const level of way) for (const [k, now] of Object.entries(level)) {
+    const had = all[k];
+    all[k] = typeof had === 'function' && typeof now === 'function' ? (JOIN[k as keyof WeaponRules] ?? both)(had as Hook, now as Hook) : now;
+  }
+  return all as Rules;
+}
 interface Book { weapons: Partial<Record<string, WeaponLevels>>; abilities: Partial<Record<string, AbilityLevels>>; rules: Map<string, Rules[]> }
 let book: Book | null = null;
 /** Put together when it is needed for the first time: these files import each other in a circle */
@@ -36,13 +62,15 @@ function open(): Book {
 setLevels((id) => open().weapons[id]?.levels ?? []);
 
 const NONE: Rules = {};
-/** The rules of a weapon or an ability at a level, those of the levels before included */
+/** The rules of a weapon or an ability at a level or a rung, those of the levels before included */
 export function rulesOf(id: Source | WeaponId | AbilityId, tier: number): Rules {
   const { weapons, abilities, rules } = open(), levels = (weapons[id] ?? abilities[id])?.levels as readonly Rules[] | undefined;
   if (!levels) return NONE;
   const known = rules.get(id) ?? rules.set(id, []).get(id)!;
-  return (known[tier] ??= Object.assign({}, ...levels.slice(0, tier)) as Rules);
+  return (known[tier] ??= hasForms(id) ? join(wayTo(levels, tier)) : Object.assign({}, ...levels.slice(0, tier)) as Rules);
 }
+/** One can choose between two forms at some level of it */
+export const hasForms = (id: string): boolean => !!open().weapons[id]?.levels.some((l) => l.or);
 export const replayOf = (id: Source) => (open().weapons[id] ?? open().abilities[id])?.replay;
 /** A new wave: what still stands gets the level its owner has bought in the meantime */
 export function renew(sim: Sim, u: Unit): void {
@@ -52,16 +80,16 @@ export function renew(sim: Sim, u: Unit): void {
   u.power = abilityPower(tier) * (rulesOf(source, tier).sturdy ?? 1);
   show(sim, source, tier, BUILT, u);
 }
-/** The level of something at whoever carries it, 0 if they do not */
-export const levelIn = (p: Player | undefined, id: Source): number => (p?.weapons.find((w) => w.id === id) ?? p?.abilities.find((a) => a.id === id))?.tier ?? 0;
-/** For tests and tools: the entries as they are written down, nothing for whatever has no levels of its own */
-export const levelsOf = (id: WeaponId | AbilityId): readonly object[] => (open().weapons[id] ?? open().abilities[id])?.levels ?? [];
+/** The level of something at whoever carries it, 0 if they do not. Of a weapon with two forms it is the rung. */
+export const levelIn = (p: Player | undefined, id: Source): number => { const own = p?.weapons.find((w) => w.id === id) ?? p?.abilities.find((a) => a.id === id); return own ? rungOf(own) : 0; };
+/** The entries as they are written down, nothing for whatever has no levels of its own */
+export const levelsOf = (id: WeaponId | AbilityId): readonly { or?: object }[] => ((open().weapons[id] ?? open().abilities[id])?.levels ?? []) as readonly { or?: object }[];
 
 /** Every tick for every living player: what weapons and abilities do just by being carried */
 export function stepCarried(sim: Sim, p: Player): void {
   for (const slot of [0, 1] as const) {
     const w = p.weapons[slot], a = p.abilities[slot];
-    rulesOf(w.id, w.tier).carried?.(sim, p, slot);
+    rulesOf(w.id, rungOf(w)).carried?.(sim, p, slot);
     rulesOf(a.id, a.tier).carried?.(sim, p, slot);
   }
 }
@@ -70,7 +98,7 @@ export function stepCarried(sim: Sim, p: Player): void {
 export function mourn(sim: Sim, z: number, by: number): void {
   for (const p of sim.players) if (p.alive) for (const slot of [0, 1] as const) {
     const w = p.weapons[slot], a = p.abilities[slot];
-    rulesOf(w.id, w.tier).reaped?.(sim, p, slot, z, by);
+    rulesOf(w.id, rungOf(w)).reaped?.(sim, p, slot, z, by);
     rulesOf(a.id, a.tier).reaped?.(sim, p, slot, z, by);
   }
 }

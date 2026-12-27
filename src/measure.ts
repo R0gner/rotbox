@@ -12,6 +12,7 @@ import { HEARTS, NOVAS, worth } from './sim/levels/undead';
 import { openLab } from './sim/lab';
 import { WORLD_H, WORLD_W } from './sim/map';
 import { Rng } from './sim/rng';
+import { climber } from './sim/rung';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, PLAYER_RADIUS, Sim, TICK, moving, type GameEvent, type Player } from './sim/sim';
 import { burstDamage, burstRadius, plateRange, plateUses } from './sim/levels/springplate';
 import { THREE } from './sim/levels/shadows';
@@ -180,7 +181,7 @@ function tryDog(tier: number): Partial<Effect> {
 function tryRange(id: WeaponId, tier: number): number {
   const { sim, p, step } = arena();
   p.x = 100;
-  p.weapons[0] = { id, tier };
+  p.weapons[0] = { id, ...climber(tier) };
   sim.fillWeapons(p);
   for (let n = 0; !sim.bn && n < 200; n++) step(!weaponAt(id, 1).draw || p.charge < 1 ? BTN_PRIMARY : 0);
   let far = 0;
@@ -221,12 +222,12 @@ function* tryFight(id: WeaponId, tier: number, stats: Stats, crowd: boolean): Ge
   sim.rng.next = () => dice.next();
   // Critical hits are added afterwards, luck would only blur a comparison
   Object.assign(p, { stats: { ...stats, crit: 0 } });
-  p.weapons[0] = { id, tier };
+  p.weapons[0] = { id, ...climber(tier) };
   sim.fillWeapons(p);
   const near = melee ? 45 : Math.min(150, weaponAt(id, tier).range! * 0.5), at: [number, number][] = [];
   if (crowd) for (let row = 0; row < 4; row++) for (let n = -2; n <= 2; n++) at.push([near + row * 32, n * 32]);
   else at.push([near, 0]);
-  const home = { x: p.x, y: p.y }, before = p.damage, { takes } = rulesOf(id, tier), ids = at.map(() => -1);
+  const home = { x: p.x, y: p.y }, before = p.damage, { takes, afoot } = rulesOf(id, tier), ids = at.map(() => -1);
   /** Nobody is pushed out of place, and whoever has died is replaced */
   const line = (n: number) => {
     const [x, y] = at[n]!;
@@ -237,6 +238,8 @@ function* tryFight(id: WeaponId, tier: number, stats: Stats, crowd: boolean): Ge
       ids[n] = sim.zid[i]!;
       sim.zhp[i] = sim.zmax[i] = crowd ? CROWD_HEALTH : 1e9;
     }
+    // Time stands still for whoever is frozen, but a blow stuns nobody for ever
+    sim.zstun[i] = Math.max(0, sim.zstun[i]! - TICK);
     if (takes && sim.bn > 0) return;
     sim.zx[i] = home.x + x; sim.zy[i] = home.y + y; sim.zkx[i] = sim.zky[i] = 0;
   };
@@ -244,7 +247,7 @@ function* tryFight(id: WeaponId, tier: number, stats: Stats, crowd: boolean): Ge
     Object.assign(p, home, { kx: 0, ky: 0 });
     for (let z = 0; z < at.length; z++) line(z);
     sim.coins = [];
-    step(!weaponAt(id, tier).draw || p.charge < 1 ? BTN_PRIMARY : 0);
+    step(!weaponAt(id, tier).draw || p.charge < 1 ? BTN_PRIMARY : 0, afoot ? 1 : 0);
     if (n % SLICE === SLICE - 1) yield;
   }
   return ((p.damage - before) / FIGHT_SECONDS) * (1 + Math.min(1, Math.max(0, stats.crit) / 100));

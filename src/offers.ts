@@ -7,13 +7,15 @@ import { t } from './i18n';
 import { changeBy, comparable, itemSummary, shieldWords, side, weaponRows, weaponVerdict, weaponWords, type Held, type Row } from './compare';
 import { icon } from './icons';
 import { statTotal } from './info';
-import { formIcon, formName, levelName, whatIsNew } from './levelwords';
+import { chosenForms, formIcon, formName, levelName, whatIsNew } from './levelwords';
 import { coins, num, roman, sign } from './markup';
 import { fightKnown, type Wanted } from './measure';
 import { catches, coloured, effectsOf } from './omentext';
 import { helps } from './sim/benefit';
 import { MAX_WEAPON_TIER, MEDKIT_HEAL, STAT_FLAG, fits, isGood, item, medkitShare, weapon, type AbilityId, type ItemId, type Stats, type WeaponId } from './sim/content';
+import { nextForms } from './sim/forms';
 import { tooMuch } from './sim/omens';
+import { below, rungOf, tierIn } from './sim/rung';
 import type { Offer, Player, Sim } from './sim/sim';
 import { counted, explain, shareOf, statsWith } from './statinfo';
 import { NONE, weaponValues, type Value } from './values';
@@ -56,17 +58,17 @@ export const lockable = (p: Player, o: Offer | undefined): boolean => !!o && !p.
 
 /** What is there, and what would be there instead */
 export interface Deal { old: Held; next: Held }
-export const deal = (o: WeaponOffer, p: Player, slot: Slot | null): Deal => ({ old: p.weapons[target(o, p, slot)], next: { id: o.id, tier: o.tier } });
+export const deal = (o: WeaponOffer, p: Player, slot: Slot | null): Deal => ({ old: p.weapons[target(o, p, slot)], next: o });
 /** What stays in the other hand */
 const other = (d: Deal, p: Player): Held => p.weapons[p.weapons.indexOf(d.old as Player['weapons'][number]) ? 0 : 1];
 
-export const fightsOfDeal = ({ old, next }: Deal, p: Player): Wanted[] => (comparable(old, next) ? [[old.id, old.tier, p.stats], [next.id, next.tier, p.stats]] : []);
+export const fightsOfDeal = ({ old, next }: Deal, p: Player): Wanted[] => (comparable(old, next) ? [[old.id, rungOf(old), p.stats], [next.id, rungOf(next), p.stats]] : []);
 /** The fights that the page of this offer needs, the most important ones first. In the overview an item needs none. */
 export function fightsOf(o: Offer, p: Player, slot: Slot | null): Wanted[] {
   if (o.sold) return [];
   if (o.kind === 'weapon') return fightsOfDeal(deal(o, p, slot), p);
   const after = statsWith(p.stats, o.id);
-  return p.weapons.filter((w) => comparable(w, w)).flatMap((w): Wanted[] => [[w.id, w.tier, p.stats], [w.id, w.tier, after]]);
+  return p.weapons.filter((w) => comparable(w, w)).flatMap((w): Wanted[] => [[w.id, rungOf(w), p.stats], [w.id, rungOf(w), after]]);
 }
 export const known = (all: readonly Wanted[]) => all.every((w) => fightKnown(...w));
 
@@ -92,13 +94,13 @@ export const changed = (all: readonly Line[]) => all.filter((l) => l.now !== l.n
 const rowLine = ({ label, now, next, ratio }: Row): Line => ({ label, now, next, ratio, by: changeBy(ratio), mood: moodOf(side(ratio)) });
 /** What two weapons do in a fight. Until that is known the lines are there already. */
 export function fightLines({ old, next }: Deal, p: Player, through?: number): Line[] {
-  if (known([[old.id, old.tier, p.stats], [next.id, next.tier, p.stats]])) return weaponRows(old, next, p.stats, through).map(rowLine);
+  if (known([[old.id, rungOf(old), p.stats], [next.id, rungOf(next), p.stats]])) return weaponRows(old, next, p.stats, through).map(rowLine);
   const T = t.shop.compare, labels = [through === undefined ? T.single : t.shop.dps, ...(through === undefined ? [T.crowd] : []), t.catalogue.values.range, T.move];
   return labels.map((label) => ({ label, now: PENDING, next: PENDING, by: '', mood: '' }));
 }
 /** Everything that is different: first what was tried out in a fight, which does not stand there a second time as it is on paper */
 export function dealLines(sim: Sim, d: Deal, p: Player): Line[] {
-  const through = shareOf(sim, p), list = (id: WeaponId) => weaponValues(id, p.stats, through), all = valueLines(list(d.old.id), d.old.tier, list(d.next.id), d.next.tier, d.old.id === d.next.id);
+  const through = shareOf(sim, p), list = (id: WeaponId) => weaponValues(id, p.stats, through), all = valueLines(list(d.old.id), rungOf(d.old), list(d.next.id), rungOf(d.next), d.old.id === d.next.id);
   if (!comparable(d.old, d.next)) return all;
   const V = t.catalogue.values, fought: string[] = [V.dps, V.dpsReloading, V.range, V.move];
   return [...fightLines(d, p, through), ...all.filter((l) => !fought.includes(l.label))];
@@ -125,7 +127,7 @@ export const healed = (p: Player): readonly [now: number, next: number] => [Math
 
 /** Whether it is better than what makes way for it, in words. The numbers are in the details. */
 function weaponChips(sim: Sim, o: WeaponOffer, p: Player): Chip[] {
-  const d = deal(o, p, null), { old, next } = d, form = formName(next.id, next.tier), goes: Chip = { text: t.shop.instead(levelName(old.id, old.tier)), mood: 'goes' };
+  const d = deal(o, p, null), { old, next } = d, form = formName(next.id, rungOf(next)), goes: Chip = { text: t.shop.instead(levelName(old.id, old.tier)), mood: 'goes' };
   const said = !comparable(old, next) ? shieldWords(old, next) : known(fightsOfDeal(d, p)) ? weaponWords(old, next, other(d, p), p.stats, shareOf(sim, p)) : [{ text: PENDING, mood: '' as const }];
   return [goes, ...said.map(({ text, mood }): Chip => ({ text, mood: mood || 'dim' })), ...(form ? [{ text: form, mood: 'form' } as const] : [])];
 }
@@ -150,8 +152,8 @@ function cardOf(sim: Sim, o: Offer, p: Player): Card {
     const n = p.items[o.id] ?? 0, own = n ? t.shop.have(num(n)) : t.shop.first;
     return { picture: icon('item', o.id), name: t.items[o.id], tag: `${rarity} · ${own}`, short: own, brief: n ? `${num(n)}×` : t.shop.firstShort, desc: said.itemDescs[o.id], rarity: o.rarity };
   }
-  const { id, tier } = o, form = formName(id, tier), kind = classOfWeapon(id);
-  return { picture: formIcon(id, tier), name: levelName(id, tier), tag: [form, kind, rarity].filter(Boolean).join(' · '), short: kind, brief: t.shop.classes[weapon(id).cat], desc: said.weapons[id].desc, rarity: o.rarity };
+  const { id } = o, tier = rungOf(o), form = formName(id, tier), kind = classOfWeapon(id);
+  return { picture: formIcon(id, tier), name: levelName(id, tier), tag: [...new Set([...chosenForms(id, tier), form]), kind, rarity].filter(Boolean).join(' · '), short: kind, brief: t.shop.classes[weapon(id).cat], desc: said.weapons[id].desc, rarity: o.rarity };
 }
 
 /** What stands in place of the price. poor: somebody has just tried to buy it without the money */
@@ -198,7 +200,7 @@ export const section = (title: string, html: string) => (html ? `<section><h4>${
 export const single = (list: readonly Value[], tier: number) => table(list.filter((v) => v.at(tier) !== NONE).map((v) => ({ label: v.label, now: '', next: v.at(tier), by: '', mood: '' })), 'bare');
 /** What a level brings that the one before did not have, by its name */
 export function newsOf(sim: Sim, id: WeaponId | AbilityId, tier: number): string {
-  const what = whatIsNew(id, tier, !!sim.arena), before = tier > 1 ? formName(id, tier - 1) : '', form = formName(id, tier);
+  const what = whatIsNew(id, tier, !!sim.arena), before = tierIn(tier) > 1 ? formName(id, below(tier)) : '', form = formName(id, tier);
   return what && `<p>${form && form !== before ? `<b>${form}.</b> ` : ''}${what}</p>`;
 }
 /** The first lines of every page: picture, name, what it is and what it costs. more: at its end */
@@ -206,8 +208,8 @@ export const thing = (c: { picture: string; name: string; tag: string; desc: str
   `<div class="thing ${look}"><em>${c.picture}</em><div><strong>${price}</strong><b>${c.name}</b><small>${c.tag}</small><p>${c.desc}</p></div>${more}</div>`;
 
 function weaponPage(sim: Sim, o: WeaponOffer, p: Player, slot: Slot | null): string {
-  const through = shareOf(sim, p), d = deal(o, p, slot), { id, tier } = d.next;
-  const news = section(t.shop.newAt(roman(tier)), newsOf(sim, id, tier)) + (tier < MAX_WEAPON_TIER ? section(t.shop.nextLevel(roman(tier + 1)), newsOf(sim, id, tier + 1)) : '');
+  const through = shareOf(sim, p), d = deal(o, p, slot), { id } = o, tier = rungOf(o);
+  const news = section(t.shop.newAt(roman(o.tier)), newsOf(sim, id, tier)) + (o.tier < MAX_WEAPON_TIER ? section(t.shop.nextLevel(roman(o.tier + 1)), nextForms(o).map((r) => newsOf(sim, id, r)).join('')) : '');
   if (o.sold) return `${section(t.shop.values, single(weaponValues(id, p.stats, through), tier))}${news}`;
   const verdict = !comparable(d.old, d.next) ? '' : known(fightsOfDeal(d, p)) ? weaponVerdict(d.old, d.next, other(d, p), p.stats, through) : { text: PENDING, mood: 'mixed' };
   return `${section(t.shop.versus(levelName(d.old.id, d.old.tier)), `${verdict && `<p class="verdict ${verdict.mood}">${verdict.text}</p>`}${table(dealLines(sim, d, p), 'swap')}`)}${news}`;

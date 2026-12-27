@@ -3,9 +3,11 @@
  * balancing comes from content.ts of whatever version loads the save.
  */
 import {
-  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId,
+  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId, type Held,
 } from './content';
+import { formsOf, takeForm } from './forms';
 import { COLS, ROWS, type Prop } from './map';
+import { rungOf } from './rung';
 import { SOURCES, readTally, type Tally } from './tally';
 import { BARREL_KINDS } from './barrels';
 import type { Coin } from './coins';
@@ -95,9 +97,14 @@ const unitKind: Check<UnitKind> = (v) => (v === 'skeleton' ? 'risenWalker' : id(
 /** A tier above the current maximum can only come from older balancing. */
 const tier = (most: number): Check<number> => (v) => Math.min(most, int(1)(v));
 const gear = <T extends object>(table: T, maxTier: number) => shape<{ id: keyof T & string; tier: number }>({ id: id(table), tier: tier(maxTier) });
+/** A weapon with its forms. One that there is not (any more) is the first one. */
+const held: Check<Held> = (v) => {
+  const w = gear(WEAPONS, MAX_WEAPON_TIER)(v), rung = rungOf({ tier: w.tier, forms: int(0)(obj(v).forms ?? 0) });
+  return formsOf(w.id, w.tier).includes(rung) ? takeForm<Held>(w, rung) : w;
+};
 const arm: Check<Arm> = (v) => {
-  const o = obj(v);
-  return { ...gear(WEAPONS, MAX_WEAPON_TIER)(v), ...(o.xp !== undefined && { xp: num(o.xp) }) };
+  const { xp } = obj(v);
+  return { ...held(v), ...(xp !== undefined && { xp: num(xp) }) };
 };
 
 /** Older saves say at which level it was locked */
@@ -107,7 +114,7 @@ const offer: Check<Offer> = (v) => {
   const rarity = int(0, 3)(o.rarity) as 0 | 1 | 2 | 3;
   if (o.kind === 'item') return { kind: 'item', id: id(ITEMS)(o.id), rarity, ...base };
   check(o.kind === 'weapon');
-  return { kind: 'weapon', id: id(WEAPONS)(o.id), tier: o.tier === undefined ? 1 : tier(MAX_WEAPON_TIER)(o.tier), rarity, ...base };
+  return { kind: 'weapon', ...held({ tier: 1, ...o }), rarity, ...base };
 };
 
 const items: Check<Player['items']> = (v) =>
@@ -129,7 +136,7 @@ function abilitiesToTools(o: Record<string, unknown>, more: number): Record<stri
   if (!Array.isArray(o.abilities) || o.aside) return o;
   const char = o.char === undefined ? DEFAULT_CHARACTER : id(CHARACTERS)(o.char), own = CHARACTERS[char], saved = o.abilities.map(obj);
   const moved = (v: unknown) => typeof v === 'string' && !Object.hasOwn(ABILITIES, v) && Object.hasOwn(WEAPONS, v) && weapon(v as WeaponId).kind === 'tool';
-  const place = ([0, 1] as const).find((n) => weapon(own.weapons[n]).kind === 'tool'), weapons = pair(gear(WEAPONS, MAX_WEAPON_TIER))(o.weapons);
+  const place = ([0, 1] as const).find((n) => weapon(own.weapons[n]).kind === 'tool'), weapons = pair(held)(o.weapons);
   if (place === undefined || weapons[place].id === own.weapons[place]) return { ...o, abilities: saved.map((a, n) => (moved(a.id) ? { ...a, id: own.abilities[n === 0 ? 0 : 1] } : a)) };
   const tool = own.weapons[place], other = place ? 0 : 1, before = saved.find((a) => a.id === tool);
   const value = (w: (typeof weapons)[number]) => weapon(w.id).price * weaponTierFactor(w.tier);

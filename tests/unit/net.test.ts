@@ -7,6 +7,8 @@ import {
 } from '../../src/net/protocol';
 import { botInput } from '../../src/sim/bot';
 import { waveCount, weapon } from '../../src/sim/content';
+import { DREAD, PLAYS } from '../../src/sim/levels/undead';
+import { rungOf } from '../../src/sim/rung';
 import { blame } from '../../src/sim/omens';
 import { BTN_ABILITY1, BTN_PRIMARY, BTN_RELOAD, Sim, TICK, type GameEvent, type Player, type PlayerInput } from '../../src/sim/sim';
 import { usual } from './usual';
@@ -197,6 +199,24 @@ describe('Online game', () => {
     const dealt = [a, b, c].map((k) => new Set(k.events.flatMap((e) => (e.t === 'dealt' ? [e.player] : []))));
     expect(dealt.some((d) => d.size > 0)).toBe(true);
     [a, b, c].forEach((k, n) => { for (const pid of dealt[n]!) expect(k.net.own).toContain(pid); });
+  });
+
+  it('a weapon with second forms is the same one for whoever carries it and for whoever watches', () => {
+    const fire: PlayerInput = { mx: 0, my: 0, ax: 1, ay: 0, buttons: BTN_PRIMARY };
+    const w = new World(80, 10), a = w.client(() => [fire]), b = w.client();
+    a.net.create(1, ['necromancer']); w.run(0.3); b.net.join('TEST', 1); w.run(0.3); a.net.send({ t: 'start' }); w.run(1);
+    const own = w.room.sim!.players[0]!;
+    w.room.sim!.god = true;
+    own.weapons[0] = { id: 'wand', tier: 4, forms: 3 }; own.active = 0;
+    const seen = [new Set<number>(), new Set<number>()], modes = [new Set<number>(), new Set<number>()];
+    w.run(8, () => [a, b].forEach((c, n) => { const { sim } = c.net; if (sim) for (let i = 0; i < sim.bn; i++) if (sim.bowner[i] === 0) { seen[n]!.add(sim.blevel[i]!); modes[n]!.add(sim.bmode[i]!); } }));
+    for (const [n, c] of [a, b].entries()) {
+      expect(rungOf(c.net.sim!.players[0]!.weapons[0])).toBe(28);
+      expect(seen[n]).toContain(28);
+      // The bolt that frightens and the one that plays the notes
+      expect([...modes[n]!].some((m) => m & DREAD), `client ${n}`).toBe(true);
+      expect([...modes[n]!].some((m) => m & PLAYS), `client ${n}`).toBe(true);
+    }
   });
 
   it('back in the lobby nothing of the last run is left, and the next one starts at once with other characters', () => {
@@ -483,11 +503,15 @@ describe('Online game', () => {
     for (const x of [p, q]) { x.money = 1000; x.weapons[0].xp = 30; }
     w.run(0.5);
     expect(a.me.weapons[0]).toMatchObject({ tier: 1, xp: 30 });
-    a.net.send({ t: 'level', pid: 0, place: 0 }); a.net.send({ t: 'level', pid: 0, place: 2 });
-    a.net.send({ t: 'level', pid: 1, place: 0 }); // not mine
+    for (const rung of [undefined, 3, 18, 'x', null, {}]) a.net.send({ t: 'level', pid: 0, place: 0, rung: rung as number }); // which of the two has to be said
+    w.run(0.4);
+    expect([p.weapons[0].tier, p.money]).toEqual([1, 1000]);
+    a.net.send({ t: 'level', pid: 0, place: 0, rung: 10 }); a.net.send({ t: 'level', pid: 0, place: 2 });
+    a.net.send({ t: 'level', pid: 1, place: 0, rung: 2 }); // not mine
     a.net.send({ t: 'level', pid: 0, place: 9 as 0 });
     w.run(0.4);
     expect([a.me.weapons[0].tier, a.me.abilities[0].tier, p.weapons[0].tier, q.weapons[0].tier, q.money]).toEqual([2, 2, 2, 1, 1000]);
+    expect([a.me.weapons[0].forms, b.net.sim!.players[0]!.weapons[0]]).toEqual([1, expect.objectContaining({ id: 'pistol', tier: 2, forms: 1 })]);
     expect(a.me.money).toBeLessThan(1000);
   });
 

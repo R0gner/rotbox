@@ -871,7 +871,7 @@ async function boot(): Promise<void> {
     buy: (pid, index, slot) => (net ? net.send({ t: 'buy', pid, index, slot }) : void sim.buy(pid, index, slot)),
     lock: (pid, index, on) => (net ? net.send({ t: 'lock', pid, index, on }) : void sim.lock(pid, index, on)),
     heal: (pid) => (net ? net.send({ t: 'heal', pid }) : void sim.heal(pid)),
-    level: (pid, place) => (net ? net.send({ t: 'level', pid, place }) : void sim.levelUp(pid, place)),
+    level: (pid, place, rung) => (net ? net.send({ t: 'level', pid, place, rung }) : void sim.levelUp(pid, place, rung)),
     reroll: (pid) => (net ? net.send({ t: 'reroll', pid }) : void sim.reroll(pid)),
     ready: (pid, on) => (net ? net.send({ t: 'ready', pid, on }) : sim.setReady(pid, on)),
   };

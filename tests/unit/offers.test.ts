@@ -9,11 +9,12 @@ const i18n = await import('../../src/i18n'), { currentLang, nextLang } = i18n;
 let { t } = i18n;
 const { fightKnown, fightsFor, weaponFight } = await import('../../src/measure');
 const { fightsOf, healPage, lockable, needsSlot, offerLine, offerPage, target } = await import('../../src/offers');
-const { choosePage, gearPanel, owned, ownPage, refuses, swapPage, tile, wavesLeft } = await import('../../src/gear');
+const { choosePage, gearPanel, mustChoose, owned, ownPage, refuses, swapPage, tile, wavesLeft } = await import('../../src/gear');
 const { gearAt, levelPrice } = await import('../../src/sim/learning');
 const { statTotal } = await import('../../src/info');
 const { cooldownText } = await import('../../src/values');
 const { BASE_STATS, CHARACTERS, LEARN, DEFAULT_CHARACTER, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, fits, isPrize, item } = await import('../../src/sim/content');
+const { climber } = await import('../../src/sim/rung'), { nextForms } = await import('../../src/sim/forms');
 const { Sim } = await import('../../src/sim/sim');
 type WeaponId = keyof typeof WEAPONS;
 type ItemId = keyof typeof ITEMS;
@@ -212,16 +213,16 @@ describe('The own gear', () => {
   const learnt = (sim: InstanceType<typeof Sim>, xp: number, tier = 1) => { const p = sim.players[0]!; p.weapons = [{ id: 'pistol', tier, xp }, { id: 'bat', tier: 1 }]; return p; };
   it('says how far a weapon has come, what the next level brings by its name, and what it costs once it is unlocked', () => {
     languages(() => {
-      const { sim } = shop(), G = t.shop.gear, form = t.levels.pistol![1]!, first = () => text(gearPanel(sim, p, null, null)[1]!);
+      const { sim } = shop(), G = t.shop.gear, form = t.levels.pistol![1]!, other = form.or!, first = () => text(gearPanel(sim, p, null, null)[1]!);
       const p = learnt(sim, LEARN.needs[1]! / 2);
       p.used = [LEARN.enough, 0];
       expect(wavesLeft(sim, p, 0)).toBe(2);
       expect(wavesLeft(sim, p, 1)).toBeNull();
       expect(first()).toContain(text(G.onTheWay(currentLang() === 'de' ? '50 %' : '50%', 'II', 2)));
-      expect(first()).toContain(`${G.level('II')}: ${form.name}. ${form.what}`);
+      expect(first()).toContain(`${G.level('II')}: ${form.name}. ${form.what} ${G.level('II')}: ${other.name}. ${other.what}`);
       expect(refuses(sim, p, gearAt(p, 0))).toBe(G.locked);
       p.weapons[0].xp = LEARN.needs[1]!;
-      expect(first()).toContain(`${G.unlocked('II')} ${G.news(form.name!)} ${form.what} * ${G.improve('II')} ${levelPrice(sim, gearAt(p, 0))}`);
+      expect(first()).toContain(`${G.unlocked('II')} ${G.news(form.name!)} ${form.what} ${G.news(other.name!)} ${other.what} * ${form.name} ${levelPrice(sim, gearAt(p, 0))}* * ${other.name} ${levelPrice(sim, gearAt(p, 0))}*`);
       expect(refuses(sim, p, gearAt(p, 0))).toBe('');
       p.money = 1;
       expect(refuses(sim, p, gearAt(p, 0))).toBe(t.shop.poor);
@@ -254,24 +255,58 @@ describe('The own gear', () => {
       const { sim, p } = shop(char), page = () => values(ownPage(sim, p, at, false));
       const most = at < 2 ? MAX_WEAPON_TIER : MAX_ABILITY_TIER, g = at < 2 ? p.weapons[at as 0 | 1] : p.abilities[(at - 2) as 0 | 1];
       for (let tier = 1; tier < most - 1; tier++) {
-        g.tier = tier;
+        if (tier === 1) g.tier = 1;
         if (at < 2) for (const n of [tier, tier + 1, tier + 2]) if (WEAPONS[p.weapons[at as 0 | 1].id].kind === 'ranged' || WEAPONS[p.weapons[at as 0 | 1].id].kind === 'melee') weaponFight(p.weapons[at as 0 | 1].id, n, p.stats);
         const then = new Map(page().map((v) => [v.label, v.next]));
-        g.tier = tier + 1;
+        // With two forms the numbers of the second one come last
+        Object.assign(g, at < 2 ? climber(nextForms(p.weapons[at as 0 | 1]).at(-1)!) : { tier: tier + 1 });
         for (const v of page()) if (then.has(v.label)) expect(v.now, `${char} ${g.id} ${tier}: ${v.label}`).toBe(then.get(v.label));
       }
     }
   });
 
   it('has room for two things that the next level can be, at the same price', () => {
-    const { sim } = shop(), p = learnt(sim, LEARN.needs[1]!), step = (name: string) => ({ picture: '<img>', name, what: `${name} does this.`, price: 20 }), two = [step('One'), step('Two')];
+    const { sim } = shop(), p = learnt(sim, LEARN.needs[1]!), step = (name: string) => ({ rung: 2, picture: '<img>', name, what: `${name} does this.`, price: 20 }), two = [step('One'), step('Two')];
     const small = tile(sim, p, 0, false, false, two);
     expect(small.match(/class="up"/g)).toHaveLength(2);
     expect(text(small)).toContain('One does this.');
-    const page = choosePage(two, 2, 1);
-    expect(page.match(/data-slot/g)).toHaveLength(2);
-    expect(page).toContain('data-slot="1" class="on"');
-    expect(text(page)).toContain('Two does this.');
+  });
+
+  it('asks which of two forms: both with what they do and what changes, none chosen before somebody has, and says that it stays', () => {
+    languages(() => {
+      const { sim } = shop(), p = learnt(sim, 1e4), S = t.shop.swap, form = t.levels.pistol![1]!;
+      expect(mustChoose(sim, gearAt(p, 0))).toBe(true);
+      const page = choosePage(sim, p, 0, null), sides = page.split('data-slot=').slice(1).map(text);
+      expect(sides).toHaveLength(2);
+      expect(page).not.toContain('class="on"');
+      expect(text(page)).toContain(S.stays);
+      for (const [n, { name, what }] of [form, form.or!].entries()) { expect(sides[n]).toContain(`${name} ${what}`); expect(page.split('data-slot=')[n + 1]).toContain('class="pair"'); }
+      expect(choosePage(sim, p, 0, 1)).toContain('data-slot="1" class="on"');
+      // Also without the coins for it, but not before it is unlocked, and not where there is only one
+      p.money = 0;
+      expect(mustChoose(sim, gearAt(p, 0))).toBe(true);
+      p.weapons[0].xp = 0;
+      expect(mustChoose(sim, gearAt(p, 0))).toBe(false);
+      p.weapons[0] = { id: 'pistol', tier: 3, forms: 1, xp: 1e4 };
+      expect(mustChoose(sim, gearAt(p, 0))).toBe(false);
+      // The way that was chosen stands in the panel and on the page
+      for (const html of [gearPanel(sim, p, null, null)[1]!, ownPage(sim, p, 0, false)]) expect(text(html)).toContain(`${form.or!.name} · ${t.levels.pistol![2]!.name}`);
+    });
+  });
+
+  it('the last level of the bow says what it does with the way that was chosen', () => {
+    languages(() => {
+      const { sim, p } = shop('hunter'), [first, second] = t.levels.bow![3]!.ways!, page = (forms: number) => { p.weapons[0] = { id: 'bow', tier: 3, forms, xp: 1e4 }; return text(gearPanel(sim, p, null, null)[1]!); };
+      for (const forms of [0, 2]) { expect(page(forms)).toContain(first); expect(page(forms)).not.toContain(second); }
+      for (const forms of [1, 3]) { expect(page(forms)).toContain(second); expect(page(forms)).not.toContain(first); }
+    });
+  });
+
+  it('a weapon in the shop says which form it has', () => {
+    const { sim, p } = shop(), said = (forms: number) => { const o = { ...weaponOffer('pistol', 2), forms } as Offer; return text(offerLine(sim, o, p)); };
+    expect(said(0)).toContain('Last Word');
+    expect(said(1)).toContain('Elbow Room');
+    expect(said(1)).not.toContain('Last Word');
   });
 });
 

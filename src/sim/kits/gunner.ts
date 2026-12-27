@@ -1,5 +1,5 @@
 /** Gunner: two guns at once (see akimbo in sim.ts), the bullet storm, and bullet time, whose rules are in levels/bullettime.ts */
-import { byTier, MIN_COOLDOWN, STORM, stormPower, attackRate, rushRate, weapon, weaponAt } from '../content';
+import { byTier, MIN_COOLDOWN, STORM, stormPower, attackRate, rushRate, weapon, weaponOf } from '../content';
 import { flow, rested } from '../levels/bullettime';
 import { SOURCE } from '../tally';
 import { ownArms } from '../crates';
@@ -25,7 +25,7 @@ function storm(sim: Sim, p: Player): void {
   const guns = ranged.length ? ranged.map((s) => ({ slot: s, gun: weapons[s] })) : [{ slot: 0 as const, gun: SIDEARM }];
   guns.forEach(({ slot, gun }, n) => {
     if (p.weaponCd[slot] > 0) return;
-    const usual = Math.max(MIN_COOLDOWN, (weaponAt(gun.id, gun.tier).cooldown * STORM.rate) / (attackRate(p.stats.attackSpeed) * rushRate(p))), cd = Math.max(MIN_COOLDOWN, usual / rush.pace);
+    const usual = Math.max(MIN_COOLDOWN, (weaponOf(gun).cooldown * STORM.rate) / (attackRate(p.stats.attackSpeed) * rushRate(p))), cd = Math.max(MIN_COOLDOWN, usual / rush.pace);
     // A gun that cannot get any faster hits harder instead
     const harder = (rush.pace * cd * rush.share) / usual;
     p.weaponCd[slot] = Math.max(p.weaponCd[slot], -TICK) + cd;

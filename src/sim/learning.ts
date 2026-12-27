@@ -4,13 +4,13 @@
  *
  * Experience is counted up over the whole run and stays with the weapon. So nothing is lost for whoever has to save up for a level first.
  */
-import { ARRIVAL, LEARN, MAX_ABILITY_TIER, MAX_WEAPON_TIER, abilityLevelPrice, learnPay, priceScale, upgradePrice, weapon, zombieDamageScale, type AbilityId, type WeaponId } from './content';
+import { ARRIVAL, LEARN, MAX_ABILITY_TIER, MAX_WEAPON_TIER, abilityLevelPrice, learnPay, priceScale, upgradePrice, weapon, zombieDamageScale, type AbilityId, type Held, type WeaponId } from './content';
 import { ownArms } from './crates';
 import type { Player, Sim } from './sim';
 import { SOURCES } from './tally';
 
 /** A weapon somebody carries. xp: left out while it has no more than its level takes */
-export interface Arm { id: WeaponId; tier: number; xp?: number }
+export interface Arm extends Held { xp?: number }
 
 /** Experience that a level takes */
 export const needOf = (tier: number): number => LEARN.needs[Math.min(tier, MAX_WEAPON_TIER) - 1]!;

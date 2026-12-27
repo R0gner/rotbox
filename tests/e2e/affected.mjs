@@ -2,7 +2,7 @@
  * Which browser tests matter when a file changes, for `npm run test:changed` and for pull requests on GitHub. The first line that fits counts.
  * What is not in here means all of them: main.ts, ui.ts, input.ts, style.css, index.html and everything new.
  */
-const LAYOUT = ['viewport', 'phone', 'icons', 'characters', 'levels'];
+const LAYOUT = ['viewport', 'phone', 'icons', 'characters', 'levels', 'forms'];
 /** Everything that runs over the server */
 const ONLINE = ['online', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena'];
 /** [files, specs without .spec.ts] */
@@ -13,6 +13,7 @@ export const TABLE = [
   [/^tests\/e2e\/[\w-]+\.spec\.ts$/, []],
   [/^tests\/e2e\/affected\.mjs$/, []],
   [/^tests\/e2e\/tour\.ts$/, ['controller']],
+  [/^tests\/e2e\/host\.ts$/, ['levels', 'forms']],
 
   [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'visit', 'pads', 'autoplay']],
   [/^src\/result\.ts$/, ['lobby', 'visit']],
@@ -34,7 +35,7 @@ export const TABLE = [
 
   [/^src\/catalogue\./, ['catalogue', 'controller', 'phone', 'viewport', 'icons']],
   [/^src\/(showcase\/|labpanel\.ts$)/, ['lab', 'controller', 'phone', 'viewport', 'icons']],
-  [/^src\/(shop|offers|gear|compare|omentext|levelwords)\.ts$|^src\/gear\.css$/, ['shop', 'ammo', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
+  [/^src\/(shop|offers|gear|compare|omentext|levelwords)\.ts$|^src\/gear\.css$/, ['shop', 'forms', 'ammo', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
   [/^src\/(info|infobox|statinfo|values|measure|words)\.ts$/, ['info', 'shop', 'catalogue', 'lab', 'controller', 'phone', 'viewport', 'icons', 'characters']],
 
   [/^src\/card\.ts$/, ['characters', 'controller', 'info', 'bots', 'phone', 'viewport', 'icons']],
@@ -45,7 +46,7 @@ export const TABLE = [
   [/^src\/touch|^src\/phone\.(ts|css)$/, ['touch', 'phone', 'viewport', 'back', 'soundlab', 'icons', 'controller', 'characters', 'menus']],
   [/^src\/(back|fullscreen)\.ts$/, ['back', 'phone', 'touch', 'settings', 'viewport', 'menus']],
 
-  [/^src\/net\/|^server\//, [...ONLINE, 'levels', 'bots', 'back', 'touch', 'controller']],
+  [/^src\/net\/|^server\//, [...ONLINE, 'levels', 'forms', 'bots', 'back', 'touch', 'controller']],
   [/^src\/sim\/lab\.ts$|^src\/sim\/scenes\.ts$/, ['lab', 'controller', 'soundlab', 'draws']],
   [/^src\/sim\/save\.ts$/, ['local', 'goal', 'others', 'back', 'characters']],
   [/^src\/sim\/(arena|duel)\.ts$/, ['arena', 'online', 'music', 'draws']],

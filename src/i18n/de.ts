@@ -500,6 +500,7 @@ export const de: Messages = {
     swap: {
       title: 'Waffe tauschen?', have: 'hast du', lose: 'Du verlierst', gain: 'Du gewinnst', which: 'Welche Waffe gibst du ab?', keep: 'Behalten', go: 'Tauschen',
       choose: (level) => `Welche Stufe ${level}?`,
+      stays: 'Deine Wahl gilt für diesen Lauf.', first: 'Wähle eine', missing: (coins) => `${coins} Münzen fehlen`,
       progress: (what, percent, level) => `${what} und ${percent} des Weges zu Stufe ${level}`,
     },
     heads: { value: 'Wert', before: 'vorher', after: 'nachher', now: 'jetzt', next: 'neu', by: 'Unterschied' },

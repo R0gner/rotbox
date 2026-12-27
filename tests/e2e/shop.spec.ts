@@ -326,7 +326,7 @@ test('a new weapon asks before it takes the place of an old one: which one goes,
 test('the gear is next to the offers: levels are bought there, what is not unlocked says so, and the way leads there and back', async ({ page }) => {
   await startWithKeyboard(page);
   await openShop(page);
-  await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.weapons[0].xp = 99999; p.weapons[1].xp = 0; });
+  await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.weapons[0] = { id: 'smg', tier: 1, xp: 99999 }; p.weapons[1].xp = 0; });
   const own = (n: number) => page.locator(`.arsenal [data-gear="${n}"]`), now = () => page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; return { money: p.money, tiers: [...p.weapons, ...p.abilities].map((g: any) => g.tier) }; });
   await expect(own(0)).toContainText('Level II unlocked');
   await expect(own(1)).toContainText('0% to level II');

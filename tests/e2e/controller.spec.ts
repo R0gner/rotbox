@@ -173,6 +173,19 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await quick(page, 0, RIGHT); await expect(chosen).toHaveAttribute('data-slot', '1');
   await quick(page, 0, B);
   await expect(page.locator('.swap')).toHaveCount(0);
+  // Which of two forms: none is chosen at first, a direction leads to either
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].weapons[0] = { id: 'pistol', tier: 1, xp: 1e4 }; });
+  await quick(page, 0, RIGHT); await quick(page, 0, A);
+  await expect(page.locator('.forms-two')).toBeVisible();
+  await expect(chosen).toHaveCount(0);
+  await expect(page.locator('.foot [data-pad=back] kbd, .foot [data-pad=confirm] kbd')).toHaveCount(1); // nothing to confirm yet
+  for (const [way, n] of [[RIGHT, 1], [LEFT, 0]] as const) {
+    await quick(page, 0, way);
+    await expect(chosen).toHaveAttribute('data-slot', String(n));
+    expect(new Set(await page.locator('.forms-two button').evaluateAll((all) => all.map((e) => getComputedStyle(e).borderColor))).size).toBe(2);
+  }
+  await expect(page.locator('.foot [data-pad=back] kbd, .foot [data-pad=confirm] kbd')).toHaveCount(2);
+  await quick(page, 0, B); await quick(page, 0, LEFT);
   // The details, one after the other: all offers and first aid, and to the right everything of the gear
   await quick(page, 0, RT);
   const through = async (n: number) => { const names: (string | null)[] = []; for (let i = 0; i < n; i++) { names.push(await page.locator('.thing b').first().textContent()); await quick(page, 0, DOWN); } return names; };

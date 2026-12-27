@@ -10,13 +10,15 @@ import { shieldOf } from '../sim/kits/shield';
 import { SOURCES } from '../sim/tally';
 import type { Zone } from '../sim/units';
 import { isTool } from '../sim/tools';
-import { heldSlot, reloadOf, tumbling, windupStrength, type GameEvent, type Player, type Sim } from '../sim/sim';
+import { akimbo, heldSlot, reloadOf, tumbling, windupStrength, type GameEvent, type Player, type Sim } from '../sim/sim';
 import { stabEffect } from './looks/ninja';
 import { ABILITY_LOOKS, BROKEN_LOOKS, BULLET_LOOKS, EVENT_LOOKS, EVERY_FRAME, LOOKS, SHOT_LOOKS, STRIKE_LOOKS, UNIT_LOOKS, ZONE_LOOKS } from './looks';
 import { blastRadius, pinOf } from '../sim/levels/heavy';
-import { LEVEL_ZONES, looksOf, tierOf, weaponPicture } from './levels';
+import { LEVEL_ZONES, gearOf, looksOf, ofMode, tierOf, weaponPicture } from './levels';
 import { CHILLED, SLOWED, drawStatus } from './status';
 import { unitLevel } from '../sim/levels';
+import type { Held } from '../sim/content';
+import { rungOf, tierIn } from '../sim/rung';
 import { FIRE_ZONES, burning, burst, flying, kindle } from './fire';
 import { drawBolts, twitch } from './shock';
 import { S, buildAtlas, buildCone, type Atlas } from './atlas';
@@ -114,7 +116,7 @@ export interface PlayerView {
   arms: [right: Arm, left: Arm]; body: Sprite; head: Sprite;
   /** Where the hands are: right x, right y, left x, left y. looks/ may change it, the arms follow. */
   hands: [number, number, number, number];
-  walk: number; lastWeapon: WeaponId | ''; lastTier: number; note: BitmapText; char: CharacterId; tag: BitmapText | null;
+  walk: number; lastWeapon: WeaponId | ''; lastTier: number; gear: Sprite[]; note: BitmapText; char: CharacterId; tag: BitmapText | null;
   motion: Motion;
   /** The weapon is held above the body */
   over: boolean;
@@ -298,7 +300,7 @@ export class Renderer {
         this.above.addChild(tag);
       }
       const v: PlayerView = {
-        root, feet, weapon: wp, extra, off, arms, hands: [0, 0, 0, 0], body, head, walk: 0, lastWeapon: '', lastTier: 0, note, char: p.char, tag,
+        root, feet, weapon: wp, extra, off, arms, hands: [0, 0, 0, 0], body, head, walk: 0, lastWeapon: '', lastTier: 0, gear: [], note, char: p.char, tag,
         motion: createMotion(), over: false, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
       };
       this.layers(v);
@@ -383,7 +385,7 @@ export class Renderer {
           const v = this.views[e.player], p = sim.players[e.player]!;
           if (!v) break;
           v.mode = e.mode ?? 0;
-          attack(v.motion, e.weapon, attackInterval(p, e.weapon), !!shieldOf(p), looksOf(e.weapon, tierOf(p, e.weapon)).moves?.[v.mode]);
+          attack(v.motion, e.weapon, attackInterval(p, e.weapon), !!shieldOf(p), ofMode(looksOf(e.weapon, tierOf(p, e.weapon)).moves, v.mode, e.weapon));
           v.hits = e.hits;
           v.marks.length = 0;
           // The hits of a strike are reported right before it, except for players of others online
@@ -645,9 +647,9 @@ export class Renderer {
     v.over = p.lift > 0.5;
     this.layers(v);
     const run = Math.floor(v.motion.clock * 40);
-    if (id === 'chainsaw' && v.lastTier < 2) v.weapon.texture = v.motion.push > 0 ? this.atlas.saw[run % 3]! : this.atlas.weapons.chainsaw;
+    if (id === 'chainsaw' && tierIn(v.lastTier) < 2) v.weapon.texture = v.motion.push > 0 ? this.atlas.saw[run % 3]! : this.atlas.weapons.chainsaw;
     // The bars of the other levels have their teeth in turn above and below: turned over, the chain runs
-    if (id === 'chainsaw' && v.lastTier >= 2 && v.motion.push > 0 && run % 2) v.weapon.scale.y *= -1;
+    if (id === 'chainsaw' && tierIn(v.lastTier) >= 2 && v.motion.push > 0 && run % 2) v.weapon.scale.y *= -1;
     v.extra.visible = v.extra.texture !== Texture.EMPTY && v.head.visible;
     if (v.extra.visible) {
       extraAt(id, p, e);
@@ -662,6 +664,26 @@ export class Renderer {
     const { x, y } = v.body.position, c = Math.cos(v.body.rotation), s = Math.sin(v.body.rotation), sh = this.atlas.characters[v.char].shoulder, h = v.hands;
     bend(v.arms[0], x - s * sh, y + c * sh, h[0], h[1], 1);
     bend(v.arms[1], x + s * sh, y - c * sh, h[2], h[3], -1);
+  }
+
+  /** What the forms have put onto the weapons lies on them, wherever they are by now. */
+  private wear(v: PlayerView, p: Player): void {
+    let n = 0;
+    const put = (on: Sprite, { id }: Held, rung: number) => {
+      for (const texture of gearOf(this.atlas, id, rung)) {
+        let s = v.gear[n++];
+        if (!s) { v.gear.push(s = new Sprite()); v.root.addChild(s); }
+        if (s.texture !== texture) s.texture = texture;
+        s.visible = true; s.zIndex = on.zIndex + 0.1; s.rotation = on.rotation;
+        s.anchor.copyFrom(on.anchor); s.position.copyFrom(on.position); s.scale.copyFrom(on.scale);
+      }
+    };
+    const [first, second] = p.weapons, main = akimbo(p) ? first : p.weapons[p.active], other = shieldOf(p) ?? second;
+    if (v.weapon.visible) put(v.weapon, main, rungOf(main));
+    if (v.extra.visible && main.id === 'claws') put(v.extra, main, rungOf(main));
+    // Some wear something else in that place
+    if (v.off.visible && v.off.texture === weaponPicture(this.atlas, other.id, rungOf(other))) put(v.off, other, rungOf(other));
+    for (; n < v.gear.length; n++) v.gear[n]!.visible = false;
   }
 
   /** Chips and sparks fly off the running chain. */
@@ -953,11 +975,11 @@ export class Renderer {
       v.root.alpha = see * (p.invuln > 0 && p.dash <= 0 && p.roll <= 0 && p.ram <= 0 && !hopping(p) && this.time % 0.12 < 0.06 ? 0.45 : 1);
       if (p.moving) v.walk += dt * 13;
       const sw = p.moving ? Math.sin(v.walk) * 7 : 0;
-      const w = p.weapons[p.active], def = weaponOf(w), level = looksOf(w.id, w.tier);
-      if (v.lastWeapon !== w.id || v.lastTier !== w.tier) {
-        v.weapon.texture = weaponPicture(this.atlas, w.id, w.tier);
-        v.extra.texture = extraTexture(this.atlas, w.id, w.tier) ?? Texture.EMPTY;
-        v.lastWeapon = w.id; v.lastTier = w.tier;
+      const w = p.weapons[p.active], def = weaponOf(w), rung = rungOf(w), level = looksOf(w.id, rung);
+      if (v.lastWeapon !== w.id || v.lastTier !== rung) {
+        v.weapon.texture = weaponPicture(this.atlas, w.id, rung);
+        v.extra.texture = extraTexture(this.atlas, w.id, rung) ?? Texture.EMPTY;
+        v.lastWeapon = w.id; v.lastTier = rung;
         v.motion.style = level.trail ?? null;
       }
       // Progress of the current reload step
@@ -981,6 +1003,7 @@ export class Renderer {
       for (const a of p.abilities) looksOf(a.id, a.tier).frame?.(this, sim, p, v, x, y, dt);
       for (const every of EVERY_FRAME) every(this, sim, p, v, x, y, dt);
       this.reach(v);
+      this.wear(v, p);
       if (gun.kind === 'melee' && v.weapon.visible && v.root.visible) this.weaponShadow(v, air, see);
       if (v.root.visible) this.drawTrail(v, p, x, y, see);
       this.shadows.put(this.atlas.shadow, x + 5, y + 7, 0, 0.8 - 0.25 * air, 0.8 - 0.25 * air, 0xffffff, see);

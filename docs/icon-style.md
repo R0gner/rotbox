@@ -5,7 +5,7 @@ There are three families:
 
 | Family | For | File | How it is made |
 |---|---|---|---|
-| Things | characters, weapons, abilities, items, passives, enemies, coins, ammunition | `src/icons/<kind>-<id>.svg`, a level with a form of its own `src/icons/<kind>-<id>-<level>.svg` | drawn in code with the kit in `tools/icons` |
+| Things | characters, weapons, abilities, items, passives, enemies, coins, ammunition | `src/icons/<kind>-<id>.svg`, a level with a form of its own `src/icons/<kind>-<id>-<level>.svg`, a second form `src/icons/weapon-<id>-<level>b.svg` | drawn in code with the kit in `tools/icons` |
 | Flags | the languages of the interface, in the outline of the things | `src/icons/flag-<language>.svg` | drawn with the same kit |
 | Signs | arrows, check marks, play, copy and other marks on buttons and in lines of text | `src/icons/ui-<id>.svg` | written by hand |
 

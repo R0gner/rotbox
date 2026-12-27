@@ -62,4 +62,12 @@ describe('Is a weapon worth it', () => {
     expect(itemSummary('berserk', p)).toMatch(/neg">Pistol&nbsp;-\d+%.*pos">Baseball Bat&nbsp;\+\d+%/);
     expect(rowHtml({ label: '', now: '1', next: '33', ratio: 33 })).toContain('×33');
   });
+
+  it('tries out a form the way it is meant: with somebody to counter, on foot, and nobody stays stunned for ever', () => {
+    const single = (id: WeaponId, rung: number) => weaponFight(id, rung, BASE_STATS).single;
+    // Counter after either form of II, Light Foot
+    expect(single('sword', 19)).toBeGreaterThan(single('sword', 2) * 1.1);
+    expect(single('sword', 27)).toBeGreaterThan(single('sword', 10) * 1.1);
+    expect(single('bow', 10)).toBeGreaterThan(single('bow', 1) * 1.3);
+  });
 });

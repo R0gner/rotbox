@@ -3,13 +3,14 @@ import { t } from './i18n';
 import { nameOf } from './levelwords';
 import { num } from './markup';
 import { weaponFight } from './measure';
-import { DODGE_MAX, armorFactor, weapon, weaponAt, type ItemId, type Stats, type WeaponId } from './sim/content';
+import { DODGE_MAX, armorFactor, weapon, weaponOf, type Held, type ItemId, type Stats } from './sim/content';
 import { shieldStrength } from './sim/kits/shield';
+import { rungOf } from './sim/rung';
 import type { Player } from './sim/sim';
 import { percent, statsWith } from './statinfo';
 import { rangeOf } from './values';
 
-export interface Held { id: WeaponId; tier: number }
+export type { Held };
 /** One line of the comparison. ratio: how many times as good */
 export interface Row { fact?: keyof Facts; label: string; now: string; next: string; ratio: number }
 export interface Verdict { text: string; mood: 'pos' | 'neg' | 'mixed' }
@@ -26,7 +27,7 @@ const isFighting = ({ id }: Held) => weapon(id).kind === 'melee' || weapon(id).k
 export const comparable = (a: Held, b: Held): boolean => isFighting(a) && isFighting(b);
 
 interface Facts { single: number; crowd: number; range: number; move: number }
-const factsOf = ({ id, tier }: Held, stats: Stats): Facts => ({ ...weaponFight(id, tier, stats), range: rangeOf(id, tier), move: weaponAt(id, tier).move });
+const factsOf = (w: Held, stats: Stats): Facts => ({ ...weaponFight(w.id, rungOf(w), stats), range: rangeOf(w.id, rungOf(w)), move: weaponOf(w).move });
 
 /** through: only in the arena, see shareOf. There are no crowds there. */
 export function weaponRows(old: Held, next: Held, stats: Stats, through?: number): Row[] {
@@ -74,7 +75,7 @@ export function weaponWords(old: Held, next: Held, left: Held, stats: Stats, thr
 }
 /** A shield is worth what it keeps away */
 export function shieldWords(old: Held, next: Held): Word[] {
-  const T = t.shop.compare, way = side(shieldStrength(next.id, next.tier) / shieldStrength(old.id, old.tier)), move = side(weaponAt(next.id, next.tier).move / weaponAt(old.id, old.tier).move);
+  const T = t.shop.compare, way = side(shieldStrength(next.id, rungOf(next)) / shieldStrength(old.id, rungOf(old))), move = side(weaponOf(next).move / weaponOf(old).move);
   return [wordOf([way, way ? (way > 0 ? T.blocksMore : T.blocksLess) : T.blocksEqual]), ...(move ? [wordOf([move, move > 0 ? T.lighter : T.heavier])] : [])];
 }
 
@@ -105,7 +106,7 @@ const toughness = (s: Stats) => s.maxHp / armorFactor(s.armor) / (1 - Math.min(D
 /** What an item does to the damage of the weapons, one by one if it is not the same for both, to how much somebody survives and to their pace. Small changes count here. */
 export function itemSummary(id: ItemId, p: Pick<Player, 'stats' | 'weapons'>): string {
   const after = statsWith(p.stats, id), T = t.shop.compare, armed = p.weapons.filter(isFighting);
-  const damage = (w: Held, s: Stats) => { const f = weaponFight(w.id, w.tier, s); return Math.sqrt(f.single * f.crowd); };
+  const damage = (w: Held, s: Stats) => { const f = weaponFight(w.id, rungOf(w), s); return Math.sqrt(f.single * f.crowd); };
   const each = armed.map((w): [string, number] => [nameOf(w.id), sane(damage(w, after) / damage(w, p.stats))]), alike = each.every(([, r]) => Math.abs(r - each[0]![1]) < 0.02);
   const parts: [string, number][] = [...(alike && each[0] ? [[T.damage, each[0][1]] as [string, number]] : each), [T.toughness, toughness(after) / toughness(p.stats)], [T.pace, (100 + after.speed) / (100 + p.stats.speed)]];
   return parts.map(([label, r]) => [label, Math.round((sane(r) - 1) * 100)] as const).filter(([, n]) => n)

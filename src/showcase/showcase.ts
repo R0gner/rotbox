@@ -8,7 +8,7 @@
  */
 import { t } from '../i18n';
 import { categoryIcon, icon } from '../icons';
-import { formIcon, fullName, whatIsNew } from '../levelwords';
+import { formIcon, formLabel, fullName, whatIsNew } from '../levelwords';
 import { about } from '../info';
 import { keyLabel } from '../input';
 import { byId, coins, escape, fill, key, keys, named, num, roman, supply } from '../markup';
@@ -24,6 +24,8 @@ import {
 import { addItem, giveAbility, giveWeapon, opponents, removeItem, setCharacter } from '../sim/lab';
 import { SCENES, abilityScene, characterScene, playScene, weaponScene, type SceneId } from '../sim/scenes';
 import { shieldStrength } from '../sim/kits/shield';
+import { choices } from '../sim/forms';
+import { rungOf, tierIn } from '../sim/rung';
 import type { Player, PlayerInput, Sim } from '../sim/sim';
 import { percent, weaponPower } from '../statinfo';
 import type { LocalPlayer } from '../ui';
@@ -221,7 +223,7 @@ export class Showcase {
       hand: () => giveWeapon(sim, pid, n as 0 | 1, this.current(v, 'weapon') as WeaponId, 1),
       weaponTier: () => {
         const slot = p.weapons.findIndex((w) => w.id === this.current(v, 'weapon'));
-        if (slot >= 0) giveWeapon(sim, pid, slot as 0 | 1, p.weapons[slot]!.id, n);
+        if (slot >= 0) giveWeapon(sim, pid, slot as 0 | 1, p.weapons[slot]!.id, a === 'weaponForm' ? n : rungOf({ tier: n, forms: p.weapons[slot]!.forms }));
       },
       abilityTier: () => giveAbility(sim, pid, this.current(v, 'ability') as AbilityId, n),
       more: () => addItem(sim, pid, value as ItemId),
@@ -231,7 +233,7 @@ export class Showcase {
       down: () => this.judge(value, -1),
       copy: () => this.copy(),
     };
-    run[a!]?.();
+    run[a === 'weaponForm' ? 'weaponTier' : a!]?.();
     this.built = '';
     this.clicked();
   }
@@ -282,7 +284,7 @@ export class Showcase {
     const { sim, p } = v, show = t.lab.show;
     const [header, nav, list, footer] = this.root.children as unknown as HTMLElement[];
     const state = [
-      t.locale, this.tab, this.current(v, this.tab), p.char, v.labels, p.weapons.map((w) => w.id + w.tier), p.abilities.map((a) => a.id + a.tier),
+      t.locale, this.tab, this.current(v, this.tab), p.char, v.labels, p.weapons.map((w) => w.id + rungOf(w)), p.abilities.map((a) => a.id + a.tier),
       JSON.stringify(p.items), sim.god, !!this.demo, this.votes,
     ].join('|');
     const count = Object.keys(this.judged).length;
@@ -356,7 +358,7 @@ export class Showcase {
   }
 
   private weaponCard(v: View, id: WeaponId): string {
-    const { p } = v, show = t.lab.show, d = weapon(id), held = p.weapons.findIndex((w) => w.id === id), tier = p.weapons[held]?.tier ?? 1;
+    const { p } = v, show = t.lab.show, d = weapon(id), held = p.weapons.findIndex((w) => w.id === id), tier = held >= 0 ? rungOf(p.weapons[held]!) : 1;
     const sub = `<span class="r${d.rarity}">${t.rarity[d.rarity]}</span>${held >= 0 ? ` · ${show.hand(held + 1)} ${key(v.labels[held]!)}` : ''}`;
     return this.card(v, 'weapon', id, `<canvas class="pic wide" data-weapon="${id}" data-tier="${tier}"></canvas>`, sub, () => {
       const def = weaponAt(id, tier), s = t.shop.seconds, rows: [string, string][] = [];
@@ -377,7 +379,8 @@ export class Showcase {
       const who = carriers(id).map((c) => `<span class="${c === p.char ? 'own' : ''}">${named(icon('character', c), t.characters[c].name, about('character', c))} <small>${hands(c, id).join('+')}</small></span>`);
       return `<p>${t.weapons[id].desc}</p>${form(id, tier)}<dl>${rows.map(([k, value]) => `<dt>${k}</dt><dd>${value}</dd>`).join('')}</dl>
         <div class="row2">${button('hand', show.hand(1), 0, held === 0)}${button('hand', show.hand(2), 1, held === 1)}</div>
-        ${held >= 0 ? this.tiers('weaponTier', MAX_WEAPON_TIER, tier) : ''}
+        ${held >= 0 ? this.tiers('weaponTier', MAX_WEAPON_TIER, tierIn(tier)) : ''}
+        ${held >= 0 ? choices(id, tier).map((all) => `<div class="row2">${all.map((o) => button('weaponForm', formLabel(id, o.at), o.rung, o.rung === tier)).join('')}</div>`).join('') : ''}
         <b class="sub">${show.carriers}</b><div class="who">${who.join('') || show.nobody}</div>
         ${hands(p.char, id).length ? '' : `<p class="neg">${show.notForYou}</p>`}${this.tryIt(weaponScene(id))}`;
     });

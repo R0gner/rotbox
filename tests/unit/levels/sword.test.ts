@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SWORD, WHIRL } from '../../../src/sim/levels/sword';
+import { LUNGE, SWORD, THRUST, WHIRL } from '../../../src/sim/levels/sword';
 import { shieldOf } from '../../../src/sim/kits/shield';
 import { checkLevels } from './check';
 import { FIRE, scene, type Scene } from './scene';
@@ -55,5 +55,34 @@ describe('The sword', () => {
       return s.p.guard;
     };
     expect(after(true) - after(false)).toBeGreaterThan(max * 0.04);
+  });
+  it('II B: every third cut in a row is a thrust, narrow and far, and hardest for the first one', () => {
+    const s = scene('knight', { weapon: ['sword', 10] }), first = s.dummy(970, 700), second = s.dummy(1010, 700), beside = s.dummy(900, 760);
+    while (swings(s).length < 2) s.run(1, FIRE);
+    const had = [first, second, beside].map(s.hp);
+    while (swings(s).length < 3) s.run(1, FIRE);
+    const lost = [first, second, beside].map((id, n) => had[n]! - s.hp(id));
+    expect(swings(s)).toEqual([0, 0, LUNGE]);
+    expect(lost[1]).toBeGreaterThan(0);
+    expect(lost[0]! / lost[1]!).toBeCloseTo(THRUST.first, 1);
+    expect(lost[2]).toBe(0);
+  });
+  it('III B: a cut stops whoever is about to bite, and the next one hurts them more', () => {
+    const s = scene('knight', { weapon: ['sword', 19] }), id = s.dummy(935, 700), i = s.sim.zn - 1;
+    s.sim.zstun[i] = 0; s.sim.zcd[i] = 1e6; s.sim.zspd[i] = 0.001;
+    while (swings(s).length < 1) s.run(1, FIRE);
+    const plain = 1e6 - s.hp(id);
+    expect(s.forms(SWORD.parry)).toHaveLength(1);
+    expect(s.sim.zstun[i]).toBeGreaterThan(0.3);
+    while (swings(s).length < 2) s.run(1, FIRE);
+    expect((1e6 - s.hp(id) - plain) / plain).toBeGreaterThan(1.5);
+    // Whoever is stunned already does not attack
+    expect(s.forms(SWORD.parry)).toHaveLength(1);
+  });
+  it('IV: the great sword falls after the thrust as well', () => {
+    const s = scene('knight', { weapon: ['sword', 28] });
+    s.dummy(1000, 700);
+    while (swings(s).length < 3) s.run(1, FIRE);
+    expect(s.forms(SWORD.dawn)).toHaveLength(1);
   });
 });

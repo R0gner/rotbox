@@ -1,4 +1,4 @@
-"""Levels of the pistol: Last Word, Tapper, The Judge"""
+"""Levels of the pistol: Last Word or Elbow Room, Tapper or Fan Fire, The Judge"""
 from kit import Icon, box, ell, icon, poly, star
 
 
@@ -66,4 +66,35 @@ def judge():
         k.part(box(-28, -46, 40, 56, 9), 'gun', lo=8, hi=4)
         for y in (-34, -17, 0):
             k.part(box(-22, y - 5, 28, 10, 5), 'gold', line=2.4)
+    return k
+
+
+@icon('weapon-pistol-2b')
+def elbow_room():
+    k = Icon('weapon-pistol-2b')
+    with k.at(rot=-24):
+        # A shove to all sides, the pistol stands in the middle of it
+        k.part(star(9, [92, 74], 56, 10, x=-4, y=4), 'glass', lo=8)
+        k.on(star(9, [70, 58], 44, 10, x=-4, y=4), 'glass+')
+        body(k, 'blue', 'gun', 'gun')
+        k.lo('M-60,-13L62,-13L62,10L-60,10Z').hi('M-46,-32L40,-32L40,-26L-46,-26Z')
+        # The bumper, padded and sewn
+        k.part(box(-34, -31, 60, 26, 11), 'bone', lo=6)
+        k.line('M-14,-29L-14,-7M6,-29L6,-7', 'bone-', 3.6)
+    return k
+
+
+@icon('weapon-pistol-3b')
+def fan_fire():
+    k = Icon('weapon-pistol-3b')
+    with k.at(rot=-24):
+        # Three bullets at once, spread like a hand of cards
+        for turn in (-34, 34, 0):
+            with k.at(34, -20, turn):
+                k.part('M34,-13L62,-13C78,-11 86,-5 90,0C86,5 78,11 62,13L34,13Z', 'gold', lo=6, hi=3)
+                k.on(box(34, -14, 12, 28, 1), 'orange')
+        body(k, 'orange', 'gun', 'red')
+        k.lo('M-60,-13L62,-13L62,10L-60,10Z').hi('M-46,-32L40,-32L40,-26L-46,-26Z')
+        # Slots that let the heat out
+        k.line('M-30,-26L-36,-12M-12,-26L-18,-12M6,-26L0,-12', 'ink', 4.4)
     return k

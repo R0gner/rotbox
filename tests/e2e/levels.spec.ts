@@ -1,7 +1,7 @@
 /** The turret goes up a level: in the lab, in the shop, and online, where the other player has to see it as well. */
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { Room, type Link, type Member } from '../../server/room';
+import { expect, test, type Page } from '@playwright/test';
 import { createOnline, frames, joinOnline, shot, state } from './helpers';
+import { host } from './host';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -29,6 +29,32 @@ test('lab: every level of the turret has its name, its picture and its sentence,
   await expect.poll(() => sim<number>(page, 'sim.units.length')).toBeGreaterThan(before);
   expect(await sim<number>(page, 'sim.units.at(-1).state & 7')).toBe(5);
   await shot(page, 'levels-lab');
+});
+
+test('lab: of a weapon with two forms one can choose, and what was chosen stays on the way up', async ({ page }) => {
+  await page.goto('/?lab=engineer');
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  const panel = page.locator('#lab'), form = panel.locator('[data-form="weapons 0"]'), choice = panel.locator('[data-forms="0"]'), tier = (n: number) => panel.locator(`[data-a="weaponTier"][data-v="${n}"][data-s="0"]`);
+  await panel.locator('[data-a="weapon"][data-v="pistol"][data-s="0"]').click();
+  await expect(choice).toBeHidden();
+  await tier(2).click();
+  await expect(form).toContainText('Pistol II · Last Word');
+  await choice.getByText('Elbow Room').click();
+  await expect(form).toContainText('Pistol II · Elbow Room');
+  await expect(form.locator('img')).toHaveAttribute('src', /weapon-pistol-2b/);
+  await expect(choice.locator('.on')).toContainText('Elbow Room');
+  await tier(3).click();
+  await expect(form).toContainText('Pistol III · Tapper');
+  await choice.getByText('Fan Fire').click();
+  await expect(form).toContainText('Pistol III · Fan Fire');
+  await tier(4).click();
+  await expect(form).toContainText('Pistol IV · The Judge');
+  expect(await sim(page, 'sim.players[0].weapons[0]')).toEqual({ id: 'pistol', tier: 4, forms: 3 });
+  await expect(page.locator('#players .cell').first()).toContainText('Pistol IV');
+  // What was chosen can be taken back one by one
+  await choice.getByText('Last Word').click();
+  expect(await sim(page, 'sim.players[0].weapons[0]')).toEqual({ id: 'pistol', tier: 4, forms: 2 });
+  await shot(page, 'levels-forms');
 });
 
 test('shop: the gear says what the next level is, and buying it shows the new form without holding anybody up', async ({ page }) => {
@@ -75,37 +101,8 @@ test('shop: the gear says what the next level is, and buying it shows the new fo
   await expect(moment).toHaveCount(0);
 });
 
-/** A real room of the server, only that it lives in here, where the test can put something into the shop */
-function host() {
-  const room = new Room('LVLS', () => 4242), pages: Page[] = [], sent: string[] = [];
-  let token = 0;
-  let next = performance.now();
-  const loop = setInterval(() => { for (; next <= performance.now(); next += 1000 / 60) room.tick(); }, 4);
-  const open = async (browser: Browser): Promise<Page> => {
-    const page = await (await browser.newContext()).newPage();
-    watch(page);
-    await page.routeWebSocket(/\/ws/, (ws) => {
-      const link: Link = { send: (d) => ws.send(typeof d === 'string' ? d : Buffer.from(d)), backlog: 0 };
-      let member: Member | null = null;
-      ws.onMessage((data) => {
-        if (typeof data !== 'string') { if (member) room.input(member, data); return; }
-        const msg = JSON.parse(data);
-        sent.push(msg.t);
-        if (member) { room.message(member, msg); return; }
-        const joined = room.join(link, String(token++), msg.players ?? 1, msg.chars, msg.profiles);
-        if (joined !== 'full') member = joined;
-      });
-    });
-    await page.goto('/');
-    await expect(page.locator('body')).toHaveClass(/loaded/);
-    pages.push(page);
-    return page;
-  };
-  return { room, sent, open, close: async () => { clearInterval(loop); for (const p of pages) await p.context().close(); } };
-}
-
 test('online: one player levels up, the other one sees the new form', async ({ browser }) => {
-  const { room, sent, open, close } = host();
+  const { room, sent, open, close } = host('LVLS', watch);
   const a = await open(browser), b = await open(browser);
   await createOnline(a);
   await joinOnline(b);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { capacity, weaponAt } from '../../../src/sim/content';
-import { LAST, PISTOL } from '../../../src/sim/levels/pistol';
-import type { GameEvent } from '../../../src/sim/sim';
+import { ELBOW, FAN, LAST, PISTOL, VERDICT } from '../../../src/sim/levels/pistol';
+import { BTN_RELOAD, type GameEvent } from '../../../src/sim/sim';
 import { checkLevels } from './check';
 import { FIRE, scene } from './scene';
 
@@ -64,6 +64,55 @@ describe('The pistol', () => {
     s.run(1, FIRE); s.run(40);
     expect(s.forms(PISTOL.pass)).toHaveLength(1);
     expect(s.hp(other)).toBeLessThan(1e6);
+  });
+  it('IV: the last of six passes the bullet on up to three times, whatever came before', () => {
+    for (const rung of [4, 12, 20, 28]) {
+      const s = scene('engineer', { weapon: ['pistol', rung] });
+      s.p.stats.endless = 0; s.p.ammo[0] = 1;
+      for (let n = 0; n < 5; n++) s.dummy(980 + n * 60, n % 2 ? 730 : 700, 1);
+      s.run(1, FIRE); s.run(60);
+      expect(modes(s.events)[0]! & VERDICT, `${rung}`).toBe(VERDICT);
+      expect(s.forms(PISTOL.pass).length, `${rung}`).toBeGreaterThanOrEqual(3);
+      expect(s.forms(PISTOL.pass)[0]!.tier).toBe(rung);
+    }
+  });
+  it('II B: reloading pushes everybody close by away, but only after half a magazine', () => {
+    const s = scene('engineer', { weapon: ['pistol', 10] }), size = capacity('pistol', 10), near = s.dummy(900, 750), far = s.dummy(900, 700 + ELBOW.r + 60);
+    s.p.stats.endless = 0;
+    const y = (id: number) => s.sim.zy[Array.from(s.sim.zid.subarray(0, s.sim.zn)).indexOf(id)]!;
+    s.p.ammo[0] = size / 2 + 1; s.run(20, BTN_RELOAD); s.run(120);
+    expect(s.forms(PISTOL.shove)).toHaveLength(0);
+    s.p.ammo[0] = size / 2; s.run(20, BTN_RELOAD);
+    expect(s.forms(PISTOL.shove)).toHaveLength(1);
+    expect(y(near)).toBeGreaterThan(765);
+    expect(s.hp(near)).toBeLessThan(1e6);
+    expect(s.hp(far)).toBe(1e6);
+    // The last round is nothing special on this way
+    s.run(300, FIRE);
+    expect(new Set(modes(s.events))).toEqual(new Set([0]));
+  });
+  it('II B: whoever never reloads does it after as many shots', () => {
+    const s = scene('engineer', { weapon: ['pistol', 10] }), size = capacity('pistol', 10);
+    s.p.stats.endless = 1;
+    s.run(60 * 12, FIRE);
+    expect(s.forms(PISTOL.shove)).toHaveLength(Math.floor(modes(s.events).length / size));
+  });
+  it('III B: the second half of the magazine goes out twice as fast and in a fan', () => {
+    for (const endless of [0, 1]) {
+      const s = scene('engineer', { weapon: ['pistol', 27] }), size = capacity('pistol', 27), at: number[] = [], bullets: number[] = [];
+      s.p.stats.endless = endless;
+      while (at.length < size) { const had = s.sim.bn; if (s.run(1, FIRE).some((e) => e.t === 'shot')) { at.push(s.sim.tick); bullets.push(s.sim.bn - had); } }
+      expect(modes(s.events).slice(0, size)).toEqual([...Array(size / 2).fill(0), ...Array(size / 2).fill(FAN)]);
+      expect(bullets[0]).toBe(1);
+      expect(bullets[size - 2]).toBeGreaterThan(1);
+      expect(at[3]! - at[1]!).toBeGreaterThan((at[size - 1]! - at[size - 3]!) * 1.8);
+    }
+  });
+  it('III: what was chosen at II stays', () => {
+    const word = scene('engineer', { weapon: ['pistol', 19] }), room = scene('engineer', { weapon: ['pistol', 11] });
+    for (const s of [word, room]) { s.p.stats.endless = 0; s.run(60 * 5, FIRE); }
+    expect(modes(word.events)[capacity('pistol', 19) - 1]).toBe(FAN | LAST);
+    expect(room.forms(PISTOL.shove)).toHaveLength(1);
   });
   it('does nothing special at level I', () => {
     const s = scene('engineer', { weapon: ['pistol', 1] });

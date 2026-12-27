@@ -10,7 +10,7 @@ import { SCROLL_SPEED, type Device, type MenuInput } from './input';
 import { icon } from './icons';
 import { about, statTotal } from './info';
 import { softEdge, step as nextTo, type Direction, type Stop } from './focus';
-import { choosePage, fightsOfOwn, gearPanel, owned, ownName, ownPage, refuses, stepsOf, swapPage } from './gear';
+import { choosePage, fightsOfOwn, gearPanel, mustChoose, owned, ownName, ownPage, refuses, stepsOf, swapPage } from './gear';
 import { LevelUps } from './levelup';
 import { byId, clock, coins, fill, key, name, named, num, playerName, renew, roundWinner, sign, text } from './markup';
 import { fightsFor, type Wanted } from './measure';
@@ -32,7 +32,8 @@ export interface ShopActions {
   buy(pid: number, index: number, slot: 0 | 1): void;
   lock(pid: number, index: number, on: boolean): void;
   heal(pid: number): void;
-  level(pid: number, place: Place): void;
+  /** rung: which of two, see levelUp() of the simulation */
+  level(pid: number, place: Place, rung?: number): void;
   reroll(pid: number): void;
   ready(pid: number, on: boolean): void;
 }
@@ -52,7 +53,7 @@ interface View {
   own: number;
   /** The question is open whether the selected weapon may take the place of an old one, or what the next level is to be. Nothing is paid before the answer. */
   asks: boolean;
-  /** Which one makes way, or which of two levels it is. null: nobody has chosen yet, then the one it is most like */
+  /** Which one makes way, or which of two levels it is. null: nobody has chosen yet. Then the one it is most like makes way, but of two levels none is bought. */
   slot: 0 | 1 | null;
   /** Statistics of the whole run instead of the last wave */
   run: boolean;
@@ -203,11 +204,19 @@ export class Shop {
   }
   private swap(sim: Sim, p: Player, v: View, act: ShopActions): void {
     const o = p.offers[v.row], at = ownAt(v.row);
-    if (at >= 0) { act.level(p.id, at as Place); Object.assign(v, { asks: false, slot: null, tapped: NOTHING }); return; }
+    if (at >= 0) { this.take(sim, p, v, at as Place, act); return; }
     if (o?.kind !== 'weapon' || o.sold || p.ready || !allowed(sim, p, o)) { this.sound('no'); return; }
     this.afford(p, v, o.price, v.row);
     act.buy(p.id, v.row, target(o, p, v.slot));
     if (o.price <= p.money || o.sold) Object.assign(v, { asks: false, slot: null, tapped: NOTHING });
+  }
+
+  /** One of two levels. It stays for the whole run, so nothing happens before one of them is chosen. */
+  private take(sim: Sim, p: Player, v: View, at: Place, act: ShopActions): void {
+    const g = gearAt(p, at), step = v.slot === null ? undefined : stepsOf(sim, g)[v.slot];
+    if (!step || p.ready || step.price > p.money) { this.sound('no'); return; }
+    act.level(p.id, at, step.rung);
+    Object.assign(v, { asks: false, slot: null, tapped: NOTHING });
   }
 
   /** Being ready takes a moment on purpose, taking it back does not */
@@ -302,7 +311,7 @@ export class Shop {
     v.tapped = NOTHING;
     if (p.ready || at >= LEVELLED) { this.sound('no'); return; }
     const g = gearAt(p, at as Place), why = refuses(sim, p, g);
-    if (!why && stepsOf(sim, g).length > 1) { v.asks = true; this.sound('move'); return; }
+    if (mustChoose(sim, g)) { Object.assign(v, { asks: true, slot: null }); this.sound('move'); return; }
     this.afford(p, v, why === t.shop.poor ? levelPrice(sim, g) : 0, v.row);
     act.level(p.id, at as Place);
   }
@@ -319,12 +328,19 @@ export class Shop {
       gear: (x) => this.pick(sim, p, v, rowOf(Number(x)), act, finger), keep: () => this.keep(v), swap: () => this.swap(sim, p, v, act),
       buy: () => this.buy(sim, p, v, act), details: () => this.flip(v),
       reroll: () => this.reroll(sim, p, v, act), ready: () => this.setReady(p, v, !p.ready, act),
-      slot: (x) => { v.slot = x === '1' ? 1 : 0; this.sound('move'); }, row: (x) => this.pick(sim, p, v, Number(x), act, finger),
+      slot: (x) => this.point(sim, p, v, x === '1' ? 1 : 0, act, finger), row: (x) => this.pick(sim, p, v, Number(x), act, finger),
     };
     for (const [what, run] of Object.entries(does)) {
       const value = at(what);
       if (value !== undefined) { run(value); return; }
     }
+  }
+  /** One of the two in the question. A weapon that makes way is only chosen, a level is bought like an offer: with a click, or when a finger touches it again. */
+  private point(sim: Sim, p: Player, v: View, side: 0 | 1, act: ShopActions, finger: boolean): void {
+    const again = v.slot === side;
+    v.slot = side;
+    if (v.row <= OWN && (again || !finger)) { this.swap(sim, p, v, act); return; }
+    this.sound('move');
   }
   /** A line was clicked or touched. A finger wants to see first what it does. */
   private pick(sim: Sim, p: Player, v: View, row: number, act: ShopActions, finger: boolean): void {
@@ -347,6 +363,8 @@ export class Shop {
     const v = this.views.get(Number(at('p') ?? -1)), gear = at('gear'), row = gear !== undefined ? rowOf(Number(gear)) : at('heal') !== undefined ? HEAL : Number(at('row') ?? NOTHING);
     for (const other of this.views.values()) if (other !== v) other.over = null;
     if (!v) return;
+    const side = at('slot');
+    if (v.asks && v.row <= OWN && side !== undefined) v.slot = side === '1' ? 1 : 0;
     // The details are about one thing, and the question as well
     if (row === NOTHING || v.asks || v.detail || v.page !== 'offers') { v.over = null; return; }
     if (v.over?.row !== row) v.over = { row, since: performance.now() };
@@ -384,7 +402,7 @@ export class Shop {
     for (const { pid } of locals) {
       const p = sim.players[pid], v = this.views.get(pid);
       if (!p || v?.page !== 'offers') continue;
-      if (v.detail && v.row <= OWN) now.push(...fightsOfOwn(p, ownAt(v.row)));
+      if ((v.detail || v.asks) && v.row <= OWN) now.push(...fightsOfOwn(p, ownAt(v.row)));
       p.offers.forEach((o, i) => {
         if (i === v.row) { if (o.kind === 'weapon' || v.detail) now.push(...fightsOf(o, p, v.slot)); }
         if (o.kind === 'weapon' && !v.detail) later.push(...fightsOf(o, p, null));
@@ -413,7 +431,7 @@ export class Shop {
     const [header, hp, nav, page, more, gear, acts, foot] = el.children as unknown as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
     const o = p.offers[v.row];
     // Sold, or something else came to this place: there is nothing to ask any more
-    if (v.asks && !(v.row <= OWN ? stepsOf(sim, gearAt(p, ownAt(v.row) as Place)).length > 1 : o?.kind === 'weapon' && !o.sold && allowed(sim, p, o))) v.asks = false;
+    if (v.asks && !(v.row <= OWN ? mustChoose(sim, gearAt(p, ownAt(v.row) as Place)) : o?.kind === 'weapon' && !o.sold && allowed(sim, p, o))) v.asks = false;
     const shopping = v.page === 'offers', asks = shopping && v.asks, detail = shopping && v.detail && !asks, own = ownAt(v.row);
     this.levelUps.watch(p, el, !!sim.arena);
 
@@ -475,7 +493,7 @@ function content(sim: Sim, p: Player, v: View): string[] {
 }
 function shopPage(sim: Sim, p: Player, v: View): string[] {
   const o = p.offers[v.row], own = ownAt(v.row);
-  if (v.asks && own >= 0) { const g = gearAt(p, own as Place); return [choosePage(stepsOf(sim, g), g.tier + 1, chosenAt(p, v))]; }
+  if (v.asks && own >= 0) return [choosePage(sim, p, own as 0 | 1, v.slot)];
   if (v.asks && o?.kind === 'weapon') return [swapPage(sim, o, p, v.slot)];
   if (v.detail && own >= 0) return [ownPage(sim, p, own, isDenied(v, v.row))];
   if (v.detail) return [o ? offerPage(sim, o, p, v.slot, isDenied(v, v.row), v.row) : healPage(sim, p)];
@@ -488,7 +506,7 @@ function groupOf(p: Player, v: View, arena: boolean): number[] {
   return [...(arena ? [] : [HEAL]), ...p.offers.keys()];
 }
 /** Which of the two is chosen in the question */
-const chosenAt = (p: Player, v: View): 0 | 1 => { const o = p.offers[v.row]; return o?.kind === 'weapon' ? target(o, p, v.slot) : v.slot ?? 0; };
+const chosenAt = (p: Player, v: View): 0 | 1 | null => { const o = p.offers[v.row]; return o?.kind === 'weapon' ? target(o, p, v.slot) : v.slot; };
 const isWide = () => { const n = byId('shopCols').children.length; return n <= WIDE.length && innerWidth >= WIDE[n - 1]! && innerHeight >= HIGH; };
 
 /** One thing further without going back to the overview. A controller has its directions for that. */
@@ -510,7 +528,7 @@ function actions(sim: Sim, p: Player, v: View, device: Device): string[] {
   if (v.page !== 'offers' || v.asks) return [];
   const o = p.offers[v.row], own = ownAt(v.row), enter = device.enterLabel ? `<span class="also">${key(device.enterLabel)}</span>` : '';
   const buy = (label: string, not: string) => (not || p.ready ? `<span>${p.ready ? '' : not}</span>` : button('buy', 'confirm', label, enter));
-  const first = own >= LEVELLED ? `<span>${ownName(p, own)}</span>` : own >= 0 ? buy(t.shop.gear.improveIt, refuses(sim, p, gearAt(p, own as Place)))
+  const first = own >= LEVELLED ? `<span>${ownName(p, own)}</span>` : own >= 0 ? buy(t.shop.gear.improveIt, mustChoose(sim, gearAt(p, own as Place)) ? '' : refuses(sim, p, gearAt(p, own as Place)))
     : v.row === HEAL ? buy(t.shop.heal, p.hp >= p.stats.maxHp ? t.shop.fullHealth : sim.medkitPrice(p) > p.money ? t.shop.poor : '')
       // A weapon can be looked at next to the old one without the coins for it
       : buy(t.shop.buy, !o ? ' ' : o.sold ? t.shop.sold : !allowed(sim, p, o) ? reason(p, o) : o.price > p.money && o.kind !== 'weapon' ? t.shop.poor : '');
@@ -520,10 +538,11 @@ function actions(sim: Sim, p: Player, v: View, device: Device): string[] {
 }
 /** In place of the buttons below while the question is open. Without the coins it can still be looked at, and says so. */
 function answers(p: Player, price: number, v: View, device: Device): string[] {
-  const S = t.shop.swap, poor = price > p.money, pay = isDenied(v, v.row) ? '' : coins(price);
+  const S = t.shop.swap, own = v.row <= OWN, poor = price > p.money, open = own && v.slot === null, pay = isDenied(v, v.row) ? '' : coins(price);
+  const go = poor ? (own ? S.missing(num(price - p.money)) : t.shop.poor) : open ? S.first : own ? t.shop.gear.improveIt : S.go;
   return [
-    `<button tabindex="-1" class="row btn" data-keep data-pad="back">${key(device.sign('back'))}<span>${v.row <= OWN ? t.hints.back : S.keep}</span></button>`,
-    `<button tabindex="-1" class="row btn go ${poor ? 'poor off' : ''}" data-swap data-pad="confirm">${key(device.sign('confirm'))}<span>${poor ? t.shop.poor : v.row <= OWN ? t.shop.gear.improveIt : S.go}</span><b>${pay}</b></button>`,
+    `<button tabindex="-1" class="row btn" data-keep data-pad="back">${key(device.sign('back'))}<span>${own ? t.hints.back : S.keep}</span></button>`,
+    `<button tabindex="-1" class="row btn go ${poor ? 'poor off' : open ? 'off' : ''}" data-swap data-pad="confirm">${poor || open ? '' : key(device.sign('confirm'))}<span>${go}</span><b>${pay}</b></button>`,
   ];
 }
 

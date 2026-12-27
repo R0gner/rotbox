@@ -1,6 +1,7 @@
-/** Sword: Whirling Blade, Oathblade, Dawnbringer. The rules are in src/sim/levels/sword.ts. */
-import { ZONES } from '../../sim/content';
-import { SWORD, WHIRL } from '../../sim/levels/sword';
+/** Sword: Whirling Blade or Lunge, Oathblade or Counter, Dawnbringer. The rules are in src/sim/levels/sword.ts. */
+import { ZONES, weapon } from '../../sim/content';
+import { PLAYER_RADIUS } from '../../sim/sim';
+import { LUNGE, SWORD, THRUST, WHIRL } from '../../sim/levels/sword';
 import { PLATE } from '../../synth';
 import { effect } from '../../voices';
 import { circle, rr, type Ctx } from '../draw';
@@ -9,7 +10,7 @@ import type { Renderer } from '../renderer';
 import type { LevelLooks } from './types';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const STEEL = 0xa8dcff, OATH = 0x7fd0ff, DAWN = 0xffd45a;
+const STEEL = 0xa8dcff, OATH = 0x7fd0ff, EMBER = 0xff9a5a, DAWN = 0xffd45a;
 
 /** A straight blade from the guard to its tip. half: how wide it is */
 function blade(g: Ctx, half: number, tip: number, fill: string, line = 'rgba(8,8,12,.85)'): void {
@@ -31,6 +32,14 @@ const WHIRLING = strike(REST, { end: 0.5, lands: 0.05, trail: [0.012, 0.19], tur
   [0.19, { ...around(-5.2, 25), a: -5.55, len: 1.02, lift: 0.2, twist: -6, lean: 2, step: 10 }],
   [0.27, { x: 20, y: 16, a: -5.95, len: 0.98, lift: 0.15, twist: -6.3, lean: 5, step: 8 }],
   [0.38, { x: 15, y: 15, a: -5.9, len: 0.95, twist: -6.2, lean: 2, step: 3 }],
+]);
+
+/** Straight ahead with the whole body behind it, and slowly back */
+const THRUSTING = strike(REST, { end: 0.46, lands: 0.05, trail: [0.012, 0.1] }, [
+  [0.014, { x: 6, y: 13, a: 0.12, len: 0.95, lift: 0.1, twist: 0.6, lean: -4, step: -4 }],
+  [0.05, { x: 40, y: 3, a: 0, len: 1.12, lift: 0.15, twist: -0.45, lean: 11, step: 14 }],
+  [0.13, { x: 37, y: 4, a: 0.02, len: 1.1, lift: 0.15, twist: -0.4, lean: 10, step: 13 }],
+  [0.3, { x: 20, y: 12, a: 0.25, len: 1, lift: 0.1, twist: 0.1, lean: 4, step: 6 }],
 ]);
 
 /** The third cut is next: light runs along the edge */
@@ -87,18 +96,46 @@ export const sword: LevelLooks = {
           hilt(g, '#25405f', '#c9d6e6', 8); circle(g, 5.8, -8, 2, '#c9d6e6', 0.9); circle(g, 5.8, 8, 2, '#c9d6e6', 0.9);
           blade(g, 3.7, 65, '#b9d8f2'); rr(g, 9, -1.8, 38, 1, 0.5, '#6b90b5', '', 0); rr(g, 9, 0.8, 38, 1, 0.5, '#6b90b5', '', 0);
         },
+        // The hooks of the guard, that keep the hand in place during a turn
+        gear: (g) => { for (const s of [-1, 1]) { circle(g, 5.8, s * 8.6, 2.4, '#8fd6ff', 1); circle(g, 5.8, s * 8.6, 0.9, '#25405f', 0); } },
         trail: { tint: 0xcfeaff },
         moves: { [WHIRL]: WHIRLING },
         frame(r, _sim, p, v, x, y) { if (p.beat[p.active] === 2 && v.weapon.visible) ready(r, p.face, x, y, STEEL); },
         strike(r, _p, marks, _hits, x, y, mode) {
-          cuts(r, x, y, marks, STEEL, mode === WHIRL ? 7 : 4, mode === WHIRL ? 0.85 : 0.62);
-          if (mode === WHIRL) sweep(r, x, y, 82, STEEL);
+          cuts(r, x, y, marks, STEEL, mode & WHIRL ? 7 : 4, mode & WHIRL ? 0.85 : 0.62);
+          if (mode & WHIRL) sweep(r, x, y, 82, STEEL);
         },
         modes: {
           // The blade goes all the way around: a long whoosh that comes back once
           [WHIRL]: {
             swing: effect('swing', 0.6, (s) => { s.burst(0.24, 0.6, 'bandpass', 420, 2100, 1.4, 0, 0.06); s.burst(0.3, 0.55, 'bandpass', 2300, 480, 1.5, 0.15, 0.08); s.ring(1180, 0.45, 0.05, 0.04); }, { trim: 4 }),
             strike: effect('strike', 0.5, (s) => { s.driven(2.6, 0.8, (d) => { d.thump(160, 58, 0.18, 1.2); d.thump(190, 70, 0.15, 0.8, 0.07); }); s.burst(0.05, 0.6, 'bandpass', 2700, 900, 0.8); s.squelch(0.22, 0.5, 700, 0.02); s.ring(940, 0.42, 0.12, 0.01); }, { room: 'near', trim: 2 }),
+          },
+        },
+        or: {
+          // A long, slender point
+          gear: (g) => { g.beginPath(); g.moveTo(54, -2.6); g.lineTo(80, 0); g.lineTo(54, 2.6); g.lineTo(58, 0); g.closePath(); g.fillStyle = '#ffd0a0'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = '#5a2410'; g.stroke(); },
+          moves: { [LUNGE]: THRUSTING },
+          frame(r, _sim, p, v, x, y) { if (p.beat[p.active] === 2 && v.weapon.visible) ready(r, p.face, x, y, EMBER); },
+          special: {
+            // A needle of light as far as the thrust reaches, and a star where it goes in
+            [LUNGE]: { strike(r, p, marks, _hits, x, y) {
+              const c = Math.cos(p.face), s = Math.sin(p.face), far = weapon('sword').range! * THRUST.range + PLAYER_RADIUS;
+              for (const [k, size] of [[0.5, 1.5], [0.78, 1.1]] as const) r.emit({ tex: r.atlas.cut, x: x + c * far * k, y: y + s * far * k, rot: p.face, life: 0.14, size, grow: 1.4, tint: k < 0.6 ? 0xffffff : EMBER, glow: true });
+              const m = [...marks].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+              if (!m) return;
+              r.light(m.x, m.y, 240, EMBER, 0.12);
+              r.emit({ tex: r.atlas.ring, x: m.x, y: m.y, life: 0.18, size: 0.15, grow: 3, tint: EMBER, glow: true });
+              for (const turn of [-0.9, 0.9]) r.emit({ tex: r.atlas.cut, x: m.x, y: m.y, rot: p.face + turn, life: 0.16, size: 0.8, grow: 1, tint: 0xffe0c0, glow: true });
+              r.shake = Math.min(9, r.shake + 2.5);
+            } },
+          },
+          modes: {
+            [LUNGE]: {
+              // A short, sharp hiss straight ahead
+              swing: effect('swing', 0.42, (s) => { s.burst(0.16, 0.7, 'bandpass', 900, 4200, 1.6, 0, 0.02); s.tone('sine', 900, 2400, 0.16, 0.08, 0, { attack: 0.01 }); s.ring(1760, 0.3, 0.05, 0.05); }, { trim: 3 }),
+              strike: effect('strike', 0.45, (s) => { s.driven(3, 0.85, (d) => { d.thump(210, 60, 0.18, 1.3); d.burst(0.06, 0.8, 'bandpass', 3200, 1100, 0.9); }); s.squelch(0.26, 0.6, 620, 0.015); s.ring(1420, 0.4, 0.1, 0.008); }, { room: 'near', trim: 2 }),
+            },
           },
         },
       },
@@ -110,6 +147,8 @@ export const sword: LevelLooks = {
           g.strokeStyle = '#2f8bff'; g.lineWidth = 1.5; g.lineJoin = 'round';
           for (let i = 0; i < 5; i++) { const x = 13 + i * 8; g.beginPath(); g.moveTo(x, -1.9); g.lineTo(x + 2.5, 1.9); g.lineTo(x + 5, i % 2 ? -1.9 : 0.4); g.stroke(); }
         },
+        // The oath: one rune that shines through
+        gear: (g) => { g.beginPath(); g.moveTo(20, 0); g.lineTo(27, -3); g.lineTo(34, 0); g.lineTo(27, 3); g.closePath(); g.fillStyle = '#8fe4ff'; g.fill(); g.lineWidth = 1.3; g.strokeStyle = '#1259c0'; g.stroke(); },
         trail: { tint: 0x8fd6ff, alpha: 1 },
         // The crescent: an arc of light that gets wider and thinner on its way
         bullet(r, b) {
@@ -122,6 +161,27 @@ export const sword: LevelLooks = {
           // The cut, and what flies on sings
           swing: effect('swing', 0.55, (s) => { s.burst(0.25, 0.6, 'bandpass', 560, 2300, 1.5, 0, 0.08); s.tone('sine', 1320, 1980, 0.4, 0.07, 0.05, { attack: 0.06 }); s.tone('sine', 1985, 2650, 0.35, 0.035, 0.07, { attack: 0.06 }); }, { trim: 2 }),
         },
+        or: {
+          // Two prongs that catch whatever comes
+          gear: (g) => { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(3, s * 7); g.quadraticCurveTo(6, s * 13.5, 20, s * 10.5); g.quadraticCurveTo(11, s * 9.5, 8, s * 6); g.closePath(); g.fillStyle = '#ffe9a8'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = '#4a2f10'; g.stroke(); } },
+          forms: {
+            // Steel on teeth: a cross of white light that bursts, and the attack is over
+            [SWORD.parry](r, e) {
+              r.light(e.x, e.y, 220, 0xfff2c8, 0.1);
+              for (const turn of [0.8, -0.8]) r.emit({ tex: r.atlas.cut, x: e.x, y: e.y, rot: e.a + turn, life: 0.18, size: 0.95, grow: 1.2, tint: 0xffffff, glow: true });
+              r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.2, size: 0.2, grow: 2.6, tint: 0xffe9a8, glow: true });
+              for (let i = 0; i < 7; i++) { const a = e.a + Math.PI + rnd(-1.1, 1.1), v = rnd(160, 380); r.emit({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.12, 0.28), size: rnd(0.2, 0.4), tint: 0xffe08a, glow: true, drag: 5 }); }
+            },
+          },
+          sounds: {
+            // Heavier and shorter than an ordinary cut
+            swing: effect('swing', 0.36, (s) => { s.burst(0.2, 0.7, 'bandpass', 480, 1900, 1.4, 0, 0.05); s.thump(140, 70, 0.1, 0.4, 0.02); }, { trim: 2 }),
+          },
+          formSounds: {
+            // Blade against blade, high and clear
+            [SWORD.parry]: effect('strike', 0.55, (s) => { s.crack(0.3, 4200, 0, 0.003); s.ring(2090, 0.5, 0.16, 0.002, PLATE); s.ring(3150, 0.36, 0.08, 0.002); s.knock([820, 1730], 0.05, 0.4); }, { room: 'near' }),
+          },
+        },
       },
       {
         // White gold: a broad blade with the sun in its guard
@@ -133,9 +193,8 @@ export const sword: LevelLooks = {
         trail: { tint: 0xffe08a, to: 69 },
         frame(r, _sim, p, v, x, y) {
           if (!v.weapon.visible) return;
-          // Motes of light rise from the blade, and the edge glows before the great blow
+          // Motes of light rise from the blade
           if (Math.random() < 0.12) { const d = rnd(30, 66), a = p.face + 0.35; r.emit({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vy: -30, life: 0.5, size: 0.22, tint: DAWN, glow: true, drag: 1 }); }
-          if (p.beat[p.active] === 2) ready(r, p.face, x, y, DAWN);
         },
         bullet(r, b) {
           const fade = Math.min(1, (1 - b.k) * 2.2), wide = 0.8 + 0.4 * b.k;
@@ -144,8 +203,8 @@ export const sword: LevelLooks = {
           if (b.i % 2 === 0) r.lights.put(r.atlas.glow, b.x, b.y, 0, 1.8, 1.8, DAWN, 0.45 * fade);
         },
         strike(r, _p, marks, _hits, x, y, mode) {
-          cuts(r, x, y, marks, DAWN, mode === WHIRL ? 7 : 5, mode === WHIRL ? 0.9 : 0.7);
-          if (mode === WHIRL) sweep(r, x, y, 86, DAWN);
+          cuts(r, x, y, marks, DAWN, mode & WHIRL ? 7 : 5, mode & WHIRL ? 0.9 : 0.7);
+          if (mode & WHIRL) sweep(r, x, y, 86, DAWN);
         },
         forms: {
           // The great sword comes down: its picture gets smaller while it falls, then the ground lights up

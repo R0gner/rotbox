@@ -567,6 +567,7 @@ export const en = {
       title: 'Swap weapon?', have: 'yours', lose: 'You lose', gain: 'You gain', which: 'Which weapon do you give up?', keep: 'Keep', go: 'Swap',
       /** The next level can be one of two */
       choose: (level: string) => `Which level ${level}?`,
+      stays: 'Your choice stays for this run.', first: 'Choose one', missing: (coins: string) => `${coins} coins missing`,
       progress: (what: string, percent: string, level: string) => `${what} and ${percent} of the way to level ${level}`,
     },
     /** Above the numbers */

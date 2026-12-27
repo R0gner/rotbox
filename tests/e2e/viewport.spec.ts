@@ -279,6 +279,12 @@ for (const players of [1, 4])
     await everySize(page, `shop${players}-swap`);
     await column.locator('[data-keep]').click();
     await expect(page.locator('.swap')).toHaveCount(0);
+    // Which of two forms, with the longest texts: everybody in their own column, one of them without the coins
+    await page.evaluate(() => (window as any).__ROTBOX__.sim.players.forEach((p: any, i: number) => { p.weapons[0] = { id: ['sword', 'wand', 'bow', 'pistol'][i], tier: 1 + (i & 1), xp: 1e4 }; if (i) p.money = 3; }));
+    for (const c of await page.locator('.col').all()) await c.locator('[data-gear="0"]').click();
+    await expect(page.locator('.forms-two')).toHaveCount(players);
+    await everySize(page, `shop${players}-forms`);
+    for (const c of await page.locator('.col').all()) await c.locator('[data-keep]').click();
     await column.locator('[data-gear="4"]').click();
     await column.locator('[data-details]').click();
     await expect(page.locator('.about')).toHaveCount(1);

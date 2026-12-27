@@ -98,39 +98,57 @@ describe('A weapon learns by being used', () => {
 describe('The next level of a weapon', () => {
   it('can be bought once it has been used enough, in this shop or any later one, and costs what it says', () => {
     const s = shop(game()), p = s.players[0]!;
-    expect([standing(s, gearAt(p, 0)), s.levelUp(0, 0), p.weapons[0].tier]).toEqual(['locked', false, 1]);
+    expect([standing(s, gearAt(p, 0)), s.levelUp(0, 0, 2), p.weapons[0].tier]).toEqual(['locked', false, 1]);
     p.weapons[0].xp = LEARN.needs[1]! - 0.1;
-    expect(s.levelUp(0, 0)).toBe(false);
+    expect(s.levelUp(0, 0, 2)).toBe(false);
     p.weapons[0].xp = LEARN.needs[1]!;
     s.startWave(); s.openShop();
     const price = levelPrice(s, gearAt(p, 0));
     expect(price).toBe(Math.round(weapon(p.weapons[0].id).price * priceScale(s.wave) * upgradePrice(1)));
     p.money = price - 1;
-    expect(s.levelUp(0, 0)).toBe(false);
+    expect(s.levelUp(0, 0, 2)).toBe(false);
     p.money = price;
-    expect([s.levelUp(0, 0), p.weapons[0].tier, p.money]).toEqual([true, 2, 0]);
+    expect([s.levelUp(0, 0, 2), p.weapons[0].tier, p.money]).toEqual([true, 2, 0]);
   });
 
   it('nothing learnt while saving up is lost, and two at once are possible', () => {
     const s = shop(game()), p = s.players[0]!, w = p.weapons[0];
     w.xp = LEARN.needs[2]! + 1;
     expect([learntTier(w), progress(w)]).toEqual([3, 1]);
-    expect([s.levelUp(0, 0), s.levelUp(0, 0), s.levelUp(0, 0), w.tier]).toEqual([true, true, false, 3]);
+    expect([s.levelUp(0, 0, 2), s.levelUp(0, 0, 3), s.levelUp(0, 0), w.tier]).toEqual([true, true, false, 3]);
     expect(progress(w)).toBeCloseTo(1 / (LEARN.needs[3]! - LEARN.needs[2]!));
     w.xp = 1e4;
     expect([s.levelUp(0, 0), w.tier, s.levelUp(0, 0), standing(s, gearAt(p, 0))]).toEqual([true, MAX_WEAPON_TIER, false, 'perfect']);
+  });
+
+  it('with two forms one has to be chosen, and only one that can come next', () => {
+    const s = shop(game()), p = s.players[0]!, w = p.weapons[0];
+    w.xp = 1e4;
+    const { money } = p, no = [undefined, 1, 3, 4, 9, 11, 18, 26, 0.5, NaN, -6, '10', null];
+    for (const rung of no) expect(s.levelUp(0, 0, rung as number), String(rung)).toBe(false);
+    expect([p.money, w]).toEqual([money, { id: 'pistol', tier: 1, xp: 1e4 }]);
+    expect([s.levelUp(0, 0, 10), w]).toEqual([true, { id: 'pistol', tier: 2, forms: 1, xp: 1e4 }]);
+    // The way of the other form is closed from here on
+    expect([s.levelUp(0, 0, 3), s.levelUp(0, 0, 19), s.levelUp(0, 0, 27), w.tier]).toEqual([false, false, true, 3]);
+    expect([s.levelUp(0, 0, 4), s.levelUp(0, 0), w]).toEqual([false, true, { id: 'pistol', tier: 4, forms: 3, xp: 1e4 }]);
+  });
+
+  it('with one form nothing has to be said, and nothing wrong can be', () => {
+    const s = shop(game()), p = s.players[0]!;
+    p.weapons[1] = { id: 'shotgun', tier: 1, xp: 1e4 };
+    expect([s.levelUp(0, 1, 10), s.levelUp(0, 1), s.levelUp(0, 1, 3), p.weapons[1].tier]).toEqual([false, true, true, 3]);
   });
 
   it('is only for whoever is still shopping, and only for places there are', () => {
     const s = shop(game('survivor', {}, 2)), p = s.players[0]!;
     p.weapons[0].xp = 1e4;
     s.setReady(0, true);
-    expect(s.levelUp(0, 0)).toBe(false);
+    expect(s.levelUp(0, 0, 2)).toBe(false);
     s.setReady(0, false);
-    for (const place of [-1, 4, 0.5, '0']) expect(s.levelUp(0, place as 0), String(place)).toBe(false);
-    expect(s.levelUp(7, 0)).toBe(false);
+    for (const place of [-1, 4, 0.5, '0']) expect(s.levelUp(0, place as 0, 2), String(place)).toBe(false);
+    expect(s.levelUp(7, 0, 2)).toBe(false);
     s.startWave();
-    expect(s.levelUp(0, 0)).toBe(false);
+    expect(s.levelUp(0, 0, 2)).toBe(false);
   });
 });
 
@@ -153,6 +171,23 @@ describe('A new weapon', () => {
     }
     expect(xpOf({ id: 'shotgun', tier: 3 })).toBe(LEARN.needs[2]);
     expect(progress({ id: 'shotgun', tier: 3 })).toBe(0);
+  });
+
+  it('comes with a form of its own from level II on, drawn by chance, which it keeps when it is bought', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 150; seed++) {
+      const s = new Sim(seed, 1), p = s.players[0]!;
+      s.wave = ARRIVAL.from[2]!;
+      shop(s);
+      const k = p.offers.findIndex((o) => o.kind === 'weapon' && ['pistol', 'sword', 'bow', 'wand'].includes(o.id)), o = p.offers[k];
+      if (o?.kind !== 'weapon') continue;
+      seen.add(`${o.forms ?? 0}`);
+      const twin = loadSim(JSON.parse(JSON.stringify(saveSim(s))))!;
+      expect(twin.players[0]!.offers[k]).toEqual(o);
+      p.money = 1e6;
+      if (s.buy(0, k, 0)) expect([p.weapons[0].id, p.weapons[0].tier, p.weapons[0].forms]).toEqual([o.id, o.tier, o.forms]);
+    }
+    expect([...seen].sort()).toEqual(['0', '1', '2', '3']);
   });
 
   it('takes the place of the old one, whose level and experience are gone', () => {

@@ -27,6 +27,8 @@ export interface Atlas {
   weapons: Record<WeaponId, Texture>;
   /** Weapons that look different at a higher level, by level. Use weaponPicture() of levels/index.ts for whatever somebody holds. */
   forms: Partial<Record<WeaponId, (Texture | undefined)[]>>;
+  /** The small things that forms put onto a weapon: that of the first form at the place of its level, of the second one 4 further. Use gearOf(). */
+  gear: Partial<Record<WeaponId, (Texture | undefined)[]>>;
   dot: Texture;
   glow: Texture;
   smoke: Texture;
@@ -301,6 +303,10 @@ export function buildAtlas(): Atlas {
   for (const { weapons: levels = {} } of LEVEL_LOOKS)
     for (const [id, looks] of Object.entries(levels)) forms[id as WeaponId] = [undefined, ...looks.map(({ art }) => art && add(WEAPON_W, WEAPON_H, art, GRIP, WEAPON_H / 2))];
 
+  const gear: Atlas['gear'] = {};
+  for (const { weapons: levels = {} } of LEVEL_LOOKS)
+    for (const [id, looks] of Object.entries(levels)) looks.forEach((l, i) => { for (const [form, look] of [l, l.or].entries()) if (look?.gear) (gear[id as WeaponId] ??= [])[i + 1 + 4 * form] = add(WEAPON_W, WEAPON_H, look.gear, GRIP, WEAPON_H / 2); });
+
   const characters = {} as Atlas['characters'];
   for (const id of Object.keys(CHARACTERS) as CharacterId[]) {
     const art = (KIT_LOOKS[id]?.character ?? CHARACTER_ART[id])!;
@@ -308,7 +314,7 @@ export function buildAtlas(): Atlas {
   }
 
   const atlas: Atlas = {
-    zombies, weapons, forms, characters, extra,
+    zombies, weapons, forms, gear, characters, extra,
     // The dashes of the chain repeat after 5 units
     saw: [0, 1.7, 3.4].map((run) => add(WEAPON_W, WEAPON_H, (c) => saw(c, run), GRIP, WEAPON_H / 2)),
     scabbard: add(WEAPON_W, WEAPON_H, scabbard, GRIP, WEAPON_H / 2),

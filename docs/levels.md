@@ -45,7 +45,9 @@ Level I is always the weapon as it was. Numbers are where to start, the measurem
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Last Word | The last round of a magazine is a heavy one: 3.5 times the damage, goes through 3 and throws back | a longer slide with a gold front sight; the last round glows in the muzzle before it is fired and flies as a gold bolt | the last shot is deeper and rings out |
+| II B | Elbow Room | Reloading after half a magazine or more pushes everybody close by away | two padded bumpers on the sides; a ring and dust blown off the ground, as far as it reaches | a shoulder into a mattress |
 | III | Tapper | Every third hit in a row on the same zombie cracks it: 60 % on top, and everybody within 60 takes half of that | a compensator; the crack is a white star on the zombie, two dots before it count along | a dry snap on the third hit |
+| III B | Fan Fire | The second half of the magazine goes out twice as fast, three bullets at a time in a fan | two short barrels more, splayed like fingers; hot orange tracers | three cracks so close together that they tear |
 | IV | **The Judge** | A hand cannon with 6 rounds, slow and hard. Whoever dies to it passes the bullet on: it turns to the next zombie within 220, once. The last round hits 2.6 times as hard and passes on up to 3 times | a big revolver in black and gold, thick gold tracers that bend at every kill, a drum that turns | a cannon, and a ping for every zombie the bullet moves on to, each a note higher |
 
 Arena: nobody passes a bullet on. The last round does twice the damage at most.
@@ -151,10 +153,12 @@ Level III only worked with a wall, so it goes on behind whoever is hit as well. 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Whirling Blade | The third cut in a row goes all the way around and throws everybody back | a broader blade with a red ribbon; the ribbon and a full ring of steel show the turn | a rising swoosh, three notes in all |
+| II B | Lunge | The third cut in a row is a thrust: narrow, 1.75 times as far, and more than twice as hard for the first one it meets | a long, slender point; a needle of light as far as it reaches, a star where it goes in | a short, sharp hiss |
 | III | Oathblade | Every cut sends a crescent of light ahead, 170 far, through everybody | runes along the blade light up one after the other with every cut | a thin silver tone under the swing |
-| IV | **Dawnbringer** | The third cut calls a great sword of light down ahead: it hits everybody within 95, throws them up, and leaves hallowed ground for 3 s that slows zombies and gives a shield its strength back | a blade of white and gold light, a sword that falls out of the sky, a sun on the ground | a choir of three voices when it falls |
+| III B | Counter | A cut stops whoever is about to bite or winds up, 3 at most, for 0.7 s. The next cut hurts them 1.8 times as much | two prongs on the guard; a cross of white light and sparks | blade against blade, high and clear |
+| IV | **Dawnbringer** | The third cut, whirl or thrust, calls a great sword of light down ahead: it hits everybody within 95, throws them up, and leaves hallowed ground for 3 s that slows zombies and gives a shield its strength back | a blade of white and gold light, a sword that falls out of the sky, a sun on the ground | a choir of three voices when it falls |
 
-Arena: the great sword does 60 % and only dazes as long as `daze()` allows.
+Arena: against somebody who attacks, Counter does a quarter of a cut on top. The great sword does 60 % and only dazes as long as `daze()` allows.
 
 **machete**, finished
 
@@ -347,10 +351,12 @@ Arena: the flame turns blue after a second of steady fire, whoever it hits. The 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Whisper | Bolts that pass one of the caster's own dead, or a place where somebody has fallen in the last 3 s, take strength along: 30 % each, 3 at most | a bolt that gets bigger and paler with every one, with a ring for each | voices |
+| II B | Dread | Every fourth bolt frightens whoever it hits, who runs away for 1.8 s | a small skull on the wand; a pale face with streaming hair flies ahead of the bolt | a scream that gets lower |
 | III | Hex | Every sixth bolt hits 1.7 times as hard and puts a hex on its victim: the next 3 deaths within 170 come back on it as damage | a sign turns on the ground below the hexed one, dots count the deaths that are left | a word spoken backwards |
+| III B | Forked Tongue | A bolt that hits somebody goes on as two weaker ones that look for others, 190 far. They split no more | a red forked tongue at the tip; two thin red bolts that wriggle | two hisses, one after the other |
 | IV | **Bone Conductor** | Every bolt leaves a note where it ends, 5 at most, for 7 s. The sixth bolt plays them one after the other, each flies at whoever is closest to it | a conductor's baton, notes with small skulls as heads | a short tune that depends on how many there are |
 
-Arena: one opponent does not die often enough for a hex, so there only the sixth bolt counts, which hits harder.
+Arena: nobody runs away in dread, that bolt hits 1.35 times as hard and throws back. One opponent does not die often enough for a hex, so there only the sixth bolt counts, which hits harder.
 
 **skullstaff**, finished
 
@@ -379,8 +385,10 @@ Arena: the scream needs a crowd.
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Sweet Spot | Letting go within 0.28 s after the full draw is a perfect shot: +28 % and through 12. A quick shot never is one | the tip flashes, rays run together there; a long line of light behind the arrow | a clean high note |
+| II B | Light Foot | Drawing no longer slows down. After 0.4 s on foot the shot flies 1.45 times as fast and 1.4 times as far and does 18 % more. Standing loses the run-up | two feathers on the bow, wind behind the feet, lines beside the arrow | the string and a gust after it |
 | III | Pin Cushion | Every arrow sticks for 20 s, also a quick one. The third one or the bite of the dog tears all of them out, and each does a fifth of a full arrow again | steel thorns on the bow, arrows in the zombie | a snap per arrow |
-| IV | **Wild Hunt** | Perfect shots call a spirit stag that runs 430 along the arrow's way and throws up to 12 aside for a quarter of the damage | a bow of antlers, a white stag | hooves, a horn far away |
+| III B | Splinterwood | A fully drawn arrow bursts where its way ends: 7 splinters all around, 135 far, each with 42 % of the damage | split wood on the grip; splinters that turn as they fly | dry wood that breaks |
+| IV | **Wild Hunt** | Perfect shots, with Light Foot every third full draw, call a spirit stag that runs 430 along the arrow's way and throws up to 12 aside for a quarter of the damage | a bow of antlers, a white stag | hooves, a horn far away |
 
 Arena: no arrows stick, the stag does half.
 
@@ -801,6 +809,61 @@ All pictures of the field share one texture, 4096 wide and as high as they need 
 Shared places that a package may have to touch, one line each: a new kind of ground in `ZONES`, a new ally in `UNITS` (both in `content.ts`), when a bot uses something in `src/sim/bot.ts`. The kits of the characters stay where they are; what a level changes in them goes through the hooks.
 
 What several packages need and what is therefore built centrally: numbers per level with the level before as the default, the hooks of the rules, special shots (`mode`) and combos (`beat`) that clients can predict, marks and chill on zombies, splash, chains, throwing up, splitting and turning shots, the `form` event for effects, art per level on the atlas, sounds per level with their place in the sound lab, texts, icons, the cards of the shop, and the moment of the level up.
+
+## Two forms to choose from
+
+A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, sword, bow and wand. Every other weapon has one form per level, and nothing about it changes.
+
+**What makes a good pair**
+
+- **For different things, never better or worse.** One for crowds and one for single targets, one for damage and one for safety or movement. If nobody would ever take one of them, it is not a choice.
+- **No form asks for another one.** Every II goes with every III, and IV with all of them. A last form that lives from something only one II has brings a rule for the other one: Wild Hunt needs perfect shots, so with Light Foot every third full draw counts as one.
+- **Small on purpose.** One rule, one effect, one sound, one small thing on the weapon, one icon, one sentence. The big change of shape stays with IV.
+- No effect twice, as everywhere: look through all tables first, second forms included.
+
+**How it is written.** The second form is `or` inside the entry of its level, in rules, looks and texts. There is no shared place to touch: shop, catalogue, lab, computer players, saves and the online mode find it there.
+
+```ts
+sword: { levels: [
+  {},
+  { power: 1.22, attack: ..., or: { power: 1.07, attack: ..., shape: ... } },
+  // Two numbers at III: after II A, after II B
+  { power: [1.3, 1.1], swung: ..., or: { power: [1.1, 0.95], cut: ... } },
+  // Four at IV: AA, BA, AB, BB, the letter of level II first
+  { power: [1.32, 1.2, 1.1, 0.97], swung: ... },
+] }
+```
+
+What travels through the code instead of the level is the rung (`src/sim/rung.ts`): the level in the lowest three bits, and a bit each for a second form at II (8) and at III (16). As long as there are only first forms it is the level itself. Ask `tierIn(rung)` before comparing levels and `formAt(rung, 2)` for the form. Never write `tier >= 3` where a rung may come in.
+
+**How somebody chooses.** In the gear of the shop, as soon as the next level is unlocked: both cards next to each other with picture, name, sentence and the numbers that change (`choosePage()` in `src/gear.ts`). None is chosen at first, `Sim.levelUp()` refuses a level with two forms if nobody says which, and what was chosen stays for the run. IV is one step like any other. If the last form works differently after either form of II, its text has `ways`: one sentence each, the first form first (Wild Hunt). `what` then says it for everybody who has not chosen, as in the catalogue. New weapons in the shop come with forms drawn through `sim.rng`, computer players choose with `drawNext()`.
+
+**Rules that differ from a weapon with one form**
+
+- **Hooks are joined, not replaced.** At a rung all hooks of its way run, one after the other. So a level says only what it adds and never repeats what the one before does. `null` still switches off.
+- **`mode` is a set of bits.** 1 and 2 belong to level II, 4 and 8 to III, 16 and 32 to IV. Set with `|=`, ask with `&`, never `===`.
+- **`beat` is one number for the whole weapon.** Two levels of one way must not write the same part of it. Either they share one counter that level I or II counts and the others only read (sword, wand), or each takes its own five bits with `beatOf()` and `setBeat()` of the toolbox (bow). Two forms of the same level may use the same bits, they never meet.
+- **Marks on zombies belong to one level**, so far always III.
+- **What looks at somebody else's weapon** (the dog that tears out arrows, places where somebody has fallen) asks for the form as well.
+- `or` in the rules takes over `stats` and `power` of the first form, and nothing else. In the looks it takes over art, shot, bullet, strike, trail and sounds.
+- What is special about a shot is drawn by `special: { [bit]: { shot, bullet, strike } }`, on top of everything else, so that two levels can both show something. Of the sounds in `modes` the highest bit is heard.
+- `gear` is the small thing on the weapon. It stays on up to IV, on the art of the last form: that is how one sees which way somebody went. Leave the places free that the other level uses.
+
+`tests/unit/levels/clash.ts` plays every way for a while and fails if two levels change the same bits of `beat`, set a bit of `mode` that is not theirs, or both mark zombies. It cannot see what never happens in its game, so a rule that needs something unusual gets a test of its own.
+
+**Checklist**
+
+1. Read all tables here, write down the pair in one line each: what for, what it does. Is it a choice?
+2. Rules: `or` at II and III, bits, beat, marks. Go through IV with all four ways in mind.
+3. Looks: `gear` for all four forms of II and III, `special` or `forms` for the effect. It has to be seen without sound and without colour.
+4. Sounds: `sounds`, `modes` or `formSounds`, each with a name in both languages (`mode<bit>`, `form<kind>`).
+5. Texts: `or: { name, what }` in `en` and `de`, one sentence, `arena` if it is something else there. `ways` at IV if it is something else after each form of II.
+6. Icons: `weapon-<id>-2b` and `weapon-<id>-3b` in the drawings of the package. Look at them once, small and next to the first form.
+7. Tests: one per form, one for IV on the ways that differ. `check.ts` and `clash.ts` run by themselves.
+8. Balance: before anything is changed, `node <somewhere>/server.mjs <id> --today` writes the numbers of today into `tools/levels/oneform.json`. Afterwards the same without `--today` plays every way: `power` within 10 % of it, and `crowd` and `single` apart where the two are meant to differ. What cannot be measured (safety, walking) is paid for as above.
+9. The rows in the tables of this file, `II B` and `III B`.
+
+**What it takes.** Estimated, not measured, for one weapon once the way of doing it is known: concept 15 %, rules 25 %, looks 20 %, sounds 10 %, icons 10 %, balance 10 %, texts, tests and tables 10 %. The rules take longest where IV depends on II, and where existing code compares a mode or a level. Balance is short as long as only `power` has to be turned.
 
 ## How a level is added in code
 

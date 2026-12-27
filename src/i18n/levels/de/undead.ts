@@ -3,9 +3,11 @@ import type { LevelTexts } from '../types';
 export const undead: LevelTexts = {
   wand: [
     {},
-    { name: 'Geflüster', what: 'Blitze werden stärker, wenn sie an frisch Gefallenen oder deinen erweckten Toten vorbeifliegen, bis zu dreimal.', sounds: { form1: 'wird stärker' } },
-    { name: 'Fluch', what: 'Jeder sechste Blitz verflucht sein Ziel: Die nächsten drei Tode in der Nähe verletzen es mit.', arena: 'Jeder sechste Blitz trifft härter.', sounds: { mode1: 'Fluchblitz', form2: 'verflucht', form3: 'ein Tod schlägt zurück' } },
-    { name: 'Knochendirigent', what: 'Jeder Blitz hinterlässt eine Note in der Luft. Der sechste spielt sie alle, und jede fliegt auf den nächsten Gegner.', sounds: { mode1: 'der sechste Blitz', form10: 'erste Note', form11: 'zweite Note', form12: 'dritte Note', form13: 'vierte Note', form14: 'fünfte Note' } },
+    { name: 'Geflüster', what: 'Blitze werden stärker, wenn sie an frisch Gefallenen oder deinen erweckten Toten vorbeifliegen, bis zu dreimal.', sounds: { form1: 'wird stärker' },
+      or: { name: 'Grauen', what: 'Jeder vierte Blitz jagt dem, den er trifft, Angst ein, und er läuft für einen Moment vor dir davon.', arena: 'Jeder vierte Blitz trifft härter und wirft zurück.', sounds: { mode2: 'Angstblitz', form4: 'Schrei' } } },
+    { name: 'Fluch', what: 'Jeder sechste Blitz verflucht sein Ziel: Die nächsten drei Tode in der Nähe verletzen es mit.', arena: 'Jeder sechste Blitz trifft härter.', sounds: { mode4: 'Fluchblitz', form2: 'verflucht', form3: 'ein Tod schlägt zurück' },
+      or: { name: 'Gespaltene Zunge', what: 'Ein Blitz, der jemanden trifft, teilt sich in zwei schwächere, die sich andere suchen.', sounds: { form5: 'teilt sich' } } },
+    { name: 'Knochendirigent', what: 'Jeder Blitz hinterlässt eine Note in der Luft. Der sechste spielt sie alle, und jede fliegt auf den nächsten Gegner.', sounds: { mode16: 'der sechste Blitz', form10: 'erste Note', form11: 'zweite Note', form12: 'dritte Note', form13: 'vierte Note', form14: 'fünfte Note' } },
   ],
   skullstaff: [
     {},

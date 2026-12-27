@@ -3,6 +3,7 @@ import type { AbilityId, WeaponId } from '../content';
 import { SOURCE } from '../tally';
 import { PLAYER_RADIUS, angleDiff, type GameEvent, type Player } from '../sim';
 import { daze, later, marked, mark, placeOf, show } from './toolbox';
+import { KUNAI } from './thrown';
 import type { AbilityLevels, Strike, WeaponLevels } from './types';
 
 /** Strike.mode of the machete: a cut with a leap. Of the katana: a cut out of the sheath */
@@ -79,9 +80,7 @@ function petals(s: Strike): void {
 }
 
 /** These events move somebody somewhere else at once */
-export const leaps = (e: GameEvent): e is GameEvent & { t: 'form' } => e.t === 'form' && ((e.of === 'katana' && e.kind === KATANA.draw) || (e.of === 'kunai' && e.kind === THUNDER_LEAP));
-/** Kind of the event with which somebody comes out behind a sealed one, see thrown.ts */
-export const THUNDER_LEAP = 4;
+export const leaps = (e: GameEvent): e is GameEvent & { t: 'form' } => e.t === 'form' && ((e.of === 'katana' && e.kind === KATANA.draw) || (e.of === 'kunai' && e.kind === KUNAI.leap));
 
 export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   machete: {
