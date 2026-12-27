@@ -25,7 +25,9 @@ export default defineConfig({
       // Scrollbars are shown like in a real window, tests/e2e/viewport.spec.ts looks for them
       ignoreDefaultArgs: ['--hide-scrollbars'],
       // Putting the page together on the graphics card is slow where there is none, 1 instead of 60 frames per second on GitHub
-      args: ['--disable-gpu-compositing', ...(process.env.CI ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'])],
+      // Drawn by the processor everywhere: the driver of a graphics chip can take the whole machine down with it, and other things run
+      // there as well. CHIP=1 uses the real one, for whoever sits in front of a machine of their own.
+      args: ['--disable-gpu-compositing', ...(process.env.CHIP === '1' ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])],
     },
   },
   webServer: url ? undefined : {

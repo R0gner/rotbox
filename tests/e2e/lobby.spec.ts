@@ -25,18 +25,46 @@ const inMode = (frame: Frame, mode: string) => expect.poll(() => look(frame).the
 const press = (at: TestLobby, name: string, button: Button) => at.press(name, button, 160);
 /** Nobody comes, but the wave goes on: only the way of the input counts */
 const calm = (frame: Frame) => frame.evaluate(() => { const { sim } = (window as any).__ROTBOX__; sim.god = true; sim.toSpawn = 1; sim.spawnAcc = -1e9; sim.zn = 0; });
-/** What stands where the lobby shows its code, in the sizes of laptops: the last quarter of the width, down to 9 % of the height. And what has no room below any more because of that. */
-async function misplaced(at: TestLobby, frame: Frame): Promise<string[]> {
+/** Laptops, also with the bars of the browser around the page */
+const LAPTOPS = [[960, 540], [1280, 620], [1366, 640], [1280, 720], [1366, 768], [1536, 864], [1920, 1080]] as const;
+/**
+ * What stands where the lobby shows its code: the last quarter of the width, down to 9 % of the height. Words that lie over other words or
+ * leave their button or the window. What has scrolled out of sight does not count, and neither does what ends in dots.
+ */
+async function misplaced(at: TestLobby, frame: Frame, sizes: readonly (readonly [number, number])[] = LAPTOPS): Promise<string[]> {
   const page = at.page(), usual = page.viewportSize()!, found: string[] = [];
-  for (const [width, height] of [[1280, 640], [1280, 720], [1366, 768], [1536, 864], [1920, 1080]] as const) {
+  for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     await frames(frame as unknown as Page, 6);
-    found.push(...await frame.evaluate(() => [...document.querySelectorAll<HTMLElement>('.screen button, .screen h2, .slot header, .col header, #close, #feed > *, #toasts > *')].flatMap((e) => {
-      const b = document.createRange();
-      b.selectNodeContents(e);
-      const r = b.getBoundingClientRect();
-      const covered = r.right > innerWidth * 0.75 && r.top < innerHeight * 0.09 && r.bottom > 0, below = !!e.closest('.list, .foot') && r.bottom > innerHeight;
-      return e.checkVisibility() && r.width && (covered || below) ? [`${innerWidth}x${innerHeight} ${e.id || e.tagName} ${e.textContent} ${Math.round(r.top)}`] : [];
+    await shot(page, `lobby-${(await look(frame)).mode}-${width}x${height}`);
+    found.push(...(await frame.evaluate(() => {
+      interface Box { left: number; top: number; right: number; bottom: number }
+      const wrong: string[] = [], common = (a: Box, b: Box): Box => ({ left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) });
+      const area = (b: Box) => (b.right - b.left > 1.5 && b.bottom - b.top > 1.5 ? (b.right - b.left) * (b.bottom - b.top) : 0);
+      const words: { text: string; box: Box; of: Element }[] = [], shown = [...document.querySelectorAll<HTMLElement>('.screen *, #hud *, #close, #toasts *, #banner')].filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+      for (const e of shown) for (const n of e.childNodes) {
+        if (n.nodeType !== Node.TEXT_NODE || !n.textContent!.trim()) continue;
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        for (const line of r.getClientRects()) {
+          // Of a line the letters take about two thirds
+          const slack = line.height * 0.17, text = `"${n.textContent!.trim().slice(0, 40)}"`;
+          let box: Box = { left: line.left, right: line.right, top: line.top + slack, bottom: line.bottom - slack };
+          const whole = area(box), button = e.closest('button, .btn');
+          for (let a: Element | null = e; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).overflowX !== 'visible' || getComputedStyle(a).overflowY !== 'visible') box = common(box, a.getBoundingClientRect());
+          if (!area(box)) continue;
+          if (button && area(common(box, button.getBoundingClientRect())) < whole * 0.98 && getComputedStyle(e).textOverflow !== 'ellipsis' && !button.closest('.list, .page')) wrong.push(`${text} leaves its button`);
+          const cap = e.closest('kbd')?.getBoundingClientRect();
+          if (cap && area(common(box, cap)) < whole * 0.98) wrong.push(`${text} leaves its key`);
+          if (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1) wrong.push(`${text} leaves the window`);
+          if (box.right > innerWidth * 0.75 && box.top < innerHeight * 0.09) wrong.push(`${text} lies below the code of the lobby`);
+          words.push({ text, box, of: e });
+        }
+      }
+      for (const [i, a] of words.entries()) for (const b of words.slice(i + 1)) if (a.of !== b.of && area(common(a.box, b.box))) wrong.push(`${a.text} and ${b.text} lie over each other`);
+      const end = document.querySelector('#overText')!;
+      if (end.scrollHeight > end.clientHeight + 1) wrong.push('the result has to be scrolled');
+      return [...new Set(wrong)].map((x) => `${document.body.dataset.screen} ${innerWidth}x${innerHeight}: ${x}`);
     })));
   }
   await page.setViewportSize(usual);
@@ -97,6 +125,8 @@ test('keyboard with mouse and a real controller: from the lobby into a wave, and
 test('a real controller and a phone as a controller: pushing the right stick of the phone aims and shoots', async ({ browser, baseURL }) => {
   const [at, frame] = await open(browser, baseURL, [PAD, PHONE], 'de'), game = at.game();
   await expect(game.locator('#titleList')).toContainText('Zurück zur Lobby');
+  // Before anybody has pressed anything
+  await expect(game.locator('#title .guide')).toContainText('A');
   await shot(at.page(), 'lobby-title');
   await press(at, 'Cem', 'a');
   await inMode(frame, 'setup');
@@ -224,5 +254,44 @@ test('after a defeat whoever has just come can start the next run, and a keyboar
   await inMode(frame, 'game');
   expect((await look(frame)).players).toHaveLength(1);
   await expect(game.locator('#players')).toContainText('Dora');
+  at.check();
+});
+
+for (const language of ['en', 'de']) test(`in the window of a laptop nothing lies over anything else, with two people (${language})`, async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  const [at, frame] = await open(browser, baseURL, [{ ...PAD, name: 'Maximilian' }, { ...PHONE, name: 'Constantin' }], language), found: string[] = [];
+  await press(at, 'Constantin', 'a');
+  await inMode(frame, 'setup');
+  found.push(...await misplaced(at, frame));
+  await press(at, 'Constantin', 'a');
+  await inMode(frame, 'game');
+  await calm(frame);
+  await frame.evaluate(() => { const { sim } = (window as any).__ROTBOX__; sim.wave = 17; for (const p of sim.players) { p.money = 1234; p.level = 14; } });
+  found.push(...await misplaced(at, frame));
+  // With long texts, everything somebody can afford, and a notice about the next wave
+  await frame.evaluate(() => {
+    const { sim } = (window as any).__ROTBOX__;
+    for (const p of sim.players) p.items = { plaster: 1, clover: 2, vest: 3, steak: 1, crown: 1, metronome: 1, megaphone: 1 };
+    sim.openShop();
+    for (const p of sim.players) {
+      p.money = 1234; p.hp = 5;
+      p.offers = [
+        { kind: 'item', id: 'exo', rarity: 3, price: 30, sold: false }, { kind: 'weapon', id: 'katana', rarity: 3, price: 90, sold: false }, { kind: 'item', id: 'brain', rarity: 3, price: 50, sold: false },
+        { kind: 'ability', id: 'blink', rarity: 2, price: 48, sold: false }, { kind: 'item', id: 'pandora', rarity: 3, price: 60, sold: false },
+      ];
+    }
+  });
+  await inMode(frame, 'shop');
+  found.push(...await misplaced(at, frame));
+  // The details of an offer
+  await press(at, 'Maximilian', 'rt');
+  found.push(...await misplaced(at, frame));
+  for (const name of ['Maximilian', 'Constantin']) at.hold(name, { buttons: ['y'] });
+  await inMode(frame, 'game');
+  for (const name of ['Maximilian', 'Constantin']) at.hold(name);
+  await frame.evaluate(() => { const { sim } = (window as any).__ROTBOX__; sim.god = false; for (const p of sim.players) { p.invuln = 0; sim.hurtPlayer(p, 99999, 0, 0); } });
+  await inMode(frame, 'over');
+  found.push(...await misplaced(at, frame));
+  expect(found).toEqual([]);
   at.check();
 });
