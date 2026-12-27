@@ -44,13 +44,13 @@ Level I is always the weapon as it was. Numbers are where to start, the measurem
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Last Word | The last round of a magazine is a heavy one: 3.5 times the damage, goes through 3 and throws back | a longer slide with a gold front sight; the last round glows in the muzzle before it is fired and flies as a gold bolt | the last shot is deeper and rings out |
-| II B | Elbow Room | Reloading after half a magazine or more pushes everybody close by away | two padded bumpers on the sides; a ring and dust blown off the ground, as far as it reaches | a shoulder into a mattress |
-| III | Tapper | Every third hit in a row on the same zombie cracks it: 60 % on top, and everybody within 60 takes half of that | a compensator; the crack is a white star on the zombie, two dots before it count along | a dry snap on the third hit |
-| III B | Fan Fire | The second half of the magazine goes out twice as fast, three bullets at a time in a fan | two short barrels more, splayed like fingers; hot orange tracers | three cracks so close together that they tear |
+| II | Last Shot | The last round of a magazine does five times the damage | a longer slide with a gold front sight; the last round glows in the muzzle before it is fired and flies as a gold bolt | the last shot is deeper and rings out |
+| II B | Reload Shove | Reloading shoves everybody within 95 away | two padded bumpers on the sides; a ring and dust blown off the ground, as far as it reaches | a shoulder into a mattress |
+| III | Double Shot | Every shot is two bullets, one 26 behind the other, each with 65 % of the damage | a compensator; two tracers in a row | two cracks, one right after the other |
+| III B | Fan Shot | Every shot is a fan of three bullets with half of the damage each | two short barrels more, splayed like fingers; hot orange tracers | three cracks so close together that they tear |
 | IV | **The Judge** | A hand cannon with 6 rounds, slow and hard. Whoever dies to it passes the bullet on: it turns to the next zombie within 220, once. The last round hits 2.6 times as hard and passes on up to 3 times | a big revolver in black and gold, thick gold tracers that bend at every kill, a drum that turns | a cannon, and a ping for every zombie the bullet moves on to, each a note higher |
 
-Arena: nobody passes a bullet on. The last round does twice the damage at most.
+Arena: nobody passes a bullet on. The last round does twice the damage at most, a bullet of a fan 40 %.
 
 **smg**, finished
 
@@ -152,13 +152,13 @@ Level III only worked with a wall, so it goes on behind whoever is hit as well. 
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Whirling Blade | The third cut in a row goes all the way around and throws everybody back | a broader blade with a red ribbon; the ribbon and a full ring of steel show the turn | a rising swoosh, three notes in all |
-| II B | Lunge | The third cut in a row is a thrust: narrow, 1.75 times as far, and more than twice as hard for the first one it meets | a long, slender point; a needle of light as far as it reaches, a star where it goes in | a short, sharp hiss |
-| III | Oathblade | Every cut sends a crescent of light ahead, 170 far, through everybody | runes along the blade light up one after the other with every cut | a thin silver tone under the swing |
-| III B | Counter | A cut stops whoever is about to bite or winds up, 3 at most, for 0.7 s. The next cut hurts them 1.8 times as much | two prongs on the guard; a cross of white light and sparks | blade against blade, high and clear |
-| IV | **Dawnbringer** | The third cut, whirl or thrust, calls a great sword of light down ahead: it hits everybody within 95, throws them up, and leaves hallowed ground for 3 s that slows zombies and gives a shield its strength back | a blade of white and gold light, a sword that falls out of the sky, a sun on the ground | a choir of three voices when it falls |
+| II | Spin Cut | The third cut in a row goes all the way around | a broader blade with a red ribbon; the ribbon and a full ring of steel show the turn | a rising swoosh, three notes in all |
+| II B | Stab | The third cut in a row is a stab: 1.75 times as far, 2.6 times as hard, and only for the closest one | a long, slender point; a needle of light as far as it reaches, a star where it goes in | a short, sharp hiss |
+| III | Light Wave | Every cut sends a crescent of light ahead, 170 far, through everybody | runes along the blade light up one after the other with every cut | a thin silver tone under the swing |
+| III B | Parry | A cut stops whoever is about to bite or winds up, 3 at most, for 0.9 s | two prongs on the guard; a cross of white light and sparks | blade against blade, high and clear |
+| IV | **Dawnbringer** | The third cut, spin or stab, calls a great sword of light down ahead: it hits everybody within 95, throws them up, and leaves hallowed ground for 3 s that slows zombies and gives a shield its strength back | a blade of white and gold light, a sword that falls out of the sky, a sun on the ground | a choir of three voices when it falls |
 
-Arena: against somebody who attacks, Counter does a quarter of a cut on top. The great sword does 60 % and only dazes as long as `daze()` allows.
+Arena: against somebody who attacks, Parry does a quarter of a cut on top. The great sword does 60 % and only dazes as long as `daze()` allows.
 
 **machete**, finished
 
@@ -350,13 +350,13 @@ Arena: the flame turns blue after a second of steady fire, whoever it hits. The 
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Whisper | Bolts that pass one of the caster's own dead, or a place where somebody has fallen in the last 3 s, take strength along: 30 % each, 3 at most | a bolt that gets bigger and paler with every one, with a ring for each | voices |
-| II B | Dread | Every fourth bolt frightens whoever it hits, who runs away for 1.8 s | a small skull on the wand; a pale face with streaming hair flies ahead of the bolt | a scream that gets lower |
-| III | Hex | Every sixth bolt hits 1.7 times as hard and puts a hex on its victim: the next 3 deaths within 170 come back on it as damage | a sign turns on the ground below the hexed one, dots count the deaths that are left | a word spoken backwards |
-| III B | Forked Tongue | A bolt that hits somebody goes on as two weaker ones that look for others, 190 far. They split no more | a red forked tongue at the tip; two thin red bolts that wriggle | two hisses, one after the other |
+| II | Far Bolt | A bolt grows on its way: at the end of its range it hits 1.9 times as hard as at the start | a bolt that gets bigger and brighter the further it flies | the same glass note with breath around it |
+| II B | Fear Bolt | Every fourth bolt frightens whoever it hits, who runs away for 1.8 s | a small skull on the wand; a pale face with streaming hair flies ahead of the bolt | a scream that gets lower |
+| III | Growing Curse | Every hit on the same one adds 20 % to all further ones, three times at most. 4 s without one and it is gone | a violet eye; a sign on the ground below the cursed one that gets fuller with every hit | a word spoken backwards when it is full |
+| III B | Split Bolt | A bolt that hits somebody goes on as two weaker ones that look for others, 190 far. They split no more | a red split tongue at the tip; two thin red bolts that wriggle | two hisses, one after the other |
 | IV | **Bone Conductor** | Every bolt leaves a note where it ends, 5 at most, for 7 s. The sixth bolt plays them one after the other, each flies at whoever is closest to it | a conductor's baton, notes with small skulls as heads | a short tune that depends on how many there are |
 
-Arena: nobody runs away in dread, that bolt hits 1.35 times as hard and throws back. One opponent does not die often enough for a hex, so there only the sixth bolt counts, which hits harder.
+Arena: nobody runs away in fear, that bolt hits 1.35 times as hard and throws back.
 
 **skullstaff**, finished
 
@@ -384,11 +384,11 @@ Arena: the scream needs a crowd.
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Sweet Spot | Letting go within 0.28 s after the full draw is a perfect shot: +28 % and through 12. A quick shot never is one | the tip flashes, rays run together there; a long line of light behind the arrow | a clean high note |
-| II B | Light Foot | Drawing no longer slows down. After 0.4 s on foot the shot flies 1.45 times as fast and 1.4 times as far and does 18 % more. Standing loses the run-up | two feathers on the bow, wind behind the feet, lines beside the arrow | the string and a gust after it |
-| III | Pin Cushion | Every arrow sticks for 20 s, also a quick one. The third one or the bite of the dog tears all of them out, and each does a fifth of a full arrow again | steel thorns on the bow, arrows in the zombie | a snap per arrow |
-| III B | Splinterwood | A fully drawn arrow bursts where its way ends: 7 splinters all around, 135 far, each with 42 % of the damage | split wood on the grip; splinters that turn as they fly | dry wood that breaks |
-| IV | **Wild Hunt** | Perfect shots, with Light Foot every third full draw, call a spirit stag that runs 430 along the arrow's way and throws up to 12 aside for a quarter of the damage | a bow of antlers, a white stag | hooves, a horn far away |
+| II | Perfect Shot | Letting go within 0.28 s after the full draw hits 1.5 times as hard. A quick shot never does | the tip flashes, rays run together there; a long line of light behind the arrow | a clean high note |
+| II B | Draw on the Run | Drawing no longer slows down | two feathers on the bow, wind behind the feet while it is drawn | the string and a gust after it |
+| III | Third Arrow | Every arrow sticks for 20 s, also a quick one. The third one in the same body hits three times as hard | steel thorns on the bow, arrows in the zombie | a snap as the third one goes in |
+| III B | Splinter Arrow | Every arrow bursts where its way ends: 5 splinters all around, 135 far, each with 30 % of the damage | split wood on the grip; splinters that turn as they fly | dry wood that breaks |
+| IV | **Wild Hunt** | Every third full draw calls a spirit stag that runs 430 along the arrow's way and throws up to 12 aside for a quarter of the damage | a bow of antlers, a white stag | hooves, a horn far away |
 
 Arena: no arrows stick, the stag does half.
 
@@ -814,11 +814,65 @@ What several packages need and what is therefore built centrally: numbers per le
 
 A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, sword, bow and wand. Every other weapon has one form per level, and nothing about it changes.
 
-**What makes a good pair**
+### A choice at a glance
 
-- **For different things, never better or worse.** One for crowds and one for single targets, one for damage and one for safety or movement. If nobody would ever take one of them, it is not a choice.
-- **No form asks for another one.** Every II goes with every III, and IV with all of them. A last form that lives from something only one II has brings a rule for the other one: Wild Hunt needs perfect shots, so with Light Foot every third full draw counts as one.
-- **Small on purpose.** One rule, one effect, one sound, one small thing on the weapon, one icon, one sentence. The big change of shape stays with IV.
+Two people played the first forms. They liked having two, but not choosing: too much to read, names that did not say what happens, several things changing at once. So this is the measure: **somebody who has never seen either form knows within five seconds which one they want.** "Ah, this one hits many, that one hits one hard."
+
+1. **A form changes one thing.** Not "faster, and further, and 18 % harder after a run-up". If the rule needs an "and", take half of it away. If it needs an "only if", take that away as well.
+2. **Everybody knows the opposite.** Many or one. Close or far. Safe or on the move.
+3. **It stands alone.** No form needs another ability, another weapon or another form to make sense, and IV works the same on all four ways.
+4. **Every form has a purpose** out of the fixed set below, the two of a choice never the same. It is what stands large on the card. If two would be `many`, one of them is the wrong idea, not the wrong word.
+5. **The name says what happens.** Fan Shot, Stab, Third Arrow. A joke or a legend is only for IV, and only if one still gets it.
+6. **One line,** 45 characters at most in both languages, one sentence, no numbers. What it does, not how it feels.
+7. **Numbers are for the details**, together with `what`, the longer text.
+
+| Purpose | Card says | Means | Example |
+|---|---|---|---|
+| `many` | Many | hits more of them at once | Spin Cut, Fan Shot |
+| `one` | One | hits the same one harder | Stab, Third Arrow |
+| `reach` | Reach | gets to them from further away, or through a row | Light Wave, Far Bolt |
+| `safe` | Safety | keeps them away, stops them, or lets less through | Reload Shove, Parry |
+| `speed` | Speed | attacks, reloads or comes back faster | none yet |
+| `moment` | Timing | better for whoever does something at the right time | Perfect Shot |
+| `move` | Moving | rewards or allows walking while attacking | Draw on the Run |
+
+No eighth one without asking: a set that grows is a set nobody knows by heart.
+
+| Not like this | Like this | Why |
+|---|---|---|
+| Whisper: Bolts take strength from your own dead they pass | Far Bolt: The further a bolt flies, the harder it hits. | needed another ability to be worth anything |
+| Pin Cushion: Arrows stick until the third one or your dog tears them out | Third Arrow: The third arrow in the same one hits triple. | two ways to set it off, and a name that says nothing |
+| Light Foot: Draw while walking, and after a run-up shots fly further and hit harder | Draw on the Run: Drawing no longer slows you down. | four things at once |
+| Elbow Room: Reloading after half a magazine shoves | Reload Shove: Reloading shoves away everybody close by. | a condition nobody remembers in a fight |
+| Fan Fire: The second half of the magazine is faster and a fan | Fan Shot: Every shot is a fan of three bullets. | "every" is easier than "the second half" |
+| Hits harder. | The last round hits far harder. | says when |
+
+`tests/unit/levels/choice.test.ts` holds what can be counted: length, no numbers, one sentence, a purpose, never the same one twice in a choice, a name of 20 characters at most, and a small picture on which somebody is hit. Whether it is understood it cannot say. Read both cards aloud to somebody, or at least to yourself the next morning.
+
+### The small picture
+
+The card shows the real weapon at work: `src/sim/preview.ts` puts somebody with it into an empty field with a few zombies and plays two and a half seconds of the real rules again and again, `src/previews.ts` draws them with the real looks. **Nobody draws anything for it.** Only the chosen one moves; the other stands still at its best moment, and so do all for whoever wants no movement on their screen.
+
+Who stands there follows from the purpose. `preview` in the entry of the form changes it where that does not show the point:
+
+| Field | Meaning | Default |
+|---|---|---|
+| `who` | `crowd` ahead, one `big` one, a `row` one behind the other, or `around` from all sides | `many`, `speed`, `move`: crowd. `one`, `moment`: big. `reach`: row. `safe`: around |
+| `far` | how far away the first one is | 62 with a blade, otherwise 130 |
+| `seconds` | how long one round takes, 3.5 at most | 2.4 |
+| `after` | attacks that have gone before. For "every third": 1, so that the third one comes soon | 0 |
+| `rounds` | rounds left in the magazine, for last rounds and reloading | full |
+| `walks` | they walk away from them the whole time | only with `move` |
+
+The best moment is found by itself: first a `form` event of this level, then a shot or a swing with one of its bits in `mode`, then any hit. A form that shows its point with `show()` or `mode` therefore needs nothing else.
+
+To look at all five of a weapon at once: `SHEET=smg OUT=<folder> npx playwright test pictures` writes `<folder>/pictures.png`. In motion: open the lab (`?lab=gunner`), give yourself the weapon and level and change between the forms with the buttons below the level.
+
+**What makes a good pair in the rules**
+
+- **For different things, never better or worse.** If nobody would ever take one of them, it is not a choice.
+- **Small on purpose.** One rule, one effect, one sound, one small thing on the weapon, one icon. The big change of shape stays with IV.
+- **What is there already comes first.** Most weapons have one good form at II and III. Make it simpler until it fits the rules above, then look for its opposite.
 - No effect twice, as everywhere: look through all tables first, second forms included.
 
 **How it is written.** The second form is `or` inside the entry of its level, in rules, looks and texts. There is no shared place to touch: shop, catalogue, lab, computer players, saves and the online mode find it there.
@@ -826,17 +880,17 @@ A weapon may have two forms at levels II and III, the first one (A) and the seco
 ```ts
 sword: { levels: [
   {},
-  { power: 1.22, attack: ..., or: { power: 1.07, attack: ..., shape: ... } },
+  { purpose: 'many', preview: { after: 1 }, power: 1.22, attack: ..., or: { purpose: 'one', power: 1.07, attack: ..., shape: ... } },
   // Two numbers at III: after II A, after II B
-  { power: [1.3, 1.1], swung: ..., or: { power: [1.1, 0.95], cut: ... } },
+  { purpose: 'reach', power: [1.3, 1.1], swung: ..., or: { purpose: 'safe', power: [1.14, 1.08], cut: ... } },
   // Four at IV: AA, BA, AB, BB, the letter of level II first
-  { power: [1.32, 1.2, 1.1, 0.97], swung: ... },
+  { purpose: 'many', power: [1.28, 1.2, 1.12, 1.1], swung: ... },
 ] }
 ```
 
 What travels through the code instead of the level is the rung (`src/sim/rung.ts`): the level in the lowest three bits, and a bit each for a second form at II (8) and at III (16). As long as there are only first forms it is the level itself. Ask `tierIn(rung)` before comparing levels and `formAt(rung, 2)` for the form. Never write `tier >= 3` where a rung may come in.
 
-**How somebody chooses.** In the gear of the shop, as soon as the next level is unlocked: both cards next to each other with picture, name, sentence and the numbers that change (`choosePage()` in `src/gear.ts`). None is chosen at first, `Sim.levelUp()` refuses a level with two forms if nobody says which, and what was chosen stays for the run. IV is one step like any other. If the last form works differently after either form of II, its text has `ways`: one sentence each, the first form first (Wild Hunt). `what` then says it for everybody who has not chosen, as in the catalogue. New weapons in the shop come with forms drawn through `sim.rng`, computer players choose with `drawNext()`.
+**How somebody chooses.** In the gear of the shop, as soon as the next level is unlocked: both cards next to each other with purpose, small picture, name and line (`choosePage()` in `src/gear.ts`). The button for details shows the longer text and the numbers that change instead, and the way back is the same button. None is chosen at first, `Sim.levelUp()` refuses a level with two forms if nobody says which, and what was chosen stays for the run. IV is one step like any other. The gear panel, offers and the moment of the level-up use the same word and the same line. New weapons in the shop come with forms drawn through `sim.rng`, computer players choose with `drawNext()`.
 
 **Rules that differ from a weapon with one form**
 
@@ -844,26 +898,44 @@ What travels through the code instead of the level is the rung (`src/sim/rung.ts
 - **`mode` is a set of bits.** 1 and 2 belong to level II, 4 and 8 to III, 16 and 32 to IV. Set with `|=`, ask with `&`, never `===`.
 - **`beat` is one number for the whole weapon.** Two levels of one way must not write the same part of it. Either they share one counter that level I or II counts and the others only read (sword, wand), or each takes its own five bits with `beatOf()` and `setBeat()` of the toolbox (bow). Two forms of the same level may use the same bits, they never meet.
 - **Marks on zombies belong to one level**, so far always III.
-- **What looks at somebody else's weapon** (the dog that tears out arrows, places where somebody has fallen) asks for the form as well.
 - `or` in the rules takes over `stats` and `power` of the first form, and nothing else. In the looks it takes over art, shot, bullet, strike, trail and sounds.
 - What is special about a shot is drawn by `special: { [bit]: { shot, bullet, strike } }`, on top of everything else, so that two levels can both show something. Of the sounds in `modes` the highest bit is heard.
 - `gear` is the small thing on the weapon. It stays on up to IV, on the art of the last form: that is how one sees which way somebody went. Leave the places free that the other level uses.
 
 `tests/unit/levels/clash.ts` plays every way for a while and fails if two levels change the same bits of `beat`, set a bit of `mode` that is not theirs, or both mark zombies. It cannot see what never happens in its game, so a rule that needs something unusual gets a test of its own.
 
-**Checklist**
+### Building forms for a weapon, from beginning to end
 
-1. Read all tables here, write down the pair in one line each: what for, what it does. Is it a choice?
-2. Rules: `or` at II and III, bits, beat, marks. Go through IV with all four ways in mind.
-3. Looks: `gear` for all four forms of II and III, `special` or `forms` for the effect. It has to be seen without sound and without colour.
-4. Sounds: `sounds`, `modes` or `formSounds`, each with a name in both languages (`mode<bit>`, `form<kind>`).
-5. Texts: `or: { name, what }` in `en` and `de`, one sentence, `arena` if it is something else there. `ways` at IV if it is something else after each form of II.
-6. Icons: `weapon-<id>-2b` and `weapon-<id>-3b` in the drawings of the package. Look at them once, small and next to the first form.
-7. Tests: one per form, one for IV on the ways that differ. `check.ts` and `clash.ts` run by themselves.
-8. Balance: before anything is changed, `node <somewhere>/server.mjs <id> --today` writes the numbers of today into `tools/levels/oneform.json`. Afterwards the same without `--today` plays every way: `power` within 10 % of it, and `crowd` and `single` apart where the two are meant to differ. What cannot be measured (safety, walking) is paid for as above.
-9. The rows in the tables of this file, `II B` and `III B`.
+1. **Numbers of today first**, before anything is changed: `npx vite build --ssr tools/levels/measure.ts --outDir dist-levels --logLevel error`, then `node dist-levels/server.mjs <id> --today`. It writes `tools/levels/oneform.json`, commit that.
+2. **The pair on paper.** One row per form: purpose, name and line in both languages, rule in half a sentence. Check it against the seven rules above. Do not go on before each row is clear without the next one.
+3. **Rules**, `src/sim/levels/<group>.ts`: `purpose` at II, III and IV and `or` at II and III. Bits, `beat` and marks as above.
+4. **Looks and sounds**, `src/render/levels/<group>.ts`: `gear` for all four forms of II and III, `special` or `forms` for the effect. It has to be seen without sound and without colour. `sounds`, `modes` or `formSounds`, each with a name in both languages (`mode<bit>`, `form<kind>`).
+5. **Texts**, `src/i18n/levels/{en,de}/<group>.ts`: `{ name, line, what, or: { name, line, what } }`. `lineArena` and `arena` if it is something else there.
+6. **Icons**: `weapon-<id>-2b` and `weapon-<id>-3b` in `tools/icons/drawings/levels_<group>.py`, and II and III again if their picture no longer says what they do. Look at them once with `tools/icons/look.py --row`.
+7. **Tests**, `tests/unit/levels/<group>.test.ts`: one per form, one for IV on all four ways. `check.ts`, `clash.ts` and `choice.test.ts` find the weapon by themselves.
+8. **Balance**: the same measurement without `--today` plays every way. Every way within 10 % of the level as it was in `power`, so that all are close to each other, and `crowd` and `single` apart where the purposes are `many` and `one`. Turn only `power`. What cannot be measured (safety, walking) is paid for as above. Three processes at a time at most.
+9. **Look at it**: the sheet of pictures, then once in the lab.
+10. **The rows in the tables of this file**, `II B` and `III B`, and whatever changed in II and III.
 
-**What it takes.** Estimated, not measured, for one weapon once the way of doing it is known: concept 15 %, rules 25 %, looks 20 %, sounds 10 %, icons 10 %, balance 10 %, texts, tests and tables 10 %. The rules take longest where IV depends on II, and where existing code compares a mode or a level. Balance is short as long as only `power` has to be turned.
+### Several at the same time
+
+Every group is one name for all of its files, and nobody else writes there:
+
+| Group | Weapons still with one form |
+|---|---|
+| `guns` | smg, shotgun, rifle, launcher, minigun |
+| `heavy` | bat, sledge, chainsaw |
+| `shields` | buckler, kite, spiked, tower |
+| `blades` | machete, katana, shuriken, kunai, axe, fuma |
+| `fire` | flamer, torch, flaregun, sprayer, molotov, dragon |
+| `undead` | skullstaff, soulstorm, claws, scythe |
+| `hunt` | crossbow, tribow |
+| `support` | hammer, trap, defib |
+
+- A group owns `src/sim/levels/<group>.ts`, `src/render/levels/<group>.ts`, `src/i18n/levels/en/<group>.ts` and `de/<group>.ts`, `tools/icons/drawings/levels_<group>.py`, its icons, and `tests/unit/levels/<group>.test.ts`. One agent per group, never two.
+- **Shared, one line each, merged by hand if need be:** `tools/levels/oneform.json` (own ids only), the tables of this file (own rows only), `tests/unit/levels/duels.test.ts` (own tests at the end), and `ZONES`, `UNITS` and `src/sim/bot.ts` where a rule needs them.
+- **Not to be touched:** `src/gear.ts`, `src/previews.ts`, `src/sim/preview.ts`, `src/sim/rung.ts`, `src/sim/forms.ts`, `src/sim/levels/index.ts` and `types.ts`, the set of purposes and the limits in `choice.test.ts`. If a weapon does not get by without it, that is a change of its own, merged first, so that everybody has it.
+- In the kits of the characters nothing changes for a form: a form that needs that is not alone.
 
 ## How a level is added in code
 
@@ -890,7 +962,7 @@ One level is one entry at the same place of the list in each file of its package
 
    `src/sim/levels/types.ts` lists all hooks with what they may do as prediction, `toolbox.ts` has splash, chain, toss, chill, mark, extra shots and `show()` for the `form` event. What happens a moment later goes through `later()` and comes back in `due`; `sever()` cuts along a line, `placeOf()` finds a zombie again. `stride` is how fast one walks with it, `bulk` makes a shot roll through everybody, `meets` is a hit on an opponent. `strikes` tells an ability that its owner has attacked, `dodged` tells a weapon that the ability on the first key was used, `lapses` ends hiding early. `lies` is asked every tick for whatever of it lies on the ground, `gentle` spares own walls, `shocks` and `revives` belong to the defibrillator, `spare` and `spared` to what is healed too much and to a blocked killing blow, `gate` lets friends through a wall and `sturdy` is the health of a single piece.
 2. Looks and sounds, `src/render/levels/guns.ts`: `smg: [{}, { art: (g) => ..., bullet: (r, b) => ..., modes: { 1: { shot: effect(...) } } }]`, see `src/render/levels/types.ts`. Every sound shows up in the sound lab by itself.
-3. Texts, `src/i18n/levels/en/guns.ts` and `de/guns.ts`: `smg: [{}, { name: 'Hail', what: '...', sounds: { mode1: '...' } }]`. `arena` if it is something else there.
+3. Texts, `src/i18n/levels/en/guns.ts` and `de/guns.ts`: `smg: [{}, { name: 'Hail', what: '...', sounds: { mode1: '...' } }]`. `arena` if it is something else there. `line` is what the menus show at a glance, 45 characters at most; without it they show `what`.
 4. Icon: a drawing in `tools/icons/drawings/levels_guns.py`, built as `src/icons/weapon-smg-2.svg`. Without a picture of its own a level shows the one before.
 5. `tests/unit/levels/guns.test.ts`: take the id off the list there once all of its levels are done, and test the rules with `scene.ts`. `check.ts` then wants a text in both languages, a picture and a difference besides damage for every level.
 6. Balance: `npx vite build --ssr tools/levels/measure.ts --outDir <somewhere>` and `node <somewhere>/server.mjs smg`. `power` should stay within 10 % of `baseline.json`, which holds the numbers before there were forms (of the spring plate, which never was without them: those it came with); `power` of the level is what to turn. Better than the baseline is `main` as it is now: build the same `measure.ts` there and compare. Shields, bash and taunt are carried by a knight with a sword of the same level, next to a friend and with spitters among the zombies: `lost` is what the knight loses, `kept` what the shield blocked, `mate` what the friend loses, `stops` how many are stunned. `--forms` counts how often each effect happens. What vanish and clone are worth to a whole ninja, `lost` and `alive` included, says `tools/levels/ninja.ts`. The same for a whole builder or medic, alone or with a `--mate`, says `tools/levels/support.ts`, and `tools/strategies/waves.ts --chars builder,medic --team 2` how far they get.
