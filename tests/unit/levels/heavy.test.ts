@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { meleeRange } from '../../../src/measure';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
 import { SHOCKWAVE, Z_BOSS, Z_BRUTE, abilityPower, byTier, levelPower, throwDistance, weaponAt, type AbilityId, type WeaponId } from '../../../src/sim/content';
-import { BALL, BAT, COOKED, COOKED_SPEED, CRACK, DASHED, GRENADE, HOME, HOMER, HUG, MELON, METEORS, NUT, RAMMED, RUSH, SAW, SHOCK, SLEDGE, SMALL, TEE, blastRadius, heat, racing, slips, toothless, waltzing, windup } from '../../../src/sim/levels/heavy';
+import { BALL, BAT, COOKED, COOKED_SPEED, CRACK, DASHED, GRENADE, GUMS, HOME, HOMER, HUG, MELON, METEORS, NUT, RAMMED, RUSH, SAW, SHOCK, SLEDGE, SMALL, TEE, blastRadius, heat, racing, slips, toothless, waltzing, windup } from '../../../src/sim/levels/heavy';
 import { COLS, TILE } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { Sim, TICK, type PlayerInput } from '../../../src/sim/sim';
@@ -72,23 +72,23 @@ describe('Bat', () => {
     expect(s.forms(BAT.clash).length).toBeLessThanOrEqual(4);
     expect(s.forms(BAT.clash).length).toBeGreaterThan(1);
   });
-  it('II Tooth Fairy: whoever is hit cannot bite for two seconds, a boss for much less', () => {
+  it('II Tooth Fairy: whoever is hit cannot bite for a moment, a boss for much less', () => {
     const s = armed('bat', 10), id = s.dummy(950, 700), boss = s.dummy(955, 710, 1e6, Z_BOSS), bites = (i: number) => !toothless(s.sim, at(s, i));
     expect([bites(id), bites(boss)]).toEqual([true, true]);
     swing(s);
     expect([bites(id), bites(boss), s.forms(BAT.tooth).length]).toEqual([false, false, 2]);
-    s.run(50);
+    s.run(Math.round(GUMS.seconds * 60 * 0.6));
     expect([bites(id), bites(boss)]).toEqual([false, true]);
-    s.run(75);
+    s.run(Math.round(GUMS.seconds * 60 * 0.5));
     expect(bites(id)).toBe(true);
   });
-  it('II Tooth Fairy: they stand right there and nobody loses any health', () => {
+  it('II Tooth Fairy: they stand right there, and only after a while somebody loses health', () => {
     const hurt = (rung: number) => {
       const s = armed('bat', rung), id = s.dummy(925, 700);
       s.sim.god = false; s.p.hp = s.p.stats.maxHp; s.p.stats.dodge = s.p.stats.regen = 0;
       swing(s);
       s.p.invuln = 0;
-      for (let n = 0; n < 60; n++) { still(s, id, 925); s.sim.zstun[at(s, id)] = 0; s.run(1); }
+      for (let n = 0; n < GUMS.seconds * 60 - 2; n++) { still(s, id, 925); s.sim.zstun[at(s, id)] = 0; s.run(1); }
       return s.p.stats.maxHp - s.p.hp;
     };
     expect(hurt(10)).toBe(0);

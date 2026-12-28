@@ -109,8 +109,6 @@ export interface WeaponRules extends ShieldRules, RushRules {
   due?: ((sim: Sim, d: Due) => void) | null;
   /** Factor on the walking speed while it is in the hand. Only from the player: also part of the prediction. */
   stride?: ((p: Player, slot: 0 | 1) => number) | null;
-  /** Its owner has just used the ability of the first key. Server and local games only. */
-  dodged?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** A step of reloading is done. full: the last one. had: rounds in it before */
   loaded?: ((sim: Sim, p: Player, slot: 0 | 1, full: boolean, had: number) => void) | null;
   /** How many times as fast it attacks right now. Only from the player: also part of the prediction. */

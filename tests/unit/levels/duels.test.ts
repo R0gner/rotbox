@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPONS, levelPower, type CharacterId, type WeaponId } from '../../../src/sim/content';
 import { AIM, AIMED, DIRECT, GRENADE, HOT, NEXT, RIFLE, SHOVING } from '../../../src/sim/levels/guns';
-import { GUMS, HOME, SAW } from '../../../src/sim/levels/heavy';
+import { BULK, PAPER, SOLO } from '../../../src/sim/levels/blades';
+import { GUMS, HOME, SAW as CHAIN } from '../../../src/sim/levels/heavy';
+import { FLOP, KUNAI, SAW } from '../../../src/sim/levels/thrown';
 import { BLEEDING, CLAWS, CURSE, DREAD, FED, FUSED, GRAVE_SHOT, HOOKED, HOUND, PROWL, REAPER, SHRED, SKULL, STORM, THROWN, WAND, WARD, WISP } from '../../../src/sim/levels/undead';
 import { BOLT, BOW_FORM, CRANK, OPENING, SHARDS, SPLINTER, THIRD } from '../../../src/sim/levels/hunt';
 import { FANNED, PISTOL, TWICE } from '../../../src/sim/levels/pistol';
@@ -272,7 +274,41 @@ describe('The second forms against another player', () => {
     // Bear Hug is for those who are close, Red Line needs only a hit
     expect(took('chainsaw', 19)).toBeGreaterThan(swings('chainsaw', 19, 1, 70).all[0]!.took * 1.2);
     const line = swings('chainsaw', 3, 3).d;
-    expect(kinds(line.events)).toContain(SAW.rev);
+    expect(kinds(line.events)).toContain(CHAIN.rev);
+  });
+
+  it('The blades find nobody else and nobody dead: every form still does something to a single opponent', () => {
+    const took = (id: WeaponId, rung: number, times = 1, after = 60, far = 45) => attacks(duel('ninja', id, rung, far), times, after).map((a) => a.took);
+    const share = (id: WeaponId, rung: number, times = 1, after = 60) => took(id, rung, times, after)[times - 1]! / levelPower(id, rung) / (took(id, 1)[0]! / levelPower(id, 1));
+    // One of them is always alone, so that is worth less there. Nobody bites, so Disarming pushes
+    expect(share('machete', 10)).toBeCloseTo(SOLO.duel, 1);
+    expect(share('machete', 19)).toBeCloseTo(BULK.duel, 1);
+    const pushed = (rung: number) => attacks(duel('ninja', 'machete', rung, 45), 1, 12)[0]!.pushed;
+    expect(pushed(3)).toBeGreaterThan(pushed(2) * 1.3);
+    expect(share('katana', 2)).toBeCloseTo(1 + PAPER.damage * PAPER.duel, 1);
+    expect(took('katana', 3, 4, 40, 150).map((x) => x > 0)).toEqual([false, false, false, true]);
+    expect(share('shuriken', 19)).toBeCloseTo(1 + SAW.times * SAW.duel, 1);
+    // Held for a moment, but not all the time
+    const pins = duel('ninja', 'kunai', 2, 60);
+    let held = 0;
+    for (let n = 0; n < 240; n++) { pins.hold(); pins.step(1, FIRE); if (pins.o.stun > 0) held++; }
+    expect(held).toBeGreaterThan(10);
+    expect(held).toBeLessThan(150);
+    const back = duel('ninja', 'kunai', 10, 60);
+    attacks(back, 2, 20);
+    expect(kinds(back.events)).toContain(KUNAI.refund);
+    const bangs = duel('ninja', 'kunai', 3, 60);
+    attacks(bangs, 3, 20);
+    expect(kinds(bangs.events)).toContain(KUNAI.bang);
+    const nail = (hp: number) => { const d = duel('ninja', 'kunai', 19, 60); d.o.hp = hp; return attacks(d, 1)[0]!.took; };
+    expect(nail(300) / nail(1000)).toBeGreaterThan(1.2);
+    // Where the axe ends it splashes, and a wheel gets those further to the side
+    const flop = duel('ninja', 'axe', 19, WEAPONS.axe.range!, FLOP.r * 0.7);
+    attacks(flop, 1, 70);
+    expect(flop.lost()).toBeGreaterThan(0);
+    const beside = (rung: number) => { const d = duel('ninja', 'fuma', rung, 150, 36); attacks(d, 1, 25); return d.lost(); };
+    expect(beside(2)).toBe(0);
+    expect(beside(19)).toBeGreaterThan(0);
   });
 
   it('Skull staff: bites twice, hunts farther, lays slowing graves, and never steps back across tiers', () => {
@@ -364,6 +400,20 @@ describe('The second forms against another player', () => {
     const avg = (rung: number) => attacks(duel('vampire', 'scythe', rung, 70), 5, 25).reduce((s, a) => s + a.took, 0) / 5;
     for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) {
       expect(avg(after), `scythe ${before} -> ${after}`).toBeGreaterThan(avg(before));
+    }
+  });
+
+  it('No level of a blade is a step back against somebody who stands still, on any way', () => {
+    for (const [id, far] of [['machete', 45], ['katana', 45], ['shuriken', 120], ['kunai', 60], ['axe', 120], ['fuma', 150]] as const) {
+      const known = new Map<number, number>(), rate = (rung: number) => {
+        if (known.has(rung)) return known.get(rung)!;
+        const d = duel('ninja', id, rung, far), ticks = 60 * 15;
+        d.o.stats.maxHp = d.o.hp = 1e5;
+        for (let n = 0; n < ticks; n++) { d.hold(); d.p.x = d.p.px = 900; d.p.y = d.p.py = 700; d.step(1, FIRE); d.events.length = 0; }
+        known.set(rung, 1e5 - d.o.hp);
+        return 1e5 - d.o.hp;
+      };
+      for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) expect(rate(after) / rate(before), `${id} ${before} -> ${after}`).toBeGreaterThanOrEqual(1);
     }
   });
 });
