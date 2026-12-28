@@ -13,7 +13,7 @@ export const TABLE = [
   [/^tests\/e2e\/[\w-]+\.spec\.ts$/, []],
   [/^tests\/e2e\/affected\.mjs$/, []],
   [/^tests\/e2e\/tour\.ts$/, ['controller']],
-  [/^tests\/e2e\/host\.ts$/, ['levels', 'forms']],
+  [/^tests\/e2e\/host\.ts$/, ['levels', 'forms', 'goal']],
 
   [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'visit', 'pads', 'autoplay']],
   [/^src\/result\.ts$/, ['lobby', 'visit']],

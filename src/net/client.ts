@@ -81,6 +81,10 @@ export class NetGame {
   received = 0;
 
   private net: Net | null = null;
+  /** Where this page is or was, for whoever is loaded again */
+  place: { code: string; token: string } | null = null;
+  /** What it said when it came. Not in a visit. */
+  private party: Party | null = null;
   /** Only in a visit */
   private hello: Hello | null = null;
   private openedAt = 0;
@@ -135,13 +139,33 @@ export class NetGame {
   constructor(private readonly connect: Connect, private readonly cb: NetCallbacks, private readonly now: () => number = () => performance.now()) {}
 
   create(players: number, chars?: CharacterId[], profiles?: Profile[]): void {
-    this.open({ create: true }, { players, chars, profiles } satisfies Party);
+    this.open({ create: true }, this.party = { players, chars, profiles });
   }
   join(code: string, players: number, chars?: CharacterId[], profiles?: Profile[]): void {
-    this.open({ code }, { players, chars, profiles } satisfies Party);
+    this.open({ code }, this.party = { players, chars, profiles });
   }
-  /** Back to the place that this page had before it was loaded again */
-  resume(token: string): void { this.open({ token }, null); }
+  /** Back to the place that this page had before it was loaded again, or at least into the same room */
+  resume(token: string, code: string, players: number, chars?: CharacterId[], profiles?: Profile[]): void {
+    this.party = { players, chars, profiles };
+    this.place = { token, code };
+    this.open({ token }, null);
+  }
+  /**
+   * Its place is gone, most likely because the server has begun anew. Everybody who was in the room meets under the same code again.
+   * One try: false if that was it already, or if there never was a code.
+   */
+  private reopened(): boolean {
+    const { place, party } = this;
+    if (!place?.code || !party) return false;
+    this.place = null;
+    this.net?.leave();
+    this.parts.clear();
+    this.first = this.back = true;
+    this.asked = 0;
+    this.lostAt = 0;
+    this.open({ code: place.code, again: true }, { ...party, players: this.own.length || party.players, ...(this.own.length && { chars: this.own.map((pid) => this.chars[pid]!), profiles: this.own.map((pid) => this.profiles[pid]!) }) });
+    return true;
+  }
   /** Out of the lobby of Couchgames. The places come back with what hello says, however long it takes and from whatever page. */
   visit(hello: Hello): void {
     this.hello = hello;
@@ -227,6 +251,7 @@ export class NetGame {
     return this.stalled || this.told;
   }
   private refused(code: ErrorCode): void {
+    if (code === 'lost' && this.reopened()) return;
     if (!this.hello || FINAL.has(code)) { this.finish(code); return; }
     const full = code === 'full' || code === 'busy';
     this.again();
@@ -277,6 +302,7 @@ export class NetGame {
     switch (m.t) {
       case 'here':
         this.attempt = this.retryAt = 0;
+        this.place = { code: this.code, token: this.token };
         this.renew();
         this.back ||= m.back;
         // Another page may have left a menu open

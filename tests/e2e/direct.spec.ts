@@ -5,8 +5,9 @@ import { createOnline, fakePads, frames, joinOnline, state } from './helpers';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const LATER = 50;
 let errors: string[] = [];
-interface Device { score?: number; direct?: boolean; code?: string }
-async function open(browser: Browser, { score = 100, direct = true, code }: Device = {}): Promise<Page> {
+/** plays: by itself, so that a wave lasts for as long as slow browsers need */
+interface Device { score?: number; direct?: boolean; code?: string; plays?: boolean }
+async function open(browser: Browser, { score = 100, direct = true, code, plays }: Device = {}): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   await fakePads(page);
@@ -16,8 +17,9 @@ async function open(browser: Browser, { score = 100, direct = true, code }: Devi
     // Everything from the server a little later, in order
     Object.defineProperty(WebSocket.prototype, 'onmessage', { ...own, set(hear: (e: MessageEvent) => void) { own.set!.call(this, (e: MessageEvent) => { setTimeout(() => hear(e), later as number); }); } });
   }, [LATER, direct] as const);
-  await page.goto(`/?score=${score}${code ? `#${code}` : ''}`);
+  await page.goto(`/?score=${score}${plays ? '&bot=1' : ''}${code ? `#${code}` : ''}`);
   await expect(page.locator('body')).toHaveClass(/loaded/, { timeout: 45_000 });
+  if (plays) return page;
   if (code) await joinOnline(page); else await createOnline(page);
   return page;
 }
@@ -50,7 +52,7 @@ async function goesOn(page: Page, { money, ...before }: Awaited<ReturnType<typeo
 }
 /** Two in the same network in the first wave, the page of the first one computes */
 async function pair(browser: Browser) {
-  const a = await open(browser), { code } = await state(a), b = await open(browser, { score: 1, code });
+  const a = await open(browser), { code } = await state(a), b = await open(browser, { score: 1, code, plays: true });
   await Promise.all([mode(b, 'lobby'), computes(a, 'me'), computes(b, 'page')]);
   await a.locator('#lobbyList [data-i="0"]').click();
   await Promise.all([a, b].map((p) => mode(p, 'game')));
@@ -68,7 +70,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     await a.locator('#lobbyList [data-i="0"]').click();
     await mode(a, 'game');
     await watch(a);
-    const before = await mine(a), b = await open(browser, { score: 1, code });
+    const before = await mine(a), b = await open(browser, { score: 1, code, plays: true });
     await mode(b, 'game');
     await computes(b, 'server');
     // The line stands for long, but there is a wave
@@ -88,7 +90,8 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     await Promise.all([goesOn(a, before.a), goesOn(b, before.b)]);
     await c.evaluate(() => (window as any).__ROTBOX__.net.leave());
     await pause(a);
-    await Promise.all([computes(a, 'me'), computes(b, 'page')]);
+    // One of the two: a page that could not keep up while the third browser started is not asked again
+    await expect.poll(async () => (await Promise.all([a, b].map(who))).sort().join(), { timeout: 45_000 }).toBe('me,page');
     await a.keyboard.press('Escape');
     await mode(a, 'game');
     await goesOn(b, before.b);
@@ -114,6 +117,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
   'the page that computes is loaded again': async (browser) => {
     const { a, b, before } = await pair(browser);
     await a.reload();
+    await expect(a.locator('body')).toHaveClass(/loaded/, { timeout: 45_000 });
     await mode(a, 'game');
     await goesOn(b, before.b);
     await watch(a);

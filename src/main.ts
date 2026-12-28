@@ -704,9 +704,10 @@ async function boot(): Promise<void> {
         if (away) { endVisit(error); return; }
         ui.toast(t.online.errors[error], true);
         sound.ui('no');
+        // The newer page goes back there by itself
+        if (error === 'version') keepPlace();
         net = null;
-        // Its own place is gone, but the game may still be there
-        if (!(token && mode === 'connecting') && (error === 'notFound' || error === 'lost' || error === 'closed')) { invited = ''; gesture.address(location.pathname + location.search); }
+        if (error === 'notFound' || error === 'lost' || error === 'closed') { invited = ''; gesture.address(location.pathname + location.search); }
         if (mode === 'connecting') stopConnecting(); else title();
       },
     });
@@ -716,14 +717,15 @@ async function boot(): Promise<void> {
     ui.connecting(null);
     if (away) { away.onChange(() => game.tell()); game.visit(() => hello(away)); return; }
     const profiles = joined.map(profile);
-    if (token) { game.resume(token); return; }
+    if (token) { game.resume(token, code ?? '', joined.length, choices(), profiles); return; }
     if (code) { game.join(code, joined.length, choices(), profiles); return; }
     game.create(joined.length, choices(), profiles);
   }
   /** The place in an online game waits for this page while it is loaded again. Only written down while it is not looked at: a copy of the page gets a place of its own. */
   const PLACE = 'rotbox.place';
   function keepPlace(gone = true): void {
-    if (gone && net?.token && net.code) sessionStorage.setItem(PLACE, JSON.stringify({ code: net.code, token: net.token, devices: joined.map((d) => d.id) }));
+    if (!net) return;
+    if (gone && net.place?.code) sessionStorage.setItem(PLACE, JSON.stringify({ ...net.place, devices: joined.map((d) => d.id) }));
     else sessionStorage.removeItem(PLACE);
   }
   /** Returns whether there is one to go back to */

@@ -2,6 +2,7 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import { CODE_ALPHABET, Rooms, type Connection } from 'couchgames-sdk/net/server';
 import { PAUSE_SECONDS, Room } from '../../server/room';
 import { Load, OnlineGame, rules } from '../../src/net/rules';
+import { fakePads } from './helpers';
 import type { ClientMessage } from '../../src/net/protocol';
 
 /** The server, only that it lives in here, where the test can put something into the shop. The first one to open a room gets this one. */
@@ -19,9 +20,10 @@ export function host(code: string, watch: (page: Page) => void) {
     },
   }, { build: '', random: () => letters.shift() ?? Math.random() });
   const loop = setInterval(() => rooms.turn(now()), 4);
-  const open = async (browser: Browser): Promise<Page> => {
+  const open = async (browser: Browser, pads = 0): Promise<Page> => {
     const page = await (await browser.newContext()).newPage();
     watch(page);
+    if (pads) await fakePads(page, pads);
     await page.routeWebSocket(/\/ws/, (ws) => {
       const at: Connection = rooms.connect({ send: (d) => ws.send(typeof d === 'string' ? d : Buffer.from(d)), close: () => ws.close(), backlog: 0 }, '', now());
       // Whatever version of the page it is

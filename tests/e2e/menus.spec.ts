@@ -141,7 +141,8 @@ test('an invitation: one press joins, whatever somebody plays with', async ({ pa
     await mode(guest).toBe('lobby');
     expect((await state(guest)).own, `guest ${n}`).toHaveLength(1);
     await guest.context().close();
-    await expect(page.locator('#lobbySeats .slot.on')).toHaveCount(1);
+    // The place waits for a moment, the page might only be loading again
+    await expect(page.locator('#lobbySeats .slot.on')).toHaveCount(1, { timeout: 20_000 });
   }
 });
 

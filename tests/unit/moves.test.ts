@@ -116,7 +116,7 @@ describe('Somebody else computes', () => {
     close(a);
     steady(w, [b], 1);
     const again = w.client(run, GOOD);
-    again.net.resume(token);
+    again.net.resume(token, CODE, 1);
     steady(w, [b], 3);
     expect(mine(again.net)).toEqual(before[0]);
     expect(again.log.filter((x) => x === 'run')).toEqual(['run']);
@@ -151,6 +151,48 @@ describe('Somebody else computes', () => {
     a.net.leave();
     w.run(2);
     expect([b.log.filter((x) => !x.startsWith('left')), b.net.host, b.net.own.length]).toEqual([[], true, 1]);
+  });
+
+  it('whoever leaves in the very moment in which a page takes over is gone, and holds nobody up', () => {
+    for (let ms = 0; ms <= 120; ms += 1000 / 60) {
+      const w = new World(STEADY), [a, b] = lobby(w, GOOD, 1) as [Client, Client];
+      start(w, a);
+      expect(who([a, b])).toBe('server,server');
+      b.net.setMenu(1);
+      const hosting = (w.rooms.find(CODE) as unknown as { hosting: { handover: boolean } }).hosting;
+      w.until(() => hosting.handover);
+      w.run(ms / 1000);
+      b.net.leave();
+      w.run(5);
+      expect([a.net.pause, w.room.members.length], `${Math.round(ms)} ms after it began`).toEqual([null, 1]);
+    }
+  });
+
+  it('the server begins anew: everybody meets in the lobby again, under the same code and as they were', () => {
+    const w = new World(STEADY), [a, b] = lobby(w, 0, 0) as [Client, Client];
+    b.net.choose(1, 'medic');
+    start(w, a);
+    w.restart();
+    w.run(8);
+    expect([a, b].map((c) => [c.net.code, c.net.running, c.net.sim, c.net.own.length, c.log.filter((l) => l === 'lobby' || l.startsWith('end'))])).toEqual([a, b].map(() => [CODE, false, null, 1, ['lobby']]));
+    expect(a.net.chars[b.net.own[0]!]).toBe('medic');
+    a.net.send({ t: 'start' });
+    b.net.send({ t: 'start' });
+    w.run(1);
+    b.net.setMenu(b.net.own[0]!);
+    w.run(1);
+    expect([a.net.pause?.by, b.net.menuOver]).toEqual([b.net.own[0], false]);
+  });
+
+  it('a page that was loaded again after it goes there as well, and a room that never was stays none', () => {
+    const w = new World(STEADY), [a] = lobby(w, 0) as [Client], { token } = a.net;
+    a.frozen = true;
+    w.restart();
+    const again = w.client(run), wrong = w.client(run);
+    again.net.resume(token, CODE, 1, ['medic']);
+    wrong.net.join('ABCD', 1);
+    w.run(3);
+    expect([again.net.code, again.net.chars[0], again.log.filter((l) => l.startsWith('end')), wrong.log]).toEqual([CODE, 'medic', [], ['end notFound']]);
   });
 
   it('a direct line that loses every twentieth message loses no step of whoever plays', () => {

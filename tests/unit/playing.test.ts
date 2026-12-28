@@ -3,7 +3,7 @@ import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { GRACE_SECONDS, IDLE_SECONDS, Room, type Link, type Member } from '../../server/room';
+import { GRACE_SECONDS, IDLE_SECONDS, LOBBY_SECONDS, Room, type Link, type Member } from '../../server/room';
 import { encodeInput } from '../../src/net/protocol';
 import { BTN_PRIMARY, type PlayerInput } from '../../src/sim/sim';
 
@@ -94,12 +94,12 @@ describe('Room.playing', () => {
   it('in the lobby a place waits as well: the page may only be loading again', () => {
     const [room, a] = open(), b = room.join(link(), 'b', 1) as Member;
     room.disconnect(b);
-    wait(room, GRACE_SECONDS - 1);
+    wait(room, LOBBY_SECONDS - 1);
     // A friend with the code takes a place of their own
     const c = room.join(link(), 'c', 1) as Member;
     expect([c.own, room.resume(link(), 'b')?.own]).toEqual([[2], [1]]);
     room.disconnect(b);
-    wait(room, GRACE_SECONDS + 1);
+    wait(room, LOBBY_SECONDS + 1);
     expect(room.members).toEqual([a, c]);
   });
 

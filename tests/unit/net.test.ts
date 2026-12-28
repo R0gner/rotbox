@@ -160,14 +160,15 @@ describe('Online game', () => {
     expect(p.x - x).toBeGreaterThan(60);
   });
 
-  it('whoever was away while the run ended is out, with a connection that only looked broken they are in the lobby', () => {
+  it('whoever was away while the run ended is in the lobby again as soon as the line is back', () => {
     const w = new World(40), a = w.client(), b = w.client(), c = w.client();
     a.net.create(1); w.run(0.2); b.net.join('TEST', 1); c.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
     b.cut(true); c.cut(true, false);
     a.net.send({ t: 'lobby', pid: 0 }); w.run(2);
-    expect(b.log.at(-1)).toBe('end lost');
-    expect(a.net.seats).toEqual(['here', 'empty', 'remote', 'empty']);
-    expect([c.net.sim, c.net.running, c.net.seats]).toEqual([null, false, ['remote', 'empty', 'here', 'empty']]);
+    // The place of b was given away, but it takes a new one
+    expect([b.log.at(-1), b.net.sim, b.net.own]).toEqual(['lobby', null, [1]]);
+    expect(a.net.seats).toEqual(['here', 'remote', 'remote', 'empty']);
+    expect([c.net.sim, c.net.running, c.net.seats]).toEqual([null, false, ['remote', 'remote', 'here', 'empty']]);
     expect(c.log).toContain('lobby');
   });
 

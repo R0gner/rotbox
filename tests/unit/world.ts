@@ -18,7 +18,7 @@ const gameIn = (where: unknown): OnlineGame | null => (where as { runner: { game
 /** Server and clients in simulated time with latency and jitter. Messages stay in order like on a real WebSocket. */
 export class World {
   ms = 0;
-  readonly rooms: Rooms;
+  rooms: Rooms;
   private queue: { at: number; n: number; fn: () => void }[] = [];
   private n = 0;
   /** Of all lines together */
@@ -33,8 +33,11 @@ export class World {
   /** more: hiccups. seed: another row of delays. start: what every run begins with */
   constructor(readonly ping: number, readonly jitter = 0, private readonly more: Omit<LineShape, 'ping' | 'jitter'> = {}, seed = 7, private readonly start = 4242) {
     this.random = row(seed);
-    this.rooms = new Rooms(this.rules(false), { build: 'test', random: () => this.letters.shift() ?? this.random() });
+    this.rooms = this.server();
   }
+  private server(): Rooms { return new Rooms(this.rules(false), { build: 'test', random: () => this.letters.shift() ?? this.random() }); }
+  /** A new version of the server: it knows nothing any more */
+  restart(): void { this.rooms = this.server(); for (const c of this.clients) c.cut(true, false); }
   rules(near: boolean) { return rules(place(near, () => this.start)); }
   /** As it is computed right now, wherever that is. Between two of them it is the one before. */
   get room(): Room {

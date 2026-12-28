@@ -13,6 +13,8 @@ import { Guests } from './guests';
 
 /** A disconnected player's character is played by a bot for this long, then the slot becomes free */
 export const GRACE_SECONDS = 90;
+/** The same in the lobby while others are there: long enough to load the page again, but whoever has closed it is soon gone. Not in a visit. */
+export const LOBBY_SECONDS = 10;
 /** Whoever has not done anything for this long has only forgotten to close the page. See Room.playing */
 export const IDLE_SECONDS = 15 * 60;
 /** So many events wait for a connection that does not keep up. After that it gets the whole state once it is free again. */
@@ -519,7 +521,8 @@ export class Room {
     this.frame++;
     for (const m of this.members) if (m.link) m.idle++;
     if (!this.connected) return; // nobody is watching: pause
-    for (const m of [...this.members]) if (!m.link && ++m.awayFor > GRACE_SECONDS * HZ) this.leave(m);
+    const keeps = this.sim || this.guests ? GRACE_SECONDS : LOBBY_SECONDS;
+    for (const m of [...this.members]) if (!m.link && ++m.awayFor > keeps * HZ) this.leave(m);
     const sim = this.sim;
     if (!sim) return;
 
