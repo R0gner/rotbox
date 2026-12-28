@@ -1,6 +1,6 @@
 /** Claws, Scythe, Wraith Walk, Bat Form and Blood Nova at every level. The rules are in src/sim/levels/undead.ts. */
 import { ghost } from '../../sim/content';
-import { BAT, BLOOD, CLAWS, ELDER, FED, GHOST, LAST, MOON, REAPER, SCREAM, THROWN, apart, chosen, clots, dueSouls, moon, roosting, sheaf } from '../../sim/levels/undead';
+import { BAT, BLOOD, CLAWS, ELDER, FED, GHOST, HOOKED, LAST, MOON, PROWL, REAPED, REAPER, SCREAM, SHRED, THROWN, WARD, apart, chosen, clots, dueSouls, moon, roosting, sheaf } from '../../sim/levels/undead';
 import type { FormEvent, Player, Sim } from '../../sim/sim';
 import type { Synth } from '../../synth';
 import { effect } from '../../voices';
@@ -46,7 +46,7 @@ function hand(g: Ctx, nail: string, tip: string, palm: string, long: number, thi
 }
 /** Four scratches across the way of the hand, and what runs out of them */
 const scratches = (tint: number, drops: number): Strikes => (r, p, marks, _hits, _x, _y, mode) => {
-  const deep = mode === FED ? 1.5 : 1;
+  const deep = mode & FED ? 1.5 : 1;
   for (const m of marks) {
     const a = Math.atan2(m.y - p.y, m.x - p.x), across = a + Math.PI / 2 + rnd(-0.25, 0.25);
     for (let i = 0; i < 4; i++) {
@@ -54,7 +54,7 @@ const scratches = (tint: number, drops: number): Strikes => (r, p, marks, _hits,
       r.emit({ tex: r.atlas.cut, x: m.x + Math.cos(a) * d, y: m.y + Math.sin(a) * d, rot: across, life: 0.17 + i * 0.02, size: 0.36 * deep, grow: 0.5, tint: i % 2 ? tint : 0xffe4ea, glow: true, drag: 0 });
     }
     spill(r, m.x, m.y, drops * deep, 150, 0.8);
-    if (mode === FED) ring(r, m.x, m.y, tint, 0.2, 2.4, 0.16);
+    if (mode & FED) ring(r, m.x, m.y, tint, 0.2, 2.4, 0.16);
   }
 };
 /** The deeper the wounds, the faster it drips onto the ground */
@@ -301,18 +301,52 @@ export const blood: LevelLooks = {
       {
         // Notched nails, and what is on them does not come off any more
         art: (g) => { hand(g, '#f4eef8', '#d01830', '#e9e3ee', 27, 1.6); for (const y of [-7, -2.3, 2.3, 7]) circle(g, 13, y, 1, '#d01830'); },
+        // Crimson blood beads on the wrist
+        gear: (g) => { for (const y of [-3.4, 3.4]) circle(g, 0, y, 1.9, '#ff2a40', 0.8); },
         strike: scratches(0xff3a50, 3), frame: drip,
         sounds: { strike: effect('strike', 0.3, (s) => rake(s, 0.95, 1), { trim: -2 }) },
+        or: {
+          // Pale gold feral bands on the wrist
+          gear: (g) => { rr(g, -2.5, -5.2, 3.2, 10.4, 1, '#ffe082', DARK, 0.8); },
+          frame(r, _sim, p, _v, x, y, dt) {
+            if (p.using <= 0 || !p.moving || dt <= 0) return;
+            const back = p.dashA + Math.PI;
+            if (Math.random() < 0.65) r.emit({ tex: r.atlas.cut, x: x + Math.cos(back) * 14 + rnd(-8, 8), y: y + Math.sin(back) * 14 + rnd(-8, 8), vx: Math.cos(back) * 150, vy: Math.sin(back) * 150, rot: back, life: 0.2, size: 0.5, tint: 0xffe082, glow: true, drag: 2 });
+          },
+          special: {
+            [PROWL]: {
+              strike(r, p, marks) {
+                for (const m of marks) r.emit({ tex: r.atlas.cut, x: m.x, y: m.y, rot: p.face, life: 0.18, size: 0.65, tint: 0xffe082, glow: true });
+              },
+            },
+          },
+          modes: { [PROWL]: { swing: effect('swing', 0.2, (s) => { s.burst(0.14, 0.5, 'bandpass', 1100, 3200, 2, 0, 0.02); s.thump(190, 90, 0.06, 0.45); }, { trim: -3 }) } },
+        },
       },
       {
         // Dark nails, a mouth in the palm
         art: (g) => { hand(g, '#5b1626', '#ff3048', '#2a1018', 29, 2); g.beginPath(); g.ellipse(2.4, 0, 2.2, 3.4, 0, 0, 7); g.fillStyle = '#ff3048'; g.fill(); for (const y of [-1.8, 0, 1.8]) shape(g, [4.2, y - 0.8, 4.2, y + 0.8, 2, y], '#ffffff', DARK, 0.4); },
+        // Fang-ring on the palm
+        gear: (g) => { circle(g, 3.5, 0, 2.4, '#ff3048', 0.8); circle(g, 3.5, 0, 1, '#ffffff', 0); },
         frame: sated(RED),
         forms: {
           [CLAWS.gulp](r, e, sim) { const p = owner(sim, e); if (p) bleed(p, e.x, e.y, 7); ring(r, e.x, e.y, RED, 0.9, -2.8, 0.26); r.light(e.x, e.y, 170, RED, 0.2); },
         },
         modes: { [FED]: { swing: effect('swing', 0.22, (s) => { for (let i = 0; i < 3; i++) s.burst(0.11, 0.6, 'bandpass', 800 + i * 220, 2300, 1.8, i * 0.022, 0.03); }), strike: effect('strike', 0.36, (s) => { rake(s, 0.8, 1.4); s.driven(2.4, 0.7, (d) => d.thump(150, 56, 0.15, 1, 0.01)); }, { room: 'near' }) } },
         formSounds: { [CLAWS.gulp]: effect('strike', 0.42, (s) => { s.tone('sine', 190, 88, 0.13, 0.8, 0, { attack: 0.02 }); s.tone('sine', 150, 260, 0.12, 0.7, 0.15, { attack: 0.02 }); s.squelch(0.2, 0.5, 420, 0.02); }, { trim: -2, gate: 160 }) },
+        or: {
+          // Splayed outer spurs on the sides of the claws
+          gear: (g) => { for (const s of [-1, 1]) shape(g, [6, s * 5, 16, s * 11, 11, s * 4], '#ff9ab0', DARK, 0.8); },
+          special: {
+            [SHRED]: {
+              strike(r, p, _marks, hits) {
+                if (!hits) return;
+                for (const off of [-1.5, -0.75, 0, 0.75, 1.5]) r.emit({ tex: r.atlas.cut, x: p.x + Math.cos(p.face + off) * 48, y: p.y + Math.sin(p.face + off) * 48, rot: p.face + off + Math.PI / 2, life: 0.24, size: 1.05, tint: 0xff6a84, glow: true });
+              },
+            },
+          },
+          modes: { [SHRED]: { swing: effect('swing', 0.24, (s) => { for (let i = 0; i < 4; i++) s.burst(0.08, 0.5, 'bandpass', 2200 - i * 280, 900, 1.5, i * 0.018, 0.008); }, { trim: -2 }) } },
+        },
       },
       {
         // Nails of blood, twice as thick, that never quite dry
@@ -337,17 +371,66 @@ export const blood: LevelLooks = {
       {
         // Straw and brass
         art: (g) => shaft(g, '#7a5a2c', '#d9b45a'), extra: 'scytheEars',
-        frame: ears(0xffe9a0),
+        // Golden sheaf-band on the mid-shaft
+        gear: (g) => { rr(g, 28, -3.2, 6, 6.4, 1.2, '#ffe9a0', DARK, 0.9); },
+        strike: reaped(0xffe9a0), frame: ears(0xffe9a0),
+        special: { [REAPED]: { strike: reaped(0xffd860) } },
         sounds: { swing: effect('swing', 0.55, (s) => sweepUp(s, 0.86), { trim: 2 }) },
+        or: {
+          // Pale straw wind-guard fins on the mid-shaft
+          gear: (g) => { for (const s of [-1, 1]) shape(g, [26, s * 2, 34, s * 8, 40, s * 2], '#e8f4ff', DARK, 0.9); },
+          special: {
+            [WARD]: {
+              strike(r, p, marks) {
+                for (const m of marks) {
+                  const a = Math.atan2(m.y - p.y, m.x - p.x);
+                  r.emit({ tex: r.atlas.cut, x: m.x, y: m.y, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, rot: a + Math.PI / 2, life: 0.22, size: 0.95, tint: 0xd8f4ff, glow: true });
+                }
+                ring(r, p.x + Math.cos(p.face) * 44, p.y + Math.sin(p.face) * 44, 0xd8f4ff, 0.4, 3.6, 0.22, 0.65);
+              },
+            },
+          },
+          modes: { [WARD]: { swing: effect('swing', 0.48, (s) => { s.burst(0.36, 0.65, 'bandpass', 950, 2600, 1.6, 0, 0.12); s.thump(150, 62, 0.14, 0.7); }, { trim: 1 }) } },
+        },
       },
       {
         art: (g) => shaft(g, '#1f1d2a', '#8f98b0'), extra: 'scytheDue',
+        // Pale death-bead near the grip
+        gear: (g) => { circle(g, 10, 0, 3.2, '#dfe8ff', 1); circle(g, 10, 0, 1.3, '#1f1d2a', 0); },
         trail: { tint: 0xc8d4ff }, strike: reaped(0xdfe8ff), frame: ears(0xdfe8ff),
         forms: {
           [REAPER.due]: death(0xdfe8ff),
           [REAPER.bell]: (r, e) => ring(r, e.x, e.y, 0xaab8e0, 0.4, 3.4, 0.4, 0.35),
         },
         formSounds: { [REAPER.bell]: effect('strike', 1.4, (s) => toll(s, 392), { room: 'far', trim: -3, gate: 250 }) },
+        or: {
+          // Silver chain links wound near the grip
+          gear: (g) => { for (const x of [6, 12]) rr(g, x, -3.6, 3.6, 7.2, 1.2, '#b8e8ff', DARK, 0.9); },
+          special: {
+            [HOOKED]: {
+              strike(r, p, marks) {
+                for (const m of marks) {
+                  const a = Math.atan2(p.y - m.y, p.x - m.x);
+                  r.emit({ tex: r.atlas.cut, x: m.x, y: m.y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, rot: a, life: 0.2, size: 0.85, tint: 0xb8e8ff, glow: true });
+                }
+              },
+            },
+          },
+          forms: {
+            [REAPER.hook](r, e) {
+              const cx = Math.cos(e.a), cy = Math.sin(e.a), dist = Math.max(80, e.n * 2);
+              for (let d = 48; d <= dist; d += 26) r.emit({ tex: r.atlas.cut, x: e.x + cx * d, y: e.y + cy * d, vx: -cx * 110, vy: -cy * 110, rot: e.a, life: 0.22, size: 0.55, tint: 0xb8e8ff, glow: true });
+              r.emit({ tex: r.atlas.extra.moonBlade!, x: e.x + cx * dist, y: e.y + cy * dist, vx: -cx * 260, vy: -cy * 260, rot: e.a, life: 0.26, size: 0.95, tint: 0xb8e8ff, glow: true });
+              ring(r, e.x + cx * dist, e.y + cy * dist, 0xb8e8ff, 0.2, 2.4, 0.22);
+            },
+          },
+          formSounds: {
+            [REAPER.hook]: effect('strike', 0.42, (s) => {
+              s.burst(0.22, 0.45, 'bandpass', 1800, 750, 2.2, 0, 0.04);
+              for (let i = 0; i < 4; i++) s.ring(1300 + i * 210, 0.08, 0.14, 0.03 + i * 0.035);
+            }, { room: 'near', trim: -2, gate: 90 }),
+          },
+        },
       },
       {
         art: (g) => shaft(g, '#4a0f2c', '#ff7ab0'), extra: 'scytheMoon',
