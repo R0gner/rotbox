@@ -13,7 +13,7 @@
 .arsenal .held { padding: 2px 5px; }
 .held.goes { border: 2px dashed #ffb03a !important; } .held.goes.cur { border-color: var(--c) !important; }
 .held > em { line-height: 0; } .held .tier { font-size: 14px; }
-.held :is(.corner, .pips, .say, .new, .up > :is(.icon, em), .up > span:not(.lacks, .coins), .up ~ .up), .held .what > :not(.tier) { display: none; }
+.held :is(.corner, .pips, .say, .cost, .new, .up > :is(.icon, em), .up > span:not(.lacks, .coins), .up ~ .up), .held .what > :not(.tier) { display: none; }
 .held > :is(.learn, .ups) { grid-column: 1 / -1; }
 /* How far it is on its way to the next level. Full, the level is there to be bought. */
 .learn { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; } .learn i { display: block; height: 100%; border-radius: 3px; background: #7f9cc4; } .learn.full i { background: var(--better); }
@@ -27,7 +27,7 @@
 .arsenal .held.open:not(.poor) { border-color: color-mix(in srgb, var(--better) 55%, transparent); background: color-mix(in srgb, var(--better) 22%, transparent); }
 .arsenal .held.open.cur { border-color: var(--c); box-shadow: 0 0 0 2px var(--c); }
 .up { display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--better); font-size: 12px; line-height: 14px; } .up .icon { width: 11px; height: 11px; margin: 0; } .up .coins .icon { width: 13px; height: 13px; margin: 0 0 0 2px; }
-.arsenal .up strong { overflow: hidden; } .arsenal .up .coins { color: var(--coin); } .held.poor .up { color: var(--ink); } .up .lacks { font-weight: 700; white-space: nowrap; } .held.tried .up :is(strong, .lacks, .coins) { color: #ff8a78; }
+.arsenal .up strong { overflow: hidden; } .arsenal .up .coins { color: var(--coin); } .held.poor .up { color: var(--ink); } .up .lacks { font-weight: 700; white-space: nowrap; } .held.tried :is(.cost, .up strong, .lacks, .coins) { color: #ff8a78; }
 .stash { --icon: 20px; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; max-height: 55px; overflow: hidden auto; } .stash.lots { --icon: 16px; }
 .stash button { display: flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 2px !important; } .stash .icon { margin: 0; } .stash small { font-size: 11px; font-weight: 700; } .stash small:first-of-type:not(.brief) { margin-left: 1px; }
 /* Everything about one thing and the question have the room of the small one */
@@ -58,13 +58,26 @@
   .wide .col > .arsenal { gap: 4px; } .wide .held.weapon { gap: 3px 8px; padding: 4px 8px; } .wide .held { --icon: 34px; font-size: 12px; } .wide .held .what > b { font-size: 14px; } .wide .up { min-height: 22px; font-size: 12.5px; } .wide .held.ability { min-height: 34px; padding: 2px 8px; --icon: 26px; } .wide .new { -webkit-line-clamp: 2; }
 }
 @media (max-height: 700px) { .wide .new { -webkit-line-clamp: 1; } .wide .stash { min-height: 27px; } }
+/*
+ * Two next to each other, and a weapon whose next level can be one of two: the price is the same for both, so it is said once, and the names have
+ * the buttons for themselves. In a low window what they do goes first, the page with the choice says it.
+ */
+@container col (max-width: 860px) {
+  .wide .held.fork.open > .say { grid-column: 1 / 4; } .wide .held.fork > .cost { display: block; grid-column: 4; justify-self: end; font-size: 13.5px; line-height: 1.2; } .wide .held.weapon.fork.fork.fork .up strong { display: none; }
+  .wide .held.fork > .ups { grid-auto-columns: minmax(min-content, 1fr); gap: 4px; } .wide .fork .up { gap: 4px; padding: 0 4px; } .wide .fork .up > span { min-width: 0; line-height: 1.15; }
+}
+/* The outline of the sign says already that the level is unlocked */
+@container col (max-width: 860px) { .wide .fork.poor .got { display: none; } }
+@container col (max-width: 640px) { .wide .held.weapon.fork .up > .icon { display: none; } }
+@media (max-height: 900px) { @container col (max-width: 860px) { .wide .fork .new { -webkit-line-clamp: 1; } } }
+@media (max-height: 700px) { @container col (max-width: 860px) { .wide .fork.open .new { display: none !important; } } }
 /* Two next to each other in a window that is not large: the offers are as narrow as with four */
 @container col (max-width: 760px) {
   .wide .page { font-size: 12.5px; }
   .wide .col nav button, .wide nav button { padding-inline: 2px; font-size: 11px; } .wide .offer { column-gap: 7px; padding: 0 6px; } .wide .offer b { font-size: 13.5px; } .wide .offer p { gap: 2px 3px; } .wide .offer p i { padding: 0 4px; font-size: 11px; }
   .wide .deal { --lock: 40px; --details: 96px; gap: 3px; } .wide .deal > * { gap: 5px; padding: 0 3px; font-size: 12.5px; } .wide .deal .also, .wide .deal [data-lock] span { display: none; } .wide .deal [data-lock] .icon { display: inline-block; } .wide .deal:has(.press) { --details: 106px; } .wide .deal button:has(.press) { gap: 4px; padding: 0 2px; } .wide .deal.worded { --lock: 62px; } .wide .deal.worded [data-lock] .icon { display: none; }
   .wide .row.btn { gap: 5px; padding: 0 3px; font-size: 12.5px; } .wide .pairs { column-gap: 7px; }
-  .wide .held.weapon .what { grid-column: 2 / -1; } .wide .held.weapon .pips { grid-column: 2; } .wide .held.weapon .corner { grid-area: 2 / 3; align-self: center; } .wide .held.weapon.open .what { grid-column: 2 / 4; } .wide .held.ability { gap: 7px; } .wide .held.ability .lacks .word { display: none; } .wide .held.ability .up { padding: 0 7px; } .wide .held.ability .up .lacks::before { content: '-'; } .wide .rise { padding: 0 6px; font-size: 19px; line-height: 24px; } .wide .held.ability .what { white-space: nowrap; overflow: hidden; } .wide .held.ability small { overflow: hidden; text-overflow: ellipsis; }
+  .wide .held.weapon .what { grid-column: 2 / -1; } .wide .held.weapon .pips { grid-column: 2; } .wide .held.weapon .corner { grid-area: 2 / 3; align-self: center; } .wide .held.weapon.open .what { grid-column: 2 / 4; } .wide .held.ability { gap: 7px; } .wide .held.ability.open .which-one { display: none; } .wide .held.ability .lacks .word { display: none; } .wide .held.ability .up { padding: 0 7px; } .wide .held.ability .up .lacks::before { content: '-'; } .wide .rise { padding: 0 6px; font-size: 19px; line-height: 24px; } .wide .held.ability .what { white-space: nowrap; overflow: hidden; } .wide .held.ability small { overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* ── The question before a weapon is replaced ── */
@@ -123,7 +136,7 @@
 /* Below the bar of a browser: a whole card fits at once */
 @media (max-height: 350px) { .touch .forms-two canvas { aspect-ratio: 3.4; } .touch .forms-two.exact button { gap: 1px; padding: 3px 8px; font-size: 12px; } .touch .forms-two.exact button > b { font-size: 15px; } .touch .forms-two.exact .purpose { font-size: 12px; } .touch .forms-two .pairs { font-size: .88em; line-height: 1.15; row-gap: 0; } }
 /* No room for the word: a minus says it. The large panel only has it next to an ability. */
-@container col (max-width: 400px) { .lacks .word { display: none; } .up .lacks::before { content: '-'; } .rise { gap: 2px; padding: 0 4px; font-size: 16px; line-height: 19px; } .rise .icon { width: 11px; height: 11px; } }
+@container col (max-width: 400px) { .arsenal .held.open { padding-inline: 3px; } .lacks .word { display: none; } .up .lacks::before { content: '-'; } .rise { gap: 2px; padding: 0 4px; font-size: 16px; line-height: 19px; } .rise .icon { width: 11px; height: 11px; } }
 /* Several players with hardly any room: the four with levels come first, the items are in the details */
 @container col (max-width: 260px) { .offer .what { line-height: 16px; row-gap: 0; } .touch #shop .offer .what { line-height: 16px; row-gap: 0; } .offer p i { line-height: 14px; } .arsenal { gap: 3px; } .arsenal .held { padding: 2px 3px; gap: 0 2px; } .arsenal .held.open { padding-inline: 1px; } .rise { z-index: 1; justify-self: end; gap: 1px; padding: 0 2px; border-width: 1px; font-size: 15px; line-height: 20px; } .rise .icon { width: 9px; height: 9px; } }
 @media (max-height: 520px) {
