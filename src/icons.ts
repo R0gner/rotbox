@@ -8,8 +8,8 @@ import type { AbilityId, Category, CharacterId, EnemyId, Feed, ItemId, PassiveId
 
 /** Signs have one colour, that of the text around them */
 export const SIGNS = [
-  'check', 'closed', 'controller', 'copy', 'cross', 'crown', 'dead', 'demo', 'down', 'erase', 'flask', 'heart', 'keyboard', 'left', 'locked', 'many', 'moment', 'mouse', 'move', 'one', 'open', 'pause', 'play', 'press-stick',
-  'ps-circle', 'ps-cross', 'ps-square', 'ps-triangle', 'reach', 'reset', 'right', 'shield', 'shift', 'space', 'sparkle', 'speed', 'swords', 'thumb-down', 'thumb-up', 'touch', 'unlocked', 'up',
+  'blade', 'bolt', 'bullet', 'burst', 'check', 'closed', 'controller', 'copy', 'cross', 'crown', 'dead', 'demo', 'dice', 'down', 'erase', 'flask', 'heal', 'heart', 'keyboard', 'left', 'locked', 'many', 'moment', 'moon', 'mouse',
+  'move', 'one', 'open', 'pause', 'play', 'press-stick', 'ps-circle', 'ps-cross', 'ps-square', 'ps-triangle', 'push', 'reach', 'reset', 'right', 'shield', 'shift', 'space', 'sparkle', 'speed', 'spikes', 'swords', 'thumb-down', 'thumb-up', 'touch', 'unlocked', 'up', 'zombie',
 ] as const;
 export type SignId = (typeof SIGNS)[number];
 export const THINGS = ['barrel', 'coin', 'crate', 'generator', 'icebarrel', 'medcrate', 'medkit', 'supply', 'voltbarrel'] as const;
@@ -29,7 +29,7 @@ const byName = (files: Record<string, string>) => new Map(Object.entries(files).
  * would be a hundred elements. The browser keeps the loaded picture and shows it again at once when a menu is rebuilt.
  */
 const PICTURES = byName(import.meta.glob<string>(['./icons/*.svg', '!./icons/ui-*.svg'], { eager: true, query: '?url&no-inline', import: 'default' }));
-/** Signs are part of the page, only there they can take on the colour of the text. All together they are 8 KB. */
+/** Signs are part of the page, only there they can take on the colour of the text. All together they are 10 KB. */
 const DRAWN = byName(import.meta.glob<string>('./icons/ui-*.svg', { eager: true, query: '?raw', import: 'default' }));
 
 function find(files: ReadonlyMap<string, string>, name: string): string {

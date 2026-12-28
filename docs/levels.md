@@ -853,6 +853,12 @@ Two people played the first forms. They liked having two, but not choosing: too 
 6. **One line,** 45 characters at most in both languages, one sentence, no numbers. What it does, not how it feels.
 7. **Numbers are for the details**, together with `what`, the longer text. There they are complete: what changes with the value before and after, how often, how far, how long, and for whom not. All of them come from `facts` in the rules, none is typed into a text.
 
+Everything else that is read between two waves keeps to the same: one line, what it does for me, the rest in the details. Names keep their character, only the line below them is short.
+
+- **Items** have no text to write for it. `glanceOf()` in `src/omentext.ts` builds the line out of the entry in `ITEMS`: the good half green, the catch red, each thing with its picture (`STAT_SIGNS`, `OMEN_SIGNS`) and the words of `t.glance`. Together they have 60 characters at most (`GLANCE_MOST`). Where the built halves are longer, `glance.items` has shorter ones. In a narrow column the same is said in single words, `glance.brief`, and where not even those fit, with the pictures. The catch is never only in the details.
+- **Abilities** have `short` beside `desc`, 60 characters at most, and a `line` for every level, 45 at most.
+- **Whatever a line leaves out is in the details, complete and exact**: values before and after, how long, how often, for whom not. `tests/unit/glance.test.ts` holds the lengths.
+
 | Purpose | Card says | Means | Example |
 |---|---|---|---|
 | `many` | Many | hits more of them at once | Whirlwind, Barn Door |
