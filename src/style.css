@@ -376,7 +376,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .offer p i { overflow: hidden; text-overflow: ellipsis; padding: 0 5px; border-radius: 5px; background: rgba(0, 0, 0, .28); font-size: 11.5px; line-height: var(--chip); font-weight: 700; font-style: normal; }
 /* The line of a chip is low, a coin that is lifted there as elsewhere stands too high */
 .offer p .coins .icon { margin-top: 0; }
-.offer p i.lead { flex: none; padding: 0; background: none; color: #ffcf63; } .offer p i.form { color: #ffcf63; } .offer p i.goes { background: rgba(255, 170, 40, .2); color: #ffc163; }
+.offer p i.lead { flex: none; padding: 0; background: none; color: #ffcf63; } .offer p i.form { color: #ffcf63; } .offer p .purpose { display: inline-flex; } .offer p i.goes { background: rgba(255, 170, 40, .2); color: #ffc163; }
 .offer.cur { border-color: var(--c); background: color-mix(in srgb, var(--c) 17%, transparent); }
 .offer.sold > *, .offer.useless > * { opacity: .4; }
 /* Its room is always there. The words need all of the width, so it stands below the picture. For fingers it is at the end of the line, see phone.css. */
