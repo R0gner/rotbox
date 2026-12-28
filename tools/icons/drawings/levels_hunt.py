@@ -1,5 +1,5 @@
 """Levels of the hunt: bow, crossbow, triple bow, leap, the dog and the dive roll"""
-from kit import Icon, blob, box, ell, flame, icon, poly, star, sweep, tube
+from kit import HEART, Icon, blob, box, ell, flame, icon, poly, star, sweep, tube
 
 
 # --- Bows: the arrow flies along +x --------------------------------------------------------------------
@@ -123,6 +123,25 @@ def harpoon():
     return k
 
 
+@icon('weapon-crossbow-2b')
+def quick_crank():
+    k = Icon('weapon-crossbow-2b')
+    # A chunky brass gear crank winding a bolt at speed
+    k.part(sweep(4, 2, 58, 195, 340, 4, 16, 7), 'gold', line=3.4)
+    k.part(poly([(44, -22, 2), (64, 4, 2), (34, 8, 2)]), 'gold', lo=4, line=3.2)
+    k.part(star(8, 42, 30, x=-4, y=8), 'gold', lo=8, hi=4)
+    k.part(ell(-4, 8, 20), 'steel', lo=5, line=3.2)
+    k.part(ell(-4, 8, 9), 'gun', line=3)
+    # Crank arm and handle sticking up-right
+    k.part(tube([(-4, 8, 13), (26, -16, 11)]), 'steel+', lo=4, line=3.2)
+    k.part(box(18, -32, 34, 16, 6), 'wood', lo=5, hi=3)
+    # A fast bolt shooting diagonally above
+    with k.at(2, -32, -30):
+        k.part(box(-48, -5, 72, 10, 2), 'steel', lo=3, line=3)
+        k.part(poly([(46, 0, 1), (18, -16, 2), (24, 0, 2), (18, 16, 2)]), 'gold+', lo=5, line=3)
+    return k
+
+
 @icon('weapon-crossbow-3')
 def tripwire():
     k = Icon('weapon-crossbow-3')
@@ -138,6 +157,22 @@ def tripwire():
         k.part(poly([(-22, 24, 3), (51, 24, 3), (50, 35, 4), (-22, 35, 4)]), 'gun', lo=3)
     k.limb('M-54,18C-30,24 20,30 54,18', 5.5, 'glass', line=3.4)
     k.line('M-30,-4L-42,-14M-34,-24L-48,-26', 'bone', 5)
+    return k
+
+
+@icon('weapon-crossbow-3b')
+def first_strike():
+    k = Icon('weapon-crossbow-3b')
+    # A full crimson heart cracked open by a gleaming gold crossbow bolt
+    with k.at(-6, 4, -8, .92):
+        k.part(HEART, 'red', lo=10, hi=5)
+    k.part(star(6, 36, 14, x=8, y=-6), 'gold+', line=3.2)
+    with k.at(2, 0, -45):
+        k.part(box(-66, -6, 86, 12, 2), 'steel+', lo=4, line=3.2)
+        for s in (-1, 1):
+            k.part(poly([(-72, s * 15, 2), (-52, s * 15, 2), (-42, s * 3, 1), (-62, s * 3, 1)]), 'gold', line=3)
+        k.part(poly([(70, 0, 1), (14, -24, 3), (26, 0, 3), (14, 24, 3)]), 'gold', lo=7, hi=4)
+        k.part(poly([(56, 0, 1), (22, -10, 2), (30, 0, 2), (22, 10, 2)]), 'bone+', line=2.6)
     return k
 
 
@@ -170,20 +205,49 @@ def crossfire():
     return k
 
 
+@icon('weapon-tribow-2b')
+def spark_arrows():
+    k = Icon('weapon-tribow-2b')
+    # Three arrows fanned out, with a bold jagged lightning bolt jumping across them
+    for a in (-26, 26, 0):
+        with k.at(-22, 22, a - 45):
+            arrow(k, -32, 66, 'orange', 8, 12, 'wood+', 'gold')
+    # Clean non-crossing lightning bolt cutting across the arrows
+    k.part(poly([
+        (-46, -24, 1), (-6, -24, 1), (-16, -2, 1), (20, -2, 1), (8, 18, 1), (46, 18, 1),
+        (16, 48, 1), (20, 26, 1), (-12, 26, 1), (-4, 8, 1), (-38, 8, 1),
+    ]), 'gold+', lo=6, hi=3)
+    return k
+
+
 @icon('weapon-tribow-3')
-def elements():
+def frost_arrows():
     k = Icon('weapon-tribow-3')
-    # Three heads: ice, a flame, a bolt of lightning
-    for a, c in ((-36, 'glass'), (36, 'gold'), (0, 'orange')):
-        with k.at(-38, 38, a - 45, 1):
-            k.part(box(14, -5, 60, 10, 2), 'wood+', line=3)
+    # A bold ice crystal star behind three frosted arrows
+    k.part(star(6, 54, 24, x=8, y=-8), 'glass', lo=6, hi=4)
+    k.part(star(6, 30, 14, x=8, y=-8), 'bone+', line=3)
+    for off, d in ((-20, -6), (20, -6), (0, 10)):
+        with k.at(off * .6, off * .6, -45):
+            k.part(box(-58 + d, -5, 78, 10, 2), 'wood+', line=3)
             for s in (-1, 1):
-                k.part(poly([(4, s * 12, 2), (22, s * 12, 2), (32, s * 1, 1), (12, s * 1, 1)]), c, line=3)
-    with k.at(-38, 38, -81):
-        k.part(poly([(112, 0, 2), (88, -18, 3), (70, 0, 3), (88, 18, 3)]), 'glass', lo=7, hi=4)
-    with k.at(-38, 38, -9):
-        k.part(poly([(114, -4, 1), (90, -20, 2), (92, -5, 1), (70, -4, 2), (94, 18, 2), (92, 4, 1)]), 'gold', lo=5)
-    flame(k, 28, -20, 45, .62)
+                k.part(poly([(-62 + d, s * 13, 2), (-44 + d, s * 13, 2), (-36 + d, s * 2, 1), (-54 + d, s * 2, 1)]), 'blue', line=2.8)
+            k.part(poly([(52 + d, 0, 1), (26 + d, -15, 2), (14 + d, 0, 2), (26 + d, 15, 2)]), 'glass+', lo=5, line=3.2)
+    return k
+
+
+@icon('weapon-tribow-3b')
+def piercing_arrows():
+    k = Icon('weapon-tribow-3b')
+    # One bright steel arrow ripping straight through three stacked plates in a row
+    for d in (-30, 2, 34):
+        with k.at(d * .7, -d * .7, -45):
+            k.part(box(-8, -32, 16, 64, 5), 'wood', lo=5, hi=3)
+            k.part(poly([(-8, -10, 1), (8, -16, 1), (8, 16, 1), (-8, 10, 1)]), 'soot', line=2.4)
+    with k.at(0, 0, -45):
+        k.part(box(-66, -6, 114, 12, 2), 'steel+', lo=4, line=3.2)
+        for s in (-1, 1):
+            k.part(poly([(-72, s * 16, 2), (-52, s * 16, 2), (-42, s * 3, 1), (-62, s * 3, 1)]), 'glass', line=3)
+        k.part(poly([(72, 0, 1), (38, -20, 2), (46, 0, 2), (38, 20, 2)]), 'glass+', lo=6, hi=3)
     return k
 
 
