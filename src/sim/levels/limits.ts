@@ -3,3 +3,5 @@
 export const MOST = 12;
 /** What a stun leaves of itself on the big ones */
 export const SHAKEN = { boss: 0.3, brute: 0.7 };
+/** Chilled zombies are this much slower */
+export const CHILL = 0.35;

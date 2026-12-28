@@ -528,7 +528,7 @@ export const de: Messages = {
     otherwise: 'Schaden sonst',
     labels: {
       often: 'Wie oft', same: 'Wie oft', blocks: 'Wie oft', kills: 'Wie oft', draws: 'Wie oft', after: 'Beginnt nach', wait: 'Erst warten', window: 'Zeit dafür', shots: 'Schüsse auf einmal', hit: 'Schaden dabei', strikes: 'Trifft bis zu', rate: 'Angriffstempo dabei', next: 'Nächster Angriff nach', spread: 'Streuung dabei', extra: 'Zusatzschaden', deals: 'Schaden davon', grows: 'Mehr pro Treffer', most: 'Höchstens', far: 'Am Ende des Wegs',
-      weak: 'Mehr Schaden von allen', passes: 'Fliegt weiter', passesLast: 'Mit der letzten Kugel', arc: 'Schlagwinkel', range: 'Reichweite dabei', reach: 'Kommt so weit', radius: 'Radius', targets: 'Gegner höchstens', push: 'Stößt zurück', stun: 'Betäubt für', flees: 'Flieht für', lasts: 'Hält an',
+      weak: 'Mehr Schaden von allen', below: 'Unter so viel Leben', passes: 'Fliegt weiter', passesLast: 'Mit der letzten Kugel', arc: 'Schlagwinkel', range: 'Reichweite dabei', reach: 'Kommt so weit', radius: 'Radius', targets: 'Gegner höchstens', push: 'Stößt zurück', stun: 'Betäubt für', flees: 'Flieht für', lasts: 'Hält an',
       slow: 'Bremst um', guard: 'Deckt einen Winkel von', through: 'Kommt bei dir an', friends: 'Kommt bei Freunden an', wears: 'Ein Biss kostet den Schild', shares: 'Geht weiter an alle ringsum', rest: 'Hält wieder nach', strength: 'Kommt zurück mit', full: 'Voll nach', mends: 'Heilt den Schild', move: 'Tempo beim Spannen', walk: 'Lauftempo dabei', bosses: 'Gegen Bosse',
     },
     each: 'Schaden je Schuss',
@@ -538,7 +538,7 @@ export const de: Messages = {
     every: (n) => (n === 1 ? 'jeder Angriff' : `jeder ${n}. Angriff`),
     same: (n) => `jeder ${n}. Treffer auf denselben`,
     kills: (n) => `jeder ${n}. Tote`,
-    draws: (n) => `jeder ${n}. volle Schuss`,
+    draws: (n) => (n === 1 ? 'jeder volle Schuss' : `jeder ${n}. volle Schuss`),
     times: (n) => (n === 1 ? 'einmal' : `${n}-mal`),
     perSecond: (v) => `${v} pro Sekunde`,
     only: (v) => `nur ${v}`, none: 'wirkt nicht',

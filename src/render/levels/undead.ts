@@ -1,6 +1,6 @@
 /** Raise Dead, Wand, Skull Staff and Soul Storm at every level. The rules are in src/sim/levels/undead.ts. */
 import { RISEN, UNITS, type UnitKind } from '../../sim/content';
-import { BEARERS, DREAD, EYE, EYE_OF, FORK, HYDRA, JOINED, LICH, MANY, NOTE, OPENS, PLAYS, RAISED, SKULL, STORM, STRAY, UNDERTOW, WAND, WATCH, again, climbing, limbs, shoulders, waiting } from '../../sim/levels/undead';
+import { BEARERS, DREAD, EYE, EYE_OF, FORK, FUSED, GRAVE_SHOT, HOUND, HYDRA, JOINED, LICH, MANY, NOTE, OPENS, PLAYS, RAISED, SKULL, STORM, STRAY, UNDERTOW, WAND, WATCH, WISP, again, climbing, limbs, shoulders, waiting } from '../../sim/levels/undead';
 import type { FormEvent, Player, Sim } from '../../sim/sim';
 import { SOURCE } from '../../sim/tally';
 import type { Unit } from '../../sim/units';
@@ -30,8 +30,9 @@ function drawn(r: Renderer, x: number, y: number, a: number, far: number, tint: 
 }
 /** Two rows of teeth that snap shut */
 function jaws(r: Renderer, x: number, y: number, a: number, tint: number, size: number): void {
-  for (const s of [-1, 1]) r.emit({ tex: r.atlas.extra.jaw!, x: x - Math.sin(a) * s * 11 * size, y: y + Math.cos(a) * s * 11 * size, vx: Math.sin(a) * s * 95 * size, vy: -Math.cos(a) * s * 95 * size, rot: a + (s < 0 ? 0 : Math.PI), life: 0.16, size, tint, drag: 6 });
-  r.emit({ tex: r.atlas.glow, x, y, life: 0.12, size: 0.35 * size, tint, glow: true });
+  for (const s of [-1, 1]) r.emit({ tex: r.atlas.extra.jaw!, x: x - Math.sin(a) * s * 15 * size, y: y + Math.cos(a) * s * 15 * size, vx: Math.sin(a) * s * 88 * size, vy: -Math.cos(a) * s * 88 * size, rot: a + (s < 0 ? 0 : Math.PI), life: 0.3, size, tint, drag: 5 });
+  ring(r, x, y, tint === 0xffffff ? SOUL : tint, 0.2, 2.4 * size, 0.26);
+  r.emit({ tex: r.atlas.glow, x, y, life: 0.22, size: 0.55 * size, tint: tint === 0xffffff ? SOUL : tint, glow: true });
 }
 
 // ── Raise Dead ─────────────────────────────────────────────────────
@@ -269,6 +270,12 @@ export const undead: LevelLooks = {
       g.beginPath(); g.moveTo(-19, 0); g.quadraticCurveTo(0, -19, 19, 0); g.quadraticCurveTo(0, 19, -19, 0); g.closePath(); g.fillStyle = '#eaffb0'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#0a1a12'; g.stroke();
       circle(g, 2, 0, 7.4, '#4fbf3a', 1.4); g.beginPath(); g.ellipse(3, 0, 2.2, 6.4, 0, 0, 7); g.fillStyle = '#06120c'; g.fill(); circle(g, 5, -3, 1.5, '#ffffff');
     }],
+    // A pale skeletal hand reaching up out of a grave patch
+    graveHand: [26, 30, (g) => {
+      for (const [x, y] of [[-7, -11], [-2.5, -13], [2.5, -13], [7, -10]] as const) bone(g, x * 0.5, 4, x, y, 2.4);
+      bone(g, -6, 6, -10, -2, 2.2);
+      rr(g, -6, 1, 12, 8, 3, '#d8cfb4', DARK, 1.1);
+    }],
   },
   zones: {
     // It bubbles, and lies below everybody
@@ -276,6 +283,15 @@ export const undead: LevelLooks = {
       const fade = Math.min(1, z.life * 1.6), A = r.atlas;
       r.things.put(A.extra.eyePit!, z.x, z.y, z.x, z.r / 40, z.r / 46, 0xb8ff9a, 0.8 * fade);
       for (let i = 0; i < 4; i++) { const k = (r.time * 0.9 + i * 0.27 + z.x * 0.01) % 1, a = i * 2.4 + z.y; r.things.put(A.ring, z.x + Math.cos(a) * z.r * 0.55, z.y + Math.sin(a) * z.r * 0.5, 0, 0.12 * k + 0.02, undefined, 0x9dff8a, 0.7 * (1 - k) * fade); }
+    },
+    grave(r, z) {
+      const fade = Math.min(1, z.life * 1.8), A = r.atlas;
+      r.things.put(A.extra.eyePit!, z.x, z.y, z.x * 0.3, z.r / 42, z.r / 42, 0x70a8c8, 0.82 * fade);
+      r.things.put(A.ring, z.x, z.y, 0, z.r / 50, undefined, 0x9ad6f0, 0.55 * fade);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.256 + (z.x % 3), d = z.r * (0.28 + (i % 2) * 0.32), sway = Math.sin(r.time * 4.5 + i * 1.7) * 0.24;
+        r.things.put(A.extra.graveHand!, z.x + Math.cos(a) * d, z.y + Math.sin(a) * d, sway, 0.88, 0.88, 0xd8f0ff, 0.9 * fade);
+      }
     },
     note(r, z) {
       const fade = Math.min(1, z.life * 2), bob = Math.sin(r.time * 3 + z.x) * 3;
@@ -449,20 +465,64 @@ export const undead: LevelLooks = {
       {
         // The jaw hangs open, a chain rattles below it
         art: (g) => { rr(g, -10, -1.8, 37, 3.6, 1.4, '#5a4030'); for (const x of [-2, 6, 14]) rr(g, x, -2.6, 3, 5.2, 1, '#c9a24a', DARK, 0.9); shape(g, [30, -6, 43, -4, 43, 4, 30, 6, 35, 0], '#d8cfb4', DARK, 1.2); for (const y of [-2.4, 0, 2.4]) shape(g, [38, y - 1, 38, y + 1, 34, y], '#ffffff', DARK, 0.6); skull(g, 28, 0, 7.4); for (const s of [-1, 1]) circle(g, 31.3, s * 3, 1.7, '#5dffa0'); },
+        // Rattling brass jaw-clasp on the lower shaft
+        gear: (g) => { for (const x of [12, 17]) rr(g, x, -3.4, 2.8, 6.8, 0.9, '#c9a24a', DARK, 0.8); },
         shot: flash(SOUL, 1.4),
-        bullet: (r, b) => flyingSkull(r, b, SOUL, b.mode === JOINED || b.mode === WATCH ? 0.78 : 1.15),
-        forms: { [SKULL.bite]: (r, e) => jaws(r, e.x, e.y, e.a, 0xffffff, 0.85) },
+        bullet: (r, b) => flyingSkull(r, b, SOUL, b.mode & (JOINED | WATCH) ? 0.78 : 1.15),
+        forms: { [SKULL.bite]: (r, e) => jaws(r, e.x, e.y, e.a, 0xffffff, 1.25) },
         sounds: { shot: effect('gun', 0.65, (s) => { howl(s, 1); clack(s, 6, 0.05, 0.055, 0.34); }, { room: 'near' }) },
         formSounds: { [SKULL.bite]: effect('strike', 0.2, (s) => { clack(s, 2, 0, 0.045, 0.8); s.squelch(0.1, 0.3, 480, 0.04); }, { trim: -3, gate: 70 }) },
+        or: {
+          // Amber hunter's collar and sniffing fangs on the mid-shaft
+          gear: (g) => { rr(g, 11, -4.4, 4.4, 8.8, 1.2, '#f0a830', DARK, 0.9); for (const s of [-1, 1]) shape(g, [14, s * 4, 22, s * 7.5, 19, s * 3], '#fff2c2', DARK, 0.8); },
+          special: {
+            [HOUND]: {
+              shot: flash(0xffb848, 1.5),
+              bullet(r, b) {
+                const cx = Math.cos(b.a), cy = Math.sin(b.a);
+                r.glow.put(r.atlas.cut, b.x - cx * 22, b.y - cy * 22, b.a, 1.2, 1.4, 0xffb848, 0.85);
+                r.glow.put(r.atlas.glow, b.x + cx * 8, b.y + cy * 8, 0, 0.3, 0.3, 0xffe498, 0.85);
+              },
+            },
+          },
+          forms: {
+            [SKULL.hound](r, e) {
+              ring(r, e.x, e.y, 0xffb848, 0.2, 2.8, 0.24);
+              sparks(r, e.x, e.y, 0xffe498, 5, 140);
+            },
+          },
+          modes: { [HOUND]: { shot: effect('gun', 0.62, (s) => { howl(s, 1.22); s.burst(0.32, 0.3, 'bandpass', 1400, 3200, 2.4, 0.02, 0.08); }, { room: 'near' }) } },
+        },
       },
       {
         // Three heads on one staff, the small ones to the sides
         art: (g) => { rr(g, -10, -2, 38, 4, 1.4, '#3a2c44'); for (const s of [-1, 1]) { bone(g, 16, 0, 22, s * 9, 2.6); g.save(); g.translate(23, s * 10.5); g.rotate(s * 0.35); skull(g, 0, 0, 4.7); circle(g, 2.1, 1.9, 1.1, '#5dffa0'); circle(g, 2.1, -1.9, 1.1, '#5dffa0'); g.restore(); } skull(g, 32, 0, 7.4); for (const s of [-1, 1]) circle(g, 35.3, s * 3, 1.7, '#5dffa0'); },
+        // Small side skulls near the grip
+        gear: (g) => { for (const s of [-1, 1]) { skull(g, 3, s * 7.6, 3.6); circle(g, 4.6, s * 7.6, 1, '#5dffa0'); } },
         forms: {
           [SKULL.join](r, e) { r.light(e.x, e.y, 170, SOUL, 0.18); ring(r, e.x, e.y, SOUL, 0.6, -2, 0.22); sparks(r, e.x, e.y, SOUL, 6, 150); r.emit({ tex: r.atlas.extra.cranium!, x: e.x, y: e.y, vy: -70, vr: 9, life: 0.25, size: 1.4, drag: 3 }); },
         },
         sounds: { shot: effect('gun', 0.75, (s) => { howl(s, 0.92); for (const [i, f] of [1, 1.25, 0.8].entries()) clack(s, 4, 0.04 + i * 0.02, 0.07, 0.24, f); }, { room: 'near' }) },
         formSounds: { [SKULL.join]: effect('strike', 0.42, (s) => { s.knock([420, 1010], 0.06, 0.6); s.tone('sine', 260, 620, 0.3, 0.4, 0.03, { attack: 0.05, fm: [1.41, 1] }); clack(s, 3, 0.16, 0.05, 0.4, 1.25); }, { trim: -2, gate: 70 }) },
+        or: {
+          // Pale grasping bone fingers around the shaft collar
+          gear: (g) => { for (const s of [-1, 1]) { bone(g, 2, s * 3, 6, s * 9.5, 2.2); bone(g, 6, s * 9.5, 11, s * 8.5, 1.8); } },
+          special: {
+            [GRAVE_SHOT]: {
+              bullet(r, b) { r.glow.put(r.atlas.ring, b.x, b.y, 0, 0.36, 0.36, 0x9ad6f0, 0.7); },
+            },
+          },
+          forms: {
+            [SKULL.grave](r, e) {
+              r.light(e.x, e.y, 210, 0x9ad6f0, 0.22);
+              ring(r, e.x, e.y, 0x9ad6f0, 0.2, 3.8, 0.26);
+              for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2; r.emit({ tex: r.atlas.extra.graveHand!, x: e.x + Math.cos(a) * 28, y: e.y + Math.sin(a) * 28, vy: -18, life: 0.36, size: 0.9, tint: 0xd8f0ff, drag: 3 }); }
+            },
+          },
+          formSounds: {
+            [SKULL.grave]: effect('strike', 0.5, (s) => { s.thump(120, 48, 0.16, 0.7); s.grains(14, 0.32, 0.42, 600, 1900, 0.02, 7, 0.03); clack(s, 3, 0.06, 0.05, 0.45, 0.75); }, { trim: -3, gate: 110 }),
+          },
+        },
       },
       {
         // The skull of a king with horns and a crown on a staff of violet iron
@@ -472,8 +532,8 @@ export const undead: LevelLooks = {
           skull(g, 33, 0, 8.6); for (const s of [-1, 1]) circle(g, 37, s * 3.5, 2.1, '#c77dff');
           for (const y of [-5.5, 0, 5.5]) shape(g, [23, y - 2.6, 31, y - 2, 31, y + 2, 23, y + 2.6, 17, y], '#ffd24a', DARK, 1);
         },
-        shot: (r, e) => { flash(LILAC, e.mode === MANY ? 2.2 : 1.5)(r, e); },
-        bullet: (r, b) => flyingSkull(r, b, LILAC, b.mode === JOINED || b.mode === WATCH ? 0.82 : 1.3),
+        shot: (r, e) => { flash(LILAC, e.mode & MANY ? 2.2 : 1.5)(r, e); },
+        bullet: (r, b) => flyingSkull(r, b, LILAC, b.mode & (JOINED | WATCH) ? 0.82 : 1.3),
         frame: crown,
         forms: {
           [SKULL.join](r, e) { ring(r, e.x, e.y, LILAC, 0.6, -2, 0.22); sparks(r, e.x, e.y, LILAC, 6, 150); },
@@ -496,8 +556,10 @@ export const undead: LevelLooks = {
       {},
       {
         art: (g) => { stormStaff(g, '#22314a', '#e6dcc3', ['#2fd0a8', '#e8fff8'], 0); for (const [x, y] of [[14, -4], [19, 4], [8, 4]] as const) { circle(g, x, y, 2.6, '#7dffd0', 0.9); circle(g, x, y, 1.1, '#ffffff'); } },
+        // Circling teal soul beads on the mid-shaft
+        gear: (g) => { for (const [x, y] of [[12, -5.5], [16, 5.5]] as const) { circle(g, x, y, 2.5, '#7dffd0', 0.9); circle(g, x, y, 1, '#ffffff'); } },
         shot: flash(0x7dffd0, 1.6),
-        bullet: (r, b) => snake(r, b, b.mode === STRAY ? 0x7dffd0 : SOUL, b.mode === STRAY ? 0.85 : 1),
+        bullet: (r, b) => snake(r, b, b.mode & STRAY ? 0x7dffd0 : SOUL, b.mode & STRAY ? 0.85 : 1),
         frame: swarm,
         forms: {
           [STORM.home]: (r, e) => drawn(r, e.x, e.y, e.a, Math.max(0, e.n * 3 - 50), 0x7dffd0, 0.24, 0.42),
@@ -508,10 +570,32 @@ export const undead: LevelLooks = {
           [STORM.home]: effect('hit', 0.5, (s) => { s.burst(0.42, 0.5, 'bandpass', 1400, 520, 3, 0, 0.16); s.tone('sine', 520, 370, 0.4, 0.3, 0, { attack: 0.14, fm: [1.41, 0.5] }); }, { trim: 3, gate: 130 }),
           [STORM.loose]: effect('rapid', 0.32, (s) => { s.tone('sine', 420, 700, 0.26, 0.5, 0, { attack: 0.02, fm: [1.41, 0.9] }); s.burst(0.2, 0.3, 'bandpass', 900, 2300, 2.4, 0, 0.03); }, { trim: -2, gate: 60 }),
         },
+        or: {
+          // Pointed lantern prongs narrowing the stream
+          gear: (g) => { for (const s of [-1, 1]) shape(g, [14, s * 2.5, 24, s * 6.5, 31, s * 3.5, 22, s * 2], '#8ef0ff', DARK, 0.8); },
+          special: {
+            [WISP]: {
+              shot: flash(0x98f6ff, 1.5),
+              bullet(r, b) {
+                const cx = Math.cos(b.a), cy = Math.sin(b.a);
+                r.glow.put(r.atlas.cut, b.x - cx * 24, b.y - cy * 24, b.a, 1.3, 0.9, 0x98f6ff, 0.85);
+              },
+            },
+          },
+          forms: {
+            [STORM.wisp](r, e) {
+              ring(r, e.x, e.y, 0x98f6ff, 0.16, 2.4, 0.24);
+              sparks(r, e.x, e.y, 0x98f6ff, 4, 130);
+            },
+          },
+          modes: { [WISP]: { shot: effect('gun', 0.58, (s) => { choir(s, 3, 1.24); s.burst(0.32, 0.28, 'bandpass', 1800, 3800, 3, 0, 0.06); }, { room: 'near', trim: -2, gate: 28 }) } },
+        },
       },
       {
         // The orb has a mouth, wide open
         art: (g) => { stormStaff(g, '#2a2036', '#cbbf9e', ['#37e58a', '#d8ffe8'], 1); g.beginPath(); g.ellipse(37, 0, 2.4, 4, 0, 0, 7); g.fillStyle = '#06120c'; g.fill(); for (const s of [-1, 1]) circle(g, 32.6, s * 2.8, 1.1, '#06120c'); skull(g, 11, 0, 4); },
+        // Small screaming skull medallion near the grip
+        gear: (g) => { skull(g, 4, 0, 4); circle(g, 6.2, 0, 1.2, '#06120c', 0); },
         forms: {
           // Rings of sound, one behind the other
           [STORM.scream](r, e) {
@@ -523,14 +607,48 @@ export const undead: LevelLooks = {
         sounds: { shot: effect('gun', 0.75, (s) => { choir(s, 5, 0.82); s.growl(170, 250, 0.4, 0.14, [600, 1300, 2600], 0, 0.1); }, { room: 'near', trim: -1, gate: 28 }) },
         // Shrill, but far away
         formSounds: { [STORM.scream]: effect('strike', 0.8, (s) => { for (const f of [740, 784, 1109]) s.tone('sine', f, f * 1.28, 0.62, 0.2, 0, { drop: 0.14, attack: 0.05, fm: [1.41, 1.5] }); s.burst(0.55, 0.3, 'bandpass', 1700, 2700, 3, 0, 0.08); }, { room: 'far', trim: -3, gate: 200 }) },
+        or: {
+          // Heavy violet devourer ring around the grip
+          gear: (g) => { circle(g, 4, 0, 5.2, '#b064ff', 1.1); circle(g, 4, 0, 2.3, '#1a0c2c', 0); },
+          special: {
+            [FUSED]: {
+              shot: flash(0xc77dff, 2.1),
+              bullet(r, b) {
+                if (b.mode & (EYE | STRAY)) return;
+                const cx = Math.cos(b.a), cy = Math.sin(b.a);
+                r.glow.put(r.atlas.glow, b.x, b.y, 0, 1.05, 1.05, 0xb064ff, 0.7);
+                r.glow.put(r.atlas.bullet, b.x - cx * 12, b.y - cy * 12, b.a, 2.4, 3.6, 0x5dffa0, 0.85, 1);
+                r.fxBatch.put(r.atlas.extra.wail!, b.x, b.y, b.a + Math.PI / 2, 0.78, 0.78, 0xe8d8ff, 0.9);
+              },
+            },
+          },
+          forms: {
+            [STORM.slam](r, e) {
+              r.light(e.x, e.y, 260, 0xc77dff, 0.3);
+              ring(r, e.x, e.y, 0xc77dff, 0.25, 4.4, 0.3);
+              ring(r, e.x, e.y, SOUL, 0.15, 2.8, 0.24);
+              r.emit({ tex: r.atlas.extra.wail!, x: e.x, y: e.y - 6, vx: Math.cos(e.a) * 35, vy: Math.sin(e.a) * 35, life: 0.34, size: 1.15, grow: 0.6, tint: 0xe8d8ff, glow: true, drag: 2 });
+              sparks(r, e.x, e.y, 0xc77dff, 8, 190);
+            },
+          },
+          modes: {
+            [FUSED]: {
+              shot: effect('heavy', 0.75, (s) => {
+                choir(s, 4, 0.62);
+                s.thump(150, 52, 0.24, 1);
+                s.tone('triangle', 220, 110, 0.38, 0.35, 0, { drop: 0.06, fm: [1.5, 1.1] });
+              }, { room: 'near', trim: -1, gate: 40 }),
+            },
+          },
+        },
       },
       {
         // Four horns around an eye that looks ahead
         art: (g) => { stormStaff(g, '#123327', '#1f6b4c', ['#0f4a35', '#0f4a35'], 2.4); g.beginPath(); g.moveTo(27, 0); g.quadraticCurveTo(37, -9.5, 47, 0); g.quadraticCurveTo(37, 9.5, 27, 0); g.closePath(); g.fillStyle = '#e2ff5a'; g.fill(); g.lineWidth = 1.2; g.strokeStyle = DARK; g.stroke(); g.beginPath(); g.ellipse(38, 0, 1.9, 4.4, 0, 0, 7); g.fillStyle = '#06120c'; g.fill(); for (const x of [0, 8]) rr(g, x, -2.8, 2.6, 5.6, 0.9, '#e2ff5a', DARK, 0.8); },
-        shot(r, e) { flash(e.mode === OPENS ? YELLOW : SOUL, e.mode === OPENS ? 1.9 : 1.5)(r, e); },
+        shot(r, e) { flash(e.mode & OPENS ? YELLOW : SOUL, e.mode & OPENS ? 1.9 : 1.5)(r, e); },
         bullet(r, b) {
-          if (b.mode === EYE) { eye(r, b); return; }
-          snake(r, b, b.mode === STRAY ? YELLOW : SOUL, b.mode === STRAY ? 0.8 : 1.05);
+          if (b.mode & EYE) { eye(r, b); return; }
+          snake(r, b, b.mode & STRAY ? YELLOW : SOUL, b.mode & STRAY ? 0.8 : 1.05);
         },
         forms: { [STORM.eye](r, e) { r.shake = Math.min(9, r.shake + 4); r.light(e.x, e.y, 420, YELLOW, 0.35); ring(r, e.x, e.y, YELLOW, 1.6, -4.4, 0.32); sparks(r, e.x, e.y, YELLOW, 10, 200); } },
         sounds: { shot: effect('gun', 0.85, (s) => { choir(s, 6, 0.72); s.burst(0.7, 0.4, 'bandpass', 320, 900, 1.2, 0, 0.3); }, { room: 'far', trim: -1, gate: 28 }) },

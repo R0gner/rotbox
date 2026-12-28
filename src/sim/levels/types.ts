@@ -300,6 +300,8 @@ export interface Facts {
   far?: number;
   /** Whoever it hits takes so much more from everybody */
   weak?: number;
+  /** Below this share of health */
+  below?: number;
   /** How many times it goes on to somebody else, and with the last round */
   passes?: number;
   passesLast?: number;
