@@ -881,6 +881,7 @@ Who stands there follows from the purpose. `preview` in the entry of the form ch
 | `walks` | they walk away from them the whole time | only with `move` |
 | `ahead` | they walk towards them instead (`walks` has to be off for that) | off |
 | `guard` | only shields, which a knight holds who strikes back with a sword: `taps` raises it right before a bite, `lowers` holds it and lets go again and again, `up` never lets go | `taps` |
+| `sturdy` | how many hits of this weapon a small one survives | by damage per second |
 
 The best moment is found by itself: first a `form` event of this level, then a shot or a swing with one of its bits in `mode`, then any hit. A form that shows its point with `show()` or `mode` therefore needs nothing else. Two things to know: hooks of II and III still run at later levels, so their `show()` gets the rung of their own level (`own()` in `src/sim/levels/guns.ts`), otherwise the picture of IV stops at them. And the picture ends a little behind the last zombie, so what happens further away is only on it with a larger `far`.
 

@@ -3,6 +3,7 @@ import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protoco
 import { DOG_STATE, WEAPONS, ZOMBIES, Z_BOSS, Z_BRUTE, levelPower, type AbilityId, type WeaponId } from '../../../src/sim/content';
 import { ARC, BOLT, BOUNCE, BOW_FORM, CARGO, CHILL_HIT, CRANK, CROSS, DOGGY, FIRST, FROST, HAUL, HEAVEN, HUGE, HUNT, LEAPT, OPENING, PERFECT, PIERCE, RAIN, ROLLED, RUN, SHARDS, SKEWER, SKY_RAIN, SPARK, SPEEDY, SPLINTER, STAG, SWEET, THIRD, WHOLE, WIRE, WIRED, airTime, nextPin } from '../../../src/sim/levels/hunt';
 import { COLS, TILE } from '../../../src/sim/map';
+import { PreviewScene } from '../../../src/sim/preview';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { Sim, tumbling, type PlayerInput } from '../../../src/sim/sim';
 import { checkLevels } from './check';
@@ -151,6 +152,17 @@ describe('Crossbow', () => {
     shoot(s);
     expect(s.forms(BOLT.nailed)).toHaveLength(0);
     expect(place(s, brute).x).toBeLessThan(1060);
+  });
+  it('II: its small picture nails the first one to the next and stops at that moment', () => {
+    const s = new PreviewScene('crossbow', 2);
+    let formAt = 0, pinned = 0;
+    while (s.tick()) {
+      if (!formAt && s.sim.events.some((e) => e.t === 'form' && e.of === 'crossbow' && e.tier === 2 && e.kind === BOLT.nailed)) formAt = s.at;
+      if (s.telling) pinned = Array.from({ length: s.sim.zn }, (_, i) => i).filter((i) => s.sim.zhp[i]! > 0 && s.sim.zstun[i]! > 0.5).length;
+    }
+    expect(formAt).toBeGreaterThan(0);
+    expect(s.best).toBe(formAt + 7);
+    expect(pinned).toBe(2);
   });
   it('II B: quick crank fires much faster and does not nail anybody', () => {
     const shots = (tier: number) => {

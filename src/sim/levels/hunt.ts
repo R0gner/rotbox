@@ -236,7 +236,7 @@ const crossbow: WeaponLevels = {
   levels: [
     {},
     {
-      purpose: 'safe', preview: { who: 'row', far: 95 },
+      purpose: 'safe', preview: { who: 'row', far: 95, sturdy: 2 },
       power: 1.28,
       hit(sim, b, z, dead) {
         const p = sim.players[sim.bowner[b]!], mode = sim.bmode[b]!;
