@@ -1,8 +1,8 @@
 /** Bow, crossbow, triple bow, leap, the dog and the dive roll at every level. The rules are in src/sim/levels/hunt.ts. */
 import { ZOMBIES, drawnAt, weapon } from '../../sim/content';
 import {
-  BOLT, BOUNCE, BOW_FORM, CARGO, DOGGY, FAN, HAUL, HEADS, HEAVEN, HUGE, HUNT, LEAPT, MEET, PERFECT, RAIN, ROLLED, RUN, SHARDS, SHARP, SPENT, SPLINTER, STAG, WIRE,
-  airTime, drop, life, meet, nextPin, runs, sweet, which,
+  BOLT, BOUNCE, BOW_FORM, CARGO, CRANK, CROSS, DOGGY, FAN, FROST, HAUL, HEADS, HEAVEN, HUGE, HUNT, LEAPT, MEET, PERFECT, PIERCE, QUARRY, RAIN, ROLLED, RUN, SHARDS, SHARP, SPARK, SPLINTER, STAG, WIRE, WIRED,
+  airTime, drop, life, meet, nextPin, runs, sweet,
 } from '../../sim/levels/hunt';
 import { beatOf } from '../../sim/levels/toolbox';
 import { tumbling, type FormEvent, type Player, type Sim } from '../../sim/sim';
@@ -164,7 +164,7 @@ const bow: NonNullable<LevelLooks['weapons']>['bow'] = [
 
 const bolt = (r: Renderer, b: Flying): void => {
   const A = r.atlas, cx = Math.cos(b.a), cy = Math.sin(b.a);
-  if (b.mode === HUGE) {
+  if (b.mode & HUGE) {
     r.shadows.put(A.shadow, b.x - cx * 20 + 5, b.y - cy * 20 + 9, b.a, 1.5, 0.45);
     r.fxBatch.put(A.extra.ballistaBolt!, b.x - cx * 26, b.y - cy * 26, b.a, 1.15);
     r.glow.put(A.bullet, b.x - cx * 74, b.y - cy * 74, b.a, 3.2, 3.4, COPPER, 0.5);
@@ -172,7 +172,7 @@ const bolt = (r: Renderer, b: Flying): void => {
     return;
   }
   r.things.put(A.extra.harpoon!, b.x, b.y, b.a);
-  r.glow.put(A.bullet, b.x - cx * 16, b.y - cy * 16, b.a, b.mode === CARGO ? 2.6 : 1.8, 0.9, b.mode === SPENT ? 0x8090a8 : IRON, 0.5, 1);
+  r.glow.put(A.bullet, b.x - cx * 16, b.y - cy * 16, b.a, b.mode & CARGO ? 2.6 : 1.8, 0.9, IRON, 0.5, 1);
 };
 /** The bolt sticks out of whom it holds, for as long as it does */
 const nailed = (r: Renderer, e: FormEvent): void => {
@@ -183,6 +183,17 @@ const nailed = (r: Renderer, e: FormEvent): void => {
 };
 const twine = (s: Synth, f: number, at = 0) => { s.tone('triangle', f * 1.5, f, 0.3, 0.4, at, { drop: 0.04, fm: [3.02, 1.4] }); s.ring(f * 5.4, 0.24, 0.1, at); };
 const chainUp = effect('strike', 0.55, (s) => { s.crack(0.5, 1500, 0, 0.01); s.thump(170, 62, 0.13, 1); s.knock([260, 540, 910], 0.12, 0.8, 0.005); for (let i = 0; i < 5; i++) s.ring(1500 + i * 190, 0.07, 0.16, 0.08 + i * 0.035); }, { room: 'near', gate: 60 });
+const crankShot = effect('gun', 0.38, (s) => {
+  s.crack(0.4, 1900); s.thump(235, 95, 0.11, 0.8);
+  s.knock([380, 920, 1850], 0.08, 1); s.tone('triangle', 145, 115, 0.18, 0.32, 0, { drop: 0.03, fm: [2.01, 1.1] });
+  // Ratchet ticks right behind the shot
+  for (let i = 0; i < 3; i++) s.click(2200 + i * 280, 0.32, 0.07 + i * 0.038);
+}, { gate: 40, trim: 1, room: 'near' });
+const heavyHit = effect('strike', 0.5, (s) => {
+  s.crack(0.65, 1400, 0, 0.012);
+  s.driven(3.4, 0.9, (d) => { d.thump(145, 48, 0.22, 1.3); d.burst(0.14, 0.8, 'lowpass', 2000, 240, 0.8); });
+  s.knock([220, 520, 1080], 0.12, 0.9, 0.01); s.ring(1120, 0.28, 0.18, 0.02);
+}, { room: 'near', gate: 60 });
 const stockOf = (wood: string, steel: string, more: (g: Ctx) => void) => (g: Ctx): void => {
   rr(g, -8, -2.8, 28, 5.6, 1.8, wood);
   const limb = () => { g.moveTo(10, -13); g.quadraticCurveTo(24, -6, 22, 0); g.quadraticCurveTo(24, 6, 10, 13); };
@@ -190,18 +201,42 @@ const stockOf = (wood: string, steel: string, more: (g: Ctx) => void) => (g: Ctx
   stroke(g, 1.2, '#f2eede', () => { g.moveTo(10, -13); g.lineTo(4, 0); g.lineTo(10, 13); });
   more(g);
 };
-const crossbow: readonly LevelLook[] = [
+const crossbow: NonNullable<LevelLooks['weapons']>['crossbow'] = [
   {},
   {
     // A barbed bolt, and the rope for it on a drum
     art: stockOf('#5d3c22', '#a4b2c6', (g) => { arrow(g, 5, 31, 0, '#4a90e2', '#ffffff'); shape(g, [[25, -1], [19, -5], [22, 0]], '#e8eef6', 0.9); shape(g, [[25, 1], [19, 5], [22, 0]], '#e8eef6', 0.9); circle(g, -2, 5, 4.4, '#d9b77a'); circle(g, -2, 5, 1.6, '#6b4526', 0.8); }),
+    // The rope drum on the lower side of the stock
+    gear: (g) => { circle(g, -2, 5.4, 4.4, '#d9b77a'); circle(g, -2, 5.4, 1.6, '#6b4526', 0.8); },
     bullet: bolt,
     forms: { [BOLT.nailed]: nailed },
     formSounds: { [BOLT.nailed]: chainUp },
+    or: {
+      // A brass crank wheel on the upper side of the stock
+      gear: (g) => { circle(g, -2, -5.6, 4.4, '#f0be52'); circle(g, -2, -5.6, 1.6, '#5c3c12', 0.8); rr(g, -6, -9.6, 7.6, 2.2, 0.9, '#ffe28a', '#3d280c', 0.8); },
+      special: {
+        [CRANK]: {
+          shot(r, e) { sparks(r, e.x, e.y, 0xffd460, 4, 150, e.a + Math.PI, 0.8); r.emit({ tex: r.atlas.cut, x: e.x + Math.cos(e.a) * 14, y: e.y + Math.sin(e.a) * 14, rot: e.a, life: 0.1, size: 0.65, tint: 0xffe488, glow: true }); },
+          bullet(r, b) {
+            const cx = Math.cos(b.a), cy = Math.sin(b.a);
+            r.glow.put(r.atlas.cut, b.x - cx * 24, b.y - cy * 24, b.a, 1.15, 1.3, 0xffd460, 0.85);
+            r.glow.put(r.atlas.glow, b.x + cx * 10, b.y + cy * 10, 0, 0.2, 0.2, 0xfff0b0, 0.85);
+          },
+        },
+      },
+      modes: { [CRANK]: { shot: crankShot } },
+    },
   },
   {
     // A reel of steel wire on either side
-    art: stockOf('#3b424e', '#c9d4e2', (g) => { arrow(g, 5, 31, 0, '#7df0ff', '#ffffff'); for (const s of [-1, 1]) { circle(g, -1, s * 5.6, 4.6, '#8d99ab'); circle(g, -1, s * 5.6, 3, '#e4f6ff', 0.7); circle(g, -1, s * 5.6, 1.1, '#2a2f37', 0); } }),
+    art: stockOf('#3b424e', '#c9d4e2', (g) => { arrow(g, 5, 31, 0, '#7df0ff', '#ffffff'); for (const s of [-1, 1]) { circle(g, 13, s * 8.6, 4, '#8d99ab'); circle(g, 13, s * 8.6, 2.4, '#e4f6ff', 0.7); circle(g, 13, s * 8.6, 1, '#2a2f37', 0); } }),
+    // Wire spools on the bow limbs
+    gear: (g) => { for (const s of [-1, 1]) { circle(g, 13, s * 9, 3.8, '#8d99ab'); circle(g, 13, s * 9, 2.2, '#aef0ff', 0.7); } },
+    special: {
+      [WIRED]: {
+        bullet(r, b) { r.glow.put(r.atlas.cut, b.x - Math.cos(b.a) * 26, b.y - Math.sin(b.a) * 26, b.a, 1.2, 0.9, 0x9ef4ff, 0.75); },
+      },
+    },
     forms: {
       [BOLT.strung](r, e) { ring(r, e.x, e.y, 0xe4f6ff, 0.35, -0.8, 0.25); },
       [BOLT.trip](r, e) { dust(r, e.x, e.y, 0, Math.PI, 4, 90); for (const s of [-1, 1]) r.emit({ tex: r.atlas.cut, x: e.x, y: e.y, vx: Math.cos(e.a) * s * 260, vy: Math.sin(e.a) * s * 260, rot: e.a, life: 0.18, size: 0.7, tint: 0xe4f6ff, glow: true }); },
@@ -209,6 +244,27 @@ const crossbow: readonly LevelLook[] = [
     formSounds: {
       [BOLT.strung]: effect('skill', 0.45, (s) => { twine(s, 330); s.grains(8, 0.18, 0.3, 2400, 4200); }, { room: 'near', trim: -4, gate: 80 }),
       [BOLT.trip]: effect('strike', 0.45, (s) => { twine(s, 210); s.thump(130, 55, 0.14, 0.8, 0.09); s.burst(0.12, 0.25, 'lowpass', 900, 260, 0.8, 0.1); }, { room: 'near', gate: 110, trim: -2 }),
+    },
+    or: {
+      // Heavy crimson-gold hunting broadhead on the nose
+      gear: (g) => { shape(g, [[34, 0], [21, -5.6], [24, 0], [21, 5.6]], '#e04a3c', 1.1); shape(g, [[31, 0], [23, -2.6], [25, 0], [23, 2.6]], '#ffd460', 0); },
+      special: {
+        [QUARRY]: {
+          bullet(r, b) {
+            const cx = Math.cos(b.a), cy = Math.sin(b.a);
+            r.glow.put(r.atlas.glow, b.x + cx * 12, b.y + cy * 12, 0, 0.34, 0.34, 0xff5a42, 0.9);
+            r.glow.put(r.atlas.cut, b.x - cx * 18, b.y - cy * 18, b.a, 1.35, 1.8, 0xff9a48, 0.8);
+          },
+        },
+      },
+      forms: {
+        [BOLT.heavy](r, e) {
+          ring(r, e.x, e.y, 0xff6a48, 0.16, 4.2, 0.22); r.light(e.x, e.y, 240, 0xff7040, 0.14);
+          for (const off of [-0.6, 0.6]) r.emit({ tex: r.atlas.cut, x: e.x, y: e.y, rot: e.a + off, life: 0.16, size: 1.05, tint: 0xffe07a, glow: true });
+          sparks(r, e.x, e.y, 0xff6a48, 9, 260, e.a, 1.1);
+        },
+      },
+      formSounds: { [BOLT.heavy]: heavyHit },
     },
   },
   {
@@ -244,13 +300,7 @@ const crossbow: readonly LevelLook[] = [
 // ── Triple bow ────────────────────────────────────────────────────
 
 const pace = (r: Renderer, b: Flying): void => {
-  flying('arrow', 0xffe070)(r, b.x, b.y, b.a);
-};
-const element = (r: Renderer, b: Flying): void => {
-  const n = which(b.mode), tint = ELEMENTS[n]!;
-  flying(TIPPED[n]!, tint)(r, b.x, b.y, b.a);
-  r.glow.put(r.atlas.glow, b.x + Math.cos(b.a) * 12, b.y + Math.sin(b.a) * 12, 0, 0.2, 0.2, tint, 0.9);
-  if (Math.random() < 0.35) r.emit({ x: b.x, y: b.y, vx: rnd(-40, 40), vy: rnd(-40, 40), life: 0.22, size: 0.3, tint, glow: true });
+  flying(b.mode & FROST ? 'arrowFrost' : 'arrow', b.mode & FROST ? ELEMENTS[0] : 0xffe070)(r, b.x, b.y, b.a);
 };
 /** The ways of the outer two, and a small ring where all three meet */
 const ways = (tint: number): Frame => (r, sim, p, _v, x, y) => {
@@ -261,39 +311,102 @@ const ways = (tint: number): Frame => (r, sim, p, _v, x, y) => {
   r.hud.stroke({ width: full ? 2.6 : 1.8, color: full ? tint : 0xf4f1e6, alpha: full ? 0.8 : 0.45 });
   r.hud.circle(x + cx * far, y + cy * far, full ? 11 : 8).stroke({ width: 2.4, color: full ? tint : 0xf4f1e6, alpha: full ? 0.9 : 0.5 });
 };
-const gems: BowTrim = { feathers: FEATHERS, grip: '#4a3a7a', more: (g, belly) => { for (const [i, y] of [-9, 0, 9].entries()) circle(g, belly + (y ? 2 : 3), y, 2.8, FEATHERS[i]!, 1); } };
+/** Straight outer aim lines when Crossfire was not chosen */
+const straight = (tint: number): Frame => (r, _sim, p, _v, x, y) => {
+  if (p.charge <= 0 || !r.isOwn(p)) return;
+  const full = p.charge >= 1, def = drawnAt(weapon('tribow'), p.charge), reach = Math.min(330, def.range! * 0.5), off = weapon('tribow').fan!;
+  for (const s of [-1, 1]) {
+    const ax = Math.cos(p.face + s * off), ay = Math.sin(p.face + s * off);
+    for (let d = 46; d < reach; d += 16) r.hud.moveTo(x + ax * d, y + ay * d).lineTo(x + ax * (d + 7), y + ay * (d + 7));
+  }
+  r.hud.stroke({ width: full ? 2.6 : 1.8, color: full ? tint : 0xf4f1e6, alpha: full ? 0.8 : 0.45 });
+};
+const frosted: BowTrim = { feathers: ['#bfe8ff', '#e4f8ff', '#bfe8ff'], grip: '#2c6fa8', more: (g, belly) => { for (const [i, y] of [-9, 0, 9].entries()) circle(g, belly + (y ? 2 : 3), y, 2.8, i === 1 ? '#ffffff' : '#9ee0ff', 1); } };
 const crossed: BowTrim = { feathers: ['#5ad1c2', '#f4f1e6', '#5ad1c2'], grip: '#1f7a70', more: (g, belly) => { for (const s of [-1, 1]) stroke(g, 2, '#5ad1c2', () => { g.moveTo(belly + 2, s * 5); g.lineTo(belly + 5, s * 11); }); } };
 /** Two wings that hold the string */
 const winged: BowTrim = {
   feathers: FEATHERS, grip: '#c79a2a',
   more: (g, belly, tipX, tip) => { for (const s of [-1, 1]) for (const [k, long] of [[0.28, 9], [0.48, 11], [0.68, 11], [0.86, 9]] as const) { const x = belly + 3 - k * (belly - tipX) * 0.8, y = s * tip * k; shape(g, [[x - 2, y - s * 3], [x + long, y + s * 3], [x + long - 4, y + s * 5], [x - 2, y + s * 3]], '#ffffff', 1); } circle(g, belly + 1, 0, 3, '#ffd23a', 1); },
 };
-const TRI_WOOD = ['#ffd75a', '#8a6ad0', '#fff3cf'] as const;
+const TRI_WOOD = ['#ffd75a', '#6498d4', '#fff3cf'] as const;
 const whistles = (f: number) => effect('gun', 0.6, (s) => {
   s.crack(0.25, 1800, 0, 0.008);
   s.tone('triangle', f * 1.25, f, 0.32, 0.5, 0, { drop: 0.03, fm: [2.01, 0.9] }); s.knock([f * 2.3, f * 4.9], 0.09, 0.9);
   // Three of them, and they end on the same note
   for (const [i, k] of [1900, 2350, 2850].entries()) s.tone('sine', k, 2350, 0.26, 0.09, 0.03 + i * 0.012, { attack: 0.03 });
 }, { gate: 40, trim: -1 });
-const HIT_NOTES = [2350, 180, 3300] as const;
-const tribow: readonly LevelLook[] = [
+const sparkShot = effect('gun', 0.48, (s) => {
+  s.crack(0.35, 2400, 0, 0.007); s.tone('triangle', 260, 210, 0.24, 0.45, 0, { drop: 0.03, fm: [2.01, 0.9] });
+  s.click(3400, 0.35, 0.02); s.burst(0.18, 0.35, 'bandpass', 2400, 5200, 1.4, 0.015);
+}, { gate: 40, trim: -1 });
+const pierceShot = effect('gun', 0.52, (s) => {
+  s.crack(0.4, 2800, 0, 0.007); s.tone('triangle', 290, 220, 0.28, 0.48, 0, { drop: 0.03, fm: [2.01, 0.8] });
+  s.ring(2400, 0.32, 0.22, 0.01); s.burst(0.26, 0.35, 'bandpass', 4200, 1800, 1.4, 0.01, 0.02);
+}, { gate: 40, trim: -1 });
+const tribow: NonNullable<LevelLooks['weapons']>['tribow'] = [
   {},
   {
     art: (g) => { drawBow(g, -1, 14, TRI_WOOD[0], [], crossed); },
+    // Teal sight prongs on the limbs
+    gear: (g) => { for (const s of [-1, 1]) shape(g, [[15, s * 7], [24, s * 9.5], [16, s * 11]], '#5ad1c2', 1); },
     bullet: pace,
+    special: {
+      [CROSS]: {
+        bullet(r, b) { r.glow.put(r.atlas.cut, b.x - Math.cos(b.a) * 18, b.y - Math.sin(b.a) * 18, b.a, 1.1, 1, 0x8df0e2, 0.7); },
+      },
+    },
     frame: ways(0x8df0e2),
     sounds: { shot: whistles(233) },
+    or: {
+      // Gold spark coils on the limbs
+      gear: (g) => { for (const s of [-1, 1]) { circle(g, 16, s * 9.5, 3.2, '#ffe84a', 1); circle(g, 16, s * 9.5, 1.2, '#ff8a20', 0); } },
+      special: {
+        [SPARK]: {
+          bullet(r, b) {
+            r.glow.put(r.atlas.glow, b.x + Math.cos(b.a) * 10, b.y + Math.sin(b.a) * 10, 0, 0.24, 0.24, ELEMENTS[2], 0.9);
+            if (Math.random() < 0.35) r.emit({ x: b.x, y: b.y, vx: rnd(-50, 50), vy: rnd(-50, 50), life: 0.18, size: 0.28, tint: ELEMENTS[2], glow: true });
+          },
+        },
+      },
+      frame: straight(ELEMENTS[2]),
+      forms: { [HEAVEN.arc](r, e) { ring(r, e.x, e.y, ELEMENTS[2], 0.12, 2.8, 0.16); sparks(r, e.x, e.y, ELEMENTS[2], 5, 180); } },
+      modes: { [SPARK]: { shot: sparkShot } },
+      formSounds: { [HEAVEN.arc]: effect('strike', 0.28, (s) => { s.click(3300, 0.45); s.burst(0.14, 0.4, 'bandpass', 1800, 4800, 1.3, 0.01); s.ring(2200, 0.18, 0.18, 0.01); }, { room: 'near', gate: 70, trim: -3 }) },
+    },
   },
   {
-    art: (g) => drawBow(g, -1, 14, TRI_WOOD[1], [], gems),
-    bullet: element,
-    frame: ways(0xd8c0ff),
-    forms: { [HEAVEN.react](r, e) { const tint = ELEMENTS[e.n] ?? SKY; ring(r, e.x, e.y, tint, 0.12, 3, 0.18); for (let i = 0; i < 2; i++) r.emit({ tex: r.atlas.cut, x: e.x, y: e.y, rot: rnd(0, 3.1), life: 0.13, size: 0.6, tint: 0xffffff, glow: true }); sparks(r, e.x, e.y, ELEMENTS[(e.n + 1) % 3]!, 4, 170); } },
-    formSounds: { [HEAVEN.react]: effect('strike', 0.36, (s) => { s.ring(HIT_NOTES[0], 0.24, 0.24); s.burst(0.14, 0.4, 'bandpass', 700, 2600, 1.2, 0.01); s.thump(HIT_NOTES[1], 80, 0.09, 0.6); s.click(HIT_NOTES[2], 0.4, 0.05); }, { room: 'near', gate: 90, trim: -2 }) },
+    art: (g) => drawBow(g, -1, 14, TRI_WOOD[1], [], frosted),
+    // Ice crystal tips on the ends of the limbs
+    gear: (g) => { for (const s of [-1, 1]) shape(g, [[8, s * 13], [16, s * 15], [10, s * 17], [4, s * 14]], '#a8e2ff', 0.9); circle(g, 18, 0, 2.6, '#d4f4ff', 0.9); },
+    special: {
+      [FROST]: {
+        bullet(r, b) {
+          r.glow.put(r.atlas.glow, b.x + Math.cos(b.a) * 12, b.y + Math.sin(b.a) * 12, 0, 0.26, 0.26, ELEMENTS[0], 0.9);
+          if (Math.random() < 0.35) r.emit({ x: b.x, y: b.y, vx: rnd(-40, 40), vy: rnd(-40, 40), life: 0.22, size: 0.3, tint: ELEMENTS[0], glow: true });
+        },
+      },
+    },
+    forms: { [HEAVEN.frost](r, e) { ring(r, e.x, e.y, ELEMENTS[0], 0.12, 3, 0.2); sparks(r, e.x, e.y, 0xd8f4ff, 5, 150); } },
+    formSounds: { [HEAVEN.frost]: effect('strike', 0.34, (s) => { s.ring(2350, 0.26, 0.24); s.ring(3520, 0.18, 0.12, 0.02); s.burst(0.12, 0.3, 'highpass', 3200, 5600, 0.9, 0.01); }, { room: 'near', gate: 90, trim: -2 }) },
+    or: {
+      // Steel lance fins at the front of the grip
+      gear: (g) => { for (const s of [-1, 1]) shape(g, [[17, s * 2], [29, s * 4.6], [19, s * 6]], '#e2f2ff', 1); },
+      special: {
+        [PIERCE]: {
+          bullet(r, b) {
+            const cx = Math.cos(b.a), cy = Math.sin(b.a);
+            r.glow.put(r.atlas.cut, b.x - cx * 32, b.y - cy * 32, b.a, 1.55, 1.5, 0xd4f4ff, 0.9);
+            r.glow.put(r.atlas.glow, b.x + cx * 13, b.y + cy * 13, 0, 0.22, 0.22, 0xffffff, 0.9);
+          },
+        },
+      },
+      forms: { [HEAVEN.pierce](r, e) { r.emit({ tex: r.atlas.cut, x: e.x, y: e.y, rot: e.a, life: 0.16, size: 0.95, tint: 0xd4f4ff, glow: true }); sparks(r, e.x, e.y, 0xd4f4ff, 4, 190, e.a, 0.5); } },
+      modes: { [PIERCE]: { shot: pierceShot } },
+      formSounds: { [HEAVEN.pierce]: effect('strike', 0.3, (s) => { s.crack(0.4, 2400, 0, 0.007); s.ring(2100, 0.2, 0.18); s.burst(0.12, 0.3, 'bandpass', 3400, 1400, 1.2, 0.01); }, { room: 'near', gate: 70, trim: -3 }) },
+    },
   },
   {
     art: (g) => drawBow(g, -1, 14, TRI_WOOD[2], [], winged),
-    frame: ways(SKY),
     forms: {
       // Straight up they go
       [HEAVEN.rain](r, e, sim) {
@@ -514,7 +627,7 @@ export const hunt: LevelLooks = {
   },
   textures: {
     ...stagesOf('bow', '2', BOW_WOOD[0], sighted), ...stagesOf('bow', '3', BOW_WOOD[1], thorns), ...stagesOf('bow', '4', BOW_WOOD[2], antlers),
-    ...stagesOf('tribow', '2', TRI_WOOD[0], crossed), ...stagesOf('tribow', '3', TRI_WOOD[1], gems), ...stagesOf('tribow', '4', TRI_WOOD[2], winged),
+    ...stagesOf('tribow', '2', TRI_WOOD[0], crossed), ...stagesOf('tribow', '3', TRI_WOOD[1], frosted), ...stagesOf('tribow', '4', TRI_WOOD[2], winged),
     ...dogTextures('wolf', WOLF), ...dogTextures('hell', PITCH),
     arrowFrost: tinted(FEATHERS[0], '#ffffff'), arrowFire: tinted(FEATHERS[1], '#ffd08a'), arrowSpark: tinted(FEATHERS[2], '#fff9c0'),
     // The end of an arrow that sticks out of somebody

@@ -396,21 +396,25 @@ Arena: no arrows stick, the stag does half.
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Harpoon | The bolt takes the first one it hits along and nails them to the second one or to a wall: 1.2 s, and a quarter of the damage again. Brutes and bosses are too heavy | a barbed bolt that sticks in both | a chain that tightens |
-| III | Tripwire | Between the nail and the shooter, wherever they go, a wire stays for 3 s: whoever is in its way falls for 0.7 s and limps afterwards, 12 at most | a thin shining line with a glint that runs along it | a twang per fall |
-| IV | **Ballista** | For crowds: a bolt as long as its owner carries up to 6 along to the end of its way, a brute, a boss or a crate, and explodes there, 85 around. Who is left is nailed there, and the wire is strung. 1.8 s from one to the next | huge, on a wooden frame, a bundle of zombies at its tip | a rope under load, a boom |
+| II | Harpoon | The bolt takes the first one it hits along and nails them to the second one or to a wall: 1.2 s, and a quarter of the damage again. Brutes and bosses are too heavy | a rope drum on the stock, a barbed bolt that sticks in both | a chain that tightens |
+| II B | Quick Crank | Fires 35 % faster, including the ballista | a brass crank wheel on the stock; warm golden bolt streak | a snappy shot followed by ratchet clicks |
+| III | Tripwire | Every bolt strings a wire from where it hits or stops at a wall back to the shooter for 3 s: whoever crosses it falls for 0.7 s and limps afterwards, 12 at most | steel wire spools on the limbs; a thin shining line with a glint that runs along it | a twang per fall |
+| III B | Big-Game Bolt | Hits brutes and bosses 45 % harder, on the ballista too | a crimson-gold broadhead on the nose; a red-gold flash and cross-slashes on heavy hits | a heavy crunch with a steel ring |
+| IV | **Ballista** | For crowds: a bolt as long as its owner carries up to 6 along to the end of its way, a brute, a boss or a crate, and explodes there, 85 around. Who is left is nailed there. 1.8 s from one to the next | huge, on a wooden frame, a bundle of zombies at its tip | a rope under load, a boom |
 
-Arena: nobody is nailed. The ballista explodes in front of an opponent, and its wire trips them once.
+Arena: nobody is nailed, Quick Crank fires faster, Tripwire trips once, Big-Game Bolt hits 25 % harder, and the ballista explodes in front of an opponent.
 
 **tribow**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Crossfire | The three arrows fly in an arc and meet at the distance of whoever is aimed at, with quick shots as well | three ways that cross, a small ring where they meet | three whistles that end on the same note |
-| III | Elements | One of them freezes, one burns, one is a spark; an arrow that finds another one of them in the body does 30 % more, no matter whose it was | white, orange and yellow feathers and light | glass, fire and a crackle at once |
+| II | Crossfire | The three arrows fly in an arc and meet at the distance of whoever is aimed at, with quick shots as well | teal sight prongs on the limbs; three ways that cross, a small ring where they meet | three whistles that end on the same note |
+| II B | Spark Arrows | Every arrow hit arcs a spark to a nearby enemy within 130 for 55 % of the damage, up to twice per arrow | gold spark coils on the limbs; lightning arcs and yellow sparks | a snappy electric shot and a crackle per jump |
+| III | Frost Arrows | Every arrow chills whoever it hits for 2.5 s, slowing them down | frosted limb tips and pale blue arrowheads; an icy burst on hit | a crisp glass chime |
+| III B | Piercing Arrows | Heavy steel arrows fly 1050 far and pierce up to 6 bodies | steel lance fins on the grip; long gleaming white-cyan streaks | a sharp metallic whistle and ring per pass |
 | IV | **Rain of Heaven** | A shot at full draw also goes up: 9 arrows come down around the target 0.8 s later, each on up to 3 | wings on the bow, the shadow of every arrow on the ground | nothing for a moment, then rain |
 
-Arena: elements do nothing on top, the rain does 40 %.
+Arena: sparks need a crowd, frost does nothing on top, Piercing Arrows fly further, the rain does 40 %.
 
 ### Tools
 

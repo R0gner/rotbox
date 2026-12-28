@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPONS, levelPower, type CharacterId, type WeaponId } from '../../../src/sim/content';
 import { DREAD, WAND } from '../../../src/sim/levels/undead';
-import { BOW_FORM, SHARDS, SPLINTER } from '../../../src/sim/levels/hunt';
+import { BOW_FORM, CRANK, QUARRIED, SHARDS, SPLINTER } from '../../../src/sim/levels/hunt';
 import { FANNED, PISTOL, TWICE } from '../../../src/sim/levels/pistol';
 import { LUNGE, SWORD, WHIRL } from '../../../src/sim/levels/sword';
 import { climber } from '../../../src/sim/rung';
@@ -108,5 +108,24 @@ describe('The second forms against another player', () => {
     expect(kinds(d.events)).toEqual([WAND.fork, WAND.fork, WAND.fork]);
     for (const a of all) expect(a.took).toBeCloseTo(all[0]!.took, 5);
     expect(all[0]!.took / plain!.took).toBeCloseTo(levelPower('wand', 19) / levelPower('wand', 3), 2);
+  });
+
+  it('Quick Crank fires faster in the arena, and Big-Game Bolt hits a quarter harder there', () => {
+    const shots = (rung: number) => { const d = duel('hunter', 'crossbow', rung, 160); d.step(260, FIRE); return d.events.filter((e) => e.t === 'shot'); };
+    const slow = shots(2), fast = shots(10);
+    expect(fast.length).toBeGreaterThan(slow.length);
+    expect(fast.every((e) => ((e as { mode?: number }).mode ?? 0) & CRANK)).toBe(true);
+    const hit = (rung: number) => { const [one] = attacks(duel('hunter', 'crossbow', rung, 160), 1, 20); return one!.took / levelPower('crossbow', rung); };
+    expect(hit(19) / hit(2)).toBeCloseTo(QUARRIED.duel, 2);
+  });
+
+  it('Spark Arrows do not chain against a single opponent, and Piercing Arrows reach much further', () => {
+    const spark = duel('hunter', 'tribow', 10, 180);
+    loose(spark);
+    expect(spark.lost()).toBeGreaterThan(0);
+    expect(spark.events.some((e) => e.t === 'bolt')).toBe(false);
+    const far = (rung: number) => { const d = duel('hunter', 'tribow', rung, 900); loose(d); return d.lost(); };
+    expect(far(3)).toBe(0);
+    expect(far(19)).toBeGreaterThan(0);
   });
 });
