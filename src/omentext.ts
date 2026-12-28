@@ -55,16 +55,16 @@ export const itemEffects = (id: ItemId, said = t, wave?: number): string[] =>
 
 // ── At a glance ────────────────────────────────────────────────────
 
-const ui = (id: SignId) => () => icon('ui', id), coin = () => icon('thing', 'coin'), walker = () => icon('enemy', 'walker');
+const ui = (id: SignId) => () => icon('ui', id), coin = () => icon('thing', 'coin');
 /** One picture for each stat, the same wherever it is about it. Two of them share one where they mean the same to somebody. */
 const STAT_SIGNS: Record<keyof Stats, () => string> = {
   maxHp: ui('heart'), bulk: ui('heart'), secondWind: ui('heart'), regen: ui('heal'), lifesteal: ui('heal'), armor: ui('shield'), taken: ui('shield'),
-  dodge: () => icon('passive', 'nimble'), thorns: () => icon('passive', 'spikes'), speed: ui('move'), damage: ui('swords'), ambush: ui('swords'), ranged: ui('bullet'), melee: ui('blade'),
+  dodge: ui('shield'), thorns: ui('spikes'), speed: ui('move'), damage: ui('swords'), ambush: ui('swords'), ranged: ui('bullet'), melee: ui('blade'),
   attackSpeed: ui('speed'), crit: ui('burst'), pierce: ui('reach'), knock: ui('push'), endless: ui('bullet'), refund: ui('bullet'), cooldown: ui('bolt'), recharge: ui('bolt'),
   luck: ui('sparkle'), reroll: ui('reset'), greed: coin, pickup: coin,
 };
 const OMEN_SIGNS: Record<OmenId, () => string> = {
-  count: walker, speed: walker, health: walker, damage: walker, rush: walker, shift: walker, elites: ui('crown'), runners: () => icon('enemy', 'runner'), bosses: () => icon('enemy', 'boss'), dark: ui('moon'),
+  count: ui('zombie'), speed: ui('zombie'), health: ui('zombie'), damage: ui('zombie'), rush: ui('zombie'), shift: ui('zombie'), elites: ui('crown'), runners: ui('move'), bosses: ui('zombie'), dark: ui('moon'),
 };
 export const statSign = (k: keyof Stats): string => STAT_SIGNS[k]();
 /** From here on it is a lot of it, in percent or health */

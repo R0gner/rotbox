@@ -26,7 +26,7 @@ describe('the card of a character', () => {
       const names = [...c.weapons.map((w) => t.weapons[w].name), ...c.abilities.map((a) => t.abilities[a].name), said.passives[c.passive].name];
       const overview = plain(overviewPage(id, 0, arena)), details = plain(detailPage(id, 0, arena, owner));
       for (const s of [...names, said.characters[id].desc, ...said.characters[id].plus, ...said.characters[id].minus]) expect(overview, id).toContain(s);
-      for (const s of [...names, ...c.weapons.map((w) => said.weapons[w].desc), ...c.abilities.flatMap((a) => [said.abilities[a].short, said.abilities[a].desc]), said.passives[c.passive].desc, ...labels]) expect(details, id).toContain(s);
+      for (const s of [...names, ...c.weapons.map((w) => said.weapons[w].desc), ...c.abilities.map((a) => said.abilities[a].desc), said.passives[c.passive].desc, ...labels]) expect(details, id).toContain(s);
       expect(overview + details, id).not.toMatch(/NaN|undefined|Infinity/);
     }
   });

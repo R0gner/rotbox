@@ -242,7 +242,7 @@ describe('Supplies', () => {
     (s as unknown as { openShop: () => void }).openShop();
     p.money = 1000;
     p.offers[1] = { kind: 'weapon', id: 'shotgun', tier: 1, rarity: 1, price: 1, sold: false };
-    for (const bought of [() => s.buy(0, 1, 1), () => { p.weapons[1].xp = 1e3; return s.levelUp(0, 1); }]) {
+    for (const bought of [() => s.buy(0, 1, 1), () => { p.weapons[1].xp = 1e3; return s.levelUp(0, 1, 2); }]) {
       p.ammo = [0, 0];
       p.reload = 1;
       expect(bought()).toBe(true);

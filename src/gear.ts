@@ -119,7 +119,7 @@ export function ownPage(sim: Sim, p: Player, at: number, poor: boolean): string 
   const g = gearAt(p, o.place), G = t.shop.gear, state = standing(sim, g), now = rungOf(g), next = roman(g.tier + 1), list = g.kind === 'weapon' ? weaponValues(g.id, p.stats, shareOf(sim, p)) : [cooldownValue(g.id, p.stats.cooldown), ...abilityValues(g.id, shareOf(sim, p))];
   const lines = (rung: number) => (g.kind === 'weapon' ? changed(dealLines(sim, raise(g, rung), p)) : changed(valueLines(list, g.tier, list, rung, true)));
   // Whatever the next level does not change is not in its table
-  const rest = list.filter(({ label }) => !stepsOf(sim, g).some(({ rung }) => lines(rung).some((l) => l.label === label)));
+  const changing = new Set(g.kind === 'ability' ? stepsOf(sim, g).flatMap(({ rung }) => lines(rung).map((l) => l.label)) : []), rest = list.filter(({ label }) => !changing.has(label));
   const kind = g.kind === 'weapon' ? classOfWeapon(g.id) : o.place === 2 ? t.actions.ability1 : t.actions.ability2;
   const head = thing({
     picture: formIcon(g.id, now), name: levelName(g.id, now), tag: [...new Set([...chosenForms(g.id, now), formName(g.id, now)]), kind].filter(Boolean).join(' · '),
