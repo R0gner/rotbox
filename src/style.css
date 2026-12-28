@@ -30,6 +30,7 @@ em > .icon { display: block; margin: 0 auto; }
 .choice .sign { width: .8em; height: .8em; margin: -.15em .25em 0; opacity: .75; }
 kbd .sign { width: .95em; height: .95em; min-width: 11px; min-height: 11px; }
 .press .sign { width: 1.3em; height: 1.3em; min-width: 13px; min-height: 13px; margin: -.2em .15em 0 -.1em; }
+.press { padding-inline: .3em; }
 h1, h2 { font-family: "Arial Black", Impact, system-ui, sans-serif; font-weight: 900; letter-spacing: -.02em; line-height: 1; }
 h2 { font-size: clamp(26px, 3.4vw, 46px); }
 
@@ -412,6 +413,8 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 .deal:not(:empty) { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; height: 28px; }
 .deal > * { min-width: 0; display: flex; align-items: center; gap: 7px; overflow: hidden; padding: 0 8px; border: 0; border-radius: 8px; background: none; font-size: 14px; font-weight: 700; line-height: 1.1; text-align: left; }
 .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) var(--lock, 128px) var(--details, 118px); } .deal kbd { flex: none; } .deal button > span:not(.also) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .deal [data-lock] .icon { display: none; }
+/* The cap with the picture of a stick is wider than the others */
+.deal:has(.press) { --details: 122px; } .deal button:has(.press) { gap: 4px; padding: 0 4px; }
 .deal > span { color: var(--dim); font-size: 13px; }
 .mouse .deal button:hover { background: rgba(255, 255, 255, .09); }
 .line { padding: 4px 8px; border-radius: 8px; border: 2px solid transparent; background: rgba(255, 255, 255, .04); font-size: 14px; }
@@ -658,7 +661,7 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
   .col:only-child > .page { grid-area: 1 / 1 / 8 / 2; } .col:only-child:not(.detail, .asks):has(> .arsenal:not(:empty)) > .page { grid-row: 1 / 7; }
   .col:only-child > .arsenal { grid-area: 7 / 1; } .col.detail:only-child:has(> .steps:not(:empty)) > .page { grid-row: 1 / 7; }
   .col:only-child > .steps { grid-area: 7 / 1; }
-  .col:only-child > .deal { grid-row: 6; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); } .deal [data-lock] span, .deal .also { display: none; } .deal [data-lock] .icon { display: inline-block; } .deal > * { gap: 4px; padding: 0 3px; } .col:only-child > .foot { grid-row: 7; }
+  .col:only-child > .deal { grid-row: 6; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); } .deal [data-lock] span, .deal .also { display: none; } .deal [data-lock] .icon { display: inline-block; } .deal > * { gap: 4px; padding: 0 3px; } .deal button:has(.press) { padding: 0 2px; font-size: 11.5px; } .col:only-child > .foot { grid-row: 7; }
   .col:only-child nav { gap: 3px; } .col:only-child nav button { min-width: min-content; padding: 3px 1px; font-size: 11px; white-space: normal; line-height: 1.1; }
   .col:not(:only-child) { gap: 2px; } .col:not(:only-child) > .foot { height: 44px; }
   #lab { bottom: 110px; }
@@ -686,7 +689,7 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
   .offer { column-gap: 7px; padding: 0 6px; } body .offer.offer > em { --icon: 32px; } .offer .what { column-gap: 5px; } .offer b { font-size: 13px; } .offer small { font-size: 11px; } .offer p { gap: 2px 3px; } .offer p i { padding: 0 4px; font-size: 11px; } .offer.useless strong { font-size: 11px; }
   .pairs { column-gap: 7px; }
   .page.about { padding: 7px 8px; font-size: 12.5px; } .thing { gap: 8px; } .thing > em { --icon: 48px; } .thing b { font-size: 15px; }
-  .deal > * { gap: 5px; padding: 0 3px; font-size: 12.5px; } .deal .also { display: none; }
+  .deal > * { gap: 5px; padding: 0 3px; font-size: 12.5px; } .deal .also { display: none; } .deal button:has(.press) { padding: 0 2px; font-size: 11.5px; }
   .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1.1fr) 50px minmax(0, 1fr); } .deal [data-lock] span { display: none; } .deal [data-lock] .icon { display: inline-block; }
   .lock { font-size: 14px; } .hp button { gap: 4px; padding: 0 5px; font-size: 12px; }
   .row.btn { gap: 5px; padding: 0 3px; font-size: 12.5px; } .btn.go small { font-size: 11px; }
@@ -701,6 +704,6 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
   .pairs { grid-template-columns: 1fr auto auto; } .pair > :first-child { grid-column: 1 / -1; } .pair > :nth-child(2) { text-align: left; }
   .thing { display: block; } .thing > em { float: left; --icon: 34px; margin-right: 6px; } .thing strong { float: none; display: block; margin: 0; } .page.about { overflow-wrap: anywhere; }
   .hp button { font-size: 11px; padding: 0 3px; } .hp button small { display: none; }
-  .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); gap: 3px; } .deal > * { font-size: 11px; gap: 3px; padding: 0; } .foot { grid-template-columns: minmax(0, 1fr); gap: 3px; height: 51px; } .row.btn { font-size: 12px; }
+  .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); gap: 3px; } .deal:has(> :nth-child(3) .press) { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1.35fr); } .deal > *, .deal button:has(.press) { font-size: 11px; gap: 3px; padding: 0; } .foot { grid-template-columns: minmax(0, 1fr); gap: 3px; height: 51px; } .row.btn { font-size: 12px; }
 }
-@container col (max-width: 160px) { .deal kbd { min-width: 0; padding: 0 .2em; font-size: 9px; } .deal > * { font-size: 10.5px; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); } }
+@container col (max-width: 160px) { .deal kbd { min-width: 0; padding: 0 .2em; font-size: 9px; } .deal > *, .deal button:has(.press) { font-size: 10.5px; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); } }

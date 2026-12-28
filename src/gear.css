@@ -53,7 +53,7 @@
 @container col (max-width: 760px) {
   .wide .page { font-size: 12.5px; }
   .wide .col nav button, .wide nav button { padding-inline: 2px; font-size: 11px; } .wide .offer { column-gap: 7px; padding: 0 6px; } .wide .offer b { font-size: 13.5px; } .wide .offer p { gap: 2px 3px; } .wide .offer p i { padding: 0 4px; font-size: 11px; }
-  .wide .deal { --lock: 40px; --details: 96px; gap: 3px; } .wide .deal > * { gap: 5px; padding: 0 3px; font-size: 12.5px; } .wide .deal .also, .wide .deal [data-lock] span { display: none; } .wide .deal [data-lock] .icon { display: inline-block; } .wide .deal.worded { --lock: 62px; } .wide .deal.worded [data-lock] .icon { display: none; }
+  .wide .deal { --lock: 40px; --details: 96px; gap: 3px; } .wide .deal > * { gap: 5px; padding: 0 3px; font-size: 12.5px; } .wide .deal .also, .wide .deal [data-lock] span { display: none; } .wide .deal [data-lock] .icon { display: inline-block; } .wide .deal:has(.press) { --details: 106px; } .wide .deal button:has(.press) { gap: 4px; padding: 0 2px; } .wide .deal.worded { --lock: 62px; } .wide .deal.worded [data-lock] .icon { display: none; }
   .wide .row.btn { gap: 5px; padding: 0 3px; font-size: 12.5px; } .wide .pairs { column-gap: 7px; }
   .wide .held.weapon .what { grid-column: 2 / -1; } .wide .held.weapon .pips { grid-column: 2; } .wide .held.weapon .corner { grid-area: 2 / 3; align-self: center; } .wide .held.ability .what { white-space: nowrap; overflow: hidden; } .wide .held.ability small { overflow: hidden; text-overflow: ellipsis; }
 }
