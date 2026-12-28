@@ -63,7 +63,7 @@ const blow = (s: Strike): number => s.sim.damageOf(s.p, s.def.damage * s.boost *
 /** The same without what a special swing of level III adds */
 const plain = (s: Strike, more: number): number => blow(s) / more;
 /** What levels II and III show counts as theirs on every later level too, otherwise the small picture of IV would wait for it */
-const own = (rung: number, level: 2 | 3): number => level | (rung & (level === 2 ? 8 : 24));
+export const own = (rung: number, level: 2 | 3): number => level | (rung & (level === 2 ? 8 : 24));
 
 interface Met { z: number; id: number; x: number; y: number }
 const swings = new WeakMap<Strike, Met[]>();
@@ -145,7 +145,7 @@ function knockOut(s: Strike, z: number): number {
 }
 
 /** The opponents a swing has reached in the arena, where cut() is not asked */
-function rivals(s: Strike, reach: number): Player[] {
+export function rivals(s: Strike, reach: number): Player[] {
   const { sim, p } = s, half = s.def.arc! / 2;
   return sim.players.filter((o) => {
     const d = Math.hypot(o.x - p.x, o.y - p.y);

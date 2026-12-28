@@ -48,7 +48,6 @@ import { COOKED, COOKED_FUSE, COOKED_SPEED, pinOf, toothless } from './levels/he
 import { inTheAir } from './levels/springplate';
 import { rallied, sheltered } from './levels/shields';
 import { LOPPED } from './levels/blades';
-import { prick } from './levels/thrown';
 import { CHILL, stepDue, stepStatus } from './levels/toolbox';
 import { STORMING, type Due, type Strike } from './levels/types';
 
@@ -1020,7 +1019,6 @@ export class Sim {
       const target = { x: this.zx[i]!, y: this.zy[i]!, face: this.zrot[i]!, r: ZOMBIES[this.ztype[i]!]!.radius, factor: BACKSTAB.factor };
       const full = dmg * (crit ? 2 : 1) * (KITS[p.char]?.melee?.(this, p, def, target, dmg * (crit ? 2 : 1)) ?? 1) * (cut?.(i) ?? 1);
       this.hurtZombie(i, full, Math.cos(a) * push, Math.sin(a) * push, p.id, crit, false, source);
-      if (def.cat === 'blade') prick(this, p, i);
       hits++;
     });
     if (this.replica) return hits;
@@ -1184,7 +1182,6 @@ export class Sim {
     }
     KITS[p.char]?.used?.(this, p, id, tier);
     rules.used?.(this, p, tier, pow);
-    if (!slot && !this.replica) for (const n of [0, 1] as const) rulesOf(p.weapons[n].id, rungOf(p.weapons[n])).dodged?.(this, p, n);
     // Where it began: a jump ends somewhere else
     this.events.push({ t: 'ability', player: p.id, id, x, y, strength: id === 'grenade' ? windupStrength(p) : 0 });
     return true;
@@ -1710,7 +1707,7 @@ export class Sim {
       const flame = this.bflame[i] === 1, blast = this.bblast[i]!;
       const def = shotDef(this.bsource[i]!, this.blevel[i]!), rules = rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!);
       const boomerang = !!def?.returns, bulk = rules.bulk?.(this.bmode[i]!) ?? 0, once = boomerang || bulk > 0;
-      const hitR = flame ? 7 + 16 * (1 - this.blife[i]! / this.bmax[i]!) : boomerang ? 20 : bulk || (def?.girth ?? 5);
+      const hitR = flame ? 7 + 16 * (1 - this.blife[i]! / this.bmax[i]!) : boomerang ? def.girth ?? 20 : bulk || (def?.girth ?? 5);
       const back = boomerang && this.bmax[i]! - this.blife[i]! >= wayOut(def);
       const thrower = this.players[this.bowner[i]!];
       if (back && thrower?.alive) {

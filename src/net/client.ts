@@ -5,7 +5,6 @@
  */
 import { type CharacterId } from '../sim/content';
 import { enrage } from '../sim/bosses/brood';
-import { leaps } from '../sim/levels/blades';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { gather } from '../sim/omens';
 import { Sim, TICK, angleDiff, type GameEvent, type PlayerInput } from '../sim/sim';
@@ -611,7 +610,7 @@ export class NetGame {
     sim.zn = out;
     sim.toSpawn = Math.max(0, a.remaining - sim.remaining);
     // A teleport is a jump, however short it was: nobody must be shown sliding there
-    const jumped = new Set(b?.events.flatMap((e) => ((e.t === 'ability' && (e.id === 'blink' || (e.id === 'clone' && e.strength > 0))) || leaps(e) ? [e.player] : [])));
+    const jumped = new Set(b?.events.flatMap((e) => (e.t === 'ability' && (e.id === 'blink' || (e.id === 'clone' && e.strength > 0)) ? [e.player] : [])));
     a.players.forEach((p, i) => {
       if (this.ownSet.has(i) && !p.bot) return;
       const q = sim.players[i]!, n = b?.players[i];      applyFast(q, p);
