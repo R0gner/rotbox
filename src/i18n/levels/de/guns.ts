@@ -43,9 +43,9 @@ export const guns: LevelTexts = {
   ],
   storm: [
     {},
-    { name: 'Hülsenregen', what: 'Der Sturm übersät den Boden mit Hülsen: Wer darüberläuft, stolpert immer wieder.', arena: 'Ein längerer Sturm, der den Boden mit Hülsen übersät.', sounds: { form1: 'stolpert über Hülsen' } },
-    { name: 'Crescendo', what: 'Der Sturm feuert immer schneller, bis er vorbei ist.' },
-    { name: 'Einkesselung', what: 'Wer getroffen wird, wird um dich herumgetrieben, dorthin, wo du hinschaust.', arena: 'Ein längerer Sturm, und jede Kugel trifft härter.' },
-    { name: 'Großes Finale', what: 'Kugeln, die niemanden treffen, bleiben in der Luft stehen. Nach dem Sturm ist es kurz still, dann fliegen alle zu dir zurück.', arena: 'Der längste Sturm von allen, und jede Kugel trifft härter.', sounds: { form2: 'die Kugeln kommen zurück' } },
+    { name: 'Hülsenregen', line: 'Sie stolpern über die Hülsen am Boden.', lineArena: 'Er dauert länger und hinterlässt Hülsen.', what: 'Der Sturm übersät den Boden mit Hülsen: Wer darüberläuft, stolpert immer wieder.', arena: 'Ein längerer Sturm, der den Boden mit Hülsen übersät.', sounds: { form1: 'stolpert über Hülsen' } },
+    { name: 'Crescendo', line: 'Er feuert immer schneller.', what: 'Der Sturm feuert immer schneller, bis er vorbei ist.' },
+    { name: 'Einkesselung', line: 'Er treibt sie dorthin, wohin du schaust.', lineArena: 'Er dauert länger und trifft härter.', what: 'Wer getroffen wird, wird um dich herumgetrieben, dorthin, wo du hinschaust.', arena: 'Ein längerer Sturm, und jede Kugel trifft härter.' },
+    { name: 'Großes Finale', line: 'Am Ende fliegen alle Fehlschüsse zurück.', lineArena: 'Er dauert noch länger und trifft noch härter.', what: 'Kugeln, die niemanden treffen, bleiben in der Luft stehen. Nach dem Sturm ist es kurz still, dann fliegen alle zu dir zurück.', arena: 'Der längste Sturm von allen, und jede Kugel trifft härter.', sounds: { form2: 'die Kugeln kommen zurück' } },
   ],
 };
