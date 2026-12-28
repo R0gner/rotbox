@@ -259,9 +259,9 @@ export interface Facts {
   /**
    * Every so many attacks, or the occasion: the last round of a magazine, reloading, every second reload, the first shot after a full reload, a kill,
    * a hit, no hit, most of a shot in the same one, letting go at the right moment, walking, walking backwards,
-   * standing still. With a shield: a perfect block, letting go of it, and the moment it breaks
+   * standing still, somebody who burns already. With a shield: a perfect block, letting go of it, and the moment it breaks
    */
-  often?: number | 'last' | 'reload' | 'second' | 'loaded' | 'kill' | 'hit' | 'miss' | 'full' | 'moment' | 'walking' | 'back' | 'still' | 'perfect' | 'letgo' | 'breaks';
+  often?: number | 'last' | 'reload' | 'second' | 'loaded' | 'kill' | 'hit' | 'miss' | 'full' | 'moment' | 'walking' | 'back' | 'still' | 'perfect' | 'letgo' | 'breaks' | 'burning';
   /** Every so many hits on the same one */
   same?: number;
   /** Every so many blocks */
@@ -292,6 +292,8 @@ export interface Facts {
   extra?: readonly [times: number, share: number];
   /** Damage of something that is no share of an attack, as in WEAPONS: the level, the wave and the strength of whoever holds it come on top */
   deals?: number | readonly [times: number, damage: number];
+  /** Fire: damage per second like that of `deals`, and for how many seconds */
+  burns?: readonly [dps: number, seconds: number];
   /** More with every hit, that is at most, and at the end of the way */
   grows?: number;
   most?: number;

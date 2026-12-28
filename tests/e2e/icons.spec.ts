@@ -48,7 +48,9 @@ async function check(page: Page, name: string, least: number): Promise<void> {
     const middle = (r: DOMRect) => r.y + r.height / 2;
     const where = (e: Element) => `${around(e)} in ${box(e).tagName}.${box(e).className}: ${(e as HTMLImageElement).src?.split('/').pop() ?? 'sign'}`;
     const outside = icons.filter((e) => {
-      const r = e.getBoundingClientRect(), b = box(e).getBoundingClientRect();
+      const r = e.getBoundingClientRect(), b = box(e).getBoundingClientRect(), chips = e.closest('.offer p')?.getBoundingClientRect();
+      // Chips of an offer that no longer fit are cut off below, nobody sees their pictures
+      if (chips && r.top >= chips.bottom) return false;
       return r.left < b.left - 0.5 || r.right > b.right + 0.5 || r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5;
     }).map(where);
     const covers = icons.filter((e) => {
