@@ -33,9 +33,9 @@ export const guns: LevelTexts = {
   ],
   storm: [
     {},
-    { name: 'Brass Rain', what: 'The storm covers the ground with shells: whoever walks over them stumbles again and again.', arena: 'A longer storm that covers the ground with shells.', sounds: { form1: 'stumbles over shells' } },
-    { name: 'Crescendo', what: 'The storm fires faster and faster until it is over.' },
-    { name: 'Encirclement', what: 'Whoever is hit is driven around you, to where you are looking.', arena: 'A longer storm, and every round hits harder.' },
-    { name: 'Grand Finale', what: 'Rounds that hit nobody stop in the air. When the storm is over there is a moment of silence, then all of them fly back to you.', arena: 'The longest storm of all, and every round hits harder.', sounds: { form2: 'the rounds come back' } },
+    { name: 'Brass Rain', line: 'They stumble over the shells on the ground.', lineArena: 'It lasts longer and leaves shells behind.', what: 'The storm covers the ground with shells: whoever walks over them stumbles again and again.', arena: 'A longer storm that covers the ground with shells.', sounds: { form1: 'stumbles over shells' } },
+    { name: 'Crescendo', line: 'It fires faster and faster.', what: 'The storm fires faster and faster until it is over.' },
+    { name: 'Encirclement', line: 'It drives them to where you are looking.', lineArena: 'It lasts longer and hits harder.', what: 'Whoever is hit is driven around you, to where you are looking.', arena: 'A longer storm, and every round hits harder.' },
+    { name: 'Grand Finale', line: 'In the end all missed shots fly back.', lineArena: 'It lasts even longer and hits even harder.', what: 'Rounds that hit nobody stop in the air. When the storm is over there is a moment of silence, then all of them fly back to you.', arena: 'The longest storm of all, and every round hits harder.', sounds: { form2: 'the rounds come back' } },
   ],
 };
