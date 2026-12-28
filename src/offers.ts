@@ -7,6 +7,7 @@ import { t } from './i18n';
 import { changeBy, comparable, itemSummary, shieldWords, side, weaponRows, weaponVerdict, weaponWords, type Held, type Row } from './compare';
 import { icon } from './icons';
 import { statTotal } from './info';
+import { factLines } from './facts';
 import { chosenForms, formIcon, formName, levelName, lineOf, purposeWord, whatIsNew } from './levelwords';
 import { coins, num, roman, sign } from './markup';
 import { fightKnown, type Wanted } from './measure';
@@ -23,8 +24,8 @@ import { words } from './words';
 
 export type Slot = 0 | 1;
 export type Mood = 'pos' | 'neg' | '';
-/** One value before and after. by: how much that is, why: what it means. ratio: how many times as much, if it can be told */
-export interface Line { label: string; now: string; next: string; by: string; mood: Mood; why?: string; ratio?: number }
+/** One value before and after. by: how much that is, why: what it means. ratio: how many times as much, if it can be told. only: there is nothing to compare it with */
+export interface Line { label: string; now: string; next: string; by: string; mood: Mood; why?: string; ratio?: number; only?: true }
 /** One of the labels of a line. lead: the time or the condition of it */
 interface Chip { text: string; mood: Mood | 'goes' | 'form' | 'dim'; lead?: string }
 export type WeaponOffer = Offer & { kind: 'weapon' };
@@ -185,8 +186,8 @@ export function offerLine(sim: Sim, o: Offer, p: Player, row: number, poor: bool
 const wordy = (s: string) => s.replace(/<[^>]*>|&\w+;/g, '').length > 14;
 /** Of two values the larger one fills its bar */
 const barHtml = (part: number, mood = '') => `<u class="${mood}"><i style="width:${(Math.min(1, part) * 100).toFixed(0)}%"></i></u>`;
-const lineHtml = ({ label, now, next, by, mood, why, ratio }: Line, bars: boolean) =>
-  `<div class="pair"><span>${label}</span>${now === next && wordy(next) ? `<b class="whole">${next}</b>` : `<span>${now}${bars && ratio ? barHtml(1 / ratio) : ''}</span><b class="${mood}">${next}${bars && ratio ? barHtml(ratio, 'next') : ''}</b><b class="${mood}">${by}</b>`}${why ? `<i>${why}</i>` : ''}</div>`;
+const lineHtml = ({ label, now, next, by, mood, why, ratio, only }: Line, bars: boolean) =>
+  `<div class="pair"><span>${label}</span>${only || (now === next && wordy(next)) ? `<b class="whole">${next}</b>` : `<span>${now}${bars && ratio ? barHtml(1 / ratio) : ''}</span><b class="${mood}">${next}${bars && ratio ? barHtml(ratio, 'next') : ''}</b><b class="${mood}">${by}</b>`}${why ? `<i>${why}</i>` : ''}</div>`;
 /** Every table says what its columns are. swap: between two different things instead of before and after, with bars. bare: without a head */
 export function table(all: readonly Line[], look: 'change' | 'swap' | 'bare' = 'change'): string {
   if (!all.length) return '';
@@ -209,7 +210,7 @@ export const thing = (c: { picture: string; name: string; tag: string; desc: str
 
 function weaponPage(sim: Sim, o: WeaponOffer, p: Player, slot: Slot | null): string {
   const through = shareOf(sim, p), d = deal(o, p, slot), { id } = o, tier = rungOf(o);
-  const news = section(t.shop.newAt(roman(o.tier)), newsOf(sim, id, tier)) + (o.tier < MAX_WEAPON_TIER ? section(t.shop.nextLevel(roman(o.tier + 1)), nextForms(o).map((r) => newsOf(sim, id, r)).join('')) : '');
+  const news = section(t.shop.newAt(roman(o.tier)), newsOf(sim, id, tier) + table(factLines(sim, p, id, tier, null), 'bare')) + (o.tier < MAX_WEAPON_TIER ? section(t.shop.nextLevel(roman(o.tier + 1)), nextForms(o).map((r) => newsOf(sim, id, r) + table(factLines(sim, p, id, r, null), 'bare')).join('')) : '');
   if (o.sold) return `${section(t.shop.values, single(weaponValues(id, p.stats, through), tier))}${news}`;
   const verdict = !comparable(d.old, d.next) ? '' : known(fightsOfDeal(d, p)) ? weaponVerdict(d.old, d.next, other(d, p), p.stats, through) : { text: PENDING, mood: 'mixed' };
   return `${section(t.shop.versus(levelName(d.old.id, d.old.tier)), `${verdict && `<p class="verdict ${verdict.mood}">${verdict.text}</p>`}${table(dealLines(sim, d, p), 'swap')}`)}${news}`;

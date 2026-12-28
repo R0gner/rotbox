@@ -1,4 +1,4 @@
-"""Levels of the pistol: Last Shot or Reload Shove, Double Shot or Fan Shot, The Judge"""
+"""Levels of the pistol: Last Word or Elbow Room, Twin Fangs or Peacock, The Judge"""
 from kit import Icon, box, ell, icon, poly, star
 
 

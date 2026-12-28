@@ -1,10 +1,11 @@
-/** Sword: Spin Cut or Stab, Light Wave or Parry, Dawnbringer. See docs/levels.md. */
+/** Sword: Whirlwind or Heartseeker, Crescent Moon or Iron Guard, Dawnbringer. See docs/levels.md. */
 import { ZONES, type WeaponId } from '../content';
 import { shieldOf } from '../kits/shield';
 import { foes } from '../duel';
 import { PLAYER_RADIUS, TICK, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addZone } from '../units';
+import { SHAKEN } from './limits';
 import { daze, radiusOf, shoot, show, splash } from './toolbox';
 import type { Strike, WeaponLevels } from './types';
 
@@ -17,7 +18,7 @@ const ROW = { cuts: 3, rest: 0.7 };
 const SPIN = { arc: Math.PI * 2, damage: 1.18 };
 /** The stab: how narrow and how much further it looks for somebody, and how much harder it hits that one. Nobody else is hurt. */
 export const THRUST = { arc: 0.6, range: 1.75, damage: 2.6 };
-/** Parry: how close somebody has to be to be about to bite, how many at once, and how long they are stopped */
+/** Iron Guard: how close somebody has to be to be about to bite, how many at once, and how long they are stopped */
 const PARRY = { reach: 36, most: 3, stun: 0.9, duel: 0.25 };
 /** The crescent that flies ahead: share of the damage of the cut, how far and how fast, and where it begins */
 const CRESCENT = { damage: 0.3, range: 170, speed: 640, from: 44 };
@@ -83,7 +84,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       {
-        purpose: 'many', preview: { who: 'around', after: 1 },
+        purpose: 'many', preview: { who: 'around', after: 1 }, facts: { often: ROW.cuts, hit: SPIN.damage, arc: SPIN.arc },
         power: 1.22,
         attack: row(WHIRL),
         shape(s) {
@@ -93,7 +94,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
         carried: breaks,
         or: {
-          purpose: 'one', preview: { after: 1 },
+          purpose: 'one', preview: { after: 1 }, facts: { often: ROW.cuts, hit: THRUST.damage, range: THRUST.range, targets: 1 }, duel: { hit: null },
           power: 1.07,
           attack: row(LUNGE),
           shape(s) {
@@ -106,10 +107,10 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'reach',
+        purpose: 'reach', facts: { often: 1, extra: [1, CRESCENT.damage], reach: CRESCENT.from + CRESCENT.range },
         power: [1.3, 1.1], stats: { girth: 24, enters: true }, swung: crescent,
         or: {
-          purpose: 'safe',
+          purpose: 'safe', facts: { stun: PARRY.stun, targets: PARRY.most, bosses: PARRY.stun * SHAKEN.boss }, duel: { stun: PARRY.stun / 2, extra: [1, PARRY.duel], targets: null },
           power: [1.14, 1.08],
           cut(s, z) {
             const { sim, p } = s, mind = mindOf(s);
@@ -135,6 +136,8 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       },
       {
         purpose: 'many', preview: { after: 1 },
+        facts: { often: ROW.cuts, extra: [1, DAWN.damage], radius: DAWN.r, stun: DAWN.air, slow: ZONES.hallow.slow, lasts: ZONES.hallow.life, mends: HALLOW, bosses: DAWN.air * SHAKEN.boss },
+        duel: { extra: [1, DAWN.damage * DAWN.duel] },
         power: [1.28, 1.2, 1.12, 1.1],
         swung(s) { if (s.mode & (WHIRL | LUNGE)) dawn(s); },
         carried: hallowed,

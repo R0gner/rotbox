@@ -1,4 +1,4 @@
-/** Pistol: Last Shot or Reload Shove, Double Shot or Fan Shot, The Judge. The rules are in src/sim/levels/pistol.ts. */
+/** Pistol: Last Word or Elbow Room, Twin Fangs or Peacock, The Judge. The rules are in src/sim/levels/pistol.ts. */
 import { FAN, LAST, PISTOL, SHOVE, VERDICT } from '../../sim/levels/pistol';
 import { effect } from '../../voices';
 import { circle, rr } from '../draw';

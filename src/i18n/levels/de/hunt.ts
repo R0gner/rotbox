@@ -3,10 +3,10 @@ import type { LevelTexts } from '../types';
 export const hunt: LevelTexts = {
   bow: [
     {},
-    { name: 'Perfekter Schuss', line: 'Loslassen beim Aufblitzen trifft viel härter.', what: 'Spann ihn ganz und lass los, sobald die Spitze aufblitzt: Dieser Pfeil trifft um die Hälfte härter.', sounds: { mode1: 'perfekter Schuss' },
-      or: { name: 'Spannen im Lauf', line: 'Spannen macht dich nicht mehr langsamer.', what: 'Du läufst mit voller Geschwindigkeit, während du den Bogen spannst, und jeder Pfeil trifft etwas härter.' } },
-    { name: 'Dritter Pfeil', line: 'Der dritte Pfeil auf einen trifft dreifach.', lineArena: 'Jeder Pfeil trifft härter.', what: 'Pfeile bleiben stecken. Jeder dritte im selben Körper trifft dreimal so hart, auch schnelle Schüsse zählen.', arena: 'Ein dunklerer, härterer Bogen mit Dornen aus Stahl: Jeder Pfeil macht mehr Schaden.', sounds: { form1: 'dritter Pfeil' },
-      or: { name: 'Splitterpfeil', line: 'Jeder Pfeil zerspringt in Splitter.', what: 'Jeder Pfeil zerspringt, wo sein Weg endet, und seine Splitter fliegen in alle Richtungen.', sounds: { form3: 'Pfeil zerspringt' } } },
+    { name: 'Falkenauge', line: 'Loslassen beim Aufblitzen trifft viel härter.', what: 'Spann ihn ganz und lass los, sobald die Spitze aufblitzt: Dieser Pfeil trifft um die Hälfte härter.', sounds: { mode1: 'perfekter Schuss' },
+      or: { name: 'Windläufer', line: 'Spannen macht dich nicht mehr langsamer.', what: 'Du läufst mit voller Geschwindigkeit, während du den Bogen spannst, und jeder Pfeil trifft härter.' } },
+    { name: 'Dritter Streich', line: 'Der dritte Pfeil auf einen trifft dreifach.', lineArena: 'Jeder Pfeil trifft härter.', what: 'Pfeile bleiben stecken. Jeder dritte im selben Körper trifft dreimal so hart, auch schnelle Schüsse zählen.', arena: 'Ein dunklerer, härterer Bogen mit Dornen aus Stahl: Jeder Pfeil macht mehr Schaden.', sounds: { form1: 'dritter Pfeil' },
+      or: { name: 'Splitterstern', line: 'Jeder Pfeil zerspringt in alle Richtungen.', what: 'Jeder Pfeil zerspringt, wo sein Weg endet, und seine Splitter fliegen in alle Richtungen.', sounds: { form3: 'Pfeil zerspringt' } } },
     { name: 'Wilde Jagd', line: 'Jeder dritte volle Schuss ruft einen Hirsch.', what: 'Jeder dritte voll gespannte Pfeil ruft einen weißen Hirsch. Er läuft mit dem Pfeil mit und wirft alle zur Seite.', sounds: { mode16: 'Schuss, der den Hirsch ruft', form2: 'Hufe des Hirschs' } },
   ],
   crossbow: [
