@@ -1,0 +1,15 @@
+/* E, today with a character of its own. Four things from the field, all of them straight: the front side that every crate has below its top (slots, buttons),
+   the ribs of the containers (behind a heading), the ring with the triangle that says who is who (number of the player), and that triangle again where somebody aims (selected row). */
+@font-face { font-family: Asap; src: url(/assets/Asap.ttf); font-weight: 100 900; font-stretch: 75% 125%; }
+body, kbd, .btn { font-stretch: 88%; } .page-phone { font-stretch: 78%; }
+:root { --font: Asap; --page: #15171d; --back: #1b1e26; --area: #262a34; --raised: #333946; --line: #3a404d; --dim: #b0b7c4; --empty: #44282c; --good: #82e69a; --good-back: #1d3d2a; --bad: #ff978c; --life: #e0483f; --round: 0px; --hud: #1b1e26; }
+h3 { font-size: var(--t2); height: 22px; margin-bottom: 6px; } .rule { height: 10px; background: repeating-linear-gradient(#4a5160 0 2px, transparent 2px 4px); }
+.panel, .area { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%); } .panel { padding-top: 6px; }
+.slot { background: #3b4250; box-shadow: inset 0 -4px #15171d; } .slot .icon { width: 78%; height: 78%; margin-top: -4px; } .rare { bottom: 1px; } .rare u { background: #e9ecf2; } .many { background: #15171d; bottom: 0; right: 0; }
+.row { column-gap: 10px; } .row.on, .cell.on { background: #3a4150; } .row.on::before { content: ''; position: absolute; left: -8px; top: 50%; margin-top: -7px; border: 7px solid transparent; border-left-color: var(--p); border-right: 0; }
+.badge { position: relative; background: none; color: var(--text); border: 2px solid var(--p); border-radius: 50%; margin-right: 6px; --on: #1b1e26; font-size: var(--t3); line-height: 1; } .badge::after { content: ''; position: absolute; right: -9px; top: 50%; margin-top: -4px; border: 4px solid transparent; border-left-color: var(--p); border-right: 0; border-left-width: 6px; }
+.btn, .heal { box-shadow: inset 0 -3px #0004; } .btn { background: #3b4250; padding-bottom: 3px; } .btn.go { background: var(--go); } .btn.off { background: none; }
+.tabs { border-bottom: 1px solid var(--line); } .tabs .on { box-shadow: inset 0 -3px var(--p); } .pair > div, .card { background: var(--raised); }
+.gear.ready .slot { background: #2f6a43; } .face { background: none; } .tool { background: #3b4250; box-shadow: inset 0 -4px #15171d; } .tool .icon { margin-top: -3px; }
+.tool u { background: #15171d; }
+.parts h3, .page-phone h3 { font-size: var(--t3); }

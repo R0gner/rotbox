@@ -1,0 +1,9 @@
+/* D, today in order */
+@font-face { font-family: Encode; src: url(/assets/EncodeSans.ttf); font-weight: 100 900; font-stretch: 75% 125%; }
+:root { --font: Encode; --back: #101218; --area: #191c23; --raised: #242934; }
+body { font-stretch: 82%; } kbd, .btn { font-stretch: 82%; }
+.panel { border-radius: 8px; box-shadow: inset 0 0 0 1px #2a2e38; }
+.unit, .wave, .boss { border-radius: 8px; } .tool { border-radius: 4px; }
+.tabs b { background: var(--area); border-radius: 4px; } .tabs .on { background: var(--raised); box-shadow: inset 0 0 0 2px var(--p); }
+.row { border-radius: 4px; } h3 + .row { border-top-color: transparent; }
+.page-phone { font-stretch: 77%; } .page-phone .btn { font-stretch: 80%; }
