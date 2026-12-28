@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
 import { DOG_STATE, WEAPONS, ZOMBIES, Z_BOSS, Z_BRUTE, levelPower, type AbilityId, type WeaponId } from '../../../src/sim/content';
-import { BOLT, BOUNCE, BOW_FORM, DOGGY, HAUL, HEAVEN, LEAPT, HUNT, PERFECT, RAIN, ROLLED, RUN, SHARDS, SPENT, SPLINTER, STAG, SWEET, THIRD, WHOLE, WIRE, airTime, meeting, nextPin, which } from '../../../src/sim/levels/hunt';
+import { ARC, BOLT, BOUNCE, BOW_FORM, CARGO, CHILL_HIT, CRANK, CROSS, DOGGY, FIRST, FROST, HAUL, HEAVEN, HUGE, HUNT, LEAPT, OPENING, PERFECT, PIERCE, RAIN, ROLLED, RUN, SHARDS, SKEWER, SKY_RAIN, SPARK, SPEEDY, SPLINTER, STAG, SWEET, THIRD, WHOLE, WIRE, WIRED, airTime, nextPin } from '../../../src/sim/levels/hunt';
 import { COLS, TILE } from '../../../src/sim/map';
+import { PreviewScene } from '../../../src/sim/preview';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { Sim, tumbling, type PlayerInput } from '../../../src/sim/sim';
 import { checkLevels } from './check';
@@ -152,30 +153,84 @@ describe('Crossbow', () => {
     expect(s.forms(BOLT.nailed)).toHaveLength(0);
     expect(place(s, brute).x).toBeLessThan(1060);
   });
-  it('III: whoever crosses the wire falls, and it goes along with the hunter', () => {
-    const s = armed('crossbow', 3);
-    awake(s, 1100, 700); awake(s, 1250, 700);
-    s.p.weaponCd[0] = 0; s.run(1, FIRE); s.run(16);
-    expect(s.forms(BOLT.strung)).toHaveLength(1);
-    const wire = s.sim.zones.find((z) => z.kind === 'wire')!;
-    const under = awake(s, (s.p.x + wire.x) / 2, 700), aside = awake(s, (s.p.x + wire.x) / 2, 800);
-    s.run(4);
-    expect([stun(s, under) > 0, stun(s, aside) > 0]).toEqual([true, false]);
-    // The hunter goes down, and the wire sweeps over the other one
-    s.p.y = s.p.py = 900;
-    s.run(4);
-    expect(stun(s, aside)).toBeGreaterThan(0);
-    s.run(200);
-    expect(s.sim.zones.filter((z) => z.kind === 'wire')).toHaveLength(0);
-    expect(wire.power).toBeGreaterThanOrEqual(WIRE.trips - 6);
+  it('II: its small picture nails the first one to the next and stops at that moment', () => {
+    const s = new PreviewScene('crossbow', 2);
+    let formAt = 0, pinned = 0;
+    while (s.tick()) {
+      if (!formAt && s.sim.events.some((e) => e.t === 'form' && e.of === 'crossbow' && e.tier === 2 && e.kind === BOLT.nailed)) formAt = s.at;
+      if (s.telling) pinned = Array.from({ length: s.sim.zn }, (_, i) => i).filter((i) => s.sim.zhp[i]! > 0 && s.sim.zstun[i]! > 0.5).length;
+    }
+    expect(formAt).toBeGreaterThan(0);
+    expect(s.best).toBe(formAt + 7);
+    expect(pinned).toBe(2);
   });
-  it('IV: carries everybody it hits along and explodes at the end', () => {
-    const s = armed('crossbow', 4), row = Array.from({ length: 4 }, (_, n) => s.dummy(1000 + n * 40, 700));
-    wall(s, 1500);
+  it('II B: quick crank fires much faster and does not nail anybody', () => {
+    const shots = (tier: number) => {
+      const s = armed('crossbow', tier);
+      awake(s, 1000, 700); awake(s, 1150, 700);
+      s.run(600, FIRE);
+      return { count: modes(s).length, modes: modes(s), nailed: s.forms(BOLT.nailed).length };
+    };
+    const slow = shots(2), fast = shots(10);
+    expect(fast.count).toBeGreaterThan(slow.count);
+    expect(fast.count / slow.count).toBeGreaterThan(SPEEDY.rate - 0.1);
+    expect(fast.modes.every((m) => (m & CRANK) > 0)).toBe(true);
+    expect(fast.nailed).toBe(0);
+  });
+  it('III: tripwire works with either level II form, trips whoever crosses, and goes along with the hunter', () => {
+    for (const rung of [3, 11]) {
+      const s = armed('crossbow', rung);
+      awake(s, 1100, 700); awake(s, 1250, 700);
+      s.p.weaponCd[0] = 0; s.run(1, FIRE); s.run(16);
+      expect(s.forms(BOLT.strung), `rung ${rung}`).toHaveLength(1);
+      const wire = s.sim.zones.find((z) => z.kind === 'wire')!;
+      const under = awake(s, (s.p.x + wire.x) / 2, 700), aside = awake(s, (s.p.x + wire.x) / 2, 800);
+      s.run(4);
+      expect([stun(s, under) > 0, stun(s, aside) > 0], `rung ${rung}`).toEqual([true, false]);
+      // The hunter goes down, and the wire sweeps over the other one
+      s.p.y = s.p.py = 900;
+      s.run(4);
+      expect(stun(s, aside), `rung ${rung}`).toBeGreaterThan(0);
+      s.run(200);
+      expect(s.sim.zones.filter((z) => z.kind === 'wire')).toHaveLength(0);
+      expect(wire.power).toBeGreaterThanOrEqual(WIRE.trips - 6);
+    }
+  });
+  it('III B: first strike hits an unhurt target twice as hard, and once hurt as usual', () => {
+    const s = armed('crossbow', 19), id = awake(s, 1080, 700, Z_BRUTE);
     shoot(s);
-    expect(s.forms(BOLT.burst)).toHaveLength(1);
-    for (const z of row) expect(place(s, z).x).toBeGreaterThan(1300);
-    expect(s.events.some((e) => e.t === 'explosion')).toBe(true);
+    const first = lost(s, id);
+    shoot(s);
+    const second = lost(s, id) - first;
+    expect(first / second).toBeCloseTo(OPENING.damage, 2);
+    expect(s.forms(BOLT.first)).toHaveLength(1);
+    const hurt = armed('crossbow', 19), bruised = awake(hurt, 1080, 700, Z_BRUTE);
+    hurt.sim.zhp[at(hurt, bruised)]! -= 1;
+    shoot(hurt);
+    expect(lost(hurt, bruised) - 1).toBeCloseTo(second, 1);
+    expect(hurt.forms(BOLT.first)).toHaveLength(0);
+  });
+  it('IV: carries everybody it hits along and explodes at the end on all four ways', () => {
+    for (const rung of [4, 12, 20, 28]) {
+      const s = armed('crossbow', rung), row = Array.from({ length: 4 }, (_, n) => s.dummy(1000 + n * 40, 700));
+      wall(s, 1500);
+      shoot(s);
+      expect(s.forms(BOLT.burst), `rung ${rung}`).toHaveLength(1);
+      for (const z of row) expect(place(s, z).x, `rung ${rung}`).toBeGreaterThan(1300);
+      expect(s.events.some((e) => e.t === 'explosion'), `rung ${rung}`).toBe(true);
+      expect(s.sim.zones.some((z) => z.kind === 'wire'), `rung ${rung}`).toBe(rung === 4 || rung === 12);
+    }
+  });
+  it('IV: quick crank speeds up the ballista, and first strike hits unhurt targets twice as hard on it', () => {
+    const shots = (rung: number) => { const s = armed('crossbow', rung); s.run(360, FIRE); return modes(s).length; };
+    expect(shots(12)).toBeGreaterThan(shots(4));
+    const s = armed('crossbow', 20), id = awake(s, 1100, 700, Z_BRUTE);
+    shoot(s);
+    const first = lost(s, id);
+    shoot(s);
+    const second = lost(s, id) - first;
+    expect(first / second).toBeCloseTo((OPENING.damage + HAUL.share) / (1 + HAUL.share), 1);
+    expect(s.forms(BOLT.first)).toHaveLength(1);
   });
   it('IV: no more than a handful, and brutes and bosses end its way', () => {
     const s = armed('crossbow', 4), row = Array.from({ length: HAUL.most + 4 }, (_, n) => s.dummy(1000 + n * 30, 700));
@@ -205,32 +260,52 @@ describe('Triple bow', () => {
       s.run(50);
       expect(s.events.filter((e) => e.t === 'hit').length, `${far} ${full}`).toBe(3);
       expect(lost(s, id)).toBeGreaterThan(0);
+      expect(modes(s)[0]! & CROSS).toBe(CROSS);
     }
   });
-  it('II: every arrow knows which one it is', () => {
-    const s = armed('tribow', 2);
-    s.dummy(1200, 700); loose(s);
-    expect([0, 1, 2].map((i) => which(s.sim.bmode[i]!))).toEqual([0, 1, 2]);
-    expect(Math.abs(meeting(s.sim.bmode[0]!) - 300)).toBeLessThanOrEqual(20);
-  });
-  it('III: frost, fire and a spark, and two of them in one body hurt more', () => {
-    const s = armed('tribow', 3), id = s.dummy(1160, 700);
-    loose(s); s.run(20);
-    const i = at(s, id);
-    expect([s.sim.zchill[i]! > 0, s.sim.zburn[i]! > 0]).toEqual([true, true]);
-    expect(s.forms(HEAVEN.react)).toHaveLength(2);
-  });
-  it('IV: a shot at full draw calls nine arrows from above, a quick one none', () => {
-    const s = armed('tribow', 4), id = s.dummy(1200, 700);
-    quick(s); s.run(90);
-    expect(s.forms(HEAVEN.rain)).toHaveLength(0);
+  it('II B: spark arrows arc lightning to a nearby enemy, at most twice per arrow', () => {
+    const s = armed('tribow', 10), front = s.dummy(1060, 700), beside = s.dummy(1080, 760), far = s.dummy(1350, 880);
     loose(s); s.run(40);
-    const before = lost(s, id);
-    expect(s.sim.zones.filter((z) => z.kind === 'rain')).toHaveLength(1);
-    s.run(50);
-    expect(lost(s, id)).toBeGreaterThan(before);
-    s.run(60);
-    expect(s.sim.zones).toHaveLength(0);
+    expect(modes(s)[0]! & SPARK).toBe(SPARK);
+    expect(s.forms(HEAVEN.arc).length).toBeGreaterThan(0);
+    expect(s.events.some((e) => e.t === 'bolt')).toBe(true);
+    expect([lost(s, front) > 0, lost(s, beside) > 0, lost(s, far)]).toEqual([true, true, 0]);
+    expect(s.forms(HEAVEN.arc).length).toBeLessThanOrEqual(3 * ARC.arcs);
+  });
+  it('III: frost arrows chill whoever they hit, on either level II way', () => {
+    for (const rung of [3, 11]) {
+      const s = armed('tribow', rung), id = s.dummy(1120, 700);
+      loose(s); s.run(25);
+      const i = at(s, id);
+      expect(s.sim.zchill[i]!, `rung ${rung}`).toBeGreaterThan(CHILL_HIT.seconds - 0.5);
+      expect(s.forms(HEAVEN.frost), `rung ${rung}`).toHaveLength(1);
+    }
+  });
+  it('III B: piercing arrows fly further and go through a whole row, on either level II way', () => {
+    for (const rung of [19, 27]) {
+      const s = armed('tribow', rung), row = Array.from({ length: 6 }, (_, n) => s.dummy(1020 + n * 42, 700));
+      const distant = s.dummy(1800, 700);
+      loose(s); s.run(70);
+      for (const z of row) expect(lost(s, z), `rung ${rung}`).toBeGreaterThan(0);
+      expect(lost(s, distant), `rung ${rung} reaches past 760`).toBeGreaterThan(0);
+      expect(s.forms(HEAVEN.pierce).length, `rung ${rung}`).toBeGreaterThanOrEqual(row.length);
+      expect(SKEWER.range).toBeGreaterThan(WEAPONS.tribow.range!);
+    }
+  });
+  it('IV: a shot at full draw calls nine arrows from above on all four ways, a quick one none', () => {
+    for (const rung of [4, 12, 20, 28]) {
+      const s = armed('tribow', rung), id = s.dummy(1200, 700);
+      quick(s); s.run(90);
+      expect(s.forms(HEAVEN.rain), `rung ${rung}`).toHaveLength(0);
+      loose(s); s.run(40);
+      const before = lost(s, id);
+      expect(s.sim.zones.filter((z) => z.kind === 'rain'), `rung ${rung}`).toHaveLength(1);
+      expect(modes(s).at(-1)! & SKY_RAIN, `rung ${rung}`).toBe(SKY_RAIN);
+      s.run(50);
+      expect(lost(s, id), `rung ${rung}`).toBeGreaterThan(before);
+      s.run(60);
+      expect(s.sim.zones, `rung ${rung}`).toHaveLength(0);
+    }
     expect(RAIN.after + RAIN.arrows * RAIN.apart).toBeLessThan(1.6);
   });
 });
@@ -444,5 +519,10 @@ describe('All of them', () => {
     expect(text).toContain('"backX":1200');
     expect(text).toContain('"kind":"wire"');
   });
-  it('a bolt that has nailed somebody goes on as an ordinary one, and a stag is no bullet to shoot down', () => { expect([PERFECT & STAG, SPENT]).toEqual([0, SPENT]); });
+  it('every crossbow and tribow mode bit is distinct, and a stag is no bullet to shoot down', () => {
+    for (const bits of [[CARGO, CRANK, WIRED, FIRST, HUGE], [CROSS, SPARK, FROST, PIERCE, SKY_RAIN]]) {
+      expect(bits.reduce((a, b) => a | b, 0)).toBe(bits.reduce((a, b) => a + b, 0));
+    }
+    expect(PERFECT & STAG).toBe(0);
+  });
 });
