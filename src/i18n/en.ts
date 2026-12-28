@@ -495,7 +495,7 @@ export const en = {
   devices: { pad: 'Controller', keyboard: 'Keyboard', touch: 'Touch', padNumber: (n: number) => `Controller ${n}` },
 
   /** What is written on a phone that is a controller, by the place of the button. The same names stand in public/couchgame.json. */
-  phonePad: { A: 'OK', B: 'Back', Start: 'Menu', X: 'Weapon 2', LB: 'Utility', Y: 'Special', RT: 'Weapon 1', R3: 'Reload', LT: 'Lock' },
+  phonePad: { A: 'OK', B: 'Back', Start: 'Menu', X: 'Weapon 2', LB: 'Utility', Y: 'Special', RT: 'Weapon 1 / New', R3: 'Reload / Info', LT: 'Lock' },
   /** Opened by the lobby of Couchgames */
   lobby: {
     back: 'Back to the lobby', phone: 'Phone', seat: 'Whoever comes into the lobby plays here.',
@@ -768,7 +768,7 @@ export const en = {
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
     /** What the buttons do in menus */
-    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details and overview, or explain', lock: 'Lock an offer', prev: 'Previous page', next: 'Next page', start: 'Open or close the menu', page: 'Turn the page' },
+    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'New offers', extra: 'Hold: ready. Type a name, remove a bot', details: 'Details and overview, or explain', lock: 'Lock an offer', prev: 'Previous page', next: 'Next page', start: 'Open or close the menu', page: 'Turn the page' },
     nothing: 'nothing',
     rumble: 'Vibrate', noRumble: 'This browser cannot make this controller vibrate.',
     labels: 'Labels', auto: 'automatic',
@@ -850,7 +850,9 @@ export const en = {
   ask: {
     quit: 'Quit Rotbox?', quitText: 'Going back once more quits as well.', saved: 'Your run is saved.',
     last: 'Go back once more to quit.', lastText: 'Your phone or browser does not let the game close itself.',
-    leave: 'Leave the online game?', leaveText: 'The others stay in it.',
+    leave: 'Leave the online game?', leaveText: 'The others stay in it.', leaveAlone: 'Nobody else is in it.',
+    seat: 'Give up your seat?', seatText: 'The others stay where they are.', giveUp: 'Give up the seat',
+    table: 'Back to the title screen?', tableText: 'Everybody gives up their seat.',
     stop: 'End this run?', stopText: 'It could still go on, without an end.',
     others: 'Play with other characters?', othersText: 'This run ends, then you choose again.',
     all: 'Play with other characters?', allText: 'The run ends for everybody, then all of you choose again.',

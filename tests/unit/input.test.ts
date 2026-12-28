@@ -5,7 +5,8 @@ import type { Labels } from '../../src/input';
 vi.stubGlobal('location', { search: '' });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
 vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [] });
-const { Device, Keyboard, Pad } = await import('../../src/input');
+const { Device, Inputs, Keyboard, Pad } = await import('../../src/input');
+const { BTN_ABILITY1, BTN_ABILITY2, BTN_RELOAD } = await import('../../src/sim/sim');
 const { PadPrefs, profileOf } = await import('../../src/pads');
 const { DEFAULTS, menuKeys } = await import('../../src/controls');
 
@@ -61,25 +62,27 @@ describe('The buttons of the menus', () => {
     }
   });
 
-  const JOYCONS = [['Joy-Con (L) (STANDARD GAMEPAD Vendor: 057e Product: 2006)', 'L3', 'ZL', 6], ['Joy-Con (R) (STANDARD GAMEPAD Vendor: 057e Product: 2007)', 'R3', 'ZR', 7]] as const;
-  it('a single Joy-Con: its stick pressed in is for details, its one trigger locks', () => {
-    for (const [id, stick, trigger, n] of JOYCONS) {
+  const JOYCONS = [['Joy-Con (L) (STANDARD GAMEPAD Vendor: 057e Product: 2006)', 'L3', 'ZL', 6, 'L'], ['Joy-Con (R) (STANDARD GAMEPAD Vendor: 057e Product: 2007)', 'R3', 'ZR', 7, 'R']] as const;
+  it('a single Joy-Con: its stick pressed in is for details, its one trigger for new offers, its small shoulder button locks', () => {
+    for (const [id, stick, trigger, n, small] of JOYCONS) {
       const d = controller(id);
-      expect([d.button('details'), d.sign('details'), d.sign('lock')], id).toEqual(['L3', stick, trigger]);
+      expect([d.button('details'), d.sign('details'), d.sign('alt'), d.sign('lock')], id).toEqual(['L3', stick, trigger, small]);
       expect(press(d, 10), id).toMatchObject({ details: true, lock: false });
       press(d, 10, false);
-      expect(press(d, n), id).toMatchObject({ details: false, lock: true });
+      expect(press(d, n), id).toMatchObject({ details: false, alt: true, lock: false });
       press(d, n, false);
+      expect(press(d, 8), id).toMatchObject({ lock: true, page: false, alt: false });
+      press(d, 8, false);
     }
   });
 
-  it('a controller without a stick to press keeps the trigger for details', () => {
+  it('a controller without a stick to press has the button for pages for details', () => {
     const prefs = new PadPrefs(), known = profileOf({ ...raw, id: 'Odd pad' }).mapping, { L3, R3, ...rest } = known.buttons;
     prefs.set('Odd pad', { taught: { ...known, buttons: rest } });
     raw.id = 'Odd pad';
     const d = new Pad(0, structuredClone(DEFAULTS), prefs);
     d.poll();
-    expect([L3 && R3 && d.button('details'), d.button('lock')]).toEqual(['RT', 'LT']);
+    expect([L3 && R3 && d.button('details'), d.button('lock'), d.button('alt')]).toEqual(['Back', 'LT', 'RT']);
   });
 
   describe('pressing a stick in tilts it', () => {
@@ -127,8 +130,56 @@ describe('The buttons of the menus', () => {
     });
   });
 
-  it('offers are locked with the left trigger, and with the only one of a single Joy-Con', () => {
-    for (const [id, name, n] of [['Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'LT', 6], ['DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', 'L2', 6], ['Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', 'ZL', 6], ['Joy-Con (L) (STANDARD GAMEPAD Vendor: 057e Product: 2006)', 'ZL', 6], ['Joy-Con (R) (STANDARD GAMEPAD Vendor: 057e Product: 2007)', 'ZR', 7]] as const) {
+  /** The numbers of the buttons at these places, and what is printed on them: lower, left, right */
+  const PLACED = [
+    ['Xbox 360 Controller (XInput STANDARD GAMEPAD)', [0, 2, 1], ['A', 'X'], 'back', 7, 'RT'],
+    ['DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', [0, 2, 1], ['PsCross', 'PsSquare'], 'back', 7, 'R2'],
+    ['Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', [0, 2, 1], ['B', 'Y'], 'confirm', 7, 'ZR'],
+    // Safari reports by letter: A comes first, and that is the right one
+    ['Pro Controller Extended Gamepad', [1, 3, 0], ['B', 'Y'], 'confirm', 7, 'ZR'],
+    ['Joy-Con (L) (STANDARD GAMEPAD Vendor: 057e Product: 2006)', [0, 2, 1], ['ArrowLeft', 'ArrowUp'], 'confirm', 6, 'ZL'],
+    ['Joy-Con (R) (STANDARD GAMEPAD Vendor: 057e Product: 2007)', [0, 2, 1], ['A', 'B'], 'confirm', 7, 'ZR'],
+  ] as const;
+  it.each(PLACED)('by place: the lower button confirms, the left one goes back, the right one does what people are used to: %s', (id, [lower, left, right], signs, silent, trigger, offers) => {
+    const d = controller(id), does = (n: number) => { const m = press(d, n); press(d, n, false); return Object.entries(m).filter(([k, v]) => v === true && !['join', 'asking', 'holding'].includes(k)).map(([k]) => k); };
+    expect([d.sign('confirm'), d.sign('back')]).toEqual(signs);
+    expect([lower, left, right].map(does)).toEqual([['confirm'], ['back'], [silent]]);
+    // New offers cost something, so they are far away from both
+    expect([does(trigger), d.sign('alt')]).toEqual([['alt'], offers]);
+    expect(does(4).concat(does(5))).toEqual(['prev', 'next']);
+  });
+
+  it('the keyboard: Escape goes back and opens the menu, Q and E turn pages, C is for ready, and nothing else does two things', () => {
+    const on = new Map<string, (e: unknown) => void>();
+    vi.stubGlobal('addEventListener', (kind: string, f: (e: unknown) => void) => on.set(kind, on.get(kind) ?? f));
+    vi.stubGlobal('HTMLInputElement', class {});
+    vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [], body: { classList: { toggle() {} } } });
+    const inputs = new Inputs(structuredClone(DEFAULTS)), { keyboard } = inputs;
+    /** What these keys do together: in menus, and in the fight */
+    const tap = (...codes: string[]) => {
+      const all = (kind: string) => { for (const code of codes) on.get(kind)!({ code, key: code, target: null, shiftKey: codes.includes('ShiftLeft'), preventDefault() {} }); };
+      all('keydown');
+      inputs.poll([]);
+      const m = Object.entries(keyboard.menu(now += 16)).filter(([, v]) => v === true).map(([k]) => k).sort();
+      keyboard.consume();
+      const f = keyboard.consume().buttons;
+      all('keyup');
+      inputs.poll([]);
+      keyboard.menu(now += 16);
+      return { m, f };
+    };
+    expect(Object.fromEntries(['Escape', 'Enter', 'Space', 'KeyQ', 'KeyE', 'Tab', 'KeyR', 'KeyT', 'KeyC', 'KeyV', 'ShiftLeft', 'AltLeft'].map((k) => [k, tap(k).m]))).toEqual({
+      Escape: ['back', 'start'], Enter: ['enter', 'start'], Space: ['confirm', 'join'], KeyQ: ['prev'], KeyE: ['next'], Tab: ['page'], KeyR: ['asking', 'details'], KeyT: ['lock'], KeyC: ['extra', 'holding'], KeyV: ['alt'], ShiftLeft: [], AltLeft: [],
+    });
+    expect((['confirm', 'back', 'prev', 'next', 'details', 'lock', 'extra', 'alt', 'start'] as const).map((b) => keyboard.sign(b))).toEqual(['Space', 'Esc', 'Q', 'E', 'R', 'T', 'C', 'V', 'Esc']);
+    // In the fight Shift and C are the first keys, Q and E do the same, and letters work while Shift is held
+    expect(['ShiftLeft', 'KeyQ', 'KeyC', 'KeyE'].map((k) => tap(k).f)).toEqual([BTN_ABILITY1, BTN_ABILITY1, BTN_ABILITY2, BTN_ABILITY2]);
+    expect(tap('ShiftLeft', 'KeyR', 'KeyC').f).toBe(BTN_ABILITY1 | BTN_RELOAD | BTN_ABILITY2);
+    expect(keyboard.labels.slice(2)).toEqual(['Shift', 'C']);
+  });
+
+  it('offers are locked with the left trigger, and with the small shoulder button of a single Joy-Con', () => {
+    for (const [id, name, n] of [['Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'LT', 6], ['DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', 'L2', 6], ['Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', 'ZL', 6], ['Joy-Con (L) (STANDARD GAMEPAD Vendor: 057e Product: 2006)', 'L', 8], ['Joy-Con (R) (STANDARD GAMEPAD Vendor: 057e Product: 2007)', 'R', 8]] as const) {
       const d = controller(id);
       expect(d.sign('lock'), id).toBe(name);
       expect(press(d, n), id).toMatchObject({ lock: true, details: false, prev: false, confirm: false });
@@ -148,7 +199,7 @@ describe('The buttons of the menus', () => {
 
   it('R opens details on a keyboard and does nothing else there', () => {
     expect(new Keyboard(structuredClone(DEFAULTS)).sign('details')).toBe('R');
-    expect(menuKeys('keyboard', DEFAULTS.keyboard, 'reload')).toEqual(['KeyR']);
-    for (const a of ['primary', 'secondary', 'ability1', 'ability2'] as const) expect(menuKeys('keyboard', DEFAULTS.keyboard, a)).not.toContain('KeyR');
+    expect(menuKeys(DEFAULTS.keyboard, 'reload')).toEqual(['KeyR']);
+    for (const a of ['primary', 'secondary', 'ability1', 'ability2'] as const) expect(menuKeys(DEFAULTS.keyboard, a)).not.toContain('KeyR');
   });
 });

@@ -143,6 +143,8 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
 .slot.typing { height: auto; }
 .slot.typing > :not(header, .naming, .osk), .typing .naming kbd { display: none; }
 .typing .name { outline: 2px solid var(--c); border-color: transparent; }
+.slot .leaving { grid-area: 2 / 1 / -1 / -1; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; text-align: center; } .leaving b { font-size: 19px; line-height: 1.2; color: var(--ink); } .leaving p { margin: 0; }
+.leaving button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 4px 8px; border: 2px solid var(--line); border-radius: 9px; background: rgba(255, 255, 255, .08); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; line-height: 1.2; } .leaving .stay { border-color: var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); }
 .osk { display: flex; flex-direction: column; gap: 3px; width: 100%; }
 .osk > div { display: flex; gap: 3px; }
 .osk button { flex: 1 1 0; min-width: 0; height: 28px; padding: 0; border-radius: 6px; border: 2px solid transparent; background: rgba(255, 255, 255, .12); color: var(--ink); font-size: 15px; font-weight: 700; line-height: 1; }

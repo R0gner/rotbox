@@ -331,13 +331,13 @@ export const de: Messages = {
     move: 'Laufen', aim: 'Zielen', menu: 'Menü', leftStick: 'Linker Stick', rightStick: 'Rechter Stick', mouse: 'Maus',
   },
   keyNames: {
-    Space: 'Leertaste', MouseLeft: 'Maus L', MouseMiddle: 'Mausrad', MouseRight: 'Maus R', ShiftLeft: 'Umschalt', AltLeft: 'Alt', ShiftRight: 'Umschalt rechts', Tab: 'Tab', CapsLock: 'Feststell', Backspace: 'Rücktaste',
+    Space: 'Leertaste', MouseLeft: 'Maus L', MouseMiddle: 'Mausrad', MouseRight: 'Maus R', ShiftLeft: 'Shift', AltLeft: 'Alt', ShiftRight: 'Shift rechts', Tab: 'Tab', CapsLock: 'Feststell', Backspace: 'Rücktaste',
     Insert: 'Einfg', Delete: 'Entf', Home: 'Pos1', End: 'Ende', PageUp: 'Bild auf', PageDown: 'Bild ab',
   },
   signNames: { ArrowUp: 'Pfeil hoch', ArrowLeft: 'Pfeil links', ArrowDown: 'Pfeil runter', ArrowRight: 'Pfeil rechts', PsCross: 'Kreuz', PsSquare: 'Quadrat', PsCircle: 'Kreis', PsTriangle: 'Dreieck', L3: 'Linken Stick hineindrücken', R3: 'Rechten Stick hineindrücken' },
   devices: { pad: 'Controller', keyboard: 'Tastatur', touch: 'Touch', padNumber: (n) => `Controller ${n}` },
 
-  phonePad: { A: 'OK', B: 'Zurück', Start: 'Menü', X: 'Waffe 2', LB: 'Hilfe', Y: 'Spezial', RT: 'Waffe 1', R3: 'Nachladen', LT: 'Merken' },
+  phonePad: { A: 'OK', B: 'Zurück', Start: 'Menü', X: 'Waffe 2', LB: 'Hilfe', Y: 'Spezial', RT: 'Waffe 1 / Neu', R3: 'Laden / Info', LT: 'Merken' },
   lobby: {
     back: 'Zurück zur Lobby', phone: 'Handy', seat: 'Wer in die Lobby kommt, spielt hier mit.',
     note: 'Alle wählen mit links und rechts. Man kann jederzeit dazukommen oder gehen.',
@@ -670,7 +670,7 @@ export const de: Messages = {
       nintendo: 'Nintendo Switch', bitdo: '8BitDo', phone: 'Handy', unknown: 'Unbekannte Art',
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
-    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neu würfeln, Namen tippen', extra: 'Halten: bereit. Bot entfernen', details: 'Details und Übersicht oder erklären', lock: 'Angebot sperren', prev: 'Vorige Seite', next: 'Nächste Seite', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
+    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neue Angebote', extra: 'Halten: bereit. Namen tippen, Bot entfernen', details: 'Details und Übersicht oder erklären', lock: 'Angebot sperren', prev: 'Vorige Seite', next: 'Nächste Seite', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
     nothing: 'nichts',
     rumble: 'Vibrieren', noRumble: 'Dieser Browser kann diesen Controller nicht vibrieren lassen.',
     labels: 'Beschriftung', auto: 'automatisch',
@@ -750,7 +750,9 @@ export const de: Messages = {
   ask: {
     quit: 'Rotbox beenden?', quitText: 'Noch einmal zurück beendet es auch.', saved: 'Dein Lauf ist gespeichert.',
     last: 'Geh noch einmal zurück, um zu beenden.', lastText: 'Dein Handy oder Browser lässt das Spiel sich nicht selbst schließen.',
-    leave: 'Online-Spiel verlassen?', leaveText: 'Die anderen bleiben drin.',
+    leave: 'Online-Spiel verlassen?', leaveText: 'Die anderen bleiben drin.', leaveAlone: 'Sonst ist niemand drin.',
+    seat: 'Platz aufgeben?', seatText: 'Die anderen bleiben, wo sie sind.', giveUp: 'Platz aufgeben',
+    table: 'Zurück zum Titelbild?', tableText: 'Alle geben ihren Platz auf.',
     stop: 'Diesen Lauf beenden?', stopText: 'Er könnte noch weitergehen, ohne Ende.',
     others: 'Mit anderen Charakteren spielen?', othersText: 'Dieser Lauf endet, danach wird neu gewählt.',
     all: 'Mit anderen Charakteren spielen?', allText: 'Der Lauf endet für alle, danach wählen alle neu.',

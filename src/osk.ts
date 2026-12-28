@@ -89,7 +89,7 @@ export class Osk {
   /** Somebody has typed with real keys */
   follow(text: string): void {
     this.draft.text = text;
-    this.preview();
+    this.build();
   }
 
   private write(ok: boolean): void {
@@ -105,12 +105,12 @@ export class Osk {
   }
 
   private build(): void {
-    const { shift, signs } = this.draft, { sign } = this.options;
-    const act = (id: Act, b: MenuButton, face: string, name: string, on = false) => `<button tabindex="-1" data-act="${id}" class="${on ? 'on' : ''}" aria-label="${name}">${key(sign(b))}<span>${face}</span></button>`;
+    const { shift, signs, text } = this.draft, { sign } = this.options, full = text !== '';
+    const act = (id: Act, b: MenuButton | null, face: string, name: string, on = false) => `<button tabindex="-1" data-act="${id}" class="${on ? 'on' : ''}" aria-label="${name}">${b ? key(sign(b)) : ''}<span>${face}</span></button>`;
     // The place of a key names it, not its letter: the selection stays there when capitals or signs appear
     const rows = this.draft.rows(t.osk.letters).map((row, y) => `<div>${row.map((c, x) => `<button tabindex="-1" data-n="${y}.${x}" data-c="${escape(c)}">${escape(c)}</button>`).join('')}</div>`);
     const html = `${this.options.preview ? '<output></output>' : ''}${rows.join('')}<div class="acts">${act('shift', 'prev', icon('ui', 'shift'), t.osk.shift, !signs && shift !== 'off')}${act('page', 'next', signs ? 'abc' : '123', t.osk.signs, signs)}${
-      act('space', 'extra', icon('ui', 'space'), t.osk.space)}${act('erase', 'alt', icon('ui', 'erase'), t.osk.erase)}${act('done', 'start', icon('ui', 'check'), t.osk.done)}${act('cancel', 'back', icon('ui', 'cross'), t.osk.cancel)}</div>`;
+      act('space', 'extra', icon('ui', 'space'), t.osk.space)}${act('erase', full ? 'back' : null, icon('ui', 'erase'), t.osk.erase)}${act('done', 'start', icon('ui', 'check'), t.osk.done)}${act('cancel', full ? null : 'back', icon('ui', 'cross'), t.osk.cancel)}</div>`;
     if (html !== this.html) {
       const at = this.focus.current?.dataset;
       this.html = html;
@@ -133,7 +133,8 @@ export class Osk {
   input(m: MenuInput): void {
     const dir = direction(m);
     if (dir && this.focus.move(dir)) this.options.sound('move');
-    const short: [boolean, Act][] = [[m.start, 'done'], [m.back, 'cancel'], [m.alt, 'erase'], [m.extra, 'space'], [m.prev, 'shift'], [m.next, 'page']];
+    // Going back takes away the last letter first
+    const short: [boolean, Act][] = [[m.back, this.draft.text ? 'erase' : 'cancel'], [m.start, 'done'], [m.extra, 'space'], [m.prev, 'shift'], [m.next, 'page']];
     const hit = short.find(([on]) => on);
     if (hit) { this.acts[hit[1]](); return; }
     if (m.confirm && this.focus.current) this.press(this.focus.current);
