@@ -267,25 +267,44 @@ describe('Computer players', () => {
     expect(p.ammo[gun as 0 | 1]).toBeGreaterThan(0);
   });
 
-  it('get further the more skilled they are', async () => {
+  describe('get further the more skilled they are', () => {
     // Capped, so that this stays quick: the bosses and what comes between them tell them apart
-    const CAP = 32, SEEDS = 20;
-    const games = SKILLS.flatMap((skill) => Array.from({ length: SEEDS }, (_, i) => ({ skill, seed: i + 1, cap: CAP })));
-    const sum: Record<string, number> = {};
-    // Sixty games are most of the time of all tests, so several threads share them
-    const thread = () => new Promise<void>((done, failed) => {
-      const worker = new Worker(new URL('player.mjs', import.meta.url));
-      worker.on('error', failed);
-      worker.on('exit', (code) => (code ? failed(new Error(`a thread has ended (${code})`)) : done()));
-      worker.on('message', (result: { skill: BotSkill; wave: number } | null) => {
-        if (result) sum[result.skill] = (sum[result.skill] ?? 0) + result.wave;
-        const next = games.pop();
-        if (next) worker.postMessage(next); else worker.postMessage(null);
-      });
-    });
-    await Promise.all(Array.from({ length: Math.min(6, availableParallelism(), Number(process.env.ROTBOX_WORKERS ?? 6)) }, thread));
-    const [easy, normal, hard] = SKILLS.map((skill) => sum[skill]! / SEEDS) as [number, number, number];
-    expect(normal).toBeGreaterThan(easy + 1);
-    expect(hard).toBeGreaterThan(normal + 1);
-  }, 240_000);
+    const CAP = 32, SEEDS = 20, PARTS = 4;
+    interface Game { skill: BotSkill; seed: number; cap: number }
+    const name = ({ skill, seed }: Game) => `${skill} ${seed}`;
+    const games = SKILLS.flatMap((skill) => Array.from({ length: SEEDS }, (_, i): Game => ({ skill, seed: i + 1, cap: CAP })));
+    const waves = new Map<string, number>();
+    let play: Promise<void>[] | null = null;
+    // Sixty games are most of the time of all tests, so several threads share them. Each test waits for some, otherwise one would have to wait for all.
+    const begin = (): Promise<void>[] => {
+      const left = [...games], done = new Map<string, () => void>(), failed: ((e: Error) => void)[] = [];
+      const all = games.map((g) => new Promise<void>((good, bad) => { done.set(name(g), good); failed.push(bad); }));
+      // Whoever does not wait for it yet hears about it later
+      for (const one of all) one.catch(() => undefined);
+      const fail = (e: Error) => { for (const f of failed) f(e); };
+      for (let i = Math.min(6, availableParallelism(), Number(process.env.ROTBOX_WORKERS ?? 6)); i > 0; i--) {
+        const worker = new Worker(new URL('player.mjs', import.meta.url));
+        worker.on('error', fail);
+        worker.on('exit', (code) => { if (code) fail(new Error(`a thread has ended (${code})`)); });
+        worker.on('message', (result: (Game & { wave: number }) | null) => {
+          if (result) { waves.set(name(result), result.wave); done.get(name(result))!(); }
+          worker.postMessage(left.shift() ?? null);
+        });
+      }
+      return all;
+    };
+    const played = (from: number, to: number) => Promise.all((play ??= begin()).slice(from, to));
+
+    for (const [k, skill] of SKILLS.entries()) for (let part = 0; part < PARTS; part++) it(`${skill}, part ${part + 1}`, async () => {
+      const each = SEEDS / PARTS, from = k * SEEDS + part * each;
+      await played(from, from + each);
+      for (const g of games.slice(from, from + each)) expect(waves.get(name(g)), name(g)).toBeGreaterThan(0);
+    }, 240_000);
+    it('on average over all games', async () => {
+      await played(0, games.length);
+      const [easy, normal, hard] = SKILLS.map((skill) => games.filter((g) => g.skill === skill).reduce((sum, g) => sum + waves.get(name(g))!, 0) / SEEDS) as [number, number, number];
+      expect(normal).toBeGreaterThan(easy + 1);
+      expect(hard).toBeGreaterThan(normal + 1);
+    }, 240_000);
+  });
 });
