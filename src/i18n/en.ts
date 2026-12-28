@@ -696,7 +696,7 @@ export const en = {
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
     /** What the buttons do in menus */
-    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details, or explain', lock: 'Lock an offer', prev: 'Previous page', next: 'Next page', info: 'Explain, where there are details', start: 'Open or close the menu', page: 'Turn the page' },
+    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details and overview, or explain', lock: 'Lock an offer', prev: 'Previous page', next: 'Next page', start: 'Open or close the menu', page: 'Turn the page' },
     nothing: 'nothing',
     rumble: 'Vibrate', noRumble: 'This browser cannot make this controller vibrate.',
     labels: 'Labels', auto: 'automatic',
@@ -935,7 +935,7 @@ export const en = {
   osk: { letters: ['qwertyuiop', 'asdfghjklß', 'zxcvbnmäöü'], shift: 'Capital letters', signs: 'Digits and signs', space: 'Space', erase: 'Delete', done: 'Done', cancel: 'Cancel' },
   /** What the buttons of a controller do right now, one or two words each */
   hints: {
-    join: 'Join', select: 'Select', change: 'Change', character: 'Character', name: 'Your name', back: 'Back', cancel: 'Cancel', erase: 'Delete', info: 'Info', close: 'Close', look: 'Look around', type: 'Type',
+    join: 'Join', select: 'Select', change: 'Change', character: 'Character', name: 'Your name', back: 'Back', cancel: 'Cancel', erase: 'Delete', info: 'Info', infoHeld: 'Hold: info', close: 'Close', look: 'Look around', type: 'Type',
     scroll: 'Scroll', section: 'Section', page: 'Page', start: 'Start', resume: 'Resume', menu: 'Menu', panels: 'Use the panels', toGame: 'Back to the game',
     details: 'Details', overview: 'Overview', bots: 'Bots', skill: 'Skill', remove: 'Remove bot', self: 'Back to you',
   },

@@ -16,7 +16,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, RT = 7, BACK = 8, START = 9, R3 = 11;
+const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, BACK = 8, START = 9, R3 = 11;
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
 async function open(page: Page, path = '/?seed=5', pads = 1, kinds: Kind[] = []): Promise<void> {
   await fakePads(page, pads);
@@ -393,19 +393,20 @@ test('the info box stays when the stats in the shop change below it', async ({ p
 test('everything the info box explains can be asked about: players, shop, pause and lab', async ({ page }) => {
   test.setTimeout(240_000);
   const box = page.locator('.info:not(#info)');
-  /** by: the stick, or the trigger where the stick turns to the details */
-  const look = async (where: string, least: number, by = R3) => {
-    await quick(page, 0, by);
+  /** held: where the button turns to the details as well */
+  const look = async (where: string, least: number, held = false) => {
+    if (held) await page.evaluate((b) => { (window as any).pads[0].buttons[b].pressed = true; }, R3); else await quick(page, 0, R3);
     await expect(box).toBeVisible();
+    if (held) { await page.evaluate((b) => { (window as any).pads[0].buttons[b].pressed = false; }, R3); await frames(page); }
     complete(await lookAround(page, where), `explanations in ${where}`, least);
     // Next to what it explains, not on top of it
     expect(await beside(page), where).toBe('beside');
-    await quick(page, 0, by);
+    await quick(page, 0, R3);
     await expect(box).toHaveCount(0);
   };
   await open(page);
   await join(page);
-  await look('#slots', 6, RT);
+  await look('#slots', 6, true);
   await play(page);
   await openShop(page);
   await quick(page, 0, RB); await look('.col', 25);
@@ -421,6 +422,11 @@ test('everything the info box explains can be asked about: players, shop, pause 
 });
 
 const nameOf = (page: Page, pad: number) => page.evaluate((i) => localStorage.getItem(`rotbox.name.pad${i}`), pad);
+/** Holds a button for as long as it takes to mean something else than a tap, counted by the game */
+const held = async (page: Page, pad: number, b: number): Promise<void> => {
+  const set = (on: boolean) => page.evaluate(([p, n, v]) => { (window as any).pads[p as number].buttons[n as number].pressed = v; }, [pad, b, on] as const);
+  await set(true); await frames(page, 5); await page.waitForTimeout(700); await frames(page, 5); await set(false); await frames(page, 3);
+};
 const osk = (pad: number) => `.slot:has([data-device="pad${pad}"]) .osk`;
 
 test('a name is written, corrected, kept and taken back, the card shows its keys', async ({ page }) => {
@@ -607,7 +613,7 @@ for (const kind of Object.keys(KINDS) as Kind[]) for (const [screen, { path, lis
         await again(i, hints, last);
         last = button;
         const before = await lookOf(page);
-        await quick(page, 0, button);
+        if (h.what === 'Hold: info') await held(page, 0, button); else await quick(page, 0, button);
         await frames(page, 3);
         expect.soft(await lookOf(page), `${screen}, entry ${i}: ${label} "${h.what}" does nothing`).not.toBe(before);
       }
@@ -697,7 +703,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
     await expect(page.locator(osk(0))).toHaveCount(0);
     await expect(card).toHaveCount(1);
     // Explains what the bot has
-    await press('Info');
+    await held(page, 0, number((await hintsOf(page)).find((h) => h.what === 'Hold: info')!.labels[0]!));
     await expect(card.locator('.look')).toHaveCount(1);
     await quick(page, 0, back);
     await expect(card).toHaveCount(1);

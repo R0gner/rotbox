@@ -120,7 +120,7 @@ test('a single Joy-Con has one trigger only: the panel names the button for the 
   await expect(page.locator('#players .cell kbd')).toHaveText(['ZR', 'B', 'SL', 'SR']);
 });
 
-test('a single Joy-Con: its stick pressed in turns to the details, its trigger locks in the shop and explains on a card', async ({ page }) => {
+test('a single Joy-Con: its stick pressed in turns to the details, held it explains, and its trigger locks', async ({ page }) => {
   const STICK = 10, TRIGGER = 7, box = page.locator('.info:not(#info)');
   await open(page, [{ id: JOYCON }]);
   await press(page, 0, 1);
@@ -128,16 +128,16 @@ test('a single Joy-Con: its stick pressed in turns to the details, its trigger l
   await expect(turn).toHaveText('R3');
   await press(page, 0, STICK); await expect(exact).toHaveCount(1);
   await press(page, 0, STICK); await expect(exact).toHaveCount(0);
-  await expect(page.locator('.guide')).toContainText('ZR Info');
-  await press(page, 0, TRIGGER); await expect(box).toHaveCount(1);
-  await press(page, 0, TRIGGER); await expect(box).toHaveCount(0);
+  await expect(page.locator('.guide')).toContainText('R3 Hold: info');
+  await hold(page, 0, STICK, true); await expect(box).toHaveCount(1); await hold(page, 0, STICK, false);
+  await press(page, 0, STICK); await expect(box).toHaveCount(0);
+  await expect(exact).toHaveCount(0);
   await press(page, 0, 1);
   await mode(page).toBe('game');
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.openShop(); });
   await mode(page).toBe('shop');
   await frames(page);
   await expect(page.locator('.deal [data-lock] kbd')).toHaveText('ZR');
-  await expect(page.locator('.guide')).not.toContainText('Info');
   await press(page, 0, TRIGGER);
   await expect(page.locator('.offer.cur .lock')).toHaveClass(/on/);
   await expect(box).toHaveCount(0);

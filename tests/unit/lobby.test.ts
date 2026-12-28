@@ -133,7 +133,7 @@ describe('A phone as a controller', () => {
     d.poll();
     expect([d.sign('confirm'), d.sign('back'), d.sign('alt'), d.sign('next'), d.labels]).toEqual(['OK', 'Back', 'Weapon 2', '', ['Weapon 1', 'Weapon 2', 'Utility', 'Special']]);
     // It has a button in place of the stick that is pressed in
-    expect([d.sign('details'), d.sign('info'), d.sign('lock')]).toEqual(['Reload', 'Weapon 1', 'Lock']);
+    expect([d.sign('details'), d.sign('lock')]).toEqual(['Reload', 'Lock']);
   });
   it('a tap that is over before the next picture counts once, and nothing but reading the input uses it up', () => {
     const d = phoneOf(), read = () => { d.poll(); return d.menu(performance.now()).confirm; };

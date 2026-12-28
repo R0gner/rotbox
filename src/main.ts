@@ -391,15 +391,8 @@ async function boot(): Promise<void> {
       default: return false;
     }
   }
-  /** Which button opens the explanations: the one for details, unless there are details to turn to. A single Joy-Con has no other one left in the shop. */
-  function asks(d: Device): 'details' | 'info' | null {
-    if (!isPad(d)) return null;
-    if (!turnsPage(d)) return 'details';
-    const other = d.button('info');
-    return other === d.button('details') || (mode === 'shop' && other === d.button('lock')) ? null : 'info';
-  }
   const padMenu = new PadMenu({
-    asks,
+    turns: turnsPage,
     describe: (ref) => describe(ref, owner),
     sound: (k) => sound.ui(k),
     colour: (d) => PLAYER_CSS[pidOf(d)]!,
@@ -472,7 +465,7 @@ async function boot(): Promise<void> {
   /** What the buttons of this controller do right now. Only what works at the moment. */
   function hints(d: Pad): Hint[] {
     const h = t.hints, on = (b: MenuButton, what: string): Hint => [[d.sign(b)], what], sides = (what: string): Hint => [['ArrowLeft', 'ArrowRight'], what];
-    const by = asks(d), info = by && padMenu.canLook(d) ? [on(by, h.info)] : [];
+    const info = padMenu.canLook(d) ? [on('details', turnsPage(d) ? h.infoHeld : h.info)] : [];
     if (padMenu.keyboardOf(d)) return [on('confirm', h.type)];
     if (padMenu.isLooking(d)) return [[['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight'], h.look], on('back', h.close)];
     if (inputs.asking) return [on('start', h.cancel)];

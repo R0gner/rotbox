@@ -145,7 +145,7 @@ export class Shop {
   input(sim: Sim, pid: number, m: MenuInput, act: ShopActions, ms: number): void {
     const p = sim.players[pid]!, v = this.views.get(pid);
     if (!v) return;
-    const { scroll, holding, ...presses } = m;
+    const { scroll, holding, asking, ...presses } = m;
     if (Object.values(presses).some(Boolean)) this.levelUps.goOn(pid);
     const page = byId('shopCols').querySelector(`[data-p="${pid}"] .page`);
     if (scroll) page?.scrollBy(0, scroll * SCROLL_SPEED);

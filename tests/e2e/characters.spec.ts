@@ -258,6 +258,17 @@ test('the page of a card is turned by mouse, keyboard and controller, and stays 
   await press(page, 0, R3);
   await details(false, true, false);
   await expect(page.locator('.guide')).toContainText('R3 Overview');
+  // Held it explains, and the page stays
+  await expect(page.locator('.guide')).toContainText('R3 Hold: info');
+  const box = page.locator('.info:not(#info)'), down = (on: boolean) => page.evaluate((v) => { (window as unknown as { pads: { buttons: { pressed: boolean }[] }[] }).pads[0]!.buttons[11]!.pressed = v; }, on);
+  await down(true);
+  await expect(box).toHaveCount(1);
+  await down(false); await frames(page);
+  await expect(box).toHaveCount(1);
+  await details(false, true, false);
+  await press(page, 0, R3);
+  await expect(box).toHaveCount(0);
+  await details(false, true, false);
   await press(page, 0, RIGHT);
   await details(false, true, false);
   await press(page, 0, R3);
@@ -282,9 +293,9 @@ test('the page of a card is turned by mouse, keyboard and controller, and stays 
   await expect(page.locator('.guide')).not.toContainText('RT');
   await press(page, 0, R3);
   await details(false, true, true);
-  await expect(page.locator('.info:not(#info)')).toHaveCount(1);
+  await expect(box).toHaveCount(1);
   await press(page, 0, R3);
-  await expect(page.locator('.info:not(#info)')).toHaveCount(0);
+  await expect(box).toHaveCount(0);
 
   // Whoever comes next starts with the overview
   await bot.locator('.remove').click();
@@ -328,7 +339,7 @@ test('the details scroll with keyboard, wheel and controller, each on its own ca
   await expect(page.locator('#slots .slot.on')).toHaveCount(2);
   await expect(page.locator('#slots .scrolls')).toHaveCount(0);
   await page.keyboard.press('KeyR', { delay: 60 });
-  await press(page, 0, 7);
+  await press(page, 0, 11);
   await expect(card(0).locator('.scrolls')).toHaveText('Page up Page down Scroll');
   await expect(card(1).locator('.scrolls')).toHaveText('Right stick Scroll');
   await expect(card(1).locator('.scrolls')).toBeVisible();

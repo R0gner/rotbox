@@ -50,14 +50,14 @@ describe('The buttons of the menus', () => {
   let now = 100;
   const press = (d: InstanceType<typeof Pad>, n: number, down = true) => { buttons[n]!.pressed = down; d.poll(); return d.menu(now += 16); };
 
-  it('details are the right stick pressed in and nothing else, the right trigger explains', () => {
-    for (const [id, name] of [['Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'RT'], ['DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', 'R2'], ['Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', 'ZR']] as const) {
+  it('details are the right stick pressed in and nothing else, whatever the controller', () => {
+    for (const id of ['Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)']) {
       const d = controller(id);
-      expect([d.sign('details'), d.sign('info')]).toEqual(['R3', name]);
-      expect(press(d, 11)).toMatchObject({ details: true, info: false, next: false, page: false, confirm: false });
-      expect(press(d, 11), 'held').toMatchObject({ details: false });
-      press(d, 11, false);
-      for (const other of [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]) { expect(press(d, other), `${name} ${other}`).toMatchObject({ details: false, info: other === 7 }); press(d, other, false); }
+      expect(d.sign('details')).toBe('R3');
+      expect(press(d, 11)).toMatchObject({ details: true, asking: true, next: false, page: false, confirm: false });
+      expect(press(d, 11), 'held').toMatchObject({ details: false, asking: true });
+      expect(press(d, 11, false).asking).toBe(false);
+      for (const other of [0, 1, 2, 3, 4, 5, 6, 7, 8, 10]) { expect(press(d, other).details, `${id} ${other}`).toBe(false); press(d, other, false); }
     }
   });
 

@@ -19,14 +19,14 @@ export interface MenuInput {
   page: boolean;
   /** The shoulder buttons of a controller: the tab or page before and after */
   prev: boolean; next: boolean;
-  /** Tells more about what is selected: opens its details and closes them again. Where there are none, a controller opens the explanations with it. */
+  /** Tells more about what is selected: opens its details and closes them again. On a controller it also opens the explanations, see PadMenu.take(). */
   details: boolean;
+  /** The button for details is down */
+  asking: boolean;
   /** Keeps the selected offer of the shop for later, or lets it go */
   lock: boolean;
   /** The button for extra is down. Whatever has to be held begins with a new press of it. */
   holding: boolean;
-  /** Explains what is selected on a page that has details as well, controllers only: the mouse simply rests on it */
-  info: boolean;
   /** Right stick or its keys, -1 to 1: moves long contents */
   scroll: number;
   /** Asks for a seat at the cards of the players, before a game and in the lobby */
@@ -37,18 +37,18 @@ export interface MenuInput {
  * The buttons of a menu by what they do. Hints ask the device what is printed on them with sign(), no menu writes a
  * letter itself: the same place has another letter on every kind of controller.
  */
-export type MenuButton = 'confirm' | 'alt' | 'back' | 'extra' | 'prev' | 'next' | 'details' | 'lock' | 'info' | 'start' | 'page';
+export type MenuButton = 'confirm' | 'alt' | 'back' | 'extra' | 'prev' | 'next' | 'details' | 'lock' | 'start' | 'page';
 
 /** Nothing is pressed */
 export const IDLE: Readonly<MenuInput> = {
-  up: false, down: false, left: false, right: false, confirm: false, alt: false, back: false, extra: false, start: false, enter: false, page: false, prev: false, next: false, details: false, lock: false, holding: false, info: false, scroll: 0, join: false,
+  up: false, down: false, left: false, right: false, confirm: false, alt: false, back: false, extra: false, start: false, enter: false, page: false, prev: false, next: false, details: false, asking: false, lock: false, holding: false, scroll: 0, join: false,
 };
 
 /** Only for menus, above the buttons of the simulation. SEAT is the press that joins: Space or A, whatever the keys have been changed to. */
 export const SEAT = 128;
 /** Opens the menu */
 export const START = 32;
-const ENTER = 64, PAGE = 256, PREV = 512, NEXT = 1024, INFO = 2048, DETAILS = 4096, LOCK = 8192;
+const ENTER = 64, PAGE = 256, PREV = 512, NEXT = 1024, DETAILS = 2048, LOCK = 4096;
 
 /** Pixels per frame that the right stick moves long contents when pushed all the way */
 export const SCROLL_SPEED = 22;
@@ -123,7 +123,7 @@ export abstract class Device {
     return {
       up: fire === 'u', down: fire === 'd', left: fire === 'l', right: fire === 'r',
       confirm: !!(hit & BTN_PRIMARY), alt: !!(hit & BTN_SECONDARY), back: !!(hit & BTN_ABILITY1), extra: !!(hit & BTN_ABILITY2), start: !!(hit & START), enter: !!(hit & ENTER), page: !!(hit & PAGE), join: !!(hit & SEAT),
-      prev: !!(hit & PREV), next: !!(hit & NEXT), details: !!(hit & DETAILS), lock: !!(hit & LOCK), holding: !!(this.menuButtons & BTN_ABILITY2), info: !!(hit & INFO), scroll: this.menuScroll,
+      prev: !!(hit & PREV), next: !!(hit & NEXT), details: !!(hit & DETAILS), asking: !!(this.menuButtons & DETAILS), lock: !!(hit & LOCK), holding: !!(this.menuButtons & BTN_ABILITY2), scroll: this.menuScroll,
     };
   }
 
@@ -237,7 +237,7 @@ export class Keyboard extends Device {
   get pageLabel(): string { return keyLabel(PAGE_KEYS.keyboard); }
   sign(b: MenuButton): string {
     const [confirm, alt, back, extra] = this.menuLabels;
-    return { confirm, alt, back, extra, prev: '', next: '', details: keyLabel(this.inMenu('reload')[0]!), lock: keyLabel(LOCK_KEY), info: '', start: 'Esc', page: this.pageLabel }[b];
+    return { confirm, alt, back, extra, prev: '', next: '', details: keyLabel(this.inMenu('reload')[0]!), lock: keyLabel(LOCK_KEY), start: 'Esc', page: this.pageLabel }[b];
   }
   get name(): string { return t.devices.keyboard; }
   protected override get menuMove(): readonly [number, number] { return this.move; }
@@ -318,16 +318,16 @@ export class Keyboard extends Device {
 
 /**
  * What the buttons do in menus. Nobody can change it, so nobody locks themselves out. Pressing the right stick in always means
- * "tell me more": it turns to the details, and where there are none it opens the explanations. The triggers only do what nobody
- * minds by accident: the left one locks an offer, the right one opens the explanations where the stick is for details, see
- * asks() in main.ts. Nintendo has two of the buttons the other way round, see inMenus().
+ * "tell me more": it turns to the details, and where there are none it opens the explanations. Where there are both, holding it
+ * opens the explanations, see PadMenu.take(). The left trigger only does what nobody minds by accident: it locks an offer.
+ * Nintendo has two of the buttons the other way round, see inMenus().
  */
 const MENU_BUTTONS: Record<MenuButton, readonly [PadKey, number]> = {
   confirm: ['A', BTN_PRIMARY | SEAT], alt: ['X', BTN_SECONDARY], back: ['B', BTN_ABILITY1], extra: ['Y', BTN_ABILITY2],
-  prev: ['LB', PREV], next: ['RB', NEXT], details: ['R3', DETAILS], lock: ['LT', LOCK], info: ['RT', INFO], start: ['Start', START], page: [PAGE_KEYS.pad as PadKey, PAGE],
+  prev: ['LB', PREV], next: ['RB', NEXT], details: ['R3', DETAILS], lock: ['LT', LOCK], start: ['Start', START], page: [PAGE_KEYS.pad as PadKey, PAGE],
 };
 /** What takes over where a controller lacks a button. A single Joy-Con has one stick, pressed for details, and one trigger, which locks. */
-const INSTEAD: Partial<Record<MenuButton, readonly PadKey[]>> = { details: ['L3', 'RT'], lock: ['RT'], info: ['LT'] };
+const INSTEAD: Partial<Record<MenuButton, readonly PadKey[]>> = { details: ['L3', 'RT'], lock: ['RT'] };
 /**
  * Pressing a stick in always tilts it a little: until so many milliseconds after letting go that moves nothing in menus. A stick that
  * was pushed further than this when it gave way was scrolling, so that press does not count.
