@@ -303,7 +303,9 @@ test('the page of a card is turned by mouse, keyboard and controller, and stays 
   await expect(bot).toHaveCount(1);
   await details(false, true, false);
   await press(page, 0, 1);
-  await expect.poll(async () => { await page.waitForTimeout(300); await press(page, 0, 1); return page.locator('#slots .slot.on:not(.bot)').count(); }, { timeout: 15_000 }).toBe(1);
+  await expect.poll(async () => { await page.waitForTimeout(300); if (!await page.locator('#slots .leaving').count()) await press(page, 0, 1); return page.locator('#slots .leaving').count(); }, { timeout: 15_000 }).toBe(1);
+  await press(page, 0, 3);
+  await expect(page.locator('#slots .slot.on:not(.bot)')).toHaveCount(1);
   await press(page, 0, 0);
   await expect(page.locator('#slots .slot.on:not(.bot)')).toHaveCount(2);
   await details(false, false, false);

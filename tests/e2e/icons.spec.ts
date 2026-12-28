@@ -106,7 +106,9 @@ for (const lang of ['en', 'de'] as const) {
     await press(page, 0, 3);
     await expect(page.locator('#slots .bot')).toHaveCount(0);
 
-    await page.locator('#close').click();
+    await page.locator('#close').click(); // with several seats it asks first
+    await mode(page).toBe('ask');
+    await page.locator('#askList button').last().click();
     await mode(page).toBe('title');
     await click(page, '#titleList', 'Online');
     await check(page, 'online', 1);

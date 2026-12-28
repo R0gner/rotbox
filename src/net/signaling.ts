@@ -2,18 +2,16 @@
  * Coordination messages between browsers and the signaling/fallback server for LAN-hosted rooms.
  * Kept separate from the core game protocol so Room and NetGame remain transport-agnostic.
  */
-import type { SavedRoom } from '../../server/room';
 import type { ErrorCode } from './protocol';
 
 export type SignalToServer =
   | { t: 'signal'; peer: number; data: unknown }
   | { t: 'fallback' }
   | { t: 'relay'; peer?: number; text?: string; bin?: string }
-  | { t: 'checkpoint'; data: SavedRoom; yielded?: boolean }
   | { t: 'peer-kick'; peer: number; code: ErrorCode };
 
 export type SignalToClient =
-  | { t: 'host'; code: string; token: string; players: number; chars?: unknown[]; profiles?: unknown[]; pauseSeconds?: number; restored?: SavedRoom; restoredBin?: string }
+  | { t: 'host'; code: string; token: string; players: number; chars?: unknown[]; profiles?: unknown[]; pauseSeconds?: number; restoredBin?: string }
   | { t: 'use-peer'; code: string; peer: number; token: string }
   | { t: 'peer-join'; peer: number; players: number; token: string; chars?: unknown[]; profiles?: unknown[] }
   | { t: 'peer-resume'; peer: number; token: string }

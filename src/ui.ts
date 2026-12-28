@@ -133,6 +133,8 @@ export class Ui {
   typing: (d: Device) => Osk | null = () => null;
   /** Whose card shows the details instead of the overview: a device at this screen, or the nth bot */
   detailed: (who: Device | number) => boolean = () => false;
+  /** Whether this player is being asked if they give up their seat */
+  leaving: (d: Device) => boolean = () => false;
   /** Whose values and keys the details show. Set by main.ts. */
   ownerOf: (seat: number) => Owner | null = () => null;
   /** Opened by the lobby: names and seats come from there. What stands on the card instead of the device, empty: they are there. null: opened directly. */
@@ -206,9 +208,16 @@ export class Ui {
       if (osk && old !== osk.root) { card.append(osk.root); card.scrollIntoView({ block: 'nearest' }); }
     }
   }
-  private nameInput(d: Device, seat: number): string {
+  /** away: the button for names takes away a bot right now */
+  private nameInput(d: Device, seat: number, away: boolean): string {
     if (this.visit) return `<div class="naming"><b class="name">${playerName(seat)}</b></div>`;
-    return `<div class="naming"><input class="name" data-device="${d.id}" data-pad="alt" maxlength="${NAME_LENGTH}" placeholder="${t.setup.name}" aria-label="${t.setup.name}" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false">${key(d.sign('alt'))}</div>`;
+    return `<div class="naming"><input class="name" data-device="${d.id}" data-pad="extra" maxlength="${NAME_LENGTH}" placeholder="${t.setup.name}" aria-label="${t.setup.name}" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false">${away ? '' : key(d.sign('extra'))}</div>`;
+  }
+
+  /** In place of everything else in the card, staying comes first */
+  private leaveQuestion(d: Device, seat: number): string {
+    const answer = (does: string, pad: MenuButton, label: string) => `<button tabindex="-1" class="${does}" data-do="${does}" data-pad="${pad}" data-seat="${seat}">${key(d.sign(pad))}<span>${label}</span></button>`;
+    return `<div class="leaving"><b>${t.ask.seat}</b><p>${t.ask.seatText}</p>${answer('stay', 'confirm', t.ask.stay)}${answer('giveUp', 'extra', t.ask.giveUp)}</div>`;
   }
 
   /** Turns the page of a card, with a large key in front. whose: what the button says about its seat, by: who can do so with a button right now */
@@ -317,8 +326,10 @@ export class Ui {
     const away = team.by === d && team.at >= 0, details = this.detailed(d);
     const keys = away ? [`${key(d.sign('back'))} ${t.setup.back}`] : [...(details ? [this.scrolling(d)] : []), `${leftRight()} ${t.setup.character}`, ...(leaves ? [`${key(d.sign('back'))} ${t.setup.leave}`] : [])];
     const leave = leaves ? `<button tabindex="-1" class="leave tap-only" data-pad="back" data-do="leave" data-seat="${seat}" aria-label="${t.setup.leave}">${icon('ui', 'cross')}</button>` : '';
+    const top = `<b>${t.hud.player(seat + 1)}</b><span class="device">${this.visit?.(seat) || deviceTag(d.kind, d.name)}</span>`;
+    if (this.leaving(d)) return `<div class="slot on" style="--c:${PLAYER_CSS[seat]}"><header>${top}</header>${this.leaveQuestion(d, seat)}</div>`;
     const look = { arrows: `data-do="seat" data-seat="${seat}"`, page: this.page(char, seat, details), turn: this.turn(details, `data-seat="${seat}"`, away ? null : d) };
-    return `<div class="slot on" style="--c:${PLAYER_CSS[seat]}"><header><b>${t.hud.player(seat + 1)}</b><span class="device">${this.visit?.(seat) || deviceTag(d.kind, d.name)}</span>${leave}</header>${this.nameInput(d, seat)}${character(char, seat, look)}${d.kind === 'touch' ? '' : hints(...keys)}</div>`;
+    return `<div class="slot on" style="--c:${PLAYER_CSS[seat]}"><header>${top}${leave}</header>${this.nameInput(d, seat, away)}${character(char, seat, look)}${d.kind === 'touch' ? '' : hints(...keys)}</div>`;
   }
 
   /** A seat without a person, the nth of all: a bot has it, or nobody. n below 0: kept for a person */

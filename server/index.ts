@@ -8,8 +8,9 @@ import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, normalizeCode, readVisit, type
 import { bytesToBase64, type SignalToClient, type SignalToServer } from '../src/net/signaling';
 import { guarded } from './guard';
 import { Guests } from './guests';
+import { Claim, LARGEST, Tokens } from './hosted';
 import { Owners, WrongCodes, household, limited } from './limits';
-import { PAUSE_SECONDS, Room, type Link, type Member, type SavedRoom } from './room';
+import { PAUSE_SECONDS, Room, type Link, type Member } from './room';
 
 declare const __BUILD__: string;
 
@@ -46,9 +47,13 @@ interface HostedRoom {
   nextPeer: number;
   peers: Map<number, HostedPeer>;
   /** Opaque binary checkpoint stored without server-side parsing while the host is alive */
-  checkpointBuf: Uint8Array | null;
-  checkpointJson: SavedRoom | null;
-  playing: boolean;
+  checkpoint: Uint8Array | null;
+  /** Of everybody who may come back */
+  tokens: Tokens;
+  playing: Claim;
+  /** For Owners: without its host there is no such room */
+  readonly connected: true;
+  readonly emptyFor: 0;
   hasSim: boolean;
   yieldingTo: HostedPeer | null;
   yieldingToServer: boolean;
@@ -63,10 +68,9 @@ type ConnRole =
 /** By code. A room of a visit stands under a name that nobody can type, because it has no code. */
 const rooms = new Map<string, Room>();
 const hosted = new Map<string, HostedRoom>();
-const tokenToCode = new Map<string, string>();
 const roles = new WeakMap<WebSocket, ConnRole>();
 const perAddress = new Map<string, number>();
-const owners = new Owners(rooms), wrong = new WrongCodes();
+const owners = new Owners(rooms, hosted), wrong = new WrongCodes();
 const started = Date.now();
 let load = 0;
 
@@ -78,12 +82,12 @@ const http = createServer((req, res) => {
   if (req.url !== '/healthz') { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
   // The home server only starts a new version while playing is 0
-  const playing = [...rooms.values()].filter((r) => r.playing).length + [...hosted.values()].filter((h) => h.playing).length;
+  const playing = [...rooms.values()].filter((r) => r.playing).length + [...hosted.values()].filter((h) => h.playing.counts(Date.now())).length;
   res.end(JSON.stringify({ ok: true, build: __BUILD__, playing, rooms: rooms.size, hosted: hosted.size, connections: wss.clients.size, tickMs: Number(load.toFixed(2)), uptime: Math.round((Date.now() - started) / 1000) }));
 });
 
 const wss = new WebSocketServer({
-  server: http, path: '/ws', maxPayload: 2 * 1024 * 1024, perMessageDeflate: false,
+  server: http, path: '/ws', maxPayload: LARGEST.host, perMessageDeflate: false,
   verifyClient: ({ origin }: { origin: string }) => !ORIGINS.length || ORIGINS.includes(origin),
 });
 
@@ -97,14 +101,20 @@ function newCode(): string {
 // Everything in a message comes from outside, whatever its type says
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const frame = (v: { text?: unknown; bin?: unknown }) => ({ ...(typeof v.text === 'string' && { text: v.text }), ...(typeof v.bin === 'string' && { bin: v.bin }) });
 const seats = (v: unknown): number => (typeof v === 'number' && v >= 1 ? Math.min(MAX_PLAYERS, Math.floor(v)) : 1);
 const seed = () => randomInt(2 ** 31);
 const makeToken = () => randomBytes(16).toString('hex');
 
 function restoreFromHosted(hr: HostedRoom, dropToken?: string): Room | null {
-  if (hr.checkpointBuf) return decodeCheckpoint(hr.checkpointBuf, seed, PAUSE, dropToken);
-  if (hr.checkpointJson) return Room.restore(hr.checkpointJson, seed, PAUSE, dropToken);
-  return null;
+  const room = hr.checkpoint && decodeCheckpoint(hr.checkpoint, seed, PAUSE, dropToken);
+  return room?.code === hr.code ? room : null;
+}
+
+/** Nobody can go on with it */
+function closeHosted(hr: HostedRoom): void {
+  hosted.delete(hr.code);
+  for (const ws of [hr.hostWs, ...[...hr.peers.values()].map((p) => p.ws)]) { sendJson(ws, { t: 'error', code: 'closed' }); roles.set(ws, { kind: 'none' }); }
 }
 
 function bestHostPeer(hr: HostedRoom): HostedPeer | null {
@@ -133,9 +143,9 @@ function attachToServerRoom(ws: WebSocket, room: Room, token: string, players: n
 
 function moveHostedToServer(hr: HostedRoom, restored: Room, includeHost: boolean): void {
   hosted.delete(hr.code);
-  for (const m of restored.members) tokenToCode.set(m.token, hr.code);
   if (!restored.sim && hr.peers.size === 0 && !includeHost) return;
   rooms.set(hr.code, restored);
+  owners.pass(hr, restored);
   if (includeHost) attachToServerRoom(hr.hostWs, restored, hr.hostToken, 1, [], []);
   for (const p of hr.peers.values()) attachToServerRoom(p.ws, restored, p.token, p.players, p.chars, p.profiles);
 }
@@ -149,11 +159,10 @@ function promotePeer(hr: HostedRoom, winner: HostedPeer, restored: Room, keepOld
   hr.yieldingTo = null;
   hr.yieldingToServer = false;
   const bin = encodeCheckpoint(restored);
-  hr.checkpointBuf = bin;
-  hr.checkpointJson = null;
-  hr.playing = restored.playing;
+  hr.checkpoint = bin;
+  hr.playing.say(restored.playing, Date.now());
   hr.hasSim = !!restored.sim;
-  for (const m of restored.members) tokenToCode.set(m.token, hr.code);
+  for (const m of restored.members) hr.tokens.add(m.token);
   roles.set(winner.ws, { kind: 'host', hr });
 
   if (keepOldHostAsPeer && oldHostWs.readyState === oldHostWs.OPEN) {
@@ -180,7 +189,7 @@ function promotePeer(hr: HostedRoom, winner: HostedPeer, restored: Room, keepOld
 
 function handleYieldedHost(hr: HostedRoom): void {
   const restored = restoreFromHosted(hr);
-  if (!restored) return;
+  if (!restored) { closeHosted(hr); return; }
   if (hr.yieldingToServer) {
     moveHostedToServer(hr, restored, true);
     return;
@@ -196,11 +205,7 @@ function handleYieldedHost(hr: HostedRoom): void {
 function failoverHosted(hr: HostedRoom): void {
   if (hosted.get(hr.code) !== hr) return;
   const restored = restoreFromHosted(hr, hr.hostToken);
-  if (!restored) {
-    hosted.delete(hr.code);
-    for (const p of hr.peers.values()) sendJson(p.ws, { t: 'error', code: 'closed' });
-    return;
-  }
+  if (!restored) { closeHosted(hr); return; }
   const winner = bestHostPeer(hr);
   if (winner) {
     promotePeer(hr, winner, restored, false);
@@ -211,14 +216,6 @@ function failoverHosted(hr: HostedRoom): void {
 
 function handleHostMsg(hr: HostedRoom, msg: ClientMessage | SignalToServer): void {
   switch (msg.t) {
-    case 'checkpoint':
-      hr.checkpointJson = msg.data;
-      hr.checkpointBuf = null;
-      hr.playing = msg.data.playing;
-      hr.hasSim = !!msg.data.sim;
-      for (const m of msg.data.members) tokenToCode.set(m.token, hr.code);
-      if (msg.yielded) handleYieldedHost(hr);
-      return;
     case 'signal': {
       const target = hr.peers.get(msg.peer);
       if (target) sendJson(target.ws, { t: 'signal', peer: msg.peer, data: msg.data });
@@ -227,7 +224,7 @@ function handleHostMsg(hr: HostedRoom, msg: ClientMessage | SignalToServer): voi
     case 'relay': {
       if (msg.peer === undefined) return;
       const target = hr.peers.get(msg.peer);
-      if (target) sendJson(target.ws, { t: 'relay', text: msg.text, bin: msg.bin });
+      if (target) sendJson(target.ws, { t: 'relay', ...frame(msg) });
       return;
     }
     case 'peer-kick': {
@@ -252,7 +249,7 @@ function handlePeerMsg(hr: HostedRoom, peer: HostedPeer, msg: ClientMessage | Si
       }
       return;
     }
-    case 'relay': sendJson(hr.hostWs, { t: 'relay', peer: peer.id, text: msg.text, bin: msg.bin }); return;
+    case 'relay': sendJson(hr.hostWs, { t: 'relay', peer: peer.id, ...frame(msg) }); return;
   }
 }
 
@@ -328,8 +325,7 @@ wss.on('connection', (ws, req) => {
       const member = r.resume(link, token);
       if (member) { roles.set(ws, { kind: 'server', room: r, member, link, visiting: '' }); return; }
     }
-    const code = tokenToCode.get(token);
-    const hr = code ? hosted.get(code) : undefined;
+    const hr = [...hosted.values()].find((h) => h.tokens.has(token));
     if (hr && hr.hostWs.readyState === hr.hostWs.OPEN) {
       const peerId = ++hr.nextPeer;
       const peer: HostedPeer = { id: peerId, ws, token, players: 1, chars: [], profiles: [], hostScore, fallback: false };
@@ -346,14 +342,16 @@ wss.on('connection', (ws, req) => {
     const count = seats(msg.players);
     const chars = list(msg.chars), profiles = list(msg.profiles);
     if (hostScore > 0) {
-      if (rooms.size + hosted.size >= MAX_ROOMS) { fail('busy'); return; }
+      if (!owners.room(owner) || rooms.size + hosted.size >= MAX_ROOMS) { fail('busy'); return; }
       const code = newCode(), token = makeToken();
       const hr: HostedRoom = {
         code, hostWs: ws, hostToken: token, hostScore, nextPeer: 0, peers: new Map(),
-        checkpointBuf: null, checkpointJson: null, playing: true, hasSim: false, yieldingTo: null, yieldingToServer: false,
+        checkpoint: null, tokens: new Tokens(), playing: new Claim(), connected: true, emptyFor: 0, hasSim: false, yieldingTo: null, yieldingToServer: false,
       };
       hosted.set(code, hr);
-      tokenToCode.set(token, code);
+      owners.add(owner, hr);
+      hr.tokens.add(token);
+      hr.playing.say(true, Date.now());
       roles.set(ws, { kind: 'host', hr });
       sendJson(ws, { t: 'host', code, token, players: count, chars, profiles, pauseSeconds: PAUSE });
       return;
@@ -382,7 +380,7 @@ wss.on('connection', (ws, req) => {
     if (!hr || hr.hostWs.readyState !== hr.hostWs.OPEN) { wrong.add(owner, code, now); fail('notFound'); return; }
 
     const peerId = ++hr.nextPeer, token = makeToken();
-    tokenToCode.set(token, code);
+    hr.tokens.add(token);
     const peer: HostedPeer = { id: peerId, ws, token, players: count, chars, profiles, hostScore, fallback: false };
     hr.peers.set(peerId, peer);
     roles.set(ws, { kind: 'peer', hr, peer });
@@ -404,6 +402,7 @@ wss.on('connection', (ws, req) => {
     budget = Math.min(600, budget + (now - refilled) * rate);
     refilled = now;
     if (--budget < 0) { ws.close(1008, 'too many messages'); return; }
+    if (bytes.length > LARGEST[role.kind]) { ws.close(1009, 'too large'); return; }
 
     if (role.kind === 'server' && role.member.link !== role.link) return; // late mail from before a reconnect
     if (binary) {
@@ -413,9 +412,8 @@ wss.on('connection', (ws, req) => {
         if (!flags) return;
         const copy = new Uint8Array(bytes.byteLength);
         copy.set(bytes);
-        role.hr.checkpointBuf = copy;
-        role.hr.checkpointJson = null;
-        role.hr.playing = flags.playing;
+        role.hr.checkpoint = copy;
+        role.hr.playing.say(flags.playing, now);
         role.hr.hasSim = flags.hasSim;
         if (flags.yielded) handleYieldedHost(role.hr);
       }
@@ -429,7 +427,7 @@ wss.on('connection', (ws, req) => {
     if (role.kind === 'host') { handleHostMsg(role.hr, msg); return; }
     if (role.kind === 'peer') { handlePeerMsg(role.hr, role.peer, msg); return; }
     if (role.kind === 'server') {
-      if (msg.t === 'signal' || msg.t === 'fallback' || msg.t === 'relay' || msg.t === 'checkpoint' || msg.t === 'peer-kick') return;
+      if (msg.t === 'signal' || msg.t === 'fallback' || msg.t === 'relay' || msg.t === 'peer-kick') return;
       role.room.message(role.member, msg);
       if (msg.t === 'leave') roles.set(ws, { kind: 'none' });
       return;
@@ -465,16 +463,13 @@ const loop = setInterval(() => {
     next += STEP;
     const t0 = performance.now();
     for (const [code, room] of rooms) {
-      try { room.tick(); } catch (e) {
+      try { room.tick(load); } catch (e) {
         console.error(`room ${room.code || 'of a visit'} crashed`, e); // the name of a visit is a secret
         for (const m of room.members) m.link?.send(JSON.stringify({ t: 'error', code: 'closed' }));
         rooms.delete(code);
         continue;
       }
-      if (room.dead) {
-        for (const m of room.members) tokenToCode.delete(m.token);
-        rooms.delete(code);
-      }
+      if (room.dead) rooms.delete(code);
     }
     load += (performance.now() - t0 - load) * 0.02;
   }

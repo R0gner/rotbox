@@ -280,9 +280,7 @@ export function lanConnect(url: string, options: LanOptions = {}): Connect {
       const pause = msg.pauseSeconds ?? PAUSE_SECONDS;
       const restored = msg.restoredBin
         ? decodeCheckpoint(base64ToBytes(msg.restoredBin), makeSeed, pause)
-        : msg.restored
-          ? Room.restore(msg.restored, makeSeed, pause)
-          : null;
+        : null;
       room = restored ?? new Room(msg.code, makeSeed, pause);
 
       const selfLink: Link = {

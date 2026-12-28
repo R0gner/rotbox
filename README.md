@@ -69,33 +69,33 @@ Now and then the shop has a sixth offer: an item with a catch. Some are bets on 
 | | Move | Aim | Primary weapon | Secondary weapon | Utility | Special | Reload | Menu | Shop pages |
 |---|---|---|---|---|---|---|---|---|---|
 | Controller | left stick | right stick | RT / A | LT / X | LB / B | RB / Y | click right stick | Start | Back |
-| Keyboard | WASD | mouse or arrow keys | left mouse button / Space | right mouse button / left Alt / V | Q | E | R | Esc | Tab |
+| Keyboard | WASD | mouse or arrow keys | left mouse button / Space | right mouse button / left Alt / V | left Shift / Q | C / E | R | Esc | Tab |
 | Touch | left thumb, anywhere on the left | drag any button, or the free area on the right | large button | button | button | button | button | top right | tap |
 
 The shop between two waves has these buttons:
 
 | | Buy | Details and back | Back | Pages | Reroll | Ready, hold it | To the gear and back, and which weapon goes |
 |---|---|---|---|---|---|---|---|
-| Keyboard | Enter / Space | R | Q | Tab | left Alt / V | E | A / D |
-| Xbox | A | R3 | B | LB / RB | X | Y | left / right |
-| PlayStation | Cross | R3 | Circle | L1 / R1 | Square | Triangle | left / right |
-| Switch | A | R3 | B | L / R | Y | X | left / right |
+| Keyboard | Enter / Space | R | Esc | Q / E, Tab | V | C | A / D |
+| Xbox | A | R3 | X | LB / RB | RT | Y | left / right |
+| PlayStation | Cross | R3 | Square | L1 / R1 | R2 | Triangle | left / right |
+| Switch | B | R3 | Y | L / R | ZR | X | left / right |
 
-A click or a tap on ready is enough. Whoever is ready can still read, and pressing ready again or going back takes it back. R3 is the right stick, pressed in. On a single Joy-Con it is the only stick, and its one trigger locks an offer.
+A click or a tap on ready is enough. Whoever is ready can still read, and pressing ready again takes it back. R3 is the right stick, pressed in. LT, L2, ZL or T locks an offer. On a single Joy-Con the only stick is for details, its one trigger brings new offers and the small button next to it locks. The trigger only counts a moment after the shop has opened, because it was firing just before.
 
-Play on the title screen leads to the cards of the players. Whoever confirms there has the first seat, pressing the same button once more starts the game. Everybody else joins on that screen, with `A` on a controller or `Space` on the keyboard. Keyboard and mouse belong together, so one player per computer can use them, everybody else needs a controller.
+Play on the title screen leads to the cards of the players. Whoever confirms there has the first seat, pressing the same button once more starts the game. Everybody else joins on that screen, with the lower button of a controller or `Space` on the keyboard. Keyboard and mouse belong together, so one player per computer can use them, everybody else needs a controller.
 
 On phones and tablets the thumbs play, best with the phone held sideways. The walking stick appears where the left thumb lands. Every button on the right is a stick as well: pressing it fires or uses the ability, dragging aims at the same time, and grenades and bows fly when the finger is lifted. Whoever holds fire without dragging fires where they walk. The buttons show ammunition and cooldowns. Settings → Controls → Touch controls has an aiming help (off at first; it slowly turns whoever holds fire without dragging towards the nearest zombie in sight, never towards other players), size and visibility of the buttons, a second fire button for the other hand, a left-handed layout, and "Arrange buttons" to drag and resize each of them. In the lab a button at the top opens the panels. One person per touch screen, others can join with a controller. The first game on a phone goes to fullscreen by itself. Whoever has left it finds a button for it in the pause menu.
 
 Mouse and arrow keys both aim all the time, whatever was used last counts. Letting go of the arrow keys gives the aim back to the walking direction, the mouse keeps it. Every run starts with the keys until the mouse is moved or clicked, and a small bump does not count. The labels at the bottom show the mouse buttons while the mouse aims. On a controller they name the shoulder buttons, A, X, B and Y do the same.
 
-The keyboard can also use J, K, L and I. These are the defaults: every key and button except the one for the menu can be changed under Settings → Controls → Change keys, from the title screen and from the pause menu, and is remembered in this browser. A new key leaves the mouse button of the same action alone and the other way round. In menus the mouse clicks and the default keys always work. In the online lobby everybody sees what the others play with.
+Shift and C lie under fingers that do not walk, Q and E do the same. The keyboard can also use J, K, L and I. These are the defaults: every key and button except the one for the menu can be changed under Settings → Controls → Change keys, from the title screen and from the pause menu, and is remembered in this browser. A new key leaves the mouse button of the same action alone and the other way round. In menus the mouse clicks and the default keys always work, and Esc, Enter, Q, E, Tab and T mean the same for everybody. In the online lobby everybody sees what the others play with.
 
 The pause menu and the settings below it belong to the player who opened it, nobody else at the screen can operate it. Its second entry switches to another device in the middle of a game. If a controller is missing, the keyboard and free controllers can step in for it.
 
-Everyone can enter a name in their player slot, before a game or in the online lobby. It is remembered in the browser and online everybody sees it. On a controller X opens a small keyboard in the own card, so several can type at once.
+Everyone can enter a name in their player slot, before a game or in the online lobby. It is remembered in the browser and online everybody sees it. On a controller the upper button opens a small keyboard in the own card, so several can type at once. Going back takes away the last letter there, and closes it when there is none.
 
-All menus work with a controller alone: stick or d-pad select, A confirms, B goes back, the shoulder buttons turn tabs and pages, the right stick scrolls (Page up and Page down on the keyboard), pressing it in tells more: it turns to the details and back, and where there are none it explains what is selected. Where there are both, holding it explains. In the lab Back hands over the panels at the sides. Every screen shows what works at the moment, with the letters of the controller in use.
+All menus work with a controller alone: stick or d-pad select, the lower button confirms and the left one goes back on every controller, whatever is printed on them. The right one does what people of that controller are used to: it goes back on Xbox and PlayStation and confirms on Nintendo. The upper one is for the one special thing of a page. Going back never leaves the game, a lobby, a run or a seat without a question. The shoulder buttons turn tabs and pages, the right stick scrolls (Page up and Page down on the keyboard), pressing it in tells more: it turns to the details and back, and where there are none it explains what is selected. Where there are both, holding it explains. In the lab Back hands over the panels at the sides. Every screen shows what works at the moment, with the letters of the controller in use.
 
 `M` toggles sound, `F` fullscreen, `F3` shows performance data. In Chrome and Edge `Escape` opens the menu in fullscreen as well, holding it leaves fullscreen. After `F11` and in other browsers it leaves right away. Under Settings → Graphics there are an FPS limit, the resolution and fewer effects, under Settings → Sound the volumes of music and effects. The interface is available in English and German, the flag in the corner of the title screen switches. Dev in the other corner has what helps with building the game: the lab, the sound lab, the catalog and an FPS counter.
 
@@ -179,8 +179,8 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 ### How online games work
 
 - The server runs the same simulation as the browser at 60 Hz and is the only one to decide about hits, money and health.
-- Clients send their inputs 60 times per second and receive a compact snapshot 20 times per second, about 0.5 Mbit/s with 300 zombies.
-- Own players are predicted immediately with the same code and corrected when the server answers. Everything else is shown about 0.1 s in the past and interpolated.
+- Clients send their inputs 60 times per second and receive a compact snapshot 30 to 60 times per second, about 1 Mbit/s at most. It is less often when the server is busy or the line does not keep up.
+- Own players are predicted immediately with the same code and corrected when the server answers. Everything else is interpolated and shown a little in the past: one interval between two snapshots plus what the line needs because it is irregular.
 - Bullets, blood and coins are animated by each client itself, only the actions are sent.
 
 ## Versions

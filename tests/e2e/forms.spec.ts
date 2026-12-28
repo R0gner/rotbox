@@ -181,6 +181,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 780, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   test('fingers alone: the first tap on one chooses it, the second one buys it, and the button does as well', async ({ page }) => {
     await page.goto('/?seed=5');
+    await expect(page.locator('body')).toHaveClass(/loaded/);
     await expect(page.locator('body')).toHaveClass(/touch/);
     await startLocal(page);
     await openShop(page);

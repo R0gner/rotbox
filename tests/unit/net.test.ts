@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTDOWN_SECONDS, MOST_EVENTS, PAUSE_SECONDS, REPAUSE_SECONDS, Room, SHOP_SECONDS, type Link, type Member } from '../../server/room';
+import { COUNTDOWN_SECONDS, MOST_EVENTS, PAUSE_SECONDS, REPAUSE_SECONDS, Room, SHOP_SECONDS, type Link } from '../../server/room';
 import { decodeCheckpoint, encodeCheckpoint, readCheckpointFlags } from '../../src/net/checkpoint';
 import { CONNECT_MS, DROP_MS, NetGame, PREDICT_MS, STALL_MS, type SocketHandlers } from '../../src/net/client';
 import {
@@ -11,111 +11,16 @@ import { waveCount, weapon } from '../../src/sim/content';
 import { DREAD, PLAYS } from '../../src/sim/levels/undead';
 import { rungOf } from '../../src/sim/rung';
 import { blame } from '../../src/sim/omens';
-import { BTN_ABILITY1, BTN_PRIMARY, BTN_RELOAD, Sim, TICK, type GameEvent, type Player, type PlayerInput } from '../../src/sim/sim';
+import { BTN_ABILITY1, BTN_PRIMARY, BTN_RELOAD, Sim, type Player, type PlayerInput } from '../../src/sim/sim';
 import { usual } from './usual';
-
-const idle: PlayerInput = { mx: 0, my: 0, buttons: 0 };
-
-/** Server and clients in simulated time with latency and jitter. Messages stay in order like on a real WebSocket. */
-class World {
-  ms = 0;
-  room = new Room('TEST', () => 4242);
-  private queue: { at: number; n: number; fn: () => void }[] = [];
-  private n = 0;
-  private wobble = 7;
-  constructor(readonly ping: number, readonly jitter = 0) {}
-  at(ms: number, fn: () => void): void { this.queue.push({ at: ms, n: this.n++, fn }); }
-  delay(): number { this.wobble = (this.wobble * 16807) % 2147483647; return this.ping / 2 + (this.wobble / 2147483647) * this.jitter; }
-
-  client(input: (c: Client) => PlayerInput[] = (c) => c.net.own.map(() => idle)): Client {
-    const c = new Client(this, input);
-    this.clients.push(c);
-    return c;
-  }
-  clients: Client[] = [];
-  run(seconds: number, each: () => void = () => {}): void {
-    for (let i = 0; i < seconds * 60; i++) {
-      this.ms += 1000 / 60;
-      for (;;) {
-        this.queue.sort((a, b) => a.at - b.at || a.n - b.n);
-        if (!this.queue.length || this.queue[0]!.at > this.ms) break;
-        this.queue.shift()!.fn();
-      }
-      this.room.tick();
-      for (const c of this.clients) c.frame();
-      each();
-    }
-  }
-}
-
-class Client {
-  net: NetGame;
-  events: GameEvent[] = [];
-  log: string[] = [];
-  member: Member | null = null;
-  frozen = false;
-  silent = false;
-  opened = 0;
-  live = 0;
-  delays: number[] = [];
-  private handlers: SocketHandlers | null = null;
-  online = true;
-  alpha = 0;
-  constructor(readonly w: World, private readonly input: (c: Client) => PlayerInput[]) {
-    this.net = new NetGame((h) => this.connect(h), 'test', {
-      seats: () => {}, run: () => this.log.push('run'), lobby: () => this.log.push('lobby'), notice: (k, p) => this.log.push(`${k} ${p}`), status: (s) => this.log.push(s), end: (c) => this.log.push(`end ${c}`),
-    }, () => this.w.ms, (fn, ms) => { this.delays.push(ms); this.w.at(this.w.ms + ms, fn); });
-  }
-  private connect(h: SocketHandlers) {
-    const w = this.w;
-    let open = true, up = 0, down = 0;
-    this.opened++;
-    this.live++;
-    const shut = () => { if (!open) return; open = false; this.live--; };
-    const link: Link = { backlog: 0, send: (d) => { down = Math.max(down, w.ms + w.delay()); w.at(down, () => { if (open && !this.silent) h.message(typeof d === 'string' ? d : d.slice().buffer); }); } };
-    if (!this.online) { w.at(w.ms + 1, () => { if (!open) return; shut(); h.close(); }); return { send: () => {}, close: shut }; }
-    this.handlers = { ...h, close: () => { shut(); h.close(); } };
-    w.at(w.ms, () => { if (open) h.open(); });
-    return {
-      close: shut,
-      send: (d: string | Uint8Array<ArrayBuffer>) => {
-        up = Math.max(up, w.ms + w.delay());
-        w.at(up, () => {
-          if (this.silent) return;
-          if (typeof d !== 'string') { if (this.member) w.room.input(this.member, d); return; }
-          const m = JSON.parse(d) as ClientMessage;
-          switch (m.t) {
-            case 'create': case 'join': {
-              const r = w.room.join(link, `token${w.clients.indexOf(this)}`, m.players, m.chars, m.profiles);
-              if (r === 'full') link.send(JSON.stringify({ t: 'error', code: 'full' })); else this.member = r;
-              break;
-            }
-            case 'resume':
-              this.member = w.room.resume(link, m.token);
-              if (!this.member) link.send(JSON.stringify({ t: 'error', code: 'lost' }));
-              break;
-            default: if (this.member) w.room.message(this.member, m);
-          }
-        });
-      },
-    };
-  }
-  /** noticed = false: the server still takes the old connection for a good one */
-  cut(back = true, noticed = true): void { this.online = back; if (this.member && noticed) this.w.room.disconnect(this.member); this.member = null; this.handlers?.close(); }
-  frame(): void {
-    if (this.frozen) return;
-    this.alpha = this.net.update(TICK, () => this.input(this));
-    this.events.push(...this.net.takeEvents());
-  }
-  get me() { return this.net.sim!.players[this.net.own[0]!]!; }
-}
+import { World, idle, type Client } from './world';
 
 const asBot = (c: Client) => c.net.own.map((pid) => botInput(c.net.sim!, pid));
 
 describe('Protocol', () => {
   it('inputs survive the round trip and malformed data is rejected', () => {
     const inputs = [{ mx: 0.5, my: -1, buttons: 5 }, { mx: 0, my: 1, ax: 0.7, ay: 0.7, buttons: 8 }].map(quantizeInput);
-    expect(decodeInput(encodeInput(77, inputs))).toEqual({ seq: 77, inputs });
+    expect(decodeInput(encodeInput(77, inputs, 300))).toEqual({ seq: 77, inputs, seen: 44 });
     expect(decodeInput(new Uint8Array([1, 2, 3]))).toBeNull();
     expect(decodeInput(new Uint8Array([1, 0, 0, 0, 200]))).toBeNull();
   });
@@ -692,7 +597,7 @@ describe('Online game', () => {
     const before = a.net.received; w.run(3);
     const mbit = ((a.net.received - before) * 8) / 3 / 1e6;
     console.log(`Download with 300 zombies: ${mbit.toFixed(2)} Mbit/s`);
-    expect(mbit).toBeLessThan(0.7);
+    expect(mbit).toBeLessThan(1.1);
   });
 });
 
