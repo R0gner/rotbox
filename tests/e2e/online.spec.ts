@@ -89,6 +89,7 @@ test('everybody sees everybody move and shoot', async ({ browser }) => {
 });
 
 test('the creator leaves, the others play on with bots, and somebody returns with the same code', async ({ browser }) => {
+  test.setTimeout(120_000); // four browsers, on a busy machine as well
   // All browsers are open before the game starts: nobody defends the team here, on a slow machine it would be dead by the time one has loaded
   const a = await open(browser, '/', 2);
   await createOnline(a, 2);

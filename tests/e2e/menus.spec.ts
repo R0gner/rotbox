@@ -129,6 +129,7 @@ test('Escape on the title starts nothing and picks nothing', async ({ page }) =>
 });
 
 test('an invitation: one press joins, whatever somebody plays with', async ({ page, browser }) => {
+  test.setTimeout(120_000); // three browsers one after the other, on a busy machine as well
   await open(page, '/');
   await createOnline(page);
   const { code } = await state(page);
