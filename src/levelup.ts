@@ -4,7 +4,7 @@
  * and no keys, and it makes way as soon as its player does anything. It only watches the levels, so it works online as well.
  */
 import './levelup.css';
-import { formIcon, formName, levelName, lineOf } from './levelwords';
+import { formIcon, formName, levelName, lineOf, purposeWord } from './levelwords';
 import { byId } from './markup';
 import { MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, type AbilityId, type WeaponId } from './sim/content';
 import { below, rungOf, tierIn } from './sim/rung';
@@ -64,7 +64,7 @@ export class LevelUps {
     e.dataset.since = String(performance.now());
     e.style.cssText = `left:${at.left}px;top:${at.top}px;width:${at.width}px;height:${at.height}px`;
     e.innerHTML = `<div class="burst"></div><div class="lift"><div class="turn"><em>${formIcon(id, below(tier))}</em><em>${formIcon(id, tier)}</em></div>
-      <b>${levelName(id, tier)}</b>${form ? `<small>${form}</small>` : ''}${what ? `<p>${what}</p>` : ''}</div>`;
+      <b>${levelName(id, tier)}</b>${form ? `<small>${form}</small>${purposeWord(id, tier)}` : ''}${what ? `<p>${what}</p>` : ''}</div>`;
     byId('shop').append(e);
     setTimeout(() => e.remove(), last ? STAY_LAST : STAY);
   }

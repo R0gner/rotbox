@@ -2,19 +2,23 @@
  * LAN-first transport for online games.
  * - Elects the strongest device on the LAN to run Room locally (0 ms for the host).
  * - Connects other LAN devices directly to the host over WebRTC DataChannels (no external STUN/TURN).
- * - Falls back automatically to WebSocket relay (per-peer) or server hosting (if host drops or ?server=1 / ?lag=).
+ * - Sends compact binary checkpoints (JSON meta + raw typed arrays) so the server pays 0 ms CPU while the host is alive.
+ * - Yields hosting automatically if the host tab stays backgrounded while peers are connected.
+ * - Falls back automatically to WebSocket relay (per-peer) or backend server hosting.
  */
 import { PAUSE_SECONDS, Room, type Link, type Member } from '../../server/room';
+import { decodeCheckpoint, encodeCheckpoint } from './checkpoint';
 import type { Connect, Socket, SocketHandlers, TransportKind } from './client';
 import type { ClientMessage } from './protocol';
 import { base64ToBytes, bytesToBase64, type SignalToClient, type SignalToServer } from './signaling';
 
 const STEP = 1000 / 60;
-const CHECKPOINT_MS = 500;
+const CHECKPOINT_MS = 2500;
+const HIDE_YIELD_MS = 2000;
 const FALLBACK_MS = 1500;
 const DROP_GRACE_MS = 350;
 const SIGNAL_TYPES = new Set([
-  'host', 'use-peer', 'peer-join', 'peer-resume', 'peer-fallback', 'peer-leave', 'signal', 'relay', 'yield-host', 'host-changed',
+  'host', 'use-peer', 'use-server', 'peer-join', 'peer-resume', 'peer-fallback', 'peer-leave', 'signal', 'relay', 'yield-host', 'host-changed',
 ]);
 const CHECKPOINT_MSGS = new Set([
   'start', 'goOn', 'lobby', 'add', 'drop', 'profile', 'char', 'settings', 'buy', 'lock', 'heal', 'level', 'reroll', 'ready', 'pause', 'continue', 'leave',
@@ -29,6 +33,16 @@ export function deviceHostScore(): number {
   const cores = Math.min(32, (typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : 2) || 2) * 2;
   const mem = Math.min(16, (typeof navigator !== 'undefined' ? (navigator as { deviceMemory?: number }).deviceMemory : 4) || 4);
   return base + cores + mem;
+}
+
+export interface LanOptions {
+  lag?: number;
+  forceServer?: boolean;
+  hostScore?: number;
+  /** Milliseconds a backgrounded host waits before yielding to another peer/server */
+  hideMs?: number;
+  /** Disable WebRTC peer connections (for testing relay / remote-only fallback) */
+  noRtc?: boolean;
 }
 
 interface HostPeer {
@@ -52,8 +66,9 @@ interface HostPeer {
  * Drop-in replacement for webSocketConnect() that upgrades to a local LAN host + WebRTC DataChannels
  * whenever possible, and falls back transparently to the backend server.
  */
-export function lanConnect(url: string, options: { lag?: number; forceServer?: boolean; hostScore?: number } = {}): Connect {
+export function lanConnect(url: string, options: LanOptions = {}): Connect {
   const lag = options.lag ?? 0;
+  const hideMs = options.hideMs ?? HIDE_YIELD_MS;
   const canHost = !options.forceServer && lag <= 0 && typeof RTCPeerConnection !== 'undefined';
   const score = canHost ? (options.hostScore ?? deviceHostScore()) : 0;
 
@@ -67,6 +82,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
     let hostLoop: ReturnType<typeof setInterval> | null = null;
     let hostRaf = 0;
     let checkpointTimer: ReturnType<typeof setInterval> | null = null;
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
     let lastPhase = '';
     const peers = new Map<number, HostPeer>();
 
@@ -78,7 +94,6 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
     let peerPendingIce: RTCIceCandidateInit[] = [];
     let peerRemoteSet = false;
     let peerRelay = false;
-    let lastInputSig = '';
     let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
     let dropTimer: ReturnType<typeof setTimeout> | null = null;
     const queuedToHost: (string | Uint8Array<ArrayBuffer>)[] = [];
@@ -100,7 +115,11 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
 
     const flushCheckpoint = (yielded = false): void => {
       if (!room || closed) return;
-      sendWs({ t: 'checkpoint', data: room.save(), ...(yielded ? { yielded: true } : {}) });
+      sendWs(encodeCheckpoint(room, yielded));
+    };
+
+    const clearHideTimer = (): void => {
+      if (hideTimer !== null) { clearTimeout(hideTimer); hideTimer = null; }
     };
 
     const cleanupHostPeer = (p: HostPeer, disconnectMember: boolean): void => {
@@ -118,6 +137,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
     };
 
     const stopHost = (): void => {
+      clearHideTimer();
       if (hostLoop !== null) { clearInterval(hostLoop); hostLoop = null; }
       if (hostRaf) { cancelAnimationFrame(hostRaf); hostRaf = 0; }
       if (checkpointTimer !== null) { clearInterval(checkpointTimer); checkpointTimer = null; }
@@ -177,7 +197,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
       const p: HostPeer = { id, token, players, chars, profiles, resume, pc: null, ctrl: null, fast: null, pendingIce: [], remoteSet: false, member: null, joined: false, fallback: false };
       peers.set(id, p);
 
-      if (typeof RTCPeerConnection === 'undefined') return;
+      if (options.noRtc || typeof RTCPeerConnection === 'undefined') return;
       const pc = new RTCPeerConnection({ iceServers: [] });
       p.pc = pc;
 
@@ -258,7 +278,12 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
       transport = 'lan-host';
       const makeSeed = () => (Math.random() * 2 ** 31) | 0;
       const pause = msg.pauseSeconds ?? PAUSE_SECONDS;
-      room = msg.restored ? Room.restore(msg.restored, makeSeed, pause) : new Room(msg.code, makeSeed, pause);
+      const restored = msg.restoredBin
+        ? decodeCheckpoint(base64ToBytes(msg.restoredBin), makeSeed, pause)
+        : msg.restored
+          ? Room.restore(msg.restored, makeSeed, pause)
+          : null;
+      room = restored ?? new Room(msg.code, makeSeed, pause);
 
       const selfLink: Link = {
         fast: true,
@@ -269,7 +294,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
         },
       };
 
-      if (msg.restored && room.members.some((m) => m.token === msg.token)) {
+      if (restored && room.members.some((m) => m.token === msg.token)) {
         selfMember = room.resume(selfLink, msg.token);
       } else {
         const joined = room.join(selfLink, msg.token, Math.max(1, msg.players), msg.chars, msg.profiles);
@@ -299,7 +324,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
       };
       hostLoop = setInterval(stepHost, 4);
       if (typeof requestAnimationFrame === 'function') hostRaf = requestAnimationFrame(tickRaf);
-      checkpointTimer = setInterval(() => flushCheckpoint(), CHECKPOINT_MS);
+      checkpointTimer = setInterval(() => { if (peers.size > 0) flushCheckpoint(); }, CHECKPOINT_MS);
       flushCheckpoint();
     };
 
@@ -317,7 +342,6 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
       peerPendingIce = [];
       peerRemoteSet = false;
       peerRelay = false;
-      lastInputSig = '';
       peerId = 0;
       queuedToHost.length = 0;
     };
@@ -326,30 +350,8 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
       while (queuedToHost.length) sendToHost(queuedToHost.shift()!);
     };
 
-    /** Extracts button masks from an encoded input packet so button edges travel reliably while continuous stick frames ride UDP. */
-    const buttonSignature = (d: Uint8Array): string => {
-      if (d.length < 5) return '';
-      const n = d[4]!;
-      let off = 5, sig = '';
-      for (let k = 0; k < n && off + 2 < d.length; k++) {
-        const b = d[off + 2]!;
-        sig += `${b & 127},`;
-        off += b & 128 ? 5 : 3;
-      }
-      return sig;
-    };
-
+    /** Client->host inputs (8-11 bytes) always use the ordered ctrl channel so 1-frame button taps can never be overtaken and dropped. */
     const sendToHost = (d: string | Uint8Array<ArrayBuffer>): void => {
-      if (typeof d !== 'string' && peerFast?.readyState === 'open' && peerCtrl?.readyState === 'open') {
-        const sig = buttonSignature(d);
-        if (sig === lastInputSig) {
-          if (peerFast.bufferedAmount < 16_384) peerFast.send(d);
-          return;
-        }
-        lastInputSig = sig;
-        peerCtrl.send(d);
-        return;
-      }
       if (peerCtrl?.readyState === 'open') {
         if (typeof d === 'string') peerCtrl.send(d); else peerCtrl.send(d);
         return;
@@ -409,7 +411,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
       peerId = id;
       transport = 'lan-peer';
 
-      if (options.forceServer || typeof RTCPeerConnection === 'undefined') {
+      if (options.forceServer || options.noRtc || typeof RTCPeerConnection === 'undefined') {
         activatePeerFallback();
         return;
       }
@@ -480,8 +482,20 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
       if (msg.bin !== undefined) deliver(base64ToBytes(msg.bin).buffer);
     };
 
-    // Flush checkpoint immediately if the host tab goes to the background or closes
-    const onHide = (): void => { if (room && document.hidden) flushCheckpoint(); };
+    // Backgrounded host tabs get throttled to ~1 Hz by browsers: flush right away and yield to another peer/server if hidden for > hideMs
+    const onHide = (): void => {
+      if (!room) return;
+      if (!document.hidden) { clearHideTimer(); return; }
+      flushCheckpoint();
+      if (peers.size === 0 || hideMs <= 0) return;
+      clearHideTimer();
+      hideTimer = setTimeout(() => {
+        hideTimer = null;
+        if (!room || !document.hidden || peers.size === 0) return;
+        flushCheckpoint(true);
+        stopHost();
+      }, hideMs);
+    };
     const onPageHide = (): void => { if (room) flushCheckpoint(); };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onHide);
     if (typeof addEventListener === 'function') addEventListener('pagehide', onPageHide);
@@ -529,6 +543,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
         case 'signal': handleSignal(msg.peer, msg.data); return;
         case 'relay': handleRelay(msg); return;
         case 'yield-host': flushCheckpoint(true); stopHost(); return;
+        case 'use-server': stopHost(); stopPeer(); transport = 'server'; return;
         case 'host-changed': stopHost(); stopPeer(); ws.close(); return;
       }
     };

@@ -44,10 +44,10 @@ Level I is always the weapon as it was. Numbers are where to start, the measurem
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Last Shot | The last round of a magazine does five times the damage | a longer slide with a gold front sight; the last round glows in the muzzle before it is fired and flies as a gold bolt | the last shot is deeper and rings out |
-| II B | Reload Shove | Reloading shoves everybody within 95 away | two padded bumpers on the sides; a ring and dust blown off the ground, as far as it reaches | a shoulder into a mattress |
-| III | Double Shot | Every shot is two bullets, one 26 behind the other, each with 65 % of the damage | a compensator; two tracers in a row | two cracks, one right after the other |
-| III B | Fan Shot | Every shot is a fan of three bullets with half of the damage each | two short barrels more, splayed like fingers; hot orange tracers | three cracks so close together that they tear |
+| II | Last Word | The last round of a magazine does five times the damage | a longer slide with a gold front sight; the last round glows in the muzzle before it is fired and flies as a gold bolt | the last shot is deeper and rings out |
+| II B | Elbow Room | Reloading shoves everybody within 95 away | two padded bumpers on the sides; a ring and dust blown off the ground, as far as it reaches | a shoulder into a mattress |
+| III | Twin Fangs | Every shot is two bullets, one 26 behind the other, each with 65 % of the damage | a compensator; two tracers in a row | two cracks, one right after the other |
+| III B | Peacock | Every shot is a fan of three bullets with half of the damage each | two short barrels more, splayed like fingers; hot orange tracers | three cracks so close together that they tear |
 | IV | **The Judge** | A hand cannon with 6 rounds, slow and hard. Whoever dies to it passes the bullet on: it turns to the next zombie within 220, once. The last round hits 2.6 times as hard and passes on up to 3 times | a big revolver in black and gold, thick gold tracers that bend at every kill, a drum that turns | a cannon, and a ping for every zombie the bullet moves on to, each a note higher |
 
 Arena: nobody passes a bullet on. The last round does twice the damage at most, a bullet of a fan 40 %.
@@ -164,13 +164,13 @@ Level III only worked with a wall, so it goes on behind whoever is hit as well. 
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Spin Cut | The third cut in a row goes all the way around | a broader blade with a red ribbon; the ribbon and a full ring of steel show the turn | a rising swoosh, three notes in all |
-| II B | Stab | The third cut in a row is a stab: 1.75 times as far, 2.6 times as hard, and only for the closest one | a long, slender point; a needle of light as far as it reaches, a star where it goes in | a short, sharp hiss |
-| III | Light Wave | Every cut sends a crescent of light ahead, 170 far, through everybody | runes along the blade light up one after the other with every cut | a thin silver tone under the swing |
-| III B | Parry | A cut stops whoever is about to bite or winds up, 3 at most, for 0.9 s | two prongs on the guard; a cross of white light and sparks | blade against blade, high and clear |
+| II | Whirlwind | The third cut in a row goes all the way around | a broader blade with a red ribbon; the ribbon and a full ring of steel show the turn | a rising swoosh, three notes in all |
+| II B | Heartseeker | The third cut in a row is a stab: 1.75 times as far, 2.6 times as hard, and only for the closest one | a long, slender point; a needle of light as far as it reaches, a star where it goes in | a short, sharp hiss |
+| III | Crescent Moon | Every cut sends a crescent of light ahead, 170 far, through everybody | runes along the blade light up one after the other with every cut | a thin silver tone under the swing |
+| III B | Iron Guard | A cut stops whoever is about to bite or winds up, 3 at most, for 0.9 s | two prongs on the guard; a cross of white light and sparks | blade against blade, high and clear |
 | IV | **Dawnbringer** | The third cut, spin or stab, calls a great sword of light down ahead: it hits everybody within 95, throws them up, and leaves hallowed ground for 3 s that slows zombies and gives a shield its strength back | a blade of white and gold light, a sword that falls out of the sky, a sun on the ground | a choir of three voices when it falls |
 
-Arena: against somebody who attacks, Parry does a quarter of a cut on top. The great sword does 60 % and only dazes as long as `daze()` allows.
+Arena: against somebody who attacks, Iron Guard does a quarter of a cut on top. The great sword does 60 % and only dazes as long as `daze()` allows.
 
 **machete**, finished
 
@@ -370,10 +370,10 @@ Arena: the flame turns blue after a second of steady fire, whoever it hits. The 
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Far Bolt | A bolt grows on its way: at the end of its range it hits 1.9 times as hard as at the start | a bolt that gets bigger and brighter the further it flies | the same glass note with breath around it |
-| II B | Fear Bolt | Every fourth bolt frightens whoever it hits, who runs away for 1.8 s | a small skull on the wand; a pale face with streaming hair flies ahead of the bolt | a scream that gets lower |
-| III | Growing Curse | Every hit on the same one adds 20 % to all further ones, three times at most. 4 s without one and it is gone | a violet eye; a sign on the ground below the cursed one that gets fuller with every hit | a word spoken backwards when it is full |
-| III B | Split Bolt | A bolt that hits somebody goes on as two weaker ones that look for others, 190 far. They split no more | a red split tongue at the tip; two thin red bolts that wriggle | two hisses, one after the other |
+| II | Shooting Star | A bolt grows on its way: at the end of its range it hits 1.9 times as hard as at the start | a bolt that gets bigger and brighter the further it flies | the same glass note with breath around it |
+| II B | Bogeyman | Every fourth bolt frightens whoever it hits, who runs away for 1.8 s | a small skull on the wand; a pale face with streaming hair flies ahead of the bolt | a scream that gets lower |
+| III | Evil Eye | Every hit on the same one adds 20 % to all further ones, three times at most. 4 s without one and it is gone | a violet eye; a sign on the ground below the cursed one that gets fuller with every hit | a word spoken backwards when it is full |
+| III B | Forked Lightning | A bolt that hits somebody goes on as two weaker ones that look for others, 190 far. They split no more | a red split tongue at the tip; two thin red bolts that wriggle | two hisses, one after the other |
 | IV | **Bone Conductor** | Every bolt leaves a note where it ends, 5 at most, for 7 s. The sixth bolt plays them one after the other, each flies at whoever is closest to it | a conductor's baton, notes with small skulls as heads | a short tune that depends on how many there are |
 
 Arena: nobody runs away in fear, that bolt hits 1.35 times as hard and throws back.
@@ -404,10 +404,10 @@ Arena: the scream needs a crowd.
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Perfect Shot | Letting go within 0.28 s after the full draw hits 1.5 times as hard. A quick shot never does | the tip flashes, rays run together there; a long line of light behind the arrow | a clean high note |
-| II B | Draw on the Run | Drawing no longer slows down | two feathers on the bow, wind behind the feet while it is drawn | the string and a gust after it |
-| III | Third Arrow | Every arrow sticks for 20 s, also a quick one. The third one in the same body hits three times as hard | steel thorns on the bow, arrows in the zombie | a snap as the third one goes in |
-| III B | Splinter Arrow | Every arrow bursts where its way ends: 5 splinters all around, 135 far, each with 30 % of the damage | split wood on the grip; splinters that turn as they fly | dry wood that breaks |
+| II | Hawkeye | Letting go within 0.28 s after the full draw hits 1.5 times as hard. A quick shot never does | the tip flashes, rays run together there; a long line of light behind the arrow | a clean high note |
+| II B | Windrunner | Drawing no longer slows down | two feathers on the bow, wind behind the feet while it is drawn | the string and a gust after it |
+| III | Third Strike | Every arrow sticks for 20 s, also a quick one. The third one in the same body hits three times as hard | steel thorns on the bow, arrows in the zombie | a snap as the third one goes in |
+| III B | Shatterstar | Every arrow bursts where its way ends: 5 splinters all around, 135 far, each with 30 % of the damage | split wood on the grip; splinters that turn as they fly | dry wood that breaks |
 | IV | **Wild Hunt** | Every third full draw calls a spirit stag that runs 430 along the arrow's way and throws up to 12 aside for a quarter of the damage | a bow of antlers, a white stag | hooves, a horn far away |
 
 Arena: no arrows stick, the stag does half.
@@ -841,33 +841,45 @@ Two people played the first forms. They liked having two, but not choosing: too 
 1. **A form changes one thing.** Not "faster, and further, and 18 % harder after a run-up". If the rule needs an "and", take half of it away. If it needs an "only if", take that away as well.
 2. **Everybody knows the opposite.** Many or one. Close or far. Safe or on the move.
 3. **It stands alone.** No form needs another ability, another weapon or another form to make sense, and IV works the same on all four ways.
-4. **Every form has a purpose** out of the fixed set below, the two of a choice never the same. It is what stands large on the card. If two would be `many`, one of them is the wrong idea, not the wrong word.
-5. **The name says what happens.** Fan Shot, Stab, Third Arrow. A joke or a legend is only for IV, and only if one still gets it.
+4. **Every form has a purpose** out of the fixed set below, the two of a choice never the same. The card shows it as a tag with sign and colour right under the name, so that "many or one" is seen in the first second. If two would be `many`, one of them is the wrong idea, not the wrong word.
+5. **The name is a picture, not a description,** and it is the large title of the card. Name alone: one guesses the direction. Name and line together: "of course". Not a manual (Fan Shot, Long Shot), not a riddle (Whisper). One or two words, 20 characters at most, and the German one is a name of its own, not a translation. Nothing else in the game has it. IV is no choice, so it may be a saying of three words (Hole in One). Name and line never say the same twice: a splinter star does not burst into splinters.
+
+   | Manual | Riddle | Name | With its line |
+   |---|---|---|---|
+   | Fan Shot | Plumage | Peacock, Pfauenrad | Every shot is a fan of three bullets. |
+   | Far Bolt | Whisper | Shooting Star, Sternschnuppe | The further a bolt flies, the harder it hits. |
+   | Reload Shove | Breathing Space | Elbow Room, Platz da! | Reloading shoves away everybody close by. |
+   | Fear Bolt | Old Acquaintance | Bogeyman, Butzemann | Every fourth bolt makes one run away. |
+   | Sawn Off | Vista | Barn Door, Scheunentor | The pellets fly much further apart. |
+   | Strong Push | Low Tide | Headwind, Türsteher | Every round pushes them back. |
+   | Big Game Rounds | Goliath | Giant Killer, Riesentöter | The bigger they are, the harder it hits. |
+
 6. **One line,** 45 characters at most in both languages, one sentence, no numbers. What it does, not how it feels.
-7. **Numbers are for the details**, together with `what`, the longer text.
+7. **Numbers are for the details**, together with `what`, the longer text. There they are complete: what changes with the value before and after, how often, how far, how long, and for whom not. All of them come from `facts` in the rules, none is typed into a text.
 
 | Purpose | Card says | Means | Example |
 |---|---|---|---|
-| `many` | Many | hits more of them at once | Spin Cut, Fan Shot |
-| `one` | One | hits the same one harder | Stab, Third Arrow |
-| `reach` | Reach | gets to them from further away, or through a row | Light Wave, Far Bolt |
-| `safe` | Safety | keeps them away, stops them, or lets less through | Reload Shove, Parry |
+| `many` | Many | hits more of them at once | Whirlwind, Barn Door |
+| `one` | One | hits the same one harder | Heartseeker, Third Strike |
+| `reach` | Reach | gets to them from further away, or through a row | Crescent Moon, Shooting Star |
+| `safe` | Safety | keeps them away, stops them, or lets less through | Elbow Room, Iron Guard |
 | `speed` | Speed | attacks, reloads or comes back faster | Flip Side; Next, Please |
-| `moment` | Timing | better for whoever does something at the right time | Perfect Shot |
-| `move` | Moving | rewards or allows walking while attacking | Draw on the Run |
+| `moment` | Timing | better for whoever does something at the right time | Hawkeye |
+| `move` | Moving | rewards or allows walking while attacking | Windrunner |
 
 No eighth one without asking: a set that grows is a set nobody knows by heart.
 
 | Not like this | Like this | Why |
 |---|---|---|
-| Whisper: Bolts take strength from your own dead they pass | Far Bolt: The further a bolt flies, the harder it hits. | needed another ability to be worth anything |
-| Pin Cushion: Arrows stick until the third one or your dog tears them out | Third Arrow: The third arrow in the same one hits triple. | two ways to set it off, and a name that says nothing |
-| Light Foot: Draw while walking, and after a run-up shots fly further and hit harder | Draw on the Run: Drawing no longer slows you down. | four things at once |
-| Elbow Room: Reloading after half a magazine shoves | Reload Shove: Reloading shoves away everybody close by. | a condition nobody remembers in a fight |
-| Fan Fire: The second half of the magazine is faster and a fan | Fan Shot: Every shot is a fan of three bullets. | "every" is easier than "the second half" |
-| Hits harder. | The last round hits far harder. | says when |
+| Whisper: Bolts take strength from your own dead they pass | Shooting Star: The further a bolt flies, the harder it hits. | needed another ability to be worth anything |
+| Pin Cushion: Arrows stick until the third one or your dog tears them out | Third Strike: The third arrow in the same one hits triple. | two ways to set it off, and a name that says nothing |
+| Light Foot: Draw while walking, and after a run-up shots fly further and hit harder | Windrunner: Drawing no longer slows you down. | four things at once |
+| Half Empty: Reloading after half a magazine shoves | Elbow Room: Reloading shoves away everybody close by. | a condition nobody remembers in a fight |
+| Fan Fire: The second half of the magazine is faster and a fan | Peacock: Every shot is a fan of three bullets. | "every" is easier than "the second half" |
+| Last Shot: Hits harder. | Last Word: The last round hits far harder. | the name is a picture, and the line says when |
+| Fear Bolt: Every fourth bolt causes fear. | Bogeyman: Every fourth bolt makes one run away. | the name described it, and the line said it again |
 
-`tests/unit/levels/choice.test.ts` holds what can be counted: length, no numbers, one sentence, a purpose, never the same one twice in a choice, a name of 20 characters at most, and a small picture on which somebody is hit. Whether it is understood it cannot say. Read both cards aloud to somebody, or at least to yourself the next morning.
+`tests/unit/levels/choice.test.ts` holds what can be counted: length, no numbers, one sentence, a purpose, never the same one twice in a choice, a name of one or two words and 20 characters at most that nothing else has, exact values for every form, and a small picture on which somebody is hit. Whether it is understood it cannot say. Read both cards aloud to somebody, or at least to yourself the next morning.
 
 ### The small picture
 
@@ -902,7 +914,7 @@ To look at all five of a weapon at once: `SHEET=smg OUT=<folder> npx playwright 
 ```ts
 sword: { levels: [
   {},
-  { purpose: 'many', preview: { after: 1 }, power: 1.22, attack: ..., or: { purpose: 'one', power: 1.07, attack: ..., shape: ... } },
+  { purpose: 'many', facts: { often: 3, arc: SPIN.arc }, preview: { after: 1 }, power: 1.22, attack: ..., or: { purpose: 'one', facts: ..., power: 1.07, attack: ..., shape: ... } },
   // Two numbers at III: after II A, after II B
   { purpose: 'reach', power: [1.3, 1.1], swung: ..., or: { purpose: 'safe', power: [1.14, 1.08], cut: ... } },
   // Four at IV: AA, BA, AB, BB, the letter of level II first
@@ -912,7 +924,7 @@ sword: { levels: [
 
 What travels through the code instead of the level is the rung (`src/sim/rung.ts`): the level in the lowest three bits, and a bit each for a second form at II (8) and at III (16). As long as there are only first forms it is the level itself. Ask `tierIn(rung)` before comparing levels and `formAt(rung, 2)` for the form. Never write `tier >= 3` where a rung may come in.
 
-**How somebody chooses.** In the gear of the shop, as soon as the next level is unlocked: both cards next to each other with purpose, small picture, name and line (`choosePage()` in `src/gear.ts`). The button for details shows the longer text and the numbers that change instead, and the way back is the same button. None is chosen at first, `Sim.levelUp()` refuses a level with two forms if nobody says which, and what was chosen stays for the run. IV is one step like any other. The gear panel, offers and the moment of the level-up use the same word and the same line. New weapons in the shop come with forms drawn through `sim.rng`, computer players choose with `drawNext()`.
+**How somebody chooses.** In the gear of the shop, as soon as the next level is unlocked: both cards next to each other with name, purpose, small picture and line (`choosePage()` in `src/gear.ts`). The button "Exact values" below them, with its key cap, turns both to the longer text and the exact values (`src/facts.ts`), and the way back is the same button. None is chosen at first, `Sim.levelUp()` refuses a level with two forms if nobody says which, and what was chosen stays for the run. IV is one step like any other. The gear panel, offers and the moment of the level-up use the same name, the same tag and the same line, in this order. New weapons in the shop come with forms drawn through `sim.rng`, computer players choose with `drawNext()`.
 
 **Rules that differ from a weapon with one form**
 
@@ -929,8 +941,8 @@ What travels through the code instead of the level is the rung (`src/sim/rung.ts
 ### Building forms for a weapon, from beginning to end
 
 1. **Numbers of today first**, before anything is changed: `npx vite build --ssr tools/levels/measure.ts --outDir dist-levels --logLevel error`, then `node dist-levels/server.mjs <id> --today`. It writes `tools/levels/oneform.json`, commit that.
-2. **The pair on paper.** One row per form: purpose, name and line in both languages, rule in half a sentence. Check it against the seven rules above. Do not go on before each row is clear without the next one.
-3. **Rules**, `src/sim/levels/<group>.ts`: `purpose` at II, III and IV and `or` at II and III. Bits, `beat` and marks as above.
+2. **The pair on paper.** One row per form: name, purpose and line in both languages, rule in half a sentence. Check it against the seven rules above. Do not go on before each row is clear without the next one.
+3. **Rules**, `src/sim/levels/<group>.ts`: `purpose` at II, III and IV and `or` at II and III. Bits, `beat` and marks as above. `facts` next to each `purpose` says what the details show, `duel` what is different in the arena (`null` leaves a value out). They take the constants the rule itself uses, never a number of their own; what each field means stands at `Facts` in `types.ts`. Constants needed there may only come from the same file, `../content` or `./limits`: `sim.ts` and the toolbox are not read yet at that moment.
 4. **Looks and sounds**, `src/render/levels/<group>.ts`: `gear` for all four forms of II and III, `special` or `forms` for the effect. It has to be seen without sound and without colour. `sounds`, `modes` or `formSounds`, each with a name in both languages (`mode<bit>`, `form<kind>`).
 5. **Texts**, `src/i18n/levels/{en,de}/<group>.ts`: `{ name, line, what, or: { name, line, what } }`. `lineArena` and `arena` if it is something else there.
 6. **Icons**: `weapon-<id>-2b` and `weapon-<id>-3b` in `tools/icons/drawings/levels_<group>.py`, and II and III again if their picture no longer says what they do. Look at them once with `tools/icons/look.py --row`.
@@ -954,7 +966,7 @@ Every group is one name for all of its files, and nobody else writes there:
 
 - A group owns `src/sim/levels/<group>.ts`, `src/render/levels/<group>.ts`, `src/i18n/levels/en/<group>.ts` and `de/<group>.ts`, `tools/icons/drawings/levels_<group>.py`, its icons, and `tests/unit/levels/<group>.test.ts`. One agent per group, never two.
 - **Shared, one line each, merged by hand if need be:** `tools/levels/oneform.json` (own ids only), the tables of this file (own rows only), `tests/unit/levels/duels.test.ts` (own tests at the end), and `ZONES`, `UNITS` and `src/sim/bot.ts` where a rule needs them.
-- **Not to be touched:** `src/gear.ts`, `src/previews.ts`, `src/sim/preview.ts`, `src/sim/rung.ts`, `src/sim/forms.ts`, `src/sim/levels/index.ts` and `types.ts`, the set of purposes and the limits in `choice.test.ts`. If a weapon does not get by without it, that is a change of its own, merged first, so that everybody has it.
+- **Not to be touched:** `src/gear.ts`, `src/facts.ts`, `src/previews.ts`, `src/sim/preview.ts`, `src/sim/rung.ts`, `src/sim/forms.ts`, `src/sim/levels/index.ts` and `types.ts`, the set of purposes and the limits in `choice.test.ts`. If a weapon does not get by without it, that is a change of its own, merged first, so that everybody has it.
 - In the kits of the characters nothing changes for a form: a form that needs that is not alone.
 
 ## How a level is added in code

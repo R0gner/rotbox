@@ -46,13 +46,13 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await press(page, 0, RIGHT);
   const own = page.locator('[data-gear="0"]');
   await expect(own).toHaveClass(/cur/);
-  await expect(own).toContainText('Last Shot');
-  await expect(own).toContainText('Reload Shove');
+  await expect(own).toContainText('Last Word');
+  await expect(own).toContainText('Elbow Room');
   await press(page, 0, A);
 
-  // Both next to each other and equal in size: a word, a picture, a name, one line, and no number anywhere
+  // Both next to each other and equal in size: a name, a word, a picture, one line, and no number anywhere
   await expect(cards(page)).toHaveCount(2);
-  for (const [n, all] of [['One', 'Last Shot', 'The last round hits far harder.'], ['Safety', 'Reload Shove', 'Reloading shoves away everybody close by.']].entries()) {
+  for (const [n, all] of [['Last Word', 'One', 'The last round hits far harder.'], ['Elbow Room', 'Safety', 'Reloading shoves away everybody close by.']].entries()) {
     const card = cards(page).nth(n);
     expect((await card.innerText()).split(/\n+/).filter(Boolean)).toEqual(all);
     await expect(card.locator('.purpose svg')).toHaveCount(1);
@@ -63,15 +63,17 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await expect(page.locator('.stays')).toHaveText('Your choice stays for this run.');
   await shot(page, 'forms-two');
 
-  // Everything else is behind the button for details, and the way back is the same
+  // Everything else is behind the button for details, which says so, and the way back is the same
+  await expect(page.locator('.deal [data-details]')).toHaveText(/Exact values/);
+  await expect(page.locator('.deal [data-details] kbd')).toHaveCount(1);
   await press(page, 0, DETAILS);
   await expect(question(page)).toHaveClass(/exact/);
   for (const c of await cards(page).all()) {
     expect((await c.locator('.long').innerText()).length).toBeGreaterThan(45);
-    await expect(c.locator('.pair').first()).toBeAttached();
+    await expect(c.locator('.pair').filter({ hasText: 'How often' })).toHaveCount(1);
     await expect(c.locator('canvas')).toHaveCount(0);
   }
-  await expect(page.locator('.deal [data-details]')).toHaveText(/Overview/);
+  await expect(page.locator('.deal [data-details]')).toHaveText(/Back to the pictures/);
   await press(page, 0, DETAILS);
   await expect(page.locator('.forms-two canvas')).toHaveCount(2);
 
@@ -84,12 +86,12 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await expect(question(page)).toBeVisible();
 
   await press(page, 0, RIGHT);
-  await expect(chosen(page)).toContainText('Reload Shove');
+  await expect(chosen(page)).toContainText('Elbow Room');
   await expect(go(page).locator('kbd')).toHaveCount(1);
   await press(page, 0, LEFT);
-  await expect(chosen(page)).toContainText('Last Shot');
+  await expect(chosen(page)).toContainText('Last Word');
   await push(page, 1);
-  await expect(chosen(page)).toContainText('Reload Shove');
+  await expect(chosen(page)).toContainText('Elbow Room');
 
   await press(page, 0, B);
   await expect(question(page)).toHaveCount(0);
@@ -100,11 +102,11 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await expect(chosen(page)).toHaveCount(0);
   await press(page, 0, RIGHT);
   await press(page, 0, A);
-  await expect.poll(() => raised(page)).toEqual(['Reload Shove']);
+  await expect.poll(() => raised(page)).toEqual(['Elbow Room']);
   await expect.poll(() => weapon(page)).toEqual(['pistol', 2, 1]);
   expect(await money(page)).toBeLessThan(900);
   await expect(question(page)).toHaveCount(0);
-  await expect(own).toContainText('Reload Shove');
+  await expect(own).toContainText('Elbow Room');
   await expect(own.locator('> em img')).toHaveAttribute('src', /weapon-pistol-2b/);
 
   await pay(page, 9000);
@@ -116,7 +118,7 @@ test('a controller alone: none is chosen at first, a direction leads to either, 
   await press(page, 0, A);
   await expect.poll(() => weapon(page)).toEqual(['pistol', 4, 1]);
   await expect(question(page)).toHaveCount(0);
-  await expect(own).toContainText('Reload Shove · Double Shot');
+  await expect(own).toContainText('Elbow Room · Twin Fangs');
   await shot(page, 'forms-way');
 });
 
@@ -134,7 +136,7 @@ test('without the coins both can be looked at, and it says how many are missing'
   const missing = Number(/\d+/.exec(await go(page).innerText())![0]);
   // Pointing at one chooses it, a click on it would buy it
   await cards(page).nth(1).hover();
-  await expect(chosen(page)).toContainText('Reload Shove');
+  await expect(chosen(page)).toContainText('Elbow Room');
   await cards(page).nth(1).click();
   await page.keyboard.press('Enter', { delay: 60 });
   await frames(page);
@@ -199,9 +201,9 @@ test.describe('on a phone', () => {
     await page.locator('[data-details]').tap();
     await expect(question(page)).not.toHaveClass(/exact/);
     await cards(page).nth(1).tap();
-    await expect(chosen(page)).toContainText('Reload Shove');
+    await expect(chosen(page)).toContainText('Elbow Room');
     await cards(page).nth(0).tap();
-    await expect(chosen(page)).toContainText('Last Shot');
+    await expect(chosen(page)).toContainText('Last Word');
     expect(await weapon(page)).toEqual(['pistol', 1, 0]);
     await page.locator('[data-keep]').tap();
     await expect(question(page)).toHaveCount(0);
@@ -273,7 +275,7 @@ test('the small pictures play the weapon, and only the one that is chosen moves'
   await page.locator('[data-gear="0"]').click();
   await expect.poll(async () => (await pictures(page)).every((p) => p.colours > 200), { timeout: 60_000 }).toBe(true);
   await cards(page).nth(1).hover();
-  await expect(chosen(page)).toContainText('Reload Shove');
+  await expect(chosen(page)).toContainText('Elbow Room');
   // The first one goes on to its best moment and stays there, the second one goes on and on
   await expect.poll(async () => { const one = await pictures(page); await frames(page); await frames(page); const two = await pictures(page); return [one[0]!.sum === two[0]!.sum, one[1]!.sum === two[1]!.sum]; }, { timeout: 60_000 }).toEqual([true, false]);
 });

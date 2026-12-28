@@ -25,6 +25,8 @@ const feeds: Record<Feed, FeedText> = {
   traps: { reloading: 'Making a trap', gauge, amount: (n) => `${n} traps` },
 };
 
+const nth = (n: number) => `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n] ?? 'th'}`;
+
 const actions: Record<Action, string> = {
   up: 'Walk up', left: 'Walk left', down: 'Walk down', right: 'Walk right', aimUp: 'Aim up', aimLeft: 'Aim left', aimDown: 'Aim down', aimRight: 'Aim right',
   primary: 'Primary weapon', secondary: 'Secondary weapon', ability1: 'Utility', ability2: 'Special', reload: 'Reload',
@@ -533,6 +535,23 @@ export const en = {
     dropped: (who: string) => `${who} lost connection and is out for now`,
   },
 
+  /** What the details say about a form, see src/facts.ts */
+  facts: {
+    otherwise: 'Damage otherwise',
+    labels: {
+      often: 'How often', same: 'How often', draws: 'How often', window: 'Time for it', shots: 'Shots at once', hit: 'Damage then', extra: 'Extra damage', grows: 'More per hit', most: 'At most', far: 'At full range',
+      passes: 'Flies on', passesLast: 'With the last round', arc: 'Swing angle', range: 'Range then', reach: 'Gets as far as', radius: 'Radius', targets: 'Enemies at most', stun: 'Stuns for', flees: 'Runs away for', lasts: 'Lasts',
+      slow: 'Slows by', mends: 'Mends the shield', move: 'Speed while drawing', bosses: 'Against bosses',
+    },
+    each: 'Damage of each',
+    when: { last: 'last round', reload: 'every reload', kill: 'every kill', moment: 'at the flash' },
+    every: (n: number) => (n === 1 ? 'every attack' : `every ${nth(n)} attack`),
+    same: (n: number) => `every ${nth(n)} hit on the same one`,
+    draws: (n: number) => `every ${nth(n)} full draw`,
+    times: (n: number) => (n === 1 ? 'once' : `${n} times`),
+    perSecond: (v: string) => `${v} per second`,
+    only: (v: string) => `only ${v}`, none: 'no effect',
+  },
   /** What a form of a weapon is for, in one word that is understood at a glance */
   purposes: { many: 'Many', one: 'One', reach: 'Reach', safe: 'Safety', speed: 'Speed', moment: 'Timing', move: 'Moving' },
   shop: {
@@ -570,6 +589,8 @@ export const en = {
       /** The next level can be one of two */
       choose: (level: string) => `Which level ${level}?`,
       stays: 'Your choice stays for this run.', first: 'Choose one', missing: (coins: string) => `${coins} coins missing`,
+      /** The button that turns the two cards over, and back */
+      exact: 'Exact values', glance: 'Back to the pictures',
       progress: (what: string, percent: string, level: string) => `${what} and ${percent} of the way to level ${level}`,
     },
     /** Above the numbers */

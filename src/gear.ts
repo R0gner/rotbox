@@ -5,12 +5,13 @@
 import { t } from './i18n';
 import { comparable, type Held } from './compare';
 import { icon } from './icons';
+import { factLines, factsOf } from './facts';
 import { chosenForms, formIcon, formName, levelName, lineOf, nameOf, purposeWord, whatIsNew } from './levelwords';
 import { coins, num, roman } from './markup';
 import type { Wanted } from './measure';
 import {
-  classOfWeapon, changed, deal, dealLines, fightLines, fightsOfDeal, itemValues, needsSlot, newsOf, section, single, table, target, thing, valueLines,
-  type Deal, type Slot, type WeaponOffer,
+  PENDING, classOfWeapon, changed, deal, dealLines, fightLines, fightsOfDeal, itemValues, needsSlot, newsOf, section, single, table, target, thing, valueLines,
+  type Deal, type Line, type Slot, type WeaponOffer,
 } from './offers';
 import { CHARACTERS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, abilityCooldown, item, learnPay, type ItemId, type PassiveId } from './sim/content';
 import { nextForms } from './sim/forms';
@@ -106,6 +107,15 @@ export function gearPanel(sim: Sim, p: Player, goes: Slot | null, poor: number |
 
 /** From this level to one of the next */
 const raise = (g: Held, rung: number): Deal => ({ old: g, next: { id: g.id, ...climber(rung) } });
+/** What the form does, and every other value that is not what it was. The damage of a normal attack says so, and is left out if there is none. */
+function exactly(sim: Sim, p: Player, g: Held, rung: number): Line[] {
+  const { hit, often } = factsOf(g.id, rung, !!sim.arena), usual = t.stats.damage, S = t.shop, fought: string[] = [S.dps, S.compare.single, S.compare.crowd];
+  // What is still being tried out has its place already, so that two forms next to each other always say the same things
+  const rest = dealLines(sim, raise(g, rung), p).flatMap((l) => (l.now !== l.next ? [l] : l.next === PENDING && fought.includes(l.label) ? [{ ...l, now: '', only: true as const }] : []));
+  const damage = rest.filter((l) => l.label === usual), others = rest.filter((l) => l.label !== usual);
+  const told = hit === undefined ? damage : often === 1 ? [] : damage.map((l) => ({ ...l, label: t.facts.otherwise }));
+  return [...factLines(sim, p, g.id, rung, rungOf(g)), ...told, ...others];
+}
 export function fightsOfOwn(p: Player, at: number): Wanted[] {
   if (at > 1) return [];
   const w = p.weapons[at as Slot];
@@ -117,7 +127,7 @@ export function ownPage(sim: Sim, p: Player, at: number, poor: boolean): string 
   if (o.kind === 'item') return `${thing({ picture: icon('item', o.id), name: t.items[o.id], tag: `${t.rarity[item(o.id).rarity]!} · ${t.shop.have(num(o.n))}`, desc: said.itemDescs[o.id] }, `r${item(o.id).rarity}`, '')}${itemValues(sim, o.id)}`;
   if (o.kind === 'passive') { const { name, desc } = said.passives[o.id]; return thing({ picture: icon('passive', o.id), name, tag: t.lab.show.passive, desc }, '', ''); }
   const g = gearAt(p, o.place), G = t.shop.gear, state = standing(sim, g), now = rungOf(g), next = roman(g.tier + 1), list = g.kind === 'weapon' ? weaponValues(g.id, p.stats, shareOf(sim, p)) : [cooldownValue(g.id, p.stats.cooldown), ...abilityValues(g.id, shareOf(sim, p))];
-  const lines = (rung: number) => (g.kind === 'weapon' ? changed(dealLines(sim, raise(g, rung), p)) : changed(valueLines(list, g.tier, list, rung, true)));
+  const lines = (rung: number) => (g.kind === 'weapon' ? exactly(sim, p, g, rung) : changed(valueLines(list, g.tier, list, rung, true)));
   const kind = g.kind === 'weapon' ? classOfWeapon(g.id) : o.place === 2 ? t.actions.ability1 : t.actions.ability2;
   const head = thing({
     picture: formIcon(g.id, now), name: levelName(g.id, now), tag: [...new Set([...chosenForms(g.id, now), formName(g.id, now)]), kind].filter(Boolean).join(' · '),
@@ -125,7 +135,7 @@ export function ownPage(sim: Sim, p: Player, at: number, poor: boolean): string 
   }, state === 'open' && levelPrice(sim, g) > p.money ? 'poor' : '', state === 'open' ? priceTag(sim, g, poor) : '');
   const far = sayOf(sim, p, o.place, g);
   return `${head}${far && `<p class="far ${state}">${far}${state === 'locked' ? `. <span class="dim">${G.learning}</span>` : ''}</p>`}${state === 'perfect' ? '' : section(t.shop.nextLevel(next), stepsOf(sim, g).map(({ rung }) => `${newsOf(sim, g.id, rung)}${table(lines(rung))}`).join(''))}`
-    + `${section(t.shop.newAt(roman(g.tier)), newsOf(sim, g.id, now))}${state === 'perfect' ? section(t.shop.values, single(list, now)) : ''}`;
+    + `${section(t.shop.newAt(roman(g.tier)), newsOf(sim, g.id, now) + (g.kind === 'weapon' ? table(factLines(sim, p, g.id, now, null), 'bare') : ''))}${state === 'perfect' ? section(t.shop.values, single(list, now)) : ''}`;
 }
 
 // ── Before a weapon is replaced ────────────────────────────────────
@@ -137,14 +147,14 @@ function loses(sim: Sim, w: Player['weapons'][number]): string {
   return learns(sim, { kind: 'weapon', ...w }) && far > 0 ? t.shop.swap.progress(what, percent(t, far), roman(w.tier + 1)) : what;
 }
 /**
- * Which of two things the next level is to be, to be decided at a glance: next to each other, each with a word for what it is good for, a small
- * picture that moves, its name and one line. exact: the whole text and the numbers instead. The shop marks the one that is chosen, so that the
+ * Which of two things the next level is to be, to be decided at a glance: next to each other, each with its name, a word for what it is
+ * good for, a small picture that moves and one line. exact: the whole text and every number instead. The shop marks the one that is chosen, so that the
  * pictures stay what they are. See "A choice at a glance" in docs/levels.md.
  */
 export function choosePage(sim: Sim, p: Player, at: Slot, exact: boolean): string {
   const w = p.weapons[at], S = t.shop.swap;
-  const more = (rung: number) => `<span class="long">${whatIsNew(w.id, rung, !!sim.arena)}</span>${table(changed(dealLines(sim, raise(w, rung), p)))}`;
-  const one = ({ rung, name, line }: Step, n: number) => `<button tabindex="-1" data-slot="${n}">${purposeWord(w.id, rung, true)}${exact ? '' : `<canvas data-show="${w.id} ${rung}"></canvas>`}<b>${name}</b>${exact ? more(rung) : `<span class="does">${line}</span>`}</button>`;
+  const more = (rung: number) => `<span class="long">${whatIsNew(w.id, rung, !!sim.arena)}</span>${table(exactly(sim, p, w, rung))}`;
+  const one = ({ rung, name, line }: Step, n: number) => `<button tabindex="-1" data-slot="${n}"><b>${name}</b>${purposeWord(w.id, rung, true)}${exact ? '' : `<canvas data-show="${w.id} ${rung}"></canvas>`}${exact ? more(rung) : `<span class="does">${line}</span>`}</button>`;
   return `<h3>${nameOf(w.id)}: ${S.choose(roman(w.tier + 1))}</h3><p class="stays">${S.stays}</p><div class="forms-two${exact ? ' exact' : ''}" data-shows>${stepsOf(sim, gearAt(p, at)).map(one).join('')}</div>`;
 }
 /** The question itself. Nothing is paid before it is answered. */

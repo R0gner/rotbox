@@ -63,15 +63,21 @@
 /* What a form is for: a word and a sign in a colour that nothing else on the page has */
 .purpose { display: inline-flex; align-items: center; gap: .3em; color: var(--p); font-weight: 800; white-space: nowrap; vertical-align: bottom; } .purpose .icon { width: 1.05em; height: 1.05em; margin: 0; }
 .purpose.many { --p: #ff9d4d; } .purpose.one { --p: #ff6f6f; } .purpose.reach { --p: #6fc3ff; } .purpose.safe { --p: #7fdc8c; } .purpose.speed { --p: #ffe15a; } .purpose.moment { --p: #d59bff; } .purpose.move { --p: #63e6d2; }
-/* Two things that the next level can be, to be told apart at a glance: word, picture, name, line */
+/* Two things that the next level can be, to be told apart at a glance: name, word, picture, line */
 .swap .stays { margin: -3px 0 7px; color: var(--dim); }
 .forms-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-.forms-two button { min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px; border: 3px solid var(--line); border-radius: 12px; background: #1d2129; color: #cbd0d8; font: inherit; font-size: 14.5px; line-height: 1.3; text-align: center; } .forms-two button.on { border-color: #ffb03a; background: #2a2620; }
-.purpose.large { font-size: min(25px, 5.2cqi); line-height: 1.1; } .forms-two canvas { width: 100%; aspect-ratio: 2; border-radius: 8px; background: #3a3d42; }
-.forms-two b { display: block; font-size: 17px; line-height: 1.15; color: #fff; hyphens: auto; } .forms-two .on > b { color: #ffcf63; } .forms-two :is(.does, .long) { display: block; overflow-wrap: break-word; hyphens: auto; } .forms-two.exact button { font-size: 13px; }
+.forms-two button { container: card / inline-size; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px; border: 3px solid var(--line); border-radius: 12px; background: #1d2129; color: #cbd0d8; font: inherit; font-size: 14.5px; line-height: 1.3; text-align: center; } .forms-two button.on { border-color: #ffb03a; background: #2a2620; }
+.purpose.tag { padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--p) 20%, transparent); font-size: 14.5px; line-height: 1.25; } .forms-two canvas { width: 100%; aspect-ratio: 2; border-radius: 8px; background: #3a3d42; }
+.forms-two button > b { display: block; font-size: min(25px, 11cqi); font-weight: 900; line-height: 1.1; color: #fff; hyphens: auto; } .forms-two .on > b { color: #ffcf63; } .forms-two :is(.does, .long) { display: block; overflow-wrap: break-word; hyphens: auto; } .forms-two.exact button { font-size: 13px; }
 .forms-two .pairs { width: 100%; padding-top: 6px; border-top: 1px solid var(--line); grid-template-columns: 1fr auto auto; column-gap: 7px; font-size: .94em; text-align: left; } .forms-two .pair.head { display: none; } .forms-two .pair > :first-child { grid-column: 1 / -1; margin-top: 2px; line-height: 1.2; } .forms-two .pair > :nth-child(2) { text-align: left; }
 @media (min-height: 700px) { .forms-two canvas { aspect-ratio: 1.3; } }
-.col.asks > .deal > :only-child { grid-column: 1 / -1; justify-content: center; }
+.forms-two .pair > .whole { grid-column: 1 / -1; text-align: left; color: #fff; } .forms-two .pair > :nth-child(2):not(.whole)::after { content: ' →'; color: var(--dim); }
+/* Where there is room, every value is one line: what it was, and what it is */
+@container card (min-width: 185px) {
+  .forms-two .pairs { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, auto); column-gap: 5px; } .forms-two .pair > :first-child { grid-column: auto; margin-top: 0; } .forms-two .pair > .whole { grid-column: 2 / -1; text-align: right; } .forms-two .pair > :nth-child(4) { display: none; }
+}
+/* The way to the exact values must not be missed */
+.col.asks > .deal > :only-child { grid-column: 1 / -1; justify-content: center; border: 2px solid var(--line); background: #1d2129; color: #fff; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 8px; } .two > .icon { width: 16px; height: 16px; margin: 0; }
 .two > div { --icon: 48px; height: 100%; padding: 6px; border: 2px solid var(--line); border-radius: 10px; text-align: center; line-height: 1.25; } .two > .next { border-color: var(--r, #8b93a0); } .two b { display: block; font-size: 14px; } .two small { display: block; color: var(--dim); font-size: 12px; font-weight: 700; } .two .next .note { color: var(--r, #8b93a0); }
 .pair.head { color: var(--dim); font-size: .92em; font-weight: 700; box-shadow: 0 1px var(--line); margin-bottom: 2px; } .pair.head > * { color: inherit !important; }
@@ -79,7 +85,7 @@
 :is(.lose, .gain) { margin-top: 7px; padding: 5px 8px; border-radius: 8px; } .lose { background: rgba(255, 90, 70, .16); } .lose > b { color: #ff9a8a; } .gain { background: rgba(80, 200, 90, .14); } .gain > b { color: #8fdc7c; } .gain p { display: inline; color: inherit; }
 .which { margin-top: 8px; } .which > span { color: var(--dim); } .which > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 3px; }
 .which button { min-width: 0; display: flex; align-items: center; justify-content: center; min-height: 30px; padding: 2px 6px; border: 2px solid var(--line); border-radius: 8px; background: #1d2129; color: var(--dim); font-size: 12.5px; font-weight: 700; } .which button.on { border-color: #ffb03a; color: #fff; } .which button span { min-width: 0; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; } .which .icon { flex: none; }
-@container col (max-width: 330px) { .forms-two { gap: 5px; } .forms-two button { gap: 4px; padding: 5px; font-size: 12.5px; } .purpose.large { font-size: 17px; } .forms-two b { font-size: 14px; } .forms-two .pairs { column-gap: 5px; } .two b { font-size: 12.5px; hyphens: auto; } .two > div { padding-inline: 3px; } .which button { font-size: 11.5px; } }
+@container col (max-width: 330px) { .forms-two { gap: 5px; } .forms-two button { gap: 4px; padding: 5px; font-size: 12.5px; } .purpose.tag { padding-inline: 6px; font-size: 12.5px; } .forms-two button > b { font-size: min(25px, 11cqi); } .forms-two .pairs { column-gap: 5px; } .two b { font-size: 12.5px; hyphens: auto; } .two > div { padding-inline: 3px; } .which button { font-size: 11.5px; } }
 .about .far { margin-bottom: 4px; } .about .far.open { color: #ffcf63; font-weight: 700; }
 .foot .off { filter: grayscale(.7); } .foot .poor.off > span { font-size: .92em; }
 @media (max-height: 800px) { .two > div { --icon: 36px; padding: 4px; } .swap h3 { font-size: 15px; margin-bottom: 3px; } .two { margin-bottom: 4px; } :is(.lose, .gain) { margin-top: 4px; padding: 3px 7px; } .which { margin-top: 4px; } }
@@ -94,7 +100,7 @@
 @media (max-height: 520px) {
   /* Which weapon goes comes first there: it must not be below the edge */
   .page.swap { display: flex; flex-direction: column; } .page.swap > * { flex: none; } .page.swap:not(:has(.forms-two)) h3 { display: none; } .page.swap:has(.forms-two) { display: block; } .page.swap:has(.forms-two) :is(h3, .stays) { display: inline-block; margin: 0 8px 4px 0; }
-  .forms-two button { gap: 3px; padding: 5px 8px; line-height: 1.2; } .purpose.large { font-size: 19px; } .forms-two b { font-size: 15px; } .forms-two canvas { aspect-ratio: 2; } .forms-two .pairs { padding-top: 3px; } .which { order: -1; display: flex; align-items: center; gap: 10px; margin: 0 0 6px; } .which > div { flex: 1; margin: 0; }
+  .forms-two button { gap: 3px; padding: 5px 8px; line-height: 1.2; } .purpose.tag { padding-block: 0; font-size: 13px; } .forms-two button > b { font-size: min(20px, 11cqi); } .forms-two canvas { aspect-ratio: 2; } .forms-two .pairs { padding-top: 3px; } .which { order: -1; display: flex; align-items: center; gap: 10px; margin: 0 0 6px; } .which > div { flex: 1; margin: 0; }
   .two > div { --icon: 30px; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 0 8px; text-align: left; } .two em { grid-row: 1 / 4; } .two > div small:not(.note) { display: none; }
   .page.swap .pair u { margin: 0 0 1px; height: 3px; }
   /* One line: the items go on to the side */
@@ -104,7 +110,7 @@
 @media (max-height: 520px) { .touch .col:not(:only-child) .held { flex: 1 1 44px; padding: 1px 2px; gap: 0 2px; --icon: 20px; } .touch .col:not(:only-child) .stash { display: none; } }
 @media (max-height: 520px) and (max-width: 930px) { .touch .col:only-child .offer small > span:first-child { display: none; } .touch .col:only-child .offer small .brief { display: inline; color: inherit; } }
 /* Below the bar of a browser: a whole card fits at once */
-@media (max-height: 350px) { .touch .forms-two canvas { aspect-ratio: 3.4; } .touch .forms-two.exact button { gap: 1px; padding: 3px 8px; font-size: 12px; } .touch .forms-two.exact button > :is(b, .purpose.large) { font-size: 14px; } .touch .forms-two .pairs { font-size: .88em; line-height: 1.15; row-gap: 0; } }
+@media (max-height: 350px) { .touch .forms-two canvas { aspect-ratio: 3.4; } .touch .forms-two.exact button { gap: 1px; padding: 3px 8px; font-size: 12px; } .touch .forms-two.exact button > b { font-size: 15px; } .touch .forms-two.exact .purpose { font-size: 12px; } .touch .forms-two .pairs { font-size: .88em; line-height: 1.15; row-gap: 0; } }
 /* Several players with hardly any room: the four with levels come first, the items are in the details */
 @container col (max-width: 260px) { .offer .what { line-height: 16px; row-gap: 0; } .offer p i { line-height: 14px; } .arsenal { gap: 3px; } .arsenal .held { padding: 2px 3px; gap: 0 2px; } .up > .icon { display: none; } }
 @media (max-height: 520px) {
