@@ -85,7 +85,8 @@ function fight(id: WeaponId | AbilityId, tier: number, seed: number, crowd: bool
   openLab(sim);
   p.cpu = mate.cpu = 'hard';
   sim.wave = 14;
-  p.weapons = [{ id: 'sword', tier: Math.min(MAX_WEAPON_TIER, tier) }, { id: id in WEAPONS ? id as WeaponId : 'buckler', tier: id in WEAPONS ? tier : 1 }];
+  // The sword has the level, but not the rung: always its first forms
+  p.weapons = [{ id: 'sword', tier: Math.min(MAX_WEAPON_TIER, tierIn(tier)) }, id in WEAPONS ? { id: id as WeaponId, ...climber(tier) } : { id: 'buckler', tier: 1 }];
   if (id in ABILITIES) p.abilities[abilitySlot(id as AbilityId)] = { id: id as AbilityId, tier };
   sim.fillWeapons(p);
   KITS.knight!.wave!(sim, p);
