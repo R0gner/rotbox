@@ -620,7 +620,7 @@ export const en = {
     inARow: (n: number) => `${n} attacks in a row`,
     every: (n: number) => (n === 1 ? 'every attack' : `every ${nth(n)} attack`),
     same: (n: number) => `every ${nth(n)} hit on the same one`,
-    draws: (n: number) => `every ${nth(n)} full draw`,
+    draws: (n: number) => (n === 1 ? 'every full draw' : `every ${nth(n)} full draw`),
     times: (n: number) => (n === 1 ? 'once' : `${n} times`),
     perSecond: (v: string) => `${v} per second`,
     only: (v: string) => `only ${v}`, none: 'no effect',

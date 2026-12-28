@@ -537,7 +537,7 @@ export const de: Messages = {
     inARow: (n) => `${n} Angriffen am Stück`,
     every: (n) => (n === 1 ? 'jeder Angriff' : `jeder ${n}. Angriff`),
     same: (n) => `jeder ${n}. Treffer auf denselben`,
-    draws: (n) => `jeder ${n}. volle Schuss`,
+    draws: (n) => (n === 1 ? 'jeder volle Schuss' : `jeder ${n}. volle Schuss`),
     times: (n) => (n === 1 ? 'einmal' : `${n}-mal`),
     perSecond: (v) => `${v} pro Sekunde`,
     only: (v) => `nur ${v}`, none: 'wirkt nicht',
