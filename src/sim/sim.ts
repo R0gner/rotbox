@@ -255,7 +255,7 @@ export type GameEvent =
   | { t: 'hit'; x: number; y: number; a: number; dmg: number; crit: boolean; flame: boolean; /** An egg: there is a shell, and no blood */ shell?: boolean }
   /** What a player did to a zombie, see dealt.ts */
   | { t: 'dealt'; player: number; x: number; y: number; dmg: number; how: HitKind }
-  | { t: 'kill'; x: number; y: number; a: number; type: number; force: number }
+  | { t: 'kill'; id?: number; x: number; y: number; a: number; type: number; force: number }
   | { t: 'explosion'; x: number; y: number; r: number; acid: boolean }
   | { t: 'spark'; x: number; y: number; a: number }
   | { t: 'spit'; x: number; y: number }
@@ -1651,12 +1651,12 @@ export class Sim {
     if (egg) crackle(this, i, before);
     if (this.zhp[i]! > 0) return;
     // Nobody gets anything for an egg but the peace
-    if (egg) { this.events.push({ t: 'kill', x, y, a, type: Z_EGG, force: Math.hypot(kx, ky) }); return; }
+    if (egg) { this.events.push({ t: 'kill', id: this.zid[i]! & 0xffff, x, y, a, type: Z_EGG, force: Math.hypot(kx, ky) }); return; }
     const worth = shareOf(this.omen, this.ztype[i]!);
     if (p) { p.kills++; this.reward(p, worth); if (p.alive) KITS[p.char]?.kill?.(this, p, x, y, worth); }
     for (const o of this.players) if (o.alive) KITS[o.char]?.reap?.(this, o, x, y, worth);
     mourn(this, i, owner);
-    this.events.push({ t: 'kill', x, y, a, type: this.ztype[i]!, force: Math.hypot(kx, ky) });
+    this.events.push({ t: 'kill', id: this.zid[i]! & 0xffff, x, y, a, type: this.ztype[i]!, force: Math.hypot(kx, ky) });
     if (!this.zraised[i]) bury(this, x, y, this.ztype[i]!);
     if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7 * worth, owner, hurts: true, acid: true, by: credit });
     if (isBoss(this.ztype[i]!)) { leaveTrophy(this, x, y); orphan(this, i); }

@@ -14,9 +14,12 @@ import {
   type ClientMessage, type ErrorCode, type FastState, type MatchSettings, type NoticeKind, type Pause, type Profile, type Seat, type ServerMessage, type Snapshot,
 } from './protocol';
 
+export type TransportKind = 'server' | 'lan-host' | 'lan-peer' | 'relay';
+
 export interface Socket {
   send(data: string | Uint8Array<ArrayBuffer>): void;
   close(): void;
+  readonly transport?: TransportKind;
 }
 export interface SocketHandlers {
   open(): void;
@@ -102,6 +105,15 @@ export class NetGame {
   private play = 0;
   private arrived = 0;
   private late = 0;
+  /** Observed interval between snapshots, in seconds */
+  private step = 3 * TICK;
+  /** Zombies whose kill event was already shown before the interpolation clock caught up */
+  private deadZids = new Map<number, number>();
+  private early = new WeakSet<Snapshot>();
+
+  get transport(): TransportKind {
+    return this.socket?.transport ?? 'server';
+  }
   /** Goes on in the next run: inputs of the last one may still be on their way, and the server only takes higher numbers */
   private seq = 0;
   private pending: { seq: number; inputs: PlayerInput[]; at: number }[] = [];
@@ -354,6 +366,8 @@ export class NetGame {
         this.running = true;
         this.buffer = [];
         this.pending = [];
+        this.deadZids.clear();
+        this.step = 3 * TICK;
         this.play = 0;
         this.acc = 0;
         this.started = false;
@@ -377,6 +391,8 @@ export class NetGame {
     this.sim = null;
     this.buffer = [];
     this.pending = [];
+    this.deadZids.clear();
+    this.step = 3 * TICK;
     this.events = [];
     this.bots = new Set();
     this.pause = null;
@@ -395,6 +411,7 @@ export class NetGame {
     if (!sim) return;
     this.received += data.byteLength;
     const ms = this.now(), now = ms / 1000, s = decodeSnapshot(data), prev = this.buffer.at(-1);
+    if (prev && s.frame <= prev.frame) return;
     this.heard = ms;
     this.sawOffline = false;
     if (this.stalled) { this.stalled = false; this.cb.status('connected'); }
@@ -408,16 +425,32 @@ export class NetGame {
     if (!prev) this.play = s.frame * TICK - this.delay;
     // How irregular do snapshots arrive? The shakier the line, the further we stay in the past.
     // Not measured in a pause, because the shots on screen would move with it.
-    if (prev && !s.pause && !this.pause) this.late = Math.max(this.late * 0.985, Math.min(0.2, now - this.arrived - (s.frame - prev.frame) * TICK));
+    if (prev && !s.pause && !this.pause) {
+      const span = (s.frame - prev.frame) * TICK;
+      if (span > 0 && span < 0.25) this.step += (span - this.step) * 0.25;
+      this.late = Math.max(this.late * 0.985, Math.min(0.2, now - this.arrived - span));
+    }
     this.arrived = now;
     this.buffer.push(s);
+    // Show kill and explosion feedback right away instead of holding it behind the interpolation buffer
+    if (this.started && this.transport !== 'lan-host' && this.buffer.length <= 15) {
+      this.early.add(s);
+      for (const e of s.events) {
+        if (e.t === 'kill') {
+          this.events.push(e);
+          if (e.id) this.deadZids.set(e.id, s.frame);
+        }
+        if (e.t === 'explosion') this.events.push(e);
+      }
+    }
     // The tab was in the background: skip old states, but keep the coins right
     while (this.buffer.length > 30) this.dispatch(this.buffer.shift()!, true);
     this.reconcile(s, sim);
   }
 
   private get delay(): number {
-    return 0.1 + this.late;
+    if (this.transport === 'lan-host') return 0;
+    return Math.max(0.025, this.step * 1.8) + this.late;
   }
 
   /** Takes over the server's state for own players and replays the inputs it has not seen yet. */
@@ -512,8 +545,10 @@ export class NetGame {
   /** The moment a snapshot becomes visible */
   private dispatch(s: Snapshot, silent: boolean): void {
     const sim = this.sim!;
+    const already = this.early.has(s);
     for (const e of s.events) {
       if (silent) { if (e.t === 'drop' || e.t === 'coin') sim.replayEvent(e); continue; }
+      if (already && (e.t === 'kill' || e.t === 'explosion')) continue;
       const known = e.t !== 'coin' || sim.coins.some((c) => c.id === e.id);
       sim.replayEvent(e);
       if (known) this.events.push(e);
@@ -541,26 +576,31 @@ export class NetGame {
     const since = b ? (b.time - a.time) * f : 0;
 
     if (sim.arena && a.arena) Object.assign(sim.arena, a.arena, { t: a.arena.t + since });
-    sim.zn = a.zn;
+    for (const [id, frame] of this.deadZids) if (a.frame >= frame) this.deadZids.delete(id);
     // Only nearby zombies are known, the counter needs all of them
     sim.toSpawn = 0;
+    let out = 0;
     for (let i = 0; i < a.zn; i++) {
-      const id = a.zid[i]!, j = b?.index.get(id), fl = a.zflags[i]!, an = a.zanim[i]!;
+      const id = a.zid[i]!;
+      if (this.deadZids.has(id)) continue;
+      const j = b?.index.get(id), fl = a.zflags[i]!, an = a.zanim[i]!;
       let x = a.zx[i]!, y = a.zy[i]!, rot = a.zrot[i]!;
       if (b && j !== undefined) { x = mix(x, b.zx[j]!); y = mix(y, b.zy[j]!); rot += angleDiff(b.zrot[j]!, rot) * f; }
-      sim.zx[i] = sim.zpx[i] = x; sim.zy[i] = sim.zpy[i] = y; sim.zrot[i] = rot; sim.zid[i] = id;
-      sim.ztype[i] = a.zkind[i]!; sim.zstate[i] = (fl >> 3) & 3; sim.zstun[i] = fl & 32 ? 1 : 0; sim.zflash[i] = fl & 64 ? 1 : 0; sim.zburn[i] = fl & 128 ? 1 : 0;
+      sim.zx[out] = sim.zpx[out] = x; sim.zy[out] = sim.zpy[out] = y; sim.zrot[out] = rot; sim.zid[out] = id;
+      sim.ztype[out] = a.zkind[i]!; sim.zstate[out] = (fl >> 3) & 3; sim.zstun[out] = fl & 32 ? 1 : 0; sim.zflash[out] = fl & 64 ? 1 : 0; sim.zburn[out] = fl & 128 ? 1 : 0;
       const digs = a.digging.get(id);
-      if (digs) { sim.zstate[i] = digs.state; sim.zt[i] = Math.max(0, digs.t - since); }
+      if (digs) { sim.zstate[out] = digs.state; sim.zt[out] = Math.max(0, digs.t - since); }
       // The place where she comes down stays where it is while she flies towards it
-      if (digs?.mad !== undefined) { enrage(sim, i, digs.mad); sim.znext[i] = mix(digs.reach ?? 0, b?.digging.get(id)?.reach ?? digs.reach ?? 0); }
-      sim.zwalk[i] = an & 3; const up = an >> 2, stands = up >= 32;
-      sim.zrise[i] = stands ? 0 : Math.max(0, up / 30 - since);
-      sim.zmark[i] = stands ? up & 3 : 0; sim.zchill[i] = stands && up & 4 ? 1 : 0; sim.zair[i] = stands && up & 8 ? 1 : 0; sim.zfly[i] = stands && up & 16 ? 1 : 0;
-      sim.zelite[i] = a.elite.has(id) ? 1 : 0;
-      sim.zwet[i] = a.wet.has(id) ? 1 : 0;
-      sim.zmax[i] = 1; sim.zhp[i] = Math.max(0.001, a.boss.get(id) ?? 1);
+      if (digs?.mad !== undefined) { enrage(sim, out, digs.mad); sim.znext[out] = mix(digs.reach ?? 0, b?.digging.get(id)?.reach ?? digs.reach ?? 0); }
+      sim.zwalk[out] = an & 3; const up = an >> 2, stands = up >= 32;
+      sim.zrise[out] = stands ? 0 : Math.max(0, up / 30 - since);
+      sim.zmark[out] = stands ? up & 3 : 0; sim.zchill[out] = stands && up & 4 ? 1 : 0; sim.zair[out] = stands && up & 8 ? 1 : 0; sim.zfly[out] = stands && up & 16 ? 1 : 0;
+      sim.zelite[out] = a.elite.has(id) ? 1 : 0;
+      sim.zwet[out] = a.wet.has(id) ? 1 : 0;
+      sim.zmax[out] = 1; sim.zhp[out] = Math.max(0.001, a.boss.get(id) ?? 1);
+      out++;
     }
+    sim.zn = out;
     sim.toSpawn = Math.max(0, a.remaining - sim.remaining);
     // A teleport is a jump, however short it was: nobody must be shown sliding there
     const jumped = new Set(b?.events.flatMap((e) => ((e.t === 'ability' && (e.id === 'blink' || (e.id === 'clone' && e.strength > 0))) || leaps(e) ? [e.player] : [])));

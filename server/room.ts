@@ -1,9 +1,9 @@
 /** One online session. The server owns the game state, so the run goes on no matter who disconnects. */
-import { randomUUID } from 'node:crypto';
 import { forfeit } from '../src/sim/arena';
 import { Bots, botInput, botShop } from '../src/sim/bot';
 import { ARENA, toCharacter, type CharacterId } from '../src/sim/content';
 import { WORLD_H, WORLD_W } from '../src/sim/map';
+import { loadSim, saveSim } from '../src/sim/save';
 import { BTN_ALL, Sim, type GameEvent, type PlayerInput } from '../src/sim/sim';
 import {
   DEFAULT_SETTINGS, MAX_PLAYERS, SNAPSHOT_TICKS, Writer, cleanProfile, decodeInput, encodeSnapshot, readSettings, slowState, statistics,
@@ -39,9 +39,29 @@ const NEUTRAL: PlayerInput = { mx: 0, my: 0, buttons: 0 };
 
 /** What a room needs from a network connection. Tests use a fake one. */
 export interface Link {
-  send(data: string | Uint8Array<ArrayBuffer>): void;
+  send(data: string | Uint8Array<ArrayBuffer>, unreliable?: boolean): void;
   /** Bytes waiting to be sent. Slow connections skip snapshots instead of falling behind. */
   readonly backlog: number;
+  /** Local or LAN link: gets more frequent snapshots and a tighter input queue for lower latency. */
+  readonly fast?: boolean;
+}
+
+export interface SavedRoom {
+  code: string;
+  seed: number;
+  match: string;
+  frame: number;
+  played: boolean;
+  playing: boolean;
+  shopTicks: number;
+  counted: number;
+  chars: CharacterId[];
+  settings: MatchSettings;
+  settled: boolean;
+  pause: { memberIdx: number; pid: number; left: number | null; open: number } | null;
+  barred: { memberIdx: number; pid: number; by: number; left: number } | null;
+  members: { token: string; own: number[]; profiles: Profile[]; people: string[]; awayFor: number; idle: number }[];
+  sim: unknown | null;
 }
 
 export interface Member {
@@ -74,6 +94,17 @@ export interface Member {
 const writer = new Writer();
 /** In a visit the lobby decides who sits where, and what they are called */
 const BY_LOBBY: ReadonlySet<unknown> = new Set(['add', 'drop', 'profile']);
+
+/** Generates a v4 UUID without requiring a Secure Context (crypto.randomUUID is HTTPS/localhost-only in browsers). */
+function makeUuid(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
 
 /** The browser sends an input 60 times a second, whether anybody is there or not. The aim does not count: it changes by itself when others push the player around. */
 const moved = (a: PlayerInput, b: PlayerInput): boolean => a.mx !== b.mx || a.my !== b.my || a.buttons !== b.buttons;
@@ -159,9 +190,9 @@ export class Room {
 
   /** chars and profiles come straight from the browser, one per new player */
   join(link: Link, token: string, count: number, chars?: unknown, profiles?: unknown): Member | 'full' {
-    // Whoever comes back with the code gets the characters that bots are looking after at the moment
+    // Whoever comes back with the code gets the characters that bots are looking after (longest-away first)
     // In the lobby they keep their place while there are others: most likely they are sending the code to whoever comes now.
-    const away = !this.sim && this.freeSeats().length >= count ? [] : this.members.filter((m) => !m.link);
+    const away = !this.sim && this.freeSeats().length >= count ? [] : this.members.filter((m) => !m.link).sort((a, b) => b.awayFor - a.awayFor);
     const vacant = away.reduce((n, m) => n + m.own.length, 0);
     if (count < 1 || vacant + this.freeSeats().length < count) return 'full';
     const own: number[] = [];
@@ -450,7 +481,7 @@ export class Room {
     for (const m of this.members) m.own = m.own.map((pid) => { chars[next] = toCharacter(this.chars[pid]); return next++; });
     this.chars = chars;
     this.seed = this.makeSeed();
-    this.match = randomUUID();
+    this.match = makeUuid();
     const { mode, rounds, friendlyFire } = this.settings, bots = this.settings.bots.slice(0, MAX_PLAYERS - next);
     this.sim = new Sim(this.seed, next + bots.length, { characters: [...chars, ...bots.map((b) => b.char)], mode, rounds, friendlyFire });
     bots.forEach((b, i) => { this.sim!.players[next + i]!.cpu = b.skill; });
@@ -485,7 +516,12 @@ export class Room {
     const events = sim.events;
     sim.events = [];
     if (events.length) for (const m of this.members) if (m.link && !m.behind) this.queue(m, events);
-    if (this.frame % SNAPSHOT_TICKS === 0) for (const m of this.members) this.snapshot(m, sim);
+    const fastTicks = sim.zn > 180 ? 2 : 1;
+    for (const m of this.members) {
+      if (!m.link) continue;
+      const interval = m.link.fast ? fastTicks : SNAPSHOT_TICKS;
+      if (this.frame % interval === 0) this.snapshot(m, sim);
+    }
   }
 
   private queue(m: Member, events: GameEvent[]): void {
@@ -525,8 +561,9 @@ export class Room {
   private collect(m: Member, sim: Sim, inputs: PlayerInput[]): void {
     m.silent++;
     // Too much piled up after a hiccup: skip ahead, but do not lose button presses
+    const maxQueue = m.link?.fast ? 2 : 6;
     let pressed: number[] | null = null;
-    while (m.queue.length > 6) { const d = m.queue.shift()!; m.ack = d.seq; pressed = d.inputs.map((x, i) => x.buttons | (pressed?.[i] ?? 0)); }
+    while (m.queue.length > maxQueue) { const d = m.queue.shift()!; m.ack = d.seq; pressed = d.inputs.map((x, i) => x.buttons | (pressed?.[i] ?? 0)); }
     const d = m.queue.shift();
     if (d) {
       m.ack = d.seq;
@@ -623,7 +660,68 @@ export class Room {
     m.link.send(encodeSnapshot(writer, sim, {
       frame: this.frame, ack: m.ack, pause, asked: m.asked, shopLeft: this.left,
       area: this.area(m, sim), bots, events, own: new Set(m.own),
-    }));
+    }), events.length === 0);
+  }
+
+  // ── Checkpointing (for LAN host failover) ────────────────────────
+
+  save(): SavedRoom {
+    const idxOf = (m: Member | null) => (m ? this.members.indexOf(m) : -1);
+    return {
+      code: this.code,
+      seed: this.seed,
+      match: this.match,
+      frame: this.frame,
+      played: this.played,
+      playing: this.playing,
+      shopTicks: this.shopTicks,
+      counted: this.counted,
+      chars: [...this.chars],
+      settings: structuredClone(this.settings),
+      settled: this.settled,
+      pause: this.pause ? { memberIdx: idxOf(this.pause.member), pid: this.pause.pid, left: this.pause.left, open: this.pause.open } : null,
+      barred: this.barred ? { memberIdx: idxOf(this.barred.member), pid: this.barred.pid, by: this.barred.by, left: this.barred.left } : null,
+      members: this.members.map((m) => ({
+        token: m.token, own: [...m.own], profiles: structuredClone(m.profiles), people: [...m.people], awayFor: m.awayFor, idle: m.idle,
+      })),
+      sim: this.sim ? JSON.parse(JSON.stringify(saveSim(this.sim))) : null,
+    };
+  }
+
+  static restore(saved: SavedRoom, makeSeed: () => number, pauseSeconds = PAUSE_SECONDS, dropToken?: string): Room {
+    const room = new Room(saved.code, makeSeed, pauseSeconds);
+    room.seed = saved.seed;
+    room.match = saved.match;
+    room.frame = saved.frame;
+    room.played = saved.played;
+    room.shopTicks = saved.shopTicks;
+    room.counted = saved.counted;
+    room.chars = [...saved.chars];
+    room.settings = readSettings(saved.settings);
+    room.settled = saved.settled;
+    room.bots = new Bots(saved.seed);
+    room.sim = saved.sim ? loadSim(saved.sim) : null;
+    const mapIdx = new Map<number, Member>();
+    saved.members.forEach((m, i) => {
+      if (!room.sim && m.token === dropToken) return;
+      const awayFor = m.token === dropToken ? Math.max(m.awayFor, 3 * HZ) : m.awayFor;
+      const member: Member = {
+        ...room.newMember(null, m.token),
+        own: [...m.own], profiles: structuredClone(m.profiles), people: [...m.people], awayFor, idle: m.idle,
+      };
+      room.members.push(member);
+      mapIdx.set(i, member);
+    });
+    if (saved.pause) {
+      const owner = saved.pause.memberIdx >= 0 ? mapIdx.get(saved.pause.memberIdx) ?? null : null;
+      const dropped = owner && owner.token === dropToken;
+      room.pause = { member: owner, pid: saved.pause.pid, left: dropped && saved.pause.left === null ? COUNTDOWN_SECONDS * HZ : saved.pause.left, open: saved.pause.open };
+    }
+    if (saved.barred) {
+      const target = mapIdx.get(saved.barred.memberIdx);
+      if (target) room.barred = { member: target, pid: saved.barred.pid, by: saved.barred.by, left: saved.barred.left };
+    }
+    return room;
   }
 
   /** The part of the arena this member can see, plus some margin. Dead players watch the others. */
