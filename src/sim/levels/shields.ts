@@ -7,7 +7,8 @@ import { TICK, angleDiff, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addUnit, addZone, beside } from '../units';
 import { rulesOf } from '.';
-import { COUNTS, MOST, beatOf, daze, mark, radiusOf, setBeat, shoot, show, splash, strip } from './toolbox';
+import { MOST, SHAKEN } from './limits';
+import { COUNTS, beatOf, daze, mark, radiusOf, setBeat, shoot, show, splash, strip } from './toolbox';
 import type { AbilityLevels, Blocked, WeaponLevels } from './types';
 
 /** Kinds of the form events */
@@ -178,7 +179,7 @@ export const sheltered = (sim: Sim, o: Player): number => sim.players.reduce((le
   return shield ? Math.min(least, rulesOf(shield.id, shield.tier).shelters?.(sim, p, o) ?? 1) : least;
 }, 1);
 
-// ── Spiked shield: Barbs or Jawbreaker, Porcupine or Pressure Cooker, Iron Maiden ──
+// ── Spiked shield: Fishhook or Jawbreaker, Porcupine or Pressure Cooker, Iron Maiden ──
 
 /** Damage per second of a spike that sticks, 3 of them at most. duel: once, to whoever strikes it from close by */
 const BARBS = { seconds: 3, dps: 2.6, ticks: 30, most: 3, sees: 420, duel: 5 };
@@ -511,7 +512,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'reach', power: [1.7, 1.6], preview: { guard: 'lowers' },
+        purpose: 'reach', facts: { reach: DISCUS.first, targets: DISCUS.most }, power: [1.7, 1.6], preview: { guard: 'lowers' },
         lowered: throwBuckler,
         carried(sim, p, slot) {
           setBeat(p, slot, 3, Math.min(DISCUS.up, upFor(p)));
@@ -527,7 +528,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'many', power: [1.8, 1.7, 2.05, 1.95], preview: { who: 'around' },
+        purpose: 'many', facts: { radius: ECHO.r, targets: MOST, stun: ECHO.stun, bosses: ECHO.stun * SHAKEN.boss }, duel: { targets: null }, power: [1.8, 1.7, 2.05, 1.95], preview: { who: 'around' },
         blocked(sim, p, shield, { how }) { if (how === 1) echo(sim, p, shield); },
         carried(sim, p, slot) { if (every(sim, 4)) setBeat(p, slot, 4, beatOf(p, slot, 4) - 1); },
       },
@@ -537,7 +538,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       {
-        purpose: 'safe', preview: { guard: 'up' },
+        purpose: 'safe', facts: { radius: COVER.r }, preview: { guard: 'up' },
         carried: raises('kite', KITE.unfurl),
         shelters: (_sim, p, o) => (o === p ? COVER.self : Math.hypot(o.x - p.x, o.y - p.y) < COVER.r ? COVER.friends : 1),
         or: { purpose: 'move', preview: { walks: false, ahead: true, guard: 'up' }, stats: { move: 1 }, carried: raises('kite', KITE.brisk) },
@@ -546,7 +547,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         purpose: 'moment', preview: { who: 'row', guard: 'up' },
         carried: standFirm, repels: (p) => (planted(p) >= 1 ? FIRM.repels : 1), advice: holdsOut,
         or: {
-          purpose: 'many', preview: { guard: 'up' },
+          purpose: 'many', facts: { reach: THUNDER.r, targets: THUNDER.most }, duel: { targets: null }, preview: { guard: 'up' },
           blocked(sim, p, shield) {
             tell(sim, 'kite', shield.tier, KITE.thunder, { x: p.x, y: p.y, a: p.face, player: p.id });
             splash(sim, { of: 'kite', by: p.id, x: p.x, y: p.y, r: THUNDER.r, cone: [p.face, THUNDER.half], dmg: hurts(sim, p, THUNDER.damage, levelPower('kite', shield.tier)), fade: 0, knock: THUNDER.knock, most: THUNDER.most, duel: THUNDER.duel });
@@ -554,7 +555,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'many', preview: { guard: 'lowers', after: 12 },
+        purpose: 'many', facts: { reach: LION.range, targets: MOST, stun: LION.stun, bosses: LION.stun * SHAKEN.boss }, duel: { targets: null }, preview: { guard: 'lowers', after: 12 },
         blocked(sim, p, shield, { how, kept }) {
           setBeat(p, shield.slot, 4, beatOf(p, shield.slot, 4) + Math.ceil((kept / (shield.max * LION.full)) * COUNTS));
           // Nobody lets go of a shield that breaks
@@ -568,13 +569,13 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   spiked: {
     levels: [
       {},
-      { purpose: 'one', preview: { who: 'row', guard: 'up' }, blocked: barb, carried: bleed, or: { purpose: 'safe', power: 1.25, preview: { who: 'crowd', guard: 'up' }, blocked: shell } },
+      { purpose: 'one', facts: { lasts: BARBS.seconds }, duel: { lasts: null }, preview: { who: 'row', guard: 'up' }, blocked: barb, carried: bleed, or: { purpose: 'safe', power: 1.25, preview: { who: 'crowd', guard: 'up' }, blocked: shell } },
       {
-        purpose: 'many', power: [1.7, 1.45], preview: { guard: 'up', after: FAN.hits - 1 },
+        purpose: 'many', facts: { reach: FAN.range }, power: [1.7, 1.45], preview: { guard: 'up', after: FAN.hits - 1 },
         blocked: fan,
         or: { purpose: 'moment', preview: { who: 'row', guard: 'up' }, carried: charge, blocked: jab },
       },
-      { purpose: 'one', power: [2.05, 1.95, 2.05, 1.95], preview: { who: 'crowd' }, blocked: shut, carried: holdOn },
+      { purpose: 'one', facts: { radius: MAIDEN.r, targets: MAIDEN.most, stun: MAIDEN.seconds, bosses: MAIDEN.seconds * SHAKEN.boss }, duel: { radius: null, targets: null, stun: MAIDEN.stun }, power: [2.05, 1.95, 2.05, 1.95], preview: { who: 'crowd' }, blocked: shut, carried: holdOn },
     ],
     replay(sim, e) { if (e.kind === SPIKED.quills) quills(sim, e.player, e.tier, e.x, e.y, e.a, 0); },
   },
@@ -586,13 +587,13 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         or: { purpose: 'safe', preview: { who: 'crowd', guard: 'up', rounds: 1 }, carried: swapIn },
       },
       {
-        purpose: 'many', power: [1.7, 1.5], preview: { guard: 'lowers' },
+        purpose: 'many', facts: { reach: BRIDGE.long, targets: MOST, stun: BRIDGE.stun, bosses: BRIDGE.stun * SHAKEN.boss }, duel: { targets: null }, power: [1.7, 1.5], preview: { guard: 'lowers' },
         lowered: drop,
         carried(_sim, p, slot) { setBeat(p, slot, 3, Math.min(BRIDGE.up, upFor(p))); },
         advice: (sim, p) => (falls(p) && under(sim, p) > 1 ? 'release' : null),
-        or: { purpose: 'move', preview: { who: 'row', walks: false, ahead: true, guard: 'up' }, carried: plough },
+        or: { purpose: 'move', facts: { targets: PLOUGH.most, bosses: 'none' }, duel: { targets: null }, preview: { who: 'row', walks: false, ahead: true, guard: 'up' }, carried: plough },
       },
-      { purpose: 'safe', power: [2.05, 1.6, 2.05, 2.05], preview: { guard: 'up', seconds: 3 }, carried: castle },
+      { purpose: 'safe', facts: { lasts: CASTLE.life }, duel: { lasts: CASTLE.duel }, power: [2.05, 1.6, 2.05, 2.05], preview: { guard: 'up', seconds: 3 }, carried: castle },
     ],
   },
 };

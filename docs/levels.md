@@ -244,13 +244,13 @@ Arena: thunder and the lion do half the damage, and nobody falls back twice as f
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Barbs | Biters keep a thorn: 3 s of damage, up to 3 at once | hooks on the spikes; one sticks in them | a snap |
+| II | Fishhook | Biters keep a hook: 3 s of damage, up to 3 at once | hooks on the spikes; one sticks in them | a snap |
 | II B | Jawbreaker | A blocked bite costs the shield 60 % less. The one that breaks it breaks it | a second plate riveted onto the first, teeth that fly off | something hard on something harder |
 | III | Porcupine | Every sixth block shoots 7 spikes ahead as a fan | the spikes grow with every hit | a crossbow, many times |
 | III B | Pressure Cooker | Raised, the spikes charge for up to 2 s. The next one who strikes the shield takes all of it | one long spike in the middle that fills up with red | a spring that lets go |
 | IV | **Iron Maiden** | A perfect block shuts in whoever bit: held for 2 s, and whatever is done to them is done to 8 neighbours too, at a third. One at a time | two halves of black iron with a red glow inside | iron doors |
 
-Arena: whoever strikes the shield from close by takes the damage of a thorn once, or 0.35 of the charge. Jawbreaker saves 30 %. The iron maiden needs a crowd: there a perfect block hurts and stuns for a moment.
+Arena: whoever strikes the shield from close by takes the damage of a hook once, or 0.35 of the charge. Jawbreaker saves 30 %. The iron maiden needs a crowd: there a perfect block hurts and stuns for a moment.
 
 **tower**, finished
 

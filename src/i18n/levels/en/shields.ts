@@ -19,7 +19,7 @@ export const shields: LevelTexts = {
   ],
   spiked: [
     {},
-    { name: 'Barbs', line: 'Whoever bites it keeps a thorn that hurts.', what: 'Whoever bites it keeps a thorn that hurts for three seconds, up to three at once.', lineArena: 'Whoever strikes it hurts themselves.', arena: 'Whoever strikes it from close by hurts themselves.', sounds: { form1: 'a thorn sticks' },
+    { name: 'Fishhook', line: 'Whoever bites it keeps a hook that hurts.', what: 'Whoever bites it keeps a hook that hurts for three seconds, up to three at once.', lineArena: 'Whoever strikes it hurts themselves.', arena: 'Whoever strikes it from close by hurts themselves.', sounds: { form1: 'a hook sticks' },
       or: { name: 'Jawbreaker', line: 'Bites hardly wear it down.', what: 'A bite you block costs the shield less than half as much, so it holds out far longer.', lineArena: 'Blocking costs it less strength.', arena: 'A hit you block costs the shield a third less strength.', sounds: { form5: 'teeth break' } } },
     { name: 'Porcupine', line: 'Every few blocks, spikes fly out as a fan.', what: 'Every sixth hit you block shoots the spikes out ahead as a fan.', sounds: { form2: 'spikes fly' },
       or: { name: 'Pressure Cooker', line: 'The longer you hold it, the harder it pricks.', what: 'While you hold it up, its spikes charge for up to two seconds. The next one who strikes it takes all of that.', sounds: { form6: 'charged spikes' } } },

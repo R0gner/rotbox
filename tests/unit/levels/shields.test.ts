@@ -176,7 +176,7 @@ describe('Kite shield', () => {
 });
 
 describe('Spiked shield', () => {
-  it('II Barbs: a thorn stays in whoever bites it and hurts for three seconds', () => {
+  it('II Fishhook: a hook stays in whoever bites it and hurts for three seconds', () => {
     const s = holding('spiked', 2), id = s.dummy(935, 700);
     s.run(20, RAISE);
     bite(s, id);
