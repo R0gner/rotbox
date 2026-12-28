@@ -21,7 +21,7 @@ export const guns: LevelTexts = {
     {},
     { name: 'Open Season', line: 'Whoever you hit takes more from everybody.', lineArena: 'Every shot hits harder.', what: 'The first one a shot hits is marked for four seconds and takes a fifth more damage from everybody.', arena: 'A scope for long distances, and more power behind every shot.', sounds: { form5: 'marked' },
       or: { name: 'Next, Please', line: 'After a kill the next shot comes sooner.', lineArena: 'After a hit the next shot comes sooner.', what: 'When a shot kills, you wait less than half as long for the next one.', arena: 'When a shot hits, you wait a third less for the next one.', sounds: { form8: 'ready sooner' } } },
-    { name: 'Snowball', line: 'Every body it goes through makes it harder.', what: 'The bullet gets a quarter stronger with everybody it goes through, up to four times.', sounds: { form1: 'second body', form2: 'third body', form3: 'fourth body' },
+    { name: 'Snowball', line: 'Every body it goes through makes it harder.', lineArena: 'Copper coils make every shot hit harder.', what: 'The bullet gets a quarter stronger with everybody it goes through, up to four times.', arena: 'Copper coils around the barrel make every shot hit much harder than before.', sounds: { form1: 'second body', form2: 'third body', form3: 'fourth body' },
       or: { name: 'Deep Breath', line: 'Wait a moment, then the shot hits harder.', what: 'If it has been ready for half a second without a shot, a light at the muzzle shows it: the next one hits twice as hard.', arena: 'If it has been ready for half a second without a shot, the next one hits half as hard again.', sounds: { mode4: 'aimed' } } },
     { name: 'Longinus', line: 'Stand still, then a beam crosses the field.', what: 'Stand still for a moment: the next shot is a beam across the whole field, and its trail tears open half a second later.', arena: 'Stand still for a moment, and the next shot is a beam across the whole field.', sounds: { mode16: 'beam', form7: 'the trail tears open' } },
   ],
@@ -43,9 +43,9 @@ export const guns: LevelTexts = {
   ],
   storm: [
     {},
-    { name: 'Brass Rain', what: 'The storm covers the ground with shells: whoever walks over them stumbles again and again.', arena: 'A longer storm that covers the ground with shells.', sounds: { form1: 'stumbles over shells' } },
-    { name: 'Crescendo', what: 'The storm fires faster and faster until it is over.' },
-    { name: 'Encirclement', what: 'Whoever is hit is driven around you, to where you are looking.', arena: 'A longer storm, and every round hits harder.' },
-    { name: 'Grand Finale', what: 'Rounds that hit nobody stop in the air. When the storm is over there is a moment of silence, then all of them fly back to you.', arena: 'The longest storm of all, and every round hits harder.', sounds: { form2: 'the rounds come back' } },
+    { name: 'Brass Rain', line: 'They stumble over the shells on the ground.', lineArena: 'It lasts longer and leaves shells behind.', what: 'The storm covers the ground with shells: whoever walks over them stumbles again and again.', arena: 'A longer storm that covers the ground with shells.', sounds: { form1: 'stumbles over shells' } },
+    { name: 'Crescendo', line: 'It fires faster and faster.', what: 'The storm fires faster and faster until it is over.' },
+    { name: 'Encirclement', line: 'It drives them to where you are looking.', lineArena: 'It lasts longer and hits harder.', what: 'Whoever is hit is driven around you, to where you are looking.', arena: 'A longer storm, and every round hits harder.' },
+    { name: 'Grand Finale', line: 'In the end all missed shots fly back.', lineArena: 'It lasts even longer and hits even harder.', what: 'Rounds that hit nobody stop in the air. When the storm is over there is a moment of silence, then all of them fly back to you.', arena: 'The longest storm of all, and every round hits harder.', sounds: { form2: 'the rounds come back' } },
   ],
 };

@@ -376,7 +376,27 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .offer p i { overflow: hidden; text-overflow: ellipsis; padding: 0 5px; border-radius: 5px; background: rgba(0, 0, 0, .28); font-size: 11.5px; line-height: var(--chip); font-weight: 700; font-style: normal; }
 /* The line of a chip is low, a coin that is lifted there as elsewhere stands too high */
 .offer p .coins .icon { margin-top: 0; }
-.offer p i.lead { flex: none; padding: 0; background: none; color: #ffcf63; } .offer p i.form { color: #ffcf63; } .offer p .purpose { display: inline-flex; } .offer p i.goes { background: rgba(255, 170, 40, .2); color: #ffc163; }
+.offer p i.form { color: #ffcf63; } .offer p .purpose { display: inline-flex; } .offer p i.goes { background: rgba(255, 170, 40, .2); color: #ffc163; }
+/* An item, see itemHtml(): the good half green, the catch red, each thing with its picture. In full, in single words, or as pictures alone: whatever fits into its width, so that nothing is ever cut off. */
+.offer .what { container: what / inline-size; }
+.offer p.glance { display: block; max-height: none; white-space: normal; font-size: 13px; line-height: var(--chip); font-weight: 700; } .offer p.glance.words { display: none; } .offer .glance > span { display: inline; }
+body .offer.offer.offer.offer .glance i { padding: 0; } .offer .glance i { background: none; font: inherit; } .offer .glance i + i, .offer .glance > * + span { margin-left: 7px; } .offer .glance .icon { width: 1.15em; height: 1.15em; margin: -.15em .25em 0 0; } .offer .glance i.lead { margin-right: 7px; color: #ffcf63; } .offer .glance i.lead + i { margin-left: 0; } .glance .both { color: #ffd763; } .glance q { quotes: none; } .glance u { text-decoration: none; }
+/* With room each half has a row of its own */
+.offer p.rows > span { display: block; margin: 0; }
+@container what (min-width: 330px) { .offer p.glance > span { display: block; margin: 0; } }
+@container what (max-width: 249px) {
+  .offer p.glance.full, .offer small.first { display: none; } .offer p.glance.words { display: block; font-size: 12px; } .offer p.words > span { display: block; margin: 0; } .offer .words i { white-space: nowrap; }
+  .offer .fit :is(.lead, i:not(.lead) ~ i q) { display: none; }
+}
+@container what (max-width: 199px) { .offer .fit200 :is(.lead, i:not(.lead) ~ i q) { display: none; } }
+@container what (max-width: 174px) { .offer .fit175 :is(.lead, i:not(.lead) ~ i q) { display: none; } }
+@container what (max-width: 154px) { .offer [class=fit] q { display: none; } .offer .fit155 :is(.lead, i:not(.lead) ~ i q) { display: none; } }
+/* A single row for both: several players next to each other, see also the lowest phones in phone.css */
+@container col (max-width: 260px) { .offer p.words { white-space: nowrap; } .offer p.words > span { display: inline; } .offer p.words > span + span { margin-left: 6px; } .offer .two > :first-child :is(q, .lead), .offer .crowd q { display: none; } }
+@container what (max-width: 139px) { .offer .words :is(q, .lead) { display: none; } .offer .words .icon { margin-right: 1px; } .offer .words i + i { margin-left: 4px; } }
+@container what (max-width: 99px) { .offer .words u { display: none; } .offer p.more { display: flex !important; flex-wrap: nowrap; flex-direction: row-reverse; justify-content: flex-end; gap: 3px; } .offer p.more > span + span { margin: 0; } .offer .more i + i { margin-left: 2px; } .offer .more .icon { margin-right: 0; } }
+/* Not even all the pictures: the catch comes first */
+@container col (max-width: 260px) { .offer p.most { display: flex !important; flex-wrap: nowrap; flex-direction: row-reverse; justify-content: flex-end; gap: 5px; } .offer p.most > span + span { margin: 0; } .offer .most u { display: none; } .offer .most .icon { margin-right: 1px; } .offer .most i + i { margin-left: 3px; } }
 .offer.cur { border-color: var(--c); background: color-mix(in srgb, var(--c) 17%, transparent); }
 .offer.sold > *, .offer.useless > * { opacity: .4; }
 /* Its room is always there. The words need all of the width, so it stands below the picture. For fingers it is at the end of the line, see phone.css. */
@@ -399,7 +419,7 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 /* A value: what it is, now, then, and by how much. All lines share the columns, so the numbers stand below each other. */
 .pairs { display: grid; grid-template-columns: minmax(37%, 1fr) auto auto auto; gap: 1px 12px; font-variant-numeric: tabular-nums; }
 .pair { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
-.pair > :first-child { color: #cbd0d8; } .pair > :not(:first-child) { text-align: right; } .pair > .whole { grid-column: 2 / -1; } .pair > i { grid-column: 1 / -1; text-align: left !important; font-style: normal; font-size: .94em; color: var(--dim); }
+.pair > :first-child { color: #cbd0d8; } .pair > :first-child .icon { margin-right: .4em; } .pair > :not(:first-child) { text-align: right; } .pair > .whole { grid-column: 2 / -1; } .pair > i { grid-column: 1 / -1; text-align: left !important; font-style: normal; font-size: .94em; color: var(--dim); }
 .verdict { font-weight: 700; } .verdict.mixed { color: #ffd763; }
 /* Everything about one offer. Sections like on the card of a character, see .exact. */
 .page.about { display: block; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .05); font-size: 13.5px; line-height: 1.4; }
@@ -696,7 +716,7 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
   header { font-size: 13px; } header b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .col nav { gap: 2px; } .col nav button { white-space: normal; line-height: 1.1; min-width: min-content; padding: 2px 0; font-size: 10px; } nav kbd, .btn.go small { display: none; }
   .line .top { flex-wrap: wrap; gap: 0 6px; }
-  body .offer.offer.offer > em { --icon: 26px; } .offer .what { grid-template-columns: minmax(0, 1fr) auto; } .offer b { grid-column: 1 / -1; } .offer p { max-height: var(--chip); }
+  body .offer.offer.offer > em { --icon: 26px; } .offer .what { grid-template-columns: minmax(0, 1fr) auto; } .offer b { grid-column: 1 / -1; } .offer p { max-height: var(--chip); } .offer small.first { display: block; }
   .pairs { grid-template-columns: 1fr auto auto; } .pair > :first-child { grid-column: 1 / -1; } .pair > :nth-child(2) { text-align: left; }
   .thing { display: block; } .thing > em { float: left; --icon: 34px; margin-right: 6px; } .thing strong { float: none; display: block; margin: 0; } .page.about { overflow-wrap: anywhere; }
   .hp button { font-size: 11px; padding: 0 3px; } .hp button small { display: none; }

@@ -21,7 +21,7 @@ export const guns: LevelTexts = {
     {},
     { name: 'Freiwild', line: 'Wen du triffst, den trifft alles härter.', lineArena: 'Jeder Schuss trifft härter.', what: 'Wen ein Schuss zuerst trifft, der ist vier Sekunden lang markiert und nimmt von allen ein Fünftel mehr Schaden.', arena: 'Ein Zielfernrohr für weite Schüsse und mehr Wucht hinter jeder Kugel.', sounds: { form5: 'markiert' },
       or: { name: 'Nächster, bitte', line: 'Nach einem Abschuss schießt du schneller.', lineArena: 'Nach einem Treffer schießt du schneller.', what: 'Tötet ein Schuss, wartest du nicht einmal halb so lange auf den nächsten.', arena: 'Trifft ein Schuss, wartest du ein Drittel kürzer auf den nächsten.', sounds: { form8: 'früher bereit' } } },
-    { name: 'Lawine', line: 'Mit jedem Durchschlag trifft sie härter.', what: 'Die Kugel wird mit jedem Gegner, den sie durchschlägt, um ein Viertel stärker, bis zu viermal.', sounds: { form1: 'zweiter Gegner', form2: 'dritter Gegner', form3: 'vierter Gegner' },
+    { name: 'Lawine', line: 'Mit jedem Durchschlag trifft sie härter.', lineArena: 'Mit Kupferspulen trifft jeder Schuss härter.', what: 'Die Kugel wird mit jedem Gegner, den sie durchschlägt, um ein Viertel stärker, bis zu viermal.', arena: 'Kupferspulen am Lauf: Jeder Schuss trifft deutlich härter als zuvor.', sounds: { form1: 'zweiter Gegner', form2: 'dritter Gegner', form3: 'vierter Gegner' },
       or: { name: 'Ruhepuls', line: 'Kurz warten, dann trifft sie viel härter.', what: 'Ist sie eine halbe Sekunde lang schussbereit, zeigt das ein Licht an der Mündung: Der nächste Schuss trifft doppelt so hart.', arena: 'Ist sie eine halbe Sekunde lang schussbereit, trifft der nächste Schuss um die Hälfte härter.', sounds: { mode4: 'gezielt' } } },
     { name: 'Longinus', line: 'Steh still für einen Strahl übers ganze Feld.', what: 'Bleib kurz stehen: Der nächste Schuss ist ein Strahl über das ganze Feld, und seine Spur reißt gleich darauf noch einmal auf.', arena: 'Bleib kurz stehen, und der nächste Schuss ist ein Strahl über das ganze Feld.', sounds: { mode16: 'Strahl', form7: 'die Spur reißt auf' } },
   ],
@@ -43,9 +43,9 @@ export const guns: LevelTexts = {
   ],
   storm: [
     {},
-    { name: 'Hülsenregen', what: 'Der Sturm übersät den Boden mit Hülsen: Wer darüberläuft, stolpert immer wieder.', arena: 'Ein längerer Sturm, der den Boden mit Hülsen übersät.', sounds: { form1: 'stolpert über Hülsen' } },
-    { name: 'Crescendo', what: 'Der Sturm feuert immer schneller, bis er vorbei ist.' },
-    { name: 'Einkesselung', what: 'Wer getroffen wird, wird um dich herumgetrieben, dorthin, wo du hinschaust.', arena: 'Ein längerer Sturm, und jede Kugel trifft härter.' },
-    { name: 'Großes Finale', what: 'Kugeln, die niemanden treffen, bleiben in der Luft stehen. Nach dem Sturm ist es kurz still, dann fliegen alle zu dir zurück.', arena: 'Der längste Sturm von allen, und jede Kugel trifft härter.', sounds: { form2: 'die Kugeln kommen zurück' } },
+    { name: 'Hülsenregen', line: 'Sie stolpern über die Hülsen am Boden.', lineArena: 'Er dauert länger und hinterlässt Hülsen.', what: 'Der Sturm übersät den Boden mit Hülsen: Wer darüberläuft, stolpert immer wieder.', arena: 'Ein längerer Sturm, der den Boden mit Hülsen übersät.', sounds: { form1: 'stolpert über Hülsen' } },
+    { name: 'Crescendo', line: 'Er feuert immer schneller.', what: 'Der Sturm feuert immer schneller, bis er vorbei ist.' },
+    { name: 'Einkesselung', line: 'Er treibt sie dorthin, wohin du schaust.', lineArena: 'Er dauert länger und trifft härter.', what: 'Wer getroffen wird, wird um dich herumgetrieben, dorthin, wo du hinschaust.', arena: 'Ein längerer Sturm, und jede Kugel trifft härter.' },
+    { name: 'Großes Finale', line: 'Am Ende fliegen alle Fehlschüsse zurück.', lineArena: 'Er dauert noch länger und trifft noch härter.', what: 'Kugeln, die niemanden treffen, bleiben in der Luft stehen. Nach dem Sturm ist es kurz still, dann fliegen alle zu dir zurück.', arena: 'Der längste Sturm von allen, und jede Kugel trifft härter.', sounds: { form2: 'die Kugeln kommen zurück' } },
   ],
 };

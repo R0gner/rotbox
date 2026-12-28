@@ -222,8 +222,13 @@ test('a forgotten pause can be ended by anybody else, with a key, a controller o
   const time = (await state(b)).time;
   await expect.poll(async () => (await state(b)).time).toBeGreaterThan(time + 0.3);
 
-  // The second player of the same screen, by controller
+  // The second player of the same screen, by controller. Until Player 1 may pause again the other one does: nobody fights,
+  // the team would not live that long. Taking over in the countdown lets no time pass at all.
+  await tap(b, 'Escape');
+  await expect(hold(a)).toContainText('Paused by Anna');
   await a.waitForTimeout(6000);
+  await tap(b, 'Escape');
+  await expect(hold(a).locator('b')).toHaveText(/[123]/);
   await tap(a, 'Escape');
   await expect(a.locator('#pause .whose')).toContainText('The others can do so in 0:');
   await expect(a.locator('#pause .whose kbd')).toHaveText('A', later);
