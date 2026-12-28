@@ -26,6 +26,20 @@ const look = (frame: Frame) => frame.evaluate(() => {
 const at = async (it: TestLobby, name: string) => look(await it.frame(name));
 const inMode = (it: TestLobby, name: string, mode: string) => expect.poll(() => at(it, name).then((s) => s.mode, () => ''), { ...SLOW, message: `${name}: ${mode}` }).toBe(mode);
 const start = async (it: TestLobby, name: string) => { await it.game(name).getByRole('button', { name: 'Start game' }).click(); };
+/**
+ * Nobody fights in these tests, and a team that only stands there has lost after 13 seconds. So the game stands still, by
+ * the menu of the lobby at one of the devices, whenever a page loads or a line is away: that takes as long as the machine
+ * needs. It only runs where somebody walks or the time itself matters.
+ */
+const paused = (it: TestLobby, name: string, on: boolean) => expect.poll(async () => (await at(it, name)).paused, { ...SLOW, message: `${name}: ${on ? 'paused' : 'goes on'}` }).toBe(on);
+const stop = async (it: TestLobby, by: string, names: string[]) => { it.pause(by); for (const name of names) await paused(it, name, true); };
+const goOn = async (it: TestLobby, by: string, names: string[]) => { it.resume(by); for (const name of names) await paused(it, name, false); };
+/** The menu is open before the run is there, so that it stands still from its beginning */
+const startStill = async (it: TestLobby, name: string, by: string, names: string[]) => {
+  it.pause(by);
+  await start(it, name);
+  for (const n of names) { await inMode(it, n, 'game'); await paused(it, n, true); }
+};
 
 test('two devices: names and colours are there, one starts, one loads the page again, somebody comes late, somebody leaves', async ({ browser, baseURL }) => {
   const it = await open(browser, baseURL, [ADA, BEN]);
@@ -44,12 +58,13 @@ test('two devices: names and colours are there, one starts, one loads the page a
   expect([(await at(it, 'Ada')).host, (await at(it, 'Ben')).host]).toEqual([true, false]);
 
   // Nobody has to wait for the host
-  await start(it, 'Ben');
-  for (const name of ['Ada', 'Ben']) await inMode(it, name, 'game');
+  await startStill(it, 'Ben', 'Ada', ['Ada', 'Ben']);
   const [pid] = (await at(it, 'Ada')).own, before = (await at(it, 'Ben')).players[pid!]!.x;
+  await goOn(it, 'Ada', ['Ada', 'Ben']);
   await it.page('Ada').keyboard.down('KeyD');
   await expect.poll(async () => Math.abs((await at(it, 'Ben')).players[pid!]!.x - before), SLOW).toBeGreaterThan(40);
   await it.page('Ada').keyboard.up('KeyD');
+  await stop(it, 'Ada', ['Ada', 'Ben']);
 
   const mine = (await at(it, 'Ben')).own;
   await it.reload('Ben');
@@ -99,28 +114,28 @@ test('a phone, upright and lying: everything can be read and tapped', async ({ b
   await fits('settings');
   await game.getByRole('button', { name: 'Back', exact: true }).tap();
   await inMode(it, 'Ben', 'lobby');
+  it.pause('Ada'); // it stands still from its beginning, see startStill()
   await game.getByRole('button', { name: 'Start game' }).tap();
   await inMode(it, 'Ben', 'game');
+  await paused(it, 'Ben', true);
   await fits('game');
   it.check();
 });
 
 test('two people at one laptop and one alone: each of them moves only their own, and a menu of the lobby stops the game for all', async ({ browser, baseURL }) => {
   const it = await open(browser, baseURL, [ADA, { name: 'Dora', input: 'controller', pad: 0, with: 'Ada' }, CEM]);
-  await start(it, 'Cem');
-  for (const name of ['Ada', 'Cem']) await inMode(it, name, 'game');
+  await startStill(it, 'Cem', 'Ada', ['Ada', 'Cem']);
   const { own } = await at(it, 'Ada');
   expect(own).toHaveLength(2);
   const before = (await at(it, 'Cem')).players;
+  await goOn(it, 'Ada', ['Ada', 'Cem']);
   it.hold('Dora', { left: [1, 0] });
   await expect.poll(async () => Math.abs((await at(it, 'Cem')).players[own[1]!]!.x - before[own[1]!]!.x), SLOW).toBeGreaterThan(40);
   it.hold('Dora');
   expect(Math.abs((await at(it, 'Cem')).players[own[0]!]!.x - before[own[0]!]!.x)).toBeLessThan(5);
 
-  it.pause('Ada');
-  await expect.poll(async () => (await at(it, 'Cem')).paused, SLOW).toBe(true);
-  it.resume('Ada');
-  await expect.poll(async () => (await at(it, 'Cem')).paused, SLOW).toBe(false);
+  await stop(it, 'Ada', ['Cem']);
+  await goOn(it, 'Ada', ['Cem']);
   it.check();
 });
 
@@ -154,13 +169,13 @@ test('an old page loads itself again, and a line that breaks brings back the sam
   await it.reload('Ada');
   await expect.poll(() => old).toBe(false);
   await inMode(it, 'Ada', 'lobby');
-  await start(it, 'Ada');
-  await inMode(it, 'Ada', 'game');
+  await startStill(it, 'Ada', 'Cem', ['Ada', 'Cem']);
   const { own } = await at(it, 'Ada'), time = () => it.frame('Ada').then((f) => f.evaluate(() => (window as any).__ROTBOX__.sim.time as number));
   cut();
   await expect(it.game('Ada').locator('#netStatus')).toBeVisible();
   await expect(it.game('Ada').locator('#netStatus')).toBeHidden(SLOW);
   const before = await time();
+  await goOn(it, 'Cem', ['Ada', 'Cem']);
   await expect.poll(time, SLOW).toBeGreaterThan(before);
   expect(await at(it, 'Ada')).toMatchObject({ own, mode: 'game' });
   it.check();
@@ -193,8 +208,10 @@ test('a silent loss of connection shows the sign and comes back into the same pl
   await it.page('Ada').waitForTimeout(500);
   expect(await time()).toBe(frozenAt);
 
+  await stop(it, 'Cem', ['Cem']);
   await it.page('Ada').context().setOffline(false);
   await expect(sign).toBeHidden(SLOW);
+  await goOn(it, 'Cem', ['Ada', 'Cem']);
   await expect.poll(time, SLOW).toBeGreaterThan(frozenAt);
   expect(await at(it, 'Ada')).toMatchObject({ own, mode: 'game' });
   const before = (await at(it, 'Cem')).players[own[0]!]!.x;
@@ -208,6 +225,8 @@ test('on a small phone lying on its side, messages about newcomers stay off the 
   const it = await open(browser, baseURL, [BEN]);
   await it.page('Ben').setViewportSize({ width: 780, height: 360 });
   await frames(await it.frame('Ben') as unknown as Page, 6);
+  // Each message goes away after a few seconds, on a slow machine the first one before the second one is there. Here they stay until they are measured.
+  await (await it.frame('Ben')).evaluate(() => { const { remove } = Element.prototype; Element.prototype.remove = function () { if (this.parentElement?.id !== 'toasts') remove.call(this); }; });
   expect(await it.join(ADA)).toBe(true);
   expect(await it.join(CEM)).toBe(true);
   const toasts = it.game('Ben').locator('#toasts > div');
