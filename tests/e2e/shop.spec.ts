@@ -797,7 +797,60 @@ for (const lang of ['en', 'de']) test(`the notice about the next wave never move
   }
 });
 
+/**
+ * The next level of the first weapon can be paid, that of the second one still has to be learnt, and the coins are short for the first ability.
+ * Then what every place says without its colours, and whatever is cut off or sticks out.
+ */
+async function raises(page: Page, weapon = 'flamer'): Promise<void> {
+  await page.evaluate((id) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.weapons = [{ id, tier: 1, xp: 99999 }, { id: 'bat', tier: 1, xp: 5 }]; p.offers[0].sold = true; } }, weapon);
+  await frames(page);
+  const price = await page.locator('.arsenal [data-gear="0"] strong').first().textContent();
+  await page.evaluate((n) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = n; p.abilities[0].tier = 4; } }, Number(price));
+  await frames(page);
+}
+const signs = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.arsenal')].map((all) => [...all.querySelectorAll<HTMLElement>('.held')].slice(0, 3).map((e) => {
+  const seen = (what: string) => [...e.querySelectorAll<HTMLElement>(what)].filter((x) => x.checkVisibility()), cut = (x: HTMLElement) => getComputedStyle(x).display !== 'inline' && x.scrollWidth > x.clientWidth + 1;
+  const { right, bottom } = e.getBoundingClientRect(), out = (x: HTMLElement) => x.getBoundingClientRect().right > right + 1 || x.getBoundingClientRect().bottom > bottom + 1;
+  return { rise: seen('.rise').map((x) => x.textContent).join(), filled: seen('.rise').some((x) => getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)'), lacks: seen('.lacks, .say').some((x) => /missing|fehlen/.test(x.textContent!) && x.textContent!.match(/[1-9]/) !== null), bar: seen('.learn:not(.full)').length, wrong: seen(':scope > *, .up > *').filter((x) => cut(x) || out(x)).map((x) => `${x.className}: ${x.textContent}`) };
+})));
+const AT_ONCE = [{ rise: 'II', filled: true, lacks: false, bar: 0, wrong: [] }, { rise: '', filled: false, lacks: false, bar: 1, wrong: [] }, { rise: 'V', filled: false, lacks: true, bar: 0, wrong: [] }];
+for (const lang of ['en', 'de']) for (const n of [1, 2, 4]) test(`what can have its next level is seen at once, and not by its colour alone: ${n} (${lang})`, async ({ page }) => {
+  await page.goto(`/?seed=5&lang=${lang}`);
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  await page.evaluate((k) => { (window as any).padCount = k; }, n);
+  for (let i = 0; i < n; i++) await press(page, i, 0);
+  await startLocal(page);
+  await openShop(page);
+  await raises(page);
+  for (const [width, height] of [[1920, 1080], [1280, 720], [1024, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    await frames(page, 6);
+    await shot(page, `raise-${n}-${width}-${lang}`);
+    expect.soft(await signs(page), `${width}`).toEqual(Array(n).fill(AT_ONCE));
+  }
+  // Bought, it is back to normal at once
+  const own = page.locator('.arsenal').first().locator('[data-gear="2"]');
+  await page.evaluate(() => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = 9999; p.abilities[0].tier = 4; } });
+  await expect(own).not.toHaveClass(/poor/);
+  await own.click();
+  await expect(own).toHaveClass(/perfect/);
+  await expect(own.locator('.rise')).toHaveCount(0);
+});
+
 test.describe('on a phone', () => {
+  for (const lang of ['en', 'de']) test(`what can have its next level is seen at once (${lang})`, async ({ page }) => {
+    await page.goto(`/?seed=5&lang=${lang}`);
+    await expect(page.locator('body')).toHaveClass(/loaded/);
+    await startLocal(page);
+    await openShop(page);
+    await raises(page);
+    for (const [width, height] of [[832, 384], [740, 360]] as const) {
+      await page.setViewportSize({ width, height });
+      await frames(page, 6);
+      await shot(page, `raise-phone-${width}-${lang}`);
+      expect.soft(await signs(page), `${width}`).toEqual([AT_ONCE]);
+    }
+  });
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 832, height: 384 } });
   for (const lang of ['en', 'de']) test(`offers in two columns, all stats at once, the buttons always in sight (${lang})`, async ({ page }) => {
     await page.goto(`/?seed=5&lang=${lang}`);

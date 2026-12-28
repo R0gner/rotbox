@@ -564,6 +564,7 @@ export const de: Messages = {
     gear: {
       place: (n) => `Waffe ${n}`, goes: 'Würde ersetzt', level: (n) => `Stufe ${n}`,
       unlocked: (level) => `Stufe ${level} freigespielt`,
+      lacking: 'fehlen',
       onTheWay: (percent, level, waves) => `${percent} bis Stufe ${level}${waves ? `, etwa ${waves === 1 ? 'eine Welle' : `${waves} Wellen`}` : ''}`,
       perfect: 'Höchste Stufe', improve: (level) => `Auf ${level} verbessern`, improveIt: 'Verbessern', locked: 'Erst mehr benutzen',
       learning: 'Benutz sie, bis der Balken voll ist.',

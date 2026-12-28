@@ -652,6 +652,8 @@ export const en = {
     gear: {
       place: (n: string) => `Weapon ${n}`, goes: 'Would be replaced', level: (n: string) => `Level ${n}`,
       unlocked: (level: string) => `Level ${level} unlocked`,
+      /** Behind the number of coins that somebody does not have yet */
+      lacking: 'missing',
       /** waves: about how many more, if that can be said */
       onTheWay: (percent: string, level: string, waves: number | null) => `${percent} to level ${level}${waves ? `, about ${waves === 1 ? 'one wave' : `${waves} waves`}` : ''}`,
       perfect: 'Highest level', improve: (level: string) => `Upgrade to ${level}`, improveIt: 'Upgrade', locked: 'Use it more first',
