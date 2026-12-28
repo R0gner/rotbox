@@ -395,6 +395,8 @@ export const de: Messages = {
       closed: 'Das Spiel wurde beendet.',
       taken: 'Auf diesem Platz spielt schon jemand anderes.',
       moved: 'Du spielst jetzt auf einer anderen Seite.',
+      refused: 'Dieses Spiel lässt dich nicht mitspielen.',
+      idle: 'Eine halbe Stunde lang hat niemand etwas gemacht, deshalb wurde das Spiel beendet.',
     },
   },
 

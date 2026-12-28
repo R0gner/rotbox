@@ -1301,7 +1301,8 @@ export class Sim {
 
   // ── Zombies ──────────────────────────────────────────────────────
 
-  private buildHash(): void {
+  /** Who is near whom. Every step does it, and whoever has just loaded a game: computer players look around before the first step. */
+  buildHash(): void {
     const { cellStart, cellItems, zcell, zx, zy, zn } = this;
     cellStart.fill(0);
     for (let i = 0; i < zn; i++) {

@@ -4,8 +4,9 @@
  */
 import type { Known } from 'couchgames-sdk/net';
 import { Room, type SavedRoom } from '../../server/room';
-import { BULLET_ARRAYS, ZOMBIE_ARRAYS, loadSimHeader, saveSimHeader, sound } from '../sim/save';
+import { BULLET_ARRAYS, ZOMBIE_ARRAYS, loadMinds, loadSimHeader, saveSimHeader, sound } from '../sim/save';
 import { toCharacter } from '../sim/content';
+import type { Minds } from '../sim/bot';
 import { MAX_BULLETS, MAX_ZOMBIES, type Sim } from '../sim/sim';
 import { MAX_PLAYERS, cleanProfile, readSettings } from './protocol';
 
@@ -88,25 +89,26 @@ const record = (v: unknown): Raw => (typeof v === 'object' && v !== null && !Arr
 const whole = (v: unknown, least = 0, most = 0xffffffff): v is number => Number.isInteger(v) && (v as number) >= least && (v as number) <= most;
 /** Everything about the room apart from the game, which loadSimHeader() reads. It comes from a page, so nothing in it is taken as it is. null: no room looks like that */
 export function readRoom(v: unknown): SavedRoom | null {
-  const { seed, match, run, frame, pauseSeconds, shopTicks, counted, chars, settings, settled, pause, barred, members, sim } = record(v);
+  const { seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars, settings, settled, pause, barred, members, bots, sim } = record(v);
   if (typeof match !== 'string' || match.length > 64) return null;
-  if (!whole(seed) || !whole(run, 0, 255) || !whole(pauseSeconds, 0, 255) || !whole(frame) || !whole(shopTicks) || !whole(counted)) return null;
+  if (!whole(seed) || !whole(run, 0, 255) || !whole(pauseSeconds, 0, 255) || !whole(frame) || !whole(shopTicks) || !whole(counted) || !whole(unused)) return null;
   if (!Array.isArray(chars) || chars.length > MAX_PLAYERS || !Array.isArray(members) || members.length > MAX_PLAYERS) return null;
   const game = record(sim), count = sim ? (Array.isArray(game.players) ? game.players.length : 0) : MAX_PLAYERS;
   const people = members.map(record), tokens = new Set(people.map((m) => m.token)), seats = people.flatMap((m) => (Array.isArray(m.own) ? (m.own as unknown[]) : [null]));
   if (tokens.size < people.length || new Set(seats).size < seats.length || !seats.every((pid) => whole(pid, 0, count - 1))) return null;
-  if (!people.every((m) => typeof m.token === 'string' && m.token && m.token.length <= 64 && whole(m.awayFor) && whole(m.idle) && whole(m.asked, 0, 255) && whole(record(m.known).page) && whole(record(m.known).n))) return null;
+  if (!people.every((m) => typeof m.token === 'string' && m.token && m.token.length <= 64 && whole(m.awayFor) && whole(m.silent) && whole(m.idle) && whole(m.asked, 0, 255) && whole(record(m.known).page) && whole(record(m.known).n))) return null;
   const p = record(pause), b = record(barred), index = (n: unknown) => whole(n, -1, people.length - 1), pid = (n: unknown) => whole(n, 0, MAX_PLAYERS - 1);
   if (pause && !(index(p.memberIdx) && pid(p.pid) && (p.left === null || whole(p.left)) && whole(p.open))) return null;
   if (barred && !(index(b.memberIdx) && pid(b.pid) && pid(b.by) && whole(b.left))) return null;
   return {
-    seed, match, run, frame, pauseSeconds, shopTicks, counted, chars: Array.from(chars, toCharacter), settings: readSettings(settings), settled: settled === true,
+    seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars: Array.from(chars, toCharacter), settings: readSettings(settings), settled: settled === true,
     pause: pause ? (p as unknown as SavedRoom['pause']) : null, barred: barred ? (b as unknown as SavedRoom['barred']) : null,
     members: people.map((m) => ({
       token: m.token as string, there: m.there === true, own: m.own as number[], profiles: (m.own as number[]).map((_, i) => cleanProfile(Array.isArray(m.profiles) ? m.profiles[i] : null)),
-      awayFor: m.awayFor as number, idle: m.idle as number, asked: m.asked as number, known: m.known as Known,
+      awayFor: m.awayFor as number, silent: m.silent as number, idle: m.idle as number, asked: m.asked as number, known: m.known as Known,
     })),
-    sim: sim ?? null,
+    // Looked at once there is a game, see loadMinds()
+    bots: bots as Minds, sim: sim ?? null,
   };
 }
 
@@ -141,6 +143,10 @@ export function decodeCheckpoint(buf: Uint8Array, makeSeed: () => number): Room 
     sim.bpx.set(sim.bx); sim.bpy.set(sim.by);
     sim.zn = zn;
     sim.bn = bn;
+    sim.buildHash();
+    const minds = loadMinds(header.bots, sim);
+    if (!minds) return null;
+    header.bots = minds;
   }
 
   return Room.restore(header, sim, makeSeed);

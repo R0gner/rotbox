@@ -61,10 +61,11 @@ export class OnlineGame implements Game {
     };
   }
 
-  join(place: number, hello: unknown): boolean {
+  join(place: number, hello: unknown): boolean | ErrorCode {
     const visit = readVisit(hello), { players, chars, profiles } = (hello ?? {}) as Record<string, unknown>;
     this.room ??= new Room(this.at.seed, this.at.pauseSeconds ?? PAUSE_SECONDS, visit && new Guests());
-    if (this.room.visited !== !!visit) return false;
+    // A visit has no code that anybody could know
+    if (this.room.visited !== !!visit) return 'notFound';
     // Whoever comes too early in a visit waits in here until somebody has left
     if (visit) { this.arrive(place, visit, SILENT); return true; }
     return this.room.join(SILENT, String(place), count(players), list(chars), list(profiles)) !== 'full';
@@ -116,4 +117,6 @@ export class OnlineGame implements Game {
   /** A visit stays on the server: the keys of its people are nobody else's business */
   get quiet(): boolean { return !!this.room && !this.room.visited && this.room.quiet; }
   get playing(): boolean { return !!this.room?.playing; }
+  /** The lobby of a visit knows how long it is there, and its pages would come back at once by themselves */
+  get idle(): number { return this.room && !this.room.visited ? this.room.unused : 0; }
 }

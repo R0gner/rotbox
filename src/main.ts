@@ -702,12 +702,15 @@ async function boot(): Promise<void> {
       },
       end: (error) => {
         if (away) { endVisit(error); return; }
-        ui.toast(t.online.errors[error], true);
+        const stays = error === 'idle' || error === 'refused';
+        if (!stays) ui.toast(t.online.errors[error], true);
         sound.ui('no');
         // The newer page goes back there by itself
         if (error === 'version') keepPlace();
         net = null;
-        if (error === 'notFound' || error === 'lost' || error === 'closed') { invited = ''; gesture.address(location.pathname + location.search); }
+        if (error === 'notFound' || error === 'lost' || error === 'closed' || error === 'idle') { invited = ''; gesture.address(location.pathname + location.search); }
+        // Nobody may be looking right now, so this waits for them
+        if (stays) { endOnline(error); return; }
         if (mode === 'connecting') stopConnecting(); else title();
       },
     });
@@ -750,6 +753,10 @@ async function boot(): Promise<void> {
       location.reload();
       return;
     }
+    endOnline(error);
+  }
+  /** Says why until somebody goes back */
+  function endOnline(error: ErrorCode): void {
     endGame();
     ui.connecting(t.online.errors[error]);
     setMode('connecting');
