@@ -3,6 +3,8 @@ import type { Forked } from '../../sim/rung';
 
 /** Nothing on the page of a choice is longer than this, in no language */
 export const LINE_MOST = 45;
+/** The same for everything that is said at a glance outside of a choice: an item with both halves, what an ability does */
+export const GLANCE_MOST = 60;
 
 export interface LevelText {
   /** The form has a name of its own. Left out: the one of the level before. */
