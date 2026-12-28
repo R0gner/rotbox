@@ -98,14 +98,14 @@ describe('Choosing', () => {
 describe('Every way of a weapon with two forms', () => {
   it('has numbers, rules and looks of its own, and gets stronger all the way', () => {
     for (const id of forked) for (const tier of [2, 3, 4]) for (const rung of formsOf(id, tier)) {
-      expect(weaponAt(id, rung).damage, `${id} ${rung}`).toBeGreaterThan(0);
+      if (weapon(id).kind !== 'tool') expect(weaponAt(id, rung).damage, `${id} ${rung}`).toBeGreaterThan(0);
       expect(levelPower(id, rung), `${id} ${rung}`).toBeGreaterThan(0);
       // What hurts by itself may be paid for with a little of the factor, but never below level I
       expect(levelPower(id, rung), `${id} ${rung}`).toBeGreaterThanOrEqual(levelPower(id, 1) * 0.85);
       expect(Object.keys(rulesOf(id, rung)).length).toBeGreaterThan(0);
-      // A shield neither shoots nor strikes: it is seen by what goes on around it. A flare or a bottle is a unit
+      // A shield or tool neither shoots nor strikes: it is seen by what goes on around it. A flare or a bottle is a unit
       const { bullet, strike, units, frame, forms } = looksOf(id, rung);
-      expect(bullet ?? strike ?? units ?? (weapon(id).kind === 'shield' ? frame ?? forms : null), `${id} ${rung}`).toBeTruthy();
+      expect(bullet ?? strike ?? units ?? (weapon(id).kind === 'shield' || weapon(id).kind === 'tool' ? frame ?? forms : null), `${id} ${rung}`).toBeTruthy();
     }
   });
   it('draws what is special about a mode bit by bit, and hears its highest bit', () => {
@@ -121,7 +121,8 @@ describe('Every way of a weapon with two forms', () => {
 
 describe('The levels of one way', () => {
   for (const id of forked) it(`${id}: none of them touches what another one counts, sets or marks`, () => {
-    expect(formsOf(id, 4).flatMap((rung) => clashes(weapon(id).kind === 'shield' ? 'knight' : 'engineer', id, rung))).toEqual([]);
+    const char = weapon(id).kind === 'shield' ? 'knight' : id === 'trap' ? 'builder' : id === 'defib' ? 'medic' : 'engineer';
+    expect(formsOf(id, 4).flatMap((rung) => clashes(char, id, rung))).toEqual([]);
   });
   it('are caught if they do', () => {
     const counts: WeaponRules = { attack(s) { s.p.beat[s.slot] = (s.p.beat[s.slot] + 1) % 3; if (!s.p.beat[s.slot]) s.mode |= 1; } }, marks: WeaponRules = { hit(sim, _b, z) { mark(sim, z, 0, 'pistol', 2); return false; } };

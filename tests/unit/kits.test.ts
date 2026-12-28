@@ -62,7 +62,7 @@ describe('Utility and special', () => {
         expect(s.levelUp(0, place), char).toBe(false);
       }
       for (const place of [0, 1] as const) if (weapon(p.weapons[place].id).kind === 'tool') {
-        for (let tier = 2; tier <= MAX_WEAPON_TIER; tier++) expect(s.levelUp(0, place), char).toBe(true);
+        for (let tier = 2; tier <= MAX_WEAPON_TIER; tier++) expect(s.levelUp(0, place, tier), char).toBe(true);
         expect([p.weapons[place].tier, s.levelUp(0, place)], char).toEqual([MAX_WEAPON_TIER, false]);
       }
     }

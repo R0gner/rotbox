@@ -20,7 +20,7 @@ const MODES = [0, 1 | 2, 4 | 8, 16 | 32];
 export function clashes(char: CharacterId, id: WeaponId, rung: number, way: readonly WeaponRules[] = wayTo<WeaponRules>(levelsOf(id) as readonly WeaponRules[], rung), seconds = 40): string[] {
   const s = scene(char, { weapon: [id, rung] }), { sim, p } = s, rng = new Rng(9);
   // A shield does nothing without bites, and strikes back with the other hand
-  const shield = weapon(id).kind === 'shield', slot = shield ? 1 : 0;
+  const shield = weapon(id).kind === 'shield', tool = weapon(id).kind === 'tool', slot = shield ? 1 : 0;
   if (shield) { p.weapons = [{ id: 'sword', tier: 1 }, p.weapons[0]]; sim.fillWeapons(p); sim.god = false; p.guard = shieldOf(p)!.max; }
   p.stats.endless = 0;
   const beats = way.map(() => 0), modes = way.map(() => 0), marks = way.map(() => false);
@@ -47,9 +47,10 @@ export function clashes(char: CharacterId, id: WeaponId, rung: number, way: read
     let held = 0, input: PlayerInput = { mx: 0, my: 0, ax: 1, ay: 0, buttons: 0 };
     for (let n = 0; n < seconds * 60; n++) {
       // Whoever has fallen is replaced, by one who dies at once or one who lasts, and every second all of them stand ahead again
-      if (sim.zn < 6) { s.dummy(p.x + 60, p.y, rng.next() < 0.5 ? 30 : 700); if (rng.next() < 0.5) sim.zstun[sim.zn - 1] = 0; }
-      if (n % 60 === 0) for (let i = 0; i < sim.zn; i++) { const a = rng.range(-0.15, 0.15), far = rng.range(45, 260); sim.zx[i] = sim.zpx[i] = p.x + Math.cos(a) * far; sim.zy[i] = sim.zpy[i] = p.y + Math.sin(a) * far; }
+      if (sim.zn < 6) { s.dummy(p.x + (id === 'trap' ? 20 : 60), p.y, rng.next() < 0.5 ? 30 : 700); if (rng.next() < 0.5) sim.zstun[sim.zn - 1] = 0; }
+      if (n % 60 === 0) for (let i = 0; i < sim.zn; i++) { const a = rng.range(-0.15, 0.15), far = id === 'trap' ? rng.range(0, 120) : rng.range(45, 260); sim.zx[i] = sim.zpx[i] = p.x + Math.cos(a) * far; sim.zy[i] = sim.zpy[i] = p.y + Math.sin(a) * far; }
       if (held-- <= 0) { held = 10 + rng.int(0, 60); input = { mx: rng.int(-1, 1), my: 0, ax: 1, ay: 0, buttons: rng.next() < 0.8 ? BTN_PRIMARY : rng.next() < 0.4 ? BTN_RELOAD : 0 }; }
+      if (tool) input = { ...input, buttons: n % 12 === 0 ? BTN_PRIMARY : 0 };
       if (shield) {
         input.buttons = (input.buttons & ~BTN_RELOAD) | (held % 40 < 28 ? BTN_SECONDARY : 0);
         p.hp = p.stats.maxHp;

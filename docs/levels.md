@@ -157,10 +157,12 @@ Arena: opponents are neither held nor pushed away. A hit is enough for Red Line,
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Nail Gun | A blow that hits nobody drives a nail into the ground 46 ahead that holds the first one on it for 1.2 s, 3 at most and only one in a place | a nail gun at the side of the head; a big shining nail | a clean "tock" |
+| II B | Dead Blow | A blow that hits only one enemy deals 75 % extra damage | a brass collar on the head; a heavy burst on the target | a heavy anvil clang |
 | III | Foreman | A blow goes on for 90 behind an own wall at 0.8, without hurting the wall, and in the open for 90 behind whoever it hit at 0.3 | dust and splinters jump out behind | wood booming |
-| IV | **Master Builder** | Every tenth kill, of the builder with it or of anybody within 160 of an own wall, drops a plank: walking over it repairs the closest wall by 35 % and makes the next blow golden, which throws a whole row of 175 | a golden hammer with a level in the handle whose bubble moves | a gong of brass |
+| III B | Jackhammer | Swings much faster (0.34 s instead of 0.55 s) | yellow pneumatic trim on the head; quick golden arcs | a rapid pneumatic clack |
+| IV | **Master Builder** | Every fifth kill, of the builder with it or of anybody within 160 of an own wall, drops a plank: walking over it repairs the closest wall by 35 % and makes the next blow golden, which throws a whole row of 175 | a golden hammer with a level in the handle whose bubble moves | a gong of brass |
 
-Arena: nobody has time for planks. Every fifth hit makes the next blow golden.
+Arena: Dead Blow adds 35 % instead of 75 %. Nobody has time for planks: every fifth hit makes the next blow golden.
 
 Level III only worked with a wall, so it goes on behind whoever is hit as well. Kills with the hammer count anywhere, or level IV would be nothing without walls.
 
@@ -489,22 +491,26 @@ Arena: sparks need a crowd, frost does nothing on top, Shish Kebab flies further
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Spring | The first one on it is thrown onto the thickest crowd within 140 and stuns for 0.5 s where it comes down. It is ready again after 5 s. A boss is only held | a coil under the spikes that is up while it is ready | a spring, then a thud |
-| III | Linked | A wire to the closest own trap within 160 cuts whoever crosses it | a wire between them that trembles | a hum |
-| IV | **Assembly Line** | Every trap sends a saw along its wire and back, one on its own around its rim | a round blade on a rail | a sawmill |
+| II B | Wolf Trap | Steel jaws snap shut on the first one for 19 damage and hold it for 1.5 s, ready again after 4 s | toothed steel jaws around the rim that open and shut | a heavy iron snap |
+| III | Clothesline | A wire between two own traps within 160 cuts whoever crosses it | a wire between them that trembles | a hum |
+| III B | Booby Trap | Every 1.2 s it fires an iron dart at the nearest enemy within 175 for 8 damage | a small brass launcher on the plate; iron darts flying out | a sharp twang |
+| IV | **Assembly Line** | Every trap sends a saw along its wire and back, or around its rim when alone or without a wire | a round blade on a rail | a sawmill |
 
-Arena: nobody is thrown, the coil holds the opponent for a moment. The saw does half.
+Arena: nobody is thrown, Spring holds the opponent for a moment; Wolf Trap, Booby Trap and Assembly Line deal half damage (Wolf Trap holds for 0.4 s).
 
-Wires and saws wear a trap down like its spikes do, and the spikes do less from level II on than they did: 1.05, 1.2 and 1.3 instead of 1.25, 1.7 and 2.3 (`TRAP_POWER`). There is no limit to the number of traps.
+Wires, jaws, darts and saws wear a trap down like its spikes do, and the spikes do less from level II on than they did: 1.05, 1.2 and 1.3 instead of 1.25, 1.7 and 2.3 (`TRAP_POWER`). There is no limit to the number of traps.
 
 **defib**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Live Wire | Whoever was shocked passes it on once, at 0.3, to somebody within 10 who is not stunned, within 1.4 s | small sparks jump along | a crackle that travels |
-| III | Aftershock | Every shock throws back whoever is within 85 of the medic, and a friend who is brought back stands in one of 175 that stuns for 1 s | a white ring | a heartbeat, then the shock |
+| II B | Heartstopper | The first target takes 50 % extra shock damage and is stunned for 0.5 s | a heavy red charge; a bright gold bolt on the target | a deep heavy jolt |
+| III | Clear! | Every shock throws back whoever is within 85 of the medic, and a friend who is brought back stands in one of 175 that stuns for 1 s | a white ring | a heartbeat, then the shock |
+| III B | Pacemaker | Recharges much faster (4 s instead of 5 s) | a blue pulse ring on discharge | a crisp recharge chime |
 | IV | **Lazarus Machine** | The shock leaves a heart for 5 s, one at a time. It beats once a second and shocks 3 close to it. A killing blow against the medic or a friend within 110 of it leaves 1 health instead, once every 30 s | a heart of light on the ground with waves, pale while it cannot hold anybody | a heartbeat that everybody hears |
 
-Arena: the heart only shocks, at half strength.
+Arena: Live Wire chains onto the opponent at 0.25 without stun, Heartstopper adds 40 % without extra stun, and the heart only shocks at half strength.
 
 Level III was only about reviving and did nothing for a medic alone. Without the 30 s the heart would have made immortal: the defibrillator is ready again long before it stops beating.
 
@@ -882,7 +888,7 @@ What several packages need and what is therefore built centrally: numbers per le
 
 ## Two forms to choose from
 
-A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: every weapon except hammer, trap and defib. Those have one form per level, and nothing about them changes.
+A weapon has two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. Every weapon in the game now has two forms at II and III; none has only one form any more.
 
 ### A choice at a glance
 
@@ -1030,11 +1036,7 @@ What travels through the code instead of the level is the rung (`src/sim/rung.ts
 
 ### Several at the same time
 
-Every group is one name for all of its files, and nobody else writes there:
-
-| Group | Weapons still with one form |
-|---|---|
-| `support` | hammer, trap, defib |
+Every group is one name for all of its files, and nobody else writes there. All weapons across all groups now have two forms at levels II and III (none is left with only one form).
 
 - A group owns `src/sim/levels/<group>.ts`, `src/render/levels/<group>.ts`, `src/i18n/levels/en/<group>.ts` and `de/<group>.ts`, `tools/icons/drawings/levels_<group>.py`, its icons, and `tests/unit/levels/<group>.test.ts`. One agent per group, never two.
 - **Shared, one line each, merged by hand if need be:** `tools/levels/oneform.json` (own ids only), the tables of this file (own rows only), `tests/unit/levels/duels.test.ts` (own tests at the end), and `ZONES`, `UNITS` and `src/sim/bot.ts` where a rule needs them.

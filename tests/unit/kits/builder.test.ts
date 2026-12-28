@@ -455,7 +455,7 @@ describe('spike trap', () => {
       s.wave = 12;
       (s as unknown as { openShop: () => void }).openShop();
       p.money = 1e6;
-      expect([s.levelUp(0, 1), p.weapons[1].tier]).toEqual([true, 2]);
+      expect([s.levelUp(0, 1, 2), p.weapons[1].tier]).toEqual([true, 2]);
       for (const [n, o] of p.offers.entries()) if (o.kind === 'weapon') {
         seen.add(weapon(o.id).cat);
         for (const slot of [0, 1] as const) s.buy(0, n, slot);

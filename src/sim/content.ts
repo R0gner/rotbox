@@ -493,7 +493,7 @@ export const builtShare = (u: { life: number; state?: number }) => Math.min(1, M
 export const CROWDING = { turret: 0.25, springplate: 0.25, mine: 0.25, wall: 0.05, trap: 0.1 };
 /** What a spike trap does and lasts, compared with ZONES.spikes, by the tier of the weapon */
 export const TRAP_POWER = [0.9, 1.05, 1.2, 1.3];
-export const trapPower = (tier: number) => nth(TRAP_POWER, tier);
+export const trapPower = (tier: number) => nth(TRAP_POWER, tierIn(tier)) * (tierIn(tier) > 1 ? levelPower('trap', tier) : 1);
 /**
  * The hop of the builder: a leap over their own walls and over zombies, not over trucks. extra: it goes this much further
  * where it would otherwise come down on something. least: a shorter one is not worth it and does not begin.
@@ -1050,9 +1050,9 @@ export const packShare = (tier: number): number => nth([1, 0.9, 0.75, 0.55, 1], 
  * next one. The shock has its own.
  */
 export const REVIVE = { seconds: [3.75, 3, 2.3, 1.75], reach: 46, health: [0.2, 0.3, 0.42, 0.55], invuln: 1.5, cooldown: [22, 18, 14, 10.5] };
-export const reviveSeconds = (tier: number) => nth(REVIVE.seconds, tier);
-export const reviveHealth = (tier: number) => nth(REVIVE.health, tier);
-export const reviveCooldown = (tier: number, cdr: number) => nth(REVIVE.cooldown, tier) * cooldownFactor(cdr);
+export const reviveSeconds = (tier: number) => nth(REVIVE.seconds, tierIn(tier));
+export const reviveHealth = (tier: number) => nth(REVIVE.health, tierIn(tier));
+export const reviveCooldown = (tier: number, cdr: number) => nth(REVIVE.cooldown, tierIn(tier)) * cooldownFactor(cdr);
 /**
  * The defibrillator tapped: a bolt at the first one in front (up to angle off the aim) or else at the closest around,
  * which goes on to the closest one within jump, until it has hit as many as targets says. By tier: reach of the first
@@ -1060,8 +1060,11 @@ export const reviveCooldown = (tier: number, cdr: number) => nth(REVIVE.cooldown
  */
 export const DEFIB = { angle: 0.7, jump: 110, reach: [200, 215, 230, 245], targets: [4, 5, 6, 8], damage: [20, 28, 37, 42], stun: [0.45, 0.6, 0.8, 1] };
 /** What it does in a wave, before what makes somebody stronger */
-export const shockDamage = (tier: number, w: number): number => nth(DEFIB.damage, tier) * gearScale(w);
-export const shockOf = (tier: number) => ({ reach: nth(DEFIB.reach, tier), targets: nth(DEFIB.targets, tier), damage: nth(DEFIB.damage, tier), stun: nth(DEFIB.stun, tier) });
+export const shockOf = (tier: number) => ({
+  reach: nth(DEFIB.reach, tierIn(tier)), targets: nth(DEFIB.targets, tierIn(tier)),
+  damage: nth(DEFIB.damage, tierIn(tier)) * (tierIn(tier) > 1 ? levelPower('defib', tier) : 1), stun: nth(DEFIB.stun, tierIn(tier)),
+});
+export const shockDamage = (tier: number, w: number): number => shockOf(tier).damage * gearScale(w);
 /** The tier of the defibrillator somebody has, 0: none, so they cannot bring back the fallen */
 export const rescuer = (p: { weapons: readonly { id: WeaponId; tier: number }[] }): number => p.weapons.find((w) => w.id === 'defib')?.tier ?? 0;
 /**
