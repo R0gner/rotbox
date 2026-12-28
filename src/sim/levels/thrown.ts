@@ -65,8 +65,8 @@ export const FLOP = { r: 80, damage: 0.15, knock: 160, duel: 0.5 };
 /** The giant axe: damage, speed, range, push and how wide it is */
 export const RAGNAROK = { every: 3, damage: 1.1, speed: 430, range: 430, knock: 260, bulk: 32 };
 
-/** Ticks at the farthest point, a cut every so many of them, how far and how hard */
-export const HOVER = { ticks: 36, every: 12, r: 52, damage: 0.4, duel: 0.5 };
+/** Ticks at the farthest point and the same in seconds (sim.ts is not there yet when the table below is read), a cut every so many of them, how far and how hard */
+export const HOVER = { ticks: 36, seconds: 0.6, every: 12, r: 52, damage: 0.4, duel: 0.5 };
 /** How much faster it comes home */
 const YOYO = { faster: 1.3 };
 /** How much of the steps of its owner it follows, in units per second */
@@ -442,7 +442,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       {
-        purpose: 'one', preview: { far: 290, seconds: 2.6 }, facts: { extra: [HOVER.ticks / HOVER.every, HOVER.damage], radius: HOVER.r, lasts: HOVER.ticks * TICK }, duel: { extra: [HOVER.ticks / HOVER.every, HOVER.damage * HOVER.duel] },
+        purpose: 'one', preview: { far: 290, seconds: 2.6 }, facts: { extra: [HOVER.ticks / HOVER.every, HOVER.damage], radius: HOVER.r, lasts: HOVER.seconds }, duel: { extra: [HOVER.ticks / HOVER.every, HOVER.damage * HOVER.duel] },
         power: 1.2, fly: hover,
         or: { purpose: 'speed', facts: { next: ROUND }, power: 0.92, fly: hurries, ends: caught },
       },
