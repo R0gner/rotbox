@@ -111,7 +111,7 @@ describe('The second forms against another player', () => {
     expect(all[0]!.took / plain!.took).toBeCloseTo(levelPower('wand', 19) / levelPower('wand', 3), 2);
   });
 
-  it('Quick Follow-Up: a hit is enough for the next shot to come sooner', () => {
+  it('Next, Please: a hit is enough for the next shot to come sooner', () => {
     const d = duel('survivor', 'rifle', 10, 120);
     d.step(1, FIRE); d.step(8);
     const missed = duel('survivor', 'rifle', 10, 120, 300);
@@ -122,7 +122,7 @@ describe('The second forms against another player', () => {
     expect(NEXT.duel).toBeGreaterThan(0.5);
   });
 
-  it('Take Aim: after a moment of waiting a shot hits half as hard again', () => {
+  it('Deep Breath: after a moment of waiting a shot hits half as hard again', () => {
     const d = duel('survivor', 'rifle', 19, 120), shot = () => { d.hold(); const before = d.lost(); d.step(1, FIRE); d.step(12); return d.lost() - before; };
     const plain = shot();
     d.step(80);
@@ -130,7 +130,7 @@ describe('The second forms against another player', () => {
     expect(d.events.flatMap((e) => (e.t === 'shot' ? [e.mode ?? 0] : []))).toEqual([0, AIMED]);
   });
 
-  it('Direct Hit: less than half on top, and nothing for whoever only stands beside', () => {
+  it('Knuckle Sandwich: less than half on top, and nothing for whoever only stands beside', () => {
     const shot = (rung: number, off: number) => { const d = duel('survivor', 'launcher', rung, 120, off); d.step(1, FIRE); d.step(60); return { took: d.lost() / levelPower('launcher', rung), kinds: kinds(d.events) }; };
     const hit = shot(10, 0);
     expect(hit.kinds).toContain(GRENADE.direct);
@@ -139,7 +139,7 @@ describe('The second forms against another player', () => {
     expect(shot(10, 300).kinds).toEqual([]);
   });
 
-  it('Knockdown and Sky High stop an opponent for a moment, but not again right away', () => {
+  it('Rug Pull and Liftoff stop an opponent for a moment, but not again right away', () => {
     for (const id of ['shotgun', 'launcher'] as const) {
       const d = duel('survivor', id, id === 'shotgun' ? 3 : 19, 90);
       let most = 0, stopped = 0;
