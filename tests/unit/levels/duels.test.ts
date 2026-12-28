@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPONS, levelPower, type CharacterId, type WeaponId } from '../../../src/sim/content';
 import { AIM, AIMED, DIRECT, GRENADE, HOT, NEXT, RIFLE, SHOVING } from '../../../src/sim/levels/guns';
+import { GUMS, HOME, SAW } from '../../../src/sim/levels/heavy';
 import { CURSE, DREAD, WAND } from '../../../src/sim/levels/undead';
 import { BOLT, BOW_FORM, CRANK, OPENING, SHARDS, SPLINTER, THIRD } from '../../../src/sim/levels/hunt';
 import { FANNED, PISTOL, TWICE } from '../../../src/sim/levels/pistol';
@@ -247,5 +248,30 @@ describe('The second forms against another player', () => {
     for (const [before, after] of [[2, 3], [10, 11]] as const) expect(round(after) / round(before), `rifle ${after}`).toBeGreaterThan(1.15);
     // Nor is the last level a step back
     for (const [before, after] of [[3, 4], [11, 12]] as const) expect(arrow(after), `bow ${after}`).toBeGreaterThan(arrow(before));
+  });
+
+  it('The heavy weapons find nobody behind, nobody dead and nobody close: every form does something else instead', () => {
+    const swings = (id: 'bat' | 'sledge' | 'chainsaw', rung: number, times = 1, far = 45) => { const d = duel('tank', id, rung, far); return { all: attacks(d, times, id === 'chainsaw' ? 2 : 12), d }; };
+    const took = (id: 'bat' | 'sledge' | 'chainsaw', rung: number) => swings(id, rung).all[0]!.took;
+    // Billiards pushes, Tooth Fairy stops them, but not all the time
+    expect(swings('bat', 2).all[0]!.pushed).toBeGreaterThan(swings('bat', 10).all[0]!.pushed * 1.3);
+    expect(took('bat', 10) / levelPower('bat', 10) / (took('bat', 2) / levelPower('bat', 2))).toBeCloseTo(1 + GUMS.duel, 1);
+    const fairy = duel('tank', 'bat', 10, 45);
+    let stopped = 0;
+    for (let n = 0; n < 240; n++) { fairy.hold(); fairy.step(1, FIRE); if (fairy.o.stun > 0) stopped++; }
+    expect(stopped).toBeGreaterThan(5);
+    expect(stopped).toBeLessThan(80);
+    // A home run is half as hard again, no more
+    const runs = swings('bat', 3, 5).all;
+    expect(runs[4]!.took / runs[0]!.took).toBeCloseTo(HOME.duel, 2);
+    // Nutcracker is harder than the level before, Watermelon reaches further
+    for (const [before, after] of [[2, 3], [10, 11]] as const) expect(took('sledge', after) / took('sledge', before), `sledge ${after}`).toBeGreaterThan(1.15);
+    const edge = WEAPONS.sledge.range! + 40;
+    // Only the crack still gets there
+    expect(swings('sledge', 19, 1, edge).all[0]!.took).toBeGreaterThan(swings('sledge', 3, 1, edge).all[0]!.took * 5);
+    // Bear Hug is for those who are close, Red Line needs only a hit
+    expect(took('chainsaw', 19)).toBeGreaterThan(swings('chainsaw', 19, 1, 70).all[0]!.took * 1.2);
+    const line = swings('chainsaw', 3, 3).d;
+    expect(kinds(line.events)).toContain(SAW.rev);
   });
 });

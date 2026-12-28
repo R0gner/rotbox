@@ -57,7 +57,7 @@
 @media (max-height: 800px) {
   .wide .col > .arsenal { gap: 4px; } .wide .held.weapon { gap: 3px 8px; padding: 4px 8px; } .wide .held { --icon: 34px; font-size: 12px; } .wide .held .what > b { font-size: 14px; } .wide .up { min-height: 22px; font-size: 12.5px; } .wide .held.ability { min-height: 34px; padding: 2px 8px; --icon: 26px; } .wide .new { -webkit-line-clamp: 2; }
 }
-@media (max-height: 620px) { .wide .new { -webkit-line-clamp: 1; } .wide .stash { min-height: 27px; } }
+@media (max-height: 700px) { .wide .new { -webkit-line-clamp: 1; } .wide .stash { min-height: 27px; } }
 /* Two next to each other in a window that is not large: the offers are as narrow as with four */
 @container col (max-width: 760px) {
   .wide .page { font-size: 12.5px; }
