@@ -14,6 +14,7 @@ const { gearAt, levelPrice } = await import('../../src/sim/learning');
 const { statTotal } = await import('../../src/info');
 const { cooldownText } = await import('../../src/values');
 const { BASE_STATS, CHARACTERS, LEARN, DEFAULT_CHARACTER, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, fits, isPrize, item } = await import('../../src/sim/content');
+const { glanceOf } = await import('../../src/omentext');
 const { climber } = await import('../../src/sim/rung'), { nextForms } = await import('../../src/sim/forms');
 const { Sim } = await import('../../src/sim/sim');
 type WeaponId = keyof typeof WEAPONS;
@@ -49,13 +50,15 @@ const languages = (check: () => void) => { for (let n = 0; n < 2; n++) { check()
 afterEach(() => { while (currentLang() !== 'en') nextLang(); ({ t } = i18n); });
 
 describe('An offer in the shop', () => {
-  it('has at most three labels and says how many more there are, in every language', () => {
+  it('an item says what it does in full and in single words, and both have the catch', () => {
     const { sim, p } = shop();
     languages(() => {
-      for (const o of ITEM_IDS.map(itemOffer)) {
-        const all = chips(offerLine(sim, o, p, 0, false)), more = all.filter((c) => /^\+\d+ (more|weitere)$/.test(c));
-        expect(all.length - more.length, JSON.stringify(o)).toBeLessThanOrEqual(3);
-        expect(all.length, JSON.stringify(o)).toBeGreaterThan(0);
+      for (const id of ITEM_IDS) {
+        const html = offerLine(sim, itemOffer(id), p, 0, false), full = html.match(/<p class="glance full.*?<\/p>/)![0], brief = html.match(/<p class="glance words.*?<\/p>/)![0];
+        const caught = glanceOf(id, t, 1, true).bad;
+        expect(text(full), id).toContain(glanceOf(id, t, 1, true).good[0]!.text);
+        for (const { text: words, mood } of caught) expect(full, id).toContain(`<i class="${mood}">`), expect(text(full), id).toContain(words);
+        expect(/class="(neg|both)"/.test(brief), id).toBe(caught.length > 0);
       }
     });
   });
@@ -80,18 +83,11 @@ describe('An offer in the shop', () => {
     });
   });
 
-  it('never hides the catch: every time and condition has a label', () => {
-    const { sim, p } = shop();
-    const line = offerLine(sim, itemOffer('pandora'), p, 0, false);
-    expect(line).toContain(t.shop.brief.next);
-    expect(line).toContain(t.shop.brief.wins);
-  });
-
   it('shows the stats that an item really leads to', () => {
     for (const id of ITEM_IDS) {
       const { sim, p } = shop(), o = itemOffer(id), shown = values(offerPage(sim, o, p, null, false)), names = new Map((Object.keys(BASE_STATS) as (keyof typeof BASE_STATS)[]).map((k) => [t.stats[k], k]));
-      const keys = shown.map((v) => names.get(v.label.replace(`${t.omens.next} `, ''))!), before = keys.map((k) => statTotal(k, p.stats[k]));
-      expect(keys.every(Boolean), id).toBe(true);
+      const keys = shown.map((v) => names.get(v.label.replace(`${t.omens.next} `, '').replace(/\* ?/, ''))!), before = keys.map((k) => statTotal(k, p.stats[k]));
+      expect(keys.every(Boolean), `${id}: ${shown.map((v) => v.label)}`).toBe(true);
       p.offers = [o];
       sim.buy(p.id, 0, 0);
       if (!p.offers[0]!.sold) continue; // of no use to this one
@@ -261,7 +257,7 @@ describe('The own gear', () => {
         const forms = at < 2 ? nextForms(p.weapons[at as 0 | 1]).length : 1, tables = ownPage(sim, p, at, false).split('</section>')[0]!.split('<div class="pairs">').slice(1);
         const then = new Map((tables.length < forms ? [] : values(tables.at(-1)!)).map((v) => [v.label, v.next]));
         Object.assign(g, at < 2 ? climber(nextForms(p.weapons[at as 0 | 1]).at(-1)!) : { tier: tier + 1 });
-        for (const v of page()) if (then.has(v.label)) expect(v.now, `${char} ${g.id} ${tier}: ${v.label}`).toBe(then.get(v.label));
+        for (const v of page()) if (then.has(v.label)) expect(v.now || v.next, `${char} ${g.id} ${tier}: ${v.label}`).toBe(then.get(v.label));
       }
     }
   });

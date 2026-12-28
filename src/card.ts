@@ -3,7 +3,7 @@ import { t } from './i18n';
 import { icon } from './icons';
 import { about, carries, partsOf, starter, statTotal, type Owner } from './info';
 import { num } from './markup';
-import { BASE_STATS, CHARACTERS, weapon, type CharacterId, type Stats } from './sim/content';
+import { BASE_STATS, CHARACTERS, weapon, type AbilityId, type CharacterId, type Stats } from './sim/content';
 import { STAT_GROUPS, weaponPower } from './statinfo';
 import { words } from './words';
 
@@ -43,7 +43,8 @@ export function detailPage(id: CharacterId, seat: number, arena: boolean, owner:
   const c = CHARACTERS[id], own = owner ?? { gear: starter(id), wave: 0 };
   const thing = (kind: 'weapon' | 'ability' | 'passive', what: string, role: string) => {
     const { picture = '', name = '', key = '', desc = '', rows = [] } = partsOf(kind, what, own);
-    return `<section><header${about(kind, what, seat)}>${picture}<span><b>${name}</b><small>${role}</small></span>${key}</header><p>${desc}</p>${values(rows.slice(0, kind === 'ability' ? MOST + 1 : MOST))}</section>`;
+    const short = kind === 'ability' ? `<p><strong>${words(arena).abilities[what as AbilityId].short}</strong></p>` : '';
+    return `<section><header${about(kind, what, seat)}>${picture}<span><b>${name}</b><small>${role}</small></span>${key}</header>${short}<p>${desc}</p>${values(rows.slice(0, kind === 'ability' ? MOST + 1 : MOST))}</section>`;
   };
   const roles = [t.actions.primary, t.actions.secondary], { stats } = starter(id), said = words(arena).stats;
   const different = STAT_GROUPS.flat().filter((k) => stats[k] !== BASE_STATS[k]);

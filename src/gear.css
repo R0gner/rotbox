@@ -106,7 +106,7 @@
 /* Below the bar of a browser: a whole card fits at once */
 @media (max-height: 350px) { .touch .forms-two canvas { aspect-ratio: 3.4; } .touch .forms-two.exact button { gap: 1px; padding: 3px 8px; font-size: 12px; } .touch .forms-two.exact button > :is(b, .purpose.large) { font-size: 14px; } .touch .forms-two .pairs { font-size: .88em; line-height: 1.15; row-gap: 0; } }
 /* Several players with hardly any room: the four with levels come first, the items are in the details */
-@container col (max-width: 260px) { .offer .what { line-height: 16px; row-gap: 0; } .offer p i { line-height: 14px; } .arsenal { gap: 3px; } .arsenal .held { padding: 2px 3px; gap: 0 2px; } .up > .icon { display: none; } }
+@container col (max-width: 260px) { .offer .what { line-height: 16px; row-gap: 0; } .touch #shop .offer .what { line-height: 16px; row-gap: 0; } .offer p i { line-height: 14px; } .arsenal { gap: 3px; } .arsenal .held { padding: 2px 3px; gap: 0 2px; } .up > .icon { display: none; } }
 @media (max-height: 520px) {
   body:not(.touch) .col:not(:only-child) .held { flex: 1 1 0; height: 36px; padding: 0 2px; } body:not(.touch) .col:not(:only-child) .stash { display: none; }
 }

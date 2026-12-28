@@ -10,7 +10,7 @@ import { statTotal } from './info';
 import { chosenForms, formIcon, formName, levelName, lineOf, purposeWord, whatIsNew } from './levelwords';
 import { coins, num, roman, sign } from './markup';
 import { fightKnown, type Wanted } from './measure';
-import { catches, coloured, effectsOf } from './omentext';
+import { catches, coloured, effectsOf, glanceOf, statSign, type Glimpse } from './omentext';
 import { helps } from './sim/benefit';
 import { MAX_WEAPON_TIER, MEDKIT_HEAL, STAT_FLAG, fits, isGood, item, medkitShare, weapon, type AbilityId, type ItemId, type Stats, type WeaponId } from './sim/content';
 import { nextForms } from './sim/forms';
@@ -25,13 +25,12 @@ export type Slot = 0 | 1;
 export type Mood = 'pos' | 'neg' | '';
 /** One value before and after. by: how much that is, why: what it means. ratio: how many times as much, if it can be told */
 export interface Line { label: string; now: string; next: string; by: string; mood: Mood; why?: string; ratio?: number }
-/** One of the labels of a line. lead: the time or the condition of it */
-interface Chip { text: string; mood: Mood | 'goes' | 'form' | 'dim'; lead?: string }
+/** One of the labels of a weapon */
+interface Chip { text: string; mood: Mood | 'goes' | 'form' | 'dim' }
 export type WeaponOffer = Offer & { kind: 'weapon' };
 
 /** It is not known yet: the fights are still being tried out, see fightsFor() */
 export const PENDING = '…';
-const MOST_CHIPS = 3;
 
 // ── What can be bought ─────────────────────────────────────────────
 
@@ -112,7 +111,7 @@ function itemLines(sim: Sim, id: ItemId, p: Player): Line[] {
   const line = (k: keyof Stats, passes: boolean): Line => {
     const now = p.stats[k], then = after.stats[k], gain = counted(k, then).total - counted(k, now).total, flag = STAT_FLAG.has(k);
     return {
-      label: `${passes ? `<i class="brief">${said.omens.next}</i> ` : ''}${said.stats[k]}`, now: statTotal(k, now) || NONE, next: statTotal(k, then) || NONE,
+      label: `${passes ? `<i class="brief">${said.omens.next}</i> ` : ''}${statSign(k)}${said.stats[k]}`, now: statTotal(k, now) || NONE, next: statTotal(k, then) || NONE,
       by: gain && !flag ? sign(k, gain) : '', mood: isGood(k, then - now) ? 'pos' : 'neg', why: explain(said, k, after, sim.wave, arena),
     };
   };
@@ -131,14 +130,26 @@ function weaponChips(sim: Sim, o: WeaponOffer, p: Player): Chip[] {
   const said = !comparable(old, next) ? shieldWords(old, next) : known(fightsOfDeal(d, p)) ? weaponWords(old, next, other(d, p), p.stats, shareOf(sim, p)) : [{ text: PENDING, mood: '' as const }];
   return [goes, ...said.map(({ text, mood }): Chip => ({ text, mood: mood || 'dim' })), ...(form ? [{ text: `${form} ${purposeWord(next.id, rungOf(next))}`, mood: 'form' } as const] : [])];
 }
-/** Of every time and condition something, and that first: nobody must miss the catch where there is little room */
-function itemChips(sim: Sim, id: ItemId): Chip[] {
-  const said = words(!!sim.arena), groups = effectsOf(id, { stats: { ...said.stats, ...t.statsShort }, omens: { ...said.omens, shift: t.shop.brief.shift } }, sim.wave), longest = Math.max(...groups.map((g) => g.all.length));
-  const all = Array.from({ length: longest }, (_, n) => groups.flatMap((g) => g.all[n] ? [{ when: g.when, ...g.all[n] }] : [])).flat();
-  const chips = all.slice(0, MOST_CHIPS).map(({ when, text, mood }, i): Chip => ({ text, mood, ...(when !== 'always' && when !== all[i - 1]?.when && { lead: t.shop.brief[when] }) }));
-  return all.length > MOST_CHIPS ? [...chips, { text: t.shop.more(num(all.length - MOST_CHIPS)), mood: 'dim' }] : chips;
+/** About as wide as a half is in pixels, in full or in single words. n: with how many of its words */
+const wide = (all: readonly Glimpse[], lead = '', n = all.length, letter = 7.5) => all.reduce((sum, x, i) => sum + (i < n ? x.text.length * letter : 0) + (x.more ? 33 : 25), lead ? (lead.length + 2) * letter : 0);
+/** In how narrow a line a half still has all of its words, see .fit in style.css. In a narrower one its first word stays. */
+const FITS = [155, 175, 200] as const;
+/** One row for both halves, where that is all there is */
+const ROW = 150;
+/**
+ * What an item does for me and what it costs, each half in its own colour: nobody must miss the catch. The numbers are in the details.
+ * It is there in full and in single words, style.css shows what there is room for, and only the pictures where not even the words fit.
+ */
+function itemHtml(sim: Sim, id: ItemId): string {
+  const { brief, ...full } = glanceOf(id, words(!!sim.arena), sim.wave, sim.players.filter((p) => !p.gone).length < 2);
+  const bits = (all: readonly Glimpse[]) => all.map(({ sign, text, mood, more = '' }) => `<i class="${mood}">${sign}&#8288;${more && `<u>${more}</u>`}<q>${text}</q></i>`).join(' ');
+  const half = (all: readonly Glimpse[], lead = '') => (all.length ? `<span class="fit${FITS.find((w) => wide(all, lead) <= w) ?? ''}">${lead && `<i class="lead">${lead}</i> `}${bits(all)}</span>` : '');
+  const line = ({ lead, good, bad }: typeof brief, look: string) => `<p class="glance ${look}">${half(good, lead)} ${half(bad)}</p>`;
+  const rows = Math.max(wide(full.good, full.lead), wide(full.bad)) <= 250 ? ' rows' : '';
+  const both = wide(brief.good, brief.lead) + wide(brief.bad), rest = wide(brief.good, '', 0) + wide(brief.bad), six = wide(brief.good, '', 0) + wide(brief.bad, '', 0);
+  return line(full, `full${rows}`) + line(brief, ['words', both > ROW && 'two', rest > ROW && 'crowd', six > 80 && 'more', six > 100 && 'most'].filter(Boolean).join(' '));
 }
-const chipsOf = (sim: Sim, o: Offer, p: Player): Chip[] => (o.kind === 'item' ? itemChips(sim, o.id) : o.sold ? [] : weaponChips(sim, o, p));
+const wordsOf = (sim: Sim, o: Offer, p: Player): string => (o.kind === 'item' ? itemHtml(sim, o.id) : `<p>${o.sold ? '' : weaponChips(sim, o, p).map(chipHtml).join('')}</p>`);
 
 // ── A line ─────────────────────────────────────────────────────────
 
@@ -164,7 +175,7 @@ function priceOf(sim: Sim, o: Offer, p: Player, poor: boolean): string {
 }
 /** Its state as classes */
 const stateOf = (sim: Sim, o: Offer, p: Player) => [o.sold && 'sold', !o.sold && !allowed(sim, p, o) && 'useless', !o.sold && o.price > p.money && 'poor', o.locked && 'locked'].filter(Boolean).join(' ');
-const chipHtml = ({ text, mood, lead }: Chip) => `<span>${lead ? `<i class="lead">${lead}</i>` : ''}<i class="${mood}">${text}</i></span>`;
+const chipHtml = ({ text, mood }: Chip) => `<span><i class="${mood}">${text}</i></span>`;
 
 /** At the end of the line, for the mouse and for fingers. Its room is always there. Whoever waits only sees what is locked. */
 function lockHtml(o: Offer, p: Player, row: number): string {
@@ -176,7 +187,7 @@ function lockHtml(o: Offer, p: Player, row: number): string {
 /** One offer in the overview. Whatever it is, it is as high as all others, see .offer in style.css */
 export function offerLine(sim: Sim, o: Offer, p: Player, row: number, poor: boolean): string {
   const c = cardOf(sim, o, p);
-  return `<div class="row offer r${c.rarity} ${stateOf(sim, o, p)}" data-row="${row}"><em>${c.picture}</em><div class="what"><b>${c.name}</b><small><span>${c.short}</span><span class="brief">${c.brief}</span></small><strong>${priceOf(sim, o, p, poor)}</strong><p>${chipsOf(sim, o, p).map(chipHtml).join('')}</p></div>${lockHtml(o, p, row)}</div>`;
+  return `<div class="row offer r${c.rarity} ${stateOf(sim, o, p)}" data-row="${row}"><em>${c.picture}</em><div class="what"><b>${c.name}</b><small${o.kind === 'item' && !p.items[o.id] ? ' class="first"' : ''}><span>${c.short}</span><span class="brief">${c.brief}</span></small><strong>${priceOf(sim, o, p, poor)}</strong>${wordsOf(sim, o, p)}</div>${lockHtml(o, p, row)}</div>`;
 }
 
 // ── The page ───────────────────────────────────────────────────────
