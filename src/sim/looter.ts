@@ -12,6 +12,7 @@ import { TICK, visible, type Sim } from './sim';
 const IN = 240;
 /** Around the edge, far enough from it that nobody is cornered there, and one in the middle */
 const PLACES = [[IN, IN], [0.5, IN], [-IN, IN], [IN, 0.5], [0.5, 0.5], [-IN, 0.5], [IN, -IN], [0.5, -IN], [-IN, -IN]] as const;
+export const LOOTER_PLACES = PLACES.length;
 const along = (v: number, size: number): number => (v === 0.5 ? size / 2 : (v + size) % size);
 /** Worked out anew every time it is needed, so there is nothing to save */
 const flow = new Int16Array(COLS * ROWS);

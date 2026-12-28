@@ -9,7 +9,7 @@ import {
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
-  cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
+  cratePower, isPrize, BARRELS, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
 } from './content';
 import type { BotSkill } from './bot';
 import { labDuel, labHit, labStep, opposes, type Lab } from './lab';
@@ -619,8 +619,8 @@ export class Sim {
       p.buttons = BTN_ALL;
     }
     planGenerator(this);
-    // A few explosive barrels as a tactical element
-    while (this.barrels.length < barrelsBeside(this)) {
+    // A few explosive barrels as a tactical element. On a field without places for them there are fewer
+    for (let tries = 0; tries < BARRELS.tries && this.barrels.length < barrelsBeside(this); tries++) {
       const c = this.rng.int(2, COLS - 3), r = this.rng.int(2, ROWS - 3), x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
       if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => Math.hypot(p.x - x, p.y - y) < 170) || posts(this).some((o) => Math.hypot(o.x - x, o.y - y) < GENERATOR.room)) continue;
       this.barrels.push({ x, y, hp: 12, kind: drawBarrel(this) });
@@ -1410,7 +1410,8 @@ export class Sim {
     const base = (this.spawnTotal / waveSpawnSeconds(this.wave)) * (1 + this.omen.rush / 100);
     const surge = 1 + 0.7 * Math.sin(this.phaseT * 0.55 - 1);
     this.spawnAcc += TICK * base * surge * (this.zn < 6 * crowdOf(this.omen) ? 2.5 : 1);
-    while (this.spawnAcc >= 1 && this.toSpawn > 0 && this.zn < 2000) {
+    // Never more at once than fit on the field, even if there is no place for any of them
+    for (let tries = 0; tries < MAX_ZOMBIES && this.spawnAcc >= 1 && this.toSpawn > 0 && this.zn < 2000; tries++) {
       this.spawnAcc--;
       const at = this.spawnPoint(300);
       if (!at) continue;

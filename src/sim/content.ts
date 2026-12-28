@@ -1600,8 +1600,8 @@ const wavePay = (w: number) => curve(PURSE, w) + waveBonus(w);
 /** Share of that for the waves somebody has missed */
 const LATECOMER = 0.85;
 
-/** Barrels at the start of a wave: base, one more every so many waves, at most so many more. Shares of them that are cold and electric. */
-export const BARRELS = { base: 4, more: 4, every: 3, ice: 0.25, volt: 0.25 };
+/** Barrels at the start of a wave: base, one more every so many waves, at most so many more. Shares of them that are cold and electric. tries: looking for places for all of them. */
+export const BARRELS = { base: 4, more: 4, every: 3, ice: 0.25, volt: 0.25, tries: 1000 };
 /** The cold one: how far, how long zombies cannot move (the big ones less, see daze) and are slower afterwards. player: as a stun of the arena, with its limit */
 export const ICE = { radius: 150, seconds: 2, after: 1.5, player: 1.2 };
 /** The electric one: how far the first bolt goes and the others, how many it hits, and what is left of the damage every time. player: damage to those, who stand in its way */

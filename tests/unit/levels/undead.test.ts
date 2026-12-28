@@ -758,6 +758,7 @@ describe('Blood and ghosts everywhere', () => {
     s.p.stock = [21, 14];
     s.p.after = [1.5, 3.25];
     s.sim.zfear[at(s, id)] = 1.5;
+    s.sim.zx[0] = s.sim.zy[0] = 100; // the one that keeps the wave going is outside, where no saved run has any
     const loaded = loadSim(JSON.parse(JSON.stringify(saveSim(s.sim))))!;
     for (const p of [snapshot(s).players[0]!, loaded.players[0]!]) expect([p.stock, p.after]).toEqual([[21, 14], [1.5, 3.25]]);
     expect(loaded.zfear[loaded.zid.indexOf(id)]).toBe(1.5);

@@ -349,7 +349,7 @@ const sent = (sim: Sim, by: number, x: number, y: number, a: number, many: numbe
   }
 };
 function sendAll(s: Strike): void {
-  const { sim, p, slot, tier } = s, many = p.beat[slot];
+  const { sim, p, slot, tier } = s, many = Math.min(LICH.most, p.beat[slot]);
   if (!many) return;
   p.beat[slot] = 0;
   s.mode |= MANY;
