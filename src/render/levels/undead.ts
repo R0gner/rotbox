@@ -30,8 +30,9 @@ function drawn(r: Renderer, x: number, y: number, a: number, far: number, tint: 
 }
 /** Two rows of teeth that snap shut */
 function jaws(r: Renderer, x: number, y: number, a: number, tint: number, size: number): void {
-  for (const s of [-1, 1]) r.emit({ tex: r.atlas.extra.jaw!, x: x - Math.sin(a) * s * 11 * size, y: y + Math.cos(a) * s * 11 * size, vx: Math.sin(a) * s * 95 * size, vy: -Math.cos(a) * s * 95 * size, rot: a + (s < 0 ? 0 : Math.PI), life: 0.16, size, tint, drag: 6 });
-  r.emit({ tex: r.atlas.glow, x, y, life: 0.12, size: 0.35 * size, tint, glow: true });
+  for (const s of [-1, 1]) r.emit({ tex: r.atlas.extra.jaw!, x: x - Math.sin(a) * s * 15 * size, y: y + Math.cos(a) * s * 15 * size, vx: Math.sin(a) * s * 88 * size, vy: -Math.cos(a) * s * 88 * size, rot: a + (s < 0 ? 0 : Math.PI), life: 0.3, size, tint, drag: 5 });
+  ring(r, x, y, tint === 0xffffff ? SOUL : tint, 0.2, 2.4 * size, 0.26);
+  r.emit({ tex: r.atlas.glow, x, y, life: 0.22, size: 0.55 * size, tint: tint === 0xffffff ? SOUL : tint, glow: true });
 }
 
 // ── Raise Dead ─────────────────────────────────────────────────────
@@ -468,7 +469,7 @@ export const undead: LevelLooks = {
         gear: (g) => { for (const x of [12, 17]) rr(g, x, -3.4, 2.8, 6.8, 0.9, '#c9a24a', DARK, 0.8); },
         shot: flash(SOUL, 1.4),
         bullet: (r, b) => flyingSkull(r, b, SOUL, b.mode & (JOINED | WATCH) ? 0.78 : 1.15),
-        forms: { [SKULL.bite]: (r, e) => jaws(r, e.x, e.y, e.a, 0xffffff, 0.85) },
+        forms: { [SKULL.bite]: (r, e) => jaws(r, e.x, e.y, e.a, 0xffffff, 1.25) },
         sounds: { shot: effect('gun', 0.65, (s) => { howl(s, 1); clack(s, 6, 0.05, 0.055, 0.34); }, { room: 'near' }) },
         formSounds: { [SKULL.bite]: effect('strike', 0.2, (s) => { clack(s, 2, 0, 0.045, 0.8); s.squelch(0.1, 0.3, 480, 0.04); }, { trim: -3, gate: 70 }) },
         or: {
@@ -482,6 +483,12 @@ export const undead: LevelLooks = {
                 r.glow.put(r.atlas.cut, b.x - cx * 22, b.y - cy * 22, b.a, 1.2, 1.4, 0xffb848, 0.85);
                 r.glow.put(r.atlas.glow, b.x + cx * 8, b.y + cy * 8, 0, 0.3, 0.3, 0xffe498, 0.85);
               },
+            },
+          },
+          forms: {
+            [SKULL.hound](r, e) {
+              ring(r, e.x, e.y, 0xffb848, 0.2, 2.8, 0.24);
+              sparks(r, e.x, e.y, 0xffe498, 5, 140);
             },
           },
           modes: { [HOUND]: { shot: effect('gun', 0.62, (s) => { howl(s, 1.22); s.burst(0.32, 0.3, 'bandpass', 1400, 3200, 2.4, 0.02, 0.08); }, { room: 'near' }) } },
@@ -575,6 +582,12 @@ export const undead: LevelLooks = {
               },
             },
           },
+          forms: {
+            [STORM.wisp](r, e) {
+              ring(r, e.x, e.y, 0x98f6ff, 0.16, 2.4, 0.24);
+              sparks(r, e.x, e.y, 0x98f6ff, 4, 130);
+            },
+          },
           modes: { [WISP]: { shot: effect('gun', 0.58, (s) => { choir(s, 3, 1.24); s.burst(0.32, 0.28, 'bandpass', 1800, 3800, 3, 0, 0.06); }, { room: 'near', trim: -2, gate: 28 }) } },
         },
       },
@@ -607,6 +620,15 @@ export const undead: LevelLooks = {
                 r.glow.put(r.atlas.bullet, b.x - cx * 12, b.y - cy * 12, b.a, 2.4, 3.6, 0x5dffa0, 0.85, 1);
                 r.fxBatch.put(r.atlas.extra.wail!, b.x, b.y, b.a + Math.PI / 2, 0.78, 0.78, 0xe8d8ff, 0.9);
               },
+            },
+          },
+          forms: {
+            [STORM.slam](r, e) {
+              r.light(e.x, e.y, 260, 0xc77dff, 0.3);
+              ring(r, e.x, e.y, 0xc77dff, 0.25, 4.4, 0.3);
+              ring(r, e.x, e.y, SOUL, 0.15, 2.8, 0.24);
+              r.emit({ tex: r.atlas.extra.wail!, x: e.x, y: e.y - 6, vx: Math.cos(e.a) * 35, vy: Math.sin(e.a) * 35, life: 0.34, size: 1.15, grow: 0.6, tint: 0xe8d8ff, glow: true, drag: 2 });
+              sparks(r, e.x, e.y, 0xc77dff, 8, 190);
             },
           },
           modes: {

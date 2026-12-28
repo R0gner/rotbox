@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { meleeRange } from '../../../src/measure';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
-import { SHOCKWAVE, Z_BOSS, Z_BRUTE, abilityPower, byTier, throwDistance, type AbilityId, type WeaponId } from '../../../src/sim/content';
-import { BAT, COOKED, COOKED_SPEED, CRACK, DASHED, GRENADE, METEORS, RAMMED, SAW, SHOCK, SLEDGE, SMALL, blastRadius, heat, revs, slips, waltzing, windup } from '../../../src/sim/levels/heavy';
+import { SHOCKWAVE, Z_BOSS, Z_BRUTE, abilityPower, byTier, levelPower, throwDistance, weaponAt, type AbilityId, type WeaponId } from '../../../src/sim/content';
+import { BALL, BAT, COOKED, COOKED_SPEED, CRACK, DASHED, GRENADE, HOME, HOMER, HUG, MELON, METEORS, NUT, RAMMED, RUSH, SAW, SHOCK, SLEDGE, SMALL, TEE, blastRadius, heat, racing, slips, toothless, waltzing, windup } from '../../../src/sim/levels/heavy';
 import { COLS, TILE } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
-import { Sim, type PlayerInput } from '../../../src/sim/sim';
+import { Sim, TICK, type PlayerInput } from '../../../src/sim/sim';
 import { checkLevels } from './check';
 import { FIRE, scene, useOf, type Scene } from './scene';
 
@@ -41,58 +42,112 @@ function duel(give: { weapon?: [WeaponId, number]; ability?: [AbilityId, number]
   return { sim, p, o, step };
 }
 
+/** The four ways that lead to a level IV, and those of level III */
+const WAYS = [4, 12, 20, 28];
+/** One swing after the other at somebody who stays there. What each of them took, and its mode */
+function row(s: Scene, id: number, x: number, times: number): { took: number; mode: number }[] {
+  return Array.from({ length: times }, () => {
+    still(s, id, x); s.sim.zfly[at(s, id)] = 0;
+    const before = lost(s, id), from = s.events.length;
+    swing(s);
+    return { took: lost(s, id) - before, mode: (s.events.slice(from).find((e) => e.t === 'swing') as { mode?: number }).mode ?? 0 };
+  });
+}
+
 describe('Bat', () => {
-  it('II: whoever is knocked away knocks over the next one, for half of the damage', () => {
+  it('II Billiards: whoever is knocked away knocks over the next one, for half of the damage', () => {
     const next = (tier: number) => {
       const s = armed('bat', tier), first = s.dummy(955, 700), behind = s.dummy(1035, 700);
       swing(s); s.run(20);
       return { first: lost(s, first), behind: lost(s, behind), seen: s.forms(BAT.clash).length };
     };
-    expect(next(1).behind).toBe(0);
+    expect([next(1).behind, next(10).behind]).toEqual([0, 0]);
     const { first, behind, seen } = next(2);
     expect([behind / first, seen]).toEqual([expect.closeTo(0.5, 2), 1]);
   });
-  it('II: four of a swing at most send somebody over', () => {
+  it('II Billiards: four of a swing at most send somebody over', () => {
     const s = armed('bat', 2);
     for (let n = 0; n < 8; n++) { const a = (n - 3.5) * 0.12; s.dummy(900 + Math.cos(a) * 55, 700 + Math.sin(a) * 55); s.dummy(900 + Math.cos(a) * 130, 700 + Math.sin(a) * 130); }
     swing(s); s.run(20);
     expect(s.forms(BAT.clash).length).toBeLessThanOrEqual(4);
     expect(s.forms(BAT.clash).length).toBeGreaterThan(1);
   });
-  it('III: every fifth swing is a home run, and so is the first one after a second of rest', () => {
-    const s = armed('bat', 3), id = s.dummy(950, 700), done: number[] = [];
-    for (let n = 0; n < 6; n++) { still(s, id, 950); s.sim.zfly[at(s, id)] = 0; s.p.beat[0] = n ? s.p.beat[0] : 0; const before = lost(s, id); swing(s); done.push(lost(s, id) - before); }
-    expect(done.map((d) => Math.round((d / done[0]!) * 10) / 10)).toEqual([1, 1, 1, 1, 2.5, 1]);
-    const rest = armed('bat', 3);
-    rest.run(70);
-    expect(windup(rest.p.beat[0])).toBe(1);
+  it('II Tooth Fairy: whoever is hit cannot bite for two seconds, a boss for much less', () => {
+    const s = armed('bat', 10), id = s.dummy(950, 700), boss = s.dummy(955, 710, 1e6, Z_BOSS), bites = (i: number) => !toothless(s.sim, at(s, i));
+    expect([bites(id), bites(boss)]).toEqual([true, true]);
+    swing(s);
+    expect([bites(id), bites(boss), s.forms(BAT.tooth).length]).toEqual([false, false, 2]);
+    s.run(50);
+    expect([bites(id), bites(boss)]).toEqual([false, true]);
+    s.run(75);
+    expect(bites(id)).toBe(true);
   });
-  it('III: the first one it hits flies out of the field, a boss does not', () => {
-    const far = (type: number) => { const s = armed('bat', 3), id = s.dummy(950, 700, 1e6, type); s.run(70); still(s, id, 950); swing(s); s.run(40); return place(s, id).x; };
+  it('II Tooth Fairy: they stand right there and nobody loses any health', () => {
+    const hurt = (rung: number) => {
+      const s = armed('bat', rung), id = s.dummy(925, 700);
+      s.sim.god = false; s.p.hp = s.p.stats.maxHp; s.p.stats.dodge = s.p.stats.regen = 0;
+      swing(s);
+      s.p.invuln = 0;
+      for (let n = 0; n < 60; n++) { still(s, id, 925); s.sim.zstun[at(s, id)] = 0; s.run(1); }
+      return s.p.stats.maxHp - s.p.hp;
+    };
+    expect(hurt(10)).toBe(0);
+    expect(hurt(2)).toBeGreaterThan(0);
+  });
+  it('III Home Run: every fifth swing hits 2.5 times as hard, after either form of II', () => {
+    for (const rung of [3, 11]) {
+      const s = armed('bat', rung), all = row(s, s.dummy(950, 700), 950, 10);
+      expect(all.map((a) => Math.round((a.took / all[0]!.took) * 10) / 10), `${rung}`).toEqual([1, 1, 1, 1, HOME.damage, 1, 1, 1, 1, HOME.damage]);
+      expect(all.map((a) => a.mode), `${rung}`).toEqual([0, 0, 0, 0, HOMER, 0, 0, 0, 0, HOMER]);
+    }
+  });
+  it('III Home Run: one can see when it is ready, and it is still ready after a pause', () => {
+    const s = armed('bat', 3), id = s.dummy(950, 700);
+    row(s, id, 950, 3);
+    expect(windup(s.p, 0, 3)).toBe(false);
+    row(s, id, 950, 1);
+    s.run(120);
+    expect([windup(s.p, 0, 3), windup(s.p, 0, 4)]).toEqual([true, false]);
+  });
+  it('III Home Run: the first one it hits flies out of the field, a boss does not', () => {
+    const far = (type: number) => { const s = armed('bat', 3), id = s.dummy(950, 700, 1e6, type); row(s, id, 950, 5); s.run(40); return place(s, id).x; };
     expect(far(0)).toBeGreaterThan(1250);
     expect(far(Z_BOSS)).toBeLessThan(1000);
   });
-  it('IV: a home run sends a ball through five, every one of them harder than the last', () => {
-    const s = armed('bat', 4);
-    s.run(70);
-    s.dummy(950, 700);
-    const row = [1, 2, 3, 4, 5, 6].map((n) => s.dummy(950, 700 + n * 130));
-    swing(s); s.run(60);
-    const hurt = row.map((id) => lost(s, id));
-    expect(hurt[5]).toBe(0);
-    for (let n = 1; n < 5; n++) expect(hurt[n]! / hurt[n - 1]!).toBeCloseTo(1.2, 1);
-    expect([1, 2, 3, 4, 5].map((n) => s.forms(BAT.ball + n).length)).toEqual([1, 1, 1, 1, 1]);
+  it('III Rush Hour: the more it hits, the sooner the next swing comes, up to half as fast again', () => {
+    const wait = (rung: number, n: number) => { const s = armed('bat', rung); for (let k = 0; k < n; k++) s.dummy(945, 690 + k * 3); swing(s); return s.p.weaponCd[0]; };
+    for (const rung of [19, 27]) {
+      const none = wait(rung, 0);
+      expect(none / wait(rung, 1), `${rung}`).toBeCloseTo(1 + RUSH.each, 1);
+      expect(none / wait(rung, 3), `${rung}`).toBeCloseTo(1 + 3 * RUSH.each, 1);
+      expect(none / wait(rung, 9), `${rung}`).toBeCloseTo(1 + RUSH.most, 1);
+    }
+    expect(wait(3, 9)).toBeCloseTo(wait(3, 0), 5);
   });
-  it('IV: an ordinary swing has no ball', () => {
-    const s = armed('bat', 4);
-    s.dummy(950, 700); const other = s.dummy(950, 830);
-    swing(s); s.run(20);
-    expect([lost(s, other), s.forms(BAT.ball + 1).length]).toEqual([0, 0]);
+  it('IV Grand Slam: on every way the fifth swing sends a ball through five, each hit harder than the last', () => {
+    for (const rung of WAYS) {
+      const s = armed('bat', rung), id = s.dummy(950, 700);
+      expect(row(s, id, 950, 4).map((a) => a.mode & BALL), `${rung}`).toEqual([0, 0, 0, 0]);
+      expect(s.forms(BAT.ball + 1), `${rung}`).toHaveLength(0);
+      s.run(20);
+      still(s, id, 950);
+      const line = [1, 2, 3, 4, 5, 6].map((n) => s.dummy(950, 700 + n * 130));
+      swing(s); s.run(60);
+      const hurt = line.map((i) => lost(s, i));
+      expect(hurt[5], `${rung}`).toBe(0);
+      for (let n = 1; n < 5; n++) expect(hurt[n]! / hurt[n - 1]!, `${rung}`).toBeCloseTo(1.2, 1);
+      expect([1, 2, 3, 4, 5].map((n) => s.forms(BAT.ball + n).length), `${rung}`).toEqual([1, 1, 1, 1, 1]);
+    }
+  });
+  it('IV Grand Slam: the ball is as hard whether the swing was a home run or not', () => {
+    const ball = (rung: number) => { const s = armed('bat', rung), id = s.dummy(950, 700); row(s, id, 950, 4); s.run(20); still(s, id, 950); const other = s.dummy(950, 830); swing(s); s.run(20); return lost(s, other) / levelPower('bat', rung); };
+    expect(ball(4)).toBeGreaterThan(0);
+    expect(ball(4) / ball(20)).toBeCloseTo(1, 2);
   });
 });
 
 describe('Sledgehammer', () => {
-  it('II: a blow leaves a crack for two seconds, whoever steps on it stumbles once', () => {
+  it('II Pothole: a blow leaves a crack for two seconds, whoever steps on it stumbles once', () => {
     const s = armed('sledge', 2);
     swing(s);
     const id = s.dummy(1040, 700);
@@ -108,7 +163,7 @@ describe('Sledgehammer', () => {
     s.run(20);
     expect(lost(s, late)).toBe(0);
   });
-  it('II: three cracks at most, and nothing beside them', () => {
+  it('II Pothole: three cracks at most, and nothing beside them', () => {
     const s = armed('sledge', 2);
     for (let n = 0; n < 5; n++) { s.run(1); swing(s); }
     const beside = s.dummy(1000, 700 + CRACK.half + 60);
@@ -116,42 +171,65 @@ describe('Sledgehammer', () => {
     expect(s.forms(SLEDGE.crack)).toHaveLength(5);
     expect(lost(s, beside)).toBe(0);
   });
-  it('III: 60 % more on whoever is stunned, who stays where they are', () => {
-    const blow = (tier: number, stunned: boolean) => {
-      const s = armed('sledge', tier), id = s.dummy(960, 700);
-      s.sim.zstun[at(s, id)] = stunned ? 5 : 0;
+  it('II Tee Time: every blow drives a rock ahead that hits whoever stands behind its reach, four at most', () => {
+    const s = armed('sledge', 10), near = s.dummy(960, 700), line = [1040, 1080, 1120, 1160, 1200].map((x) => s.dummy(x, 700)), beside = s.dummy(1100, 780);
+    swing(s);
+    const blow = lost(s, near);
+    s.run(40);
+    expect(lost(s, near)).toBe(blow);
+    expect(line.map((id) => Math.round((lost(s, id) / blow) * 100) / 100)).toEqual([TEE.damage, TEE.damage, TEE.damage, TEE.damage, 0]);
+    expect([lost(s, beside), s.forms(SLEDGE.crack).length]).toEqual([0, 0]);
+  });
+  it('III Nutcracker: only the closest one is hit harder, after either form of II', () => {
+    for (const rung of [3, 11]) {
+      const s = armed('sledge', rung), far = s.dummy(975, 700), close = s.dummy(945, 705), beside = s.dummy(970, 720);
       swing(s);
-      return { hurt: lost(s, id), push: Math.abs(s.sim.zkx[at(s, id)]!) };
-    };
-    const [down, up, before] = [blow(3, true), blow(3, false), blow(2, true)];
-    expect(down.hurt / up.hurt).toBeCloseTo(1.6, 2);
-    expect([down.push < 1, up.push > 50, before.push > 50]).toEqual([true, true, true]);
+      expect([lost(s, close) / lost(s, far), lost(s, beside) / lost(s, far)], `${rung}`).toEqual([expect.closeTo(NUT.damage, 2), expect.closeTo(1, 2)]);
+      expect(s.forms(SLEDGE.nut), `${rung}`).toHaveLength(1);
+    }
   });
-  it('IV: hits heat the head, then a meteor comes down where one looks', () => {
-    const s = armed('sledge', 4), id = s.dummy(960, 700), far = s.dummy(1090, 700), wide = s.dummy(1090, 700 + METEORS.r + 60);
-    swing(s);
-    expect(heat(s.p.beat[0])).toBe(0.5);
-    swing(s); s.run(1);
-    expect(heat(s.p.beat[0])).toBe(1);
-    s.sim.zhp[at(s, id)] = 0;
-    s.run(150);
-    const before = lost(s, far);
-    swing(s);
-    expect([s.forms(SLEDGE.shadow).length, s.forms(SLEDGE.impact).length, heat(s.p.beat[0])]).toEqual([1, 0, 0]);
-    s.run(30);
-    expect(s.forms(SLEDGE.impact)).toHaveLength(1);
-    expect(lost(s, far)).toBeGreaterThan(before + 20);
-    expect(lost(s, wide)).toBe(0);
+  it('III Watermelon: whoever dies to a blow bursts over the others, and those do not burst again', () => {
+    for (const rung of [19, 27]) {
+      const s = armed('sledge', rung);
+      s.dummy(965, 700, 1);
+      const out = s.dummy(965, 700 + MELON.r - 25), weak = s.dummy(1000, 700 + MELON.r - 35, 1), far = s.dummy(1000, 700 + MELON.r * 2 - 30);
+      s.sim.zx[at(s, out)] = 850; s.sim.zy[at(s, out)] = 700;
+      still(s, weak, 1025, 700);
+      still(s, far, 1100, 700);
+      swing(s);
+      expect(s.forms(SLEDGE.splat), `${rung}`).toHaveLength(1);
+      expect([s.hp(weak), lost(s, out)], `${rung}`).toEqual([0, 0]);
+      const none = armed('sledge', rung);
+      none.dummy(965, 700);
+      swing(none);
+      expect(none.forms(SLEDGE.splat), `${rung}`).toHaveLength(0);
+    }
   });
-  it('IV: swinging at nobody stays cold', () => {
-    const s = armed('sledge', 4);
-    for (let n = 0; n < 6; n++) { s.run(1); swing(s); }
-    expect([heat(s.p.beat[0]), s.forms(SLEDGE.shadow).length]).toEqual([0, 0]);
+  it('III Watermelon: four of a blow at most', () => {
+    const s = armed('sledge', 19);
+    for (let n = 0; n < 9; n++) s.dummy(960, 670 + n * 7, 1);
+    swing(s);
+    expect(s.forms(SLEDGE.splat)).toHaveLength(MELON.most);
+  });
+  it('IV Meteor: on every way each blow heats the head, and the fifth calls one down where one looks', () => {
+    for (const rung of WAYS) {
+      const s = armed('sledge', rung), blows = Array.from({ length: 4 }, () => { swing(s); return heat(s.p, 0); });
+      expect(blows, `${rung}`).toEqual([0.25, 0.5, 0.75, 1]);
+      s.run(150);
+      const far = s.dummy(1090, 660), wide = s.dummy(1090, 700 + METEORS.r + 90);
+      const before = lost(s, far);
+      swing(s);
+      expect([s.forms(SLEDGE.shadow).length, s.forms(SLEDGE.impact).length, heat(s.p, 0)], `${rung}`).toEqual([1, 0, 0]);
+      s.run(30);
+      expect(s.forms(SLEDGE.impact), `${rung}`).toHaveLength(1);
+      expect(lost(s, far), `${rung}`).toBeGreaterThan(before + 20);
+      expect(lost(s, wide), `${rung}`).toBe(0);
+    }
   });
 });
 
 describe('Chainsaw', () => {
-  it('II: it holds three who are in it, but no boss', () => {
+  it('II Bulldog: it holds three who are in it, but no boss', () => {
     const s = armed('chainsaw', 2), ids = [-14, -5, 5, 14].map((y) => s.dummy(935, 700 + y)), boss = s.dummy(940, 700, 1e6, Z_BOSS);
     for (const id of [...ids, boss]) s.sim.zstun[at(s, id)] = 0;
     swing(s);
@@ -159,39 +237,62 @@ describe('Chainsaw', () => {
     expect(stun(s, boss)).toBeLessThanOrEqual(0);
     expect(ids.every((id) => lost(s, id) > 0)).toBe(true);
   });
-  it('III: every kill revs it up for two seconds, three times at most, and it saws faster', () => {
-    const s = armed('chainsaw', 3);
-    s.dummy(935, 700);
-    s.run(3, FIRE);
-    const slow = s.p.weaponCd[0];
-    for (let n = 0; n < 5; n++) { const id = s.dummy(935, 705); kill(s, id); }
-    expect([revs(s.p.beat[0]), s.forms(SAW.rev).length]).toEqual([3, 3]);
-    swing(s);
-    const wait = s.p.weaponCd[0];
-    expect(wait).toBeGreaterThan(0);
-    expect(wait).not.toBe(slow);
-    expect(s.p.kx).toBeGreaterThan(0);
-    s.run(125);
-    expect(revs(s.p.beat[0])).toBe(0);
-    s.p.weaponCd[0] = 0; swing(s);
-    expect(wait / s.p.weaponCd[0]).toBeCloseTo(0.64, 1);
+  it('II Giraffe: it reaches those that no other saw does, and holds nobody', () => {
+    const saw = (rung: number) => { const s = armed('chainsaw', rung), far = s.dummy(1000, 700), near = s.dummy(935, 700); s.sim.zstun[at(s, near)] = 0; swing(s); return { far: lost(s, far) > 0, held: stun(s, near) > 0 }; };
+    expect([saw(2), saw(10)]).toEqual([{ far: false, held: true }, { far: true, held: false }]);
+    // The shop says so as well
+    expect(meleeRange('chainsaw', 10) - meleeRange('chainsaw', 2)).toBe(weaponAt('chainsaw', 10).range! - weaponAt('chainsaw', 2).range!);
   });
-  it('III: somebody big revs it up as well', () => {
-    const s = armed('chainsaw', 3);
-    s.dummy(940, 700, 1e6, Z_BRUTE);
-    s.run(100, FIRE);
-    expect(s.forms(SAW.rev).length).toBeGreaterThan(0);
+  it('III Red Line: a kill makes it saw faster for two seconds, and another one starts them over', () => {
+    for (const rung of [3, 11]) {
+      const s = armed('chainsaw', rung);
+      s.dummy(935, 700);
+      s.run(3, FIRE);
+      swing(s);
+      const slow = s.p.weaponCd[0];
+      kill(s, s.dummy(935, 705)); kill(s, s.dummy(935, 705));
+      expect([racing(s.p, 0), s.forms(SAW.rev).length], `${rung}`).toEqual([true, 1]);
+      swing(s);
+      // The step of the swing itself is already off
+      expect((slow + TICK) / (s.p.weaponCd[0] + TICK), `${rung}`).toBeCloseTo(1.3, 1);
+      s.run(100);
+      expect(racing(s.p, 0), `${rung}`).toBe(true);
+      s.run(30);
+      expect(racing(s.p, 0), `${rung}`).toBe(false);
+    }
   });
-  it('IV: the third gear is a waltz that cuts behind its owner as well, for one second', () => {
-    const s = armed('chainsaw', 4), behind = s.dummy(865, 700);
-    s.run(2, FIRE);
-    expect(lost(s, behind)).toBe(0);
-    for (let n = 0; n < 3; n++) kill(s, s.dummy(935, 705));
-    expect([waltzing(s.p, 0), s.forms(SAW.waltz).length]).toEqual([true, 1]);
-    s.run(10, FIRE);
-    expect(lost(s, behind)).toBeGreaterThan(0);
-    s.run(60);
-    expect(waltzing(s.p, 0)).toBe(false);
+  it('III Red Line: a kill without sawing does nothing', () => {
+    const s = armed('chainsaw', 3);
+    s.run(30);
+    kill(s, s.dummy(935, 705));
+    expect(racing(s.p, 0)).toBe(false);
+  });
+  it('III Bear Hug: the closer somebody is, the harder it cuts, down to nothing on top at the tip', () => {
+    for (const rung of [19, 27]) {
+      const saw = (x: number) => { const s = armed('chainsaw', rung), id = s.dummy(900 + x, 700); swing(s); return lost(s, id); }, tip = weaponAt('chainsaw', rung).range! + 13;
+      expect(saw(28) / saw(tip), `${rung}`).toBeCloseTo(1 + HUG.more, 1);
+      expect(saw(28), `${rung}`).toBeGreaterThan(saw(50));
+      expect(saw(50), `${rung}`).toBeGreaterThan(saw(70));
+    }
+  });
+  it('IV Waltz: on every way the third kill spins it for one second, and it cuts behind its owner as well', () => {
+    for (const rung of WAYS) {
+      const s = armed('chainsaw', rung), behind = s.dummy(865, 700);
+      s.run(2, FIRE);
+      for (let n = 0; n < 2; n++) kill(s, s.dummy(935, 705));
+      s.run(5, FIRE);
+      expect([lost(s, behind), waltzing(s.p, 0)], `${rung}`).toEqual([0, false]);
+      kill(s, s.dummy(935, 705));
+      expect([waltzing(s.p, 0), s.forms(SAW.waltz).length], `${rung}`).toEqual([true, 1]);
+      s.run(10, FIRE);
+      expect(lost(s, behind), `${rung}`).toBeGreaterThan(0);
+      s.run(55);
+      expect(waltzing(s.p, 0), `${rung}`).toBe(false);
+      // From zero again
+      s.run(2, FIRE);
+      for (let n = 0; n < 2; n++) kill(s, s.dummy(935, 705));
+      expect(waltzing(s.p, 0), `${rung}`).toBe(false);
+    }
   });
 });
 

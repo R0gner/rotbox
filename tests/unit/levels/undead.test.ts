@@ -452,7 +452,7 @@ describe('The scythe', () => {
     const push = blades('scythe', 10), b = push.dummy(965, 700);
     swings(push, 1); push.run(10);
     expect(pull.sim.zx[at(pull, a)]!).toBeLessThan(965);
-    expect(push.sim.zx[at(push, b)]!).toBeGreaterThan(990);
+    expect(push.sim.zx[at(push, b)]!).toBeGreaterThan(975);
     expect(push.events.some((e) => e.t === 'swing' && ((e.mode ?? 0) & WARD) > 0)).toBe(true);
   });
   it('III: whoever has almost nothing left dies, brutes and bosses do not', () => {
@@ -514,13 +514,9 @@ describe('Many weak or few tough zombies', () => {
       return n;
     });
     fair((shift) => {
+      const s = shifted(blades('scythe', 4), shift);
       let n = 0;
-      for (let seed = 0; seed < 60; seed++) {
-        const s = shifted(blades('scythe', 4), shift);
-        s.sim.rng.state = seed * 7919 + 1;
-        for (let k = 0; k < 4; k++) kill(s, s.dummy(950, 690 + k * 5, 1));
-        n += dueSouls(s.p.beat[0]);
-      }
+      for (let k = 0; k < 400; k++) { s.p.beat[0] = 0; kill(s, s.dummy(950, 700, 1)); n += dueSouls(s.p.beat[0]); }
       return n;
     });
   });

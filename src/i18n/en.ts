@@ -610,8 +610,8 @@ export const en = {
   facts: {
     otherwise: 'Damage otherwise',
     labels: {
-      often: 'How often', same: 'How often', blocks: 'How often', draws: 'How often', after: 'Begins after', wait: 'Wait first', window: 'Time for it', shots: 'Shots at once', hit: 'Damage then', strikes: 'Hits up to', rate: 'Attack speed then', next: 'Next attack after', spread: 'Spread then', extra: 'Extra damage', deals: 'Damage of it', grows: 'More per hit', most: 'At most', far: 'At full range',
-      weak: 'Takes more from all', passes: 'Flies on', passesLast: 'With the last round', arc: 'Swing angle', range: 'Range then', reach: 'Gets as far as', radius: 'Radius', targets: 'Enemies at most', push: 'Pushes back', stun: 'Stuns for', flees: 'Runs away for', lasts: 'Lasts',
+      often: 'How often', same: 'How often', blocks: 'How often', kills: 'How often', draws: 'How often', after: 'Begins after', wait: 'Wait first', window: 'Time for it', shots: 'Shots at once', hit: 'Damage then', strikes: 'Hits up to', rate: 'Attack speed then', next: 'Next attack after', spread: 'Spread then', extra: 'Extra damage', deals: 'Damage of it', grows: 'More per hit', most: 'At most', far: 'At full range',
+      weak: 'Takes more from all', below: 'Below this health', passes: 'Flies on', passesLast: 'With the last round', arc: 'Swing angle', range: 'Range then', reach: 'Gets as far as', radius: 'Radius', targets: 'Enemies at most', push: 'Pushes back', stun: 'Stuns for', flees: 'Runs away for', lasts: 'Lasts',
       slow: 'Slows by', guard: 'Blocks an angle of', through: 'Gets through to you', friends: 'Gets through to friends', wears: 'A bite costs the shield', shares: 'Passed on to those around', rest: 'Works again after', strength: 'Comes back with', full: 'Full after', mends: 'Mends the shield', move: 'Speed while drawing', walk: 'Walking speed then', bosses: 'Against bosses',
     },
     each: 'Damage of each',
@@ -620,6 +620,7 @@ export const en = {
     inARow: (n: number) => `${n} attacks in a row`,
     every: (n: number) => (n === 1 ? 'every attack' : `every ${nth(n)} attack`),
     same: (n: number) => `every ${nth(n)} hit on the same one`,
+    kills: (n: number) => `every ${nth(n)} kill`,
     draws: (n: number) => (n === 1 ? 'every full draw' : `every ${nth(n)} full draw`),
     times: (n: number) => (n === 1 ? 'once' : `${n} times`),
     perSecond: (v: string) => `${v} per second`,

@@ -268,6 +268,8 @@ export interface Facts {
   same?: number;
   /** Every so many blocks */
   blocks?: number;
+  /** Every so many kills */
+  kills?: number;
   /** Every so many full draws */
   draws?: number;
   /** It begins after so many attacks in a row */
@@ -298,6 +300,8 @@ export interface Facts {
   far?: number;
   /** Whoever it hits takes so much more from everybody */
   weak?: number;
+  /** Below this share of health */
+  below?: number;
   /** How many times it goes on to somebody else, and with the last round */
   passes?: number;
   passesLast?: number;

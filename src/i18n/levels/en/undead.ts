@@ -46,7 +46,7 @@ export const undead: LevelTexts = {
       or: { name: 'Scarecrow', line: 'Sweeps enemies away instead of pulling in.', what: 'The scythe no longer pulls enemies towards you: it sweeps them forcefully away.', sounds: { mode2: 'sweep away' } } },
     { name: "Reaper's Due", line: 'Weakened enemies die on the spot.', lineArena: 'Every swing hits harder.', what: 'Whoever has less than 15% health left after your swing dies. Only the big ones are spared.', arena: 'Every swing hits a quarter harder. Opponents are not finished off.', sounds: { form2: 'someone is due' },
       or: { name: 'Grapple', line: 'Every swing hooks distant enemies closer.', what: 'Every swing casts a spectral hook far ahead that hurts and pulls distant enemies into reach.', sounds: { form4: 'soul hook' } } },
-    { name: 'Last Harvest', line: 'Every eighth kill spins a moon blade round.', lineArena: 'Every fifth swing spins a moon blade.', what: 'Every kill gathers a soul on the blade. With eight of them, your next swing sends a blade of moonlight around you.', arena: 'Every fifth swing sends a blade of moonlight around you.', sounds: { mode16: 'swing of the last harvest', form3: 'blade of moonlight' } },
+    { name: 'Last Harvest', line: 'Every fifth kill spins a moon blade round.', lineArena: 'Every fifth swing spins a moon blade.', what: 'Every kill gathers a soul on the blade. With five of them, your next swing sends a blade of moonlight around you.', arena: 'Every fifth swing sends a blade of moonlight around you.', sounds: { mode16: 'swing of the last harvest', form3: 'blade of moonlight' } },
   ],
   wraith: [
     {},

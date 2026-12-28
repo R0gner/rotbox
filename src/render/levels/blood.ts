@@ -304,6 +304,15 @@ export const blood: LevelLooks = {
         // Crimson blood beads on the wrist
         gear: (g) => { for (const y of [-3.4, 3.4]) circle(g, 0, y, 1.9, '#ff2a40', 0.8); },
         strike: scratches(0xff3a50, 3), frame: drip,
+        forms: {
+          [CLAWS.bleed](r, e) {
+            ring(r, e.x, e.y, 0xff2a40, 0.16, 2.2, 0.28, 0.65);
+            for (let i = 0; i < 4 + Math.min(4, e.n); i++) {
+              const a = rnd(-2.6, -0.5), v = rnd(40, 120);
+              r.emit({ tex: r.atlas.extra.vampireDrop!, x: e.x + rnd(-10, 10), y: e.y + rnd(-8, 8), vx: Math.cos(a) * v, vy: Math.sin(a) * v + 65, rot: Math.PI / 2, life: 0.34, size: rnd(0.9, 1.35), drag: 2 });
+            }
+          },
+        },
         sounds: { strike: effect('strike', 0.3, (s) => rake(s, 0.95, 1), { trim: -2 }) },
         or: {
           // Pale gold feral bands on the wrist

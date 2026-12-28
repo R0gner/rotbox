@@ -45,8 +45,8 @@ export const undead: LevelTexts = {
     { name: 'Ernte', line: 'Jeder Treffer stärkt den nächsten Schwung.', what: 'Jeder Getroffene macht deinen nächsten Schwung um 8 % stärker, höchstens sechs zählen. Am besten gegen viele.',
       or: { name: 'Vogelscheuche', line: 'Fegt Gegner weg, statt sie heranzuziehen.', what: 'Die Sense zieht Gegner nicht mehr heran, sondern fegt sie mit Wucht von dir weg.', sounds: { mode2: 'wegfegen' } } },
     { name: 'Fällig', line: 'Geschwächte Gegner sterben sofort.', lineArena: 'Jeder Schwung trifft härter.', what: 'Wer nach deinem Schwung weniger als 15 % Leben hat, stirbt. Nur die Großen bleiben verschont.', arena: 'Jeder Schwung trifft um ein Viertel härter. Gegner werden nicht sofort getötet.', sounds: { form2: 'jemand ist fällig' },
-      or: { name: 'Angelhaken', line: 'Jeder Schwung zieht ferne Gegner heran.', what: 'Jeder Schwung wirft einen Geisterhaken voraus, der ferne Gegner verletzt und heranreißt.', sounds: { form4: 'Enterhaken' } } },
-    { name: 'Letzte Ernte', line: 'Nach acht Kills kreist eine Mondklinge.', lineArena: 'Jeder fünfte Schwung schickt die Klinge.', what: 'Jeder Kill sammelt eine Seele. Mit acht davon schickt dein nächster Schwung eine Klinge aus Mondlicht um dich herum.', arena: 'Jeder fünfte Schwung schickt eine Klinge aus Mondlicht um dich herum.', sounds: { mode16: 'Schwung der letzten Ernte', form3: 'Klinge aus Mondlicht' } },
+      or: { name: 'Angelhaken', line: 'Jeder Schwung zieht ferne Gegner heran.', what: 'Jeder Schwung wirft einen Geisterhaken voraus, der ferne Gegner verletzt und heranreißt.', sounds: { form4: 'Angelhaken' } } },
+    { name: 'Letzte Ernte', line: 'Nach fünf Kills kreist eine Mondklinge.', lineArena: 'Jeder fünfte Schwung schickt die Klinge.', what: 'Jeder Kill sammelt eine Seele. Mit fünf davon schickt dein nächster Schwung eine Klinge aus Mondlicht um dich herum.', arena: 'Jeder fünfte Schwung schickt eine Klinge aus Mondlicht um dich herum.', sounds: { mode16: 'Schwung der letzten Ernte', form3: 'Klinge aus Mondlicht' } },
   ],
   wraith: [
     {},

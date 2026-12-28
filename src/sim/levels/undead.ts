@@ -269,7 +269,7 @@ function fork(sim: Sim, b: number, why: string): boolean {
 
 /** Bits of Strike.mode: hunting skull (II B), grave ground (III B), sends all circling (IV), plus bullet-only flags for watch and joined skulls */
 export const HOUND = 2, GRAVE_SHOT = 8, MANY = 16, WATCH = 32, JOINED = 64;
-export const SKULL = { bite: 1, join: 2, home: 3, send: 4, snap: 5, grave: 6 } as const;
+export const SKULL = { bite: 1, join: 2, home: 3, send: 4, snap: 5, grave: 6, hound: 7 } as const;
 
 /** II A, Chatterer: the second bite as a share of the damage, ticks after the first one */
 export const CHATTER = { damage: 0.3, ticks: 8, range: 130 };
@@ -369,7 +369,7 @@ function keepWatch(sim: Sim, p: Player, slot: 0 | 1): void {
 
 /** Bits of Strike.mode: tight far stream (II B), giant fused soul (III B), opens the eye (IV), plus bullet-only flags for the eye and stray souls */
 export const WISP = 2, FUSED = 8, OPENS = 16, EYE = 32, STRAY = 64;
-export const STORM = { home: 1, loose: 2, scream: 3, eye: 4 } as const;
+export const STORM = { home: 1, loose: 2, scream: 3, eye: 4, wisp: 5, slam: 6 } as const;
 /** Two numbers in one: souls that wait (bits 0..3), and shots in a row times 16 */
 const ROW = 16;
 export const waiting = (beat: number): number => beat % ROW;
@@ -438,7 +438,7 @@ function whirl(sim: Sim, b: number): void {
 
 /** Bits of Strike.mode: bleeding (II A), prowler sprint (II B), critical feast swing (III A), wide shredder (III B) */
 export const BLEEDING = 1, PROWL = 2, FED = 4, SHRED = 8;
-export const CLAWS = { gulp: 1, blood: 2 } as const;
+export const CLAWS = { gulp: 1, blood: 2, bleed: 3 } as const;
 /** II A, Open Wounds: each hit opens wounds up to 5, bleeding every 30 ticks; arena damage boost */
 export const WOUNDS = { most: 5, seconds: 2, ticks: 30, damage: 0.0825, duel: 1.25 };
 /** II B, Prowler: faster walking speed while slashing */
@@ -462,10 +462,13 @@ function openUp(s: Strike, z: number): number {
 }
 function bleed(sim: Sim, p: Player, slot: 0 | 1): void {
   if (sim.replica || (sim.tick + p.id * 5) % WOUNDS.ticks) return;
-  const dmg = meleeDamage(sim, p, 'claws', rungOf(p.weapons[slot])) * WOUNDS.damage;
+  const rung = rungOf(p.weapons[slot]), dmg = meleeDamage(sim, p, 'claws', rung) * WOUNDS.damage;
+  let shown = 0;
   for (let z = 0; z < sim.zn; z++) {
     const n = wounded(sim, z, p);
-    if (n) sim.hurtZombie(z, dmg * n, Math.cos(sim.zrot[z]!), Math.sin(sim.zrot[z]!), p.id, false, false, SOURCE.claws);
+    if (!n) continue;
+    if (shown++ < 3) show(sim, 'claws', own(rung, 2), CLAWS.bleed, { x: sim.zx[z]!, y: sim.zy[z]!, n, player: p.id });
+    sim.hurtZombie(z, dmg * n, Math.cos(sim.zrot[z]!), Math.sin(sim.zrot[z]!), p.id, false, false, SOURCE.claws);
   }
 }
 function feast(sim: Sim, p: Player, slot: 0 | 1, z: number, by: number): void {
@@ -504,13 +507,13 @@ export const REAPER = { due: 1, bell: 2, thrown: 3, hook: 4 } as const;
 /** II A, Harvest: each hit boosts next swing by 8%, up to 6 */
 export const HARVEST = { each: 0.08, most: 6 };
 /** II B, Scarecrow: sweeps enemies away instead of pulling them in */
-export const SCARECROW = { knock: 340 };
+export const SCARECROW = { knock: 140 };
 /** III A, Reaper's Due: finishes anyone below 15% health (not brutes/bosses); arena damage boost */
 export const DUE = { share: 0.15, shown: 6, duel: 1.25 };
 /** III B, Grapple: spectral hook reaches ahead and pulls distant enemies in */
 export const HOOK = { reach: 240, half: 26, damage: 0.45, pull: 340, most: 4 };
 /** IV, Last Harvest: kills for moonlight blade, arena swing cadence, orbiting sixths */
-export const LAST = { souls: 8, parts: 6, ticks: 7, reach: 168, damage: 0.8, knock: 170, most: 8, duel: 0.5, duelEvery: 5 };
+export const LAST = { souls: 5, parts: 6, ticks: 7, reach: 168, damage: 0.8, knock: 170, most: 8, duel: 0.5, duelEvery: 5 };
 /**
  * The beat of the scythe:
  * - bits 0..2 (SHEAF.heads): heads of the last swing for II A Harvest (0..6)
@@ -861,10 +864,14 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         facts: { often: 1, extra: [1, CHATTER.damage] },
         power: 1.15, hit: gnaw, fly: chatter, ends: lastBite,
         or: {
-          purpose: 'reach', preview: { who: 'row', far: 150 },
+          purpose: 'reach', preview: { who: 'row', far: 165, sturdy: 2 },
           facts: { range: 1 },
           stats: { range: HOUND_AT.range, seek: HOUND_AT.seek }, power: 1.48,
           attack(s) { s.mode |= HOUND; },
+          hit(sim, b, z) {
+            if (sim.bmode[b]! & HOUND && leads(sim, b)) show(sim, 'skullstaff', own(sim.blevel[b]!, 2), SKULL.hound, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
+            return false;
+          },
         },
       },
       {
@@ -905,10 +912,14 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         facts: { often: 'miss', targets: UNDERTOW.most, extra: [1, UNDERTOW.damage], reach: UNDERTOW.range },
         power: 1.26, ends: drift, carried: guard,
         or: {
-          purpose: 'reach', preview: { who: 'row', far: 160 },
+          purpose: 'reach', preview: { who: 'row', far: 165, sturdy: 2 },
           facts: { spread: 1, range: 1 },
           stats: { range: STREAM.range, spread: STREAM.spread }, power: 1.08,
           attack(s) { s.mode |= WISP; },
+          hit(sim, b, z) {
+            if (sim.bmode[b]! & WISP && !(sim.bmode[b]! & (EYE | STRAY))) show(sim, 'soulstorm', own(sim.blevel[b]!, 2), STORM.wisp, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
+            return false;
+          },
         },
       },
       {
@@ -923,6 +934,13 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
           stats: { pellets: 1, spread: 0 }, power: [1.88, 1.86],
           attack(s) { s.mode |= FUSED; },
           shape(s) { if (s.mode & FUSED) { s.boost *= FUSE.damage; s.def.knock *= FUSE.knock; } },
+          hit(sim, b, z) {
+            if (sim.bmode[b]! & FUSED && !(sim.bmode[b]! & (EYE | STRAY))) show(sim, 'soulstorm', own(sim.blevel[b]!, 3), STORM.slam, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
+            return false;
+          },
+          meets(sim, b, o) {
+            if (sim.bmode[b]! & FUSED && !(sim.bmode[b]! & (EYE | STRAY))) show(sim, 'soulstorm', own(sim.blevel[b]!, 3), STORM.slam, { x: o.x, y: o.y, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
+          },
         },
       },
       {
@@ -996,15 +1014,15 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         power: 1.2, attack: gather, swung: bind,
         or: {
           purpose: 'safe', preview: { who: 'around', far: 54, sturdy: 2 },
-          facts: { often: 1 },
+          facts: { push: 1 },
           stats: { pull: 0, knock: SCARECROW.knock }, power: 1.42,
           attack(s) { s.mode |= WARD; },
         },
       },
       {
         purpose: 'one', preview: { who: 'crowd', far: 60, sturdy: 2 },
-        facts: { often: 'hit', bosses: 'none' },
-        duel: { often: null, hit: DUE.duel },
+        facts: { often: 'hit', below: DUE.share, bosses: 'none' },
+        duel: { often: null, below: null, hit: DUE.duel },
         power: [1.5, 1.84],
         shape(s) { if (s.sim.arena) s.boost *= DUE.duel; },
         swung: reap,
@@ -1018,10 +1036,10 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'many', preview: { who: 'crowd', far: 40, seconds: 3.4 },
-        facts: { often: 'kill', extra: [1, LAST.damage], reach: LAST.reach, targets: LAST.most },
-        duel: { often: LAST.duelEvery, extra: [1, LAST.damage * LAST.duel], targets: null },
-        power: [1.76, 1.92, 1.36, 1.54],
+        purpose: 'many', preview: { who: 'crowd', far: 52, seconds: 3.4 },
+        facts: { kills: LAST.souls, extra: [1, LAST.damage], reach: LAST.reach, targets: LAST.most },
+        duel: { kills: null, often: LAST.duelEvery, extra: [1, LAST.damage * LAST.duel], targets: null },
+        power: [1.68, 1.88, 1.36, 1.44],
         reaped: collectSoul, attack: moonAttack, swung: moonSwung, carried: circle,
       },
     ],
