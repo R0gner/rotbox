@@ -849,12 +849,11 @@ export const ZONES = {
   embers: { radius: 46, life: 2.4, damage: 9, slow: 0, source: 'flaregun', burns: true },
   oil: { radius: 68, life: 4, damage: 13, slow: 0.25, source: 'molotov', burns: true },
   napalm: { radius: 38, life: 2, damage: 18, slow: 0, source: 'dragon', burns: true },
-  // What only the levels of fire weapons leave behind, see levels/fire.ts: drops of pitch, the light of a flare, tar that
-  // does not burn yet and tar that does, the smoke of a dash, and the sun over a pyromaniac
+  // What only the levels of fire weapons leave behind, see levels/fire.ts: drops of pitch, the light of a flare, tar,
+  // the smoke of a dash, and the sun over a pyromaniac
   pitch: { radius: 18, life: 2, damage: 7, slow: 0, source: 'torch', burns: true },
   flarelight: { radius: 120, life: 3, damage: 0, slow: 0, source: 'flaregun', exposes: 0.15 },
-  tar: { radius: 72, life: 5, damage: 0, slow: 0.55, source: 'molotov' },
-  burntar: { radius: 72, life: 5, damage: 17, slow: 0.55, source: 'molotov', burns: true },
+  tar: { radius: 130, life: 6, damage: 0, slow: 0.85, source: 'molotov' },
   smoke: { radius: 36, life: 3.2, damage: 0, slow: 0.35, source: 'firedash' },
   sun: { radius: 240, life: 5, damage: 0, slow: 0, source: 'inferno' },
   // The ring of the inferno. damage: once to whatever it passes, per point of ability power
@@ -873,7 +872,7 @@ export const ZONES = {
   // The pool of a blood nova from level III on, see levels/undead.ts
   redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
   // A star that waits for the next throw, where one has hit somebody, and an axe in the ground, see levels/thrown.ts
-  star: { radius: 9, life: 5, damage: 0, slow: 0, source: 'shuriken' },
+  star: { radius: 130, life: 6, damage: 0, slow: 0, source: 'shuriken' },
   sign: { radius: 8, life: 3, damage: 0, slow: 0, source: 'shuriken' },
   axe: { radius: 12, life: 7, damage: 0, slow: 0, source: 'axe' },
   // Whoever stands in it sees nobody, see levels/shadows.ts

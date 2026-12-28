@@ -395,7 +395,7 @@ test('a new weapon asks before it takes the place of an old one: which one goes,
 test('the gear is next to the offers: levels are bought there, what is not unlocked says so, and the way leads there and back', async ({ page }) => {
   await startWithKeyboard(page);
   await openShop(page);
-  await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.weapons[0] = { id: 'flamer', tier: 1, xp: 99999 }; p.weapons[1].xp = 0; });
+  await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.weapons[0] = { id: 'hammer', tier: 1, xp: 99999 }; p.weapons[1].xp = 0; });
   const own = (n: number) => page.locator(`.arsenal [data-gear="${n}"]`), now = () => page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; return { money: p.money, tiers: [...p.weapons, ...p.abilities].map((g: any) => g.tier) }; });
   await expect(own(0)).toContainText('Level II unlocked');
   await expect(own(1)).toContainText('0% to level II');
@@ -801,7 +801,7 @@ for (const lang of ['en', 'de']) test(`the notice about the next wave never move
  * The next level of the first weapon can be paid, that of the second one still has to be learnt, and the coins are short for the first ability.
  * Then what every place says without its colours, and whatever is cut off or sticks out.
  */
-async function raises(page: Page, weapon = 'flamer'): Promise<void> {
+async function raises(page: Page, weapon = 'hammer'): Promise<void> {
   await page.evaluate((id) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.weapons = [{ id, tier: 1, xp: 99999 }, { id: 'bat', tier: 1, xp: 5 }]; p.offers[0].sold = true; } }, weapon);
   await frames(page);
   const price = await page.locator('.arsenal [data-gear="0"] strong').first().textContent();

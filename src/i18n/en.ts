@@ -610,12 +610,12 @@ export const en = {
   facts: {
     otherwise: 'Damage otherwise',
     labels: {
-      often: 'How often', same: 'How often', blocks: 'How often', kills: 'How often', draws: 'How often', after: 'Begins after', wait: 'Wait first', window: 'Time for it', shots: 'Shots at once', hit: 'Damage then', strikes: 'Hits up to', rate: 'Attack speed then', next: 'Next attack after', spread: 'Spread then', extra: 'Extra damage', deals: 'Damage of it', grows: 'More per hit', most: 'At most', far: 'At full range',
+      burns: 'Burns', often: 'How often', same: 'How often', blocks: 'How often', kills: 'How often', draws: 'How often', after: 'Begins after', wait: 'Wait first', window: 'Time for it', shots: 'Shots at once', hit: 'Damage then', strikes: 'Hits up to', rate: 'Attack speed then', next: 'Next attack after', spread: 'Spread then', extra: 'Extra damage', deals: 'Damage of it', grows: 'More per hit', most: 'At most', far: 'At full range',
       weak: 'Takes more from all', below: 'Below this health', passes: 'Flies on', passesLast: 'With the last round', arc: 'Swing angle', range: 'Range then', reach: 'Gets as far as', radius: 'Radius', targets: 'Enemies at most', push: 'Pushes back', stun: 'Stuns for', flees: 'Runs away for', lasts: 'Lasts',
       slow: 'Slows by', guard: 'Blocks an angle of', through: 'Gets through to you', friends: 'Gets through to friends', wears: 'A bite costs the shield', shares: 'Passed on to those around', rest: 'Works again after', strength: 'Comes back with', full: 'Full after', mends: 'Mends the shield', move: 'Speed while drawing', walk: 'Walking speed then', bosses: 'Against bosses',
     },
     each: 'Damage of each',
-    when: { last: 'last round', reload: 'every reload', kill: 'every kill', moment: 'at the flash', second: 'every second reload', loaded: 'first shot after a full reload', hit: 'every hit', miss: 'if it hits nobody', full: 'most of a shot hits one', walking: 'while you walk', back: 'while you walk backwards', still: 'while you stand still', perfect: 'every perfect block', letgo: 'when you let go', breaks: 'when it breaks' },
+    when: { burning: 'whoever burns already', last: 'last round', reload: 'every reload', kill: 'every kill', moment: 'at the flash', second: 'every second reload', loaded: 'first shot after a full reload', hit: 'every hit', miss: 'if it hits nobody', full: 'most of a shot hits one', walking: 'while you walk', back: 'while you walk backwards', still: 'while you stand still', perfect: 'every perfect block', letgo: 'when you let go', breaks: 'when it breaks' },
     blocks: (n: number) => (n === 1 ? 'every block' : `every ${nth(n)} block`),
     inARow: (n: number) => `${n} attacks in a row`,
     every: (n: number) => (n === 1 ? 'every attack' : `every ${nth(n)} attack`),
@@ -624,6 +624,7 @@ export const en = {
     draws: (n: number) => (n === 1 ? 'every full draw' : `every ${nth(n)} full draw`),
     times: (n: number) => (n === 1 ? 'once' : `${n} times`),
     perSecond: (v: string) => `${v} per second`,
+    burning: (v: string, long: string) => `${v} per second for ${long}`,
     only: (v: string) => `only ${v}`, none: 'no effect',
   },
   /** What a form of a weapon is for, in one word that is understood at a glance */

@@ -347,14 +347,17 @@ test('the details scroll with keyboard, wheel and controller, each on its own ca
   await expect(card(1).locator('.scrolls')).toBeVisible();
 
   const entry = await page.locator('#setupList .cur').textContent();
-  await page.keyboard.press('PageDown', { delay: 100 });
+  // Held until it is far enough: how far a while takes it depends on the machine
+  await page.keyboard.down('PageDown');
   await expect.poll(() => top(0)).toBeGreaterThan(20);
+  await page.keyboard.up('PageDown');
   expect(await top(1)).toBe(0);
   await tilt(1);
   await expect.poll(() => top(1)).toBeGreaterThan(60);
   await tilt(0);
   await expect(page.locator('#setupList .cur')).toHaveText(entry!);
   // Something else on the card changes: whoever reads goes on reading
+  await frames(page);
   const read = await top(0);
   await page.locator('#slots .add').first().click();
   // First to the button for another bot, then to the bot
@@ -366,8 +369,9 @@ test('the details scroll with keyboard, wheel and controller, each on its own ca
   expect(await top(0)).toBe(read);
   for (let i = 0; i < 2; i++) { await page.keyboard.press('ArrowDown', { delay: 60 }); await frames(page); }
   await expect(page.locator('#slots .cur')).toHaveCount(0);
-  await page.keyboard.press('PageUp', { delay: 400 });
+  await page.keyboard.down('PageUp');
   await expect.poll(() => top(0)).toBe(0);
+  await page.keyboard.up('PageUp');
   await card(0).locator('.exact').hover();
   await page.mouse.wheel(0, 120);
   await expect.poll(() => top(0)).toBeGreaterThan(60);

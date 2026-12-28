@@ -26,5 +26,11 @@
   "skullstaff": [{"crowd":122.8,"single":33.5,"lost":767},{"crowd":188.6,"single":49.1,"lost":661.3},{"crowd":238,"single":49.5,"lost":638.9},{"crowd":260.8,"single":57.6,"lost":631.7}],
   "soulstorm": [{"crowd":137.1,"single":80.9,"lost":654.8},{"crowd":143.9,"single":103.6,"lost":644.5},{"crowd":212.9,"single":128.1,"lost":468.7},{"crowd":240.4,"single":139,"lost":392.7}],
   "claws": [{"crowd":315.3,"single":37.3,"lost":862.5},{"crowd":433.3,"single":54.9,"lost":905.3},{"crowd":567.1,"single":65.4,"lost":976.3},{"crowd":637.6,"single":82.1,"lost":938.5}],
-  "scythe": [{"crowd":542.8,"single":36.8,"lost":981.6},{"crowd":657,"single":46.5,"lost":925.3},{"crowd":828.1,"single":57.9,"lost":1002.9},{"crowd":852.4,"single":69.4,"lost":917.9}]
+  "scythe": [{"crowd":542.8,"single":36.8,"lost":981.6},{"crowd":657,"single":46.5,"lost":925.3},{"crowd":828.1,"single":57.9,"lost":1002.9},{"crowd":852.4,"single":69.4,"lost":917.9}],
+  "flamer": [{"crowd":252.5,"single":12.9,"lost":801.2},{"crowd":336.7,"single":15.3,"lost":669.7},{"crowd":380.4,"single":18.6,"lost":667.5},{"crowd":424.9,"single":21.2,"lost":589.5}],
+  "torch": [{"crowd":237.3,"single":8.6,"lost":819.1},{"crowd":337.8,"single":10.7,"lost":891.1},{"crowd":385.8,"single":12.3,"lost":842.2},{"crowd":534.6,"single":15.3,"lost":891.9}],
+  "flaregun": [{"crowd":145.6,"single":10,"lost":696.7},{"crowd":202.3,"single":11.6,"lost":551.3},{"crowd":271.1,"single":14.9,"lost":474.1},{"crowd":316,"single":16.7,"lost":548.4}],
+  "sprayer": [{"crowd":119.6,"single":6.1,"lost":712.7},{"crowd":146.4,"single":5.8,"lost":719.3},{"crowd":167.8,"single":7.5,"lost":698.6},{"crowd":188.7,"single":8.5,"lost":679.3}],
+  "molotov": [{"crowd":194.9,"single":10.2,"lost":741.9},{"crowd":279,"single":12.9,"lost":709.4},{"crowd":257.2,"single":18.5,"lost":716.2},{"crowd":325.5,"single":21.1,"lost":745.3}],
+  "dragon": [{"crowd":514.6,"single":19.2,"lost":629.3},{"crowd":719.5,"single":23.8,"lost":723.2},{"crowd":937.8,"single":29.4,"lost":514.5},{"crowd":1164.3,"single":32.7,"lost":496.7}]
 }
