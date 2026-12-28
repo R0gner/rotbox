@@ -237,12 +237,16 @@ export interface Preview {
   far?: number;
   /** How long one round takes */
   seconds?: number;
-  /** Attacks that have gone before, so that the special one comes soon */
+  /** Attacks that have gone before, so that the special one comes soon. With a shield: hits it has blocked */
   after?: number;
   /** Rounds that are left in the magazine */
   rounds?: number;
   /** Whoever holds it walks away from them all the time */
   walks?: boolean;
+  /** They walk towards them instead */
+  ahead?: boolean;
+  /** Only shields: held 'up' all the time, 'taps' raises it right before a bite, 'lowers' holds it up and lets go again and again */
+  guard?: 'up' | 'taps' | 'lowers';
 }
 
 /** One entry of a level: rules, numbers, what it is for and how its small picture is set up */
