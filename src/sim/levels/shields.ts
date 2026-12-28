@@ -41,8 +41,10 @@ const placeOf = (sim: Sim, id: number): number => sim.zid.subarray(0, sim.zn).in
  * so whatever they change gets to the clients with the next snapshot.
  */
 const slotOf = (p: Player, id: WeaponId): 0 | 1 => (p.weapons[0].id === id ? 0 : 1);
-/** For how long it has been up, in thirtieths of a second, a second at most */
-const upFor = (p: Player): number => Math.max(0, Math.min(COUNTS, Math.round(p.raise * 30)));
+/** Two clocks that fit into five bits, steps per second: for a second at most, and for two (counted every four ticks) */
+const FAST = 30, SLOW = 15;
+/** For how long it has been up, in steps of the fast clock, a second at most */
+const upFor = (p: Player): number => Math.max(0, Math.min(COUNTS, Math.round(p.raise * FAST)));
 /** It went up in this tick. Not when it is tapped again and again. */
 const goesUp = (p: Player): boolean => p.raise > 0 && p.raise < TICK * 1.5;
 /** Hurts whoever has just struck the shield: a zombie, or an opponent who stands close by. duel: share of the damage for that one */
@@ -61,17 +63,19 @@ const paying = new WeakSet<Player>();
 
 // ── Buckler: Riposte or Tortoise, Discus or Right Hook, Echo ──
 
+/** What a tortoise blocks */
+const ALL_AROUND = Math.PI * 2;
 /** Letting go throws it once it has been up for so long (see upFor). away: seconds until it is back, leg: for each of its ways */
-const DISCUS = { up: 15, away: 0.48, leg: 0.12, most: 3, first: 270, cone: 1.1, next: 180, damage: 4, knock: 130, duel: 0.5 };
+const DISCUS = { up: 0.5, away: 0.48, leg: 0.12, most: 3, first: 270, cone: 1.1, next: 180, damage: 4, knock: 130, duel: 0.5 };
 /** What whoever bites into a perfect block gets */
 const PUNCH = { damage: 60, knock: 420, duel: 0.4 };
-/** rest: so long until it rings again, in fifteenths of a second */
-const ECHO = { r: 115, damage: 6, stun: 0.8, knock: 90, duel: 0.5, rest: 30 };
+/** rest: so long until it rings again, in seconds */
+const ECHO = { r: 115, damage: 6, stun: 0.8, knock: 90, duel: 0.5, rest: 2 };
 /** The other hand is about to strike at once */
 export const quick = (p: Player): boolean => beatOf(p, slotOf(p, 'buckler'), 2) > 0;
-export const throwable = (p: Player): boolean => p.raise > 0 && beatOf(p, slotOf(p, 'buckler'), 3) >= DISCUS.up;
+export const throwable = (p: Player): boolean => p.raise > 0 && beatOf(p, slotOf(p, 'buckler'), 3) >= DISCUS.up * FAST;
 /** 0..1: how far it is until it rings again */
-export const tuned = (p: Player): number => 1 - beatOf(p, slotOf(p, 'buckler'), 4) / ECHO.rest;
+export const tuned = (p: Player): number => 1 - beatOf(p, slotOf(p, 'buckler'), 4) / (ECHO.rest * SLOW);
 
 /** Where the disc of a player is, whom it has met and where it goes. Only for half a second, so saves do without. */
 interface Disc { x: number; y: number; to: number; met: Set<number>; left: number; n: number }
@@ -107,7 +111,7 @@ function arrive(sim: Sim, p: Player, tier: number, d: Disc): void {
   fly(sim, p, tier, d);
 }
 function throwBuckler(sim: Sim, p: Player, shield: Shield): void {
-  const ready = beatOf(p, shield.slot, 3) >= DISCUS.up;
+  const ready = beatOf(p, shield.slot, 3) >= DISCUS.up * FAST;
   setBeat(p, shield.slot, 3, 0);
   if (!ready) return;
   const d: Disc = { x: p.x, y: p.y, to: 0, met: new Set(), left: 0, n: 0 };
@@ -120,7 +124,7 @@ function throwBuckler(sim: Sim, p: Player, shield: Shield): void {
 }
 function echo(sim: Sim, p: Player, shield: Shield): void {
   if (beatOf(p, shield.slot, 4)) return;
-  setBeat(p, shield.slot, 4, ECHO.rest);
+  setBeat(p, shield.slot, 4, ECHO.rest * SLOW);
   tell(sim, 'buckler', shield.tier, BUCKLER.ring, { x: p.x, y: p.y, player: p.id });
   splash(sim, { of: 'buckler', by: p.id, x: p.x, y: p.y, r: ECHO.r, dmg: hurts(sim, p, ECHO.damage, levelPower('buckler', shield.tier)), fade: 0, knock: ECHO.knock, stun: ECHO.stun, duel: ECHO.duel });
 }
@@ -129,12 +133,13 @@ function echo(sim: Sim, p: Player, shield: Shield): void {
 
 /** Share of a hit that still gets through to whoever holds it up, from all sides, and to friends this close */
 const COVER = { self: 0.65, friends: 0.8, r: 150 };
-/** Ticks of standing still, and how many times as far whoever bites falls back then */
-const FIRM = { still: 30, repels: 2.5 };
+/** Seconds of standing still, and how many times as far whoever bites falls back then */
+const FIRM = { still: 0.5, repels: 2.5 };
 const THUNDER = { r: 120, half: 0.95, damage: 9, knock: 90, most: 8, duel: 0.5 };
 /** full: so many times the strength of the shield is all it stores. For that the lion does this damage. */
 const LION = { full: 1, damage: 100, range: 260, half: 0.42, knock: 420, stun: 0.8, least: 0.15, duel: 0.5 };
-export const planted = (p: Player): number => beatOf(p, slotOf(p, 'kite'), 3) / FIRM.still;
+const stillFor = (): number => Math.round(FIRM.still / TICK);
+export const planted = (p: Player): number => beatOf(p, slotOf(p, 'kite'), 3) / stillFor();
 /** 0..1: how full the lion is */
 export const courage = (p: Player): number => beatOf(p, slotOf(p, 'kite'), 4) / COUNTS;
 
@@ -144,9 +149,9 @@ const raises = (id: Forged, kind: number) => (sim: Sim, p: Player, slot: 0 | 1):
 function standFirm(sim: Sim, p: Player, slot: 0 | 1): void {
   const still = beatOf(p, slot, 3);
   if (p.raise <= 0 || p.moving || p.dash > 0) { setBeat(p, slot, 3, 0); return; }
-  if (still < FIRM.still) {
+  if (still < stillFor()) {
     setBeat(p, slot, 3, still + 1);
-    if (still + 1 >= FIRM.still) tell(sim, 'kite', rungOf(p.weapons[slot]), KITE.plant, { x: p.x, y: p.y, a: p.face, player: p.id, seen: true });
+    if (still + 1 >= stillFor()) tell(sim, 'kite', rungOf(p.weapons[slot]), KITE.plant, { x: p.x, y: p.y, a: p.face, player: p.id, seen: true });
     return;
   }
   p.kx = p.ky = 0;
@@ -185,15 +190,15 @@ export const sheltered = (sim: Sim, o: Player): number => sim.players.reduce((le
 const BARBS = { seconds: 3, dps: 2.6, ticks: 30, most: 3, sees: 420, duel: 5 };
 /** Share of what a bite costs the shield that it gets back at once */
 const SHELL = { spares: 0.6, duel: 0.3 };
-const FAN = { hits: 6, spikes: 7, wide: 1.5, speed: 700, range: 230, damage: 11, knock: 120, pierce: 1 };
-/** full: seconds of holding for all of it, in fifteenths */
-const CHARGED = { full: 30, damage: 70, knock: 200, least: 0.2, duel: 0.35 };
+const FAN = { from: 28, hits: 6, spikes: 7, wide: 1.5, speed: 700, range: 230, damage: 11, knock: 120, pierce: 1 };
+/** full: seconds of holding for all of it */
+const CHARGED = { full: 2, damage: 70, knock: 200, least: 0.2, duel: 0.35 };
 /** ticks between two looks at what has been done to whoever is in it */
 const MAIDEN = { seconds: 2, share: 1 / 3, r: 95, most: 8, duel: 0.5, stun: 0.4 };
 export const HELD = MAIDEN.seconds;
 /** 0..1: how close the next fan is, or how much the spikes are charged */
 export const bristling = (p: Player): number => Math.min(1, beatOf(p, slotOf(p, 'spiked'), 3) / (FAN.hits - 1));
-export const charged = (p: Player): number => Math.min(1, beatOf(p, slotOf(p, 'spiked'), 3) / CHARGED.full);
+export const charged = (p: Player): number => Math.min(1, beatOf(p, slotOf(p, 'spiked'), 3) / (CHARGED.full * SLOW));
 
 function barb(sim: Sim, p: Player, shield: Shield, hit: Blocked): void {
   const { z, a } = hit;
@@ -226,12 +231,12 @@ function fan(sim: Sim, p: Player, { slot, tier }: Shield): void {
 function quills(sim: Sim, by: number, tier: number, x: number, y: number, face: number, dmg: number): void {
   for (let n = 0; n < FAN.spikes; n++) {
     const a = face + (n / (FAN.spikes - 1) - 0.5) * FAN.wide;
-    shoot(sim, { of: 'spiked', tier, by, x: x + Math.cos(a) * 28, y: y + Math.sin(a) * 28, a, speed: FAN.speed, range: FAN.range, dmg, knock: FAN.knock, pierce: FAN.pierce, mode: QUILL });
+    shoot(sim, { of: 'spiked', tier, by, x: x + Math.cos(a) * FAN.from, y: y + Math.sin(a) * FAN.from, a, speed: FAN.speed, range: FAN.range, dmg, knock: FAN.knock, pierce: FAN.pierce, mode: QUILL });
   }
 }
 function charge(sim: Sim, p: Player, slot: 0 | 1): void {
   if (p.raise <= 0) { setBeat(p, slot, 3, 0); return; }
-  if (every(sim, 4)) setBeat(p, slot, 3, Math.min(CHARGED.full, beatOf(p, slot, 3) + 1));
+  if (every(sim, 4)) setBeat(p, slot, 3, Math.min(CHARGED.full * SLOW, beatOf(p, slot, 3) + 1));
 }
 function jab(sim: Sim, p: Player, { slot, tier }: Shield, hit: Blocked): void {
   const k = charged(p);
@@ -269,18 +274,20 @@ function holdOn(sim: Sim, p: Player, slot: 0 | 1): void {
 
 // ── Tower shield: Loophole or Plan B, Drawbridge or Plough, Castle ──
 
-/** share: so strong is the one that takes its place. rest: so long until there is another one, in steps of so many ticks */
-const SPARE = { share: 0.6, rest: 30, ticks: 40 };
+/** Speed of the other hand behind the slit */
+const OPEN = 1;
+/** share: so strong is the one that takes its place. rest: seconds until there is another one, counted in so many steps */
+const SPARE = { share: 0.6, rest: 20, steps: 30 };
 /** Letting go drops it once it has been up for so long (see upFor): how far ahead, how wide, damage, for how long everybody lies there, and seconds until it is back on the arm */
-const BRIDGE = { up: 22, long: 118, half: 50, damage: 26, stun: 1, away: 0.5 };
+const BRIDGE = { up: 22 / FAST, long: 118, half: 50, damage: 26, stun: 1, away: 0.5, duel: 0.5 };
 /** Walking pushes so many ahead, at this speed, if they stand this close to the middle and in this cone. Nobody big. */
 const PLOUGH = { most: 4, speed: 190, r: 58, half: 0.95, ticks: 24, duel: 150 };
-/** Steps of four ticks it has been up without a wall, from this many on they stand. at: how far to the side each piece is */
-const CASTLE = { steps: 30, at: [36, 66], near: 80, life: 6, duel: 2 };
-export const growing = (p: Player): number => Math.min(1, beatOf(p, slotOf(p, 'tower'), 4) / CASTLE.steps);
+/** Seconds it has been up without a wall until they stand. at: how far to the side each piece is */
+const CASTLE = { up: 2, at: [36, 66], near: 80, life: 6, duel: 2 };
+export const growing = (p: Player): number => Math.min(1, beatOf(p, slotOf(p, 'tower'), 4) / (CASTLE.up * SLOW));
 /** 0..1: how far it is until there is a spare one */
-export const spare = (p: Player): number => 1 - beatOf(p, slotOf(p, 'tower'), 2) / SPARE.rest;
-export const falls = (p: Player): boolean => p.raise > 0 && beatOf(p, slotOf(p, 'tower'), 3) >= BRIDGE.up;
+export const spare = (p: Player): number => 1 - beatOf(p, slotOf(p, 'tower'), 2) / SPARE.steps;
+export const falls = (p: Player): boolean => p.raise > 0 && beatOf(p, slotOf(p, 'tower'), 3) >= BRIDGE.up * FAST;
 
 /** Shows every strike of the other hand through the slit. Whenever its pause has become longer, it has just struck. */
 function loophole(sim: Sim, p: Player, slot: 0 | 1): void {
@@ -291,9 +298,9 @@ function loophole(sim: Sim, p: Player, slot: 0 | 1): void {
 }
 function swapIn(sim: Sim, p: Player, slot: 0 | 1): void {
   const rest = beatOf(p, slot, 2), shield = p.guard < 0 && !rest && !sim.replica ? shieldOf(p) : null;
-  if (rest && every(sim, SPARE.ticks)) setBeat(p, slot, 2, rest - 1);
+  if (rest && every(sim, Math.round(SPARE.rest / SPARE.steps / TICK))) setBeat(p, slot, 2, rest - 1);
   if (!shield) return;
-  setBeat(p, slot, 2, SPARE.rest);
+  setBeat(p, slot, 2, SPARE.steps);
   p.guard = shield.max * SPARE.share;
   tell(sim, 'tower', shield.tier, TOWER.spare, { x: p.x, y: p.y, a: p.face, player: p.id });
 }
@@ -305,13 +312,13 @@ function under(sim: Sim, p: Player): number {
   return n;
 }
 function drop(sim: Sim, p: Player, shield: Shield): void {
-  const ready = beatOf(p, shield.slot, 3) >= BRIDGE.up;
+  const ready = beatOf(p, shield.slot, 3) >= BRIDGE.up * FAST;
   setBeat(p, shield.slot, 3, 0);
   // Nobody there: it stays on the arm
   if (!ready || !under(sim, p)) return;
   p.raise = -SHIELD.pause - BRIDGE.away;
   tell(sim, 'tower', shield.tier, TOWER.bridge, { x: p.x, y: p.y, a: p.face, player: p.id, seen: true });
-  strip(sim, { of: 'tower', by: p.id, x: p.x, y: p.y, a: p.face, long: BRIDGE.long, half: BRIDGE.half, dmg: hurts(sim, p, BRIDGE.damage, levelPower('tower', shield.tier)), stun: BRIDGE.stun });
+  strip(sim, { of: 'tower', by: p.id, x: p.x, y: p.y, a: p.face, long: BRIDGE.long, half: BRIDGE.half, dmg: hurts(sim, p, BRIDGE.damage, levelPower('tower', shield.tier)), stun: BRIDGE.stun, duel: BRIDGE.duel });
 }
 function plough(sim: Sim, p: Player, slot: 0 | 1): void {
   if (sim.replica || p.raise <= 0 || p.dash > 0 || !p.moving || Math.abs(angleDiff(p.dashA, p.face)) > Math.PI / 3) return;
@@ -338,12 +345,12 @@ function castle(sim: Sim, p: Player, slot: 0 | 1): void {
   const life = sim.arena ? CASTLE.duel : CASTLE.life, tier = rungOf(p.weapons[slot]);
   // In the arena nobody stays behind them for good
   if (up && own.length && !sim.arena) for (const u of own) u.life = life;
-  if (!up || own.length) { setBeat(p, slot, 4, up ? CASTLE.steps : 0); return; }
+  if (!up || own.length) { setBeat(p, slot, 4, up ? CASTLE.up * SLOW : 0); return; }
   // They have been left behind: it starts over
-  if (beatOf(p, slot, 4) >= CASTLE.steps) setBeat(p, slot, 4, 0);
+  if (beatOf(p, slot, 4) >= CASTLE.up * SLOW) setBeat(p, slot, 4, 0);
   if (!every(sim, 4)) return;
   setBeat(p, slot, 4, beatOf(p, slot, 4) + 1);
-  if (beatOf(p, slot, 4) < CASTLE.steps) return;
+  if (beatOf(p, slot, 4) < CASTLE.up * SLOW) return;
   for (const side of [-1, 1]) for (const [n, at] of CASTLE.at.entries()) {
     const a = p.face + (side * Math.PI) / 2, back = 6 * n, x = p.x + Math.cos(a) * at - Math.cos(p.face) * back, y = p.y + Math.sin(a) * at - Math.sin(p.face) * back;
     // Not into a truck
@@ -496,7 +503,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       {
-        purpose: 'speed',
+        purpose: 'speed', facts: { often: 'perfect' },
         blocked(sim, p, shield, { how }) {
           if (how !== 1) return;
           const other = shield.slot ? 0 : 1;
@@ -507,28 +514,28 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         // The quick strike has just been made
         carried(_sim, p, slot) { if (p.weaponCd[slot ? 0 : 1] > 0) setBeat(p, slot, 2, 0); },
         or: {
-          purpose: 'safe', power: 1.25, stats: { arc: Math.PI * 2 }, preview: { guard: 'up' },
+          purpose: 'safe', power: 1.25, stats: { arc: ALL_AROUND }, facts: { guard: ALL_AROUND }, preview: { guard: 'up' },
           blocked(sim, p, shield, { a }) { if (Math.abs(angleDiff(a, p.face)) > WEAPONS.buckler.arc / 2) tell(sim, 'buckler', shield.tier, BUCKLER.round, { x: p.x, y: p.y, a, player: p.id }); },
         },
       },
       {
-        purpose: 'reach', facts: { reach: DISCUS.first, targets: DISCUS.most }, power: [1.7, 1.6], preview: { guard: 'lowers' },
+        purpose: 'reach', facts: { often: 'letgo', wait: DISCUS.up, deals: DISCUS.damage, reach: DISCUS.first, targets: DISCUS.most, rest: DISCUS.away }, duel: { deals: DISCUS.damage * DISCUS.duel }, power: [1.7, 1.6], preview: { guard: 'lowers' },
         lowered: throwBuckler,
         carried(sim, p, slot) {
-          setBeat(p, slot, 3, Math.min(DISCUS.up, upFor(p)));
+          setBeat(p, slot, 3, Math.min(DISCUS.up * FAST, upFor(p)));
           const d = sim.replica ? undefined : discs.get(p);
           if (d && (d.left -= TICK) < TICK / 2) arrive(sim, p, rungOf(p.weapons[slot]), d);
         },
         advice: (_sim, p) => (throwable(p) && p.raise > 0.6 ? 'release' : null),
         or: {
-          purpose: 'moment',
+          purpose: 'moment', facts: { often: 'perfect', deals: PUNCH.damage }, duel: { deals: PUNCH.damage * PUNCH.duel },
           blocked(sim, p, shield, hit) {
             if (hit.how === 1 && payBack(sim, p, 'buckler', hit, hurts(sim, p, PUNCH.damage, levelPower('buckler', shield.tier)), PUNCH.knock, PUNCH.duel)) tell(sim, 'buckler', shield.tier, BUCKLER.punch, { x: p.x, y: p.y, a: hit.a, player: p.id });
           },
         },
       },
       {
-        purpose: 'many', facts: { radius: ECHO.r, targets: MOST, stun: ECHO.stun, bosses: ECHO.stun * SHAKEN.boss }, duel: { targets: null }, power: [1.8, 1.7, 2.05, 1.95], preview: { who: 'around' },
+        purpose: 'many', facts: { often: 'perfect', deals: ECHO.damage, radius: ECHO.r, targets: MOST, stun: ECHO.stun, bosses: ECHO.stun * SHAKEN.boss }, duel: { deals: ECHO.damage * ECHO.duel, targets: null }, power: [1.8, 1.7, 2.05, 1.95], preview: { who: 'around' },
         blocked(sim, p, shield, { how }) { if (how === 1) echo(sim, p, shield); },
         carried(sim, p, slot) { if (every(sim, 4)) setBeat(p, slot, 4, beatOf(p, slot, 4) - 1); },
       },
@@ -538,16 +545,16 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       {
-        purpose: 'safe', facts: { radius: COVER.r }, preview: { guard: 'up' },
+        purpose: 'safe', facts: { through: COVER.self, friends: COVER.friends, radius: COVER.r }, preview: { guard: 'up' },
         carried: raises('kite', KITE.unfurl),
         shelters: (_sim, p, o) => (o === p ? COVER.self : Math.hypot(o.x - p.x, o.y - p.y) < COVER.r ? COVER.friends : 1),
-        or: { purpose: 'move', preview: { walks: false, ahead: true, guard: 'up' }, stats: { move: 1 }, carried: raises('kite', KITE.brisk) },
+        or: { purpose: 'move', facts: { walk: 1 }, preview: { walks: false, ahead: true, guard: 'up' }, stats: { move: 1 }, carried: raises('kite', KITE.brisk) },
       },
       {
-        purpose: 'moment', preview: { who: 'row', guard: 'up' },
+        purpose: 'moment', facts: { often: 'still', wait: FIRM.still, push: FIRM.repels }, duel: { push: null }, preview: { who: 'row', guard: 'up' },
         carried: standFirm, repels: (p) => (planted(p) >= 1 ? FIRM.repels : 1), advice: holdsOut,
         or: {
-          purpose: 'many', facts: { reach: THUNDER.r, targets: THUNDER.most }, duel: { targets: null }, preview: { guard: 'up' },
+          purpose: 'many', facts: { blocks: 1, deals: THUNDER.damage, reach: THUNDER.r, targets: THUNDER.most }, duel: { deals: THUNDER.damage * THUNDER.duel, targets: null }, preview: { guard: 'up' },
           blocked(sim, p, shield) {
             tell(sim, 'kite', shield.tier, KITE.thunder, { x: p.x, y: p.y, a: p.face, player: p.id });
             splash(sim, { of: 'kite', by: p.id, x: p.x, y: p.y, r: THUNDER.r, cone: [p.face, THUNDER.half], dmg: hurts(sim, p, THUNDER.damage, levelPower('kite', shield.tier)), fade: 0, knock: THUNDER.knock, most: THUNDER.most, duel: THUNDER.duel });
@@ -555,7 +562,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'many', facts: { reach: LION.range, targets: MOST, stun: LION.stun, bosses: LION.stun * SHAKEN.boss }, duel: { targets: null }, preview: { guard: 'lowers', after: 12 },
+        purpose: 'many', facts: { often: 'letgo', deals: LION.damage, reach: LION.range, targets: MOST, stun: LION.stun, bosses: LION.stun * SHAKEN.boss }, duel: { deals: LION.damage * LION.duel, targets: null }, preview: { guard: 'lowers', after: 12 },
         blocked(sim, p, shield, { how, kept }) {
           setBeat(p, shield.slot, 4, beatOf(p, shield.slot, 4) + Math.ceil((kept / (shield.max * LION.full)) * COUNTS));
           // Nobody lets go of a shield that breaks
@@ -569,13 +576,13 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   spiked: {
     levels: [
       {},
-      { purpose: 'one', facts: { lasts: BARBS.seconds }, duel: { lasts: null }, preview: { who: 'row', guard: 'up' }, blocked: barb, carried: bleed, or: { purpose: 'safe', power: 1.25, preview: { who: 'crowd', guard: 'up' }, blocked: shell } },
+      { purpose: 'one', facts: { blocks: 1, deals: BARBS.dps * BARBS.seconds, lasts: BARBS.seconds }, duel: { deals: null, lasts: null }, preview: { who: 'row', guard: 'up' }, blocked: barb, carried: bleed, or: { purpose: 'safe', facts: { wears: 1 - SHELL.spares }, duel: { wears: 1 - SHELL.duel }, power: 1.25, preview: { who: 'crowd', guard: 'up' }, blocked: shell } },
       {
-        purpose: 'many', facts: { reach: FAN.range }, power: [1.7, 1.45], preview: { guard: 'up', after: FAN.hits - 1 },
+        purpose: 'many', facts: { blocks: FAN.hits, deals: [FAN.spikes, FAN.damage], reach: FAN.from + FAN.range }, power: [1.7, 1.45], preview: { guard: 'up', after: FAN.hits - 1 },
         blocked: fan,
-        or: { purpose: 'moment', preview: { who: 'row', guard: 'up' }, carried: charge, blocked: jab },
+        or: { purpose: 'moment', facts: { full: CHARGED.full, deals: CHARGED.damage }, duel: { deals: CHARGED.damage * CHARGED.duel }, preview: { who: 'row', guard: 'up' }, carried: charge, blocked: jab },
       },
-      { purpose: 'one', facts: { radius: MAIDEN.r, targets: MAIDEN.most, stun: MAIDEN.seconds, bosses: MAIDEN.seconds * SHAKEN.boss }, duel: { radius: null, targets: null, stun: MAIDEN.stun }, power: [2.05, 1.95, 2.05, 1.95], preview: { who: 'crowd' }, blocked: shut, carried: holdOn },
+      { purpose: 'one', facts: { often: 'perfect', shares: MAIDEN.share, radius: MAIDEN.r, targets: MAIDEN.most, stun: MAIDEN.seconds, bosses: MAIDEN.seconds * SHAKEN.boss }, duel: { shares: null, radius: null, targets: null, stun: MAIDEN.stun }, power: [2.05, 1.95, 2.05, 1.95], preview: { who: 'crowd' }, blocked: shut, carried: holdOn },
     ],
     replay(sim, e) { if (e.kind === SPIKED.quills) quills(sim, e.player, e.tier, e.x, e.y, e.a, 0); },
   },
@@ -583,17 +590,17 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       {
-        purpose: 'speed', preview: { guard: 'up' }, cadence: 1, carried: loophole,
-        or: { purpose: 'safe', preview: { who: 'crowd', guard: 'up', rounds: 1 }, carried: swapIn },
+        purpose: 'speed', facts: { rate: [SHIELD.cadence, OPEN] }, preview: { guard: 'up' }, cadence: OPEN, carried: loophole,
+        or: { purpose: 'safe', facts: { often: 'breaks', rest: [SHIELD.broken, 0], strength: [SHIELD.back, SPARE.share] }, preview: { who: 'crowd', guard: 'up', rounds: 1 }, carried: swapIn },
       },
       {
-        purpose: 'many', facts: { reach: BRIDGE.long, targets: MOST, stun: BRIDGE.stun, bosses: BRIDGE.stun * SHAKEN.boss }, duel: { targets: null }, power: [1.7, 1.5], preview: { guard: 'lowers' },
+        purpose: 'many', facts: { often: 'letgo', wait: BRIDGE.up, deals: BRIDGE.damage, reach: BRIDGE.long, targets: MOST, stun: BRIDGE.stun, rest: BRIDGE.away, bosses: BRIDGE.stun * SHAKEN.boss }, duel: { deals: BRIDGE.damage * BRIDGE.duel, targets: null }, power: [1.7, 1.5], preview: { guard: 'lowers' },
         lowered: drop,
-        carried(_sim, p, slot) { setBeat(p, slot, 3, Math.min(BRIDGE.up, upFor(p))); },
+        carried(_sim, p, slot) { setBeat(p, slot, 3, Math.min(BRIDGE.up * FAST, upFor(p))); },
         advice: (sim, p) => (falls(p) && under(sim, p) > 1 ? 'release' : null),
-        or: { purpose: 'move', facts: { targets: PLOUGH.most, bosses: 'none' }, duel: { targets: null }, preview: { who: 'row', walks: false, ahead: true, guard: 'up' }, carried: plough },
+        or: { purpose: 'move', facts: { often: 'walking', targets: PLOUGH.most, bosses: 'none' }, duel: { targets: null }, preview: { who: 'row', walks: false, ahead: true, guard: 'up' }, carried: plough },
       },
-      { purpose: 'safe', facts: { lasts: CASTLE.life }, duel: { lasts: CASTLE.duel }, power: [2.05, 1.6, 2.05, 2.05], preview: { guard: 'up', seconds: 3 }, carried: castle },
+      { purpose: 'safe', facts: { wait: CASTLE.up, lasts: CASTLE.life }, duel: { lasts: CASTLE.duel }, power: [2.05, 1.6, 2.05, 2.05], preview: { guard: 'up', seconds: 3 }, carried: castle },
     ],
   },
 };
