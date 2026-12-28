@@ -147,7 +147,7 @@ describe('An offer in the shop', () => {
       expect(text(html)).toContain(`${H.value} ${H.now} ${H.next} ${H.by}`);
       expect(html.match(/<u /g)!.length).toBe(2 * values(html).length);
       expect(text(html)).toContain(t.shop.swap.progress(`${t.weapons.pistol.name} II (${t.levels.pistol![1]!.name})`, currentLang() === 'de' ? '50 %' : '50%', 'III').replace(/\u00a0/g, ' '));
-      expect(text(html)).toContain(t.levels.katana![1]!.what!);
+      expect(text(html)).toContain(t.levels.katana![1]!.line);
       // Nothing learnt yet: only the weapon itself is lost
       expect(text(swapPage(sim, o, p, 1))).toContain(`${t.shop.swap.lose} ${t.weapons.bat.name} I ${t.shop.swap.gain}`);
     });

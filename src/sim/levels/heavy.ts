@@ -63,7 +63,7 @@ const blow = (s: Strike): number => s.sim.damageOf(s.p, s.def.damage * s.boost *
 /** The same without what a special swing of level III adds */
 const plain = (s: Strike, more: number): number => blow(s) / more;
 /** What levels II and III show counts as theirs on every later level too, otherwise the small picture of IV would wait for it */
-const own = (rung: number, level: 2 | 3): number => level | (rung & (level === 2 ? 8 : 24));
+export const own = (rung: number, level: 2 | 3): number => level | (rung & (level === 2 ? 8 : 24));
 
 interface Met { z: number; id: number; x: number; y: number }
 const swings = new WeakMap<Strike, Met[]>();
@@ -88,7 +88,7 @@ export const HOMER = 4, BALL = 16;
 /** Whoever is knocked away: how many of a swing count, how far they get and how long that takes, share of the damage for whom they hit. duel: factor on the push */
 const SLUG = { most: 4, far: 75, seconds: 0.2, r: 12, damage: 0.5, knock: 200, duel: 1.8 };
 /** Tooth Fairy: seconds without a bite. duel: share on top, and how long whoever plays is stopped */
-export const GUMS = { seconds: 2, duel: 0.2, stun: 0.4 };
+export const GUMS = { seconds: 0.6, duel: 0.2, stun: 0.4 };
 export const HOME = { every: 5, damage: 2.5, duel: 1.5, far: 400, seconds: 0.45 };
 /** Rush Hour: how much faster the next swing comes for everybody who was hit. duel: for the only one there is */
 export const RUSH = { each: 0.1, most: 0.5, duel: 0.25 };
@@ -145,7 +145,7 @@ function knockOut(s: Strike, z: number): number {
 }
 
 /** The opponents a swing has reached in the arena, where cut() is not asked */
-function rivals(s: Strike, reach: number): Player[] {
+export function rivals(s: Strike, reach: number): Player[] {
   const { sim, p } = s, half = s.def.arc! / 2;
   return sim.players.filter((o) => {
     const d = Math.hypot(o.x - p.x, o.y - p.y);

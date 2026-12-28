@@ -87,6 +87,8 @@ const LEVELLED = 4;
 /** The offers next to the gear need this much room, for one and for two players. Otherwise the gear is small, below them. */
 const WIDE = [900, 1180], HIGH = 521;
 
+/** So many milliseconds after the shop has opened new offers cannot be bought with a button: it is the one that was firing just now */
+const FIRED = 600;
 /** Milliseconds that the button for ready has to be held */
 const HOLD = 400;
 /** One frame counts at most this many of them, so a picture that hangs makes nobody ready */
@@ -105,6 +107,7 @@ export class Shop {
   /** What was scrolled to last */
   private shown = new Map<number, string>();
   private mouse = { x: -1, y: -1 };
+  private openedAt = -Infinity;
   private readonly levelUps = new LevelUps((k) => this.sound(k));
   constructor(private readonly sound: (k: 'move' | 'ok' | 'no' | 'level' | 'lastLevel') => void) {}
 
@@ -125,6 +128,8 @@ export class Shop {
   }
   /** Whether going back leads to the offers */
   isElsewhere(pid: number): boolean { const v = this.views.get(pid); return !!v && (v.page !== 'offers' || (v.row <= OWN && !v.detail && !v.asks)); }
+  /** Whether going back does something here, otherwise Escape opens the menu */
+  goesBack(pid: number): boolean { const v = this.views.get(pid); return !!v && (v.page !== 'offers' || v.row <= OWN || v.detail || v.asks); }
   /** Whether the button for details has something to turn to, see shopping() and answer() */
   hasDetails(pid: number): boolean { const v = this.views.get(pid); return !!v && v.page === 'offers' && (!v.asks || v.row <= OWN); }
   /** Whatever somebody holds down does not count any more */
@@ -134,6 +139,7 @@ export class Shop {
 
   open(locals: readonly LocalPlayer[]): void {
     this.levelUps.reset();
+    this.openedAt = performance.now();
     this.views = new Map(locals.map((l) => [l.pid, { page: 'offers', detail: false, row: 0, last: 0, own: 0, asks: false, slot: null, exact: false, run: false, denied: null, tapped: NOTHING, over: null, held: null }]));
     this.refresh();
     this.shown.clear();
@@ -153,8 +159,8 @@ export class Shop {
     const turn = m.page || m.next ? 1 : m.prev ? PAGES.length - 1 : 0;
     if (v.asks) { if (!turn) { this.answer(sim, p, v, m, act, page); return; } v.asks = false; }
     if (turn) { this.turn(v, PAGES[(PAGES.indexOf(v.page) + turn) % PAGES.length]!); return; }
-    if (m.back) { this.goBack(p, v, act); return; }
-    if (m.alt) { this.reroll(sim, p, v, act); return; }
+    if (m.back) { this.goBack(v); return; }
+    if (m.alt) { if (performance.now() - this.openedAt > FIRED) this.reroll(sim, p, v, act); return; }
     if (v.page === 'offers') { this.shopping(sim, p, v, m, act); return; }
     if (page && (m.up || m.down)) {
       const before = page.scrollTop;
@@ -243,12 +249,11 @@ export class Shop {
     act.ready(p.id, on);
   }
 
-  /** From the details to the overview, from the other pages to the offers. There it only takes back being ready. */
-  private goBack(p: Player, v: View, act: ShopActions): void {
+  /** From the details to the overview, from the other pages to the offers. There it does nothing: whoever is ready stays ready. */
+  private goBack(v: View): void {
     if (v.page !== 'offers') { this.turn(v, 'offers'); return; }
     if (v.detail) { this.flip(v); return; }
-    if (v.row <= OWN) { this.toOffers(v); return; }
-    if (p.ready) this.setReady(p, v, false, act);
+    if (v.row <= OWN) this.toOffers(v);
   }
   /** Between the two pictures and everything about them */
   private lookCloser(v: View): void {
@@ -450,7 +455,7 @@ export class Shop {
     hp.classList.toggle('heals', !sim.arena);
     this.put(hp, sim.arena ? [bar(p.hp / p.stats.maxHp), `<span>${t.shop.health(Math.ceil(p.hp), Math.round(p.stats.maxHp))}</span>`] : [healButton(sim, p, v)]);
     hp.firstElementChild!.classList.toggle('cur', shopping && v.row === HEAL);
-    this.put(nav, [`${device.kind === 'pad' ? key(device.sign('prev')) : ''}${PAGES.map((x) => `<button tabindex="-1" data-page="${x}" class="${x === v.page ? 'on' : ''}">${t.shop.pages[x]}</button>`).join('')}${key(device.kind === 'pad' ? device.sign('next') : device.pageLabel)}`]);
+    this.put(nav, [`${key(device.sign('prev'))}${PAGES.map((x) => `<button tabindex="-1" data-page="${x}" class="${x === v.page ? 'on' : ''}">${t.shop.pages[x]}</button>`).join('')}${key(device.sign('next'))}`]);
 
     el.classList.toggle('ready', p.ready);
     el.classList.toggle('detail', detail);
