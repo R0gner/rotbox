@@ -67,6 +67,37 @@ def hornet():
     return k
 
 
+@icon('weapon-smg-2b')
+def run_and_gun():
+    k = Icon('weapon-smg-2b')
+    # Three streaks behind it, and a boot that is already gone
+    for x, y, w in ((-58, -30, 46), (-68, 2, 40), (-54, 34, 30)):
+        k.part(box(x - w / 2, y - 5, w, 10, 5), 'orange', line=3)
+    with k.at(12, -18, -36, .84):
+        smg(k, 'rust', long=66)
+        k.part(poly([(-2, 8, 4), (18, 8, 4), (24, 44, 5), (4, 47, 5)]), 'gun', lo=6, hi=3)
+    with k.at(16, 48, -12):
+        k.part(poly([(-26, -26, 5), (2, -26, 5), (4, -4, 6), (34, 2, 9), (36, 18, 5), (-28, 18, 5)]), 'red', lo=8, hi=4)
+        k.part(box(-31, 13, 70, 11, 4), 'bone', lo=4, line=3)
+    return k
+
+
+@icon('weapon-smg-3b')
+def sprinkler():
+    k = Icon('weapon-smg-3b')
+    with k.at(-14, 14, -45, .86):
+        # Rounds to all sides, out of the rose of a watering can
+        for turn in (-44, 0, 44):
+            with k.at(70, -8, turn):
+                for x in (30, 58):
+                    k.part('M%s,-7L%s,-7C%s,-6 %s,-2 %s,0C%s,2 %s,6 %s,7L%s,7Z' % (x - 12, x + 1, x + 8, x + 12, x + 13, x + 12, x + 8, x + 1, x - 12), 'gold', lo=3, line=3)
+        smg(k, 'soot', long=54)
+        k.part(poly([(-2, 8, 4), (18, 8, 4), (24, 50, 5), (4, 53, 5)]), 'gun', lo=6, hi=3)
+        k.part(poly([(44, -16, 3), (70, -38, 4), (70, 22, 4), (44, 0, 3)]), 'glass', lo=8, hi=4)
+        k.part(box(66, -42, 12, 68, 5), 'glass', lo=5, hi=3, line=3.2)
+    return k
+
+
 # --- Shotgun ---------------------------------------------------------------------------------------------
 STOCK = 'M-26,-19C-36,-19 -40,-13 -50,-11L-74,-9C-79,-8 -80,-4 -79,0L-73,31C-72,36 -67,37 -63,35L-46,23C-42,21 -41,23 -39,27C-36,33 -28,32 -27,26C-26,20 -24,15 -21,12Z'
 
@@ -96,21 +127,17 @@ def slam_fire():
 
 
 @icon('weapon-shotgun-3')
-def breaching():
+def knockdown():
     k = Icon('weapon-shotgun-3')
-    # The wall it goes through
-    k.part(star(9, [40, 31], 22, 8, 2, 36, -36), 'bone', line=3)
-    with k.at(rot=-37, sy=1.1):
-        k.part(box(-6, -25, 70, 24, 3), 'steel').lo('M-10,-10L90,-10L90,4L-10,4Z')
-        # A crown of teeth at the muzzle
-        for y in (-32, -13, 6):
-            k.part(poly([(62, y - 8, 1), (84, y, 2), (62, y + 8, 1)]), 'gold', line=3)
-        k.part(box(46, -41, 20, 56, 5), 'gold', lo=7, hi=4)
-        k.part(poly([(10, -7, 5), (38, -7, 5), (41, 4, 6), (37, 21, 7), (12, 21, 7), (8, 6, 5)]), 'gun', lo=8, hi=3)
+    with k.at(-6, 6, -37, .92):
+        k.part(box(-6, -25, 74, 24, 3), 'steel').lo('M-10,-10L90,-10L90,4L-10,4Z')
         stock(k, 'soot')
         k.part(poly([(-33, -17, 7), (-26, -28, 6), (4, -28, 5), (7, 14, 5), (-27, 17, 6), (-33, 9, 6)]), 'steel', lo=8)
-        k.part(box(-28, -15, 32, 20, 4), 'red', lo=5, line=2.6)
-        k.on(box(-30, -17, 13, 26, 0), 'gold')
+        # The fist that comes out of it
+        k.part(star(8, [30, 22], 12, 10, 3, 84, -12), 'gold', line=3)
+        k.part(box(44, -34, 14, 44, 5), 'bone', lo=5, hi=3)
+        k.part(poly([(56, -40, 12), (92, -42, 16), (102, -14, 14), (90, 16, 14), (56, 14, 8)]), 'red', lo=10, hi=5)
+        k.part(poly([(60, -8, 6), (82, -10, 7), (84, 6, 7), (62, 8, 6)]), 'red', lo=5, hi=3, line=3)
     return k
 
 
@@ -128,6 +155,38 @@ def thunderhead():
         stock(k, 'night')
         k.part(poly([(-36, -24, 8), (-24, -40, 7), (8, -44, 6), (14, 28, 6), (-22, 24, 8), (-36, 12, 6)]), 'night', lo=9, hi=4)
         k.part(ell(-10, -7, 12), 'glass', lo=4, line=3)
+    return k
+
+
+@icon('weapon-shotgun-2b')
+def sawn_off():
+    k = Icon('weapon-shotgun-2b')
+    with k.at(-12, 12, -37, 1):
+        # Pellets everywhere
+        for a, d in ((-52, 58), (-26, 62), (0, 60), (26, 62), (52, 58)):
+            x, y = polar(d, a)
+            k.part(ell(24 + x, -10 + y, 8.5), 'gold', lo=3, line=3)
+        # A stump of a barrel with a ragged mouth
+        k.part(poly([(-6, -25, 3), (22, -28, 2), (46, -48, 2), (40, -30, 1), (52, -24, 1), (42, -13, 1), (54, -4, 1), (42, 4, 1), (48, 22, 2), (22, 4, 2), (-6, -1, 3)]), 'orange', lo=9, hi=4)
+        stock(k)
+        k.part(poly([(-33, -17, 7), (-26, -28, 6), (4, -28, 5), (7, 14, 5), (-27, 17, 6), (-33, 9, 6)]), 'gun', lo=8, hi=3)
+    return k
+
+
+@icon('weapon-shotgun-3b')
+def long_shot():
+    k = Icon('weapon-shotgun-3b')
+    with k.at(-18, 18, -42, .74):
+        # Far too long, and the shot is still going
+        k.part(box(-6, -25, 122, 22, 3), 'glass', lo=7, hi=3)
+        k.part(box(6, -5, 96, 12, 3), 'steel', lo=4)
+        for x in (32, 74):
+            k.part(box(x, -29, 11, 38, 4), 'gun', lo=4, hi=2.6, line=3)
+        k.part(box(108, -31, 14, 34, 4), 'gold', lo=5, hi=3)
+        stock(k)
+        k.part(poly([(-33, -17, 7), (-26, -28, 6), (4, -28, 5), (7, 14, 5), (-27, 17, 6), (-33, 9, 6)]), 'steel', lo=8)
+        for x in (138, 160):
+            k.part(ell(x, -14, 9), 'gold', lo=3, line=3)
     return k
 
 
@@ -191,6 +250,36 @@ def longinus():
     return k
 
 
+@icon('weapon-rifle-2b')
+def follow_up():
+    k = Icon('weapon-rifle-2b')
+    with k.at(-4, -10, -40, .9):
+        rifle(k, 'wood')
+    # The bolt, much too big, on its way back
+    k.part(sweep(20, 26, 40, 200, 20, 3, 13), 'orange', hi=3, line=3.2)
+    k.part(poly([(48, 32, 2), (74, 26, 2), (60, 54, 3)]), 'orange', line=3.2)
+    with k.at(12, 28, 24):
+        k.part(box(-7, -22, 14, 48, 5), 'gold', lo=5, hi=3)
+        k.part(ell(0, 32, 15), 'gold', lo=6, hi=4)
+    return k
+
+
+@icon('weapon-rifle-3b')
+def take_aim():
+    k = Icon('weapon-rifle-3b')
+    with k.at(-10, 14, -40, .84):
+        rifle(k, 'soot', 'green')
+    # A ring to look through, and one calm dot in it
+    with k.at(38, -38):
+        k.part(ell(0, 0, 37), 'green', lo=5, hi=4)
+        k.on(ell(0, 0, 26), 'ink').on(ell(0, 0, 22), 'soot-')
+        for a in range(4):
+            with k.at(0, 0, 90 * a):
+                k.part(box(-4, -42, 8, 22, 2), 'bone', line=3)
+        k.part(ell(0, 0, 8), 'green+', line=3)
+    return k
+
+
 # --- Grenade launcher --------------------------------------------------------------------------------------
 def launcher(k, c='green', drum='green'):
     k.part(poly([(-72, -14, 5), (-38, -14, 3), (-38, 6, 3), (-60, 28, 6), (-74, 28, 5)]), 'steel', lo=6)
@@ -246,6 +335,38 @@ def hole():
     return k
 
 
+@icon('weapon-launcher-2b')
+def direct_hit():
+    k = Icon('weapon-launcher-2b')
+    # Right into the middle
+    with k.at(28, -28):
+        k.part(ell(0, 0, 47), 'red', lo=8, hi=4)
+        k.on(ell(0, 0, 33), 'bone').on(ell(0, 0, 20), 'red')
+    with k.at(-22, 24, -45, .9):
+        for y in (-14, 14):
+            k.part(box(-62, y - 4.5, 34, 9, 4), 'bone', line=3)
+        k.part(poly([(-28, -26, 8), (24, -26, 8), (62, 0, 10), (24, 26, 8), (-28, 26, 8)]), 'green', lo=11, hi=5)
+        k.on(box(0, -40, 13, 80, 0), 'gold')
+    return k
+
+
+@icon('weapon-launcher-3b')
+def sky_high():
+    k = Icon('weapon-launcher-3b')
+    # A grenade with wings
+    for s in (-1, 1):
+        with k.at(0, 4, 0, s, 1):
+            k.part(poly([(12, 8, 4), (30, -34, 8), (72, -52, 5), (66, -32, 4), (70, -18, 4), (56, -6, 4), (56, 8, 4), (38, 14, 5), (16, 24, 4)]), 'bone', lo=8, hi=4)
+            k.line('M32,-14L58,-28M30,2L50,-6', 'bone-', 4)
+    with k.at(0, -4, -90):
+        k.part(poly([(-34, -23, 7), (12, -23, 6), (44, 0, 9), (12, 23, 6), (-34, 23, 7)]), 'green', lo=10, hi=5)
+        k.on(box(-18, -40, 13, 80, 0), 'gold')
+    # The air it leaves behind
+    for x, h in ((-20, 18), (0, 26), (20, 18)):
+        k.part(box(x - 5, 42, 10, h, 5), 'glass', line=3)
+    return k
+
+
 # --- Minigun -------------------------------------------------------------------------------------------------
 def minigun(k, body='gun', barrel='steel', band='gun', rows=(-24, 24, 0), mouth='ink'):
     k.limb('M-46,-28L-42,-50L-10,-50L-6,-28', 11, 'gun', hi=2.6)
@@ -277,19 +398,40 @@ def warm():
 
 
 @icon('weapon-minigun-3')
-def bulwark():
+def wall_of_lead():
     k = Icon('weapon-minigun-3')
-    with k.at(rot=-34):
+    with k.at(-10, 10, -34, .84):
         minigun(k, band='gold')
         # Shield plates left and right of the barrels
         k.part(poly([(16, -78, 7), (36, -74, 5), (38, -36, 3), (18, -36, 3)]), 'blue', lo=7, hi=4)
         k.part(poly([(18, 36, 3), (38, 36, 3), (36, 74, 5), (16, 78, 7)]), 'blue', lo=7, hi=4)
-        for x, y in ((27, -62), (27, 62)):
-            k.on(ell(x, y, 4), 'blue+')
+        # The wall that goes ahead of it
+        for x in (102, 124):
+            k.part(poly([(x - 10, -52, 4), (x + 4, -46, 4), (x + 14, 0, 6), (x + 4, 46, 4), (x - 10, 52, 4), (x - 2, 0, 5)]), 'blue', lo=5, hi=4, line=3.4)
         belt(k)
-    # A splash of acid that got no further
-    k.part(star(7, [20, 14], 9, 10, 3, 52, -56), 'green', line=3)
-    k.on(ell(52, -56, 5), 'bone+')
+    return k
+
+
+@icon('weapon-minigun-2b')
+def reverse_gear():
+    k = Icon('weapon-minigun-2b')
+    with k.at(6, -6, -34, .84):
+        # It pulls its owner back: an arrow the wrong way round
+        k.part(poly([(-128, 2, 3), (-88, -36, 3), (-88, -15, 2), (-60, -15, 2), (-60, 19, 2), (-88, 19, 2), (-88, 40, 3)]), 'blue', lo=8, hi=4)
+        minigun(k, 'gun', 'steel', 'blue')
+        belt(k)
+    return k
+
+
+@icon('weapon-minigun-3b')
+def giant_killer():
+    k = Icon('weapon-minigun-3b')
+    with k.at(-12, 12, -34, .82):
+        minigun(k, 'leather', 'steel', 'bone')
+        belt(k)
+        # The tusk of a giant, tied to the barrels
+        k.part('M14,-44C44,-86 92,-86 122,-52C94,-62 62,-58 40,-30Z', 'bone', lo=8, hi=5)
+        k.part(poly([(10, -52, 4), (30, -58, 4), (46, -30, 4), (26, -22, 4)]), 'red', lo=6, hi=3)
     return k
 
 
