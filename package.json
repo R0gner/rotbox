@@ -22,7 +22,7 @@
     "release": "bash scripts/release.sh"
   },
   "dependencies": {
-    "couchgames-sdk": "https://github.com/R0gner/couchgames/releases/download/sdk-v1.0.0-beta.11/couchgames-sdk-1.0.0-beta.11.tgz",
+    "couchgames-sdk": "https://github.com/R0gner/couchgames/releases/download/sdk-v1.0.0-beta.13/couchgames-sdk-1.0.0-beta.13.tgz",
     "pixi.js": "^8.23.0",
     "ws": "^8.23.3"
   },
