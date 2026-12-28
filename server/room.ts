@@ -9,6 +9,8 @@ import {
   DEFAULT_SETTINGS, MAX_PLAYERS, SNAPSHOT_TICKS, Writer, cleanProfile, decodeInput, encodeSnapshot, readSettings, slowState, statistics,
   type ClientMessage, type ErrorCode, type MatchSettings, type NoticeKind, type Profile, type Seat, type ServerMessage, type Visit,
 } from '../src/net/protocol';
+import { InputQueue, type InputKind } from '../src/net/shared/inputs';
+import { Pace, type PaceLimits } from '../src/net/shared/pace';
 import { Guests } from './guests';
 
 /** A disconnected player's character is played by a bot for this long, then the slot becomes free. A room that nobody has played in waits as long for somebody to return. */
@@ -19,8 +21,6 @@ export const EMPTY_SECONDS = 180;
 export const IDLE_SECONDS = 15 * 60;
 /** So many events wait for a connection that does not keep up. After that it gets the whole state once it is free again. */
 export const MOST_EVENTS = 2000;
-/** Bytes waiting to be sent, from which on a connection does not keep up */
-const MOST_BACKLOG = 200_000;
 export const SHOP_SECONDS = 60;
 /** The host has so long to decide at the goal, then the run ends there */
 export const GOAL_SECONDS = 60;
@@ -36,13 +36,21 @@ export const PAUSE_SECONDS = 60;
 export const REPAUSE_SECONDS = 5;
 const HZ = 60;
 const NEUTRAL: PlayerInput = { mx: 0, my: 0, buttons: 0 };
+/** Snapshots for one device: over the server so many bytes per second at most, which is 60 of them in the first waves and 30 in the late ones. ms: a step may take 16.7 */
+const PACE: PaceLimits = { hz: HZ, bytes: 140_000, busy: [3, 5, 8], apart: 4 }, PACE_NEAR: PaceLimits = { ...PACE, bytes: 200_000 };
+/** What everybody at one device does in one step */
+const INPUTS: InputKind<PlayerInput[]> = {
+  buttons: (all) => all.map((i) => i.buttons),
+  press: (all, buttons) => all.map((i, n) => ({ ...i, buttons: buttons[n]! })),
+  still: (all) => all.every((i) => !i.mx && !i.my),
+};
 
 /** What a room needs from a network connection. Tests use a fake one. */
 export interface Link {
   send(data: string | Uint8Array<ArrayBuffer>, unreliable?: boolean): void;
   /** Bytes waiting to be sent. Slow connections skip snapshots instead of falling behind. */
   readonly backlog: number;
-  /** Local or LAN link: gets more frequent snapshots and a tighter input queue for lower latency. */
+  /** Local or LAN link: may get more bytes */
   readonly fast?: boolean;
 }
 
@@ -72,9 +80,10 @@ export interface Member {
   profiles: Profile[];
   /** Who they are for the lobby of Couchgames, in the order of own. Empty in a room with a code. */
   people: string[];
-  queue: { seq: number; inputs: PlayerInput[] }[];
-  last: PlayerInput[];
-  ack: number;
+  queue: InputQueue<PlayerInput[]>;
+  pace: Pace;
+  /** The frame of the newest snapshot that this device had when it sent its last input. null: it does not send any right now */
+  seen: number | null;
   /** Ticks since the last input arrived */
   silent: number;
   awayFor: number;
@@ -85,6 +94,9 @@ export interface Member {
   /** Pause messages on this connection, modulo 256. Tells the client which snapshots already contain the answer. */
   asked: number;
   sentSlow: string[];
+  /** When that was looked at last, and what everybody had in their hands */
+  slowAt: number;
+  slowKey: string;
   /** Events waiting for the next snapshot */
   events: GameEvent[];
   /** Too many of them: none are collected any more, the whole state comes instead */
@@ -174,8 +186,9 @@ export class Room {
 
   private newMember(link: Link | null, token: string): Member {
     // A visit that only stands open does not count as playing: nobody has done anything for it
-    return { link, token, own: [], profiles: [], people: [], queue: [], last: [], ack: 0, silent: 0, awayFor: 0, idle: this.guests ? IDLE_SECONDS * HZ + 1 : 0, held: [], asked: 0, sentSlow: [], events: [], behind: false };
+    return { link, token, own: [], profiles: [], people: [], queue: new InputQueue(INPUTS), pace: this.paceOf(link), seen: null, silent: 0, awayFor: 0, idle: this.guests ? IDLE_SECONDS * HZ + 1 : 0, held: [], asked: 0, sentSlow: [], slowAt: 0, slowKey: '', events: [], behind: false };
   }
+  private paceOf(link: Link | null): Pace { return new Pace(link?.fast ? PACE_NEAR : PACE); }
   /** New people take part in a run that is going on */
   private enter(sim: Sim, pids: readonly number[]): void {
     // Player ids have to stay contiguous
@@ -253,7 +266,7 @@ export class Room {
     return member;
   }
   /** Inputs belong to the people who sat there when they were sent */
-  private forgetInputs(m: Member): void { Object.assign(m, { queue: [], last: [], held: [], silent: 0 }); }
+  private forgetInputs(m: Member): void { m.queue.clear(); m.held = []; m.silent = 0; m.seen = null; }
   /** Takes somebody away from a device and returns their player id. A page without anybody is told why. */
   private take(from: Member, id: string, to: Member): number {
     const i = from.people.indexOf(id), pid = from.own[i]!;
@@ -299,7 +312,7 @@ export class Room {
     if (!m) return null;
     const was = m.link;
     m.link = link;
-    m.queue = []; m.last = []; m.ack = 0; m.silent = 0; m.awayFor = 0; m.asked = 0;
+    m.queue.reset(); m.pace = this.paceOf(link); m.seen = null; m.silent = 0; m.awayFor = 0; m.asked = 0;
     // The menu may have been closed in the meantime. If not, the client asks again.
     this.release(m);
     this.send(m, { t: 'room', code: this.code, token });
@@ -448,9 +461,9 @@ export class Room {
   input(m: Member, data: Uint8Array): void {
     const d = decodeInput(data);
     // In the lobby they are left over from the last run
-    if (!this.sim || !d || d.inputs.length !== m.own.length || d.seq <= (m.queue.at(-1)?.seq ?? m.ack)) return;
-    m.queue.push(d);
+    if (!this.sim || !d || d.inputs.length !== m.own.length || !m.queue.add(d.seq, d.inputs)) return;
     m.silent = 0;
+    m.seen = this.frame - ((this.frame - d.seen) & 255);
     if (d.inputs.some((x, i) => moved(x, m.held[i] ?? NEUTRAL))) this.active(m);
     m.held = d.inputs;
   }
@@ -462,7 +475,7 @@ export class Room {
     this.sim = null;
     this.pause = this.barred = null;
     this.dropAway();
-    for (const m of this.members) { m.queue = []; m.last = []; m.held = []; m.events = []; m.behind = false; m.sentSlow = []; }
+    for (const m of this.members) { this.forgetInputs(m); m.events = []; m.behind = false; m.sentSlow = []; }
     this.sendSeats();
   }
 
@@ -489,14 +502,15 @@ export class Room {
     this.shopTicks = 0;
     this.counted = 0;
     this.pause = this.barred = null;
-    for (const m of this.members) { m.sentSlow = []; m.queue = []; m.last = []; m.ack = 0; m.events = []; m.behind = false; m.silent = 0; }
+    for (const m of this.members) { m.queue.reset(); m.seen = null; m.sentSlow = []; m.events = []; m.behind = false; m.silent = 0; }
     this.sendSeats();
     for (const m of this.members) this.sendRun(m);
   }
 
   // ── Loop ─────────────────────────────────────────────────────────
 
-  tick(): void {
+  /** load: ms that all rooms of this server take for one step, on average */
+  tick(load = 0): void {
     this.frame++;
     for (const m of this.members) if (m.link) m.idle++;
     if (!this.connected) { this.emptyFor++; return; } // nobody is watching: pause
@@ -515,16 +529,17 @@ export class Room {
 
     const events = sim.events;
     sim.events = [];
-    if (events.length) for (const m of this.members) if (m.link && !m.behind) this.queue(m, events);
-    const fastTicks = sim.zn > 240 ? 2 : 1;
+    if (events.length) for (const m of this.members) if (m.link && !m.behind) this.collectEvents(m, events);
+    // Nobody aims at anything in the shop
+    const least = sim.phase === 'wave' || sim.phase === 'cleared' ? 1 : SNAPSHOT_TICKS;
     for (const m of this.members) {
       if (!m.link) continue;
-      const interval = m.link.fast ? fastTicks : SNAPSHOT_TICKS;
-      if (this.frame % interval === 0) this.snapshot(m, sim);
+      const age = m.seen === null ? null : this.frame - m.seen;
+      if (m.pace.due(this.frame, load, { backlog: m.link.backlog, age }, least)) this.snapshot(m, sim);
     }
   }
 
-  private queue(m: Member, events: GameEvent[]): void {
+  private collectEvents(m: Member, events: GameEvent[]): void {
     m.events.push(...events.filter((e) => e.t !== 'dealt' || m.own.includes(e.player)));
     if (m.events.length <= MOST_EVENTS) return;
     m.events = [];
@@ -545,34 +560,26 @@ export class Room {
       sim.step(this.bots.drive(sim, inputs));
       return;
     }
-    for (const m of this.members) m.queue = [];
+    for (const m of this.members) { m.queue.clear(); m.seen = null; }
     if (sim.phase === 'shop') this.shop(sim);
     if (sim.phase === 'goal') this.goal(sim);
   }
 
   /** Inputs that arrive in a pause are used up, so that nobody walks or shoots with them later. Not sending any is no silence. */
   private discard(m: Member): void {
-    m.ack = m.queue.at(-1)?.seq ?? m.ack;
-    m.queue = []; m.last = [];
+    m.queue.clear();
+    m.seen = null;
     if (!this.isBot(m)) m.silent = 0;
   }
 
-  /** Takes exactly one input per tick, so client and server calculate the same steps. */
+  /** Takes exactly one input per tick, so client and server calculate the same steps, see InputQueue. */
   private collect(m: Member, sim: Sim, inputs: PlayerInput[]): void {
     m.silent++;
-    // Too much piled up after a hiccup: skip ahead, but do not lose button presses
-    const maxQueue = m.link?.fast ? 1 : 6;
-    let pressed: number[] | null = null;
-    while (m.queue.length > maxQueue) { const d = m.queue.shift()!; m.ack = d.seq; pressed = d.inputs.map((x, i) => x.buttons | (pressed?.[i] ?? 0)); }
-    const d = m.queue.shift();
-    if (d) {
-      m.ack = d.seq;
-      m.last = d.inputs.map((x, i) => (pressed?.[i] ? { ...x, buttons: x.buttons | pressed[i] } : x));
-    }
+    const now = m.queue.next();
     // Disconnected, or the browser tab is in the background: a bot keeps the character alive
     const bot = this.isBot(m);
     if (sim.arena && Math.max(m.silent, m.awayFor) > FORFEIT_SECONDS * HZ) for (const pid of m.own) forfeit(sim, sim.players[pid]!);
-    m.own.forEach((pid, i) => { inputs[pid] = bot ? botInput(sim, pid) : m.silent > 20 ? NEUTRAL : m.last[i] ?? NEUTRAL; });
+    m.own.forEach((pid, i) => { inputs[pid] = bot ? botInput(sim, pid) : m.silent > 20 ? NEUTRAL : now?.[i] ?? NEUTRAL; });
   }
 
   /** In the arena nobody plays for somebody else */
@@ -636,11 +643,17 @@ export class Room {
   private sendRun(m: Member): void {
     const sim = this.sim!;
     m.sentSlow = [];
+    m.slowKey = '';
     this.send(m, { t: 'run', match: this.match, seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, friendlyFire: sim.friendlyFire, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
     this.sendSlow(m, sim);
   }
 
+  /** Experience grows with every hit, so this is not looked at more than 20 times a second, unless somebody has something else in their hands */
   private sendSlow(m: Member, sim: Sim): void {
+    const key = sim.phase + sim.players.map((p) => [...p.weapons, ...p.abilities].map((x) => x.id + x.tier).join() + !!p.aside).join();
+    if (key === m.slowKey && this.frame - m.slowAt < SNAPSHOT_TICKS) return;
+    m.slowKey = key;
+    m.slowAt = this.frame;
     const score = sim.phase === 'shop' || sim.phase === 'goal' || sim.phase === 'over';
     for (const p of sim.players) {
       const s = { ...slowState(p, score), ...(score && m.own.includes(p.id) ? statistics(p) : {}) }, json = JSON.stringify(s);
@@ -651,16 +664,18 @@ export class Room {
   }
 
   private snapshot(m: Member, sim: Sim): void {
-    if (!m.link || m.link.backlog > MOST_BACKLOG) return; // events stay queued until the line is free again
+    if (!m.link) return;
     if (m.behind) { m.behind = false; this.sendRun(m); } else this.sendSlow(m, sim);
     const events = m.events;
     m.events = [];
     const bots = new Set(this.members.filter((x) => this.isBot(x)).flatMap((x) => x.own));
     const pause = this.pause && { by: this.pause.pid, countdown: this.pause.left === null ? 0 : Math.floor(this.pause.left / HZ) + 1, wait: this.pauseWait };
-    m.link.send(encodeSnapshot(writer, sim, {
-      frame: this.frame, ack: m.ack, pause, asked: m.asked, shopLeft: this.left,
+    const data = encodeSnapshot(writer, sim, {
+      frame: this.frame, ack: m.queue.ack, pause, asked: m.asked, shopLeft: this.left,
       area: this.area(m, sim), bots, events, own: new Set(m.own),
-    }), events.length === 0);
+    });
+    m.pace.sent(this.frame, data.length);
+    m.link.send(data, events.length === 0);
   }
 
   // ── Checkpointing (for LAN host failover) ────────────────────────

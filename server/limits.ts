@@ -47,9 +47,11 @@ export interface Owned {
 /** So many rooms can be open at the same time from one address */
 export const MOST_OWN = 5;
 /** Who has opened which room */
-export class Owners<T extends Owned> {
-  private readonly of = new WeakMap<T, string>();
-  constructor(private readonly all: Map<string, T>) {}
+export class Owners {
+  private readonly of = new WeakMap<Owned, string>();
+  private readonly all: readonly Map<string, Owned>[];
+  /** All kinds of rooms count together */
+  constructor(...all: Map<string, any>[]) { this.all = all; }
 
   /**
    * Whether this address may open one more. The one that was left longest ago makes room for it, so nobody who begins anew again
@@ -57,10 +59,12 @@ export class Owners<T extends Owned> {
    */
   room(address: string): boolean {
     if (!address) return true;
-    const mine = [...this.all].filter(([, one]) => this.of.get(one) === address);
+    const mine = this.all.flatMap((rooms) => [...rooms].filter(([, one]) => this.of.get(one) === address).map(([name, one]) => ({ rooms, name, one })));
     if (mine.length < MOST_OWN) return true;
-    const left = mine.filter(([, one]) => !one.connected).sort(([, a], [, b]) => b.emptyFor - a.emptyFor)[0];
-    return !!left && this.all.delete(left[0]);
+    const left = mine.filter(({ one }) => !one.connected).sort((a, b) => b.one.emptyFor - a.one.emptyFor)[0];
+    return !!left && left.rooms.delete(left.name);
   }
-  add(address: string, one: T): void { this.of.set(one, address); }
+  add(address: string, one: Owned): void { this.of.set(one, address); }
+  /** The same room goes on as another one */
+  pass(from: Owned, to: Owned): void { this.of.set(to, this.of.get(from) ?? ''); }
 }

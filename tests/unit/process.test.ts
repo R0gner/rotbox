@@ -8,6 +8,9 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { WebSocket } from 'ws';
 import { guarded } from '../../server/guard';
+import { LARGEST } from '../../server/hosted';
+import { Room } from '../../server/room';
+import { encodeCheckpoint } from '../../src/net/checkpoint';
 import type { ServerMessage } from '../../src/net/protocol';
 
 const folder = mkdtempSync(join(tmpdir(), 'rotbox-')), at = join(folder, 's.sock');
@@ -164,6 +167,69 @@ test('a visit out of the lobby opens a room with the same limits, without a code
   await until(async () => (await health())!.playing === playing + 1);
   [...all, friend, old].forEach(leave);
   await until(async () => (await open()) === before, 3);
+}, 30_000);
+
+/** A page that computes the room itself, without the page */
+const hosting = async (address?: string) => { const c = await connect(address); c.say({ t: 'create', players: 1, build, hostScore: 100 }); await until(() => c.got.length > 0); return c; };
+const told = (c: Device) => c.got.find((m) => (m.t as string) === 'host') as unknown as { code: string; token: string };
+const state = ({ code: name, token }: { code: string; token: string }, change: (room: Room) => void = () => undefined) => { const room = new Room(name, () => 5); room.join({ backlog: 0, send: () => undefined }, token, 1); room.message(room.members[0]!, { t: 'start' }); change(room); return encodeCheckpoint(room); };
+
+test('rooms that a page computes have the same limits, and whoever was in one comes back into it only while it is there', async () => {
+  const home = '203.0.113.90', { playing } = (await health())!, all = [];
+  for (let i = 0; i < 6; i++) all.push(await hosting(home));
+  expect(all.map((c) => errors(c).join())).toEqual(['', '', '', '', '', 'busy']);
+  expect((await health())!.playing).toBe(playing + 5);
+  for (const c of all.slice(1)) c.ws.close();
+  await until(async () => (await health())!.playing === playing + 1);
+  // The page is gone, and the room goes on at the server
+  const [host] = all as [Device], before = await open();
+  host.ws.send(state(told(host)));
+  await until(async () => (await health())!.playing === playing + 1);
+  await sleep(100);
+  host.ws.terminate();
+  await until(async () => (await open()) === before + 1);
+  const back = await connect(home);
+  back.say({ t: 'resume', token: told(host).token, build });
+  await until(() => back.snapshots > 0);
+  leave(back);
+  await until(async () => (await open()) === before);
+  const late = await connect(home);
+  late.say({ t: 'resume', token: told(host).token, build });
+  await until(() => errors(late).length > 0);
+  expect(errors(late)).toEqual(['lost']);
+  late.ws.close();
+}, 30_000);
+
+test('a state of another room or one that makes no sense is not gone on with', async () => {
+  const before = await open(), log = said;
+  for (const bytes of [(c: Device) => state({ ...told(c), code: 'ZZZZ' }), () => new Uint8Array([12, 255, 255, 255, 255, 1]), (c: Device) => state(told(c)).slice(0, 900)]) {
+    const c = await hosting(), friend = await connect();
+    friend.say({ t: 'join', code: told(c).code, players: 1, build });
+    await until(() => friend.got.length > 0);
+    c.ws.send(bytes(c));
+    await sleep(50);
+    c.ws.terminate();
+    await until(() => errors(friend).length > 0);
+    expect(errors(friend)).toEqual(['closed']);
+    friend.ws.close();
+  }
+  expect([await open(), said]).toEqual([before, log]);
+}, 30_000);
+
+test('only whoever computes a room may send much at once', async () => {
+  const c = await connect(), host = await hosting(), guest = await connect();
+  c.ws.send('x'.repeat(LARGEST.none + 1));
+  guest.say({ t: 'join', code: told(host).code, players: 1, build });
+  await until(() => guest.got.length > 0);
+  guest.ws.send('x'.repeat(LARGEST.peer + 1));
+  await until(() => c.closed && guest.closed);
+  host.ws.send(new Uint8Array(LARGEST.host));
+  await sleep(100);
+  expect([c.closed, guest.closed, host.closed]).toEqual([1009, 1009, 0]);
+  host.ws.send(new Uint8Array(LARGEST.host + 1));
+  await until(() => host.closed);
+  // This much is not even read. The line is cut at once, so the reason may not arrive any more.
+  expect([1006, 1009]).toContain(host.closed);
 }, 30_000);
 
 test('an error ends the connection it belongs to, with one line in the log', () => {
