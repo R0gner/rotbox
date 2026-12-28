@@ -95,7 +95,7 @@ describe('Buckler', () => {
       expect([s.forms(BUCKLER.leg).length, thrown(s.p)], `${rung} ${held} ${x}`).toEqual([0, false]);
     }
   });
-  it('III B Knuckleduster: a perfect block hits whoever attacked, any other does not', () => {
+  it('III B Right Hook: a perfect block hits whoever attacked, any other does not', () => {
     const punched = (rung: number, raise: number) => { const s = holding('buckler', rung), id = s.dummy(935, 700); s.run(1); s.p.raise = raise; bite(s, id); return lost(s, id); };
     expect(punched(19, TICK)).toBeGreaterThan(punched(3, TICK) + 50);
     expect(punched(19, 1)).toBe(punched(3, 1));

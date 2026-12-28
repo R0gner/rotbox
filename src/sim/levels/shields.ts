@@ -58,7 +58,7 @@ const CLOSE = 95;
 /** Whose shield is hurting somebody right now. The thorns of that one strike the shield as well, and that must not hurt them again, and so on. */
 const paying = new WeakSet<Player>();
 
-// ── Buckler: Riposte or Tortoise, Discus or Knuckleduster, Echo ──
+// ── Buckler: Riposte or Tortoise, Discus or Right Hook, Echo ──
 
 /** Letting go throws it once it has been up for so long (see upFor). away: seconds until it is back, leg: for each of its ways */
 const DISCUS = { up: 15, away: 0.48, leg: 0.12, most: 3, first: 270, cone: 1.1, next: 180, damage: 4, knock: 130, duel: 0.5 };

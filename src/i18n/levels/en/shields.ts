@@ -6,7 +6,7 @@ export const shields: LevelTexts = {
     { name: 'Riposte', line: 'A perfect block lets you strike at once.', what: 'After a perfect block your other hand strikes at once, however long its pause would have been.', sounds: { form1: 'riposte' },
       or: { name: 'Tortoise', line: 'It blocks hits from every side.', what: 'While it is raised, it blocks hits from every side, also from behind.', sounds: { form4: 'blocks from the side' } } },
     { name: 'Discus', line: 'Letting go throws it at those ahead.', what: 'Hold it up for a moment and let go: it flies at up to three of those ahead and comes back. Until then you have no shield.', sounds: { form2: 'flies', form3: 'comes back' },
-      or: { name: 'Knuckleduster', line: 'A perfect block hits the attacker hard.', what: 'A perfect block also hits whoever attacked you, hard enough to throw them back.', sounds: { form5: 'punch' } } },
+      or: { name: 'Right Hook', line: 'A perfect block hits the attacker hard.', what: 'A perfect block also hits whoever attacked you, hard enough to throw them back.', sounds: { form5: 'punch' } } },
     { name: 'Echo', line: 'A perfect block stuns everybody around you.', what: 'A perfect block sends out a ring that stuns everybody around you for a moment. It rings again after two seconds.', sounds: { form6: 'ring' } },
   ],
   kite: [

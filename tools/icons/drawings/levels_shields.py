@@ -75,7 +75,7 @@ def discus():
 
 
 @icon('weapon-buckler-3b')
-def knuckleduster():
+def right_hook():
     k = Icon('weapon-buckler-3b')
     # A fist with four rings of brass right through the middle of it
     k.part(star(9, [66, 56], 40, 10, x=16, y=0), 'red', lo=0)
