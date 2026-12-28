@@ -195,8 +195,8 @@ const FRIGHT = { every: 4, seconds: 1.8, duel: 1.35, knock: 6 };
 const SPLIT = { angles: [-0.75, 0.75], range: 190, speed: 460, share: 0.4 };
 /** Bolts are counted once for all levels, up to a number that all of them divide */
 const BOLTS = 12;
-/** Evil Eye: every hit makes the next ones on the same body so much harder, up to so many, and seconds until it fades */
-export const CURSE = { each: 0.2, most: 3, seconds: 4 };
+/** Evil Eye: every hit makes the next ones on the same body so much harder, up to so many, and seconds until it fades. duel: nobody is cursed in the arena, there every bolt hits so much harder */
+export const CURSE = { each: 0.2, most: 3, seconds: 4, duel: 1.3 };
 /** The bolt that plays the notes */
 const SCORE = 6;
 /** Notes that can wait, how far each one finds somebody, seconds between two, share of the damage of a bolt */
@@ -757,8 +757,8 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'one', facts: { often: 1, grows: CURSE.each, most: CURSE.each * CURSE.most, lasts: CURSE.seconds }, duel: { often: null, grows: null, most: null, lasts: null },
-        power: [1.18, 1.38], wounds: curse,
+        purpose: 'one', facts: { often: 1, grows: CURSE.each, most: CURSE.each * CURSE.most, lasts: CURSE.seconds }, duel: { hit: CURSE.duel, grows: null, most: null, lasts: null },
+        power: [1.18, 1.38], wounds: curse, shape(s) { if (s.sim.arena) s.boost *= CURSE.duel; },
         or: { purpose: 'many', facts: { often: 1, extra: [SPLIT.angles.length, SPLIT.share], reach: SPLIT.range }, power: [1.18, 1.32], stops: fork },
       },
       { purpose: 'many', preview: { seconds: 3.4 }, facts: { often: SCORE, extra: [NOTES.most, NOTES.damage], reach: NOTES.range }, power: [1.14, 1.24, 1.3, 1.42], attack: strikeUp, ends: writeDown, carried: play },
