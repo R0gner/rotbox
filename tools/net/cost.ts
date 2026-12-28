@@ -12,7 +12,7 @@ interface Full { room: Room; members: Member[]; bytes: number; messages: number;
 
 /** Four devices with one player each, and always so many zombies around them */
 function full(seed: number): Full {
-  const all: Full = { room: new Room('TEST', () => seed), members: [], bytes: 0, messages: 0, sent: [] };
+  const all: Full = { room: new Room(() => seed), members: [], bytes: 0, messages: 0, sent: [] };
   for (let i = 0; i < 4; i++) {
     // Only the first one is counted
     const link: Link = { backlog: 0, send: (d) => { if (i) return; all.bytes += d.length; all.messages++; } };

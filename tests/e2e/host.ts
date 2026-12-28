@@ -1,28 +1,35 @@
 import { expect, type Browser, type Page } from '@playwright/test';
-import { Room, type Link, type Member } from '../../server/room';
+import { CODE_ALPHABET, Rooms, type Connection } from 'couchgames-sdk/net/server';
+import { PAUSE_SECONDS, Room } from '../../server/room';
+import { Load, OnlineGame, rules } from '../../src/net/rules';
+import type { ClientMessage } from '../../src/net/protocol';
 
-/** A real room of the server, only that it lives in here, where the test can put something into the shop */
+/** The server, only that it lives in here, where the test can put something into the shop. The first one to open a room gets this one. */
 export function host(code: string, watch: (page: Page) => void) {
-  const room = new Room(code, () => 4242), pages: Page[] = [], sent: string[] = [];
-  let token = 0;
-  let next = performance.now();
-  const loop = setInterval(() => { for (; next <= performance.now(); next += 1000 / 60) room.tick(); }, 4);
+  const now = () => performance.now(), seed = () => 4242, place = { seed, now, load: new Load(), near: false };
+  const room = new Room(seed, PAUSE_SECONDS, null), pages: Page[] = [], sent: string[] = [];
+  const letters = Array.from(code, (c) => (CODE_ALPHABET.indexOf(c) + 0.5) / CODE_ALPHABET.length);
+  const rooms = new Rooms({
+    ...rules(place),
+    make: (out) => {
+      const game = new OnlineGame(out, place), { message } = game;
+      game.room = room;
+      game.message = (from, data) => { if (typeof data === 'string') sent.push((JSON.parse(data) as ClientMessage).t); message.call(game, from, data); };
+      return game;
+    },
+  }, { build: '', random: () => letters.shift() ?? Math.random() });
+  const loop = setInterval(() => rooms.turn(now()), 4);
   const open = async (browser: Browser): Promise<Page> => {
     const page = await (await browser.newContext()).newPage();
     watch(page);
     await page.routeWebSocket(/\/ws/, (ws) => {
-      const link: Link = { send: (d) => ws.send(typeof d === 'string' ? d : Buffer.from(d)), backlog: 0 };
-      let member: Member | null = null;
-      ws.onMessage((data) => {
-        if (typeof data !== 'string') { if (member) room.input(member, data); return; }
-        const msg = JSON.parse(data);
-        sent.push(msg.t);
-        if (member) { room.message(member, msg); return; }
-        const joined = room.join(link, String(token++), msg.players ?? 1, msg.chars, msg.profiles);
-        if (joined !== 'full') member = joined;
-      });
+      const at: Connection = rooms.connect({ send: (d) => ws.send(typeof d === 'string' ? d : Buffer.from(d)), close: () => ws.close(), backlog: 0 }, '', now());
+      // Whatever version of the page it is
+      ws.onMessage((data) => { at.message(typeof data === 'string' ? data.replace(/"build":"[^"]*"/, '"build":""') : new Uint8Array(data), now()); });
+      ws.onClose(() => at.closed(now()));
     });
-    await page.goto('/');
+    // Never computes itself: the room stays in here
+    await page.goto('/?score=0');
     await expect(page.locator('body')).toHaveClass(/loaded/);
     pages.push(page);
     return page;

@@ -4,7 +4,7 @@
  */
 const LAYOUT = ['viewport', 'phone', 'icons', 'characters', 'levels', 'forms'];
 /** Everything that runs over the server */
-const ONLINE = ['online', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena'];
+const ONLINE = ['online', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena'];
 /** [files, specs without .spec.ts] */
 export const TABLE = [
   // Nothing that a browser shows

@@ -845,7 +845,7 @@ export const en = {
   },
 
   menu: {
-    pause: 'Paused', whose: (who: string) => `Menu of ${who}`, device: 'Play with', resume: 'Resume', shake: 'Screen shake', fps: 'FPS counter', ping: 'Latency', lanHost: 'Local host', transport: { 'lan-host': 'Host (local)', 'lan-peer': 'LAN', relay: 'Relay', server: 'Server' }, fullscreen: 'Fullscreen', noFullscreen: 'The browser only allows this with a click or a key. F11 works, too.', homeScreen: 'To fill the screen, open this page in Safari, tap Share, then "Add to Home Screen", and start the game from there.', toTitle: 'Main menu',
+    pause: 'Paused', whose: (who: string) => `Menu of ${who}`, device: 'Play with', resume: 'Resume', shake: 'Screen shake', fps: 'FPS counter', ping: 'Latency', direct: 'Play directly', computes: { me: 'This device computes', page: 'Another device computes', server: 'The server computes' }, fullscreen: 'Fullscreen', noFullscreen: 'The browser only allows this with a click or a key. F11 works, too.', homeScreen: 'To fill the screen, open this page in Safari, tap Share, then "Add to Home Screen", and start the game from there.', toTitle: 'Main menu',
     on: 'on', off: 'off', again: 'Play again', others: 'Other characters',
   },
 

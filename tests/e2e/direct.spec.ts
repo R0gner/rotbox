@@ -1,0 +1,129 @@
+/** Who computes the game, in real browsers. The way to the server is made longer, as from home: a page only computes if its lines are clearly shorter. */
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { createOnline, fakePads, frames, joinOnline, state } from './helpers';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const LATER = 50;
+let errors: string[] = [];
+interface Device { score?: number; direct?: boolean; code?: string }
+async function open(browser: Browser, { score = 100, direct = true, code }: Device = {}): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await fakePads(page);
+  await page.addInitScript(([later, lines]) => {
+    if (!lines) delete (window as any).RTCPeerConnection;
+    const own = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'onmessage')!;
+    // Everything from the server a little later, in order
+    Object.defineProperty(WebSocket.prototype, 'onmessage', { ...own, set(hear: (e: MessageEvent) => void) { own.set!.call(this, (e: MessageEvent) => { setTimeout(() => hear(e), later as number); }); } });
+  }, [LATER, direct] as const);
+  await page.goto(`/?score=${score}${code ? `#${code}` : ''}`);
+  await expect(page.locator('body')).toHaveClass(/loaded/, { timeout: 45_000 });
+  if (code) await joinOnline(page); else await createOnline(page);
+  return page;
+}
+const mode = (page: Page, wanted: string) => expect.poll(async () => (await state(page)).mode, { timeout: 20_000 }).toBe(wanted);
+const who = (page: Page) => page.evaluate(() => (window as any).__ROTBOX__.net?.computes as string | undefined);
+const computes = (page: Page, wanted: string) => expect.poll(() => who(page), { timeout: 45_000 }).toBe(wanted);
+/** From now on this page remembers how far wave and clock ever went back, and everything that was said */
+const watch = (page: Page) => page.evaluate(() => {
+  const seen = (window as any).seen = { back: 0, most: 0, modes: [] as string[] };
+  setInterval(() => {
+    const r = (window as any).__ROTBOX__, shown = r.net?.buffer?.[0]?.time as number | undefined;
+    if (seen.modes.at(-1) !== r.mode) seen.modes.push(r.mode);
+    if (shown === undefined) return;
+    seen.back = Math.max(seen.back, seen.most - shown);
+    seen.most = Math.max(seen.most, shown);
+  }, 10);
+});
+const seen = (page: Page) => page.evaluate(() => (window as any).seen as { back: number; modes: string[] });
+const mine = async (page: Page) => { const s = await state(page), p = s.players[s.own[0]!]!; return { own: s.own, wave: s.wave, money: p.money, weapons: p.weapons.map((w: { id: string }) => w.id), char: p.char, gone: p.gone }; };
+/** Goes on, and nobody was thrown out of anything */
+async function goesOn(page: Page, { money, ...before }: Awaited<ReturnType<typeof mine>>, modes = ['game']): Promise<void> {
+  const from = (await state(page)).time;
+  await expect.poll(async () => (await state(page)).time, { timeout: 15_000 }).toBeGreaterThan(from + 0.5);
+  const after = await mine(page);
+  expect(after).toMatchObject(before);
+  expect(after.money).toBeGreaterThanOrEqual(money);
+  const { back, modes: all } = await seen(page);
+  expect(back).toBeLessThan(0.5);
+  expect(all).toEqual(modes);
+}
+/** Two in the same network in the first wave, the page of the first one computes */
+async function pair(browser: Browser) {
+  const a = await open(browser), { code } = await state(a), b = await open(browser, { score: 1, code });
+  await Promise.all([mode(b, 'lobby'), computes(a, 'me'), computes(b, 'page')]);
+  await a.locator('#lobbyList [data-i="0"]').click();
+  await Promise.all([a, b].map((p) => mode(p, 'game')));
+  await Promise.all([a, b].map(watch));
+  await expect.poll(async () => (await state(b)).time).toBeGreaterThan(1);
+  return { a, b, code, before: { a: await mine(a), b: await mine(b) } };
+}
+/** Opens the menu of somebody, and closes it */
+async function pause(page: Page): Promise<void> { await page.keyboard.press('Escape'); await mode(page, 'pause'); await frames(page); }
+
+const cases: Record<string, (browser: Browser) => Promise<void>> = {
+  'alone this page computes, and with a second one in the same network it changes only when nobody notices': async (browser) => {
+    const a = await open(browser), { code } = await state(a);
+    await computes(a, 'me');
+    await a.locator('#lobbyList [data-i="0"]').click();
+    await mode(a, 'game');
+    await watch(a);
+    const before = await mine(a), b = await open(browser, { score: 1, code });
+    await mode(b, 'game');
+    await computes(b, 'server');
+    // The line stands for long, but there is a wave
+    await a.waitForTimeout(4500);
+    expect(await who(a)).toBe('server');
+    // A menu holds the game for everybody, the shop does the same
+    await pause(a);
+    await Promise.all([computes(a, 'me'), computes(b, 'page')]);
+    await a.keyboard.press('Escape');
+    await mode(a, 'game');
+    await goesOn(a, before, ['game', 'pause', 'game']);
+  },
+  'a third one without a direct line comes and leaves again': async (browser) => {
+    const { a, b, code, before } = await pair(browser), c = await open(browser, { direct: false, code });
+    await mode(c, 'game');
+    await Promise.all([a, b, c].map((p) => computes(p, 'server')));
+    await Promise.all([goesOn(a, before.a), goesOn(b, before.b)]);
+    await c.evaluate(() => (window as any).__ROTBOX__.net.leave());
+    await pause(a);
+    await Promise.all([computes(a, 'me'), computes(b, 'page')]);
+    await a.keyboard.press('Escape');
+    await mode(a, 'game');
+    await goesOn(b, before.b);
+  },
+  'whoever computes closes the page': async (browser) => {
+    const { a, b, before } = await pair(browser);
+    await a.close({ runBeforeUnload: false });
+    await computes(b, 'server');
+    await goesOn(b, before.b);
+    expect((await state(b)).players[0]!.gone).toBe(false);
+  },
+  'whoever computes hides the page': async (browser) => {
+    const { a, b, before } = await pair(browser), hide = (hidden: boolean) => a.evaluate((on) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    await hide(true);
+    await computes(b, 'server');
+    await goesOn(b, before.b);
+    await hide(false);
+    await goesOn(a, before.a);
+  },
+  'the page that computes is loaded again': async (browser) => {
+    const { a, b, before } = await pair(browser);
+    await a.reload();
+    await mode(a, 'game');
+    await goesOn(b, before.b);
+    await watch(a);
+    await goesOn(a, before.a);
+  },
+};
+test.beforeEach(() => { errors = []; });
+for (const [name, play] of Object.entries(cases)) test(name, async ({ browser }) => {
+  test.setTimeout(120_000); // up to three browsers, on a busy machine as well
+  await play(browser);
+  expect(errors).toEqual([]);
+  for (const c of browser.contexts()) await c.close();
+});

@@ -3,17 +3,18 @@ import { get } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { WebSocket } from 'ws';
-import { EMPTY_SECONDS, GRACE_SECONDS, IDLE_SECONDS, Room, type Link, type Member } from '../../server/room';
+import { GRACE_SECONDS, IDLE_SECONDS, Room, type Link, type Member } from '../../server/room';
 import { encodeInput } from '../../src/net/protocol';
 import { BTN_PRIMARY, type PlayerInput } from '../../src/sim/sim';
+
+import { visitor } from './visitor';
 
 /** A new version may only go online while no room is playing */
 describe('Room.playing', () => {
   const link = (): Link => ({ backlog: 0, send: () => {} });
   const idle: PlayerInput = { mx: 0, my: 0, buttons: 0 };
   const wait = (room: Room, seconds: number) => { for (let i = 0; i < seconds * 60; i++) room.tick(); };
-  const open = (): [Room, Member] => { const room = new Room('TEST', () => 1); return [room, room.join(link(), 'a', 1) as Member]; };
+  const open = (): [Room, Member] => { const room = new Room(() => 1); return [room, room.join(link(), 'a', 1) as Member]; };
   /** Too long ago to count, without calculating all of it */
   const forget = (m: Member) => { m.idle = IDLE_SECONDS * 60 + 1; };
   let seq = 0;
@@ -30,9 +31,9 @@ describe('Room.playing', () => {
   });
 
   it('nobody in the room: nobody is playing', () => {
-    expect(new Room('TEST', () => 1).playing).toBe(false);
+    expect(new Room(() => 1).playing).toBe(false);
     const [room, m] = open();
-    room.message(m, { t: 'leave' });
+    room.leave(m);
     expect(room.playing).toBe(false);
   });
 
@@ -62,15 +63,13 @@ describe('Room.playing', () => {
     expect(room.playing).toBe(false);
   });
 
-  it('a game waits for whoever has lost the connection, as long as they can come back', () => {
+  it('a game waits for whoever has lost the connection', () => {
     const [room, m] = open();
     room.message(m, { t: 'start' });
     sender(room, m)({ mx: 1 });
     room.disconnect(m);
-    wait(room, EMPTY_SECONDS);
-    expect(room.playing).toBe(true);
-    wait(room, 1);
-    expect([room.dead, room.playing]).toEqual([true, false]);
+    wait(room, GRACE_SECONDS * 2); // nobody is there, so the time stands still
+    expect([room.members, room.playing]).toEqual([[m], true]);
   });
 
   it('a page that nobody has touched for long does not count when it is gone, but the game waits for it', () => {
@@ -79,7 +78,7 @@ describe('Room.playing', () => {
     sender(room, m)({ mx: 1 });
     forget(m);
     room.disconnect(m);
-    expect([room.playing, room.dead]).toEqual([false, false]);
+    expect(room.playing).toBe(false);
     expect(room.resume(link(), 'a')).toBe(m);
   });
 
@@ -92,30 +91,16 @@ describe('Room.playing', () => {
     expect([room.playing, room.sim!.phase]).toEqual([true, 'wave']);
   });
 
-  it('a room without a run waits for whoever has lost the connection, and is gone when the last one leaves', () => {
-    const [room, a] = open();
-    room.disconnect(a);
-    wait(room, 80);
-    expect(room.dead).toBe(false);
-    // A friend with the code takes a place of their own, the first one comes back to theirs
-    const b = room.join(link(), 'b', 1) as Member;
-    expect([b.own, room.resume(link(), 'a')?.own]).toEqual([[1], [0]]);
-    room.disconnect(b); // others are there: the place is free
-    expect(room.members).toEqual([a]);
-    room.message(a, { t: 'leave' });
-    expect(room.dead).toBe(true);
-  });
-
-  it('a room without a run waits no longer than a seat is kept, started or not', () => {
-    for (const started of [false, true]) {
-      const [room, m] = open();
-      if (started) room.message(m, { t: 'start' });
-      room.disconnect(m);
-      wait(room, GRACE_SECONDS);
-      expect(room.dead).toBe(false);
-      wait(room, 1);
-      expect([room.dead, room.playing]).toEqual([true, false]);
-    }
+  it('in the lobby a place waits as well: the page may only be loading again', () => {
+    const [room, a] = open(), b = room.join(link(), 'b', 1) as Member;
+    room.disconnect(b);
+    wait(room, GRACE_SECONDS - 1);
+    // A friend with the code takes a place of their own
+    const c = room.join(link(), 'c', 1) as Member;
+    expect([c.own, room.resume(link(), 'b')?.own]).toEqual([[2], [1]]);
+    room.disconnect(b);
+    wait(room, GRACE_SECONDS + 1);
+    expect(room.members).toEqual([a, c]);
   });
 
   it('whoever is away from the lobby when it starts is not in the run, and a full lobby gives their place away', () => {
@@ -164,13 +149,9 @@ describe('/healthz', () => {
     vi.stubEnv('SOCKET', socket);
     await import('../../server/index');
     await vi.waitFor(async () => expect(await health()).toMatchObject({ ok: true, playing: 0, connections: 0 }));
-    const ws = new WebSocket(`ws+unix://${socket}:/ws`);
-    await new Promise((done) => ws.once('open', done));
-    expect(await health()).toMatchObject({ playing: 0, connections: 1 });
-    ws.send(JSON.stringify({ t: 'create', players: 1, build: __BUILD__ }));
+    const page = visitor(socket, { create: true });
     await vi.waitFor(async () => expect(await health()).toMatchObject({ playing: 1, rooms: 1, connections: 1 }));
-    ws.send(JSON.stringify({ t: 'leave' }));
-    await vi.waitFor(async () => expect(await health()).toMatchObject({ playing: 0, connections: 1 }));
-    ws.close();
+    page.leave();
+    await vi.waitFor(async () => expect(await health()).toMatchObject({ playing: 0, rooms: 0, connections: 0 }));
   });
 });

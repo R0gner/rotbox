@@ -23,7 +23,7 @@ describe('Back to the lobby', () => {
   const lobby = (room: Room, m: Member, pid = m.own[0]!) => room.message(m, { t: 'lobby', pid });
   /** The host with two players, a guest with one, and a bot */
   function open(settings = SETTINGS) {
-    const room = new Room('TEST', () => 3), wires = [new Wire(), new Wire()] as const;
+    const room = new Room(() => 3), wires = [new Wire(), new Wire()] as const;
     const a = room.join(wires[0], 'a', 2, ['tank', 'ninja']) as Member, b = room.join(wires[1], 'b', 1, ['hunter']) as Member;
     room.message(a, { t: 'settings', settings });
     room.message(a, { t: 'start' });
@@ -57,11 +57,11 @@ describe('Back to the lobby', () => {
     expect(wires[0].told).toHaveLength(1);
   });
 
-  it('people, characters, bots, settings, code and host stay, and others can join', () => {
+  it('people, characters, bots, settings and host stay, and others can join', () => {
     const { room, a, wires } = open(), before = wires.map((w) => w.seats);
     lobby(room, a);
     wires.forEach((w, i) => expect(w.seats).toEqual({ ...before[i], running: false }));
-    expect([room.code, wires[0].seats.host, wires[0].seats.settings]).toEqual(['TEST', true, SETTINGS]);
+    expect([wires[0].seats.host, wires[0].seats.settings]).toEqual([true, SETTINGS]);
     expect(wires[0].seats.chars).toEqual(['tank', 'ninja', 'hunter', 'medic']);
     const seen = wires[0].snapshots;
     wait(room, 1);

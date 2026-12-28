@@ -2,10 +2,10 @@
  * Not a test: measures how long online play takes to answer, with a real room, real clients and a line that is not there.
  * lag.test.ts holds the limits, tools/net/lag.ts prints everything.
  */
-import { row, type LineShape } from '../../src/net/shared/line';
+import { row, type LineShape } from 'couchgames-sdk/net';
 import { botInput } from '../../src/sim/bot';
 import { BTN_PRIMARY, type PlayerInput } from '../../src/sim/sim';
-import { World, idle } from './world';
+import { World, idle, type Client } from './world';
 
 /** The way over the server, as people have it */
 export const LINES = {
@@ -14,6 +14,9 @@ export const LINES = {
   bad: { ping: 30, jitter: 25, stall: 250, every: 2000 },
 } satisfies Record<string, LineShape>;
 export type LineName = keyof typeof LINES;
+/** Who computes: the server, the page that is measured, which is alone, or another page in the same network */
+export type By = 'server' | 'me' | 'page';
+const BEST = 100, WEAK = 1;
 
 export interface Lag {
   /** From the visible hit until the zombie is gone, in ms */
@@ -29,19 +32,23 @@ export interface Lag {
 }
 
 const world = (line: LineShape, seed: number) => {
-  const w = new World(line.ping, line.jitter, { stall: line.stall, every: line.every }, 7 + seed * 991);
-  (w.room as unknown as { makeSeed: () => number }).makeSeed = () => 100 + seed;
-  // Nothing but the own network is that quick
-  if (line.ping < 10) w.transport = 'lan-peer';
-  return w;
+  return new World(line.ping, line.jitter, { stall: line.stall, every: line.every }, 7 + seed * 991, 100 + seed);
 };
+/** They come in, and the game starts as soon as the right one computes */
+function begin(w: World, by: By, all: Client[], chars?: 'gunner'[]): void {
+  if (by === 'page') { w.client(undefined, BEST).net.create(1); w.run(0.5); }
+  all.forEach((c, i) => { if (i || by === 'page') c.net.join('TEST', 1, chars); else c.net.create(1, chars); w.run(0.5); });
+  w.run(0.5);
+  w.until(() => all.every((c) => c.net.computes === by), 120);
+  w.clients[0]!.net.send({ t: 'start' });
+}
+const score = (by: By) => ({ server: 0, me: BEST, page: WEAK })[by];
 
 /** Somebody plays, and every zombie dies with one hit */
-function hits(line: LineShape, seed: number, seconds: number, slow: boolean, into: Lag): void {
-  const w = world(line, seed), c = w.client((x) => x.net.own.map((pid) => botInput(x.net.sim!, pid)));
+function hits(line: LineShape, seed: number, seconds: number, slow: boolean, by: By, into: Lag): void {
+  const w = world(line, seed), c = w.client((x) => x.net.own.map((pid) => botInput(x.net.sim!, pid)), score(by));
   c.slow = slow;
-  c.net.create(1, ['gunner']); w.run(1);
-  c.net.send({ t: 'start' });
+  begin(w, by, [c], ['gunner']);
   const first = new Map<number, number>(), start = w.ms + 3000;
   let before = new Set<number>();
   w.run(seconds, () => {
@@ -72,12 +79,14 @@ function hits(line: LineShape, seed: number, seconds: number, slow: boolean, int
 }
 
 /** One presses the button now and then, the other one watches */
-function shots(line: LineShape, seed: number, seconds: number, into: Lag): void {
+function shots(line: LineShape, seed: number, seconds: number, by: By, into: Lag): void {
   const w = world(line, seed + 50);
   let press = 0;
   const shoot = (): PlayerInput => ({ mx: 0, my: 0, ax: 1, ay: 0, buttons: press && w.ms - press < 60 ? BTN_PRIMARY : 0 });
-  const a = w.client(() => [shoot()]), b = w.client(() => [idle]);
-  a.net.create(1, ['gunner']); w.run(0.5); b.net.join('TEST', 1); w.run(0.5); a.net.send({ t: 'start' }); w.run(2);
+  const a = w.client(() => [shoot()], score(by)), b = w.client(() => [idle], score(by));
+  begin(w, by, [a, b], ['gunner']);
+  w.run(2);
+  const me = a.net.own[0]!;
   const s = w.room.sim!;
   s.god = true;
   s.toSpawn = 0; s.zn = 0;
@@ -85,17 +94,17 @@ function shots(line: LineShape, seed: number, seconds: number, into: Lag): void 
   s.spawnZombie(0, 60, 60, 0); s.zspd[0] = 0; s.zhp[0] = 1e9;
   let seen = true, next = w.ms;
   w.run(seconds, () => {
-    if (!seen && b.events.some((e) => e.t === 'shot' && e.player === 0)) { into.shots.push(w.ms - press); seen = true; }
+    if (!seen && b.events.some((e) => e.t === 'shot' && e.player === me)) { into.shots.push(w.ms - press); seen = true; }
     b.events = [];
     if (w.ms < next) return;
     // Not in step with the hiccups
     next = w.ms + 737; seen = false; press = w.ms;
-    s.fillWeapons(s.players[0]!);
+    s.fillWeapons(s.players[me]!);
   });
 }
 
 /** Nobody is there, one runs around, stands still for a moment now and then, and turns */
-function running(line: LineShape, seed: number, seconds: number, slow: boolean, into: Lag): void {
+function running(line: LineShape, seed: number, seconds: number, slow: boolean, by: By, into: Lag): void {
   const w = world(line, seed + 100), random = row(seed * 77 + 5);
   let input = idle, next = 0;
   const a = w.client((c) => {
@@ -105,9 +114,10 @@ function running(line: LineShape, seed: number, seconds: number, slow: boolean, 
       input = still ? idle : { mx: Math.cos(angle), my: Math.sin(angle), buttons: 0 };
     }
     return [input];
-  });
+  }, score(by));
   a.slow = slow;
-  a.net.create(1); w.run(0.5); a.net.send({ t: 'start' }); w.run(2);
+  begin(w, by, [a]);
+  w.run(2);
   const s = w.room.sim!;
   s.god = true;
   s.toSpawn = 0; s.zn = 0;
@@ -116,10 +126,15 @@ function running(line: LineShape, seed: number, seconds: number, slow: boolean, 
   w.run(seconds, () => into.running.push(Math.hypot(a.me.ex, a.me.ey)));
 }
 
-export interface Measure { runs?: number; from?: number; seconds?: number; slow?: boolean }
-export function lag(line: LineShape, { runs = 14, from = 0, seconds = 60, slow = false }: Measure = {}): Lag {
+export interface Measure { runs?: number; from?: number; seconds?: number; slow?: boolean; by?: By }
+export function lag(line: LineShape, { runs = 14, from = 0, seconds = 60, slow = false, by = 'server' }: Measure = {}): Lag {
   const all: Lag = { hits: [], shots: [], offsets: [], running: [], waiting: [] };
-  for (let k = from; k < from + runs; k++) { hits(line, k, seconds, slow, all); shots(line, k, seconds / 2, all); running(line, k, seconds / 2, slow, all); }
+  for (let k = from; k < from + runs; k++) { 
+    hits(line, k, seconds, slow, by, all);
+    // Alone there is nobody to see it
+    if (by !== 'me') shots(line, k, seconds / 2, by, all);
+    running(line, k, seconds / 2, slow, by, all);
+  }
   return all;
 }
 
