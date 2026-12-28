@@ -86,7 +86,7 @@ IV: with a sawn-off barrel 3 pellets are enough. Arena: the first shell does one
 | III B | Deep Breath | Ready for 0.5 s without a shot, the next one hits 2.1 times as hard | a ring to look through on the barrel; a green dot at the muzzle as soon as it has settled, a wide green tracer | a deeper, longer crack |
 | IV | **Longinus** | Standing still for 0.7 s braces it: the next shot is a beam of 1500 through up to 12 bodies, and its line hits again half a second later for 45 % | a rifle taller than its owner, legs that fold out when braced; the line stays as a white seam and tears open | silence for a moment, then a crack and the tear |
 
-Arena: the second hit along the line does not happen, and nobody is marked. The next shot comes sooner after every hit, 70 % of the wait are left. An aimed one hits 1.5 times as hard.
+Arena: the second hit along the line does not happen, and nobody is marked. Snowball makes every shot hit 1.25 times as hard. The next shot comes sooner after every hit, 70 % of the wait are left. An aimed one hits 1.5 times as hard.
 
 **launcher**, finished
 
@@ -110,7 +110,7 @@ The hole is an exception to the 12 per use: it only pulls, and the explosion aft
 | III B | Giant Killer | Every round hits harder the bigger somebody is, 80 % at most | an ivory tusk beside the barrels; broad tracers, chips fly off the big ones | a low hammering, and a thud on big ones |
 | IV | **Hurricane** | Every 50 rounds without a pause a whirl of brass bursts out of it and cuts up to 12 within 110. From the first one on its owner walks at full speed until the next pause | six white barrels with a turbine; the brass flies as a visible ring | a turbine that howls up to the burst |
 
-Arena: fire does half, and Giant Killer goes by the most health somebody can have: a quarter more for every 100 above the usual 100, 80 % at most.
+Arena: fire does half, and Giant Killer goes by the most health somebody can have: a quarter more against the usual 100, another quarter for every 100 above, 80 % at most.
 
 The minigun of a crate is a weapon of its own and stays as it was. So does the smg of a turret: levels only do something for whoever holds the weapon.
 
@@ -376,7 +376,7 @@ Arena: the flame turns blue after a second of steady fire, whoever it hits. The 
 | III B | Forked Lightning | A bolt that hits somebody goes on as two weaker ones that look for others, 190 far. They split no more | a red split tongue at the tip; two thin red bolts that wriggle | two hisses, one after the other |
 | IV | **Bone Conductor** | Every bolt leaves a note where it ends, 5 at most, for 7 s. The sixth bolt plays them one after the other, each flies at whoever is closest to it | a conductor's baton, notes with small skulls as heads | a short tune that depends on how many there are |
 
-Arena: nobody runs away in fear, that bolt hits 1.35 times as hard and throws back.
+Arena: nobody runs away in fear, that bolt hits 1.35 times as hard and throws back. Nobody is cursed, instead Evil Eye makes every bolt hit 1.3 times as hard.
 
 **skullstaff**, finished
 
@@ -410,27 +410,31 @@ Arena: the scream needs a crowd.
 | III B | Shatterstar | Every arrow bursts where its way ends: 5 splinters all around, 135 far, each with 30 % of the damage | split wood on the grip; splinters that turn as they fly | dry wood that breaks |
 | IV | **Wild Hunt** | Every third full draw calls a spirit stag that runs 430 along the arrow's way and throws up to 12 aside for a quarter of the damage | a bow of antlers, a white stag | hooves, a horn far away |
 
-Arena: no arrows stick, the stag does half.
+Arena: no arrows stick, instead Third Strike makes every arrow hit 1.5 times as hard. The stag does half.
 
 **crossbow**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Harpoon | The bolt takes the first one it hits along and nails them to the second one or to a wall: 1.2 s, and a quarter of the damage again. Brutes and bosses are too heavy | a barbed bolt that sticks in both | a chain that tightens |
-| III | Tripwire | Between the nail and the shooter, wherever they go, a wire stays for 3 s: whoever is in its way falls for 0.7 s and limps afterwards, 12 at most | a thin shining line with a glint that runs along it | a twang per fall |
-| IV | **Ballista** | For crowds: a bolt as long as its owner carries up to 6 along to the end of its way, a brute, a boss or a crate, and explodes there, 85 around. Who is left is nailed there, and the wire is strung. 1.8 s from one to the next | huge, on a wooden frame, a bundle of zombies at its tip | a rope under load, a boom |
+| II | Harpoon | The bolt takes the first one it hits along and nails them to the second one or to a wall: 1.2 s, and a quarter of the damage again. Brutes and bosses are too heavy | a rope drum on the stock, a barbed bolt that sticks in both | a chain that tightens |
+| II B | Clockwork | Drawn again 35 % faster, including the ballista | a brass crank wheel on the stock; warm golden bolt streak | a snappy shot followed by ratchet clicks |
+| III | Tripwire | Every bolt strings a wire from where it hits or stops at a wall back to the shooter for 3 s: whoever crosses it falls for 0.7 s and limps afterwards, 12 at most | steel wire spools on the limbs; a thin shining line with a glint that runs along it | a twang per fall |
+| III B | First Blood | Whoever is still unhurt takes twice the damage, on the ballista too | a gleaming gold broadhead on the nose; a gold-white starburst flash on an unhurt target | a sharp crack with a bright steel chime |
+| IV | **Ballista** | For crowds: a bolt as long as its owner carries up to 6 along to the end of its way, a brute, a boss or a crate, and explodes there, 85 around. Who is left is nailed there. 1.8 s from one to the next | huge, on a wooden frame, a bundle of zombies at its tip | a rope under load, a boom |
 
-Arena: nobody is nailed. The ballista explodes in front of an opponent, and its wire trips them once.
+Arena: nobody is nailed, Clockwork is drawn again faster, Tripwire trips once, First Blood does half as much damage again to an unhurt opponent, and the ballista explodes in front of an opponent.
 
 **tribow**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Crossfire | The three arrows fly in an arc and meet at the distance of whoever is aimed at, with quick shots as well | three ways that cross, a small ring where they meet | three whistles that end on the same note |
-| III | Elements | One of them freezes, one burns, one is a spark; an arrow that finds another one of them in the body does 30 % more, no matter whose it was | white, orange and yellow feathers and light | glass, fire and a crackle at once |
+| II | Crossfire | The three arrows fly in an arc and meet at the distance of whoever is aimed at, with quick shots as well | teal sight prongs on the limbs; three ways that cross, a small ring where they meet | three whistles that end on the same note |
+| II B | Chain Lightning | Every arrow hit arcs a spark to a nearby enemy within 130 for 55 % of the damage, up to twice per arrow | gold spark coils on the limbs; lightning arcs and yellow sparks | a snappy electric shot and a crackle per jump |
+| III | Cold Snap | Every arrow chills whoever it hits for 2.5 s, slowing them down | frosted limb tips and pale blue arrowheads; an icy burst on hit | a crisp glass chime |
+| III B | Shish Kebab | Heavy steel arrows fly 1050 far and pierce up to 6 bodies | steel lance fins on the grip; long gleaming white-cyan streaks | a sharp metallic whistle and ring per pass |
 | IV | **Rain of Heaven** | A shot at full draw also goes up: 9 arrows come down around the target 0.8 s later, each on up to 3 | wings on the bow, the shadow of every arrow on the ground | nothing for a moment, then rain |
 
-Arena: elements do nothing on top, the rain does 40 %.
+Arena: sparks need a crowd, frost does nothing on top, Shish Kebab flies further, the rain does 40 %.
 
 ### Tools
 
@@ -857,6 +861,12 @@ Two people played the first forms. They liked having two, but not choosing: too 
 6. **One line,** 45 characters at most in both languages, one sentence, no numbers. What it does, not how it feels.
 7. **Numbers are for the details**, together with `what`, the longer text. There they are complete: what changes with the value before and after, how often, how far, how long, and for whom not. All of them come from `facts` in the rules, none is typed into a text.
 
+Everything else that is read between two waves keeps to the same: one line, what it does for me, the rest in the details. Names keep their character, only the line below them is short.
+
+- **Items** have no text to write for it. `glanceOf()` in `src/omentext.ts` builds the line out of the entry in `ITEMS`: the good half green, the catch red, each thing with its picture (`STAT_SIGNS`, `OMEN_SIGNS`) and the words of `t.glance`. Together they have 60 characters at most (`GLANCE_MOST`). Where the built halves are longer, `glance.items` has shorter ones. In a narrow column the same is said in single words, `glance.brief`, and where not even those fit, with the pictures. The catch is never only in the details.
+- **Abilities** have `short` beside `desc`, 60 characters at most, and a `line` for every level, 45 at most.
+- **Whatever a line leaves out is in the details, complete and exact**: values before and after, how long, how often, for whom not. `tests/unit/glance.test.ts` holds the lengths.
+
 | Purpose | Card says | Means | Example |
 |---|---|---|---|
 | `many` | Many | hits more of them at once | Whirlwind, Barn Door |
@@ -897,6 +907,7 @@ Who stands there follows from the purpose. `preview` in the entry of the form ch
 | `walks` | they walk away from them the whole time. Somebody whom nothing slows down leaves them all behind: then `ahead` | only with `move` |
 | `ahead` | they walk towards them instead (`walks` has to be off for that) | off |
 | `guard` | only shields, which a knight holds who strikes back with a sword: `taps` raises it right before a bite, `lowers` holds it and lets go again and again, `up` never lets go | `taps` |
+| `sturdy` | how many hits of this weapon a small one survives | by damage per second |
 
 The best moment is found by itself: first a `form` event of this level, then a shot or a swing with one of its bits in `mode`, then any hit. A form that shows its point with `show()` or `mode` therefore needs nothing else. Two things to know: hooks of II and III still run at later levels, so their `show()` gets the rung of their own level (`own()` in `src/sim/levels/guns.ts`), otherwise the picture of IV stops at them. And the picture ends a little behind the last zombie, so what happens further away is only on it with a larger `far`.
 
@@ -908,6 +919,23 @@ To look at all five of a weapon at once: `SHEET=smg OUT=<folder> npx playwright 
 - **Small on purpose.** One rule, one effect, one sound, one small thing on the weapon, one icon. The big change of shape stays with IV.
 - **What is there already comes first.** Most weapons have one good form at II and III. Make it simpler until it fits the rules above, then look for its opposite.
 - No effect twice, as everywhere: look through all tables first, second forms included.
+
+**What the details can say.** `Facts` in `src/sim/levels/types.ts`, one set for all groups. At most about eight lines per form, the ones that explain it first (the order stands in `src/facts.ts`). Whatever `stats` changes stands there by itself. Those that most weapons can use:
+
+| Field | For | Example |
+|---|---|---|
+| `often` | every so many attacks, or the occasion: `kill`, `hit`, `miss`, `reload`, `second` reload, `loaded`, `walking`, `back`wards, `still`, for shields `perfect`, `letgo`, `breaks` | Hornet: 10, Longinus: `still` |
+| `after` | attacks in a row before it begins | Sewing Machine |
+| `wait` | seconds of waiting, standing still or holding something up first | Deep Breath |
+| `hit`, `extra`, `deals` | damage of this attack, on top of it, and of what is no share of an attack | Grand Opening, Popcorn |
+| `rate`, `next` | faster meanwhile, and the share of the wait for the next attack that is left | Hot Feet; Next, Please |
+| `push` | factor on how hard it pushes back | Headwind |
+| `walk` | factor on the walking speed as long as the occasion lasts; `move` is the speed while drawing | Reverse Gear |
+| `spread`, `strikes`, `weak` | factor on the spread, hits up to so many times, takes more from everybody | Lawn Sprinkler, Hornet, Open Season |
+| `stun`, `bosses` | seconds, and what is left of it on bosses, `'none'` if nothing | Rug Pull |
+| `guard`, `through`, `friends`, `wears`, `shares`, `rest`, `strength`, `full`, `blocks` | shields only | |
+
+Another one is a line each in `types.ts`, `src/facts.ts`, `en.ts` and `de.ts`. `Change` takes the value alone, or before and after.
 
 **How it is written.** The second form is `or` inside the entry of its level, in rules, looks and texts. There is no shared place to touch: shop, catalogue, lab, computer players, saves and the online mode find it there.
 

@@ -1,7 +1,8 @@
 /** Items with a catch in words: what they give and cost, and whose fault the next wave is. No DOM in here. */
 import { t } from './i18n';
+import { icon, type SignId } from './icons';
 import { changesOf, coins, num, playerName } from './markup';
-import { FAST_SECONDS, NO_OMEN, crowdOf, fastLimit, item, payout, type ItemId, type Omen, type OmenId, type Stats } from './sim/content';
+import { FAST_SECONDS, NO_OMEN, crowdOf, fastLimit, isGood, item, payout, type ItemId, type Omen, type OmenId, type Stats } from './sim/content';
 import { blame } from './sim/omens';
 import type { Sim } from './sim/sim';
 import { percent } from './statinfo';
@@ -51,6 +52,60 @@ const under = (title: string, all: readonly Effect[]) => `<span class="when">${t
 /** The same as HTML, one entry for each effect or, where it has a time or a condition, for all with the same one */
 export const itemEffects = (id: ItemId, said = t, wave?: number): string[] =>
   effectsOf(id, said, wave).flatMap(({ when, title, all }) => (when === 'always' ? coloured(all) : [under(title, all)]));
+
+// ── At a glance ────────────────────────────────────────────────────
+
+const ui = (id: SignId) => () => icon('ui', id), coin = () => icon('thing', 'coin');
+/** One picture for each stat, the same wherever it is about it. Two of them share one where they mean the same to somebody. */
+const STAT_SIGNS: Record<keyof Stats, () => string> = {
+  maxHp: ui('heart'), bulk: ui('heart'), secondWind: ui('heart'), regen: ui('heal'), lifesteal: ui('heal'), armor: ui('shield'), taken: ui('shield'),
+  dodge: ui('shield'), thorns: ui('spikes'), speed: ui('move'), damage: ui('swords'), ambush: ui('swords'), ranged: ui('bullet'), melee: ui('blade'),
+  attackSpeed: ui('speed'), crit: ui('burst'), pierce: ui('reach'), knock: ui('push'), endless: ui('bullet'), refund: ui('bullet'), cooldown: ui('bolt'), recharge: ui('bolt'),
+  luck: ui('sparkle'), reroll: ui('reset'), greed: coin, pickup: coin,
+};
+const OMEN_SIGNS: Record<OmenId, () => string> = {
+  count: ui('zombie'), speed: ui('zombie'), health: ui('zombie'), damage: ui('zombie'), rush: ui('zombie'), shift: ui('zombie'), elites: ui('crown'), runners: ui('move'), bosses: ui('zombie'), dark: ui('moon'),
+};
+export const statSign = (k: keyof Stats): string => STAT_SIGNS[k]();
+/** From here on it is a lot of it, in percent or health */
+const MUCH = 30;
+
+/** One thing at a glance: a picture and a few words. mood: green, red, or both at once. more: a plus or a minus, for a stat that is named by a word */
+export interface Glimpse { sign: string; text: string; mood: 'pos' | 'neg' | 'both'; more?: string }
+/** lead: the time of everything in it, if all of it has the same one. brief: the same for little room, one word for each picture */
+export interface Glance { lead: string; good: Glimpse[]; bad: Glimpse[]; brief: { lead: string; good: Glimpse[]; bad: Glimpse[] } }
+/** With the word it has where there is little room */
+interface Built extends Glimpse { word: string }
+const first = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * An item in one line, built out of its entry, so that a new one says by itself what it does and what the catch is. Without numbers, those
+ * are in the details. alone: nobody else plays, then nobody else can fall
+ */
+export function glanceOf(id: ItemId, said: Pick<typeof t, 'glance'> = t, wave = 1, alone = false): Glance {
+  const { mods, next, nextWave, everyWave, grows, wins, coins: now } = item(id), G = said.glance, W = G.when, B = G.brief, own = G.items[id];
+  const lasts = Object.keys(mods).length > 0 || !!(everyWave || grows || wins || now), lead = !lasts ? W.next : '';
+  const stats = (all: Partial<Stats> = {}, when = '') => (Object.entries(all) as [keyof Stats, number][]).map(([k, n]): Built =>
+    ({ sign: statSign(k), word: B.stats[k], more: isGood(k, n) ? '+' : '−', text: `${when} ${G.stats[k](n > 0, Math.abs(n) >= MUCH)}`.trim(), mood: isGood(k, n) ? 'pos' : 'neg' }));
+  const waves = (all: Partial<Omen> = {}, when = '') => (Object.entries(all) as [OmenId, number][]).map(([k, n]): Built =>
+    ({ sign: OMEN_SIGNS[k](), word: B.omens[k](n > 0), text: `${when} ${G.omens[k](k === 'shift' ? n > 0 : n >= MUCH)}`.trim(), mood: k === 'shift' ? 'both' : 'neg' }));
+  const cash = (n: number | undefined, text: (n: string) => string, w: number): Built[] => (n ? [{ sign: coin(), word: num(payout(n, w), 0), more: '+', text: text(num(payout(n, w), 0)), mood: 'pos' }] : []);
+  const soon = lead ? '' : W.next;
+  const all: Built[] = [
+    ...cash(now, G.now, wave + 1), ...cash(wins?.coins, G.coins, wave), ...stats(wins?.mods), ...stats(next, soon), ...stats(mods, next || now ? W.always : ''), ...stats(grows, W.grows),
+    ...(wins ? [{ sign: icon('ui', 'dice'), text: G.wins[alone && wins.when === 'standing' ? 'alone' : wins.when], word: B.bet, mood: 'neg' } as const] : []), ...waves(nextWave, soon), ...waves(everyWave, W.every),
+  ];
+  const of = (good: boolean) => all.filter((x) => (x.mood === 'pos') === good);
+  const half = (good: boolean, instead?: string): Glimpse[] => {
+    const those = of(good);
+    return (instead && those[0] ? [{ ...those[0], text: instead }] : those).map(({ sign, text, mood }) => ({ sign, text: first(text), mood }));
+  };
+  // The same picture twice says nothing new
+  const words = (good: boolean): Glimpse[] => of(good).filter((x, i, those) => those.findIndex((y) => y.sign === x.sign) === i).map(({ sign, word, mood, more }) => ({ sign, text: word, mood, more }));
+  return { lead: first(lead), good: half(true, own?.good), bad: half(false, (alone && own?.alone) || own?.bad), brief: { lead: lead && B.next, good: words(true), bad: words(false) } };
+}
+/** All of its words, as long as they are read */
+export const glanceText = ({ lead, good, bad }: Glance): string => [lead, ...[...good, ...bad].map((x) => x.text)].filter(Boolean).join(' ');
 
 /** One line for everything that is not about the stats of the buyer right now: coins, bets, and what it does to the waves of everybody */
 export const catches = (id: ItemId, wave: number): string[] => effectsOf(id, t, wave).flatMap(({ when, title, all }) => {

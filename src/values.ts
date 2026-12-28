@@ -18,7 +18,7 @@ import { words } from './words';
 export interface Value { label: string; at: (tier: number) => string; minor?: true; raw?: (tier: number) => number; less?: true }
 
 export const seconds = (v: number) => t.shop.seconds(num(v, v < 1 ? 2 : 1));
-const degrees = (rad: number) => `${num((rad * 180) / Math.PI, 0)}°`;
+export const degrees = (rad: number) => `${num((rad * 180) / Math.PI, 0)}°`;
 const share = (v: number) => percent(t, v * 100);
 /** Where one thing has a value and the other has none */
 export const NONE = '–';

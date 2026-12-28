@@ -44,7 +44,7 @@ test('the announcement and the shop name the boss that comes', async ({ page }) 
     await expect(page.locator('#banner')).toContainText(text);
   }
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.wave = 9; s.zn = 0; s.toSpawn = 0; s.spawnStep = () => {}; s.arrivals = []; s.loot = 0; });
-  await expect(page.locator('#shop')).toContainText('Up next: The Brood Mother.');
+  await expect(page.locator('#shop')).toContainText('Up next: The Brood Mother');
 });
 
 test.describe('with a picture', () => {

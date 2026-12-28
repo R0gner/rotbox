@@ -22,7 +22,7 @@ const USUAL: Record<Purpose, Preview> = {
 };
 const sceneOf = (id: WeaponId, rung: number): Required<Preview> => {
   const purpose = purposeOf(id, rung), near = ({ melee: 62, shield: 44 } as Partial<Record<string, number>>)[weapon(id).kind] ?? 130;
-  return { who: 'crowd', far: near, seconds: 2.4, after: 0, rounds: 0, walks: false, ahead: false, guard: 'taps', ...(purpose && USUAL[purpose]), ...entryOf(id, rung)?.preview };
+  return { who: 'crowd', far: near, seconds: 2.4, after: 0, rounds: 0, walks: false, ahead: false, guard: 'taps', sturdy: 0, ...(purpose && USUAL[purpose]), ...entryOf(id, rung)?.preview };
 };
 
 /** Where they stand, seen from whoever holds the weapon and looks to the right. n: how far apart those in a row are */
@@ -110,11 +110,13 @@ export class PreviewScene {
   private place(x: number, y: number): void {
     const { sim, scene, id, rung } = this, d = weaponAt(id, rung), big = scene.who === 'big';
     // Behind a shield they have to live until they have bitten a few times, although the sword of the other hand strikes back
-    const harm = this.shield ? weapon('sword').damage * GUARD.sturdy : (d.damage * levelPower(id, rung) * (d.pellets ?? 1)) / (d.cooldown + (d.draw ?? 0));
+    const hit = d.damage * levelPower(id, rung) * (d.pellets ?? 1);
+    const harm = this.shield ? weapon('sword').damage * GUARD.sturdy : hit / (d.cooldown + (d.draw ?? 0));
+    const hp = big ? harm * scene.seconds * LASTS.big : scene.sturdy ? hit * (scene.sturdy + 0.5) : harm * LASTS.small;
     for (const [dx, dy] of PLACES[scene.who](scene.far)) {
       sim.spawnZombie(big ? Z_BRUTE : Z_WALKER, x + dx, y + dy, 0);
       const i = sim.zn - 1;
-      sim.zhp[i] = sim.zmax[i] = harm * (big ? scene.seconds * LASTS.big : LASTS.small);
+      sim.zhp[i] = sim.zmax[i] = hp;
       sim.zspd[i] = scene.walks ? 150 : PACE;
       sim.zrot[i] = Math.atan2(-dy, -dx);
       sim.zcd[i] = 0.4 + (i % 3) * 0.3;

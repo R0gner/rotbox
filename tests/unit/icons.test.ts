@@ -57,8 +57,8 @@ describe('Pictures in the interface', () => {
     expect(unused, 'Nothing in content.ts or icons.ts has this name. Delete the file and its drawing in tools/icons').toEqual([]);
     expect(ENEMIES).toHaveLength(ZOMBIES.length);
     const code = CODE.filter((f) => f.endsWith('.ts') && f !== join('src', 'icons.ts')).map(read).join('\n');
-    // Either icon('ui', ...) or the table of drawn keys
-    const used = [...code.matchAll(/'ui', [^)]*|(?:KEY|PURPOSE)_SIGNS[^;]*/g)].join('\n');
+    // Either icon('ui', ...) or one of the tables of signs
+    const used = [...code.matchAll(/'ui', [^)]*|(?:KEY|PURPOSE|STAT|OMEN)_SIGNS[^;]*/g)].join('\n');
     expect(SIGNS.filter((id) => !used.includes(`'${id}'`)), 'These signs are not used anywhere').toEqual([]);
   });
 

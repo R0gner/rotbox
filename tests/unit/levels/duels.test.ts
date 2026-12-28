@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPONS, levelPower, type CharacterId, type WeaponId } from '../../../src/sim/content';
 import { AIM, AIMED, DIRECT, GRENADE, HOT, NEXT, RIFLE, SHOVING } from '../../../src/sim/levels/guns';
-import { DREAD, WAND } from '../../../src/sim/levels/undead';
-import { BOW_FORM, SHARDS, SPLINTER } from '../../../src/sim/levels/hunt';
+import { CURSE, DREAD, WAND } from '../../../src/sim/levels/undead';
+import { BOLT, BOW_FORM, CRANK, OPENING, SHARDS, SPLINTER, THIRD } from '../../../src/sim/levels/hunt';
 import { FANNED, PISTOL, TWICE } from '../../../src/sim/levels/pistol';
 import { BUCKLER } from '../../../src/sim/levels/shields';
 import { LUNGE, SWORD, WHIRL } from '../../../src/sim/levels/sword';
@@ -95,7 +95,7 @@ describe('The second forms against another player', () => {
     expect([hit.left, beside.left]).toEqual([false, false]);
     const whole = duel('hunter', 'bow', 3, 200);
     loose(whole);
-    expect(hit.took / whole.lost()).toBeCloseTo(levelPower('bow', 19) / levelPower('bow', 3), 1);
+    expect(hit.took / whole.lost()).toBeCloseTo(levelPower('bow', 19) / levelPower('bow', 3) / THIRD.duel, 1);
   });
 
   it('Bogeyman scares nobody who plays: every fourth bolt hits a third harder and pushes', () => {
@@ -110,7 +110,29 @@ describe('The second forms against another player', () => {
     const d = duel('necromancer', 'wand', 19, 120), all = attacks(d, 3, 40), [plain] = attacks(duel('necromancer', 'wand', 3, 120), 1, 40);
     expect(kinds(d.events)).toEqual([WAND.fork, WAND.fork, WAND.fork]);
     for (const a of all) expect(a.took).toBeCloseTo(all[0]!.took, 5);
-    expect(all[0]!.took / plain!.took).toBeCloseTo(levelPower('wand', 19) / levelPower('wand', 3), 2);
+    expect(all[0]!.took / plain!.took).toBeCloseTo(levelPower('wand', 19) / levelPower('wand', 3) / CURSE.duel, 2);
+  });
+
+  it('Clockwork is drawn again faster in the arena, and First Blood hits an unhurt opponent half as hard again', () => {
+    const shots = (rung: number) => { const d = duel('hunter', 'crossbow', rung, 160); d.step(260, FIRE); return d.events.filter((e) => e.t === 'shot'); };
+    const slow = shots(2), fast = shots(10);
+    expect(fast.length).toBeGreaterThan(slow.length);
+    expect(fast.every((e) => ((e as { mode?: number }).mode ?? 0) & CRANK)).toBe(true);
+    const d = duel('hunter', 'crossbow', 19, 160);
+    d.sim.units = [];
+    const [first, second] = attacks(d, 2, 20);
+    expect(first!.took / second!.took).toBeCloseTo(1 + OPENING.duelExtra, 2);
+    expect(kinds(d.events)).toEqual([BOLT.first]);
+  });
+
+  it('Chain Lightning does not chain against a single opponent, and Shish Kebab reaches much further', () => {
+    const spark = duel('hunter', 'tribow', 10, 180);
+    loose(spark);
+    expect(spark.lost()).toBeGreaterThan(0);
+    expect(spark.events.some((e) => e.t === 'bolt')).toBe(false);
+    const far = (rung: number) => { const d = duel('hunter', 'tribow', rung, 900); loose(d); return d.lost(); };
+    expect(far(3)).toBe(0);
+    expect(far(19)).toBeGreaterThan(0);
   });
 
   /** The opponent strikes the shield of the first one. raise: for how many seconds it has been up, a perfect block right after it went up */
@@ -208,6 +230,22 @@ describe('The second forms against another player', () => {
     expect(fire(2).modes[0]).toBe(HOT);
     expect(fire(11).modes[0]).toBe(SHOVING);
     expect(fire(11).pushed).toBeGreaterThan(fire(10).pushed * 1.3);
-    expect(fire(27).took).toBeGreaterThan(fire(27, 200).took * 1.3);
+    expect(fire(27).took).toBeGreaterThan(fire(27, 100).took * 1.3);
+    // Harder than on the level before even against somebody with the usual health
+    const plain = (rung: number) => fire(rung, 100).took * levelPower('minigun', rung);
+    expect(plain(27)).toBeGreaterThan(plain(10) * 1.1);
+  });
+
+  it('Third Strike, Evil Eye and Snowball find no mark and no row: every hit is clearly harder than on the level before, on both ways', () => {
+    const arrow = (rung: number) => { const d = duel('hunter', 'bow', rung, 200); loose(d); return d.lost(); };
+    const bolt = (rung: number) => attacks(duel('necromancer', 'wand', rung, 120), 1, 40)[0]!.took;
+    for (const [before, after] of [[2, 3], [10, 11]] as const) {
+      expect(arrow(after) / arrow(before), `bow ${after}`).toBeGreaterThan(1.15);
+      expect(bolt(after) / bolt(before), `wand ${after}`).toBeGreaterThan(1.15);
+    }
+    const round = (rung: number) => attacks(duel('survivor', 'rifle', rung, 120), 1)[0]!.took;
+    for (const [before, after] of [[2, 3], [10, 11]] as const) expect(round(after) / round(before), `rifle ${after}`).toBeGreaterThan(1.15);
+    // Nor is the last level a step back
+    for (const [before, after] of [[3, 4], [11, 12]] as const) expect(arrow(after), `bow ${after}`).toBeGreaterThan(arrow(before));
   });
 });

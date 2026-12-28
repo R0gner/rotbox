@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { waveCount } from '../../src/sim/content';
+import { ITEMS, waveCount } from '../../src/sim/content';
 import { calm, fakePads, frames, press, seats, shot, startLocal, state, stick } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -66,7 +66,7 @@ test('Enter buys, the selection stays, and up and down go round through the offe
   await expect(page.locator('.offers h4')).toHaveText(['New weapon', 'Items']);
   await expect(current(page)).toContainText('replaces Baseball Bat I');
   await tap(page, 'KeyS');
-  await expect(current(page)).toContainText('+4 Armor');
+  await expect(current(page)).toContainText('Hits hurt less');
   await expect(current(page)).toContainText('new for you');
   await shot(page, 'shop-offers');
   await tap(page, 'Enter');
@@ -246,10 +246,10 @@ for (const lang of ['en', 'de']) for (const n of [1, 4]) test(`nothing moves whi
   }
 });
 
-for (const lang of ['en', 'de']) test(`every line says all it has to in one to four columns, nothing is cut off (${lang})`, async ({ page }) => {
+for (const lang of ['en', 'de']) test(`every line of a weapon says all it has to in one to four columns, nothing is cut off (${lang})`, async ({ page }) => {
   test.setTimeout(150_000);
   const stock = [
-    ['item', 'pandora'], ['item', 'berserk'], ['item', 'exo'], ['item', 'crown'], ['item', 'invite'], ['item', 'supply'], ['item', 'watch'], ['item', 'soup'], ['item', 'gym'], ['weapon', 'sledge'], ['weapon', 'katana'], ['weapon', 'shotgun'], ['weapon', 'flamer'], ['weapon', 'hammer'], ['weapon', 'smg'],
+    ['weapon', 'sledge'], ['weapon', 'katana'], ['weapon', 'shotgun'], ['weapon', 'flamer'], ['weapon', 'hammer'], ['weapon', 'smg'],
   ];
   for (const n of [1, 4]) {
     await page.goto(`/?seed=5&lang=${lang}`);
@@ -272,6 +272,47 @@ for (const lang of ['en', 'de']) test(`every line says all it has to in one to f
         })), `${n} at ${width}`).toEqual([]);
       }
     }
+  }
+});
+
+const WINDOWS = {
+  mouse: [[1920, 1080], [1366, 768], [1024, 640], [800, 600]],
+  touch: [[667, 375], [740, 360], [780, 360], [844, 390], [932, 430], [390, 844], [780, 280], [1180, 820]],
+} as const;
+for (const lang of ['en', 'de']) for (const [by, windows] of Object.entries(WINDOWS)) test(`every item says all of its catch, and all it does in the words there is room for, by ${by} (${lang})`, async ({ browser }) => {
+  test.setTimeout(150_000);
+  const ids = Object.keys(ITEMS), touch = by === 'touch';
+  for (const n of [1, 4]) {
+    const page = await (await browser.newContext(touch ? { hasTouch: true, isMobile: true, viewport: { width: 780, height: 360 } } : {})).newPage();
+    await fakePads(page);
+    await page.goto(`/?seed=5&lang=${lang}`);
+    await expect(page.locator('body')).toHaveClass(/loaded/);
+    if (n > 1 || !touch) {
+      await page.evaluate((k) => { (window as any).padCount = k; }, n);
+      for (let i = 0; i < n; i++) await press(page, i, 0);
+    }
+    await startLocal(page);
+    await openShop(page);
+    for (const [width, height] of windows) {
+      // Four at one low phone have next to no room for a list
+      if (n > 1 && height < 300) continue;
+      await page.setViewportSize({ width, height });
+      for (let from = 0; from < ids.length; from += 13) {
+        await page.evaluate((all) => { for (const p of (window as any).__ROTBOX__.sim.players) p.offers = all.map((id) => ({ kind: 'item', id, rarity: 2, price: 125, sold: false })); }, ids.slice(from, from + 13));
+        await frames(page, 4);
+        expect.soft(await page.locator('.offer').evaluateAll((all) => all.flatMap((e) => {
+          const r = e.getBoundingClientRect(), shown = [...e.querySelectorAll<HTMLElement>('.glance')].filter((p) => p.getClientRects().length), p = shown[0]!, room = p.getBoundingClientRect(), name = e.querySelector('b')!.textContent;
+          const out = (x: Element) => { const c = x.getBoundingClientRect(); return !c.width || c.top < r.top || c.bottom > r.bottom || c.right > r.right; }, words = document.createRange();
+          words.selectNodeContents(p);
+          const { bottom, right } = words.getBoundingClientRect(), pictures = p.classList.contains('most');
+          return [
+            ...(shown.length === 1 ? [] : [`${name} says it ${shown.length} times`]), ...([...p.querySelectorAll(':is(.neg, .both) .icon')].some(out) ? [`${name} hides its catch`] : []),
+            ...(!pictures && (bottom > r.bottom + 1 || right > room.right + 1) ? [`${name} is cut off`] : []),
+          ];
+        })), `${n} at ${width}x${height}`).toEqual([]);
+      }
+    }
+    await page.context().close();
   }
 });
 
@@ -768,7 +809,7 @@ test('names, tiers and one decimal: the details of the gear show what the next l
   await openShop(page);
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].abilities[1] = { id: 'rage', tier: 1 }; });
   await expect(page.locator('#shopCols header b')).toHaveText('<b>Max');
-  await expect(page.locator('[data-row="3"]')).toContainText('+18%');
+  await expect(page.locator('[data-row="3"]')).toContainText('Abilities ready sooner');
   await page.locator('[data-gear="3"]').hover();
   await expect(page.locator('[data-gear="3"]')).toHaveClass(/cur/);
   await page.locator('[data-details]').click();
@@ -789,8 +830,8 @@ test('the dinner bell: everybody reads whose fault it is, and the next wave is b
   await page.evaluate(() => { for (const p of (window as any).__ROTBOX__.sim.players) p.offers.push({ kind: 'item', id: 'bell', rarity: 0, price: 16, sold: false }); });
   const row = page.locator('.col').first().locator('[data-row="5"]');
   await expect(row).toContainText('Dinner Bell');
-  await expect(row.locator('.pos')).toContainText('+60%');
-  await expect(row.locator('.neg').first()).toHaveText('50% more zombies');
+  await expect(row.locator('.full .pos')).toContainText('Much faster attacks');
+  await expect(row.locator('.full .neg')).toContainText('Many more zombies');
   for (let i = 0; i < 5; i++) await tap(page, 'KeyS');
   await expect(row).toHaveClass(/cur/);
   await tap(page, 'KeyR');

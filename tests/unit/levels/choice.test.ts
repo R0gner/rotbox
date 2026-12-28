@@ -70,7 +70,7 @@ describe('The name', () => {
 });
 
 /** Weapons whose forms do not say yet what they do exactly. The list only ever gets shorter. */
-const NO_FACTS: readonly WeaponId[] = ['smg', 'shotgun', 'rifle', 'launcher', 'minigun'];
+const NO_FACTS: readonly WeaponId[] = [];
 describe('The exact values', () => {
   const s = (arena: boolean) => new Sim(1, arena ? 2 : 1, arena ? { mode: 'arena' } : {});
   for (const id of forked.filter((x) => !NO_FACTS.includes(x))) it(`${id}: every form has some, each with a label, a value and no leftovers`, () => {

@@ -128,14 +128,18 @@ export function ownPage(sim: Sim, p: Player, at: number, poor: boolean): string 
   if (o.kind === 'passive') { const { name, desc } = said.passives[o.id]; return thing({ picture: icon('passive', o.id), name, tag: t.lab.show.passive, desc }, '', ''); }
   const g = gearAt(p, o.place), G = t.shop.gear, state = standing(sim, g), now = rungOf(g), next = roman(g.tier + 1), list = g.kind === 'weapon' ? weaponValues(g.id, p.stats, shareOf(sim, p)) : [cooldownValue(g.id, p.stats.cooldown), ...abilityValues(g.id, shareOf(sim, p))];
   const lines = (rung: number) => (g.kind === 'weapon' ? exactly(sim, p, g, rung) : changed(valueLines(list, g.tier, list, rung, true)));
+  // Whatever the next level does not change is not in its table
+  const changing = new Set(g.kind === 'ability' ? stepsOf(sim, g).flatMap(({ rung }) => lines(rung).map((l) => l.label)) : []), rest = list.filter(({ label }) => !changing.has(label));
   const kind = g.kind === 'weapon' ? classOfWeapon(g.id) : o.place === 2 ? t.actions.ability1 : t.actions.ability2;
   const head = thing({
     picture: formIcon(g.id, now), name: levelName(g.id, now), tag: [...new Set([...chosenForms(g.id, now), formName(g.id, now)]), kind].filter(Boolean).join(' · '),
-    desc: g.kind === 'weapon' ? said.weapons[g.id].desc : said.abilities[g.id].desc,
+    desc: g.kind === 'weapon' ? said.weapons[g.id].desc : said.abilities[g.id].short,
   }, state === 'open' && levelPrice(sim, g) > p.money ? 'poor' : '', state === 'open' ? priceTag(sim, g, poor) : '');
   const far = sayOf(sim, p, o.place, g);
   return `${head}${far && `<p class="far ${state}">${far}${state === 'locked' ? `. <span class="dim">${G.learning}</span>` : ''}</p>`}${state === 'perfect' ? '' : section(t.shop.nextLevel(next), stepsOf(sim, g).map(({ rung }) => `${newsOf(sim, g.id, rung)}${table(lines(rung))}`).join(''))}`
-    + `${section(t.shop.newAt(roman(g.tier)), newsOf(sim, g.id, now) + (g.kind === 'weapon' ? table(factLines(sim, p, g.id, now, null), 'bare') : ''))}${state === 'perfect' ? section(t.shop.values, single(list, now)) : ''}`;
+    + `${section(t.shop.newAt(roman(g.tier)), newsOf(sim, g.id, now) + (g.kind === 'weapon' ? table(factLines(sim, p, g.id, now, null), 'bare') : ''))}${state === 'perfect' ? section(t.shop.values, single(list, now)) : ''}`
+    // What an ability does in full is long, and whoever has it knows most of it
+    + `${g.kind === 'ability' ? section(t.shop.works, `<p>${said.abilities[g.id].desc}</p>${state === 'perfect' ? '' : single(rest, now)}`) : ''}`;
 }
 
 // ── Before a weapon is replaced ────────────────────────────────────
@@ -161,7 +165,7 @@ export function choosePage(sim: Sim, p: Player, at: Slot, exact: boolean): strin
 export function swapPage(sim: Sim, o: WeaponOffer, p: Player, chosen: Slot | null): string {
   const S = t.shop.swap, at = target(o, p, chosen), d = deal(o, p, at), old = p.weapons[at], said = words(!!sim.arena), lines = comparable(d.old, d.next) ? fightLines(d, p, shareOf(sim, p)) : changed(dealLines(sim, d, p));
   const which = needsSlot(o, p) ? `<div class="which"><span>${S.which}</span><div>${p.weapons.map((w, n) => `<button tabindex="-1" data-slot="${n}" class="${n === at ? 'on' : ''}">${formIcon(w.id, rungOf(w))}<span>${levelName(w.id, w.tier)}</span></button>`).join('')}</div></div>` : '';
-  const gain = newsOf(sim, o.id, rungOf(o), false) || `<p>${said.weapons[o.id].desc}</p>`;
+  const { short, desc } = said.weapons[o.id], gain = newsOf(sim, o.id, rungOf(o), false) || `<p>${short ?? desc}</p>`;
   return `<h3>${S.title}</h3><div class="two">${card(old, S.have, '')}${icon('ui', 'right')}${card(d.next, t.rarity[o.rarity]!, `next r${o.rarity}`)}</div>`
     + `${table(lines, 'swap')}<div class="lose"><b>${S.lose}</b> ${loses(sim, old)}</div><div class="gain"><b>${S.gain}</b> ${gain}</div>${which}`;
 }
