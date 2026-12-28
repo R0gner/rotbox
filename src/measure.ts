@@ -4,6 +4,7 @@
  */
 import { rulesOf } from './sim/levels';
 import { CALM, calmRadius } from './sim/levels/bullettime';
+import { reloadShare } from './sim/levels/guns';
 import {
   BASE_STATS, CLONE, packShare, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
   type AbilityId, type Stats, type WeaponId, type ZoneDef,
@@ -298,6 +299,6 @@ export const meleeRange = (id: WeaponId) => weaponAt(id, 1).range! + PLAYER_RADI
 export function weaponDps(id: WeaponId, tier: number, reloading = false): number {
   const d = weaponAt(id, tier), { hit, pellets, rate } = weaponPower(id, tier, BASE_STATS), damage = hit * pellets;
   if (!reloading || !d.feed) return damage * rate;
-  const reload = d.reload! * (FEEDS[d.feed].single ? d.capacity! : 1);
+  const reload = d.reload! * (FEEDS[d.feed].single ? d.capacity! : 1) * reloadShare(id, tier);
   return (damage * d.capacity!) / ((d.capacity! - 1) * d.cooldown + Math.max(d.cooldown, reload));
 }
