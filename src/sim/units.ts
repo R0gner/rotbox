@@ -265,7 +265,7 @@ export function nearest(sim: Sim, u: Unit, x: number, y: number, range: number):
   return found;
 }
 
-/** Damage and slowing of everything on the ground. zslow and zlit only live for this tick. */
+/** Damage and slowing of everything on the ground. zslow only lives for this tick, zlit until the players have had their next one. */
 export function stepZones(sim: Sim): void {
   sim.zslow.fill(0, 0, sim.zn);
   sim.zlit.fill(0, 0, sim.zn);

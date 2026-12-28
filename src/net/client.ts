@@ -10,7 +10,7 @@ import { calms, paceAt } from '../sim/levels/bullettime';
 import { gather } from '../sim/omens';
 import { Sim, TICK, angleDiff, type GameEvent, type PlayerInput } from '../sim/sim';
 import {
-  DEFAULT_SETTINGS, decodeSnapshot, encodeInput, quantizeInput,
+  DEFAULT_SETTINGS, decodeSnapshot, encodeInput, quantizeInput, reasonOf,
   type ClientMessage, type ErrorCode, type FastState, type MatchSettings, type NoticeKind, type Party, type Pause, type Profile, type Seat, type ServerMessage, type Snapshot, type Visit,
 } from './protocol';
 import { Parts } from './parts';
@@ -196,10 +196,10 @@ export class NetGame {
       },
       changed: () => { if (ours()) this.follow(net); },
       anew: () => { if (ours()) this.renew(); },
-      ended: (why) => {
+      ended: (why, words) => {
         if (!ours()) return;
         this.net = null;
-        this.refused(ENDED[why] ?? (why as ErrorCode));
+        this.refused(why === 'refused' ? reasonOf(words) : ENDED[why] ?? (why as ErrorCode));
       },
     });
   }

@@ -84,7 +84,10 @@ export function readVisit(v: unknown): Visit | null {
 }
 
 /** Only with the lobby of Couchgames: taken: somebody else has this place, moved: the same people play on another page now */
-export type ErrorCode = 'notFound' | 'full' | 'version' | 'busy' | 'unreachable' | 'lost' | 'closed' | 'taken' | 'moved';
+const ERRORS = ['notFound', 'full', 'version', 'busy', 'unreachable', 'lost', 'closed', 'taken', 'moved', 'refused', 'idle'] as const;
+export type ErrorCode = (typeof ERRORS)[number];
+/** What a game says when it lets nobody in. In words that this page does not know: refused */
+export const reasonOf = (words: unknown): ErrorCode => ERRORS.find((e) => e === words) ?? 'refused';
 
 /** Statistics for the shop. They are finished by then, and only the players at the receiving screen get their own. */
 export type Statistics = Pick<Player, 'last' | 'total'>;

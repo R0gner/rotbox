@@ -10,6 +10,7 @@ import { BREACH, COLS, ROWS, WORLD_H, WORLD_W, type Prop } from './map';
 import { rungOf } from './rung';
 import { SOURCES, readTally, type Tally } from './tally';
 import { BARREL_KINDS } from './barrels';
+import type { Enemy, Mind, Minds, Plan } from './bot';
 import type { Coin } from './coins';
 import type { Clod, Trail } from './bosses/digger';
 import { BTN_ALL, MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type EnemyShot, type Fuse, type Grenade, type Offer, type Phase, type Player } from './sim';
@@ -29,9 +30,9 @@ const MAX_SIDES = 5;
 /** Raise it only when old saves can no longer be read. */
 export const SAVE_VERSION = 1;
 
-export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zmax', 'zrot', 'zspd', 'zcd', 'zflash', 'zstun', 'zrise', 'zstate', 'zt', 'ztype', 'zlos', 'zid', 'zwalk', 'zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zchar', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop', 'znext', 'zblows', 'zraised', 'zdives', 'zprey'] as const;
+export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zmax', 'zrot', 'zspd', 'zcd', 'zflash', 'zstun', 'zrise', 'zstate', 'zt', 'ztype', 'zlos', 'zid', 'zwalk', 'zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zchar', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop', 'znext', 'zblows', 'zraised', 'zdives', 'zprey', 'zlit'] as const;
 /** Older saves do not have these: nothing burns or is marked then, nobody is elite, and bullets are those of level I */
-const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zchar', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop', 'znext', 'zblows', 'zraised', 'zdives', 'zprey', 'blevel', 'bmode', 'bcount']);
+const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zchar', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop', 'znext', 'zblows', 'zraised', 'zdives', 'zprey', 'zlit', 'blevel', 'bmode', 'bcount']);
 export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', 'bmax', 'bdmg', 'bknock', 'bpierce', 'bblast', 'bowner', 'bcrit', 'bflame', 'bsource', 'blevel', 'bmode', 'bcount'] as const;
 
 /** Everything in saveSim() except the large flat typed arrays (which binary checkpoints copy raw). */
@@ -326,7 +327,27 @@ function read(data: unknown, skipArrays: boolean): Sim {
   sim.bsource.set(list((v) => Math.min(SOURCES.length - 1, int(0)(v)), sim.bn, sim.bn)(obj(o.bullets).bsource ?? Array(sim.bn).fill(0)));
   sim.bulletHits.set(list(num, sim.bn * 4, sim.bn * 4)(o.bulletHits));
   check(sound(sim, sim.zn, sim.bn));
+  sim.buildHash();
   return sim;
+}
+
+/** What the computer players of a game have in mind, for one that goes on somewhere else. null: none of them thinks like that */
+export function loadMinds(data: unknown, sim: Sim): Minds | null {
+  // Nothing they wait for is far away
+  const until = range(-LARGEST, sim.time + 60), slot = (v: unknown) => int(0, 1)(v) as 0 | 1, point = { x: num, y: num };
+  const enemy = shape<Enemy>({
+    ...flying, vx: num, vy: num, r: range(0, MOST.radius), d: num, type: int(-1, ZOMBIES.length - 1), charge: (v) => (v === null ? null : num(v)), player: bool,
+    way: maybe(bool), comes: maybe(bool), blast: maybe(num), swings: maybe(num), stuck: maybe(bool),
+  });
+  const plan = shape<Plan>({ at: until, seen: until, mx: num, my: num, target: (v) => (v === null ? null : enemy(v)), error: num, slot, press: int(0, BTN_ALL), hidden: bool });
+  const mind = shape<Mind>({
+    rng: int(0, 0xffffffff), next: until, queue: list(plan, 0, 50), plan: (v) => (v === null ? null : plan(v)), heading: shape(point), throwUntil: until,
+    clue: (v) => (v === null ? null : shape({ ...point, until })(v)), side: shape({ sign: int(-1, 1), until }), felt: num,
+  });
+  try {
+    const minds = list((v) => { const [pid, own] = list((x) => x, 2, 2)(v); return [int(0, sim.players.length - 1)(pid), mind(own)] as Minds[number]; }, 0, sim.players.length)(data);
+    return minds.filter(([pid]) => sim.players[pid]!.cpu);
+  } catch { return null; }
 }
 
 /** Whether the game can work with what stands in the flat arrays */

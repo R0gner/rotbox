@@ -554,6 +554,8 @@ export const en = {
       closed: 'The game was closed.',
       taken: 'Somebody else is already playing in this place.',
       moved: 'You are playing on another page now.',
+      refused: 'This game does not let you in.',
+      idle: 'Nobody has done anything for a long time, so the game was closed.',
     },
   },
 

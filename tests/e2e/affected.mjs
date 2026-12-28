@@ -4,7 +4,7 @@
  */
 const LAYOUT = ['viewport', 'phone', 'icons', 'characters', 'levels', 'forms'];
 /** Everything that runs over the server */
-const ONLINE = ['online', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena'];
+const ONLINE = ['online', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena', 'idle'];
 /** [files, specs without .spec.ts] */
 export const TABLE = [
   // Nothing that a browser shows
@@ -13,7 +13,7 @@ export const TABLE = [
   [/^tests\/e2e\/[\w-]+\.spec\.ts$/, []],
   [/^tests\/e2e\/affected\.mjs$/, []],
   [/^tests\/e2e\/tour\.ts$/, ['controller']],
-  [/^tests\/e2e\/host\.ts$/, ['levels', 'forms', 'goal']],
+  [/^tests\/e2e\/host\.ts$/, ['levels', 'forms', 'goal', 'idle']],
 
   [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'visit', 'pads', 'autoplay']],
   [/^src\/result\.ts$/, ['lobby', 'visit']],

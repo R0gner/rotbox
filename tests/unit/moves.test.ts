@@ -222,7 +222,53 @@ describe('What the connection holds', () => {
     expect(game.join(1, { visit: 'a-long-secret', seats: [{ id: 'a', key: 'k', char: 'medic', profile: { name: 'a', device: null } }], group: { revision: 1, host: 'a', people: ['a'] }, settings: {} })).toBe(true);
     expect(game.quiet).toBe(false);
     expect(() => game.save()).toThrow();
-    expect(game.join(2, { players: 1 })).toBe(false);
+    expect(game.join(2, { players: 1 })).toBe('notFound');
+    // How long it is there is up to the lobby
+    for (let i = 0; i < 100; i++) game.tick();
+    expect([game.room!.unused, game.idle]).toEqual([100, 0]);
+  });
+  it('a room that nobody has used for half an hour ends for everybody, and the time goes on when somebody else computes', () => {
+    const w = new World(STEADY), [a] = lobby(w, GOOD) as [Client];
+    // Somebody has put it aside: nobody presses anything any more
+    w.room.unused = 29.9 * 60 * 60;
+    w.until(() => a.net.computes === 'me');
+    expect(w.room.unused).toBeGreaterThan(29.9 * 60 * 60);
+    expect(a.log).toEqual([]);
+    a.net.choose(0, 'medic');
+    w.run(0.5);
+    expect(w.room.unused).toBeLessThan(60);
+    w.room.unused = 30 * 60 * 60;
+    w.until(() => a.log.length > 0);
+    expect(a.log).toEqual(['end idle']);
+  });
+  it('with a run that is not over it takes two hours, and the time goes on when somebody else computes', () => {
+    const w = new World(STEADY), [a] = lobby(w, GOOD) as [Client], minutes = (n: number) => n * 60 * 60;
+    start(w, a);
+    a.net.setMenu(a.net.own[0]!);
+    w.run(0.2);
+    w.room.unused = minutes(119.9);
+    const before = w.room;
+    w.until(() => a.net.computes === 'me');
+    expect(w.room).not.toBe(before);
+    expect(w.room.unused).toBeGreaterThan(minutes(119.9));
+    expect([a.log.filter((l) => l.startsWith('end')), a.net.pause?.by]).toEqual([[], a.net.own[0]]);
+    w.room.unused = minutes(120);
+    w.until(() => a.log.includes('end idle'));
+  });
+  it('what is there now decides how long it takes', () => {
+    const game = new OnlineGame(out().out, place), after = (minutes: number) => { game.room!.unused = minutes * 60 * 60; return game.idle / 60 / 60; };
+    game.join(1, { players: 1 });
+    expect([after(29), after(30)]).toEqual([29, 30]);
+    game.message(1, JSON.stringify({ t: 'start' }));
+    const sim = game.room!.sim!;
+    for (const phase of ['wave', 'cleared', 'shop', 'goal'] as const) {
+      sim.phase = phase;
+      expect([after(45), after(119), after(120)], phase).toEqual([0, 29, 30]);
+    }
+    sim.phase = 'over';
+    expect(after(30)).toBe(30);
+    game.room!.sim = null;
+    expect(after(30)).toBe(30);
   });
   it('a state that is none is refused', () => {
     for (const bytes of [[], [0], [1, 255, 255, 255, 255, 1], Array<number>(3000).fill(1)]) expect(() => rules(place).make(out().out).load(new Uint8Array(bytes))).toThrow();

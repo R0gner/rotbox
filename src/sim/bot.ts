@@ -139,7 +139,23 @@ export interface Bot {
   input(sim: Sim): PlayerInput;
   /** Buys and gets ready */
   shop(sim: Sim): void;
+  /** Everything it has in mind, to go on somewhere else exactly like here. Without it a bot begins anew there. */
+  mind?: Mind;
 }
+/** Numbers and plain objects only. Checked by loadMinds() in save.ts */
+export interface Mind {
+  rng: number;
+  next: number;
+  queue: Plan[];
+  plan: Plan | null;
+  heading: Point;
+  throwUntil: number;
+  clue: (Point & { until: number }) | null;
+  side: { sign: number; until: number };
+  felt: number;
+}
+/** By player id, only those that have thought already */
+export type Minds = [pid: number, mind: Mind][];
 export type BotFactory = (pid: number, skill: BotSkill, seed: number) => Bot;
 
 export const createBot: BotFactory = (pid, skill, seed) => new SkillBot(pid, skill, new Rng(seed ^ Math.imul(pid + 1, 0x9e3779b1)));
@@ -155,6 +171,12 @@ export class Bots {
     if (known?.skill !== skill) this.all.set(pid, (known = { skill, bot: this.make(pid, skill, this.seed) }));
     return known.bot;
   }
+  /** Parts of it still point into the running bots, so turn it into JSON right away */
+  get minds(): Minds { return [...this.all].flatMap(([pid, { bot: { mind } }]): Minds => (mind ? [[pid, mind]] : [])); }
+  remember(sim: Sim, minds: Minds): this {
+    for (const [pid, mind] of minds) this.of(sim, pid).mind = mind;
+    return this;
+  }
   /** Fills in the inputs of all computer players */
   drive(sim: Sim, inputs: PlayerInput[]): PlayerInput[] {
     // The switch of the lab that freezes enemies stops them too
@@ -167,7 +189,7 @@ export class Bots {
 }
 
 /** Something to shoot at: a zombie, or a player of the other team */
-interface Enemy {
+export interface Enemy {
   x: number; y: number;
   vx: number; vy: number;
   r: number;
@@ -190,7 +212,7 @@ interface Enemy {
 }
 
 /** What the bot has decided, carried out after its reaction time */
-interface Plan {
+export interface Plan {
   at: number;
   /** When the target was seen */
   seen: number;
@@ -524,6 +546,16 @@ class SkillBot implements Bot {
 
   constructor(private readonly pid: number, private readonly skill: BotSkill, private readonly rng: Rng) {
     this.limits = BOT_SKILLS[skill];
+  }
+
+  /** ground and flow are worked out again whenever it decides something */
+  get mind(): Mind {
+    const { rng, next, queue, plan, heading, throwUntil, clue, side, felt } = this;
+    return { rng: rng.state, next, queue, plan, heading, throwUntil, clue, side, felt };
+  }
+  set mind({ rng, ...rest }: Mind) {
+    this.rng.state = rng;
+    Object.assign(this, rest);
   }
 
   input(sim: Sim): PlayerInput {

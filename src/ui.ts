@@ -292,8 +292,12 @@ export class Ui {
     e.hidden = message === null;
     text(e, message ?? '');
   }
-  /** wrong: why it does not come about, null while it still may */
-  connecting(wrong: string | null): void { text($('connecting').querySelector('h2')!, wrong ?? t.online.connecting); }
+  /** wrong: why it does not come about, null while it still may. It stays until somebody goes back, and the button for it is there for everybody. */
+  connecting(wrong: string | null): void {
+    const page = $('connecting');
+    text(page.querySelector('h2')!, wrong ?? t.online.connecting);
+    page.querySelector('.list')!.classList.toggle('tap-only', !wrong);
+  }
 
   // ── Title, players and lobby ──────────────────────────────────────────────
 

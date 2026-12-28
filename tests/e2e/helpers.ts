@@ -85,7 +85,7 @@ export const shot = async (page: Page, name: string) => { if (process.env.SHOTS)
 
 const inMode = (page: Page, ...modes: string[]) => expect.poll(async () => modes.includes((await state(page)).mode)).toBe(true);
 /** With a finger where there are only fingers, a click would make it a computer */
-async function hit(page: Page, selector: string): Promise<void> {
+export async function hit(page: Page, selector: string): Promise<void> {
   const e = page.locator(selector);
   if (await page.evaluate(() => document.body.classList.contains('touch'))) await e.tap(); else await e.click();
 }
