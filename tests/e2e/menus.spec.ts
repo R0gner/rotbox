@@ -129,6 +129,7 @@ test('Escape on the title starts nothing and picks nothing', async ({ page }) =>
 });
 
 test('an invitation: one press joins, whatever somebody plays with', async ({ page, browser }) => {
+  test.setTimeout(120_000); // three browsers one after the other, on a busy machine as well
   await open(page, '/');
   await createOnline(page);
   const { code } = await state(page);
@@ -141,7 +142,8 @@ test('an invitation: one press joins, whatever somebody plays with', async ({ pa
     await mode(guest).toBe('lobby');
     expect((await state(guest)).own, `guest ${n}`).toHaveLength(1);
     await guest.context().close();
-    await expect(page.locator('#lobbySeats .slot.on')).toHaveCount(1);
+    // The place waits for a moment, the page might only be loading again
+    await expect(page.locator('#lobbySeats .slot.on')).toHaveCount(1, { timeout: 20_000 });
   }
 });
 

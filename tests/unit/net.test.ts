@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTDOWN_SECONDS, MOST_EVENTS, PAUSE_SECONDS, REPAUSE_SECONDS, Room, SHOP_SECONDS, type Link } from '../../server/room';
-import { decodeCheckpoint, encodeCheckpoint, readCheckpointFlags } from '../../src/net/checkpoint';
-import { CONNECT_MS, DROP_MS, NetGame, PREDICT_MS, STALL_MS, type SocketHandlers } from '../../src/net/client';
+import { COUNTDOWN_SECONDS, MOST_EVENTS, PAUSE_SECONDS, REPAUSE_SECONDS, SHOP_SECONDS } from '../../server/room';
+import { PREDICT_MS, STALL_MS } from '../../src/net/client';
 import {
-  DEFAULT_SETTINGS, Writer, cleanName, cleanProfile, decodeInput, decodeSnapshot, encodeInput, encodeSnapshot, normalizeCode, quantizeInput, type ClientMessage, type Pause, type Profile,
+  DEFAULT_SETTINGS, Writer, cleanName, cleanProfile, decodeInput, decodeSnapshot, encodeInput, encodeSnapshot, quantizeInput, type ClientMessage, type Pause, type Profile,
   readSettings, type BotChoice,
 } from '../../src/net/protocol';
 import { botInput } from '../../src/sim/bot';
@@ -42,10 +41,6 @@ describe('Protocol', () => {
     expect(d.events.filter((e) => e.t === 'kill').length).toBe(s.events.filter((e) => e.t === 'kill').length);
     expect(d.events.some((e) => e.t === 'shot' && e.player === 0)).toBe(false);
     expect(d.events.some((e) => e.t === 'shot' && e.player === 1)).toBe(true);
-  });
-
-  it('codes ignore case, spaces and unknown characters', () => {
-    expect(normalizeCode(' ab-c 1dz')).toBe('ABCD');
   });
 });
 
@@ -165,14 +160,15 @@ describe('Online game', () => {
     expect(p.x - x).toBeGreaterThan(60);
   });
 
-  it('whoever was away while the run ended is out, with a connection that only looked broken they are in the lobby', () => {
+  it('whoever was away while the run ended is in the lobby again as soon as the line is back', () => {
     const w = new World(40), a = w.client(), b = w.client(), c = w.client();
     a.net.create(1); w.run(0.2); b.net.join('TEST', 1); c.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
     b.cut(true); c.cut(true, false);
     a.net.send({ t: 'lobby', pid: 0 }); w.run(2);
-    expect(b.log.at(-1)).toBe('end lost');
-    expect(a.net.seats).toEqual(['here', 'empty', 'remote', 'empty']);
-    expect([c.net.sim, c.net.running, c.net.seats]).toEqual([null, false, ['remote', 'empty', 'here', 'empty']]);
+    // The place of b was given away, but it takes a new one
+    expect([b.log.at(-1), b.net.sim, b.net.own]).toEqual(['lobby', null, [1]]);
+    expect(a.net.seats).toEqual(['here', 'remote', 'remote', 'empty']);
+    expect([c.net.sim, c.net.running, c.net.seats]).toEqual([null, false, ['remote', 'remote', 'here', 'empty']]);
     expect(c.log).toContain('lobby');
   });
 
@@ -357,7 +353,7 @@ describe('Online game', () => {
     const w = new World(40), a = w.client(asBot);
     a.net.create(2); w.run(0.2); a.net.send({ t: 'start' }); w.run(2);
     a.cut(); w.run(3);
-    expect(a.log).toEqual(['run', 'reconnecting', 'connected', 'run']);
+    expect([a.log, a.opened]).toEqual([['run'], 2]); // nobody has noticed
     expect(a.net.own).toEqual([0, 1]);
     const x = a.me.x; w.run(1.5);
     expect(a.me.x).not.toBe(x);
@@ -470,24 +466,24 @@ describe('Online game', () => {
   it('a connection that does not keep up gets no endless list of events, but the whole state once it is free again', () => {
     const w = new World(40), a = w.client(asBot), b = w.client(asBot);
     a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
-    const s = w.room.sim!, slow = b.member!, line = slow.link as { backlog: number };
+    const s = w.room.sim!, slow = b.member!;
     s.god = true;
     let sent = 0;
     const send = slow.link!.send;
-    slow.link!.send = (d) => { sent++; send(d); };
+    Object.assign(slow.link!, { send: (...all: Parameters<typeof send>) => { sent++; send(...all); } });
     // A short while: nothing is lost
-    line.backlog = 1e6; w.run(1);
+    b.backlog = 1e6; w.run(1);
     expect([sent, slow.behind, slow.events.length > 0]).toEqual([0, false, true]);
-    line.backlog = 0; w.run(0.5);
-    expect([b.log.filter((l) => l === 'run').length, slow.events.length < 50]).toEqual([1, true]);
+    b.backlog = 0; w.run(0.5);
+    expect(slow.events.length).toBeLessThan(50);
     // Too long
-    line.backlog = 1e6;
+    b.backlog = 1e6;
     let most = 0;
     const flood = () => { for (let i = 0; i < 20; i++) s.events.push({ t: 'buy', player: 0, ok: false }); most = Math.max(most, slow.events.length); };
     w.run(5, flood);
     expect([most <= MOST_EVENTS, slow.behind, slow.events]).toEqual([true, true, []]);
-    line.backlog = 0; w.run(1);
-    expect([slow.behind, b.log.filter((l) => l === 'run').length, a.log.filter((l) => l === 'run').length]).toEqual([false, 2, 1]);
+    b.backlog = 0; w.run(1);
+    expect([slow.behind, b.log.filter((l) => l === 'run').length]).toEqual([false, 1]); // it is still the same run
     expect([b.net.sim!.wave, b.net.sim!.coins.length]).toEqual([a.net.sim!.wave, a.net.sim!.coins.length]);
     const { x, y } = b.me; w.run(2);
     expect(Math.hypot(b.me.x - x, b.me.y - y)).toBeGreaterThan(20);
@@ -503,7 +499,7 @@ describe('Online game', () => {
     const c = w.client(); c.net.join('TEST', 1); w.run(0.3);
     expect(c.net.own).toEqual([1]);
     a.net.leave(); c.net.leave(); w.run(0.2);
-    expect(w.room.dead).toBe(true);
+    expect(w.rooms.size).toBe(0);
   });
 
   it('the creator sets up bots and friendly fire, the server checks them and hands the job on', () => {
@@ -564,7 +560,7 @@ describe('Online game', () => {
     expect(s.players.map((p) => p.ready)).toEqual([false, false, true, false]);
 
     a.net.leave(); b.net.leave(); c.net.leave(); w.run(0.3);
-    expect(w.room.dead).toBe(true);
+    expect(w.rooms.size).toBe(0);
   });
 
   it('in the shop everybody gets their own statistics, and only then', () => {
@@ -830,7 +826,7 @@ describe('Online pause', () => {
       w.run(0.5);
       if (!open) a.net.setMenu(null);
       w.run(5.5, () => expect(a.net.menuOver, label).toBe(false));
-      expect(a.log, label).toContain('connected');
+      expect(a.opened, label).toBe(2);
       expect([a.net.pause, b.net.pause], label).toEqual(open ? [by(0), by(0)] : [null, null]);
       if (open) expect(s.time, label).toBe(time); else expect(s.time, label).toBeGreaterThan(time);
     }
@@ -841,15 +837,15 @@ describe('Online pause', () => {
     a.net.setMenu(0); w.run(1);
     a.cut(false); w.run(6, () => expect(a.net.menuOver).toBe(false)); // offline the menu may stay, it has the way out
     w.room.sim!.players[0]!.money = 77;
-    a.online = true; w.run(2, () => { if (!a.net.pause) expect(a.me.money).toBeGreaterThanOrEqual(77); }); // the right state from the first frame
+    a.online = true; a.session!.wake(); w.run(2, () => { if (!a.net.pause) expect(a.me.money).toBeGreaterThanOrEqual(77); }); // the right state from the first frame
     expect([a.net.menuOver, a.net.pause, b.net.pause]).toEqual([true, null, null]);
     a.net.setMenu(null); w.run(0.3);
     a.net.setMenu(0); w.run(0.5); // and the next one works as usual
     expect([a.net.menuOver, b.net.pause]).toEqual([false, by(0)]);
-    // Opened while offline
+    // Opened while offline: it counts as soon as anybody can hear it
     a.net.setMenu(null); w.run(4);
     a.cut(); a.net.setMenu(0); w.run(3);
-    expect([a.net.menuOver, b.net.pause]).toEqual([true, null]);
+    expect([a.net.menuOver, b.net.pause]).toEqual([false, by(0)]);
   });
 
   it('shop: timer, purchases and bots wait', () => {
@@ -893,7 +889,7 @@ describe('Online pause', () => {
     expect([w.room.sim === s, a.net.pause, w.room.sim!.time > 0.5]).toEqual([false, null, true]);
     a.net.setMenu(0); w.run(0.5);
     a.net.leave(); w.run(0.3); // leaving works from inside the menu
-    expect(w.room.dead).toBe(true);
+    expect(w.rooms.size).toBe(0);
   });
 
   /** Somebody opens their menu and walks away until the others may continue */
@@ -975,7 +971,7 @@ describe('Online pause', () => {
     goOn(b); w.run(0.5);
     expect([b.net.pause, a.log.includes('continued 1')]).toEqual([by(0, 3), false]);
     const time = s.time;
-    a.online = true; w.run(COUNTDOWN_SECONDS + 1); // the menu is still open there
+    a.online = true; a.session!.wake(); w.run(COUNTDOWN_SECONDS + 1); // the menu is still open there
     expect([a.log.filter((l) => l.startsWith('continued')), a.net.pause, b.net.pause, a.net.menuOver]).toEqual([['continued 1'], null, null, true]);
     expect(s.time).toBeGreaterThan(time);
   });
@@ -1018,18 +1014,18 @@ describe('Silent connection loss', () => {
     // In the lobby the server sends no snapshots, so silence is normal
     a.silent = true;
     for (let i = 0; i < 600; i++) { w.ms += 1000 / 60; a.net.watch(); }
-    expect([a.log, a.net.frozen, a.opened]).toEqual([[], false, 1]);
+    expect([a.log, a.net.frozen]).toEqual([[], false]);
 
-    a.silent = false; a.net.send({ t: 'start' }); w.run(1);
+    a.silent = false; w.run(1); a.net.send({ t: 'start' }); w.run(1);
     w.room.sim!.god = true;
     a.silent = true;
     w.run((STALL_MS - 150) / 1000);
     expect([a.log.at(-1), a.net.frozen]).toEqual(['run', false]);
     w.run(0.3);
-    expect([a.log.at(-1), a.net.frozen, a.opened]).toEqual(['stalled', true, 1]);
+    expect([a.log.at(-1), a.net.frozen]).toEqual(['stalled', true]);
     a.silent = false;
     w.run(0.3);
-    expect([a.log.at(-1), a.net.frozen, a.opened]).toEqual(['connected', false, 1]);
+    expect([a.log.at(-1), a.net.frozen]).toEqual(['connected', false]);
 
     // In a pause and in the shop the server keeps sending snapshots, so silence still shows up
     a.net.setMenu(0); w.run(4);
@@ -1055,18 +1051,18 @@ describe('Silent connection loss', () => {
     a.net.setHidden(true);
     a.silent = true;
     w.run(10);
-    expect([a.log, a.net.frozen, a.opened]).toEqual([['run'], false, 1]);
+    expect([a.log, a.net.frozen]).toEqual([['run'], false]);
     // Back in sight: the first snapshot is still on its way
     a.net.setHidden(false);
     w.run(0.5);
     expect([a.log, a.net.frozen]).toEqual([['run'], false]);
-    a.silent = false;
+    a.silent = false; a.session!.wake();
     w.run(0.3);
-    expect([a.log, a.net.frozen, a.opened]).toEqual([['run'], false, 1]);
-    // If snapshots really stay gone after returning, the sign appears after 1.5 s
+    expect([a.log, a.net.frozen]).toEqual([['run'], false]);
+    // If it really stays gone after returning, the sign appears
     a.net.setHidden(true); a.silent = true; w.run(5);
     a.net.setHidden(false); w.run((STALL_MS + 200) / 1000);
-    expect([a.log.at(-1), a.net.frozen]).toEqual(['stalled', true]);
+    expect([a.log.at(-1), a.net.frozen]).toEqual(['reconnecting', true]);
   });
 
   it('prediction of the own player stops without the server and the picture freezes', () => {
@@ -1089,87 +1085,9 @@ describe('Silent connection loss', () => {
     input = idle;
   });
 
-  it('drops a silent socket after a few seconds, retries with growing pauses, and reconnects at once on online', () => {
-    const w = new World(40);
-    let input: PlayerInput = idle;
-    const a = w.client(() => [input]);
-    a.net.create(1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
-    const s = w.room.sim!;
-    s.god = true; s.map.solid.fill(0); s.barrels = []; s.players[0]!.money = 250;
-    let maxLive = 0;
-    const watch = () => { maxLive = Math.max(maxLive, a.live); };
-
-    a.silent = true; a.online = false;
-    w.run((STALL_MS + 100) / 1000, watch);
-    expect(a.log.at(-1)).toBe('stalled');
-    w.run((DROP_MS - STALL_MS) / 1000 + 0.2, watch);
-    expect(a.log.slice(-2)).toEqual(['stalled', 'reconnecting']);
-    expect(a.opened).toBe(2);
-    w.run(16, watch);
-    expect(a.delays.slice(0, 5)).toEqual([1000, 2000, 4000, 5000, 5000]);
-    expect(maxLive).toBeLessThanOrEqual(1);
-
-    // Network comes back while waiting on a 5 s retry timer: reconnects at once
-    a.silent = false; a.online = true;
-    a.net.setOnline(true);
-    w.run(0.25, watch);
-    expect([a.log.at(-2), a.log.at(-1), a.net.frozen, a.net.own]).toEqual(['connected', 'run', false, [0]]);
-    expect(a.me.money).toBeGreaterThanOrEqual(250);
-    expect(maxLive).toBeLessThanOrEqual(1);
-
-    // Inputs resume cleanly with no doubled or blocked sequence numbers
-    const before = s.players[0]!.x;
-    input = { mx: 1, my: 0, buttons: 0 };
-    w.run(0.6, watch);
-    expect(s.players[0]!.x - before).toBeGreaterThan(60);
-  });
-
-  it('an old socket waking up later does nothing, and a stuck reconnect attempt times out', () => {
-    let clock = 1000;
-    const lines: { h: SocketHandlers; sent: unknown[]; closed: boolean }[] = [];
-    const timers: { at: number; fn: () => void }[] = [];
-    const log: string[] = [];
-    const net = new NetGame((h) => {
-      const l = { h, sent: [] as unknown[], closed: false };
-      lines.push(l);
-      return { send: (d) => l.sent.push(d), close: () => { l.closed = true; } };
-    }, 'b', {
-      seats: () => {}, run: () => log.push('run'), lobby: () => {}, notice: () => {}, status: (s) => log.push(s), end: (c) => log.push(`end ${c}`),
-    }, () => clock, (fn, ms) => timers.push({ at: clock + ms, fn }));
-    const pass = () => { for (const t of timers.splice(0)) if (t.at <= clock) t.fn(); else timers.push(t); };
-
-    net.create(1);
-    lines[0]!.h.open();
-    lines[0]!.h.message(JSON.stringify({ t: 'room', code: 'TEST', token: 'tok' }));
-    lines[0]!.h.message(JSON.stringify({ t: 'run', match: 'm', seed: 1, count: 1, mode: 'waves', rounds: 0, friendlyFire: false, coins: [] }));
-
-    // Silent past DROP_MS: socket 0 is closed and socket 1 opens
-    clock += DROP_MS + 10;
-    net.watch();
-    expect([lines.length, lines[0]!.closed, log.at(-1)]).toEqual([2, true, 'reconnecting']);
-
-    // Old socket 0 wakes up later: must send nothing and change nothing
-    const sentBefore = lines[0]!.sent.length;
-    lines[0]!.h.open();
-    lines[0]!.h.message(JSON.stringify({ t: 'error', code: 'lost' }));
-    lines[0]!.h.close();
-    expect([lines[0]!.sent.length, lines.length, log.at(-1)]).toEqual([sentBefore, 2, 'reconnecting']);
-
-    // Socket 1 hangs without opening or closing: times out after CONNECT_MS and schedules a retry
-    clock += CONNECT_MS + 10;
-    net.watch();
-    expect([lines[1]!.closed, lines.length, timers.length]).toEqual([true, 2, 1]);
-
-    // Browser says online while retry is pending: opens socket 2 at once and cancels the old timer
-    net.setOnline(true);
-    expect(lines.length).toBe(3);
-    clock += 10_000;
-    pass();
-    expect(lines.length).toBe(3);
-  });
 });
 
-describe('LAN hosting and low-latency kills', () => {
+describe('What happens in a fight', () => {
   it('dispatches kill events immediately on snapshot arrival without duplicates and hides dead zombies right away', () => {
     const w = new World(80, 0), a = w.client();
     a.net.create(1); w.run(0.3); a.net.send({ t: 'start' }); w.run(0.8);
@@ -1195,67 +1113,5 @@ describe('LAN hosting and low-latency kills', () => {
     expect(bodyHiddenAt).toBeGreaterThanOrEqual(0);
     expect(bodyHiddenAt).toBeLessThan(110);
     expect(a.events.filter((e) => e.t === 'kill' && e.id === targetId)).toHaveLength(1);
-  });
-
-  it('Room.save and Room.restore continue the match after a LAN host drops', () => {
-    const w = new World(20), a = w.client(asBot), b = w.client(asBot);
-    a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(2);
-    const saved = JSON.parse(JSON.stringify(w.room.save()));
-    const restored = Room.restore(saved, () => 9999, PAUSE_SECONDS, 'token0');
-    const msgs: string[] = [];
-    const linkB: Link = { backlog: 0, fast: true, send: (d) => { if (typeof d === 'string') msgs.push(d); } };
-    const resumedB = restored.resume(linkB, 'token1');
-    expect(resumedB?.own).toEqual([1]);
-    expect(msgs.some((m) => m.includes('"t":"run"'))).toBe(true);
-    const linkD: Link = { backlog: 0, fast: true, send: () => {} };
-    const joinedD = restored.join(linkD, 'tokenD', 1);
-    expect(joinedD).not.toBe('full');
-    if (joinedD !== 'full') expect(joinedD.own).toEqual([0]);
-  });
-
-  it('binary checkpoints are smaller, faster, and restore 400 zombies bit-identically', () => {
-    const room = new Room('TEST', () => 42);
-    const noop: Link = { send: () => {}, backlog: 0 };
-    room.join(noop, 't1', 2);
-    room.message(room.members[0]!, { t: 'start' });
-    const sim = room.sim!;
-    sim.god = true;
-    for (let i = 0; i < 400; i++) sim.spawnZombie(i % 5, 100 + (i % 20) * 50, 100 + Math.floor(i / 20) * 50, 0);
-    for (let i = 0; i < 60; i++) sim.step(sim.players.map((p) => botInput(sim, p.id)));
-
-    // Warmup
-    for (let i = 0; i < 2; i++) { JSON.stringify({ t: 'checkpoint', data: room.save() }); encodeCheckpoint(room); }
-
-    const N = 10;
-    const tJson = performance.now();
-    let jsonStr = '';
-    for (let i = 0; i < N; i++) jsonStr = JSON.stringify({ t: 'checkpoint', data: room.save() });
-    const jsonMs = (performance.now() - tJson) / N;
-
-    const tBin = performance.now();
-    let bin!: Uint8Array<ArrayBuffer>;
-    for (let i = 0; i < N; i++) bin = encodeCheckpoint(room);
-    const binMs = (performance.now() - tBin) / N;
-
-    const jsonBytes = Buffer.byteLength(jsonStr);
-    console.log(`Checkpoint (${sim.zn} zombies, ${sim.bn} bullets): JSON ${(jsonBytes / 1024).toFixed(1)} KB / ${jsonMs.toFixed(2)} ms vs Binary ${(bin.byteLength / 1024).toFixed(1)} KB / ${binMs.toFixed(2)} ms`);
-    expect(bin.byteLength).toBeLessThan(jsonBytes * 0.7);
-    expect(binMs).toBeLessThan(jsonMs * 0.5);
-
-    const flags = readCheckpointFlags(bin);
-    expect(flags).toEqual({ yielded: false, playing: true, hasSim: true });
-
-    const restored = decodeCheckpoint(bin, () => 42);
-    expect(restored).not.toBeNull();
-    const a = room.sim!, b = restored!.sim!;
-    expect([b.zn, b.bn, b.time, b.wave, b.rng.state]).toEqual([a.zn, a.bn, a.time, a.wave, a.rng.state]);
-    // Step both 60 more ticks with identical inputs and verify exact determinism
-    for (let i = 0; i < 60; i++) {
-      const inputs = a.players.map((p) => botInput(a, p.id));
-      a.step(inputs);
-      b.step(inputs);
-    }
-    expect([b.zn, b.time, b.rng.state]).toEqual([a.zn, a.time, a.rng.state]);
-    expect(b.players.map((p) => [p.x, p.y, p.hp, p.kills])).toEqual(a.players.map((p) => [p.x, p.y, p.hp, p.kills]));
   });
 });

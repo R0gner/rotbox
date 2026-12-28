@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Claim, LARGEST, MOST_TOKENS, Tokens } from '../../server/hosted';
-import { MOST_OWN, Owners } from '../../server/limits';
-import { IDLE_SECONDS, Room, type Link } from '../../server/room';
+import { Room, type Link } from '../../server/room';
 import { decodeCheckpoint, encodeCheckpoint } from '../../src/net/checkpoint';
 import { botInput } from '../../src/sim/bot';
+import { saveSim } from '../../src/sim/save';
 
 const link: Link = { backlog: 0, send: () => {} };
 function played(zombies = 40): Room {
-  const room = new Room('TEST', () => 42);
+  const room = new Room(() => 42);
   room.join(link, 't1', 2);
   room.join(link, 't2', 1);
   room.message(room.members[0]!, { t: 'start' });
@@ -18,41 +17,19 @@ function played(zombies = 40): Room {
   return room;
 }
 
-describe('A room that a page computes', () => {
-  it('counts as playing for 15 minutes after the page has said so, whatever time it is there', () => {
-    const claim = new Claim(), most = IDLE_SECONDS * 1000;
-    expect(claim.counts(0)).toBe(false);
-    claim.say(true, 1000);
-    expect([claim.counts(1000), claim.counts(1000 + most), claim.counts(1001 + most)]).toEqual([true, true, false]);
-    claim.say(true, 2000 + most);
-    claim.say(false, 2001 + most);
-    expect(claim.counts(2001 + most)).toBe(false);
+describe('The state of a room', () => {
+  // The line of the page that computes has to carry it more than three times a second
+  it.each([[300, 100], [700, 150], [1100, 200]])('with %i zombies has at most %i KB', (zombies, most) => {
+    expect(encodeCheckpoint(played(zombies)).byteLength).toBeLessThan(most * 1000);
   });
 
-  it('remembers only the last ones who were there', () => {
-    const tokens = new Tokens();
-    tokens.add('first'); tokens.add('second');
-    for (let i = 0; i < MOST_TOKENS - 2; i++) tokens.add(`t${i}`);
-    tokens.add('first'); tokens.add('new');
-    expect(['first', 'second', 't0', 'new'].map((t) => tokens.has(t))).toEqual([true, false, true, true]);
-  });
-
-  it('belongs to an address like every other room, also when it goes on somewhere else', () => {
-    const one = () => ({ connected: true, emptyFor: 0 }), rooms = new Map(), hosted = new Map(), owners = new Owners(rooms, hosted);
-    const first = one();
-    hosted.set('A', first); owners.add('a', first);
-    for (let i = 1; i < MOST_OWN; i++) { const r = one(); rooms.set(`R${i}`, r); owners.add('a', r); }
-    expect([owners.room('a'), owners.room('b')]).toEqual([false, true]);
-    const moved = one();
-    hosted.delete('A'); rooms.set('A', moved); owners.pass(first, moved);
-    expect(owners.room('a')).toBe(false);
-    moved.connected = false;
-    expect([owners.room('a'), rooms.has('A')]).toEqual([true, false]);
-  });
-
-  it('has a state that fits into a message, even with far more zombies than there ever are', () => {
-    expect(encodeCheckpoint(played(400)).byteLength).toBeLessThan(LARGEST.host / 4);
-    expect(encodeCheckpoint(played(1100)).byteLength).toBeLessThan(LARGEST.host / 2);
+  it('goes on somewhere else exactly where it was', () => {
+    const a = played(200), b = decodeCheckpoint(encodeCheckpoint(a), () => 1)!, words = (r: Room) => JSON.parse(JSON.stringify(saveSim(r.sim!))) as object, same = () => expect(words(b)).toEqual(words(a));
+    const step = () => { const inputs = a.sim!.players.map((p) => botInput(a.sim!, p.id)); for (const { sim } of [a, b]) sim!.step(inputs); };
+    expect([...b.sim!.map.solid]).toEqual([...a.sim!.map.solid]);
+    // The places of the step before are not in it, one step later there are new ones
+    for (let i = 0; i < 300; i++) { step(); if (i % 50 === 0) same(); }
+    same();
   });
 });
 
@@ -90,12 +67,16 @@ describe('The state from a page', () => {
   it.each(odd)('is refused as a whole otherwise: %s', (_, change) => { expect(decodeCheckpoint(changed(change), seed)).toBeNull(); });
 
   it('is refused if it is cut off or if anything in the lists of zombies is no number', () => {
-    for (const size of [0, 4, 5, 200, good.length - 1]) expect(decodeCheckpoint(good.slice(0, size), seed), `${size}`).toBeNull();
-    const size = new DataView(good.buffer).getUint32(1, true), first = 5 + size + 4 + 48 * 32 * 3, bad = good.slice();
-    new DataView(bad.buffer).setFloat32(first, NaN, true); // the place of the first zombie
+    for (const size of [0, 4, 5, 200, good.length - 1, good.length - 2000]) expect(decodeCheckpoint(good.slice(0, size), seed), `${size}`).toBeNull();
+    const size = new DataView(good.buffer).getUint32(1, true), first = 5 + size + 4, dist = 1 + 48 * 32 * 2, bad = good.slice();
+    expect([good[first], good[first + dist]]).toEqual([0, 0]); // both lists are written in full
+    new DataView(bad.buffer).setFloat32(first + dist + 1, NaN, true); // the place of the first zombie
     expect(decodeCheckpoint(bad, seed)).toBeNull();
-    const wall = good.slice();
-    wall[5 + size + 4] = 7;
-    expect(decodeCheckpoint(wall, seed)).toBeNull();
+    const way = good.slice();
+    way[first] = 7;
+    expect(decodeCheckpoint(way, seed)).toBeNull();
+    const more = new Uint8Array(good.length + 1);
+    more.set(good);
+    expect(decodeCheckpoint(more, seed)).toBeNull();
   });
 });

@@ -113,7 +113,7 @@ The lab under Dev is an open arena for trying every weapon, ability and item aga
 2. Choose "Create online game" and share the four-letter code or the link.
 3. Others join with the code, also with several players at their screen and also while the game is running.
 
-The game lives on the server. If somebody drops out, a bot plays their character for 90 seconds. The browser reconnects by itself, and joining again with the same code brings the character back. The shop closes after 60 seconds so that nobody blocks the others.
+Nobody has to choose where the game runs. Usually that is the server. If you are alone, or all devices are in the same network and find each other, one of the computers takes over without a break, because that answers faster, and the server goes on if it leaves. The online menu can turn that off ("Play directly"), and phones and tablets never compute for others. If somebody drops out, a bot plays their character for 90 seconds. The browser reconnects by itself, a page that is loaded again comes back into its place, and joining again with the same code brings the character back. The shop closes after 60 seconds so that nobody blocks the others.
 
 Opening the menu pauses the game for everybody. The others see who it was and can use their own menu meanwhile, but at first only that player can continue. After a minute anybody else can, too: the overlay counts down to that and then shows the button. Then a countdown from 3 runs for everybody.
 
@@ -123,7 +123,7 @@ Opening the menu pauses the game for everybody. The others see who it was and ca
 
 [Couchgames](https://couchgames.maxkroner.de) shows Rotbox in a frame and sends the people along: everybody in the lobby has a seat with their name, at the keyboard with the mouse, with a controller, or with their phone as a controller. The right stick of a phone aims and attacks at once, because one thumb cannot do both. Whoever comes late joins the run, whoever is away gets a bot until they are back. `npm run lobby` starts a pretended lobby to try that out.
 
-It can also be played by everybody on their own device, one or several people at each, over the server and without a code: the lobby gives every visit a long secret id, and the first device that brings it opens the room (`t: 'visit'` in `src/net/protocol.ts`). Names and colours come from the lobby. A place belongs to a person and the secret key that the lobby has given them, not to a device: loading the page again or going on with the phone brings it back. Whoever leaves the group is out at once, whoever only loses the line has the usual 90 seconds. The host of the lobby is the host of the room, or the next one while they are gone. Such a room has the limits of all others, and counts as playing only once somebody has done something in it. Who gets in is decided by `server/guests.ts`.
+It can also be played by everybody on their own device, one or several people at each, always over the server and without a code: the lobby gives every visit a long secret id, and the first device that brings it opens the room (`Visit` in `src/net/protocol.ts`). Names and colours come from the lobby. A place belongs to a person and the secret key that the lobby has given them, not to a device: loading the page again or going on with the phone brings it back. Whoever leaves the group is out at once, whoever only loses the line has the usual 90 seconds. The host of the lobby is the host of the room, or the next one while they are gone. Such a room has the limits of all others, and counts as playing only once somebody has done something in it. Who gets in is decided by `server/guests.ts`.
 
 After every match that was played to its end the lobby hears the result (`src/result.ts`): in waves everybody has the same points, 50 for each wave, and has won at the goal. In the arena a round is 100 points for whoever wins it, and the others share what makes the average 50.
 
@@ -155,8 +155,8 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 | `src/sim/content.ts` | **Balancing:** weapons, abilities, items, zombies, waves and prices |
 | `src/sim/arena.ts`, `src/sim/duel.ts` | The arena: rounds, ring and gold, and what hits do to players of another side. Numbers in `ARENA` and `DUEL` in `content.ts`. |
 | `src/render/` | Drawing with PixiJS 8 (WebGL or WebGPU). All graphics are drawn at startup. |
-| `src/net/` | Wire format and the client side of online games |
-| `server/` | Game server: rooms, codes, bots for disconnected players |
+| `src/net/` | Online games: wire format, the client side, and the game as `couchgames-sdk/net` computes it on the server or in a page |
+| `server/` | Game server, the room with its players, pauses and bots for whoever is away |
 | `src/i18n/` | Texts. To add a language, copy `en.ts`, translate it and register it in `index.ts`. |
 | `src/input.ts` | Controllers, keyboard and mouse |
 | `src/phone.css`, `src/phone.ts` | Menus for fingers: sizes and layouts under `body.touch`, fullscreen, sharing. The PNG icons for home screens come from `node tools/icons/app.mjs`. |
@@ -178,7 +178,8 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 
 ### How online games work
 
-- The server runs the same simulation as the browser at 60 Hz and is the only one to decide about hits, money and health.
+- One computes: the server, or one of the pages if all others have a direct line to it. That is decided and done by [couchgames-sdk/net](https://github.com/R0gner/couchgames/blob/main/docs/netcode.md), with the same code in both places (`src/net/rules.ts`). When somebody else takes over, the whole room goes there as one state (`src/net/checkpoint.ts`): right away if a line breaks, otherwise only in the lobby, the shop or a pause.
+- Whoever computes runs the same simulation at 60 Hz and is the only one to decide about hits, money and health. Below it is called the server.
 - Clients send their inputs 60 times per second and receive a compact snapshot 30 to 60 times per second, about 1 Mbit/s at most. It is less often when the server is busy or the line does not keep up.
 - Own players are predicted immediately with the same code and corrected when the server answers. Everything else is interpolated and shown a little in the past: one interval between two snapshots plus what the line needs because it is irregular.
 - Bullets, blood and coins are animated by each client itself, only the actions are sent.
@@ -224,7 +225,7 @@ To go back to an older version, open its run and choose "Re-run all jobs" (possi
 | `MAX_ROOMS` | Maximum number of games at once | 20 |
 | `PAUSE_SECONDS` | Age of an online pause from which anybody can end it, at most 255 | 60 |
 
-One address outside the own network may have five rooms open, the one left longest ago makes room for a new one, and may enter thirty different wrong codes in ten minutes (`server/limits.ts`). The server gets the address from the header `X-Forwarded-For`, so the web server has to set it itself. A room is gone once the last one has left it. If everybody has only lost the connection it waits for them, 90 seconds before the first game and three minutes after that.
+One address outside the own network may have five rooms open, the one left longest ago makes room for a new one, and may enter thirty different wrong codes in ten minutes (`couchgames-sdk/net/server`). The server gets the address from the header `X-Forwarded-For`, so the web server has to set it itself. A room is gone once the last one has left it. If everybody has only lost the connection it waits for them for three minutes, and every place for 90 seconds, in a lobby with others for ten. After a restart of the server everybody meets in the lobby again, under the same code.
 
 `/healthz` reports status and load. `playing` is the number of games that a restart would take away from somebody (see [Versions](#versions)), restart the server only while it is 0.
 

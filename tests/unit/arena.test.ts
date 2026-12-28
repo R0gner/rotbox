@@ -475,7 +475,7 @@ describe('Arena online', () => {
     }
   }
   function host(settings = {}) {
-    const room = new Room('TEST', () => 77), a = new Fake(), m = room.join(a, 'a', 1, ['tank']) as Exclude<ReturnType<Room['join']>, 'full'>;
+    const room = new Room(() => 77), a = new Fake(), m = room.join(a, 'a', 1, ['tank']) as Exclude<ReturnType<Room['join']>, 'full'>;
     room.message(m, { t: 'settings', settings: { ...DEFAULT_SETTINGS, mode: 'arena', rounds: 3, ...settings } });
     return { room, a, m };
   }
@@ -573,7 +573,7 @@ describe('Arena online', () => {
     tick(room, ARENA.ending + 0.5, ...present);
     for (const [who, pid] of [[m, 0], [n, 1], [o, 2]] as const) room.message(who, { t: 'ready', pid, on: true });
     expect([room.sim!.wave, p.alive]).toEqual([2, true]);
-    room.message(n, { t: 'leave' }); room.message(o, { t: 'leave' });
+    room.leave(n); room.leave(o);
     tick(room, ARENA.countdown + ARENA.ending + 1, present[0]!);
     expect(room.sim!.phase).toBe('over');
   });

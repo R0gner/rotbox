@@ -4,7 +4,7 @@ import { problemsOfResult } from 'couchgames-sdk';
 import { Guests } from '../../server/guests';
 import { GRACE_SECONDS, Room, type Link, type Member } from '../../server/room';
 import { PLAYER_CSS, paint, readable } from '../../src/colors';
-import { NetGame, type SocketHandlers } from '../../src/net/client';
+import { NetGame, roomOf, type Connect } from '../../src/net/client';
 import { readVisit, type ClientMessage, type ServerMessage, type Visit } from '../../src/net/protocol';
 import { resultOf } from '../../src/result';
 import { Sim } from '../../src/sim/sim';
@@ -30,7 +30,7 @@ class Device {
   /** The people of the room by player id, as this device sees them */
   get people() { return (this.seats.people ?? []).map((p) => p ?? '-').join(''); }
 }
-const open = () => new Room('', () => 7, 60, new Guests());
+const open = () => new Room(() => 7, 60, new Guests());
 const wait = (room: Room, seconds: number) => { for (let i = 0; i < seconds * 60; i++) room.tick(); };
 
 describe('A visit', () => {
@@ -134,71 +134,66 @@ describe('A visit', () => {
 });
 
 describe('The page of a visit', () => {
-  /** A line that the test holds in its hands */
+  /** A connection that the test holds in its hands */
   function page() {
-    const lines: { h: SocketHandlers; sent: any[]; closed: boolean }[] = [], later: (() => void)[] = [], log: string[] = [];
-    let who: string | null = 'a';
-    const net = new NetGame((h) => { const l = { h, sent: [] as any[], closed: false }; lines.push(l); return { send: (d) => { l.sent.push(JSON.parse(String(d))); }, close: () => { l.closed = true; } }; }, 'b',
-      { seats: () => {}, run: () => log.push('run'), lobby: (lost) => log.push(`lobby ${lost}`), notice: () => {}, status: (s) => log.push(s), end: (c) => log.push(`end ${c}`) }, () => 5000, (fn) => { later.push(fn); });
-    net.visit(() => who && { t: 'visit', build: 'b', ...hello(who, 1, 'ab') });
-    const say = (m: object) => lines.at(-1)!.h.message(JSON.stringify(m));
-    return { net, lines, log, say, sits: (w: string | null) => { who = w; net.tell(); }, pass: () => { for (const fn of later.splice(0)) fn(); }, enter: () => { lines.at(-1)!.h.open(); say({ t: 'room', code: '', token: 't' }); } };
+    const lines: { events: Parameters<Connect>[2]; into: unknown; sent: any[]; left: boolean; status: string }[] = [], log: string[] = [];
+    let who: string | null = 'a', clock = 5000;
+    const connect: Connect = (into, first, events) => {
+      const l = { into, sent: [first] as any[], left: false, events, status: 'connecting' };
+      lines.push(l);
+      return { get status() { return l.status; }, computes: 'server', code: '', token: 't', send: (d: string) => { l.sent.push(JSON.parse(d)); }, leave: () => { l.left = true; } } as unknown as ReturnType<Connect>;
+    };
+    const net = new NetGame(connect, { seats: () => {}, run: () => log.push('run'), lobby: (lost) => log.push(`lobby ${lost}`), notice: () => {}, status: (s) => log.push(s), end: (c) => log.push(`end ${c}`) }, () => clock);
+    net.visit(() => who ? hello(who, 1, 'ab') : null);
+    const at = () => lines.at(-1)!, say = (m: object) => at().events.message(JSON.stringify(m), false), status = (s: string) => { at().status = s; at().events.changed(); };
+    return { net, lines, log, say, status, sits: (w: string | null) => { who = w; net.tell(); }, pass: (ms = 5000) => { clock += ms; net.watch(); }, enter: (seats: number[] = [0]) => { status('on'); say({ t: 'here', asked: 0, back: false }); say({ t: 'seats', seats: [], chars: [], profiles: [], own: seats, people: [], running: false, settings, host: true }); } };
   }
   it('tries for as long as it is open, and says who it is each time', () => {
     const p = page();
-    for (let i = 1; i < 200; i++) { p.lines.at(-1)!.h.close(); p.pass(); expect(p.lines).toHaveLength(i + 1); }
+    for (let i = 1; i < 200; i++) { p.lines.at(-1)!.events.ended('unreachable' as never); p.pass(); expect(p.lines).toHaveLength(i + 1); }
     p.enter();
-    expect(p.lines.at(-1)!.sent[0]).toMatchObject({ t: 'visit', visit: 'a-long-secret' });
-    expect(p.log).toEqual(['reconnecting', 'connected']);
+    expect(p.lines.at(-1)).toMatchObject({ into: { name: roomOf('a-long-secret') }, sent: [{ visit: 'a-long-secret' }] });
+    expect(p.log).not.toContain('end lost');
   });
   it('waits for a place, but whoever is in already goes on', () => {
     const p = page();
-    p.lines[0]!.h.open();
+    p.status('on');
     p.say({ t: 'error', code: 'full' });
-    expect([p.log.at(-1), p.lines[0]!.closed]).toEqual(['full', true]);
+    expect(p.log.at(-1)).toBe('full');
     p.pass();
+    expect(p.lines.map((l) => l.sent.length)).toEqual([2]);
     p.enter();
+    const said = p.log.length;
     p.say({ t: 'error', code: 'full' });
-    expect(p.lines).toHaveLength(2);
-    expect(p.lines[1]!.closed).toBe(false);
     p.pass();
-    expect(p.lines[1]!.sent).toHaveLength(2);
+    expect([p.log.length, p.lines[0]!.sent.length, p.lines[0]!.left]).toEqual([said, 3, false]);
   });
-  it('hangs up while nobody sits there, and comes back with the next one', () => {
+  it('says so while nobody sits there, and comes back with the next one', () => {
     const p = page();
     p.enter();
     p.sits(null);
-    expect(p.lines[0]!.closed).toBe(true);
     p.sits('b');
-    expect(p.lines).toHaveLength(2);
+    expect(p.lines[0]!.sent.map((m) => m.t ?? 'hello')).toEqual(['hello', 'aside', 'visit']);
+    expect(p.lines).toHaveLength(1);
   });
-  it('gives up when it would take a place away', () => {
+  it.each(['moved', 'taken'])('gives up when it would take a place away: %s', (code) => {
     const p = page();
     p.enter();
-    p.say({ t: 'error', code: 'moved' });
+    p.say({ t: 'error', code });
     p.pass();
-    expect([p.log.at(-1), p.lines.length]).toEqual(['end moved', 1]);
+    expect([p.log.at(-1), p.lines.length, p.lines[0]!.left]).toEqual([`end ${code}`, 1, true]);
   });
-  it('replaces a silent line in a running visit and ignores moved on the old one', () => {
-    let clock = 5000;
-    const lines: { h: SocketHandlers; sent: any[]; closed: boolean }[] = [], later: (() => void)[] = [], log: string[] = [];
-    const net = new NetGame((h) => { const l = { h, sent: [] as any[], closed: false }; lines.push(l); return { send: (d) => { l.sent.push(JSON.parse(String(d))); }, close: () => { l.closed = true; } }; }, 'b',
-      { seats: () => {}, run: () => log.push('run'), lobby: () => {}, notice: () => {}, status: (s) => log.push(s), end: (c) => log.push(`end ${c}`) }, () => clock, (fn) => { later.push(fn); });
-    net.visit(() => ({ t: 'visit', build: 'b', ...hello('a', 1, 'ab') }));
-    lines[0]!.h.open();
-    lines[0]!.h.message(JSON.stringify({ t: 'room', code: '', token: 't1' }));
-    lines[0]!.h.message(JSON.stringify({ t: 'run', match: 'm', seed: 1, count: 1, mode: 'waves', rounds: 0, friendlyFire: false, coins: [] }));
-    clock += 1600; net.watch();
-    expect(log.at(-1)).toBe('stalled');
-    // Coming back online replaces the silent socket at once
-    net.setOnline(true);
-    expect([lines.length, lines[0]!.closed, log.at(-1)]).toEqual([2, true, 'reconnecting']);
-    // The server sends moved to the old socket when the new one takes the place: the page ignores it
-    lines[0]!.h.message(JSON.stringify({ t: 'error', code: 'moved' }));
-    lines[1]!.h.open();
-    lines[1]!.h.message(JSON.stringify({ t: 'room', code: '', token: 't2' }));
-    expect([log.at(-1), lines[1]!.sent[0].t]).toEqual(['connected', 'visit']);
-    expect(log).not.toContain('end moved');
+  it('a silent line says so after a second, and never gives up', () => {
+    const p = page();
+    p.enter();
+    p.status('away');
+    p.pass(500);
+    expect(p.log).toEqual([]);
+    p.pass(600);
+    p.pass(600_000);
+    expect(p.log).toEqual(['reconnecting']);
+    p.status('on');
+    expect(p.log).toEqual(['reconnecting', 'connected']);
   });
 });
 

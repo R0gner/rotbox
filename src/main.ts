@@ -27,9 +27,10 @@ import { BROWSE_KEYS, SHOWCASE_KEY, Showcase } from './showcase/showcase';
 import { trackAfter, trackFor, type Scene, type Situation } from './music';
 import { canShare, couldFill, fillScreen, isApp, isPhone, noKeyboardLeft, onTouch, stepsBack } from './phone';
 import { stepVolume, VOLUME_STEPS, type Bus } from './mixer';
+import { CODE_ALPHABET, CODE_LENGTH, normalizeCode } from 'couchgames-sdk/net';
 import { NetGame } from './net/client';
-import { lanConnect } from './net/lan';
-import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen, normalizeCode, readSettings, type BotChoice, type ClientMessage, type ErrorCode, type MatchSettings, type Profile } from './net/protocol';
+import { connection } from './net/connect';
+import { MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen, readSettings, type BotChoice, type ErrorCode, type MatchSettings, type Profile, type Visit } from './net/protocol';
 import { Renderer } from './render/renderer';
 import { PLAYER_CSS, paint } from './colors';
 import { resultOf } from './result';
@@ -138,7 +139,7 @@ async function boot(): Promise<void> {
   let invited = company ? '' : normalizeCode(location.hash.slice(1));
   let letters = '', cursor = 0;
   let debug = stress > 0, simMs = 0, drawMs = 0, fps = 60;
-  let showFps = store.get('fps') === '1', showPing = store.get('ping') === '1', lanHost = store.get('lan') !== '0', frames = 0, framesSince = last;
+  let showFps = store.get('fps') === '1', showPing = store.get('ping') === '1', direct = store.get('lan') !== '0', frames = 0, framesSince = last;
   const limiter = new FrameLimiter();
   /** Keys on display in the settings, and the action that waits for a new one */
   let editing: LayoutId = 'keyboard', asking: Action | null = null;
@@ -319,11 +320,11 @@ async function boot(): Promise<void> {
   // ── Characters ───────────────────────────────────────────────────
 
   /** Everything about this device that the server has to know, see Visit in protocol.ts. null: nobody sits here at the moment */
-  function hello(visit: Company): ClientMessage | null {
+  function hello(visit: Company): Visit | null {
     const all = visit.members();
     if (!all.length) return null;
     return {
-      t: 'visit', visit: visit.visit, build: __BUILD__, group: visit.group, settings: net?.seats.length ? net.settings : settings,
+      visit: visit.visit, group: visit.group, settings: net?.seats.length ? net.settings : settings,
       seats: all.map((m, i) => ({ id: m.id, key: m.key, char: choice(i), profile: { name: m.name, device: deviceOf(m).kind, color: m.color } })),
     };
   }
@@ -639,19 +640,15 @@ async function boot(): Promise<void> {
     sound.ui('start');
     setMode('game');
   }
-  /** code: null for a new game, and in a visit */
-  function goOnline(code: string | null): void {
-    if (code && !autoplay) fillOnce(); // whoever joins does not tap again when the host starts
+  /** code: null for a new game, and in a visit. token: this page has a place there already */
+  function goOnline(code: string | null, token = ''): void {
+    if (code && !token && !autoplay) fillOnce(); // whoever joins does not tap again when the host starts
     const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
     waiting = [];
     attempt = code ? joinGame : createGame;
     let hosting = false;
-    const lag = Number(query.get('lag')) || 0;
-    const forceServer = query.has('server') || !lanHost;
-    const hostScore = query.has('hostScore') ? Number(query.get('hostScore')) : undefined;
-    const hideMs = query.has('hideMs') ? Number(query.get('hideMs')) : undefined;
-    const noRtc = query.has('noRtc');
-    const game: NetGame = new NetGame(lanConnect(url, { lag, forceServer, hostScore, hideMs, noRtc }), __BUILD__, {
+    const score = query.has('score') ? Number(query.get('score')) : undefined;
+    const game: NetGame = new NetGame(connection({ url, build: __BUILD__, direct: direct && !query.has('server'), lag: Number(query.get('lag')) || 0, score }), {
       seats: () => {
         while (waiting.length && joined.length < game.own.length) joined.push(waiting.shift()!);
         if (!game.seats.some(isOpen)) waiting = [];
@@ -707,6 +704,8 @@ async function boot(): Promise<void> {
         if (away) { endVisit(error); return; }
         ui.toast(t.online.errors[error], true);
         sound.ui('no');
+        // The newer page goes back there by itself
+        if (error === 'version') keepPlace();
         net = null;
         if (error === 'notFound' || error === 'lost' || error === 'closed') { invited = ''; gesture.address(location.pathname + location.search); }
         if (mode === 'connecting') stopConnecting(); else title();
@@ -718,7 +717,28 @@ async function boot(): Promise<void> {
     ui.connecting(null);
     if (away) { away.onChange(() => game.tell()); game.visit(() => hello(away)); return; }
     const profiles = joined.map(profile);
-    if (code) game.join(code, joined.length, choices(), profiles); else game.create(joined.length, choices(), profiles);
+    if (token) { game.resume(token, code ?? '', joined.length, choices(), profiles); return; }
+    if (code) { game.join(code, joined.length, choices(), profiles); return; }
+    game.create(joined.length, choices(), profiles);
+  }
+  /** The place in an online game waits for this page while it is loaded again. Only written down while it is not looked at: a copy of the page gets a place of its own. */
+  const PLACE = 'rotbox.place';
+  function keepPlace(gone = true): void {
+    if (!net) return;
+    if (gone && net.place?.code) sessionStorage.setItem(PLACE, JSON.stringify({ ...net.place, devices: joined.map((d) => d.id) }));
+    else sessionStorage.removeItem(PLACE);
+  }
+  /** Returns whether there is one to go back to */
+  function takePlace(): boolean {
+    const kept = sessionStorage.getItem(PLACE);
+    sessionStorage.removeItem(PLACE);
+    try {
+      const { code, token, devices } = JSON.parse(kept ?? '{}') as { code?: string; token?: string; devices?: string[] };
+      if (company || !token || !code || code !== invited || !Array.isArray(devices)) return false;
+      joined = devices.map((id) => inputs.device(id)).filter((d) => d !== null);
+      goOnline(code, token);
+      return true;
+    } catch { return false; }
   }
   const LOADED = 'rotbox.loaded';
   /** This page is of no use any more, and trying again by itself would not help */
@@ -986,9 +1006,9 @@ async function boot(): Promise<void> {
     debugEl.textContent = '';
     store.set('ping', showPing ? '1' : '0');
   }
-  function toggleLanHost(): void {
-    lanHost = !lanHost;
-    store.set('lan', lanHost ? '1' : '0');
+  function toggleDirect(): void {
+    direct = !direct;
+    store.set('lan', direct ? '1' : '0');
   }
   const language = setting('', () => { nextLang(); ui.refresh(); });
   const openSetup: Entry = ['', withPlayer(() => setMode('setup'))], openOnline: Entry = ['', () => setMode('online')], openDev: Entry = ['', () => setMode('dev')];
@@ -1187,7 +1207,7 @@ async function boot(): Promise<void> {
         [t.settings.back, closeSetup],
         ...botEntries(),
       ];
-      case 'online': return [createGame, joinGame, [`${t.menu.lanHost}: ${onOff(lanHost)}`, toggleLanHost], [t.settings.back, closeOnline]];
+      case 'online': return [createGame, joinGame, [`${t.menu.direct}: ${onOff(direct)}`, toggleDirect], [t.settings.back, closeOnline]];
       case 'dev': return [
         [t.dev.lab, withPlayer(() => startLab())],
         openListening,
@@ -1741,14 +1761,13 @@ async function boot(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     sound.sleep(document.hidden);
     net?.setHidden(document.hidden);
+    keepPlace(document.hidden);
     if (!document.hidden) return;
     if (!stress && !net) pause(null);
     saveRun();
   });
   addEventListener('pageshow', () => net?.woke());
-  addEventListener('offline', () => net?.setOnline(false));
-  addEventListener('online', () => net?.setOnline(true));
-  addEventListener('pagehide', saveRun);
+  addEventListener('pagehide', () => { saveRun(); keepPlace(); });
   inputs.onKey = (code) => {
     // A key that somebody plays with does nothing else
     if (inputs.binds(joined, code)) return;
@@ -1962,15 +1981,14 @@ async function boot(): Promise<void> {
         const parts: string[] = [];
         if (showFps) parts.push(`${Math.round((frames * 1000) / (now - framesSince))} FPS`);
         if (showPing && net) {
-          const ms = net.transport === 'lan-host' ? 0 : Math.round(net.rtt * 1000);
-          parts.push(`${ms} ms · ${t.menu.transport[net.transport]}`);
+          parts.push(`${net.computes === 'me' ? 0 : Math.round(net.rtt * 1000)} ms · ${t.menu.computes[net.computes]}`);
         }
         debugEl.textContent = parts.join(' · ');
       }
       frames = 0;
       framesSince = now;
     }
-    if (debug) debugEl.textContent = `${fps.toFixed(0)} fps · logic ${simMs.toFixed(1)} ms · graphics ${drawMs.toFixed(1)} ms · ${sim.zn} zombies · ${sim.bn} bullets · ${renderer.effectCount} effects · ${renderer.backend}${net ? ` · ${net.transport} · ping ${(net.rtt * 1000).toFixed(0)} ms · correction ${net.correction.toFixed(1)}` : ''}`;
+    if (debug) debugEl.textContent = `${fps.toFixed(0)} fps · logic ${simMs.toFixed(1)} ms · graphics ${drawMs.toFixed(1)} ms · ${sim.zn} zombies · ${sim.bn} bullets · ${renderer.effectCount} effects · ${renderer.backend}${net ? ` · ${net.computes} · ping ${(net.rtt * 1000).toFixed(0)} ms · correction ${net.correction.toFixed(1)}` : ''}`;
   }
 
   await pictures;
@@ -1980,7 +1998,7 @@ async function boot(): Promise<void> {
     if (throwaway || isInvited() || !restoreRun()) title();
   }
   openFirst();
-  if (isInvited()) openOnlineMenu(joinGame);
+  if (isInvited() && !takePlace()) openOnlineMenu(joinGame);
   if (tryOut) { joined = [inputs.keyboard]; startLab([toCharacter(tryOut)]); }
   if (!away && (stress || autoplay)) { joined = [inputs.devices[0]!]; if (invited) goOnline(invited); else startLocal(); }
   // Read access for automated tests

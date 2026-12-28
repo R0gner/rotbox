@@ -160,9 +160,10 @@ test('an arena is played to its end: every device tells the same result, once', 
 
 test('an old page loads itself again, and a line that breaks brings back the same place in the same run', async ({ browser, baseURL }) => {
   const it = await open(browser, baseURL, [ADA, CEM]);
-  let old = true, cut = () => {};
+  let old = true, lines = 0, cut = () => {};
   await it.page('Ada').routeWebSocket(/\/ws$/, (ws) => {
     if (old) { old = false; ws.onMessage(() => ws.send(JSON.stringify({ t: 'error', code: 'version' }))); return; }
+    lines++;
     ws.connectToServer();
     cut = () => { void ws.close(); };
   });
@@ -171,8 +172,10 @@ test('an old page loads itself again, and a line that breaks brings back the sam
   await inMode(it, 'Ada', 'lobby');
   await startStill(it, 'Ada', 'Cem', ['Ada', 'Cem']);
   const { own } = await at(it, 'Ada'), time = () => it.frame('Ada').then((f) => f.evaluate(() => (window as any).__ROTBOX__.sim.time as number));
+  const had = lines;
   cut();
-  await expect(it.game('Ada').locator('#netStatus')).toBeVisible();
+  // It is back so soon that nothing is said about it
+  await expect.poll(() => lines, SLOW).toBeGreaterThan(had);
   await expect(it.game('Ada').locator('#netStatus')).toBeHidden(SLOW);
   const before = await time();
   await goOn(it, 'Cem', ['Ada', 'Cem']);

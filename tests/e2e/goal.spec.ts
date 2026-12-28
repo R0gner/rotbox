@@ -1,5 +1,6 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { createOnline, fakePads, frames, go, joinOnline, press, shot, startLocal, startRun, state } from './helpers';
+import { host } from './host';
 
 /** The screen after the last wave of the usual run: going on without an end, or stopping. The rules are in tests/unit/goal.test.ts. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -96,42 +97,28 @@ test('a reload at the goal comes back to it, and stopping leads to the menu', as
   await mode(page).toBe('title');
 });
 
-/**
- * Nobody wants to play 20 waves for this, so the way from the server is bent: every snapshot says what `window`
- * of the test wants. What the server does is in the unit tests.
- */
-async function online(browser: Browser, path: string, bend: { phase: number }, sent: string[], pads = 0): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  watch(page);
-  await fakePads(page, pads);
-  await page.routeWebSocket('**/ws', (ws) => {
-    const server = ws.connectToServer();
-    ws.onMessage((m) => { if (typeof m === 'string') sent.push(JSON.parse(m).t); server.send(m); });
-    server.onMessage((m) => {
-      if (typeof m !== 'string' && bend.phase >= 0) { m.writeUInt8(bend.phase, 8); m.writeUInt16LE(20, 9); m.writeUInt8(1, 11); m.writeUInt8(42, 18); }
-      ws.send(m);
-    });
-  });
-  await page.goto(path);
-  await expect(page.locator('body')).toHaveClass(/loaded/);
-  return page;
-}
-
 test('online the host decides, the others see what they are waiting for and are asked before they leave', async ({ browser }) => {
-  const SHOP = 2, GOAL = 3, bend = { phase: -1 }, byHost: string[] = [], byGuest: string[] = [];
-  const a = await online(browser, '/?server=1', bend, byHost);
+  const { room, sent, open, close } = host('GRAL', watch), a = await open(browser), b = await open(browser, 1);
   await createOnline(a);
-  const b = await online(browser, `/?server=1#${(await state(a)).code}`, bend, byGuest, 1);
   await joinOnline(b, 0);
+  await mode(b).toBe('code');
+  await b.keyboard.type('gral');
+  await b.keyboard.press('Enter');
   await mode(b).toBe('lobby');
   await a.locator('#lobbyList [data-i="0"]').click();
   for (const p of [a, b]) await mode(p).toBe('game');
-  bend.phase = GOAL;
+  // Nobody wants to play 20 waves for this
+  const s = room.sim!;
+  s.god = true;
+  s.wave = 19;
+  s.startWave();
+  s.zn = s.toSpawn = s.guests = 0;
+  s.internals = { ...s.internals, bossPending: 0 };
   for (const p of [a, b]) await mode(p).toBe('over');
   await expect(entries(a)).toHaveText(['Keep going without an end', 'Play again', 'Other characters', 'Leave game']);
   await expect(entries(b)).toHaveText(['Leave game']);
-  await expect(a.locator('#overText .waits')).toHaveText('Does it go on? 42 s left');
-  await expect(b.locator('#overText .waits')).toHaveText('The host decides whether it goes on. 42 s left');
+  await expect(a.locator('#overText .waits')).toHaveText(/^Does it go on\? \d+ s left$/);
+  await expect(b.locator('#overText .waits')).toHaveText(/^The host decides whether it goes on\. \d+ s left$/);
   await shot(b, 'goal-guest');
 
   // Pressing on does not throw anybody out
@@ -145,10 +132,10 @@ test('online the host decides, the others see what they are waiting for and are 
   await mode(b).toBe('ask');
 
   await go(a, 'Keep going without an end');
-  await expect.poll(() => byHost).toContain('goOn');
-  expect(byGuest).not.toContain('leave');
-  bend.phase = SHOP;
+  await expect.poll(() => sent).toContain('goOn');
+  expect(room.members).toHaveLength(2);
   // Also out of the question
   for (const p of [a, b]) await mode(p).toBe('shop');
   await frames(b);
+  await close();
 });

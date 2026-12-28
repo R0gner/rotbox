@@ -1,22 +1,20 @@
-/** One online session. The server owns the game state, so the run goes on no matter who disconnects. */
+/** One online session, wherever it is computed: on the server or in a page, see src/net/rules.ts. The run goes on no matter who disconnects. */
+import { InputQueue, NONE_KNOWN, Pace, newInputs, type InputKind, type Known, type PaceLimits } from 'couchgames-sdk/net';
 import { forfeit } from '../src/sim/arena';
 import { Bots, botInput, botShop } from '../src/sim/bot';
 import { ARENA, toCharacter, type CharacterId } from '../src/sim/content';
 import { WORLD_H, WORLD_W } from '../src/sim/map';
-import { loadSim, saveSim } from '../src/sim/save';
 import { BTN_ALL, Sim, type GameEvent, type PlayerInput } from '../src/sim/sim';
 import {
   DEFAULT_SETTINGS, MAX_PLAYERS, SNAPSHOT_TICKS, Writer, cleanProfile, decodeInput, encodeSnapshot, readSettings, slowState, statistics,
   type ClientMessage, type ErrorCode, type MatchSettings, type NoticeKind, type Profile, type Seat, type ServerMessage, type Visit,
 } from '../src/net/protocol';
-import { InputQueue, type InputKind } from '../src/net/shared/inputs';
-import { Pace, type PaceLimits } from '../src/net/shared/pace';
 import { Guests } from './guests';
 
-/** A disconnected player's character is played by a bot for this long, then the slot becomes free. A room that nobody has played in waits as long for somebody to return. */
+/** A disconnected player's character is played by a bot for this long, then the slot becomes free */
 export const GRACE_SECONDS = 90;
-/** A game that somebody has played in waits this long for somebody to return. */
-export const EMPTY_SECONDS = 180;
+/** The same in the lobby while others are there: long enough to load the page again, but whoever has closed it is soon gone. Not in a visit. */
+export const LOBBY_SECONDS = 10;
 /** Whoever has not done anything for this long has only forgotten to close the page. See Room.playing */
 export const IDLE_SECONDS = 15 * 60;
 /** So many events wait for a connection that does not keep up. After that it gets the whole state once it is free again. */
@@ -47,20 +45,21 @@ const INPUTS: InputKind<PlayerInput[]> = {
 
 /** What a room needs from a network connection. Tests use a fake one. */
 export interface Link {
-  send(data: string | Uint8Array<ArrayBuffer>, unreliable?: boolean): void;
+  /** quick: it may be lost */
+  send(data: string | Uint8Array<ArrayBuffer>, quick?: boolean): void;
   /** Bytes waiting to be sent. Slow connections skip snapshots instead of falling behind. */
   readonly backlog: number;
-  /** Local or LAN link: may get more bytes */
+  /** In the same network: may get more bytes */
   readonly fast?: boolean;
 }
 
+/** Everything about a room apart from the numbers of the zombies and bullets, see src/net/checkpoint.ts */
 export interface SavedRoom {
-  code: string;
   seed: number;
   match: string;
+  run: number;
   frame: number;
-  played: boolean;
-  playing: boolean;
+  pauseSeconds: number;
   shopTicks: number;
   counted: number;
   chars: CharacterId[];
@@ -68,7 +67,7 @@ export interface SavedRoom {
   settled: boolean;
   pause: { memberIdx: number; pid: number; left: number | null; open: number } | null;
   barred: { memberIdx: number; pid: number; by: number; left: number } | null;
-  members: { token: string; own: number[]; profiles: Profile[]; people: string[]; awayFor: number; idle: number }[];
+  members: { token: string; there: boolean; own: number[]; profiles: Profile[]; awayFor: number; idle: number; asked: number; known: Known }[];
   sim: unknown | null;
 }
 
@@ -81,6 +80,8 @@ export interface Member {
   /** Who they are for the lobby of Couchgames, in the order of own. Empty in a room with a code. */
   people: string[];
   queue: InputQueue<PlayerInput[]>;
+  /** Which of its inputs have arrived */
+  known: Known;
   pace: Pace;
   /** The frame of the newest snapshot that this device had when it sent its last input. null: it does not send any right now */
   seen: number | null;
@@ -91,7 +92,7 @@ export interface Member {
   idle: number;
   /** What their last input was holding, to notice when that changes */
   held: PlayerInput[];
-  /** Pause messages on this connection, modulo 256. Tells the client which snapshots already contain the answer. */
+  /** Pause messages of this device, modulo 256. Tells it which snapshots already contain the answer. */
   asked: number;
   sentSlow: string[];
   /** When that was looked at last, and what everybody had in their hands */
@@ -121,16 +122,17 @@ function makeUuid(): string {
 /** The browser sends an input 60 times a second, whether anybody is there or not. The aim does not count: it changes by itself when others push the player around. */
 const moved = (a: PlayerInput, b: PlayerInput): boolean => a.mx !== b.mx || a.my !== b.my || a.buttons !== b.buttons;
 
+/** Until its connection is known */
+export const SILENT: Link = { send: () => undefined, backlog: 0 };
+
 export class Room {
   readonly members: Member[] = [];
   sim: Sim | null = null;
   private seed = 0;
   private match = '';
+  /** So many have been started */
+  private run = 0;
   private frame = 0;
-  /** Ticks since the last one was gone */
-  emptyFor = 0;
-  /** Somebody has done something in a run, not only started it */
-  private played = false;
   /** Ticks in the shop, or at the goal */
   private shopTicks = 0;
   /** The round in the arena that has had its countdown */
@@ -147,12 +149,15 @@ export class Room {
   /** Plays the seats that are bots. Not to be confused with botInput, which takes over for people. */
   private bots = new Bots(0);
 
-  /** guests: the room belongs to a visit from the lobby of Couchgames. It has no code then, and only people of the visit come in. */
-  constructor(readonly code: string, private readonly makeSeed: () => number, private readonly pauseSeconds = PAUSE_SECONDS, private readonly guests: Guests | null = null) {}
+  /** guests: the room belongs to a visit from the lobby of Couchgames, and only people of the visit come in. */
+  constructor(private readonly makeSeed: () => number, private readonly pauseSeconds = PAUSE_SECONDS, private readonly guests: Guests | null = null) {}
 
-  /** True when the room can be deleted */
-  get dead(): boolean {
-    return this.members.length === 0 || this.emptyFor > (this.played ? EMPTY_SECONDS : GRACE_SECONDS) * HZ;
+  /** Whether it belongs to a visit */
+  get visited(): boolean { return !!this.guests; }
+  /** Nobody notices if it stands still for half a second */
+  get quiet(): boolean {
+    const phase = this.sim?.phase;
+    return !phase || phase === 'shop' || phase === 'goal' || phase === 'over' || this.pause?.left === null;
   }
 
   get connected(): boolean {
@@ -165,7 +170,7 @@ export class Room {
    * goal because nobody has decided does not count, until somebody does something again.
    */
   get playing(): boolean {
-    return !this.dead && this.members.some((m) => m.idle <= IDLE_SECONDS * HZ);
+    return this.members.some((m) => m.idle <= IDLE_SECONDS * HZ);
   }
 
   private taken(): Set<number> {
@@ -186,7 +191,7 @@ export class Room {
 
   private newMember(link: Link | null, token: string): Member {
     // A visit that only stands open does not count as playing: nobody has done anything for it
-    return { link, token, own: [], profiles: [], people: [], queue: new InputQueue(INPUTS), pace: this.paceOf(link), seen: null, silent: 0, awayFor: 0, idle: this.guests ? IDLE_SECONDS * HZ + 1 : 0, held: [], asked: 0, sentSlow: [], slowAt: 0, slowKey: '', events: [], behind: false };
+    return { link, token, own: [], profiles: [], people: [], queue: new InputQueue(INPUTS), known: NONE_KNOWN, pace: this.paceOf(link), seen: null, silent: 0, awayFor: 0, idle: this.guests ? IDLE_SECONDS * HZ + 1 : 0, held: [], asked: 0, sentSlow: [], slowAt: 0, slowKey: '', events: [], behind: false };
   }
   private paceOf(link: Link | null): Pace { return new Pace(link?.fast ? PACE_NEAR : PACE); }
   /** New people take part in a run that is going on */
@@ -204,7 +209,7 @@ export class Room {
   /** chars and profiles come straight from the browser, one per new player */
   join(link: Link, token: string, count: number, chars?: unknown, profiles?: unknown): Member | 'full' {
     // Whoever comes back with the code gets the characters that bots are looking after (longest-away first)
-    // In the lobby they keep their place while there are others: most likely they are sending the code to whoever comes now.
+    // In the lobby they keep their place while there is another one: most likely they are sending the code to whoever comes now.
     const away = !this.sim && this.freeSeats().length >= count ? [] : this.members.filter((m) => !m.link).sort((a, b) => b.awayFor - a.awayFor);
     const vacant = away.reduce((n, m) => n + m.own.length, 0);
     if (count < 1 || vacant + this.freeSeats().length < count) return 'full';
@@ -222,8 +227,7 @@ export class Room {
     const member: Member = { ...this.newMember(link, token), own, profiles: own.map((_, i) => cleanProfile(people[i])) };
     this.members.push(member);
     if (this.sim) this.enter(this.sim, fresh);
-    this.send(member, { t: 'room', code: this.code, token });
-    this.welcome(member);
+    this.welcome(member, false);
     own.forEach((pid, i) => this.notice(i < returned ? 'returned' : 'joined', pid, member));
     return member;
   }
@@ -240,7 +244,7 @@ export class Room {
     if (news) for (const id of sitting) if (!guests.has(id)) this.vacate(holder(id)!, id);
     const fresh = seats.filter((s) => !holder(s.id));
     if (fresh.length > this.freeSeats().length) return 'full';
-    const known = old && this.members.includes(old) ? old : null, member = known ?? this.newMember(link, token), first = !this.members.length;
+    const known = old && this.members.includes(old) ? old : null, member = known ?? this.newMember(link, token), first = !this.members.length, there = !!known?.link;
     if (!known) this.members.push(member);
     // Somebody goes on at another device, which may not have said so yet
     for (const id of [...member.people]) if (!seats.some((s) => s.id === id)) this.setAside(member, id);
@@ -253,14 +257,14 @@ export class Room {
       joined.push(pid);
       return pid;
     });
-    Object.assign(member, { own, people: seats.map((s) => s.id), profiles: seats.map((s) => s.profile) });
+    Object.assign(member, { link, awayFor: 0, own, people: seats.map((s) => s.id), profiles: seats.map((s) => s.profile) });
     if (own.join() !== before) this.forgetInputs(member);
     if (!this.settled && !this.sim && (first || member.people.includes(guests.host))) {
       this.settings = visit.settings;
       this.settled = member.people.includes(guests.host);
     }
     if (this.sim) this.enter(this.sim, joined);
-    if (known) this.sendSeats(); else { this.send(member, { t: 'room', code: this.code, token }); this.welcome(member); }
+    if (there) this.sendSeats(); else this.welcome(member, !!known);
     for (const pid of back) this.notice('returned', pid, member);
     for (const pid of joined) this.notice('joined', pid, member);
     return member;
@@ -307,36 +311,36 @@ export class Room {
     this.sendSeats();
   }
 
+  /** Sends everything to a device that can hear from now on: it was away, or somebody else has computed the room until now */
   resume(link: Link, token: string): Member | null {
     const m = this.members.find((x) => x.token === token);
     if (!m) return null;
-    const was = m.link;
-    m.link = link;
-    m.queue.reset(); m.pace = this.paceOf(link); m.seen = null; m.silent = 0; m.awayFor = 0; m.asked = 0;
-    // The menu may have been closed in the meantime. If not, the client asks again.
-    this.release(m);
-    this.send(m, { t: 'room', code: this.code, token });
-    this.welcome(m);
+    const back = !m.link;
+    Object.assign(m, { link, pace: this.paceOf(link), awayFor: 0 });
+    m.queue.clear(); m.seen = null; m.silent = 0;
+    // The menu may have been closed in the meantime. If not, the device asks again.
+    if (back) this.release(m);
+    this.welcome(m, back);
     // The message may have got lost with the old connection
     if (this.barred?.member === m) this.send(m, { t: 'notice', kind: 'continued', pid: this.barred.by });
-    if (!was) m.own.forEach((pid) => this.notice('returned', pid, m));
+    if (back) m.own.forEach((pid) => this.notice('returned', pid, m));
     return m;
   }
 
-  private welcome(m: Member): void {
+  private welcome(m: Member, back: boolean): void {
     m.sentSlow = [];
     m.events = [];
     m.behind = false;
+    this.send(m, { t: 'here', asked: m.asked, back });
     this.sendSeats();
     if (this.sim) this.sendRun(m);
   }
 
-  /** The connection is gone, the character stays for a while. In the lobby only the last one keeps the place, and with it the room. In a visit everybody does. */
+  /** The connection is gone, the character stays for a while: the page may only be loading again */
   disconnect(m: Member): void {
-    if (!this.members.includes(m)) return;
+    if (!m.link || !this.members.includes(m)) return;
     m.link = null;
     m.awayFor = 0;
-    if (!this.guests && !this.sim && this.connected) { this.leave(m); return; }
     this.release(m);
     m.own.forEach((pid) => this.notice('dropped', pid, m));
     this.sendSeats();
@@ -382,16 +386,10 @@ export class Room {
     this.send(pause.member, { t: 'notice', kind: 'continued', pid });
   }
 
-  /** This person has done something on purpose */
-  private active(m: Member): void {
-    m.idle = 0;
-    if (this.sim) this.played = true;
-  }
-
   message(m: Member, msg: ClientMessage): void {
     if (this.guests && BY_LOBBY.has(msg.t)) return;
     // An open menu is reported by itself after a reconnect, everything else is somebody pressing something
-    if (msg.t !== 'pause') this.active(m);
+    if (msg.t !== 'pause') m.idle = 0;
     const mine = (pid: unknown): pid is number => typeof pid === 'number' && m.own.includes(pid);
     switch (msg.t) {
       case 'add': {
@@ -454,17 +452,25 @@ export class Room {
         if (this.pause?.member === m) this.pause.open = 0; // closed on purpose: the next pause is a new one
         break;
       case 'continue': if (mine(msg.pid)) this.overrule(msg.pid); break;
-      case 'leave': this.leave(m); break;
     }
   }
 
+  /** What a device sends for every step: its last few inputs, because some of these messages may be lost */
+  inputs(m: Member, data: Uint8Array): void {
+    const news = newInputs(data, m.known);
+    if (!news) return;
+    // Its page was loaded again and counts from the beginning
+    if (news.known.page !== m.known.page) m.queue.reset();
+    m.known = news.known;
+    for (const one of news.inputs) this.input(m, one);
+  }
   input(m: Member, data: Uint8Array): void {
     const d = decodeInput(data);
     // In the lobby they are left over from the last run
     if (!this.sim || !d || d.inputs.length !== m.own.length || !m.queue.add(d.seq, d.inputs)) return;
     m.silent = 0;
     m.seen = this.frame - ((this.frame - d.seen) & 255);
-    if (d.inputs.some((x, i) => moved(x, m.held[i] ?? NEUTRAL))) this.active(m);
+    if (d.inputs.some((x, i) => moved(x, m.held[i] ?? NEUTRAL))) m.idle = 0;
     m.held = d.inputs;
   }
 
@@ -495,6 +501,7 @@ export class Room {
     this.chars = chars;
     this.seed = this.makeSeed();
     this.match = makeUuid();
+    this.run = (this.run + 1) & 255;
     const { mode, rounds, friendlyFire } = this.settings, bots = this.settings.bots.slice(0, MAX_PLAYERS - next);
     this.sim = new Sim(this.seed, next + bots.length, { characters: [...chars, ...bots.map((b) => b.char)], mode, rounds, friendlyFire });
     bots.forEach((b, i) => { this.sim!.players[next + i]!.cpu = b.skill; });
@@ -502,20 +509,20 @@ export class Room {
     this.shopTicks = 0;
     this.counted = 0;
     this.pause = this.barred = null;
-    for (const m of this.members) { m.queue.reset(); m.seen = null; m.sentSlow = []; m.events = []; m.behind = false; m.silent = 0; }
+    for (const m of this.members) { m.queue.clear(); m.seen = null; m.sentSlow = []; m.events = []; m.behind = false; m.silent = 0; }
     this.sendSeats();
     for (const m of this.members) this.sendRun(m);
   }
 
   // ── Loop ─────────────────────────────────────────────────────────
 
-  /** load: ms that all rooms of this server take for one step, on average */
+  /** load: ms that all rooms at this place take for one step, on average */
   tick(load = 0): void {
     this.frame++;
     for (const m of this.members) if (m.link) m.idle++;
-    if (!this.connected) { this.emptyFor++; return; } // nobody is watching: pause
-    this.emptyFor = 0;
-    for (const m of [...this.members]) if (!m.link && ++m.awayFor > GRACE_SECONDS * HZ) this.leave(m);
+    if (!this.connected) return; // nobody is watching: pause
+    const keeps = this.sim || this.guests ? GRACE_SECONDS : LOBBY_SECONDS;
+    for (const m of [...this.members]) if (!m.link && ++m.awayFor > keeps * HZ) this.leave(m);
     const sim = this.sim;
     if (!sim) return;
 
@@ -644,7 +651,7 @@ export class Room {
     const sim = this.sim!;
     m.sentSlow = [];
     m.slowKey = '';
-    this.send(m, { t: 'run', match: this.match, seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, friendlyFire: sim.friendlyFire, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
+    this.send(m, { t: 'run', match: this.match, run: this.run, seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, friendlyFire: sim.friendlyFire, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
     this.sendSlow(m, sim);
   }
 
@@ -671,80 +678,34 @@ export class Room {
     const bots = new Set(this.members.filter((x) => this.isBot(x)).flatMap((x) => x.own));
     const pause = this.pause && { by: this.pause.pid, countdown: this.pause.left === null ? 0 : Math.floor(this.pause.left / HZ) + 1, wait: this.pauseWait };
     const data = encodeSnapshot(writer, sim, {
-      frame: this.frame, ack: m.queue.ack, pause, asked: m.asked, shopLeft: this.left,
+      frame: this.frame, run: this.run, ack: m.queue.ack, pause, asked: m.asked, shopLeft: this.left,
       area: this.area(m, sim), bots, events, own: new Set(m.own),
     });
     m.pace.sent(this.frame, data.length);
     m.link.send(data, events.length === 0);
   }
 
-  // ── Checkpointing (for LAN host failover) ────────────────────────
+  // ── Going on somewhere else ──────────────────────────────────────
 
   saveHeader(simData: unknown | null): SavedRoom {
-    const idxOf = (m: Member | null) => (m ? this.members.indexOf(m) : -1);
+    const { seed, match, run, frame, pauseSeconds, shopTicks, counted, chars, settings, settled, pause, barred } = this;
+    const index = (m: Member | null) => (m ? this.members.indexOf(m) : -1);
     return {
-      code: this.code,
-      seed: this.seed,
-      match: this.match,
-      frame: this.frame,
-      played: this.played,
-      playing: this.playing,
-      shopTicks: this.shopTicks,
-      counted: this.counted,
-      chars: [...this.chars],
-      settings: this.settings,
-      settled: this.settled,
-      pause: this.pause ? { memberIdx: idxOf(this.pause.member), pid: this.pause.pid, left: this.pause.left, open: this.pause.open } : null,
-      barred: this.barred ? { memberIdx: idxOf(this.barred.member), pid: this.barred.pid, by: this.barred.by, left: this.barred.left } : null,
-      members: this.members.map((m) => ({
-        token: m.token, own: [...m.own], profiles: m.profiles, people: [...m.people], awayFor: m.awayFor, idle: m.idle,
-      })),
-      sim: simData,
+      seed, match, run, frame, pauseSeconds, shopTicks, counted, chars, settings, settled, sim: simData,
+      pause: pause && { memberIdx: index(pause.member), pid: pause.pid, left: pause.left, open: pause.open },
+      barred: barred && { memberIdx: index(barred.member), pid: barred.pid, by: barred.by, left: barred.left },
+      members: this.members.map(({ token, link, own, profiles, awayFor, idle, asked, known }) => ({ token, there: !!link, own, profiles, awayFor, idle, asked, known })),
     };
   }
 
-  save(): SavedRoom {
-    const raw = this.saveHeader(this.sim ? saveSim(this.sim) : null);
-    return JSON.parse(JSON.stringify(raw)) as SavedRoom;
-  }
-
-  static restore(saved: SavedRoom, makeSeed: () => number, pauseSeconds = PAUSE_SECONDS, dropToken?: string): Room {
-    return Room.restoreWithSim(saved, saved.sim ? loadSim(saved.sim) : null, makeSeed, pauseSeconds, dropToken);
-  }
-
-  static restoreWithSim(saved: SavedRoom, sim: Sim | null, makeSeed: () => number, pauseSeconds = PAUSE_SECONDS, dropToken?: string): Room {
-    const room = new Room(saved.code, makeSeed, pauseSeconds);
-    room.seed = saved.seed;
-    room.match = saved.match;
-    room.frame = saved.frame;
-    room.played = saved.played;
-    room.shopTicks = saved.shopTicks;
-    room.counted = saved.counted;
-    room.chars = [...saved.chars];
-    room.settings = readSettings(saved.settings);
-    room.settled = saved.settled;
-    room.bots = new Bots(saved.seed);
-    room.sim = sim;
-    const mapIdx = new Map<number, Member>();
-    saved.members.forEach((m, i) => {
-      if (!room.sim && m.token === dropToken) return;
-      const awayFor = m.token === dropToken ? Math.max(m.awayFor, 3 * HZ) : m.awayFor;
-      const member: Member = {
-        ...room.newMember(null, m.token),
-        own: [...m.own], profiles: structuredClone(m.profiles), people: [...m.people], awayFor, idle: m.idle,
-      };
-      room.members.push(member);
-      mapIdx.set(i, member);
-    });
-    if (saved.pause) {
-      const owner = saved.pause.memberIdx >= 0 ? mapIdx.get(saved.pause.memberIdx) ?? null : null;
-      const dropped = owner && owner.token === dropToken;
-      room.pause = { member: owner, pid: saved.pause.pid, left: dropped && saved.pause.left === null ? COUNTDOWN_SECONDS * HZ : saved.pause.left, open: saved.pause.open };
-    }
-    if (saved.barred) {
-      const target = mapIdx.get(saved.barred.memberIdx);
-      if (target) room.barred = { member: target, pid: saved.barred.pid, by: saved.barred.by, left: saved.barred.left };
-    }
+  /** Whoever was there still is. They hear nothing until resume() says how. */
+  static restore(saved: SavedRoom, sim: Sim | null, makeSeed: () => number): Room {
+    const { pauseSeconds, seed, match, run, frame, shopTicks, counted, chars, settings, settled, members, pause, barred } = saved, room = new Room(makeSeed, pauseSeconds);
+    Object.assign(room, { seed, match, run, frame, shopTicks, counted, chars, settings, settled, sim, bots: new Bots(seed) });
+    for (const { token, there, ...rest } of members) room.members.push({ ...room.newMember(there ? SILENT : null, token), ...rest });
+    if (pause) room.pause = { member: room.members[pause.memberIdx] ?? null, pid: pause.pid, left: pause.left, open: pause.open };
+    const member = barred && room.members[barred.memberIdx];
+    if (member) room.barred = { member, pid: barred.pid, by: barred.by, left: barred.left };
     return room;
   }
 

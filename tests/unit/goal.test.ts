@@ -130,7 +130,7 @@ describe('The goal online', () => {
   }
   const wait = (room: Room, seconds: number) => { for (let i = 0; i < seconds * 60; i++) room.tick(); };
   function open() {
-    const room = new Room('TEST', () => 3), wires = [new Wire(), new Wire()] as const;
+    const room = new Room(() => 3), wires = [new Wire(), new Wire()] as const;
     const [a, b] = wires.map((w, i) => room.join(w, `t${i}`, 1) as Member) as [Member, Member];
     room.message(a, { t: 'start' });
     last(room.sim!);
