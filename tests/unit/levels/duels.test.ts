@@ -8,6 +8,7 @@ import { BLEEDING, CLAWS, CURSE, DREAD, FED, FUSED, GRAVE_SHOT, HOOKED, HOUND, P
 import { BOLT, BOW_FORM, CRANK, OPENING, SHARDS, SPLINTER, THIRD } from '../../../src/sim/levels/hunt';
 import { FANNED, PISTOL, TWICE } from '../../../src/sim/levels/pistol';
 import { BUCKLER } from '../../../src/sim/levels/shields';
+import { HAMMERED, JACKED, SHOCKED, SOLO as HAMMER_SOLO, TRAPPED } from '../../../src/sim/levels/support';
 import { LUNGE, SWORD, WHIRL } from '../../../src/sim/levels/sword';
 import { shieldOf } from '../../../src/sim/kits/shield';
 import { climber } from '../../../src/sim/rung';
@@ -436,5 +437,78 @@ describe('The second forms against another player', () => {
     for (let n = 0; n < 240; n++) { d.hold(); d.step(1, FIRE); if (d.o.stun > 0) stopped++; }
     expect(stopped).toBeGreaterThan(5);
     expect(stopped).toBeLessThan(80);
+  });
+
+  it('Hammer: Dead Blow adds duel bonus, Jackhammer swings faster, and no tier steps back on any way', () => {
+    const solo = duel('builder', 'hammer', 10, 48), plain = duel('builder', 'hammer', 2, 48);
+    const a = attacks(solo, 1, 12)[0]!, b = attacks(plain, 1, 12)[0]!;
+    expect(kinds(solo.events)).toContain(HAMMERED.solo);
+    expect(a.took / levelPower('hammer', 10) / (b.took / levelPower('hammer', 2))).toBeCloseTo(1 + HAMMER_SOLO.duel, 1);
+
+    const fast = duel('builder', 'hammer', 19, 48);
+    fast.step(120, FIRE);
+    expect(fast.events.some((e) => e.t === 'swing' && ((e.mode ?? 0) & JACKED) !== 0)).toBe(true);
+
+    const known = new Map<number, number>(), dps = (rung: number) => {
+      if (known.has(rung)) return known.get(rung)!;
+      const d = duel('builder', 'hammer', rung, 48);
+      d.o.stats.maxHp = d.o.hp = 1e5;
+      for (let n = 0; n < 60 * 12; n++) { d.hold(); d.p.x = d.p.px = 900; d.p.y = d.p.py = 700; d.step(1, FIRE); d.events.length = 0; }
+      known.set(rung, 1e5 - d.o.hp);
+      return 1e5 - d.o.hp;
+    };
+    for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) {
+      expect(dps(after), `hammer ${before} -> ${after}`).toBeGreaterThan(dps(before));
+    }
+  });
+
+  it('Trap: Wolf Trap snaps at half, Booby Trap shoots from afar, and no tier steps back on any way', () => {
+    const place = (rung: number, far: number) => {
+      const d = duel('builder', 'trap', rung, far);
+      d.o.stats.maxHp = d.o.hp = 1e5;
+      d.step(1, FIRE);
+      return d;
+    };
+    const jaws = place(10, 20);
+    jaws.step(5);
+    expect(kinds(jaws.events)).toContain(TRAPPED.jaws);
+    expect(jaws.o.stun).toBeGreaterThan(0.1);
+
+    const dart = place(19, 130);
+    dart.step(90);
+    expect(kinds(dart.events)).toContain(TRAPPED.dart);
+    expect(1e5 - dart.o.hp).toBeGreaterThan(0);
+
+    const known = new Map<number, number>(), dmg = (rung: number) => {
+      if (known.has(rung)) return known.get(rung)!;
+      const d = place(rung, 18);
+      for (let n = 0; n < 60 * 10; n++) { d.hold(); d.step(1); d.events.length = 0; }
+      known.set(rung, 1e5 - d.o.hp);
+      return 1e5 - d.o.hp;
+    };
+    for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) {
+      expect(dmg(after), `trap ${before} -> ${after}`).toBeGreaterThanOrEqual(dmg(before));
+    }
+  });
+
+  it('Defib: Heartstopper jolts harder, Pacemaker shocks faster, and no tier steps back on any way', () => {
+    const tap = (rung: number, ticks = 60 * 15) => {
+      const d = duel('medic', 'defib', rung, 70);
+      d.o.stats.maxHp = d.o.hp = 1e5;
+      for (let n = 0; n < ticks; n++) { d.hold(); d.step(1, n % 12 === 1 ? FIRE : 0); }
+      return { d, dealt: 1e5 - d.o.hp };
+    };
+    expect(kinds(tap(10, 20).d.events)).toContain(SHOCKED.jolt);
+    expect(kinds(tap(19, 20).d.events)).toContain(SHOCKED.pace);
+
+    const known = new Map<number, number>(), dps = (rung: number) => {
+      if (known.has(rung)) return known.get(rung)!;
+      const dealt = tap(rung).dealt;
+      known.set(rung, dealt);
+      return dealt;
+    };
+    for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) {
+      expect(dps(after), `defib ${before} -> ${after}`).toBeGreaterThan(dps(before));
+    }
   });
 });

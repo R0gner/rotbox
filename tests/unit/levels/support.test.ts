@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
 import { HOP, PACK, TRAP_POWER, UNITS, ZONES, abilityPower, hopDistance, packShare, rushSeconds, type AbilityId, type CharacterId, type WeaponId } from '../../../src/sim/content';
-import { DOSE, GOLDEN, HAMMERED, HOPPED, PACKED, RUSHED, SHOCKED, TRAPPED, WALLED, canJumpAgain, hasArcher, hearten, holdsOn, isLoose, isOpen, linkOf, sawAt } from '../../../src/sim/levels/support';
+import { DOSE, GOLDEN, HAMMERED, HOPPED, JACKED, PACKED, PLANK, RUSHED, SHOCKED, TRAPPED, WALLED, canJumpAgain, hasArcher, hearten, holdsOn, isLoose, isOpen, linkOf, sawAt } from '../../../src/sim/levels/support';
 import { WORLD_H, WORLD_W } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { BTN_ABILITY1, BTN_ABILITY2, Sim, type Player, type PlayerInput } from '../../../src/sim/sim';
@@ -94,6 +94,16 @@ describe('Hammer', () => {
     expect([zones(s, 'nail').length, s.forms(HAMMERED.held).length, lost(s, id) > 0]).toEqual([0, 1, true]);
     expect(s.sim.zstun[at(s, id)]).toBeGreaterThan(1);
   });
+  it('II B: Dead Blow hits harder when only one enemy is struck, and not in a crowd', () => {
+    const alone = hammer(10), id = alone.dummy(970, 725);
+    alone.run(1, FIRE); alone.run(5);
+    expect(alone.forms(HAMMERED.solo)).toHaveLength(1);
+    const crowd = hammer(10), a = crowd.dummy(970, 710), b = crowd.dummy(970, 740);
+    crowd.run(1, FIRE); crowd.run(5);
+    expect(crowd.forms(HAMMERED.solo)).toHaveLength(0);
+    expect(lost(alone, id)).toBeGreaterThan(lost(crowd, a) * 1.5);
+    expect(lost(crowd, b)).toBeGreaterThan(0);
+  });
   it('III: goes on behind an own wall without hurting it, and behind whoever is hit', () => {
     const s = hammer(3), u = wallAt(s, 975, 725, 1), id = s.dummy(1030, 725);
     s.run(1, FIRE); s.run(5);
@@ -103,20 +113,30 @@ describe('Hammer', () => {
     expect(lost(open, far)).toBeGreaterThan(0);
     expect(lost(open, far)).toBeLessThan(lost(open, near) / 2);
   });
-  it('IV: ten kills leave a plank, which mends a wall and makes the next blow golden', () => {
-    const s = hammer(4), u = wallAt(s, 925, 825, 1);
-    u.hp = u.max / 4;
-    for (let n = 0; n < 10; n++) { s.dummy(970, 725, 1); s.run(1, FIRE); s.run(45); }
-    expect(s.forms(HAMMERED.plank)).toHaveLength(1);
-    s.p.x = s.p.px = 965;
-    s.run(2);
-    expect([zones(s, 'plank').length, s.p.stock[0]]).toEqual([0, 1]);
-    expect(u.hp).toBeGreaterThan(u.max / 2);
-    const id = s.dummy(1130, 725), from = place(s, id).x;
-    s.run(1, FIRE);
-    expect(s.events.some((e) => e.t === 'swing' && e.mode === GOLDEN)).toBe(true);
-    s.run(40);
-    expect([place(s, id).x > from + 80, lost(s, id) > 0, s.p.stock[0]]).toEqual([true, true, 0]);
+  it('III B: Jackhammer swings faster and marks the swing', () => {
+    const fast = hammer(19), slow = hammer(3);
+    fast.dummy(970, 725); slow.dummy(970, 725);
+    fast.run(90, FIRE); slow.run(90, FIRE);
+    const swings = (s: Scene) => s.events.filter((e) => e.t === 'swing');
+    expect(swings(fast).length).toBeGreaterThan(swings(slow).length);
+    expect(swings(fast).every((e) => ((e as { mode?: number }).mode ?? 0) & JACKED)).toBe(true);
+  });
+  it('IV: kills leave a plank, which mends a wall and makes the next blow golden, on all four ways', () => {
+    for (const rung of [4, 12, 20, 28]) {
+      const s = hammer(rung), u = wallAt(s, 925, 825, 1);
+      u.hp = u.max / 4;
+      for (let n = 0; n < PLANK.kills; n++) { s.dummy(970, 725, 1); s.run(1, FIRE); s.run(45); }
+      expect(s.forms(HAMMERED.plank), `rung ${rung}`).toHaveLength(1);
+      s.p.x = s.p.px = 965;
+      s.run(2);
+      expect([zones(s, 'plank').length, s.p.stock[0]], `rung ${rung}`).toEqual([0, 1]);
+      expect(u.hp).toBeGreaterThan(u.max / 2);
+      const id = s.dummy(1130, 725), from = place(s, id).x;
+      s.run(1, FIRE);
+      expect(s.events.some((e) => e.t === 'swing' && ((e.mode ?? 0) & GOLDEN) !== 0), `rung ${rung}`).toBe(true);
+      s.run(40);
+      expect([place(s, id).x > from + 80, lost(s, id) > 0, s.p.stock[0]], `rung ${rung}`).toEqual([true, true, 0]);
+    }
   });
   it('IV: kills of the team count at a wall only', () => {
     const s = hammer(4), kill = (x: number) => { const id = s.dummy(x, 725, 1); s.run(1); s.sim.hurtZombie(at(s, id), 5, 0, 0, 0, false, false); s.run(1); };
@@ -155,22 +175,42 @@ describe('Trap', () => {
     s.run(60);
     expect([s.forms(TRAPPED.spring).length, lost(s, id)]).toEqual([0, 0]);
   });
+  it('II B: Wolf Trap snaps shut on the first enemy, holds it and resets after four seconds', () => {
+    const s = field(10), z = trapAt(s, 1200, 725, 2), id = s.dummy(1200, 725);
+    wake(s, id);
+    s.run(2);
+    expect([isLoose(z), s.forms(TRAPPED.jaws).length, lost(s, id) > 15]).toEqual([true, 1, true]);
+    expect(s.sim.zstun[at(s, id)]).toBeGreaterThan(1.2);
+    s.run(60 * 4);
+    expect(isLoose(z)).toBe(false);
+  });
   it('III: a wire to the closest own trap nearby cuts and wears both', () => {
     const s = field(3), a = trapAt(s, 1200, 725, 3), b = trapAt(s, 1350, 725, 3), far = trapAt(s, 1600, 725, 3), id = s.dummy(1275, 725);
     s.run(60);
     expect([linkOf(s.sim, a), linkOf(s.sim, b), linkOf(s.sim, far)]).toEqual([b, a, null]);
     expect([lost(s, id) > 0, Math.min(a.life, b.life) < far.life]).toEqual([true, true]);
   });
-  it('IV: the saw runs along the wire and back, and around the rim of a trap on its own', () => {
-    const s = field(4), a = trapAt(s, 1200, 725, 4), b = trapAt(s, 1320, 725, 4);
-    let least = 1e9, most = 0;
-    for (let n = 0; n < 128; n++) { s.run(1); const { x } = sawAt(s.sim, a); least = Math.min(least, x); most = Math.max(most, x); }
-    expect([Math.round(least), Math.round(most)]).toEqual([1200, 1320]);
-    s.sim.zones = [a];
-    s.run(5);
-    const { x, y, to } = sawAt(s.sim, a);
+  it('III B: Booby Trap shoots darts at nearby enemies from afar without laying a wire', () => {
+    const s = field(19), a = trapAt(s, 1200, 725, 3), id = s.dummy(1340, 725);
+    s.run(85);
+    expect(s.forms(TRAPPED.dart).length).toBeGreaterThanOrEqual(1);
+    expect(lost(s, id)).toBeGreaterThan(0);
+    expect(a.life).toBeLessThan(ZONES.spikes.life);
+  });
+  it('IV: the saw runs along the wire on III A ways, and around the rim on III B ways or alone', () => {
+    for (const rung of [4, 12, 20, 28]) {
+      const s = field(rung), a = trapAt(s, 1200, 725, 4), b = trapAt(s, 1320, 725, 4), id = s.dummy(1220, 725);
+      let least = 1e9, most = 0;
+      for (let n = 0; n < 128; n++) { s.run(1); const { x } = sawAt(s.sim, a); least = Math.min(least, x); most = Math.max(most, x); }
+      if (rung === 4 || rung === 12) expect([Math.round(least), Math.round(most)], `rung ${rung}`).toEqual([1200, 1320]);
+      else expect(sawAt(s.sim, a).to, `rung ${rung}`).toBeNull();
+      expect(lost(s, id), `rung ${rung}`).toBeGreaterThan(0);
+      expect(b.life).toBeGreaterThan(0);
+    }
+    const solo = field(4), a = trapAt(solo, 1200, 725, 4);
+    solo.run(5);
+    const { x, y, to } = sawAt(solo.sim, a);
     expect([to, Math.round(Math.hypot(x - a.x, y - a.y))]).toEqual([null, Math.round(a.r)]);
-    expect(b.life).toBeGreaterThan(0);
   });
   it('the coil and the way of the saw are saved and travel to clients', () => {
     const s = field(4), z = trapAt(s, 1200, 725, 4);
@@ -204,6 +244,14 @@ describe('Defibrillator', () => {
     expect(lost(s, last)).toBeGreaterThan(0);
     expect(s.forms(SHOCKED.spark).length).toBeGreaterThan(0);
   });
+  it('II B: Heartstopper jolts the first target for heavy bonus damage and stun', () => {
+    const s = medic(10), base = medic(2), id = s.dummy(1000, 700), bid = base.dummy(1000, 700);
+    wake(s, id);
+    shock(s); shock(base);
+    expect(s.forms(SHOCKED.jolt)).toHaveLength(1);
+    expect(lost(s, id)).toBeGreaterThan(lost(base, bid) * 1.25);
+    expect(s.sim.zstun[at(s, id)]).toBeGreaterThan(0.4);
+  });
   it('III: every shock throws back whoever is close', () => {
     const s = medic(3), id = s.dummy(860, 700), before = place(s, id).x;
     s.dummy(1000, 700);
@@ -211,19 +259,28 @@ describe('Defibrillator', () => {
     expect(s.forms(SHOCKED.ring)).toHaveLength(1);
     expect(place(s, id).x).toBeLessThan(before);
   });
+  it('III B: Pacemaker recharges the shock noticeably faster', () => {
+    const fast = medic(19), slow = medic(3);
+    fast.dummy(1000, 700); slow.dummy(1000, 700);
+    shock(fast); shock(slow);
+    expect(fast.forms(SHOCKED.pace)).toHaveLength(1);
+    expect(fast.p.weaponCd[1]).toBeLessThan(slow.p.weaponCd[1] - 0.5);
+  });
   it('III: whoever is brought back stands in a ring of their own', () => {
     const d = pair({ defib: 3 }, 30);
     d.o.alive = false; d.o.hp = 0;
     d.run(60 * 5, 2);
     expect([d.o.alive, d.forms('defib', SHOCKED.ring) >= 1]).toEqual([true, true]);
   });
-  it('IV: the shock leaves a heart that beats five times', () => {
-    const s = medic(4);
-    s.dummy(1000, 700);
-    shock(s);
-    expect(zones(s, 'heart')).toHaveLength(1);
-    s.run(60 * 6);
-    expect([zones(s, 'heart').length, s.forms(SHOCKED.beat).length]).toEqual([0, 5]);
+  it('IV: the shock leaves a heart that beats five times, on all four ways', () => {
+    for (const rung of [4, 12, 20, 28]) {
+      const s = medic(rung);
+      s.dummy(1000, 700);
+      shock(s);
+      expect(zones(s, 'heart'), `rung ${rung}`).toHaveLength(1);
+      s.run(60 * 6);
+      expect([zones(s, 'heart').length, s.forms(SHOCKED.beat).length], `rung ${rung}`).toEqual([0, 5]);
+    }
   });
   it('IV: the heart leaves a friend 1 health, once every 30 seconds', () => {
     const d = pair({ defib: 4 }, 60);
