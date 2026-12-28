@@ -19,7 +19,7 @@ export const shields: LevelTexts = {
   ],
   spiked: [
     {},
-    { name: 'Kaktus', line: 'Wer hineinbeißt, behält einen Stachel.', what: 'Wer hineinbeißt, behält einen Stachel, der drei Sekunden lang wehtut, bis zu drei auf einmal.', lineArena: 'Wer darauf einschlägt, verletzt sich selbst.', arena: 'Wer aus der Nähe darauf einschlägt, verletzt sich selbst.', sounds: { form1: 'ein Stachel steckt' },
+    { name: 'Dornröschen', line: 'Wer hineinbeißt, behält einen Stachel.', what: 'Wer hineinbeißt, behält einen Stachel, der drei Sekunden lang wehtut, bis zu drei auf einmal.', lineArena: 'Wer darauf einschlägt, verletzt sich selbst.', arena: 'Wer aus der Nähe darauf einschlägt, verletzt sich selbst.', sounds: { form1: 'ein Stachel steckt' },
       or: { name: 'Harte Nuss', line: 'Bisse nutzen ihn kaum ab.', what: 'Ein geblockter Biss kostet den Schild nicht einmal halb so viel, also hält er viel länger durch.', lineArena: 'Blocken kostet ihn weniger Kraft.', arena: 'Ein geblockter Treffer kostet den Schild ein Drittel weniger Kraft.', sounds: { form5: 'Zähne brechen' } } },
     { name: 'Igel', line: 'Alle paar Blocks fliegen Stacheln als Fächer.', what: 'Jeder sechste geblockte Treffer schießt die Stacheln als Fächer nach vorn.', sounds: { form2: 'Stacheln fliegen' },
       or: { name: 'Dampfkessel', line: 'Je länger oben, desto härter sticht er.', what: 'Solange du ihn hochhältst, laden sich die Stacheln auf, bis zu zwei Sekunden lang. Der Nächste, der ihn trifft, bekommt alles ab.', sounds: { form6: 'geladene Stacheln' } } },
