@@ -266,6 +266,8 @@ export interface Facts {
   same?: number;
   /** Every so many blocks */
   blocks?: number;
+  /** Every so many kills */
+  kills?: number;
   /** Every so many full draws */
   draws?: number;
   /** It begins after so many attacks in a row */

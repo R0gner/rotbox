@@ -293,7 +293,7 @@ export function fightsFor(wanted: readonly Wanted[], ms: number): void {
   }
 }
 /** How far a melee weapon reaches, measured from the middle of the character */
-export const meleeRange = (id: WeaponId) => weaponAt(id, 1).range! + PLAYER_RADIUS;
+export const meleeRange = (id: WeaponId, tier = 1) => weaponAt(id, tier).range! + PLAYER_RADIUS;
 
 /** Damage per second at a tier, all pellets hitting one target, without critical hits. reloading: on average over emptying the weapon and loading it again. */
 export function weaponDps(id: WeaponId, tier: number, reloading = false): number {
