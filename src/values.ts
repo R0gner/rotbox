@@ -37,8 +37,8 @@ function shieldValues(id: WeaponId, d: WeaponDef, stats: Stats, arena: boolean):
     { label: v.block, at: (n) => num(shieldStrength(id, n), 0), raw: (n) => shieldStrength(id, n) },
     d.spikes && !arena && { label: v.biters, at: (n) => num(weaponPower(id, n, stats).hit, 0), raw: (n) => weaponPower(id, n, stats).hit },
     { label: t.stats.knock, at: (n) => num(weaponAt(id, n).knock, 0), raw: (n) => weaponAt(id, n).knock, minor: true },
-    { label: v.guard, at: () => degrees(d.arc!) },
-    { label: v.raised, at: () => change(d.move - 1) },
+    { label: v.guard, at: (n) => degrees(weaponAt(id, n).arc!) },
+    { label: v.raised, at: (n) => change(weaponAt(id, n).move - 1) },
   ]);
 }
 

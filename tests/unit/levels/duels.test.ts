@@ -3,9 +3,11 @@ import { WEAPONS, levelPower, type CharacterId, type WeaponId } from '../../../s
 import { DREAD, WAND } from '../../../src/sim/levels/undead';
 import { BOW_FORM, SHARDS, SPLINTER } from '../../../src/sim/levels/hunt';
 import { FANNED, PISTOL, TWICE } from '../../../src/sim/levels/pistol';
+import { BUCKLER } from '../../../src/sim/levels/shields';
 import { LUNGE, SWORD, WHIRL } from '../../../src/sim/levels/sword';
+import { shieldOf } from '../../../src/sim/kits/shield';
 import { climber } from '../../../src/sim/rung';
-import { BTN_RELOAD, Sim, type GameEvent } from '../../../src/sim/sim';
+import { BTN_RELOAD, Sim, TICK, type GameEvent } from '../../../src/sim/sim';
 import { FIRE } from './scene';
 
 /** What the second forms of the weapons do to an opponent: another player loses less to them than a crowd does, but feels them. */
@@ -108,5 +110,56 @@ describe('The second forms against another player', () => {
     expect(kinds(d.events)).toEqual([WAND.fork, WAND.fork, WAND.fork]);
     for (const a of all) expect(a.took).toBeCloseTo(all[0]!.took, 5);
     expect(all[0]!.took / plain!.took).toBeCloseTo(levelPower('wand', 19) / levelPower('wand', 3), 2);
+  });
+
+  /** The opponent strikes the shield of the first one. raise: for how many seconds it has been up, a perfect block right after it went up */
+  const struck = (id: WeaponId, rung: number, { raise = 1, from = 1, held = 0, thorns = 0 } = {}) => {
+    const d = duel('knight', id, rung, 50), { max } = shieldOf(d.p)!;
+    d.step(held, FIRE);
+    Object.assign(d.p, { guard: max, raise, invuln: 0 });
+    d.o.stats.thorns = thorns;
+    d.sim.events = [];
+    d.sim.strike(d.p, 1, 20, 900 + 50 * from, 700);
+    return { d, took: d.lost(), stun: d.o.stun, pushed: d.o.kx, cost: max - d.p.guard, hurt: 1000 - d.p.hp, kinds: kinds(d.sim.events) };
+  };
+
+  it('Tortoise blocks a strike from behind, Umbrella only softens it', () => {
+    const plain = struck('buckler', 2, { from: -1 }).hurt;
+    expect(plain).toBeGreaterThan(0);
+    expect(struck('buckler', 10, { from: -1 }).hurt).toBe(0);
+    expect(struck('kite', 2, { from: -1 }).hurt / struck('kite', 10, { from: -1 }).hurt).toBeCloseTo(0.65, 1);
+  });
+
+  it('Knuckleduster and Iron Maiden: a perfect block hurts and stops whoever struck, any other does not', () => {
+    const punch = struck('buckler', 19, { raise: TICK }), maiden = struck('spiked', 4, { raise: TICK });
+    expect(punch.kinds).toContain(BUCKLER.punch);
+    expect(punch.took).toBeGreaterThan(5);
+    expect(punch.took).toBeLessThan(70);
+    expect(maiden.stun).toBeGreaterThan(0.1);
+    expect([struck('buckler', 19).kinds, struck('spiked', 28).stun]).toEqual([[], 0]);
+  });
+
+  it('a shield pays an opponent with thorns back once, not again and again', () => {
+    for (const [id, rung] of [['spiked', 2], ['buckler', 19], ['spiked', 4]] as const) {
+      const s = struck(id, rung, { raise: TICK, thorns: 40 });
+      expect([s.took > 0, s.took < 80], `${id} ${rung}`).toEqual([true, true]);
+    }
+  });
+
+  it('Jawbreaker saves a third of the strength, Pressure Cooker gives back what it has charged', () => {
+    expect(struck('spiked', 10).cost / struck('spiked', 2).cost).toBeCloseTo(0.7, 1);
+    const soon = struck('spiked', 27, { held: 60 }), late = struck('spiked', 27, { held: 130 });
+    expect(late.took).toBeGreaterThan(soon.took * 1.4);
+    expect(late.took).toBeLessThan(80);
+  });
+
+  it('Plan B is there once, Plough pushes an opponent along', () => {
+    const d = duel('knight', 'tower', 10, 50), smash = () => { d.p.raise = 1; d.p.guard = 1; d.p.invuln = 0; d.sim.strike(d.p, 1, 40, 950, 700); d.step(1); };
+    smash();
+    expect(d.p.guard).toBeGreaterThan(0);
+    smash();
+    expect(d.p.guard).toBeLessThan(0);
+    const pushed = (rung: number) => { const e = duel('knight', 'tower', rung, 45); e.step(40, FIRE, 1); return e.o.x - 945; };
+    expect(pushed(19)).toBeGreaterThan(pushed(3) + 25);
   });
 });
