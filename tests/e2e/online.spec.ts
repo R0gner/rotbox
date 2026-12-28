@@ -302,7 +302,11 @@ test('the code can be entered with a controller, the lobby takes more local play
   await press(b, 1, 0); // second controller joins in the lobby
   await expect(a.locator('#lobbySeats .slot.on')).toHaveCount(3);
   await expect.poll(async () => (await state(b)).own).toEqual([1, 2]);
-  await press(b, 0, 1); // the first one leaves, the second one stays
+  // The first one leaves, the second one stays. One press alone only asks.
+  await press(b, 0, 2);
+  await expect(b.locator('#lobbySeats .leaving')).toHaveCount(1);
+  expect((await state(b)).own).toEqual([1, 2]);
+  await press(b, 0, 3);
   await expect.poll(async () => (await state(b)).own).toEqual([2]);
 });
 

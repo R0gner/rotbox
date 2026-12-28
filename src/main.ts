@@ -152,9 +152,13 @@ async function boot(): Promise<void> {
 
   // ── Going back ───────────────────────────────────────────────────
 
-  /** What the question on the screen is about. quit: the app, last: it could not end itself, stop: a run that could go on after the goal, others: the same for other characters, all: online, where it ends for everybody */
-  let question: 'quit' | 'last' | 'leave' | 'stop' | 'others' | 'all' = 'quit', askedFrom: Screen = 'title';
+  /** What the question on the screen is about. quit: the app, last: it could not end itself, stop: a run that could go on after the goal, others: the same for other characters, all: online, where it ends for everybody, table: the seats of everybody at this screen */
+  let question: 'quit' | 'last' | 'leave' | 'stop' | 'others' | 'all' | 'table' = 'quit', askedFrom: Screen = 'title';
+  /** Whoever of several has gone back at the cards. Their own card asks them, the others are not disturbed. */
+  const leaving = new Set<Device>();
+  ui.leaving = (d) => leaving.has(d);
   const gesture = new BackGesture({ back: goBack, stays: stay }, { watches: isHandheld(), off: isApp() || !!company });
+  /** Going back never leaves the game, a lobby, a run or a seat without this question */
   function ask(what: Exclude<typeof question, 'last'>): void {
     question = what;
     askedFrom = mode;
@@ -192,6 +196,7 @@ async function boot(): Promise<void> {
     // Whichever way it is left, the game gets its sound back
     if (mode === 'soundlab' && m !== mode) soundLab.close();
     if (!pauses(m)) { menuOf = null; lent = null; }
+    leaving.clear();
     mode = m;
     ui.show(m);
     document.body.classList.toggle('closable', !!steps[m].menu);
@@ -455,8 +460,8 @@ async function boot(): Promise<void> {
   const scrolls = (what: string): Hint[] => ([...document.querySelectorAll(what)].some(canScroll) ? [[[t.keys.rightStick], t.hints.scroll]] : []);
   /** Where the cursor of a player is on the overview decides what the buttons do: in the menu, at a bot, at the button for another one */
   function atOverview(d: Pad): Hint[] {
-    const h = t.hints, name: Hint = [[d.sign('alt')], h.name], rename = company ? [] : [name], page = (who: Device | number): Hint => [[d.sign('details')], ui.detailed(who) ? h.overview : h.details], sides = (what: string): Hint => [['ArrowLeft', 'ArrowRight'], what], confirm = (what: string): Hint => [[d.sign('confirm')], what], text = scrolls(`.screen ${cardOf(d)} .exact`);
-    if (busyWithBot(d)) return cursorAtBot() < team().length ? [sides(h.character), page(cursorAtBot()), ...text, confirm(h.skill), [[d.sign('extra')], h.remove], ...rename] : [confirm(t.setup.addBot), ...rename];
+    const h = t.hints, name: Hint = [[d.sign('extra')], h.name], rename = company ? [] : [name], page = (who: Device | number): Hint => [[d.sign('details')], ui.detailed(who) ? h.overview : h.details], sides = (what: string): Hint => [['ArrowLeft', 'ArrowRight'], what], confirm = (what: string): Hint => [[d.sign('confirm')], what], text = scrolls(`.screen ${cardOf(d)} .exact`);
+    if (busyWithBot(d)) return cursorAtBot() < team().length ? [sides(h.character), page(cursorAtBot()), ...text, confirm(h.skill), [[d.sign('extra')], h.remove]] : [confirm(t.setup.addBot)];
     // Somebody else is at the bots: up and down take the cursor from there
     if (onCard()) return [[['ArrowUp', 'ArrowDown'], h.menu], sides(h.character), page(d), ...text, ...rename];
     const at = entries()[ui.menuIndex];
@@ -469,18 +474,19 @@ async function boot(): Promise<void> {
     if (padMenu.keyboardOf(d)) return [on('confirm', h.type)];
     if (padMenu.isLooking(d)) return [[['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight'], h.look], on('back', h.close)];
     if (inputs.asking) return [on('start', h.cancel)];
+    if (leaving.has(d)) return [on('confirm', t.ask.stay), on('extra', t.ask.giveUp)];
     const own = joined.includes(d), acts = inPause() && !demo ? hands().includes(d) || (!menuOf && seatFor(d) >= 0) : own || demo;
     switch (mode) {
       case 'title': return [on('confirm', changing.has(entries()[ui.menuIndex]!) ? h.change : h.select)];
       case 'setup': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : mayLeave(d) ? [on('back', joined.length > 1 && !company ? t.setup.leave : h.back)] : []), ...info] : joined.length < MAX_PLAYERS ? [on('confirm', h.join)] : [];
-      case 'lobby': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : !company && joined.length > 1 && mayLeave(d) ? [on('back', t.setup.leave)] : []), ...info] : !company && net?.seats.some(isOpen) ? [on('confirm', h.join)] : [];
+      case 'lobby': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : !company && mayLeave(d) ? [on('back', joined.length > 1 ? t.setup.leave : t.online.leave)] : []), ...info] : !company && net?.seats.some(isOpen) ? [on('confirm', h.join)] : [];
       case 'connecting': return [on('back', h.cancel)];
       case 'pads': return []; // says it itself
       case 'soundlab': return [
         soundLab.slides ? sides(h.change) : on('confirm', h.select), [[d.sign('prev'), d.sign('next')], h.section],
         ...(soundLab.judges ? [on('alt', t.soundlab.up), on('extra', t.soundlab.down)] : []), ...scrolls('#soundlab .entries, #soundlab .cards'), on('back', h.back),
       ];
-      case 'code': return [on('confirm', h.select), ...(letters ? [on('alt', h.erase)] : []), ...(letters.length === CODE_LENGTH ? [on('start', t.online.join)] : []), on('back', h.back)];
+      case 'code': return [on('confirm', h.select), ...(letters.length === CODE_LENGTH ? [on('start', t.online.join)] : []), on('back', letters ? h.erase : h.back)];
       case 'catalogue': return [[[d.sign('prev'), d.sign('next')], h.section], [[t.keys.rightStick], h.scroll], ...info, on('back', h.back)];
       case 'shop': return own ? [[[d.sign('prev'), d.sign('next')], h.page], ...scrolls(`.col[data-p="${pidOf(d)}"] .page`), ...(ui.shop.isElsewhere(pidOf(d)) ? [on('back', t.shop.pages.offers)] : []), ...info, on('start', h.menu)] : [];
       case 'game': {
@@ -1037,6 +1043,8 @@ async function boot(): Promise<void> {
     if (!company) joined = [];
     up('title', from);
   }
+  /** least: so many seats may go without a question */
+  const leaveSetup = (least: number) => { if (!company && joined.length > least) ask('table'); else closeSetup(); };
   const closeSetup = () => upToTitle(openSetup), closeOnline = () => upToTitle(openOnline), closeDev = () => up('title', openDev);
   const closeSettings = () => up(!demo ? 'pause' : net ? 'lobby' : 'title', openSettings), closeSteering = () => up('settings', openSteering);
   function closeCatalogue(): void { up('dev', openCatalogue); }
@@ -1103,13 +1111,18 @@ async function boot(): Promise<void> {
   }
   function closeOver(): void {
     if (performance.now() - overAt < TAP_LOCK_MS) return; // was meant for the fight
-    leaveEnd();
+    if (net) leaveRoom(); else leaveEnd();
   }
   /** Out of the screen at the end. At the goal the run could still go on, so there it asks first. */
   function leaveEnd(): void {
     if (net) { leaveGame(); return; }
     if (sim.phase === 'goal') ask('stop'); else quitRun();
   }
+  /** Out of an online game by going back */
+  function leaveRoom(): void {
+    if (company) company.leave(); else ask('leave');
+  }
+  /** The same by an entry of the menu */
   function leaveGame(): void {
     if (company) { company.leave(); return; }
     if (othersHere()) ask('leave'); else leaveOnline();
@@ -1117,17 +1130,17 @@ async function boot(): Promise<void> {
   const openPause = () => pause(seatFor(pointer()) >= 0 ? pointer() : null);
   /**
    * One step back from every screen, for the gesture of phones and the back button of browsers. menu: the button in the
-   * corner, Escape and the back button of a controller do the same there. corner: only the button does, the others give
-   * up a seat first. Elsewhere those have something else to do.
+   * corner, Escape and the back button of a controller do the same there. corner: only the button does, the others are
+   * about the own seat. Elsewhere those have something else to do.
    */
   const steps: Record<Screen, { back: () => void; menu?: true | 'corner' }> = {
     title: { back: () => (company ? company.leave() : ask('quit')) },
-    setup: { back: closeSetup, menu: 'corner' },
+    setup: { back: () => leaveSetup(1), menu: 'corner' },
     online: { back: closeOnline, menu: true },
     dev: { back: closeDev, menu: true },
     code: { back: () => up('online', joinGame), menu: true },
     connecting: { back: stopConnecting, menu: true },
-    lobby: { back: leaveGame },
+    lobby: { back: leaveRoom },
     game: { back: openPause },
     shop: { back: openPause },
     pause: { back: () => setMode('game'), menu: true },
@@ -1264,6 +1277,7 @@ async function boot(): Promise<void> {
         ...(question === 'quit' ? [[t.ask.yes, quit] satisfies Entry] : []),
         ...(question === 'leave' ? [[t.online.leave, leaveOnline] satisfies Entry] : []),
         ...(question === 'stop' ? [[t.menu.toTitle, quitRun] satisfies Entry] : []),
+        ...(question === 'table' ? [[t.menu.toTitle, closeSetup] satisfies Entry] : []),
         ...(question === 'others' || question === 'all' ? othersEntry().map(([name]): Entry => [name, playOthers]) : []),
       ];
       case 'over': return sim.phase === 'goal' ? atGoal() : [
@@ -1373,21 +1387,31 @@ async function boot(): Promise<void> {
       sound.ui('move');
     }
   }
+  /** Whoever is asked whether they give up their seat answers that and nothing else. Another button than the one that asked, so pressing twice does nothing. */
+  function answerLeaving(read: Map<Device, MenuInput>): void {
+    for (const d of [...leaving]) {
+      if (!joined.includes(d) || !d.connected) { leaving.delete(d); continue; }
+      const m = read.get(d) ?? IDLE;
+      read.set(d, IDLE);
+      if (m.extra) { giveUpSeat(d); sound.ui('no'); continue; }
+      if (m.confirm || m.back || m.start) { leaving.delete(d); sound.ui('move'); }
+    }
+  }
   function setupMenu(read: Pressed): void {
     for (const [d, m] of read) {
-      const i = joined.indexOf(d), back = m.back || escapes(d, m);
+      const i = joined.indexOf(d);
       if (i < 0) {
-        if (escapes(d, m)) { closeSetup(); return; }
+        if (escapes(d, m)) { leaveSetup(0); return; }
         if (company || !m.join || joined.length >= MAX_PLAYERS) continue;
         joined.push(d);
         m.confirm = false;
         sound.unlock(); sound.ui('ok'); d.rumble(0.4, 90);
         continue;
       }
-      if (d.connected && back && mayLeave(d) && (company || joined.length < 2)) { sound.ui('no'); closeSetup(); return; }
+      if (d.connected && m.back && mayLeave(d)) { sound.ui('no'); if (company || joined.length < 2) { closeSetup(); return; } leaving.add(d); continue; }
       if (company && !d.connected) continue; // they keep their seat
-      if (!d.connected || (back && mayLeave(d))) { padMenu.drop(d); joined = joined.filter((x) => x !== d); sound.ui('no'); continue; }
-      if (m.alt && !company) typeName(d);
+      if (!d.connected) { padMenu.drop(d); joined = joined.filter((x) => x !== d); sound.ui('no'); continue; }
+      if (m.extra && !company && !busyWithBot(d)) typeName(d);
       pageButton(d, m);
       scrollCard(d, m);
       if ((m.left || m.right) && !busyWithBot(d)) changeCharacter(i, m.right ? 1 : -1);
@@ -1404,9 +1428,9 @@ async function boot(): Promise<void> {
         m.confirm = false;
         continue;
       }
-      if (!company && joined.length > 1 && m.back && mayLeave(d)) { padMenu.drop(d); game.send({ t: 'drop', pid: game.own[i]! }); joined = joined.filter((x) => x !== d); continue; }
-      if ((company || joined.length === 1) && m.back && !busyWithBot(d)) ui.menuIndex = menuLength() - 1; // alone it would end the game, so it only points there
-      if (m.alt && !company) typeName(d);
+      if (!company && m.back && mayLeave(d)) { sound.ui('no'); if (joined.length < 2) { leaveRoom(); return; } leaving.add(d); continue; }
+      if (company && m.back && !busyWithBot(d)) ui.menuIndex = menuLength() - 1; // it only points at the way to the lobby
+      if (m.extra && !company && !busyWithBot(d)) typeName(d);
       pageButton(d, m);
       scrollCard(d, m);
       if (busyWithBot(d)) continue;
@@ -1422,9 +1446,9 @@ async function boot(): Promise<void> {
       if (!(d instanceof Pad)) continue;
       const dir = direction(m);
       if (dir && codeFocus.move(dir)) sound.ui('move');
-      if (m.alt) { codeLetters(letters.slice(0, -1)); sound.ui('move'); }
       if (m.start) { submitCode(); return; }
-      if (m.back) { steps.code.back(); return; }
+      if (m.back && !letters) { steps.code.back(); return; }
+      if (m.back) { codeLetters(letters.slice(0, -1)); sound.ui('move'); }
       if (m.confirm) { codeFocus.current?.click(); return; }
     }
     codeFocus.update();
@@ -1437,7 +1461,9 @@ async function boot(): Promise<void> {
     if (isPad(leaving)) leaving.hush(); // the button does nothing in the game
   }
   function shopMenu(read: Pressed, now: number): void {
-    for (const [d, m] of read) if (m.start && !m.enter && seatFor(d) >= 0) { pause(d); return; }
+    // Escape goes back first, as long as there is something to go back to
+    const goesBack = (d: Device, m: MenuInput) => m.back && !net?.pause && !sim.players[pidOf(d)]?.cpu && ui.shop.goesBack(pidOf(d));
+    for (const [d, m] of read) if (m.start && !m.enter && seatFor(d) >= 0 && !goesBack(d, m)) { pause(d); return; }
     if (net?.pause) { ui.shop.letGo(); confirmPause(inputs.devices, (d) => read.get(d)!); }
     for (const { pid, device } of net?.pause ? [] : locals())
       if (sim.phase === 'shop' && sim.players[pid]) ui.shop.input(sim, pid, sim.players[pid]!.cpu ? IDLE : read.get(device) ?? IDLE, act, now - shopAt);
@@ -1461,6 +1487,8 @@ async function boot(): Promise<void> {
     const read = new Map<Device, MenuInput>(inputs.devices.map((d) => [d, inputs.asking ? d.menu(now) : padMenu.take(d, d.menu(now))]));
     if (inputs.asking) { draw(); return; }
     followBots(now);
+    answerLeaving(read);
+    const before = mode;
     switch (mode) {
       case 'title': titleMenu(read); break;
       case 'setup': setupMenu(read); break;
@@ -1472,6 +1500,8 @@ async function boot(): Promise<void> {
       case 'shop': shopMenu(read, now); return;
       case 'soundlab': soundLabMenu(read, now); return;
     }
+    // What has led to another screen or to a question does not answer there as well
+    if (mode !== before) { draw(); return; }
 
     if (mode === 'connecting') { if ([...read.values()].some((m) => m.back || (m.start && !m.enter))) steps.connecting.back(); return; }
     if (justReopened()) { draw(); return; }
@@ -1490,7 +1520,7 @@ async function boot(): Promise<void> {
       if (!n) break;
       if (m.up || m.down) { ui.menuIndex = (ui.menuIndex + (m.down ? 1 : n - 1)) % n; cursorOf = d; sound.ui('move'); }
       if (onCard() && d !== cursorOf) continue;
-      const leaves = (m.start && !m.enter) || (m.back && (mode !== 'pause' || isPad(d)));
+      const leaves = (m.start && !m.enter) || m.back;
       // From the bots it goes back to the own card and the menu, nobody leaves and nobody is removed
       if (onCard() && leaves) { ui.menuIndex = 0; sound.ui('move'); break; }
       if (step.menu === true && leaves) { step.back(); if (isPad(d)) d.hush(); break; }
@@ -1511,6 +1541,13 @@ async function boot(): Promise<void> {
     return chosen.mode === 'arena' ? t.arena.summary(chosen.rounds) : t.setup.summary(onOff(chosen.friendlyFire));
   }
 
+  function askText(): string {
+    switch (question) {
+      case 'quit': return store.get('run') && !throwaway ? `${t.ask.saved} ${t.ask.quitText}` : t.ask.quitText;
+      case 'leave': return othersHere() ? t.ask.leaveText : t.ask.leaveAlone;
+      default: return t.ask[`${question}Text`];
+    }
+  }
   /** Shows the entries of the current menu */
   function draw(): void {
     glass.here = touch.connected;
@@ -1541,7 +1578,7 @@ async function boot(): Promise<void> {
       case 'sound': ui.soundMenu(labels); break;
       case 'controls': ui.controls(editing, layouts, asking, labels[0]!, labels.slice(-2)); break;
       case 'over': ui.over(sim, record, labels, goalNote()); break;
-      case 'ask': ui.ask(t.ask[question], question === 'quit' && store.get('run') && !throwaway ? `${t.ask.saved} ${t.ask.quitText}` : t.ask[`${question}Text`], labels); break;
+      case 'ask': ui.ask(t.ask[question], askText(), labels); break;
     }
   }
 
@@ -1743,9 +1780,15 @@ async function boot(): Promise<void> {
   function leaveSeat(seat: number): void {
     const d = locals().find((l) => l.pid === seat)?.device;
     if (!d || (net && joined.length < 2)) return;
+    if (joined.length < 2) closeSetup(); else leaving.add(d);
+  }
+  function giveUpSeat(d: Device): void {
+    const i = joined.indexOf(d);
+    leaving.delete(d);
+    if (i < 0 || (net && joined.length < 2)) return;
     if (joined.length < 2) { closeSetup(); return; }
     padMenu.drop(d);
-    net?.send({ t: 'drop', pid: seat });
+    net?.send({ t: 'drop', pid: net.own[i]! });
     joined = joined.filter((x) => x !== d);
   }
   /** The buttons on the cards by data-do */
@@ -1753,6 +1796,8 @@ async function boot(): Promise<void> {
     // Before a local game seats are this screen's players, in the lobby player ids
     seat: ({ seat, step }) => { const i = mode === 'lobby' ? net?.own.indexOf(Number(seat)) ?? -1 : Number(seat); if (i >= 0) changeCharacter(i, Number(step)); },
     leave: ({ seat }) => leaveSeat(Number(seat)),
+    giveUp: ({ seat }) => { const d = locals().find((l) => l.pid === Number(seat))?.device; if (d) giveUpSeat(d); },
+    stay: ({ seat }) => { const d = locals().find((l) => l.pid === Number(seat))?.device; if (d) leaving.delete(d); },
     add: addBot,
     remove: ({ bot }) => removeBot(Number(bot)),
     skill: ({ bot, skill }) => changeBot(Number(bot), { skill: skill as BotChoice['skill'] }),

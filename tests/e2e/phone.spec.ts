@@ -196,6 +196,29 @@ test('one player by touch sees the whole card and the start button at once, befo
   }
 });
 
+test('with a controller next to it: giving up a seat asks in the own card, and the corner asks for everybody', async ({ page }) => {
+  await fakePads(page, 1);
+  await open(page);
+  await join(page);
+  await press(page, 0, 0);
+  const cards = page.locator('#slots .slot.on'), question = page.locator('#slots .leaving');
+  await expect(cards).toHaveCount(2);
+  const cross = cards.filter({ hasText: 'Touch' }).locator('[data-do=leave]');
+  await cross.tap();
+  await expect(question).toHaveCount(1);
+  await measure(page, 'leaving');
+  await question.locator('.stay').tap();
+  await expect(question).toHaveCount(0);
+  await page.locator('#close').tap();
+  await mode(page).toBe('ask');
+  await measure(page, 'ask-table');
+  await entry(page, 'askList', 'Stay').tap();
+  await mode(page).toBe('setup');
+  await cross.tap();
+  await question.locator('.giveUp').tap();
+  await expect(cards).toHaveCount(1);
+});
+
 test('from the title through all menus and back, everything is large enough', async ({ page }) => {
   await page.routeWebSocket('**/ws', () => {}); // never answers
   await open(page);

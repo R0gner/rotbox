@@ -79,13 +79,13 @@ describe('People from the lobby', () => {
     Object.assign(at.lobby.seats[1]!, { pad: 2, padId: real.id });
     browser.there = false;
     const d = phoneOf(), signs = () => { d.poll(); return [d.connected, d.profile.model, d.sign('confirm'), d.sign('back')]; };
-    expect(signs()).toEqual([false, 'switchPro', 'A', 'B']);
-    expect(d.button('confirm'), 'A is the right one').toBe('B');
+    expect(signs()).toEqual([false, 'switchPro', 'B', 'Y']);
+    expect([d.button('confirm'), d.button('back')], 'the lower and the left one').toEqual(['A', 'X']);
     expect(at.company.members()[1]!.there).toBe(true);
     browser.there = true;
-    expect(signs()).toEqual([true, 'switchPro', 'A', 'B']);
+    expect(signs()).toEqual([true, 'switchPro', 'B', 'Y']);
     browser.there = false;
-    expect(signs()).toEqual([false, 'switchPro', 'A', 'B']);
+    expect(signs()).toEqual([false, 'switchPro', 'B', 'Y']);
   });
   it('no more than four', () => {
     for (const id of ['c', 'd', 'e']) { at.lobby.group.people.push({ id, name: id, here: true }); at.lobby.seats.push({ person: id, input: 'controller', pad: null }); }
@@ -131,9 +131,13 @@ describe('A phone as a controller', () => {
     }
     const d = phoneOf();
     d.poll();
-    expect([d.sign('confirm'), d.sign('back'), d.sign('alt'), d.sign('next'), d.labels]).toEqual(['OK', 'Back', 'Weapon 2', '', ['Weapon 1', 'Weapon 2', 'Utility', 'Special']]);
+    expect([d.sign('confirm'), d.sign('back'), d.sign('alt'), d.sign('next'), d.labels]).toEqual(['OK', 'Back', 'New', '', ['Weapon 1', 'Weapon 2', 'Utility', 'Special']]);
     // It has a button in place of the stick that is pressed in
-    expect([d.sign('details'), d.sign('lock')]).toEqual(['Reload', 'Lock']);
+    expect([d.sign('details'), d.sign('lock')]).toEqual(['Info', 'Lock']);
+    // The left button goes back as on every controller, but the one that is called Back is the one in the hints
+    const does = (b: number) => { at.pad([]); d.poll(); d.menu(0); at.pad([b]); d.poll(); return d.menu(0); };
+    for (const b of [1, 2]) expect(does(b), `${b}`).toMatchObject({ back: true, confirm: false, alt: false });
+    expect(does(7)).toMatchObject({ alt: true, confirm: false });
   });
   it('a tap that is over before the next picture counts once, and nothing but reading the input uses it up', () => {
     const d = phoneOf(), read = () => { d.poll(); return d.menu(performance.now()).confirm; };

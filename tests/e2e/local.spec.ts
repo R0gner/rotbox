@@ -181,7 +181,7 @@ test('the keyboard and the mouse are one player, a click on a free slot is the s
   for (const i of [1, 3]) { await page.locator('#slots .slot').nth(i).click({ position: { x: 20, y: 20 } }); await frames(page); }
   await expect(seats).toHaveCount(1);
   await mode(page).toBe('setup');
-  await page.keyboard.press('KeyQ', { delay: 60 });
+  await page.keyboard.press('Escape', { delay: 60 });
   await mode(page).toBe('title'); // the last one to leave closes the screen
   await startLocal(page);
   expect((await state(page)).players).toHaveLength(1);
@@ -331,10 +331,10 @@ test('shop with the keyboard: Esc opens the menu, Enter picks there and is not r
   await page.keyboard.press('Escape', { delay: 60 });
   await mode(page).toBe('shop');
   await frames(page);
-  // Whoever holds E is ready
-  await page.keyboard.down('KeyE');
+  // Whoever holds C is ready
+  await page.keyboard.down('KeyC');
   await expect.poll(async () => (await state(page)).wave).toBe(2);
-  await page.keyboard.up('KeyE');
+  await page.keyboard.up('KeyC');
   await mode(page).toBe('game');
 });
 

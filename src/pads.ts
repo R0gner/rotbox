@@ -225,9 +225,6 @@ export function profileOf(p: RawPad, pref: PadPref = {}): Profile {
   };
 }
 
-/** On a Nintendo console the right button confirms and the lower one goes back, people press them without looking */
-export const inMenus = (family: Family, k: PadKey): PadKey => (family !== 'nintendo' ? k : k === 'A' ? 'B' : k === 'B' ? 'A' : k);
-
 // ── Reading ────────────────────────────────────────────────────────
 
 export interface PadState { down: Set<PadButton>; lx: number; ly: number; rx: number; ry: number; lt: number; rt: number }

@@ -151,7 +151,10 @@ test('title, players, online, code, connecting, dev, settings, controls, graphic
   await page.locator('#slots .name').first().focus();
   await everySize(page, 'names');
 
-  await page.locator('#close').click(); // for everybody
+  await page.locator('#close').click(); // for everybody, so it asks
+  await mode(page).toBe('ask');
+  await everySize(page, 'ask', seen(page));
+  await page.locator('#askList button').last().click();
   await mode(page).toBe('title');
   await go(page, 'Dev');
   await everySize(page, 'dev', seen(page));

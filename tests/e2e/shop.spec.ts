@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ITEMS, waveCount } from '../../src/sim/content';
-import { calm, fakePads, frames, press, seats, shot, startLocal, state, stick } from './helpers';
+import { calm, fakePads, frames, press, seats, settle, shot, startLocal, state, stick } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -83,36 +83,42 @@ test('Enter buys, the selection stays, and up and down go round through the offe
   await expect(current(page)).toHaveAttribute('data-row', '4');
 });
 
-test('ready has to be held: too short does nothing, the button fills up, pressing it again or going back takes it back', async ({ page }) => {
+test('ready has to be held: too short does nothing, the button fills up, pressing it again takes it back, going back does not', async ({ page }) => {
   await startWithKeyboard(page);
   await openShop(page);
   await stay(page);
-  await expect(page.locator('.foot .go')).toHaveText(/E\s*Ready\s*hold/);
-  await hold(page, 'KeyE', 120);
+  await expect(page.locator('.foot .go')).toHaveText(/C\s*Ready\s*hold/);
+  await hold(page, 'KeyC', 120);
   await page.waitForTimeout(500);
   expect(await ready(page)).toEqual([false]);
   await expect(page.locator('.foot .go u')).toHaveCSS('transform', 'matrix(0, 0, 0, 1, 0, 0)');
   // Several short ones are not a long one
-  for (let i = 0; i < 4; i++) await hold(page, 'KeyE', 100);
+  for (let i = 0; i < 4; i++) await hold(page, 'KeyC', 100);
   expect(await ready(page)).toEqual([false]);
-  await page.keyboard.down('KeyE');
+  await page.keyboard.down('KeyC');
   await expect.poll(() => page.locator('.foot .go u').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a)).toBeGreaterThan(0.1);
   await expect.poll(() => ready(page)).toEqual([true]);
   // Still held: once is enough
   await page.waitForTimeout(700);
   expect(await ready(page)).toEqual([true]);
-  await page.keyboard.up('KeyE');
+  await page.keyboard.up('KeyC');
   await frames(page);
   await expect(page.locator('.foot .go')).toContainText('Waiting for the others');
   // Whoever waits can still read, but neither buy nor reroll
-  await tap(page, 'KeyS'); await tap(page, 'Enter'); await tap(page, 'AltLeft');
+  await tap(page, 'KeyS'); await tap(page, 'Enter'); await tap(page, 'KeyV');
   await expect(current(page)).toHaveAttribute('data-row', '1');
   expect((await state(page)).players[0].money).toBe(500);
-  await tap(page, 'KeyE');
+  await tap(page, 'KeyC');
   expect(await ready(page)).toEqual([false]);
-  await hold(page, 'KeyE', 900);
+  await hold(page, 'KeyC', 900);
   expect(await ready(page)).toEqual([true]);
-  await tap(page, 'KeyQ');
+  // There is nothing to go back to: Escape opens the menu, and whoever is ready stays ready
+  await tap(page, 'Escape');
+  await mode(page).toBe('pause');
+  await tap(page, 'Escape');
+  await mode(page).toBe('shop');
+  expect(await ready(page)).toEqual([true]);
+  await tap(page, 'KeyC');
   expect(await ready(page)).toEqual([false]);
   // One click is enough, in both directions
   await page.locator('.foot .go').click(); await frames(page);
@@ -161,6 +167,25 @@ test('what is still held from the fight makes nobody ready and turns nothing', a
   await expect(page.locator('.col.detail')).toHaveCount(1);
 });
 
+test('whoever is still pulling the trigger when the shop opens buys no new offers, a moment later the trigger does', async ({ page }) => {
+  await page.evaluate(() => { (window as any).padCount = 1; });
+  await press(page, 0, 0);
+  await press(page, 0, 9);
+  await mode(page).toBe('game');
+  // All of it inside of the page, so that a busy machine is not too late
+  const spent = await page.evaluate(async (rt) => {
+    const r = (window as any).__ROTBOX__, frame = () => new Promise(requestAnimationFrame), it = (window as any).pads[0].buttons[rt];
+    r.sim.openShop(); r.sim.players[0].money = 500;
+    while (r.mode !== 'shop') await frame();
+    const from = performance.now(), tap = async () => { it.pressed = true; await frame(); await frame(); it.pressed = false; await frame(); await frame(); return 500 - r.sim.players[0].money; };
+    const early = await tap(), took = performance.now() - from;
+    while (performance.now() - from < 800) await frame();
+    return { early: took < 500 ? early : 0, late: await tap() };
+  }, RT);
+  expect(spent.early).toBe(0);
+  expect(spent.late).toBeGreaterThan(0);
+});
+
 test('details: one button there and back, up and down go on in there, the shoulder buttons only turn pages', async ({ page }) => {
   await page.evaluate(() => { (window as any).padCount = 1; });
   await press(page, 0, 0);
@@ -200,7 +225,7 @@ test('details: one button there and back, up and down go on in there, the should
   await press(page, 0, 5);
   await expect(page.locator('nav .on')).toHaveText('My stats');
   await expect(page.locator('.deal')).toBeHidden();
-  await expect(page.locator('.guide')).toContainText('B Offers');
+  await expect(page.locator('.guide')).toContainText('X Offers');
   await press(page, 0, R3);
   await expect(page.locator('nav .on')).toHaveText('My stats');
   await expect(page.locator('.info:not(#info)')).toHaveCount(1);
@@ -348,7 +373,7 @@ test('a new weapon asks before it takes the place of an old one: which one goes,
   await expect(page.locator('.foot')).toHaveText(/Keep.*Swap/);
   await shot(page, 'shop-swap');
   // Back keeps everything
-  await tap(page, 'KeyQ');
+  await tap(page, 'Escape');
   await expect(question).toHaveCount(0);
   await expect(current(page)).toHaveAttribute('data-row', '0');
   expect([(await state(page)).players[0].money, await arms(page)]).toEqual([500, ['pistol', 'bat']]);
@@ -393,7 +418,7 @@ test('the gear is next to the offers: levels are bought there, what is not unloc
   await expect.poll(async () => (await now()).tiers).toEqual([2, 1, 2, 1]);
   await shot(page, 'shop-gear');
   // Back leads to the offer from before
-  await tap(page, 'KeyQ');
+  await tap(page, 'Escape');
   await expect(current(page)).toHaveAttribute('data-row', '2');
 });
 
@@ -423,12 +448,13 @@ test('T and a click on the lock keep an offer, everything locked leaves nothing 
   expect(await sold(page)).toMatchObject({ locked: [0, 2], money: 500 });
   await expect(page.locator('.offer.locked')).toHaveCount(2);
   await shot(page, 'shop-locked');
-  await tap(page, 'AltLeft');
+  await settle(page);
+  await tap(page, 'KeyV');
   const after = await sold(page);
   expect([after.ids[0], after.ids[2], after.locked, after.rerolls]).toEqual(['katana', 'energy', [0, 2], 1]);
   for (const n of [...after.ids.keys()].filter((i) => i !== 0 && i !== 2)) await lock(n as number).click();
   await expect(reroll).toHaveText('Everything is locked');
-  await tap(page, 'AltLeft');
+  await tap(page, 'KeyV');
   expect((await sold(page)).rerolls).toBe(1);
   await lock(2).click();
   await expect(reroll).toContainText('Reroll');
@@ -570,12 +596,15 @@ test('controllers and the keyboard turn pages for themselves, also while waiting
   await openShop(page);
   const on = (i: number) => page.locator('.col').nth(i).locator('nav .on');
   await expect(page.locator('.col').nth(0).locator('nav kbd')).toHaveText(['LB', 'RB']);
-  await expect(page.locator('.col').nth(1).locator('nav kbd')).toHaveText('Tab');
+  await expect(page.locator('.col').nth(1).locator('nav kbd')).toHaveText(['Q', 'E']);
   await press(page, 0, 8);
   await expect(on(0)).toHaveText('My stats');
   await expect(on(1)).toHaveText('Offers');
-  await tap(page, 'Tab'); await tap(page, 'Tab');
+  // Tab does the same as E
+  await tap(page, 'KeyE'); await tap(page, 'Tab');
   await expect(on(1)).toHaveText('Last round');
+  await tap(page, 'KeyQ'); await expect(on(1)).toHaveText('My stats');
+  await tap(page, 'KeyE');
   // B: back to the offers. Ready is held on every page.
   await press(page, 0, 1);
   await expect(on(0)).toHaveText('Offers');
@@ -710,8 +739,9 @@ test('the page with the stats scrolls by keyboard and controller where it is too
 test('reroll on the page with the stats shows the new offers', async ({ page }) => {
   await startWithKeyboard(page);
   await openShop(page);
+  await settle(page);
   await tap(page, 'Tab');
-  await tap(page, 'AltLeft');
+  await tap(page, 'KeyV');
   await expect(page.locator('nav .on')).toHaveText('Offers');
   expect((await state(page)).players[0].money).toBeLessThan(500);
 });
@@ -767,7 +797,60 @@ for (const lang of ['en', 'de']) test(`the notice about the next wave never move
   }
 });
 
+/**
+ * The next level of the first weapon can be paid, that of the second one still has to be learnt, and the coins are short for the first ability.
+ * Then what every place says without its colours, and whatever is cut off or sticks out.
+ */
+async function raises(page: Page, weapon = 'flamer'): Promise<void> {
+  await page.evaluate((id) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.weapons = [{ id, tier: 1, xp: 99999 }, { id: 'bat', tier: 1, xp: 5 }]; p.offers[0].sold = true; } }, weapon);
+  await frames(page);
+  const price = await page.locator('.arsenal [data-gear="0"] strong').first().textContent();
+  await page.evaluate((n) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = n; p.abilities[0].tier = 4; } }, Number(price));
+  await frames(page);
+}
+const signs = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.arsenal')].map((all) => [...all.querySelectorAll<HTMLElement>('.held')].slice(0, 3).map((e) => {
+  const seen = (what: string) => [...e.querySelectorAll<HTMLElement>(what)].filter((x) => x.checkVisibility()), cut = (x: HTMLElement) => getComputedStyle(x).display !== 'inline' && x.scrollWidth > x.clientWidth + 1;
+  const { right, bottom } = e.getBoundingClientRect(), out = (x: HTMLElement) => x.getBoundingClientRect().right > right + 1 || x.getBoundingClientRect().bottom > bottom + 1;
+  return { rise: seen('.rise').map((x) => x.textContent).join(), filled: seen('.rise').some((x) => getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)'), lacks: seen('.lacks, .say').some((x) => /missing|fehlen/.test(x.textContent!) && x.textContent!.match(/[1-9]/) !== null), bar: seen('.learn:not(.full)').length, wrong: seen(':scope > *, .up > *').filter((x) => cut(x) || out(x)).map((x) => `${x.className}: ${x.textContent}`) };
+})));
+const AT_ONCE = [{ rise: 'II', filled: true, lacks: false, bar: 0, wrong: [] }, { rise: '', filled: false, lacks: false, bar: 1, wrong: [] }, { rise: 'V', filled: false, lacks: true, bar: 0, wrong: [] }];
+for (const lang of ['en', 'de']) for (const n of [1, 2, 4]) test(`what can have its next level is seen at once, and not by its colour alone: ${n} (${lang})`, async ({ page }) => {
+  await page.goto(`/?seed=5&lang=${lang}`);
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  await page.evaluate((k) => { (window as any).padCount = k; }, n);
+  for (let i = 0; i < n; i++) await press(page, i, 0);
+  await startLocal(page);
+  await openShop(page);
+  await raises(page);
+  for (const [width, height] of [[1920, 1080], [1280, 720], [1024, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    await frames(page, 6);
+    await shot(page, `raise-${n}-${width}-${lang}`);
+    expect.soft(await signs(page), `${width}`).toEqual(Array(n).fill(AT_ONCE));
+  }
+  // Bought, it is back to normal at once
+  const own = page.locator('.arsenal').first().locator('[data-gear="2"]');
+  await page.evaluate(() => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = 9999; p.abilities[0].tier = 4; } });
+  await expect(own).not.toHaveClass(/poor/);
+  await own.click();
+  await expect(own).toHaveClass(/perfect/);
+  await expect(own.locator('.rise')).toHaveCount(0);
+});
+
 test.describe('on a phone', () => {
+  for (const lang of ['en', 'de']) test(`what can have its next level is seen at once (${lang})`, async ({ page }) => {
+    await page.goto(`/?seed=5&lang=${lang}`);
+    await expect(page.locator('body')).toHaveClass(/loaded/);
+    await startLocal(page);
+    await openShop(page);
+    await raises(page);
+    for (const [width, height] of [[832, 384], [740, 360]] as const) {
+      await page.setViewportSize({ width, height });
+      await frames(page, 6);
+      await shot(page, `raise-phone-${width}-${lang}`);
+      expect.soft(await signs(page), `${width}`).toEqual([AT_ONCE]);
+    }
+  });
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 832, height: 384 } });
   for (const lang of ['en', 'de']) test(`offers in two columns, all stats at once, the buttons always in sight (${lang})`, async ({ page }) => {
     await page.goto(`/?seed=5&lang=${lang}`);
