@@ -1,21 +1,26 @@
 /** Hammer, trap, defibrillator, hop, wall, first aid pack and adrenaline. See docs/levels.md. */
-import { HOP, PACK, ZONES, abilityPower, hopping, packShare, shockDamage, unit, gearScale, type AbilityId, type WeaponId } from '../content';
+import { HOP, PACK, ZONES, abilityPower, hopping, packShare, shockDamage, shockOf, unit, gearScale, type AbilityId, type WeaponId } from '../content';
 import { foes } from '../duel';
 import { planLeap } from '../flight';
 import { free, shove } from '../kits/builder';
 import { needy, rush, treat } from '../kits/medic';
 import { TILE, wallSpot } from '../map';
-import { PLAYER_RADIUS, TICK, type Player, type Sim } from '../sim';
+import { formAt, rungOf } from '../rung';
+import { PLAYER_RADIUS, TICK, angleDiff, visible, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addUnit, addZone, reaches, type Unit, type Zone } from '../units';
 import { hastenTools } from '../tools';
+import { SHAKEN } from './limits';
 import { chain, daze, hurl, later, placeOf, radiusOf, sever, show, splash, strip } from './toolbox';
 import type { AbilityLevels, Strike, WeaponLevels } from './types';
 
+/** What levels II and III show counts as theirs on every later level too, otherwise the small picture of IV would wait for it */
+const own = (rung: number, level: 2 | 3): number => level | (rung & (level === 2 ? 8 : 24));
+
 /** Kinds of the form events. 3 is BUILT, the same for everything that is built. */
-export const HAMMERED = { nail: 1, held: 2, through: 3, plank: 4, repair: 5, gold: 6 } as const;
-export const TRAPPED = { spring: 1, thud: 2, saw: 3, wire: 4 } as const;
-export const SHOCKED = { spark: 1, ring: 2, heart: 3, beat: 4, held: 5 } as const;
+export const HAMMERED = { nail: 1, held: 2, through: 3, plank: 4, repair: 5, gold: 6, solo: 7, jack: 8 } as const;
+export const TRAPPED = { spring: 1, thud: 2, saw: 3, wire: 4, jaws: 5, dart: 6 } as const;
+export const SHOCKED = { spark: 1, ring: 2, heart: 3, beat: 4, held: 5, jolt: 6, pace: 7 } as const;
 export const HOPPED = { bonk: 1, plank: 2, again: 3, load: 4 } as const;
 export const WALLED = { barb: 1, clamp: 2, bow: 4, hinge: 5 } as const;
 export const PACKED = { stick: 1, dose: 2, open: 3, breath: 4, step: 5 } as const;
@@ -38,16 +43,49 @@ function first(sim: Sim, z: Zone, r: number): { i: number; o?: Player } | null {
 
 // ── Hammer ───────────────────────────────────────────────────────
 
-/** Mode of a golden blow */
-export const GOLDEN = 1;
-const NAIL = { reach: 46, most: 3, r: 11, hold: 1.2, damage: 0.5 };
+/** Bits of Strike.mode: rapid jackhammer swing (III B), golden blow (IV) */
+export const JACKED = 8, GOLDEN = 16;
+export const NAIL = { reach: 46, most: 3, r: 11, hold: 1.2, damage: 0.5 };
+/** II B, Dead Blow: extra damage when a blow hits only one enemy */
+export const SOLO = { more: 0.75, duel: 0.35 };
 /** What comes out behind a wall, and behind whoever was hit: how far, how wide to each side, share of the damage */
-const THROUGH = { far: 90, half: 28, wall: 0.8, body: 0.3, walls: 2, knock: 120 };
+export const THROUGH = { far: 90, half: 28, wall: 0.8, body: 0.3, walls: 2, knock: 120 };
+/** III B, Jackhammer: faster swing cooldown */
+export const JACK = { cooldown: 0.34 };
 /** Kills until there is a plank, how close to a wall somebody else's kills count, what a hit counts in the arena, share of the health it gives back */
-const PLANK = { kills: 10, wall: 160, duel: 2, heals: 0.35, far: 420, blows: 2 };
-const GOLD = { damage: 1.6, long: 175, half: 36, far: 150, seconds: 0.4, most: 10 };
+export const PLANK = { kills: 5, wall: 160, duel: 1, heals: 0.35, far: 420, blows: 2 };
+export const GOLD = { damage: 1.6, long: 175, half: 36, far: 150, seconds: 0.4, most: 10 };
 
 const blow = (s: Strike): number => s.sim.damageOf(s.p, s.def.damage * s.boost * s.power, 'melee');
+const struck = new WeakMap<Strike, { z: number; id: number; x: number; y: number }[]>();
+function noteHammer(s: Strike, z: number): number {
+  if (s.sim.replica) return 1;
+  const list = struck.get(s) ?? struck.set(s, []).get(s)!, id = s.sim.zid[z]!;
+  if (list.at(-1)?.id !== id) list.push({ z, id, x: s.sim.zx[z]!, y: s.sim.zy[z]! });
+  return 1;
+}
+/** Dead Blow: if the swing hit only one enemy, slam them with extra weight */
+function deadBlow(s: Strike, hits: number): void {
+  const { sim, p, def, tier } = s;
+  if (hits !== 1 || sim.replica) return;
+  if (sim.arena) {
+    const reach = def.range! + PLAYER_RADIUS * 2, half = def.arc! / 2;
+    const o = sim.players.find((q) => {
+      const d = near(q, p);
+      return q.alive && foes(q, p) && d <= reach && (d <= 34 || Math.abs(angleDiff(Math.atan2(q.y - p.y, q.x - p.x), p.face)) <= half) && !sim.map.walled(p.x, p.y, q.x, q.y);
+    });
+    if (!o) return;
+    sim.strike(o, p.id, blow(s) * SOLO.duel, p.x, p.y, { source: SOURCE.hammer, knock: 40 });
+    show(sim, 'hammer', own(tier, 2), HAMMERED.solo, { x: o.x, y: o.y, a: p.face, player: p.id });
+    return;
+  }
+  const one = struck.get(s)?.[0];
+  if (!one) return;
+  const z = sim.zid[one.z] === one.id ? one.z : placeOf(sim, one.id);
+  const x = z >= 0 ? sim.zx[z]! : one.x, y = z >= 0 ? sim.zy[z]! : one.y;
+  show(sim, 'hammer', own(tier, 2), HAMMERED.solo, { x, y, a: p.face, player: p.id });
+  if (z >= 0 && sim.zhp[z]! > 0) sim.hurtZombie(z, blow(s) * SOLO.more, Math.cos(p.face) * 40, Math.sin(p.face) * 40, p.id, false, false, SOURCE.hammer);
+}
 
 function nail(s: Strike, hits: number): void {
   const { sim, p, tier } = s;
@@ -59,7 +97,7 @@ function nail(s: Strike, hits: number): void {
   if (old.some((z) => near(z, { x, y }) < NAIL.r * 2)) return;
   if (old.length >= NAIL.most) sim.zones.splice(sim.zones.indexOf(old[0]!), 1);
   addZone(sim, p, 'nail', x, y, 1);
-  show(sim, 'hammer', tier, HAMMERED.nail, { x, y, a: p.face, player: p.id });
+  show(sim, 'hammer', own(tier, 2), HAMMERED.nail, { x, y, a: p.face, player: p.id });
 }
 /** The first one who steps on a nail is held by it */
 function holds(sim: Sim, z: Zone, tier: number): void {
@@ -69,7 +107,7 @@ function holds(sim: Sim, z: Zone, tier: number): void {
   z.life = 0;
   if (at.o) sim.strike(at.o, p.id, dmg, z.x, z.y, { source: SOURCE.hammer, stun: NAIL.hold, knock: 0 });
   else { daze(sim, at.i, NAIL.hold); sim.hurtZombie(at.i, dmg, 0, 0, p.id, false, false, SOURCE.hammer); }
-  show(sim, 'hammer', tier, HAMMERED.held, { x: z.x, y: z.y });
+  show(sim, 'hammer', own(tier, 2), HAMMERED.held, { x: z.x, y: z.y });
 }
 /** The walls in reach of a blow. The same places as in Sim.sweep. */
 function wallsHit(s: Strike): Unit[] {
@@ -82,29 +120,30 @@ function wallsHit(s: Strike): Unit[] {
 }
 function through(s: Strike, hits: number): void {
   const { sim, p, def, tier } = s;
-  if (sim.replica || s.mode === GOLDEN) return;
+  if (sim.replica || s.mode & GOLDEN) return;
   const dmg = blow(s), met = new Set<number>(), walls = wallsHit(s), a = p.face, cx = Math.cos(a), cy = Math.sin(a);
   for (const u of walls) {
     // Right behind the block, whatever way it is hit
     const out = TILE / 2 / Math.max(Math.abs(cx), Math.abs(cy)) + 2, x = u.x + cx * out, y = u.y + cy * out;
     strip(sim, { of: 'hammer', by: p.id, x, y, a, long: THROUGH.far, half: THROUGH.half, dmg: dmg * THROUGH.wall, knock: THROUGH.knock, met });
-    show(sim, 'hammer', tier, HAMMERED.through, { x, y, a, n: 1, player: p.id });
+    show(sim, 'hammer', own(tier, 3), HAMMERED.through, { x, y, a, n: 1, player: p.id });
   }
   if (walls.length || !hits) return;
   const from = def.range! + 6, x = p.x + cx * from, y = p.y + cy * from;
   if (!sim.map.lineOfSight(p.x, p.y, x, y)) return;
   strip(sim, { of: 'hammer', by: p.id, x, y, a, long: THROUGH.far, half: THROUGH.half, dmg: dmg * THROUGH.body, knock: THROUGH.knock, met });
-  show(sim, 'hammer', tier, HAMMERED.through, { x, y, a, player: p.id });
+  show(sim, 'hammer', own(tier, 3), HAMMERED.through, { x, y, a, player: p.id });
 }
 /** Kills with the hammer in the hand count, and all of the team right at a wall */
 function gather(sim: Sim, p: Player, slot: 0 | 1, x: number, y: number, n: number): void {
   p.beat[slot] += n;
   if (p.beat[slot] < PLANK.kills) return;
   p.beat[slot] = 0;
+  const rung = rungOf(p.weapons[slot]);
   // Nobody has the time to pick something up in a duel
-  if (sim.arena) { p.stock[slot] = 1; show(sim, 'hammer', p.weapons[slot].tier, HAMMERED.repair, { x: p.x, y: p.y, player: p.id }); return; }
+  if (sim.arena) { p.stock[slot] = 1; show(sim, 'hammer', rung, HAMMERED.repair, { x: p.x, y: p.y, player: p.id }); return; }
   addZone(sim, p, 'plank', x, y, 1);
-  show(sim, 'hammer', p.weapons[slot].tier, HAMMERED.plank, { x, y });
+  show(sim, 'hammer', rung, HAMMERED.plank, { x, y });
 }
 function plank(sim: Sim, z: Zone, tier: number): void {
   const p = sim.players[z.owner]!, by = sim.players.find((o) => o.alive && o.team === p.team && near(o, z) < z.r + PLAYER_RADIUS);
@@ -118,7 +157,7 @@ function plank(sim: Sim, z: Zone, tier: number): void {
 /** The whole row in front flies */
 function row(s: Strike): void {
   const { sim, p, tier } = s, a = p.face, cx = Math.cos(a), cy = Math.sin(a);
-  if (s.mode !== GOLDEN) return;
+  if (!(s.mode & GOLDEN)) return;
   show(sim, 'hammer', tier, HAMMERED.gold, { x: p.x, y: p.y, a, player: p.id });
   if (sim.replica) return;
   let n = 0;
@@ -130,60 +169,21 @@ function row(s: Strike): void {
   strip(sim, { of: 'hammer', by: p.id, x: p.x, y: p.y, a, long: GOLD.long, half: GOLD.half, dmg: blow(s) * 0.5, knock: 260, stun: 0.4, met: new Set() });
 }
 
-export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
-  hammer: {
-    levels: [
-      {},
-      { power: 1.22, swung: nail, lies: (sim, z, tier) => { if (z.kind === 'nail') holds(sim, z, tier); if (z.kind === 'plank') plank(sim, z, tier); return true; } },
-      { power: 1.3, gentle: true, swung(s, hits) { nail(s, hits); through(s, hits); } },
-      {
-        power: 1.55,
-        attack(s) { if (s.p.stock[s.slot]) { s.mode = GOLDEN; s.p.stock[s.slot]--; } },
-        shape(s) { if (s.mode === GOLDEN) { s.boost *= GOLD.damage; s.def.arc = 2.6; } },
-        swung(s, hits) {
-          nail(s, hits); through(s, hits); row(s);
-          if (s.sim.arena && !s.sim.replica && hits && s.mode !== GOLDEN) gather(s.sim, s.p, s.slot, s.p.x, s.p.y, PLANK.duel);
-        },
-        reaped(sim, p, slot, z, by) {
-          const x = sim.zx[z]!, y = sim.zy[z]!;
-          if ((by === p.id && p.active === slot) || (by >= 0 && mates(sim, by, p.id) && nearestWall(sim, p, { x, y }, PLANK.wall))) gather(sim, p, slot, x, y, 1);
-        },
-      },
-    ],
-  },
-  trap: {
-    levels: [
-      {},
-      { lies: (sim, z, tier) => { spring(sim, z, tier); return false; }, due: springs },
-      { lies: (sim, z, tier) => { spring(sim, z, tier); wire(sim, z, tier); return false; } },
-      { lies: (sim, z, tier) => { spring(sim, z, tier); wire(sim, z, tier); saw(sim, z, tier); return false; } },
-    ],
-  },
-  defib: {
-    levels: [
-      {},
-      { shocks: sparks, due: leap },
-      { shocks(sim, p, tier, ids, dmg) { sparks(sim, p, tier, ids, dmg); push(sim, p, p, tier, RING.r, dmg * RING.damage, RING.knock, 0); }, revives(sim, p, o, tier) { push(sim, p, o, tier, BACK.r, sim.damageOf(p, shockDamage(tier, sim.wave), 'other') * BACK.damage, BACK.knock, BACK.stun); } },
-      {
-        shocks(sim, p, tier, ids, dmg) { sparks(sim, p, tier, ids, dmg); push(sim, p, p, tier, RING.r, dmg * RING.damage, RING.knock, 0); heart(sim, p, tier); },
-        lies: (sim, z, tier) => { throb(sim, z, tier); return true; },
-        carried(_sim, p, slot) { p.after[slot] = p.after[slot] < TICK * 1.5 ? 0 : p.after[slot] - TICK; },
-      },
-    ],
-  },
-};
-
 // ── Trap ─────────────────────────────────────────────────────────
 
 /** How far out of the middle it catches, seconds until it is tense again, how far it throws and how long that takes, and what happens where they come down */
-const COIL = { r: 30, again: 5, min: 40, far: 140, aim: 60, seconds: 0.45, damage: 16, splash: 50, stun: 0.5, duel: 0.5 };
-const LINK = { far: 160, half: 5, damage: 9, ticks: 15 };
+export const COIL = { r: 30, again: 5, min: 40, far: 140, aim: 60, seconds: 0.45, damage: 16, splash: 50, stun: 0.5, duel: 0.5 };
+/** II B, Wolf Trap: heavy single-target jaw snap */
+export const JAWS = { r: 30, again: 4, damage: 19, hold: 1.5, duel: 0.5, duelHold: 0.4 };
+export const LINK = { far: 160, half: 5, damage: 9, ticks: 15 };
+/** III B, Booby Trap: fires sharp iron spikes at nearby enemies */
+export const DART = { reach: 175, ticks: 72, speed: 720, damage: 8, knock: 70, duel: 0.5 };
 /** The saw: how wide, damage per second, and ticks between two bites */
-const SAW = { r: 20, damage: 22, ticks: 6, most: 6 };
-/** Bits of z.n: the coil is loose, the way of the saw is in the others */
+export const SAW = { r: 20, damage: 22, ticks: 6, most: 6 };
+/** Bits of z.n: the coil or jaws are loose, the way of the saw is in the others */
 const LOOSE = 1, WAY = 128;
 /** Kinds of what is due */
-const DOWN = 1, TENSE = 2;
+const DOWN = 1, TENSE = 2, DART_HIT = 3, DART_WAIT = 4;
 
 export const isLoose = (z: Zone): boolean => !!((z.n ?? 0) & LOOSE);
 const strength = (sim: Sim, z: Zone, dmg: number): number => sim.damageOf(sim.players[z.owner]!, dmg * z.power * gearScale(sim.wave), 'other');
@@ -195,13 +195,36 @@ function spring(sim: Sim, z: Zone, tier: number): void {
   const at = first(sim, z, COIL.r);
   if (!at) return;
   z.n = (z.n ?? 0) | LOOSE;
+  const mine = own(tier, 2);
   later(sim, { t: COIL.again, of: 'trap', tier, kind: TENSE, by: z.owner, x: z.x, y: z.y });
-  if (at.o) { sim.strike(at.o, z.owner, strength(sim, z, COIL.damage) * COIL.duel, z.x, z.y, { source: SOURCE.trap, stun: COIL.stun, knock: 0 }); show(sim, 'trap', tier, TRAPPED.spring, z); return; }
+  if (at.o) { sim.strike(at.o, z.owner, strength(sim, z, COIL.damage) * COIL.duel, z.x, z.y, { source: SOURCE.trap, stun: COIL.stun, knock: 0 }); show(sim, 'trap', mine, TRAPPED.spring, z); return; }
   const to = landing(sim, z, at.i), a = Math.atan2(to.y - sim.zy[at.i]!, to.x - sim.zx[at.i]!);
-  show(sim, 'trap', tier, TRAPPED.spring, { x: z.x, y: z.y, a });
+  show(sim, 'trap', mine, TRAPPED.spring, { x: z.x, y: z.y, a });
   // A boss is too heavy for it
   if (!hurl(sim, at.i, to.x - sim.zx[at.i]!, to.y - sim.zy[at.i]!, COIL.seconds, z.owner, 0)) { daze(sim, at.i, COIL.stun); return; }
-  later(sim, { t: COIL.seconds, of: 'trap', tier, kind: DOWN, by: z.owner, z: sim.zid[at.i]!, x: to.x, y: to.y, dmg: strength(sim, z, COIL.damage) });
+  later(sim, { t: COIL.seconds, of: 'trap', tier: mine, kind: DOWN, by: z.owner, z: sim.zid[at.i]!, x: to.x, y: to.y, dmg: strength(sim, z, COIL.damage) });
+}
+function clamp(sim: Sim, z: Zone, tier: number): void {
+  if (isLoose(z)) return;
+  const at = first(sim, z, JAWS.r);
+  if (!at) return;
+  z.n = (z.n ?? 0) | LOOSE;
+  const mine = own(tier, 2);
+  later(sim, { t: JAWS.again, of: 'trap', tier, kind: TENSE, by: z.owner, x: z.x, y: z.y });
+  if (at.o) {
+    sim.strike(at.o, z.owner, strength(sim, z, JAWS.damage) * JAWS.duel, z.x, z.y, { source: SOURCE.trap, stun: JAWS.duelHold, knock: 0 });
+    show(sim, 'trap', mine, TRAPPED.jaws, z);
+    return;
+  }
+  daze(sim, at.i, JAWS.hold);
+  sim.hurtZombie(at.i, strength(sim, z, JAWS.damage), 0, 0, z.owner, false, false, SOURCE.trap);
+  wears(z, 2);
+  show(sim, 'trap', mine, TRAPPED.jaws, { x: sim.zx[at.i]!, y: sim.zy[at.i]! });
+}
+function untense(sim: Sim, d: { kind: number; by: number; x: number; y: number }): void {
+  if (d.kind !== TENSE) return;
+  const z = sim.zones.find((o) => o.kind === 'spikes' && o.owner === d.by && near(o, d) < 1);
+  if (z) z.n = (z.n ?? 0) & ~LOOSE;
 }
 /** Among the most of the others, otherwise the way it came from */
 function landing(sim: Sim, z: Zone, i: number): { x: number; y: number } {
@@ -218,7 +241,8 @@ function landing(sim: Sim, z: Zone, i: number): { x: number; y: number } {
   return { x: z.x + Math.cos(a) * COIL.aim, y: z.y + Math.sin(a) * COIL.aim };
 }
 function springs(sim: Sim, d: { kind: number; by: number; tier: number; z: number; x: number; y: number; dmg: number }): void {
-  if (d.kind === TENSE) { const z = sim.zones.find((o) => o.kind === 'spikes' && o.owner === d.by && near(o, d) < 1); if (z) z.n = (z.n ?? 0) & ~LOOSE; return; }
+  if (d.kind === TENSE) { untense(sim, d); return; }
+  if (d.kind !== DOWN) return;
   const i = placeOf(sim, d.z), at = i >= 0 ? { x: sim.zx[i]!, y: sim.zy[i]! } : d;
   splash(sim, { of: 'trap', by: d.by, x: at.x, y: at.y, r: COIL.splash, dmg: d.dmg, stun: COIL.stun, knock: 90 });
   show(sim, 'trap', d.tier, TRAPPED.thud, at);
@@ -242,11 +266,36 @@ function wire(sim: Sim, z: Zone, tier: number): void {
   const hits = sever(sim, { of: 'trap', by: z.owner, x: z.x, y: z.y, tx: o.x, ty: o.y, half: LINK.half, dmg: strength(sim, z, LINK.damage) * LINK.ticks * TICK });
   if (!hits) return;
   wears(z, hits);
-  show(sim, 'trap', tier, TRAPPED.wire, { x: (z.x + o.x) / 2, y: (z.y + o.y) / 2, a: Math.atan2(o.y - z.y, o.x - z.x), n: Math.round(near(o, z)) });
+  show(sim, 'trap', own(tier, 3), TRAPPED.wire, { x: (z.x + o.x) / 2, y: (z.y + o.y) / 2, a: Math.atan2(o.y - z.y, o.x - z.x), n: Math.round(near(o, z)) });
+}
+function shootDart(sim: Sim, z: Zone, tier: number): void {
+  if (sim.due.some((d) => d.of === 'trap' && d.kind === DART_WAIT && Math.abs(d.x - z.x) < 1 && Math.abs(d.y - z.y) < 1)) return;
+  const p = sim.players[z.owner]!;
+  let best = DART.reach, target = 0, tx = 0, ty = 0;
+  sim.forNear(z.x, z.y, DART.reach, (i, d) => {
+    if (d < best && sim.zhp[i]! > 0 && !(sim.zrise[i]! > 0) && sim.map.lineOfSight(z.x, z.y, sim.zx[i]!, sim.zy[i]!)) { best = d; target = sim.zid[i]!; tx = sim.zx[i]!; ty = sim.zy[i]!; }
+  });
+  for (const o of sim.players) {
+    const d = near(o, z);
+    if (visible(o) && foes(o, p) && d < best && sim.map.lineOfSight(z.x, z.y, o.x, o.y)) { best = d; target = -(o.id + 1); tx = o.x; ty = o.y; }
+  }
+  if (!target) return;
+  const a = Math.atan2(ty - z.y, tx - z.x);
+  wears(z, 1);
+  show(sim, 'trap', own(tier, 3), TRAPPED.dart, { x: z.x, y: z.y, a, n: Math.round(best / 2) });
+  later(sim, { t: DART.ticks * TICK, of: 'trap', tier: own(tier, 3), kind: DART_WAIT, by: z.owner, x: z.x, y: z.y });
+  later(sim, { t: Math.max(TICK, best / DART.speed), of: 'trap', tier: own(tier, 3), kind: DART_HIT, by: z.owner, z: target, x: z.x, y: z.y, dmg: strength(sim, z, DART.damage) });
+}
+function dartHit(sim: Sim, d: { kind: number; by: number; z: number; x: number; y: number; dmg: number }): void {
+  if (d.kind !== DART_HIT) return;
+  const i = d.z > 0 ? placeOf(sim, d.z) : -1, o = d.z < 0 ? sim.players[-d.z - 1] : undefined;
+  if (i >= 0 && sim.zhp[i]! > 0) { const a = Math.atan2(sim.zy[i]! - d.y, sim.zx[i]! - d.x); sim.hurtZombie(i, d.dmg, Math.cos(a) * DART.knock, Math.sin(a) * DART.knock, d.by, false, false, SOURCE.trap); }
+  if (o?.alive) sim.strike(o, d.by, d.dmg * DART.duel, d.x, d.y, { source: SOURCE.trap, knock: DART.knock });
 }
 /** Where the saw of a trap is: on its way to the next one and back, or around its own rim if there is none */
 export function sawAt(sim: Sim, z: Zone, more = 0): { x: number; y: number; to: Zone | null } {
-  const k = (((z.n ?? 0) >> 1) + more) / WAY, to = linkOf(sim, z);
+  const ownTrap = sim.players[z.owner]?.weapons.find((w) => w.id === 'trap'), wired = !ownTrap || !formAt(rungOf(ownTrap), 3);
+  const k = (((z.n ?? 0) >> 1) + more) / WAY, to = wired ? linkOf(sim, z) : null;
   if (!to) return { x: z.x + Math.cos(k * Math.PI * 2) * z.r, y: z.y + Math.sin(k * Math.PI * 2) * z.r, to };
   const there = 0.5 - 0.5 * Math.cos(k * Math.PI * 2);
   return { x: z.x + (to.x - z.x) * there, y: z.y + (to.y - z.y) * there, to };
@@ -263,14 +312,44 @@ function saw(sim: Sim, z: Zone, tier: number): void {
 // ── Defibrillator ────────────────────────────────────────────────
 
 /** Whoever was hit passes it on once: seconds until then and between two looks for somebody, how often it looks, how close */
-const SPARK = { wait: 0.35, every: 0.2, looks: 6, gap: 10, damage: 0.3, stun: 0.3, most: 8 };
-const RING = { r: 85, damage: 0.12, knock: 260 };
+export const SPARK = { wait: 0.35, every: 0.2, looks: 6, gap: 10, damage: 0.3, stun: 0.3, most: 8, duel: 0.25 };
+/** II B, Heartstopper: massive extra jolt on the first target hit */
+export const JOLT = { extra: 0.5, stun: 0.5, duel: 0.4 };
+export const RING = { r: 85, damage: 0.12, knock: 260 };
 const BACK = { r: 175, damage: 0.7, knock: 430, stun: 1 };
+/** III B, Pacemaker: faster cooldown */
+export const PACE = { cooldown: 4 };
 /** pause: seconds until it holds somebody again. invuln: enough to get away */
-const HEART = { beats: 1, reach: 130, jump: 90, most: 3, damage: 0.12, fade: 0.85, stun: 0.25, pause: 30, invuln: 0.8, duel: 0.5 };
+export const HEART = { beats: 1, reach: 130, jump: 90, most: 3, damage: 0.12, fade: 0.85, stun: 0.25, pause: 30, invuln: 0.8, duel: 0.5 };
+
+const rivalIn = (sim: Sim, p: Player, reach: number): Player | undefined =>
+  sim.players.filter((o) => visible(o) && foes(o, p) && near(o, p) <= reach + PLAYER_RADIUS).sort((a, b) => near(a, p) - near(b, p))[0];
 
 function sparks(sim: Sim, p: Player, tier: number, ids: readonly number[], dmg: number): void {
-  for (const id of ids.slice(0, SPARK.most)) later(sim, { t: SPARK.wait, of: 'defib', tier, kind: 1, by: p.id, z: id, n: SPARK.looks, dmg: dmg * SPARK.damage });
+  const mine = own(tier, 2);
+  if (sim.arena) {
+    const o = rivalIn(sim, p, shockOf(tier).reach);
+    if (!o) return;
+    sim.strike(o, p.id, dmg * SPARK.duel, p.x, p.y, { source: SOURCE.defib });
+    show(sim, 'defib', mine, SHOCKED.spark, { x: p.x, y: p.y, a: Math.atan2(o.y - p.y, o.x - p.x), n: Math.round(near(o, p)) });
+    return;
+  }
+  for (const id of ids.slice(0, SPARK.most)) later(sim, { t: SPARK.wait, of: 'defib', tier: mine, kind: 1, by: p.id, z: id, n: SPARK.looks, dmg: dmg * SPARK.damage });
+}
+function jolt(sim: Sim, p: Player, tier: number, ids: readonly number[], dmg: number): void {
+  const mine = own(tier, 2);
+  if (sim.arena) {
+    const o = rivalIn(sim, p, shockOf(tier).reach);
+    if (!o) return;
+    sim.strike(o, p.id, dmg * JOLT.duel, p.x, p.y, { source: SOURCE.defib });
+    show(sim, 'defib', mine, SHOCKED.jolt, { x: o.x, y: o.y, player: p.id });
+    return;
+  }
+  if (!ids.length) return;
+  const i = placeOf(sim, ids[0]!);
+  if (i < 0) return;
+  show(sim, 'defib', mine, SHOCKED.jolt, { x: sim.zx[i]!, y: sim.zy[i]!, player: p.id });
+  if (sim.zhp[i]! > 0) { daze(sim, i, JOLT.stun); sim.hurtZombie(i, dmg * JOLT.extra, 0, 0, p.id, false, false, SOURCE.defib); }
 }
 function leap(sim: Sim, d: { tier: number; by: number; z: number; n: number; dmg: number }): void {
   const from = placeOf(sim, d.z);
@@ -312,9 +391,139 @@ export function hearten(sim: Sim, p: Player): boolean {
   by.after[slotOf(by)] = HEART.pause;
   p.hp = 1;
   p.invuln = Math.max(p.invuln, HEART.invuln);
-  show(sim, 'defib', by.weapons[slotOf(by)].tier, SHOCKED.held, { x: p.x, y: p.y, player: p.id });
+  show(sim, 'defib', rungOf(by.weapons[slotOf(by)]), SHOCKED.held, { x: p.x, y: p.y, player: p.id });
   return true;
 }
+
+export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
+  hammer: {
+    levels: [
+      {},
+      {
+        purpose: 'safe', preview: { who: 'around', far: 54 },
+        facts: { often: 'miss', extra: [1, NAIL.damage], stun: NAIL.hold, bosses: NAIL.hold * SHAKEN.boss },
+        power: 1.22, swung: nail,
+        lies: (sim, z, tier) => { if (z.kind !== 'nail') return false; holds(sim, z, tier); return true; },
+        or: {
+          purpose: 'one', preview: { who: 'big' },
+          facts: { targets: 1, hit: 1 + SOLO.more },
+          duel: { targets: null, hit: 1 + SOLO.duel },
+          power: 1.03, cut: noteHammer, swung: deadBlow,
+        },
+      },
+      {
+        purpose: 'reach', preview: { who: 'row', far: 58 },
+        facts: { often: 'hit', extra: [1, THROUGH.body], reach: THROUGH.far },
+        power: [1.3, 1.15], gentle: true, swung: through,
+        or: {
+          purpose: 'speed', preview: { who: 'crowd', far: 58 },
+          facts: { rate: 1 },
+          stats: { cooldown: JACK.cooldown }, power: [1.16, 0.95],
+          attack(s) { s.mode |= JACKED; },
+          swung(s, hits) { if (hits && !s.sim.replica && (s.mode & JACKED)) show(s.sim, 'hammer', own(s.tier, 3), HAMMERED.jack, { x: s.p.x + Math.cos(s.p.face) * 44, y: s.p.y + Math.sin(s.p.face) * 44, a: s.p.face, player: s.p.id }); },
+        },
+      },
+      {
+        purpose: 'many', preview: { who: 'crowd', far: 44, ahead: true, seconds: 3.4, sturdy: 0.4 },
+        facts: { kills: PLANK.kills, hit: GOLD.damage, reach: GOLD.long, targets: GOLD.most },
+        duel: { kills: null, often: Math.ceil(PLANK.kills / PLANK.duel), hit: GOLD.damage, reach: GOLD.long, targets: null },
+        power: [1.5, 1.34, 1.38, 1.09],
+        attack(s) { if (s.p.stock[s.slot]) { s.mode |= GOLDEN; s.p.stock[s.slot]--; } },
+        shape(s) { if (s.mode & GOLDEN) { s.boost *= GOLD.damage; s.def.arc = 2.6; } },
+        swung(s, hits) {
+          row(s);
+          if (s.sim.arena && !s.sim.replica && hits && !(s.mode & GOLDEN)) gather(s.sim, s.p, s.slot, s.p.x, s.p.y, PLANK.duel);
+        },
+        lies: (sim, z, tier) => { if (z.kind !== 'plank') return false; plank(sim, z, tier); return true; },
+        reaped(sim, p, slot, z, by) {
+          const x = sim.zx[z]!, y = sim.zy[z]!;
+          if ((by === p.id && p.active === slot) || (by >= 0 && mates(sim, by, p.id) && nearestWall(sim, p, { x, y }, PLANK.wall))) gather(sim, p, slot, x, y, 1);
+        },
+      },
+    ],
+  },
+  trap: {
+    levels: [
+      { power: 1 },
+      {
+        purpose: 'safe', preview: { who: 'crowd', far: 36, seconds: 3 },
+        facts: { deals: COIL.damage, radius: COIL.splash, stun: COIL.stun, rest: COIL.again, bosses: COIL.stun * SHAKEN.boss },
+        duel: { radius: null, deals: COIL.damage * COIL.duel },
+        power: 1,
+        lies: (sim, z, tier) => { spring(sim, z, tier); return false; },
+        due: springs,
+        or: {
+          purpose: 'one', preview: { who: 'big', far: 14, seconds: 2.6 },
+          facts: { targets: 1, deals: JAWS.damage, stun: JAWS.hold, rest: JAWS.again, bosses: JAWS.hold * SHAKEN.boss },
+          duel: { deals: JAWS.damage * JAWS.duel, stun: JAWS.duelHold },
+          power: 0.9,
+          lies: (sim, z, tier) => { clamp(sim, z, tier); return false; },
+          due: untense,
+        },
+      },
+      {
+        purpose: 'many', preview: { who: 'crowd', far: 62, walks: true, seconds: 3.4, sturdy: 4 },
+        facts: { deals: LINK.damage, reach: LINK.far },
+        power: [1, 0.92],
+        lies: (sim, z, tier) => { wire(sim, z, tier); return false; },
+        or: {
+          purpose: 'reach', preview: { who: 'row', far: 125, seconds: 3, sturdy: 3 },
+          facts: { deals: DART.damage, reach: DART.reach },
+          duel: { deals: DART.damage * DART.duel },
+          power: [0.89, 0.86],
+          lies: (sim, z, tier) => { shootDart(sim, z, tier); return false; },
+          due: dartHit,
+        },
+      },
+      {
+        purpose: 'many', preview: { who: 'crowd', far: 62, walks: true, seconds: 3.4, sturdy: 4 },
+        facts: { deals: SAW.damage, targets: SAW.most },
+        duel: { deals: SAW.damage * 0.5, targets: null },
+        power: [1, 0.94, 0.92, 0.88],
+        lies: (sim, z, tier) => { saw(sim, z, tier); return false; },
+      },
+    ],
+  },
+  defib: {
+    levels: [
+      { power: 1 },
+      {
+        purpose: 'many', preview: { who: 'crowd', far: 90, sturdy: 2 },
+        facts: { often: 'hit', extra: [1, SPARK.damage], stun: SPARK.stun, bosses: SPARK.stun * SHAKEN.boss },
+        duel: { extra: [1, SPARK.duel], stun: null },
+        power: 1, shocks: sparks, due: leap,
+        or: {
+          purpose: 'one', preview: { who: 'big', far: 110 },
+          facts: { targets: 1, hit: 1 + JOLT.extra, stun: JOLT.stun, bosses: JOLT.stun * SHAKEN.boss },
+          duel: { targets: null, hit: 1 + JOLT.duel, stun: null },
+          power: 0.87, shocks: jolt,
+        },
+      },
+      {
+        purpose: 'safe', preview: { who: 'around', far: 64, sturdy: 2 },
+        facts: { often: 1, extra: [1, RING.damage], radius: RING.r },
+        power: [1, 0.87],
+        shocks(sim, p, tier, _ids, dmg) { push(sim, p, p, own(tier, 3), RING.r, dmg * RING.damage, RING.knock, 0); },
+        revives(sim, p, o, tier) { push(sim, p, o, own(tier, 3), BACK.r, sim.damageOf(p, shockDamage(tier, sim.wave), 'other') * BACK.damage, BACK.knock, BACK.stun); },
+        or: {
+          purpose: 'speed', preview: { who: 'crowd', far: 100, seconds: 3.4, sturdy: 2 },
+          facts: { next: 1 },
+          stats: { cooldown: PACE.cooldown }, power: [0.95, 0.85],
+          shocks(sim, p, tier) { show(sim, 'defib', own(tier, 3), SHOCKED.pace, { x: p.x, y: p.y, player: p.id }); },
+        },
+      },
+      {
+        purpose: 'many', preview: { who: 'crowd', far: 95, seconds: 3, sturdy: 2 },
+        facts: { extra: [1, HEART.damage], reach: HEART.reach, targets: HEART.most, lasts: ZONES.heart.life, rest: HEART.pause },
+        duel: { extra: [1, HEART.damage * HEART.duel], targets: null, rest: null },
+        power: [1, 0.9, 1.02, 0.92],
+        shocks(sim, p, tier) { heart(sim, p, tier); },
+        lies: (sim, z, tier) => { throb(sim, z, tier); return true; },
+        carried(_sim, p, slot) { p.after[slot] = p.after[slot] < TICK * 1.5 ? 0 : p.after[slot] - TICK; },
+      },
+    ],
+  },
+};
 
 // ── Hop ──────────────────────────────────────────────────────────
 

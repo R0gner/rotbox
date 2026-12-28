@@ -48,6 +48,17 @@ def nail_gun():
     return k
 
 
+@icon('weapon-hammer-2b')
+def dead_blow():
+    k = Icon('weapon-hammer-2b')
+    # Heavy brass-weighted head slamming straight onto a bright impact star
+    with k.at(rot=-46):
+        hammer(k, 'gold', 'orange', wide=6)
+        k.part(star(8, 30, 13, 0, 1, x=31, y=72), 'orange+', line=3.4)
+        k.on(ell(31, 72, 10), 'bone+')
+    return k
+
+
 @icon('weapon-hammer-3')
 def foreman():
     k = Icon('weapon-hammer-3')
@@ -57,6 +68,19 @@ def foreman():
         for x, y, a in ((2, 66, 24), (31, 74, 0), (60, 66, -24)):
             with k.at(x, y, a):
                 k.part(poly([(-7, -8), (7, -8), (0, 17)], 2), 'gold', line=3.4)
+    return k
+
+
+@icon('weapon-hammer-3b')
+def jackhammer():
+    k = Icon('weapon-hammer-3b')
+    # Bold speed arcs sweeping behind a yellow-trimmed rapid hammer
+    with k.at(rot=-42):
+        k.part(sweep(-22, 6, 86, -110, 42, 16, 4), 'gold+', line=3.4)
+        k.part(sweep(-22, 6, 66, -105, 36, 12, 3), 'orange', line=3.2)
+        hammer(k, 'steel+', 'gold', 'gun')
+        k.part(box(-12, -11, 22, 22, 5), 'gold', lo=4, line=3.2)
+        k.line('M-4,-10L-4,10M4,-10L4,10', 'ink', 3.4, clip=True)
     return k
 
 
@@ -93,6 +117,22 @@ def spring_trap():
     return k
 
 
+@icon('weapon-trap-2b')
+def wolf_trap():
+    k = Icon('weapon-trap-2b')
+    # Heavy serrated steel jaws snapping shut around a red trigger plate
+    k.part(ell(64, 86, 52, 22), 'gun', lo=5)
+    k.part(ell(64, 82, 30, 12), 'red', lo=4, line=3.2)
+    # Upper and lower jaw arcs
+    k.part('M12,72C18,22 110,22 116,72L102,74C96,38 32,38 26,74Z', 'steel', lo=6)
+    k.part('M12,80C22,120 106,120 116,80L100,78C92,104 36,104 28,78Z', 'steel+', lo=5)
+    # Jagged teeth biting toward center
+    for x in (34, 52, 76, 94):
+        k.part(poly([(x - 8, 54), (x + 8, 54), (x, 75)], 1), 'bone+', line=3.2)
+        k.part(poly([(x - 8, 96), (x + 8, 96), (x, 76)], 1), 'bone+', line=3.2)
+    return k
+
+
 @icon('weapon-trap-3')
 def linked():
     k = Icon('weapon-trap-3')
@@ -106,6 +146,19 @@ def linked():
         spike(k, x - 17, y, 30, 9, -7)
         spike(k, x + 17, y, 30, 9, 7)
         spike(k, x, y + 8, 42, 12)
+    return k
+
+
+@icon('weapon-trap-3b')
+def booby_trap():
+    k = Icon('weapon-trap-3b')
+    # Trap base launching three bright darts sharply outward
+    k.part(ell(64, 98, 48, 18), 'gun', lo=5)
+    k.part(ell(64, 92, 46, 16), 'rust', lo=4)
+    for x, y, a in ((28, 36, -34), (64, 22, 0), (100, 36, 34)):
+        with k.at(x, y, a):
+            k.part(poly([(-5, 0), (5, 0), (5, 42), (-5, 42)], 2), 'steel', lo=3, line=3.2)
+            k.part(poly([(-13, 6), (13, 6), (0, -20)], 2), 'gold+', lo=4, line=3.4)
     return k
 
 
@@ -145,6 +198,17 @@ def live_wire():
     return k
 
 
+@icon('weapon-defib-2b')
+def heartstopper():
+    k = Icon('weapon-defib-2b')
+    # Paddles focused onto one massive blazing golden bolt
+    with k.at(64, 64, -30, .92):
+        pads(k, 'red', 'gold', 4)
+    k.part(star(8, 36, 18, 0, 1, x=64, y=64), 'gold+', line=3.4)
+    bolt(k, 64, 64, 4, 1.75, 'bone+')
+    return k
+
+
 @icon('weapon-defib-3')
 def aftershock():
     k = Icon('weapon-defib-3')
@@ -154,6 +218,18 @@ def aftershock():
     with k.at(64, 64, -38, .82):
         pads(k, 'red')
         bolt(k, 0, 0, 8, 1.4, 'bone')
+    return k
+
+
+@icon('weapon-defib-3b')
+def pacemaker():
+    k = Icon('weapon-defib-3b')
+    # Fast sweeping recharge arc around cyan-gold paddles
+    k.part(sweep(64, 64, 54, -80, 195, 14, 4), 'glass+', line=3.4)
+    k.part(poly([(56, 2), (76, 14), (56, 26)], 2), 'gold+', line=3.2)
+    with k.at(64, 68, -28, .78):
+        pads(k, 'blue', 'steel')
+        bolt(k, 0, 0, 6, 1.35, 'gold+')
     return k
 
 

@@ -1,9 +1,10 @@
 /** Hammer, trap, defibrillator, hop, wall, first aid pack and adrenaline from level II on. The rules are in src/sim/levels/support.ts. */
 import { PACK, ZONES } from '../../sim/content';
 import { levelIn } from '../../sim/levels';
-import { HAMMERED, HOPPED, PACKED, RUSHED, SHOCKED, TRAPPED, WALLED, beside, canJumpAgain, hasArcher, holdsOn, isLoose, isOpen, linkOf, sawAt } from '../../sim/levels/support';
+import { DART, HAMMERED, HOPPED, JACKED, PACKED, PLANK, RUSHED, SHOCKED, TRAPPED, WALLED, beside, canJumpAgain, hasArcher, holdsOn, isLoose, isOpen, linkOf, sawAt } from '../../sim/levels/support';
 import { BUILT } from '../../sim/levels/types';
 import { TILE } from '../../sim/map';
+import { formAt, tierIn } from '../../sim/rung';
 import type { Sim } from '../../sim/sim';
 import type { Unit, Zone } from '../../sim/units';
 import { effect } from '../../voices';
@@ -41,16 +42,18 @@ function claw(g: Ctx, handle: string, grip: string, metal: string, light: string
 
 // ── Trap ─────────────────────────────────────────────────────────
 
-const trapTier = (sim: Sim, z: Zone) => levelIn(sim.players[z.owner], 'trap') || 1;
+const trapRung = (sim: Sim, z: Zone) => levelIn(sim.players[z.owner], 'trap') || 1;
 function trap(r: Renderer, z: Zone, sim: Sim): void {
-  const A = r.atlas, tier = trapTier(sim, z), fade = Math.min(1, z.life * 2);
-  // The coil sits under the spikes, and lies there stretched until it is tense again
-  if (tier > 1) r.shadows.put(A.extra.trapCoil!, z.x, z.y, 0, isLoose(z) ? 1.25 : 0.9, isLoose(z) ? 1.25 : 0.9, isLoose(z) ? 0x8a8f9a : WHITE, fade);
-  if (tier > 2) {
+  const A = r.atlas, rung = trapRung(sim, z), tier = tierIn(rung), fade = Math.min(1, z.life * 2);
+  // II A: coil under the spikes; II B: steel jaws around the rim
+  if (tier > 1 && !formAt(rung, 2)) r.shadows.put(A.extra.trapCoil!, z.x, z.y, 0, isLoose(z) ? 1.25 : 0.9, isLoose(z) ? 1.25 : 0.9, isLoose(z) ? 0x8a8f9a : WHITE, fade);
+  if (tier > 1 && formAt(rung, 2)) r.things.put(A.extra.trapJaws!, z.x, z.y, 0, isLoose(z) ? 0.82 : 1.08, isLoose(z) ? 0.82 : 1.08, isLoose(z) ? 0xb46a6a : WHITE, fade);
+  if (tier > 2 && !formAt(rung, 3)) {
     const o = linkOf(sim, z);
     if (o && !(linkOf(sim, o) === z && sim.zones.indexOf(o) < sim.zones.indexOf(z))) wire(r, z, o, tier > 3, fade);
   }
   spikes(r, z);
+  if (tier > 2 && formAt(rung, 3)) r.things.put(A.extra.trapDart!, z.x, z.y, r.time * 2.2, 0.9, 0.9, WHITE, fade);
   if (tier < 4) return;
   const at = sawAt(sim, z);
   if (!at.to) r.hud.circle(z.x, z.y, z.r).stroke({ width: 3, color: 0x59627b, alpha: 0.7 * fade });
@@ -150,6 +153,22 @@ export const support: LevelLooks = {
     nailHead: [18, 18, (g) => { circle(g, 1, 1.5, 7, 'rgba(0,0,0,.4)'); circle(g, 0, 0, 6.2, '#b9c4d4', 1.3); circle(g, -1.6, -1.8, 2.4, '#ffffff'); }],
     hammerPlank: [48, 18, (g) => { rr(g, -21, -5.5, 42, 11, 1.6, '#e0a658', LINE, 1.5); g.strokeStyle = 'rgba(110,60,20,.6)'; g.lineWidth = 1.2; for (const y of [-2, 2]) { g.beginPath(); g.moveTo(-18, y); g.quadraticCurveTo(0, y + 1.6, 18, y - 0.6); g.stroke(); } for (const x of [-16, 16]) circle(g, x, 0, 1.4, '#59627b'); }],
     trapCoil: [76, 76, (g) => { for (const [r, c, w] of [[33, '#2f7147', 5], [33, '#8fdc6a', 2.4], [24, '#2f7147', 4], [24, '#8fdc6a', 2], [15, '#2f7147', 4], [15, '#8fdc6a', 2]] as const) { g.beginPath(); g.arc(0, 0, r, 0.4, 6); g.strokeStyle = c; g.lineWidth = w; g.stroke(); } }],
+    trapJaws: [76, 76, (g) => {
+      for (const s of [-1, 1]) {
+        g.beginPath(); g.arc(0, s * 6, 30, s > 0 ? 0.15 : Math.PI + 0.15, s > 0 ? Math.PI - 0.15 : Math.PI * 2 - 0.15);
+        g.strokeStyle = LINE; g.lineWidth = 7; g.stroke(); g.strokeStyle = '#c8d2e0'; g.lineWidth = 4; g.stroke();
+        for (let i = -2; i <= 2; i++) {
+          const a = (s > 0 ? Math.PI / 2 : -Math.PI / 2) + i * 0.42, x = Math.cos(a) * 28, y = s * 6 + Math.sin(a) * 28;
+          g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x + 3, y); g.lineTo(x * 0.65, y - s * 10); g.closePath();
+          g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = LINE; g.stroke();
+        }
+      }
+    }],
+    trapDart: [32, 12, (g) => {
+      rr(g, -13, -1.6, 20, 3.2, 1, '#b9c4d4', LINE, 0.9);
+      g.beginPath(); g.moveTo(15, 0); g.lineTo(5, -4.5); g.lineTo(5, 4.5); g.closePath();
+      g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = LINE; g.stroke();
+    }],
     trapSaw: [52, 52, (g) => {
       g.beginPath();
       for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2 + (i % 2 ? 0.1 : 0), d = i % 2 ? 18 : 24; g.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
@@ -192,6 +211,8 @@ export const support: LevelLooks = {
       {},
       {
         art: (g) => { claw(g, '#b9824a', '#ee7a26', '#8d98a8', '#e8eef6'); for (const x of [15, 20, 25]) { rr(g, x, -4.2, 1.8, 8.4, 0.6, '#dfe6f0', LINE, 0.7); } },
+        // Three strapped steel nails along the mid-shaft
+        gear: (g) => { for (const x of [15, 20, 25]) rr(g, x, -4.2, 1.8, 8.4, 0.6, '#dfe6f0', LINE, 0.7); },
         forms: {
           [HAMMERED.nail](r, e) { ring(r, e.x, e.y, STEEL, 20, 0.2); sparks(r, e.x, e.y, 5, 0xfff1c4, 170); },
           [HAMMERED.held](r, e) { r.emit({ tex: r.atlas.extra.nailHead!, x: e.x, y: e.y, vy: -30, life: 0.45, size: 1.1, drag: 3 }); ring(r, e.x, e.y, WHITE, 26, 0.24); },
@@ -200,15 +221,52 @@ export const support: LevelLooks = {
           [HAMMERED.nail]: effect('strike', 0.25, (s) => { s.knock([920, 1980, 3300], 0.05, 0.8); s.ring(2300, 0.16, 0.12, 0.005); s.thump(210, 110, 0.06, 0.6); }, { trim: -3 }),
           [HAMMERED.held]: effect('strike', 0.3, (s) => { s.crack(0.4, 2600); s.ring(1500, 0.2, 0.12); s.squelch(0.14, 0.5, 620, 0.02); }, { trim: -3, gate: 80 }),
         },
+        or: {
+          // Weighted brass anvil collar right behind the head
+          gear: (g) => { rr(g, 26, -5.2, 6, 10.4, 1.4, '#ff9c38', LINE, 0.9); },
+          forms: {
+            [HAMMERED.solo](r, e) {
+              ring(r, e.x, e.y, 0xff9c38, 44, 0.28, 0.9);
+              ring(r, e.x, e.y, WHITE, 24, 0.22, 0.95);
+              sparks(r, e.x, e.y, 12, 0xffd24a, 280);
+              r.light(e.x, e.y, 240, 0xff9c38, 0.25);
+            },
+          },
+          formSounds: {
+            [HAMMERED.solo]: effect('heavy', 0.38, (s) => { s.thump(150, 52, 0.18, 1.1); s.ring(740, 0.28, 0.22, 0.005, [1, 2.02, 3.1]); s.crack(0.45, 2200); }, { trim: -2, gate: 80, room: 'near' }),
+          },
+        },
       },
       {
         art: (g) => claw(g, '#8b4c2d', '#dc4031', '#4b5468', '#8e9db0', 1.6),
+        // Crimson steel brace near the grip
+        gear: (g) => { rr(g, 8, -3.8, 5, 7.6, 1.2, '#dc4031', LINE, 0.9); },
         forms: { [HAMMERED.through](r, e) {
           // Splinters and dust jump out on the other side
           for (let i = 0; i < (e.n ? 9 : 4); i++) { const a = e.a + rnd(-0.32, 0.32), v = rnd(180, 480); r.emit({ tex: e.n ? r.atlas.extra.brick! : r.atlas.dot, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: rnd(0, 7), vr: rnd(-10, 10), life: rnd(0.2, 0.4), size: rnd(0.4, 0.8), drag: 5, tint: e.n ? WHITE : 0xffd9a0 }); }
           smoke(r, e.x, e.y, e.n ? 7 : 3, 330, DUST, e.a, 0.35);
         } },
         formSounds: { [HAMMERED.through]: effect('strike', 0.4, (s) => { s.thump(130, 58, 0.2, 1.1); s.knock([210, 470, 890], 0.12, 0.7); s.burst(0.2, 0.4, 'lowpass', 1300, 240, 0.8, 0.02); }, { trim: -2, gate: 90, room: 'near' }) },
+        or: {
+          // Yellow-black pneumatic piston sleeve near the grip
+          gear: (g) => { rr(g, 5, -4.4, 9, 8.8, 1.5, '#ffd24a', LINE, 0.9); rr(g, 8.5, -4.4, 2.2, 8.8, 0.4, '#1c130e', '', 0); },
+          trail: { tint: YELLOW },
+          forms: {
+            [HAMMERED.jack](r, e) {
+              ring(r, e.x, e.y, GOLD, 54, 0.28, 0.95);
+              ring(r, e.x, e.y, YELLOW, 30, 0.22, 1);
+              sparks(r, e.x, e.y, 12, YELLOW, 290, e.a, 1.0);
+            },
+          },
+          modes: {
+            [JACKED]: {
+              swing: effect('swing', 0.22, (s) => {
+                for (let i = 0; i < 3; i++) s.knock([520 + i * 160, 1400], 0.03, 0.65, i * 0.035);
+                s.burst(0.14, 0.4, 'bandpass', 1800, 3400, 1.8, 0, 0.02);
+              }, { trim: -3 }),
+            },
+          },
+        },
       },
       {
         art: (g) => { claw(g, '#6b3c1e', '#2d3460', '#f8c03c', '#fff0a6', 2); rr(g, 13, -3.6, 13, 7.2, 3, '#9fe060', LINE, 1); circle(g, 20.5, 0, 2.3, '#f4ffd8', 0.6); },
@@ -218,7 +276,7 @@ export const support: LevelLooks = {
           const slot = p.weapons.findIndex((w) => w.id === 'hammer') as 0 | 1, gold = p.stock[slot];
           if (gold) { r.glow.put(r.atlas.glow, x + Math.cos(p.face) * 26, y + Math.sin(p.face) * 26, 0, 0.7 + 0.08 * Math.sin(r.time * 8), undefined, GOLD, 0.7); if (Math.random() < 0.2) r.emit({ x: x + rnd(-14, 14) + Math.cos(p.face) * 24, y: y + rnd(-14, 14) + Math.sin(p.face) * 24, vy: -40, life: 0.4, size: 0.35, tint: GOLD, glow: true }); }
           if (!r.isOwn(p)) return;
-          const k = Math.min(1, p.beat[slot] / 10), bx = x - 13, by = y + 32;
+          const k = Math.min(1, p.beat[slot] / PLANK.kills), bx = x - 13, by = y + 32;
           r.hud.roundRect(bx, by, 26, 7, 3.5).fill({ color: 0x3d6a28, alpha: 0.85 }).stroke({ width: 1.2, color: 0x120c08, alpha: 0.9 });
           r.hud.circle(bx + 4 + 18 * k, by + 3.5, 2.6).fill({ color: gold ? GOLD : 0xe8ffc0, alpha: 1 });
         },
@@ -243,6 +301,7 @@ export const support: LevelLooks = {
     trap: [
       {},
       {
+        gear: (g) => { for (const y of [13, 16.5]) { g.beginPath(); g.moveTo(6, y); g.lineTo(48, y); g.strokeStyle = '#63b043'; g.lineWidth = 2.4; g.stroke(); } },
         forms: {
           [TRAPPED.spring](r, e) { ring(r, e.x, e.y, 0x9dff70, 46, 0.24); for (let i = 0; i < 3; i++) r.emit({ tex: r.atlas.extra.trapCoil!, x: e.x, y: e.y - i * 9, vy: -90 - i * 50, life: 0.28, size: 0.55 - i * 0.08, drag: 4, tint: 0xd8ffc0 }); smoke(r, e.x, e.y, 5, 110); },
           [TRAPPED.thud](r, e) { ring(r, e.x, e.y, 0xd8c4a4, 50, 0.26); smoke(r, e.x, e.y, 9, 170); r.shake = Math.min(10, r.shake + 1.5); },
@@ -251,11 +310,40 @@ export const support: LevelLooks = {
           [TRAPPED.spring]: effect('skill', 0.5, (s) => { s.tone('triangle', 140, 760, 0.16, 0.6, 0, { fm: [2.03, 1.4] }); s.tone('sine', 430, 300, 0.34, 0.34, 0.05, { fm: [1.02, 2.6] }); s.crack(0.4, 2200); }, { trim: 0, gate: 60 }),
           [TRAPPED.thud]: effect('strike', 0.35, (s) => { s.thump(120, 48, 0.2, 1.2); s.burst(0.16, 0.5, 'lowpass', 900, 160, 0.8); s.squelch(0.12, 0.4, 560, 0.02); }, { trim: -2, gate: 80 }),
         },
+        or: {
+          gear: (g) => { for (const x of [-4, 54]) { rr(g, x, -4, 6, 12, 2, '#c8d2e0', LINE, 1.2); } },
+          forms: {
+            [TRAPPED.jaws](r, e) {
+              ring(r, e.x, e.y, 0xff5a5a, 44, 0.28, 0.9);
+              r.emit({ tex: r.atlas.extra.trapJaws!, x: e.x, y: e.y, life: 0.32, size: 1.15, grow: -0.6, tint: WHITE, drag: 0 });
+              sparks(r, e.x, e.y, 10, 0xffd28a, 240);
+            },
+          },
+          formSounds: {
+            [TRAPPED.jaws]: effect('strike', 0.34, (s) => { s.knock([420, 1280, 2600], 0.05, 0.95); s.ring(1650, 0.22, 0.2, 0.01); s.thump(170, 62, 0.12, 0.9); }, { trim: -2, gate: 80 }),
+          },
+        },
       },
       {
+        gear: (g) => { g.beginPath(); g.moveTo(2, -10); g.quadraticCurveTo(28, -16, 54, -10); g.strokeStyle = '#9fe4ff'; g.lineWidth = 2; g.stroke(); },
         forms: { [TRAPPED.wire](r, e) { for (let i = 0; i < 3; i++) { const d = rnd(-0.45, 0.45) * e.n; sparks(r, e.x + Math.cos(e.a) * d, e.y + Math.sin(e.a) * d, 2, SPARK, 160); } } },
         // The wire hums when somebody is in it
         formSounds: { [TRAPPED.wire]: effect('hit', 0.45, (s) => { s.tone('sawtooth', 98, 98, 0.4, 0.3, 0, { attack: 0.06, fm: [2.01, 1.2] }); s.tone('sine', 196, 193, 0.4, 0.4, 0, { attack: 0.05 }); s.grains(4, 0.3, 0.2, 2600, 5000, 0.03); }, { trim: 5, gate: 380 }) },
+        or: {
+          gear: (g) => { rr(g, 21, -18, 14, 7, 2, '#f8c03c', LINE, 1.2); },
+          forms: {
+            [TRAPPED.dart](r, e) {
+              const far = e.n * 2, v = DART.speed, cx = Math.cos(e.a), cy = Math.sin(e.a);
+              ring(r, e.x, e.y, GOLD, 36, 0.26, 0.85);
+              for (let d = 16; d < far; d += 18) r.emit({ tex: r.atlas.glow, x: e.x + cx * d, y: e.y + cy * d, life: 0.24, size: 0.24, tint: GOLD, glow: true, drag: 0 });
+              r.emit({ tex: r.atlas.extra.trapDart!, x: e.x + cx * 12, y: e.y + cy * 12, vx: cx * v, vy: cy * v, rot: e.a, life: Math.max(0.16, far / v), size: 1.5, drag: 0 });
+              sparks(r, e.x + cx * 14, e.y + cy * 14, 6, 0xffe49a, 220, e.a, 0.45);
+            },
+          },
+          formSounds: {
+            [TRAPPED.dart]: effect('swing', 0.26, (s) => { s.crack(0.5, 2900); s.tone('triangle', 620, 260, 0.14, 0.45, 0, { fm: [2.4, 1.2] }); s.burst(0.14, 0.3, 'highpass', 2400, 4800, 1.4, 0.01, 0.02); }, { trim: -2, gate: 100 }),
+          },
+        },
       },
       {
         forms: { [TRAPPED.saw](r, e) { sparks(r, e.x, e.y, 5, 0xffc060, 300); r.emit({ tex: r.atlas.smoke, x: e.x, y: e.y, vx: rnd(-60, 60), vy: rnd(-60, 60), life: 0.3, size: 0.28, tint: 0x8a2020, alpha: 0.5 }); } },
@@ -265,13 +353,41 @@ export const support: LevelLooks = {
     defib: [
       {},
       {
+        gear: (g) => { g.beginPath(); g.moveTo(15, -4); g.lineTo(24, -10); g.lineTo(24, -3); g.lineTo(33, -9); g.strokeStyle = '#ffe86a'; g.lineWidth = 2.2; g.stroke(); },
         forms: { [SHOCKED.spark](r, e) { crackle(r, e.x, e.y, e.a, e.n, 0xffe86a); sparks(r, e.x + Math.cos(e.a) * e.n, e.y + Math.sin(e.a) * e.n, 6, 0xffe86a, 240); } },
         formSounds: { [SHOCKED.spark]: effect('strike', 0.3, (s) => { s.grains(8, 0.2, 0.6, 2200, 5200, 0, 3, 0.012); s.tone('sawtooth', 160, 95, 0.12, 0.25, 0.01, { fm: [7.3, 2] }); }, { trim: -4, gate: 50 }) },
+        or: {
+          gear: (g) => { rr(g, 19, -12, 10, 10, 2, '#dc4031', LINE, 1.2); circle(g, 24, -7, 2.5, '#fff0a6'); },
+          forms: {
+            [SHOCKED.jolt](r, e) {
+              ring(r, e.x, e.y, GOLD, 54, 0.3, 0.95);
+              ring(r, e.x, e.y, WHITE, 30, 0.22, 1);
+              r.light(e.x, e.y, 320, GOLD, 0.35);
+              sparks(r, e.x, e.y, 14, 0xfff0a0, 320);
+            },
+          },
+          formSounds: {
+            [SHOCKED.jolt]: effect('heavy', 0.46, (s) => { s.driven(2.8, 0.8, (d) => { d.thump(150, 48, 0.2, 1.1); d.tone('sawtooth', 260, 90, 0.26, 0.45, 0, { fm: [5.4, 2.2] }); }); s.grains(10, 0.22, 0.5, 2400, 5600, 0.01, 4, 0.014); }, { room: 'near', trim: -2, gate: 90 }),
+          },
+        },
       },
       {
+        gear: (g) => { g.beginPath(); g.arc(24, 2, 18, -0.5, 0.5); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke(); },
         forms: { [SHOCKED.ring]: pushed },
         // A heartbeat, then the shock
         formSounds: { [SHOCKED.ring]: effect('skill', 0.6, (s) => { s.thump(108, 54, 0.12, 1); s.driven(3, 0.5, (d) => { d.burst(0.2, 0.7, 'bandpass', 2600, 700, 0.8, 0.1); d.tone('sawtooth', 130, 60, 0.2, 0.4, 0.1, { fm: [5.1, 2] }); }); s.thump(170, 60, 0.2, 0.9, 0.1); }, { trim: -2, room: 'near', gate: 100 }) },
+        or: {
+          gear: (g) => { circle(g, 24, 11, 4.5, '#4a90e2', 1.2); circle(g, 24, 11, 2, '#effdff'); },
+          forms: {
+            [SHOCKED.pace](r, e) {
+              ring(r, e.x, e.y, SPARK, 48, 0.26, 0.85);
+              sparks(r, e.x, e.y, 8, 0x9fe4ff, 200);
+            },
+          },
+          formSounds: {
+            [SHOCKED.pace]: effect('skill', 0.36, (s) => { s.tone('sine', 440, 880, 0.18, 0.35, 0, { attack: 0.01 }); s.tone('sine', 660, 1180, 0.16, 0.25, 0.1, { attack: 0.01 }); }, { trim: -3, gate: 120 }),
+          },
+        },
       },
       {
         forms: {

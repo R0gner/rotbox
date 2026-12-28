@@ -397,9 +397,10 @@ test('a new weapon asks before it takes the place of an old one: which one goes,
 test('the gear is next to the offers: levels are bought there, what is not unlocked says so, and the way leads there and back', async ({ page }) => {
   await startWithKeyboard(page);
   await openShop(page);
-  await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.weapons[0] = { id: 'hammer', tier: 1, xp: 99999 }; p.weapons[1].xp = 0; });
+  // Level IV has one form: one press buys it directly, without a choice screen
+  await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.weapons[0] = { id: 'hammer', tier: 3, xp: 99999 }; p.weapons[1].xp = 0; });
   const own = (n: number) => page.locator(`.arsenal [data-gear="${n}"]`), now = () => page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; return { money: p.money, tiers: [...p.weapons, ...p.abilities].map((g: any) => g.tier) }; });
-  await expect(own(0)).toContainText('Level II unlocked');
+  await expect(own(0)).toContainText('Level IV unlocked');
   await expect(own(1)).toContainText('0% to level II');
   await expect(page.locator('.arsenal .stash button')).toHaveCount(3); // the passive and two kinds of items
   await tap(page, 'KeyS'); await tap(page, 'KeyS');
@@ -407,17 +408,17 @@ test('the gear is next to the offers: levels are bought there, what is not unloc
   await expect(own(0)).toHaveClass(/cur/);
   await expect(page.locator('.deal')).toHaveText(/Upgrade/);
   await tap(page, 'Enter');
-  await expect.poll(async () => (await now()).tiers).toEqual([2, 1, 1, 1]);
+  await expect.poll(async () => (await now()).tiers).toEqual([4, 1, 1, 1]);
   const { money } = await now();
   expect(money).toBeLessThan(500);
   await tap(page, 'KeyS');
   await expect(own(1)).toHaveClass(/cur/);
   await expect(page.locator('.deal')).toContainText('Use it more first');
   await tap(page, 'Enter');
-  expect(await now()).toEqual({ money, tiers: [2, 1, 1, 1] });
+  expect(await now()).toEqual({ money, tiers: [4, 1, 1, 1] });
   // Abilities do not learn, theirs can always be bought. One click is enough.
   await own(2).click();
-  await expect.poll(async () => (await now()).tiers).toEqual([2, 1, 2, 1]);
+  await expect.poll(async () => (await now()).tiers).toEqual([4, 1, 2, 1]);
   await shot(page, 'shop-gear');
   // Back leads to the offer from before
   await tap(page, 'Escape');
