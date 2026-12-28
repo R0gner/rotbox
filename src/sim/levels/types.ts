@@ -249,29 +249,53 @@ export interface Preview {
   guard?: 'up' | 'taps' | 'lowers';
 }
 
+/** What it is, or what it was before and what it is now */
+export type Change = number | readonly [before: number, after: number];
 /**
  * What the details say about a form, see src/facts.ts. Always the constants that the rules use, never a number typed a second time. Whatever `stats`
  * and `power` change stands there by itself. Shares are of the damage of a normal attack of this level.
  */
 export interface Facts {
-  /** Every so many attacks, or the occasion: the last round of a magazine, reloading, a kill, letting go at the right moment */
-  often?: number | 'last' | 'reload' | 'kill' | 'moment';
+  /**
+   * Every so many attacks, or the occasion: the last round of a magazine, reloading, every second reload, the first shot after a full reload, a kill,
+   * a hit, no hit, most of a shot in the same one, letting go at the right moment, walking, walking backwards,
+   * standing still. With a shield: a perfect block, letting go of it, and the moment it breaks
+   */
+  often?: number | 'last' | 'reload' | 'second' | 'loaded' | 'kill' | 'hit' | 'miss' | 'full' | 'moment' | 'walking' | 'back' | 'still' | 'perfect' | 'letgo' | 'breaks';
   /** Every so many hits on the same one */
   same?: number;
+  /** Every so many blocks */
+  blocks?: number;
   /** Every so many full draws */
   draws?: number;
+  /** It begins after so many attacks in a row */
+  after?: number;
+  /** Seconds of waiting, standing still or winding up before it */
+  wait?: number;
   /** Ticks in which it counts as the right moment */
   window?: number;
   /** Shots instead of one */
   shots?: number;
+  /** Factor on how fast it attacks meanwhile. A shield: how fast the other hand is, compared with usual */
+  rate?: Change;
+  /** Share of the wait for the next attack that is left */
+  next?: number;
+  /** Factor on how far the shots stray */
+  spread?: number;
   /** Damage of this attack, or of each of its shots */
   hit?: number;
+  /** How many times it can hit */
+  strikes?: number;
   /** What comes on top: so many hits, each with this share */
   extra?: readonly [times: number, share: number];
+  /** Damage of something that is no share of an attack, as in WEAPONS: the level, the wave and the strength of whoever holds it come on top */
+  deals?: number | readonly [times: number, damage: number];
   /** More with every hit, that is at most, and at the end of the way */
   grows?: number;
   most?: number;
   far?: number;
+  /** Whoever it hits takes so much more from everybody */
+  weak?: number;
   /** How many times it goes on to somebody else, and with the last round */
   passes?: number;
   passesLast?: number;
@@ -284,15 +308,32 @@ export interface Facts {
   radius?: number;
   /** So many at most */
   targets?: number;
+  /** Factor on how hard it pushes back */
+  push?: number;
   /** Seconds */
   stun?: number;
   flees?: number;
   lasts?: number;
   slow?: number;
+  /** Angle a shield blocks */
+  guard?: number;
+  /** Share of a hit that still gets to whoever holds the shield, and to friends. Before it was all of it, unless it says something else. */
+  through?: Change;
+  friends?: Change;
+  /** Share of what a bite costs the shield, all of it before unless it says something else */
+  wears?: Change;
+  /** Share of the damage that is passed on to those around */
+  shares?: number;
+  /** A shield that is broken: seconds until it works again, and the share of a full one it comes back with. Then seconds until it is full */
+  rest?: Change;
+  strength?: Change;
+  full?: Change;
   /** Share of a full shield per second */
   mends?: number;
   /** Speed while attacking or drawing */
   move?: number;
+  /** Factor on that speed, as long as the occasion lasts */
+  walk?: number;
   /** For whom not: 'none' = it does nothing to them, otherwise the seconds that are left of it */
   bosses?: number | 'none';
 }
