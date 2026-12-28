@@ -130,6 +130,19 @@ def chatterer():
     return k
 
 
+@icon('weapon-skullstaff-2b')
+def bloodhound():
+    k = Icon('weapon-skullstaff-2b')
+    # Scent streaks behind a fierce forward-lunging hunting skull
+    for y, x0, x1 in ((-44, -62, 6), (-18, -64, 14), (10, -56, 8)):
+        k.limb(f'M{x0},{y}L{x1},{y - 10}', 8, 'gold', line=3)
+    with k.at(rot=42):
+        staff(k, 'wood', 'gold', 62)
+    side(k, 26, -26, -6, 1.08, eye='gold', open_=18)
+    k.part(poly([(6, 22, 3), (38, 14, 3), (42, 26, 3), (10, 34, 3)]), 'red', lo=4, line=3)
+    return k
+
+
 @icon('weapon-skullstaff-3')
 def company():
     k = Icon('weapon-skullstaff-3')
@@ -139,6 +152,20 @@ def company():
         head(k, -38, -34, -20, .6)
         head(k, 38, -34, 20, .6)
         head(k, 0, -48, 0, .92)
+    return k
+
+
+@icon('weapon-skullstaff-3b')
+def grasping_hands():
+    k = Icon('weapon-skullstaff-3b')
+    # Dark cold grave ring with three bony hands reaching upward
+    k.part(ell(0, 38, 58, 22), 'night-', lo=5, line=3.4)
+    k.on(ell(0, 36, 42, 13), 'glass-')
+    for cx, cy, sc, rot in ((-34, 6, .58, -14), (36, 10, .56, 16), (0, -8, .72, 0)):
+        with k.at(cx, cy, rot, sc):
+            for fx, fy in ((-26, -42), (-9, -54), (9, -54), (26, -40)):
+                k.limb(f'M{fx * 0.45},12L{fx},{fy}', 11, 'bone', line=3)
+            k.part(poly([(-20, 4, 6), (20, 4, 6), (16, 46, 6), (-16, 46, 6)]), 'bone', lo=6, hi=3)
     return k
 
 
@@ -181,6 +208,18 @@ def undertow():
     return k
 
 
+@icon('weapon-soulstorm-2b')
+def will_o_wisp():
+    k = Icon('weapon-soulstorm-2b')
+    # Focused jet of wisps shooting straight out to the top-right
+    with k.at(-18, 22, 45, .82):
+        fork(k, 'gun', 'glass')
+    for x, y, sc in ((-6, 6, .65), (18, -18, .8), (40, -40, .95)):
+        spirit(k, x, y, -45, sc, 'glass')
+    k.limb('M-22,22L38,-38', 9, 'soul', line=3)
+    return k
+
+
 @icon('weapon-soulstorm-3')
 def lament():
     k = Icon('weapon-soulstorm-3')
@@ -194,6 +233,20 @@ def lament():
     for s in (-1, 1):
         for r, w in ((44, 7), (57, 6)):
             k.part(sweep(0, -4, r, 90 - s * 90 - 26, 90 - s * 90 + 26, w, w), 'bone', line=3)
+    return k
+
+
+@icon('weapon-soulstorm-3b')
+def soul_eater():
+    k = Icon('weapon-soulstorm-3b')
+    # One massive devoured soul orb pulling four trails into its glowing core
+    for a in (30, 120, 210, 300):
+        k.part(sweep(0, 0, 48, a, a + 62, 16, 4), 'violet', lo=3, line=3)
+    k.part(ell(0, 0, 38), 'violet', lo=9, hi=5)
+    k.on(ell(0, 0, 24), 'soul').on(ell(-6, -6, 9), 'bone+')
+    for s in (-1, 1):
+        k.on(ell(s * 11, -6, 5, 7), 'ink')
+    k.on(ell(0, 12, 8, 9), 'ink')
     return k
 
 
@@ -310,6 +363,18 @@ def wounds():
     return k
 
 
+@icon('weapon-claws-2b')
+def prowler():
+    k = Icon('weapon-claws-2b')
+    # Lunging claws with bright speed-streaks rushing behind
+    for x, y, w in ((-56, -10, 52), (-62, 16, 62), (-46, 40, 44)):
+        with k.at(x, y, -16):
+            k.part(poly([(0, 0, 1), (w, -6, 3), (w, 6, 3)]), 'gold', line=3)
+    with k.at(16, 4, 52, .86):
+        nails(k, 'bone', 'gold', 'soot', 'gold')
+    return k
+
+
 @icon('weapon-claws-3')
 def feast():
     k = Icon('weapon-claws-3')
@@ -319,6 +384,17 @@ def feast():
         k.part('M-25,14C-14,0 14,0 25,14C18,34 -18,34 -25,14Z', 'blood-', line=3)
         for x in (-13, 0, 13):
             k.part(poly([(x - 6, 6, 1), (x + 6, 6, 1), (x, 19, 1)]), 'bone', line=2.4)
+    return k
+
+
+@icon('weapon-claws-3b')
+def shredder():
+    k = Icon('weapon-claws-3b')
+    # Wide sweeping crimson claw-fan tearing across the whole width
+    for r, w, ramp in ((56, 16, 'red'), (38, 14, 'blood'), (21, 12, 'red')):
+        k.part(sweep(0, 34, r, 192, 348, 4, w), ramp, lo=4, line=3)
+    with k.at(0, 38, 0, .58):
+        nails(k, 'bone', 'red', 'soot', 'red', .9)
     return k
 
 
@@ -361,12 +437,38 @@ def harvest():
     return k
 
 
+@icon('weapon-scythe-2b')
+def scarecrow():
+    k = Icon('weapon-scythe-2b')
+    # Outward-sweeping gust arc pushed off the back of the scythe
+    k.part(sweep(44, 62, 54, -70, 56, 6, 20), 'glass', lo=4, hi=3, line=3)
+    k.part(sweep(44, 62, 34, -58, 44, 5, 14), 'bone', lo=3, line=3)
+    with k.at(-14, 0):
+        scythe(k, 'wood', 'steel', 'glass', 'gold')
+    return k
+
+
 @icon('weapon-scythe-3')
 def due():
     k = Icon('weapon-scythe-3')
     # The skull that hangs over whoever is next
     scythe(k, 'soot', 'night', 'bone', 'violet')
     head(k, 92, 86, 8, .92, 'red')
+    return k
+
+
+@icon('weapon-scythe-3b')
+def grapple():
+    k = Icon('weapon-scythe-3b')
+    # Diagonal chain and barbed hook pulling back toward the lower left
+    for i in range(4):
+        cx, cy = 22 + i * 21, 106 - i * 21
+        with k.at(cx, cy, -45):
+            k.part(poly([(-13, -7, 5), (13, -7, 5), (13, 7, 5), (-13, 7, 5)]), 'steel', lo=4, line=3)
+            k.on(poly([(-6, -2.5, 2), (6, -2.5, 2), (6, 2.5, 2), (-6, 2.5, 2)]), 'ink')
+    with k.at(92, 34, -45):
+        k.part('M-18,-8C4,-28 34,-24 38,0C40,18 22,34 2,26L14,12C24,14 24,-10 4,-8L-10,6Z', 'glass', lo=6, hi=4)
+        k.part(poly([(-2, 24, 2), (-20, 32, 2), (-8, 12, 2)]), 'glass', lo=4, line=3)
     return k
 
 
