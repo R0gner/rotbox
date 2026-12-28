@@ -4,7 +4,7 @@ import { AIM, AIMED, DIRECT, GRENADE, HOT, NEXT, RIFLE, SHOVING } from '../../..
 import { BULK, PAPER, SOLO } from '../../../src/sim/levels/blades';
 import { GUMS, HOME, SAW as CHAIN } from '../../../src/sim/levels/heavy';
 import { FLOP, KUNAI, SAW } from '../../../src/sim/levels/thrown';
-import { CURSE, DREAD, WAND } from '../../../src/sim/levels/undead';
+import { BLEEDING, CLAWS, CURSE, DREAD, FED, FUSED, GRAVE_SHOT, HOOKED, HOUND, PROWL, REAPER, SHRED, SKULL, STORM, THROWN, WAND, WARD, WISP } from '../../../src/sim/levels/undead';
 import { BOLT, BOW_FORM, CRANK, OPENING, SHARDS, SPLINTER, THIRD } from '../../../src/sim/levels/hunt';
 import { FANNED, PISTOL, TWICE } from '../../../src/sim/levels/pistol';
 import { BUCKLER } from '../../../src/sim/levels/shields';
@@ -309,5 +309,111 @@ describe('The second forms against another player', () => {
     const beside = (rung: number) => { const d = duel('ninja', 'fuma', rung, 150, 36); attacks(d, 1, 25); return d.lost(); };
     expect(beside(2)).toBe(0);
     expect(beside(19)).toBeGreaterThan(0);
+  });
+
+  it('Skull staff: bites twice, hunts farther, lays slowing graves, and never steps back across tiers', () => {
+    const bite = duel('necromancer', 'skullstaff', 2, 160);
+    attacks(bite, 1, 30);
+    expect(kinds(bite.events)).toContain(SKULL.bite);
+
+    const hound = duel('necromancer', 'skullstaff', 10, 560);
+    expect(attacks(hound, 1, 90)[0]!.mode).toBe(HOUND);
+    expect(hound.lost()).toBeGreaterThan(0);
+
+    const grave = duel('necromancer', 'skullstaff', 19, 160);
+    expect(attacks(grave, 1, 40)[0]!.mode).toBe(GRAVE_SHOT);
+    expect(kinds(grave.events)).toContain(SKULL.grave);
+    expect(grave.sim.zones.some((z) => z.kind === 'grave')).toBe(true);
+
+    const hit = (rung: number) => attacks(duel('necromancer', 'skullstaff', rung, 160), 1, 35)[0]!.took;
+    for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) {
+      expect(hit(after), `skullstaff ${before} -> ${after}`).toBeGreaterThan(hit(before));
+    }
+  });
+
+  it('Soul storm: focuses far, fuses into one heavy soul, and never steps back across tiers', () => {
+    const wisp = duel('necromancer', 'soulstorm', 10, 620);
+    expect(attacks(wisp, 1, 100)[0]!.mode).toBe(WISP);
+    expect(wisp.lost()).toBeGreaterThan(0);
+
+    const fused = duel('necromancer', 'soulstorm', 19, 140), plain = duel('necromancer', 'soulstorm', 2, 140);
+    const f = attacks(fused, 1, 40)[0]!, p = attacks(plain, 1, 40)[0]!;
+    expect(f.mode).toBe(FUSED);
+    expect(f.pushed).toBeGreaterThan(p.pushed);
+    expect(f.took).toBeGreaterThan(p.took);
+
+    const guard = duel('necromancer', 'soulstorm', 2, 140, 180);
+    guard.step(1, FIRE); guard.step(120);
+    expect(kinds(guard.events)).toContain(STORM.home);
+
+    const shot = (rung: number) => attacks(duel('necromancer', 'soulstorm', rung, 120), 1, 40)[0]!.took;
+    for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) {
+      expect(shot(after), `soulstorm ${before} -> ${after}`).toBeGreaterThan(shot(before));
+    }
+  });
+
+  it('Claws: walks faster while slashing, crits every third swing, cuts wide, and adds a blood rake', () => {
+    const base = duel('vampire', 'claws', 1, 120), prowl = duel('vampire', 'claws', 10, 120);
+    base.step(18, FIRE, 1); prowl.step(18, FIRE, 1);
+    expect(prowl.p.x).toBeGreaterThan(base.p.x + 2);
+    expect(prowl.events.some((e) => e.t === 'swing' && (e.mode ?? 0) & PROWL)).toBe(true);
+
+    const bleed = duel('vampire', 'claws', 2, 48);
+    expect(attacks(bleed, 1, 12)[0]!.mode & BLEEDING).toBeTruthy();
+
+    const feast = duel('vampire', 'claws', 3, 48), swings = attacks(feast, 3, 12);
+    expect(swings[2]!.mode & FED).toBeTruthy();
+    expect(swings[2]!.took).toBeGreaterThan(swings[0]!.took * 1.4);
+
+    const wide = duel('vampire', 'claws', 19, 10, 48), narrow = duel('vampire', 'claws', 2, 10, 48);
+    expect(attacks(wide, 1, 12)[0]!.mode & SHRED).toBeTruthy();
+    expect(wide.lost()).toBeGreaterThan(0);
+    expect(narrow.lost()).toBe(0);
+
+    const elder = duel('vampire', 'claws', 4, 48);
+    attacks(elder, 1, 20);
+    expect(kinds(elder.events)).toContain(CLAWS.blood);
+
+    const avg = (rung: number) => attacks(duel('vampire', 'claws', rung, 48), 3, 20).reduce((s, a) => s + a.took, 0) / 3;
+    for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) {
+      expect(avg(after), `claws ${before} -> ${after}`).toBeGreaterThan(avg(before));
+    }
+  });
+
+  it('Scythe: sweeps opponents away, hooks them from afar, throws moonlight on the fifth swing, and never steps back', () => {
+    const pull = attacks(duel('vampire', 'scythe', 1, 70), 1, 15)[0]!;
+    const push = attacks(duel('vampire', 'scythe', 10, 70), 1, 15)[0]!;
+    expect(pull.pushed).toBeLessThan(0);
+    expect(push.mode & WARD).toBeTruthy();
+    expect(push.pushed).toBeGreaterThan(0);
+
+    const hook = duel('vampire', 'scythe', 19, 160), h = attacks(hook, 1, 15)[0]!;
+    expect(h.mode & HOOKED).toBeTruthy();
+    expect(kinds(hook.events)).toContain(REAPER.hook);
+    expect(h.took).toBeGreaterThan(0);
+    expect(h.pushed).toBeLessThan(0);
+
+    const moon = duel('vampire', 'scythe', 4, 70), five = attacks(moon, 5, 25);
+    expect(five[4]!.mode & THROWN).toBeTruthy();
+    expect(kinds(moon.events)).toContain(REAPER.thrown);
+
+    const avg = (rung: number) => attacks(duel('vampire', 'scythe', rung, 70), 5, 25).reduce((s, a) => s + a.took, 0) / 5;
+    for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) {
+      expect(avg(after), `scythe ${before} -> ${after}`).toBeGreaterThan(avg(before));
+    }
+  });
+
+  it('No level of a blade is a step back against somebody who stands still, on any way', () => {
+    for (const [id, far] of [['machete', 45], ['katana', 45], ['shuriken', 120], ['kunai', 60], ['axe', 120], ['fuma', 150]] as const) {
+      const known = new Map<number, number>(), rate = (rung: number) => {
+        if (known.has(rung)) return known.get(rung)!;
+        const d = duel('ninja', id, rung, far), ticks = 60 * 15;
+        d.o.stats.maxHp = d.o.hp = 1e5;
+        for (let n = 0; n < ticks; n++) { d.hold(); d.p.x = d.p.px = 900; d.p.y = d.p.py = 700; d.step(1, FIRE); d.events.length = 0; }
+        known.set(rung, 1e5 - d.o.hp);
+        return 1e5 - d.o.hp;
+      };
+      for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) expect(rate(after) / rate(before), `${id} ${before} -> ${after}`).toBeGreaterThanOrEqual(1);
+    }
   });
 });

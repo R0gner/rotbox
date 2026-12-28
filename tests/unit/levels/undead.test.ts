@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
 import { NO_OMEN, SHIFT, UNITS, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, Z_RUNNER, Z_SPITTER, Z_WALKER, unit, type AbilityId, type UnitKind, type WeaponId } from '../../../src/sim/content';
 import {
-  BAT, BEARERS, BLOOD, CLAWS, CLOTS, CURSE, DREAD, EYE, FAR, FED, FORK, GHOST, HYDRA, JOINED, LAST, LICH, MANY, MOON, NOTE, NOTES, OPENS, PLAYS, RAISED, REAPER, ROOST, SCATTER, SKULL, STORM, STRAY, THROWN, UNDERTOW, WAND, WATCH, WOUNDS,
+  BAT, BEARERS, BLOOD, CLAWS, CLOTS, CURSE, DREAD, EYE, FAR, FED, FORK, FUSED, GHOST, GRAVE_SHOT, HOOKED, HOUND, HYDRA, JOINED, LAST, LICH, MANY, MOON, NOTE, NOTES, OPENS, PLAYS, PROWL, RAISED, REAPER, ROOST, SCATTER, SHRED, SKULL, STORM, STRAY, THROWN, UNDERTOW, WAND, WARD, WATCH, WISP, WOUNDS,
   again, chosen, climbing, clots, dueSouls, inTide, limbs, moon, roosting, sheaf, shoulders, waiting,
 } from '../../../src/sim/levels/undead';
 import { loadSim, saveSim } from '../../../src/sim/save';
@@ -15,7 +15,7 @@ checkLevels('undead');
 
 const armed = (id: WeaponId, tier: number) => scene('necromancer', { weapon: [id, tier] });
 /** How many bullets of a mode there are */
-const flying = (s: Scene, mode: number) => { let n = 0; for (let i = 0; i < s.sim.bn; i++) if (s.sim.bmode[i] === mode) n++; return n; };
+const flying = (s: Scene, mode: number) => { let n = 0; for (let i = 0; i < s.sim.bn; i++) if (s.sim.bmode[i]! & mode) n++; return n; };
 const modes = (s: Scene) => s.events.flatMap((e) => (e.t === 'shot' ? [e.mode ?? 0] : []));
 const kill = (s: Scene, id: number) => { for (let i = 0; i < s.sim.zn; i++) if (s.sim.zid[i] === id) { s.sim.hurtZombie(i, 1e9, 1, 0, 0, false, false, 0); return; } };
 /** What clients get to see */
@@ -204,34 +204,57 @@ describe('The skull staff', () => {
     expect(s.events.filter((e) => e.t === 'hit').length).toBeGreaterThanOrEqual(2);
     expect(s.hp(id)).toBeLessThan(1e6);
   });
-  it('III: the skulls of the killed fly along, three at most', () => {
-    const s = armed('skullstaff', 3);
-    for (let n = 0; n < 7; n++) s.dummy(960 + n * 28, 700, 1);
-    let most = 0;
-    s.run(1, FIRE);
-    for (let n = 0; n < 60; n++) { s.run(1); most = Math.max(most, flying(s, JOINED)); }
-    const joined = s.forms(SKULL.join).length;
-    expect(joined).toBeGreaterThan(0);
-    expect(joined).toBeLessThanOrEqual(3);
-    expect(most).toBeLessThanOrEqual(3);
+  it('II B: bloodhound skulls fly much further and hunt off-line targets', () => {
+    const plain = armed('skullstaff', 2), farA = plain.dummy(1520, 700);
+    plain.run(1, FIRE); plain.run(120);
+    const hound = armed('skullstaff', 10), farB = hound.dummy(1520, 700);
+    hound.run(1, FIRE); hound.run(120);
+    expect(modes(hound)[0]! & HOUND).toBe(HOUND);
+    expect(plain.hp(farA)).toBe(1e6);
+    expect(hound.hp(farB)).toBeLessThan(1e6);
   });
-  it('IV: skulls come home and keep watch, the next shot sends them all', () => {
-    const s = armed('skullstaff', 4);
-    s.run(1, FIRE); s.run(120);
-    expect(s.p.beat[0]).toBe(1);
-    expect(s.forms(SKULL.home)).toHaveLength(1);
-    const id = s.dummy(900 + LICH.reach - 30, 700);
-    s.run(LICH.ticks + 5);
-    expect(s.forms(SKULL.snap).length).toBeGreaterThan(0);
-    expect(s.hp(id)).toBeLessThan(1e6);
-    s.p.beat[0] = LICH.most;
-    s.p.weaponCd[0] = 0;
-    s.run(1, FIRE);
-    expect(modes(s).at(-1)).toBe(MANY);
-    expect(flying(s, WATCH)).toBe(LICH.most);
-    // Those who were sent do not come back
-    s.run(150);
-    expect(s.p.beat[0]).toBeLessThanOrEqual(1);
+  it('III: the skulls of the killed fly along, three at most', () => {
+    for (const rung of [3, 11]) {
+      const s = armed('skullstaff', rung);
+      for (let n = 0; n < 7; n++) s.dummy(960 + n * 28, 700, 1);
+      let most = 0;
+      s.run(1, FIRE);
+      for (let n = 0; n < 60; n++) { s.run(1); most = Math.max(most, flying(s, JOINED)); }
+      const joined = s.forms(SKULL.join).length;
+      expect(joined, `rung ${rung}`).toBeGreaterThan(0);
+      expect(joined, `rung ${rung}`).toBeLessThanOrEqual(3);
+      expect(most, `rung ${rung}`).toBeLessThanOrEqual(3);
+    }
+  });
+  it('III B: grasping hands leave a slowing grave patch, three at most', () => {
+    for (const rung of [19, 27]) {
+      const s = armed('skullstaff', rung), id = s.dummy(1020, 700);
+      s.run(1, FIRE); s.run(40);
+      expect(modes(s)[0]! & GRAVE_SHOT, `rung ${rung}`).toBe(GRAVE_SHOT);
+      expect(s.forms(SKULL.grave).length, `rung ${rung}`).toBeGreaterThanOrEqual(1);
+      expect(s.sim.zones.filter((z) => z.kind === 'grave'), `rung ${rung}`).toHaveLength(1);
+      expect(s.sim.zslow[at(s, id)], `rung ${rung}`).toBeGreaterThan(0.4);
+    }
+  });
+  it('IV: skulls come home and keep watch, the next shot sends them all on all four ways', () => {
+    for (const rung of [4, 12, 20, 28]) {
+      const s = armed('skullstaff', rung);
+      s.run(1, FIRE); s.run(140);
+      expect(s.p.beat[0], `rung ${rung}`).toBe(1);
+      expect(s.forms(SKULL.home), `rung ${rung}`).toHaveLength(1);
+      const id = s.dummy(900 + LICH.reach - 30, 700);
+      s.run(LICH.ticks + 5);
+      expect(s.forms(SKULL.snap).length, `rung ${rung}`).toBeGreaterThan(0);
+      expect(s.hp(id), `rung ${rung}`).toBeLessThan(1e6);
+      s.p.beat[0] = LICH.most;
+      s.p.weaponCd[0] = 0;
+      s.run(1, FIRE);
+      expect(modes(s).at(-1)! & MANY, `rung ${rung}`).toBe(MANY);
+      expect(flying(s, WATCH), `rung ${rung}`).toBe(LICH.most);
+      // Those who were sent do not come back
+      s.run(180);
+      expect(s.p.beat[0], `rung ${rung}`).toBeLessThanOrEqual(1);
+    }
   });
 });
 
@@ -248,33 +271,56 @@ describe('The soul storm', () => {
     expect(s.forms(STORM.loose)).toHaveLength(home);
     expect(s.hp(id)).toBeLessThan(1e6);
   });
-  it('III: four in the same body make it scream, which stuns the others', () => {
-    const s = armed('soulstorm', 3);
-    s.dummy(1000, 700);
-    const other = s.dummy(1060, 760), i = s.sim.zn - 1;
-    s.sim.zstun[i] = 0;
-    let stunned = false;
-    for (let n = 0; n < 200 && !stunned; n++) { s.run(1, FIRE); stunned = s.forms(STORM.scream).length > 0 && s.sim.zstun[i]! > 0; }
-    expect(stunned).toBe(true);
-    expect(s.hp(other)).toBeLessThan(1e6);
+  it('II B: will-o-wisp streams much further in a tight jet', () => {
+    const plain = armed('soulstorm', 2), farA = plain.dummy(1560, 700);
+    plain.run(1, FIRE); plain.run(140);
+    const wisp = armed('soulstorm', 10), farB = wisp.dummy(1560, 700);
+    wisp.run(1, FIRE); wisp.run(140);
+    expect(modes(wisp)[0]! & WISP).toBe(WISP);
+    expect(plain.hp(farA)).toBe(1e6);
+    expect(wisp.hp(farB)).toBeLessThan(1e6);
   });
-  it('IV: every fifth shot in a row opens the eye, which pulls and spits', () => {
-    const s = armed('soulstorm', 4);
-    while (modes(s).length < 5 && s.sim.tick < 2000) s.run(1, FIRE);
-    expect(modes(s)).toEqual([0, 0, 0, 0, OPENS]);
-    expect(flying(s, EYE)).toBe(1);
-    let spat = 0;
-    for (let n = 0; n < 60; n++) { s.run(1); spat = Math.max(spat, flying(s, STRAY)); }
-    expect(spat).toBeGreaterThan(1);
-    s.run(200);
-    expect(flying(s, EYE)).toBe(0);
+  it('III: four in the same body make it scream, which stuns the others', () => {
+    for (const rung of [3, 11]) {
+      const s = armed('soulstorm', rung);
+      s.dummy(1000, 700);
+      const other = s.dummy(1060, 760), i = s.sim.zn - 1;
+      s.sim.zstun[i] = 0;
+      let stunned = false;
+      for (let n = 0; n < 200 && !stunned; n++) { s.run(1, FIRE); stunned = s.forms(STORM.scream).length > 0 && s.sim.zstun[i]! > 0; }
+      expect(stunned, `rung ${rung}`).toBe(true);
+      expect(s.hp(other), `rung ${rung}`).toBeLessThan(1e6);
+    }
+  });
+  it('III B: soul eater merges all four souls into one massive soul', () => {
+    for (const rung of [19, 27]) {
+      const s = armed('soulstorm', rung), id = s.dummy(1040, 700);
+      s.run(1, FIRE);
+      expect(s.sim.bn, `rung ${rung}`).toBe(1);
+      expect(modes(s)[0]! & FUSED, `rung ${rung}`).toBe(FUSED);
+      s.run(40);
+      expect(1e6 - s.hp(id), `rung ${rung}`).toBeGreaterThan(80);
+    }
+  });
+  it('IV: every fifth shot in a row opens the eye on all four ways', () => {
+    for (const rung of [4, 12, 20, 28]) {
+      const s = armed('soulstorm', rung);
+      while (modes(s).length < 5 && s.sim.tick < 2000) s.run(1, FIRE);
+      expect(modes(s).map((m) => (m & OPENS) > 0), `rung ${rung}`).toEqual([false, false, false, false, true]);
+      expect(flying(s, EYE), `rung ${rung}`).toBe(1);
+      let spat = 0;
+      for (let n = 0; n < 60; n++) { s.run(1); spat = Math.max(spat, flying(s, STRAY)); }
+      expect(spat, `rung ${rung}`).toBeGreaterThan(1);
+      s.run(200);
+      expect(flying(s, EYE), `rung ${rung}`).toBe(0);
+    }
   });
   it('IV: a pause starts the row again', () => {
     const s = armed('soulstorm', 4);
     while (modes(s).length < 4 && s.sim.tick < 2000) s.run(1, FIRE);
     s.run(90);
     while (modes(s).length < 5 && s.sim.tick < 2000) s.run(1, FIRE);
-    expect(modes(s).at(-1)).toBe(0);
+    expect(modes(s).at(-1)! & OPENS).toBe(0);
   });
 });
 
@@ -331,18 +377,27 @@ describe('The claws', () => {
     s.run(120);
     expect(s.hp(id)).toBe(closed);
   });
-  it('III: whoever dies of deep wounds makes the next three hits critical', () => {
-    for (const deep of [true, false]) {
-      const s = blades('claws', 3), id = s.dummy(940, 700), other = s.dummy(945, 715);
-      swings(s, deep ? 6 : 2);
+  it('II B: prowler moves much faster while slashing', () => {
+    const run = (rung: number) => {
+      const s = blades('claws', rung), start = s.p.x;
+      for (let n = 0; n < 40; n++) { s.sim.events = []; s.sim.step([{ mx: 1, my: 0, ax: 1, ay: 0, buttons: FIRE }]); s.events.push(...s.sim.events); }
+      return { moved: s.p.x - start, modes: s.events.flatMap((e) => (e.t === 'swing' ? [e.mode ?? 0] : [])) };
+    };
+    const plain = run(2), fast = run(10);
+    expect(fast.moved).toBeGreaterThan(plain.moved * 1.18);
+    expect(fast.modes.every((m) => (m & PROWL) > 0)).toBe(true);
+  });
+  it('III: killing any enemy makes the next three hits critical, on either level II way', () => {
+    for (const rung of [3, 11]) {
+      const s = blades('claws', rung), id = s.dummy(940, 700), other = s.dummy(945, 715);
       s.sim.events = [];
       kill(s, id);
-      expect(s.sim.events.filter((e) => e.t === 'form' && e.kind === CLAWS.gulp), String(deep)).toHaveLength(deep ? 1 : 0);
+      expect(s.sim.events.filter((e) => e.t === 'form' && e.kind === CLAWS.gulp), `rung ${rung}`).toHaveLength(1);
       const from = s.events.length;
       swings(s, 5);
-      const swung = s.events.slice(from).flatMap((e) => (e.t === 'swing' ? [e.mode ?? 0] : []));
-      expect(swung).toEqual(deep ? [FED, FED, FED, 0, 0] : [0, 0, 0, 0, 0]);
-      expect(s.hp(other)).toBeLessThan(1e6);
+      const swung = s.events.slice(from).flatMap((e) => (e.t === 'swing' ? [((e.mode ?? 0) & FED) > 0] : []));
+      expect(swung, `rung ${rung}`).toEqual([true, true, true, false, false]);
+      expect(s.hp(other), `rung ${rung}`).toBeLessThan(1e6);
     }
   });
   it('III: swings into nothing do not use it up', () => {
@@ -351,17 +406,28 @@ describe('The claws', () => {
     swings(s, 4);
     expect(s.p.beat[0]).toBe(3);
   });
-  it('IV: a third claw follows and reaches those behind, only after a hit', () => {
-    const s = blades('claws', 4), far = s.dummy(1015, 700);
-    swings(s, 1); s.run(30);
-    expect(s.forms(CLAWS.blood)).toHaveLength(0);
-    s.dummy(940, 700);
-    s.p.weaponCd[0] = 0;
-    s.run(1, FIRE);
-    expect(s.forms(CLAWS.blood)).toHaveLength(0);
-    s.run(20);
-    expect(s.forms(CLAWS.blood)).toHaveLength(1);
-    expect(s.hp(far)).toBeLessThan(1e6);
+  it('III B: shredder sweeps twice as wide and hits enemies to the side', () => {
+    const narrow = blades('claws', 3), sideA = narrow.dummy(900, 750);
+    swings(narrow, 1);
+    const wide = blades('claws', 19), sideB = wide.dummy(900, 750);
+    swings(wide, 1);
+    expect(narrow.hp(sideA)).toBe(1e6);
+    expect(wide.hp(sideB)).toBeLessThan(1e6);
+    expect(wide.events.some((e) => e.t === 'swing' && ((e.mode ?? 0) & SHRED) > 0)).toBe(true);
+  });
+  it('IV: a third claw follows and reaches those behind, on all four ways', () => {
+    for (const rung of [4, 12, 20, 28]) {
+      const s = blades('claws', rung), far = s.dummy(1015, 700);
+      swings(s, 1); s.run(30);
+      expect(s.forms(CLAWS.blood), `rung ${rung}`).toHaveLength(0);
+      s.dummy(940, 700);
+      s.p.weaponCd[0] = 0;
+      s.run(1, FIRE);
+      expect(s.forms(CLAWS.blood), `rung ${rung}`).toHaveLength(0);
+      s.run(20);
+      expect(s.forms(CLAWS.blood), `rung ${rung}`).toHaveLength(1);
+      expect(s.hp(far), `rung ${rung}`).toBeLessThan(1e6);
+    }
   });
 });
 
@@ -380,6 +446,15 @@ describe('The scythe', () => {
     expect(second(9).count).toBe(6);
     expect(second(9).ratio).toBeCloseTo(1.48, 2);
   });
+  it('II B: scarecrow sweeps enemies away instead of pulling them in', () => {
+    const pull = blades('scythe', 2), a = pull.dummy(965, 700);
+    swings(pull, 1); pull.run(10);
+    const push = blades('scythe', 10), b = push.dummy(965, 700);
+    swings(push, 1); push.run(10);
+    expect(pull.sim.zx[at(pull, a)]!).toBeLessThan(965);
+    expect(push.sim.zx[at(push, b)]!).toBeGreaterThan(975);
+    expect(push.events.some((e) => e.t === 'swing' && ((e.mode ?? 0) & WARD) > 0)).toBe(true);
+  });
   it('III: whoever has almost nothing left dies, brutes and bosses do not', () => {
     for (const [type, dies] of [[Z_WALKER, true], [Z_LOOTER, true], [Z_BRUTE, false], [Z_BOSS, false]] as const) {
       const s = blades('scythe', 3), id = s.dummy(950, 700, 1e6, type);
@@ -393,22 +468,31 @@ describe('The scythe', () => {
     swings(s, 1);
     expect(s.hp(healthy)).toBeGreaterThan(0);
   });
-  it('IV: after eight of them a second blade goes round once, also behind the back', () => {
-    const s = blades('scythe', 4), front = s.dummy(1030, 700), back = s.dummy(780, 700);
-    s.p.beat[0] = (LAST.souls - 1) << 3;
-    const weak = s.dummy(950, 700);
-    s.sim.zhp[at(s, weak)] = 1e5;
-    swings(s, 1);
-    expect(dueSouls(s.p.beat[0])).toBe(LAST.souls);
-    expect(s.hp(back)).toBe(1e6);
-    const from = s.events.length;
-    swings(s, 1);
-    expect(s.events.slice(from).some((e) => e.t === 'swing' && e.mode === THROWN)).toBe(true);
-    expect(s.forms(REAPER.thrown)).toHaveLength(1);
-    s.run(LAST.parts * LAST.ticks + 10);
-    expect(s.hp(back)).toBeLessThan(1e6);
-    expect(s.hp(front)).toBeLessThan(1e6);
-    expect(s.p.beat[0]).toBe(0);
+  it('III B: grapple hooks distant enemies closer from far ahead', () => {
+    for (const rung of [19, 27]) {
+      const s = blades('scythe', rung), far = s.dummy(1090, 700);
+      swings(s, 1); s.run(12);
+      expect(s.forms(REAPER.hook), `rung ${rung}`).toHaveLength(1);
+      expect(s.hp(far), `rung ${rung}`).toBeLessThan(1e6);
+      expect(s.sim.zx[at(s, far)]!, `rung ${rung}`).toBeLessThan(1070);
+      expect(s.events.some((e) => e.t === 'swing' && ((e.mode ?? 0) & HOOKED) > 0), `rung ${rung}`).toBe(true);
+    }
+  });
+  it('IV: after eight kills a second blade goes round once, on all four ways', () => {
+    for (const rung of [4, 12, 20, 28]) {
+      const s = blades('scythe', rung), front = s.dummy(1030, 700), back = s.dummy(780, 700);
+      for (let k = 0; k < LAST.souls; k++) kill(s, s.dummy(1300, 700, 1));
+      expect(dueSouls(s.p.beat[0]), `rung ${rung}`).toBe(LAST.souls);
+      expect(s.hp(back), `rung ${rung}`).toBe(1e6);
+      const from = s.events.length;
+      swings(s, 1);
+      expect(s.events.slice(from).some((e) => e.t === 'swing' && ((e.mode ?? 0) & THROWN) > 0), `rung ${rung}`).toBe(true);
+      expect(s.forms(REAPER.thrown), `rung ${rung}`).toHaveLength(1);
+      s.run(LAST.parts * LAST.ticks + 10);
+      expect(s.hp(back), `rung ${rung}`).toBeLessThan(1e6);
+      expect(s.hp(front), `rung ${rung}`).toBeLessThan(1e6);
+      expect(dueSouls(s.p.beat[0]), `rung ${rung}`).toBe(0);
+    }
   });
 });
 
@@ -430,14 +514,9 @@ describe('Many weak or few tough zombies', () => {
       return n;
     });
     fair((shift) => {
+      const s = shifted(blades('scythe', 4), shift);
       let n = 0;
-      for (let seed = 0; seed < 60; seed++) {
-        const s = shifted(blades('scythe', 4), shift);
-        s.sim.rng.state = seed * 7919 + 1;
-        for (let k = 0; k < 4; k++) s.sim.zhp[at(s, s.dummy(950, 690 + k * 5))] = 1e5;
-        swings(s, 1);
-        n += dueSouls(s.p.beat[0]);
-      }
+      for (let k = 0; k < 400; k++) { s.p.beat[0] = 0; kill(s, s.dummy(950, 700, 1)); n += dueSouls(s.p.beat[0]); }
       return n;
     });
   });

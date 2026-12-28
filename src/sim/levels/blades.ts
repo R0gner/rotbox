@@ -29,8 +29,8 @@ export const LOPPED = 0.6;
 const PUSH = 1.7;
 /** Bulk Discount: more for everybody after the first, and at most. duel: for the only one there is */
 export const BULK = { each: 0.12, most: 0.6, duel: 1.15 };
-/** The leap: how hard it pushes ahead, which comes to about 40, further and wider cuts */
-export const KING = { every: 3, push: 370, range: 22, arc: 3.2, invuln: 0.1 };
+/** The leap: how hard it pushes ahead, which comes to about 40, further and wider cuts. duel: harder, since wide is worth nothing there */
+export const KING = { every: 3, push: 370, range: 22, arc: 3.2, invuln: 0.1, duel: 1.5 };
 
 /** Paper Cut: seconds until it hurts again, and share of the first. duel: share in the arena */
 export const PAPER = { after: 0.5, damage: 0.4, duel: 0.5 };
@@ -135,12 +135,13 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'many', preview: { after: 1 }, facts: { often: KING.every, arc: KING.arc },
+        purpose: 'many', preview: { after: 1 }, facts: { often: KING.every, arc: KING.arc }, duel: { hit: KING.duel },
         power: [1.69, 1.26, 1.49, 1.16],
         attack(s) { nth(s, 4, KING.every, LEAP); },
         shape(s) {
           if (!(s.mode & LEAP)) return;
           s.def.range! += KING.range; s.def.arc = KING.arc;
+          if (s.sim.arena) s.boost *= KING.duel;
         },
         swung(s) {
           const { p } = s;

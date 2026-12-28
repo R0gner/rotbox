@@ -36,8 +36,8 @@ const ARRIVES = 20, MARK = 21;
 
 /** How fast a star comes back */
 const BACK = { speed: 900 };
-/** Pinball: so many more after the first */
-export const PINBALL = { passes: 3 };
+/** Pinball: so many more after the first. duel: there is hardly anybody to jump on to, so every hit is harder */
+export const PINBALL = { passes: 2, duel: 1.2 };
 /** Stars that lie there: at most so many, within reach of the hand and this close to the line of the throw, how many come along, share of the damage */
 const CHART = { most: 8, reach: 340, aside: 120, along: 4, damage: 0.6, speed: 860, range: 420, cone: 0.3 };
 /** It saws on in the first one: so many times, share of the hit, seconds between them */
@@ -48,7 +48,7 @@ export const LINES = { every: 5, places: 6, half: 12, damage: 0.5, duel: 0.4 };
 /** Seconds one is held */
 export const PIN = { seconds: 0.35, duel: 0.4 };
 /** The third one in the same body goes off: for how long they stick, how far, damage. duel: share in the arena */
-export const BANG = { hits: 3, seconds: 5, r: 80, damage: 1.35, duel: 0.5 };
+export const BANG = { hits: 3, seconds: 5, r: 80, damage: 1.35, duel: 0.9 };
 /** How much harder it hits whoever has hardly any health left. duel: share on top */
 export const COFFIN = { most: 1, duel: 0.5 };
 /** So many to all sides */
@@ -57,11 +57,11 @@ export const DANDY = { every: 4, seeds: 9 };
 /** Axes in the ground: at most so many, how close one has to come */
 const STUCK = { most: 6, reach: 36 };
 /** Where it ends it rolls on: how far, how fast, share of the damage */
-export const ROLL = { range: 190, speed: 430, damage: 0.5 };
+export const ROLL = { range: 190, speed: 430, damage: 0.35 };
 /** Every axe missing in the hand makes the next one so much harder, two at most */
 export const POCKETS = 0.25;
 /** Where it ends everybody gets something: how far, share of the damage */
-export const FLOP = { r: 80, damage: 0.35, knock: 160, duel: 0.4 };
+export const FLOP = { r: 80, damage: 0.15, knock: 160, duel: 0.5 };
 /** The giant axe: damage, speed, range, push and how wide it is */
 export const RAGNAROK = { every: 3, damage: 1.1, speed: 430, range: 430, knock: 260, bulk: 32 };
 
@@ -71,8 +71,8 @@ export const HOVER = { ticks: 36, every: 12, r: 52, damage: 0.4, duel: 0.5 };
 const YOYO = { faster: 1.3 };
 /** How much of the steps of its owner it follows, in units per second */
 export const LEASH = { speed: 230 };
-/** How big the wheel is, usually 20 */
-export const FERRIS = { girth: 32 };
+/** How big the wheel is, usually 20. duel: one opponent is no more often in its way, so it hits harder */
+export const FERRIS = { girth: 32, duel: 1.3 };
 /** The shadow around the owner: how far away, how wide, turns, a cut every so many ticks */
 export const MOON = { away: 70, r: 32, turn: 6.5, every: 8, damage: 0.28, duel: 0.5 };
 
@@ -306,11 +306,14 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         power: 1.25,
         ends: comesBack,
         due(sim, d) { if (d.kind === ARRIVES) regain(sim, sim.players[d.by]!, 'shuriken'); },
-        or: { purpose: 'many', facts: { passes: PINBALL.passes }, stats: { pierce: PINBALL.passes }, power: 0.94 },
+        or: {
+          purpose: 'many', facts: { passes: PINBALL.passes }, duel: { hit: PINBALL.duel }, stats: { pierce: PINBALL.passes }, power: 1.12,
+          shape(s) { if (s.sim.arena) s.boost *= PINBALL.duel; },
+        },
       },
       {
         purpose: 'reach', preview: { after: 3 }, facts: { extra: [CHART.along, CHART.damage], reach: CHART.reach, lasts: ZONES.star.life },
-        power: [1.41, 1],
+        power: [1.41, 1.15],
         attack: chart,
         ends(sim, b) {
           // Whoever has a star that comes back finds only those here that missed
@@ -329,7 +332,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       },
       {
         purpose: 'many', preview: { after: 4 }, facts: { often: LINES.every, extra: [1, LINES.damage], targets: LINES.places }, duel: { extra: [1, LINES.damage * LINES.duel], targets: null },
-        power: [1.41, 1.06, 1.08, 0.91],
+        power: [1.41, 1.21, 1.08, 1.1],
         attack: constellation,
         hit(sim, b, z) { sign(sim, b, sim.zx[z]!, sim.zy[z]!); return false; },
         meets(sim, b, o) { sign(sim, b, o.x, o.y); },
@@ -413,18 +416,18 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         power: 1.3,
         ends(sim, b) { const { x, y } = spot(sim, b); lay(sim, 'axe', sim.bowner[b]!, x, y, STUCK.most); },
         carried: pickUp,
-        or: { purpose: 'reach', facts: { extra: [1, ROLL.damage], reach: WEAPONS.axe.range! + ROLL.range }, power: 1.12, stops: rollsOn },
+        or: { purpose: 'reach', facts: { extra: [1, ROLL.damage], reach: WEAPONS.axe.range! + ROLL.range }, power: 1.2, stops: rollsOn },
       },
       {
         purpose: 'one', preview: { rounds: 2 }, facts: { most: POCKETS * 2 },
-        power: [1.3, 0.85],
+        power: [1.3, 1.02],
         attack(s) { const n = missing(s); s.mode |= n > 1 ? GONE2 : n ? GONE1 : 0; },
         shape(s) { s.boost *= angry(s.mode); },
-        or: { purpose: 'many', facts: { often: 1, extra: [1, FLOP.damage], radius: FLOP.r }, duel: { extra: [1, FLOP.damage * FLOP.duel] }, power: [1.06, 0.9], ends: flops },
+        or: { purpose: 'many', facts: { often: 1, extra: [1, FLOP.damage], radius: FLOP.r }, duel: { extra: [1, FLOP.damage * FLOP.duel] }, power: [1.33, 1.22], ends: flops },
       },
       {
         purpose: 'many', preview: { after: 2 }, facts: { often: RAGNAROK.every, hit: RAGNAROK.damage, reach: RAGNAROK.range, radius: RAGNAROK.bulk },
-        power: [1.67, 1.6, 2.02, 1.87],
+        power: [1.67, 1.72, 2.2, 2.05],
         attack(s) { nth(s, 4, RAGNAROK.every, GIANT); },
         shape(s) {
           if (!(s.mode & GIANT)) return;
@@ -446,7 +449,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       {
         purpose: 'move', facts: { often: 'walking' },
         power: [1.86, 1.14], fly: follows,
-        or: { purpose: 'many', facts: { radius: FERRIS.girth }, stats: { girth: FERRIS.girth }, attack(s) { s.mode |= WIDE; }, power: [1.13, 0.89] },
+        or: { purpose: 'many', facts: { radius: FERRIS.girth }, duel: { hit: FERRIS.duel }, stats: { girth: FERRIS.girth }, attack(s) { s.mode |= WIDE; }, shape(s) { if (s.sim.arena) s.boost *= FERRIS.duel; }, power: [1.13, 0.89] },
       },
       {
         purpose: 'many', preview: { who: 'around', seconds: 2.6 }, facts: { extra: [1, MOON.damage], reach: MOON.away + MOON.r }, duel: { extra: [1, MOON.damage * MOON.duel] },

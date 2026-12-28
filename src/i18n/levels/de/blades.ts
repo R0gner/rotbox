@@ -7,7 +7,7 @@ export const blades: LevelTexts = {
       or: { name: 'Zweisamkeit', line: 'Triffst du nur einen, geht es viel tiefer.', lineArena: 'Jeder Hieb geht tiefer.', what: 'Ist nur ein Gegner in Reichweite, macht dein Hieb die Hälfte mehr Schaden. In der Menge ist er ein Hieb wie jeder andere.', arena: 'Es gibt nur einen Gegner, also macht jeder Hieb etwas mehr Schaden.', sounds: { form2: 'nur ihr zwei' } } },
     { name: 'Entwaffnend', line: 'Wen du triffst, der beißt viel schwächer.', lineArena: 'Jeder Hieb stößt sie weiter weg.', what: 'Wer deinen Hieb überlebt, verliert einen Arm, und jeder seiner Bisse tut von da an viel weniger weh.', arena: 'Dort beißt niemand, dafür stoßen deine Hiebe viel stärker.', sounds: { form1: 'ein Arm fällt' },
       or: { name: 'Mengenrabatt', line: 'Je mehr du auf einmal triffst, desto tiefer.', lineArena: 'Jeder Hieb geht tiefer.', what: 'Jeder weitere in Reichweite macht denselben Hieb für alle schmerzhafter.', arena: 'Es gibt keine Menge, also macht jeder Hieb etwas mehr Schaden.', sounds: { form3: 'viele auf einmal' } } },
-    { name: 'König des Dschungels', line: 'Jeder dritte Hieb springt mitten hindurch.', what: 'Jeder dritte Hieb ist doppelt so breit und reicht weiter. Im Vorwärtsgehen springst du mit, wer steht, bleibt am Platz.', sounds: { mode16: 'Sprung' } },
+    { name: 'König des Dschungels', line: 'Jeder dritte Hieb springt mitten hindurch.', what: 'Jeder dritte Hieb ist doppelt so breit und reicht weiter. Im Vorwärtsgehen springst du mit, wer steht, bleibt am Platz.', arena: 'Jeder dritte Hieb ist doppelt so breit, reicht weiter und macht um die Hälfte mehr Schaden. Im Vorwärtsgehen springst du mit.', sounds: { mode16: 'Sprung' } },
   ],
   katana: [
     {},
@@ -20,7 +20,7 @@ export const blades: LevelTexts = {
   shuriken: [
     {},
     { name: 'Bumerang', line: 'Jeder Stern, der trifft, kommt zurück.', what: 'Ein Stern, der jemanden getroffen hat, fliegt zurück in deine Hand und kann wieder geworfen werden. So lädst du kaum noch nach.', sounds: { form1: 'zurück in der Hand' },
-      or: { name: 'Flipper', line: 'Sterne springen noch zu vielen weiter.', what: 'Ein Stern springt viel öfter von einem Gegner zum nächsten, bevor es mit ihm vorbei ist.', arena: 'Ein Stern springt viel öfter weiter, wenn noch jemand da ist.' } },
+      or: { name: 'Flipper', line: 'Sterne springen noch zu vielen weiter.', lineArena: 'Deine Sterne treffen härter.', what: 'Ein Stern springt viel öfter von einem Gegner zum nächsten, bevor es mit ihm vorbei ist.', arena: 'Hier ist kaum jemand zum Weiterspringen, deshalb macht jeder Treffer etwas mehr Schaden.' } },
     { name: 'Nachzügler', line: 'Liegende Sterne fliegen beim Wurf mit.', what: 'Sterne bleiben am Ende ihres Flugs eine Weile liegen. Wirf an ihnen vorbei, und sie fliegen auf dasselbe Ziel. Wer zurück in die Hand fliegt, bleibt nicht liegen.', sounds: { form2: 'löst sich' },
       or: { name: 'Kreissäge', line: 'Im ersten Getroffenen sägt der Stern weiter.', what: 'Wen ein Stern als Ersten trifft, den sägt er einen Moment lang weiter, während er schon zum Nächsten fliegt.', sounds: { form4: 'sägt weiter' } } },
     { name: 'Sternbild', line: 'Jeder fünfte Wurf zieht Linien aus Licht.', what: 'Jeder fünfte Wurf verbindet die letzten Treffer deiner Sterne mit Linien aus Licht. Sie schneiden jeden, der darauf steht.', sounds: { mode16: 'fünfter Wurf', form3: 'eine Linie' } },
@@ -36,7 +36,7 @@ export const blades: LevelTexts = {
   axe: [
     {},
     { name: 'Ostereier', line: 'Lauf über eine Axt, und du hast sie wieder.', what: 'Deine Äxte bleiben liegen, wo sie landen. Lauf über eine, und du hast sie sofort wieder in der Hand, ohne Nachladen.', sounds: { form1: 'aufgehoben' },
-      or: { name: 'Purzelbaum', line: 'Wo sie landet, rollt sie noch weiter.', what: 'Wo ihr Flug endet, rollt die Axt weiter durch alle, die im Weg stehen, für die Hälfte des Schadens. Nur Wände halten sie auf.', sounds: { form2: 'rollt weiter' } } },
+      or: { name: 'Purzelbaum', line: 'Wo sie landet, rollt sie noch weiter.', what: 'Wo ihr Flug endet, rollt die Axt weiter durch alle, die im Weg stehen, für ein Drittel des Schadens. Nur Wände halten sie auf.', sounds: { form2: 'rollt weiter' } } },
     { name: 'Letztes Hemd', line: 'Je weniger Äxte du hast, desto härter.', what: 'Jede Axt, die dir in der Hand fehlt, macht den nächsten Wurf härter. Die letzte trifft am härtesten.', sounds: { mode4: 'eine fehlt', mode8: 'zwei fehlen' },
       or: { name: 'Bauchklatscher', line: 'Wo sie landet, trifft es alle drumherum.', what: 'Wo die Axt am Ende ankommt, werden alle ringsum verletzt und weggestoßen.', sounds: { form3: 'Platsch' } } },
     { name: 'Ragnarök', line: 'Jede dritte Axt ist riesig und rollt.', what: 'Jede dritte Axt ist so groß wie du und rollt durch alle, die im Weg stehen.', sounds: { mode16: 'die Riesenaxt' } },
@@ -46,7 +46,7 @@ export const blades: LevelTexts = {
     { name: 'Standmixer', line: 'Am Ende steht er still und schneidet weiter.', what: 'Er bleibt am weitesten Punkt kurz stehen und zerschneidet alle um sich herum dreimal, bevor er zurückkommt.', sounds: { form1: 'schwebt' },
       or: { name: 'Jo-Jo', line: 'Kaum ist er zurück, wirfst du ihn wieder.', what: 'Er hat es eilig nach Hause, und sobald du ihn fängst, kannst du ihn ohne Warten wieder werfen.', sounds: { form2: 'gefangen' } } },
     { name: 'Gassi gehen', line: 'Er folgt deinen Schritten durch die Luft.', what: 'Geh seitwärts, um seine Bahn zu biegen, solange er hinausfliegt. Wo er in der Luft stehen bleibt, kannst du ihn herumführen.',
-      or: { name: 'Riesenrad', line: 'Der Stern ist viel größer.', what: 'Ein viel größerer Stern, der auch alle erwischt, die nur nah an seiner Bahn stehen.' } },
+      or: { name: 'Riesenrad', line: 'Der Stern ist viel größer.', what: 'Ein viel größerer Stern, der auch alle erwischt, die nur nah an seiner Bahn stehen.', arena: 'Ein viel größerer Stern, dem man schwerer ausweicht und der härter trifft.' } },
     { name: 'Schwarzer Mond', line: 'Im Flug umkreist dich sein Schatten.', what: 'Solange er unterwegs ist, kreist sein Schatten um dich und schneidet, wer dir nahe kommt.' },
   ],
   vanish: [

@@ -188,7 +188,7 @@ Arena: against somebody who attacks, Iron Guard does a quarter of a cut on top. 
 | III B | Bulk Discount | For everybody else it hits the same cut does 12 % more to all of them, 60 % at most | a price tag on the blade; yellow strokes, more the more are hit | three chops and a small bell |
 | IV | **Jungle King** | Every third cut goes twice as wide and reaches further. Whoever walks ahead leaps about 40 with it, whoever stands or walks back is never moved | a black blade with a green edge that leaves leaves of light | a drum with every leap |
 
-Arena: everybody is alone there, so Quality Time and Bulk Discount do 15 % more with every cut. Nobody bites, so Disarming pushes 1.7 times as hard.
+Arena: everybody is alone there, so Quality Time and Bulk Discount do 15 % more with every cut. Nobody bites, so Disarming pushes 1.7 times as hard. The leap does 1.5 times the damage.
 
 **katana**, finished
 
@@ -206,21 +206,25 @@ Arena: Paper Cut and the petals do half.
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Open Wounds | The same victim bleeds more with every hit, up to 5 times; bleeding stops when it is left alone for 2 s | drops that fall ever faster | the scratches get wetter |
-| III | Feast | Killing somebody who bleeds 5 times makes the next 3 swings that hit certain criticals. No health for it: the claws heal enough | red drops fly back into the claws | a gulp |
+| II | Open Wounds | The same victim bleeds more with every hit, up to 5 times; bleeding stops when it is left alone for 2 s | crimson beads on the wrist; drops that fall ever faster | the scratches get wetter |
+| II B | Prowler | You move 28 % faster while slashing | gold feral bands on the wrist; speed streaks behind your feet while slashing | a brisk forward swipe |
+| III | Feast | Killing any enemy makes the next 3 swings that hit certain criticals | fang-ring in the palm; red drops fly back into the claws | a gulp |
+| III B | Shredder | Every swipe sweeps twice as wide (195°) | splayed outer spurs; wide sweeping crimson arcs across the front | four tearing swipes at once |
 | IV | **Elder Blood** | The blood on the ground comes along: every hit pulls it together to a third claw that strikes 0.2 s later, or right with the next swing, twice as far, up to 6 of them at 40 % | four long cuts of blood in front of the real ones | an echo of every scratch, an octave lower |
 
-Arena: opponents do not bleed, the third claw does half.
+Arena: opponents do not bleed (Open Wounds hits 25 % harder instead), Feast makes every third swipe critical, the third claw does half.
 
 **scythe**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Harvest | The more it pulls in at once, the more the next swing does: 8 % per head, 6 at most | ears of pale light on the blade, one per head | the pull gets a deeper voice |
-| III | Reaper's Due | Whoever has less than 15 % health left after a swing dies, brutes and bosses excepted | a thin skull over them for a moment | a bell, once per swing |
-| IV | **Last Harvest** | A due soul stays with the blade: with 8 of them the next swing sends a second blade once around its owner, over everybody within 168. The scythe itself stays in the hand | a blade of red moonlight with souls behind it, before that a small flame for every soul | wind, and the bell rung three times |
+| II | Harvest | The more it pulls in at once, the more the next swing does: 8 % per head, 6 at most | golden sheaf-band; ears of pale light on the blade, one per head | the pull gets a deeper voice |
+| II B | Scarecrow | No longer pulls enemies in: sweeps them strongly away instead | pale wind-guard fins; bright outward sweep arcs | a crisp gust away |
+| III | Reaper's Due | Whoever has less than 15 % health left after a swing dies, brutes and bosses excepted | pale bead near the grip; a thin skull over them for a moment | a bell, once per swing |
+| III B | Grapple | Every swing casts a spectral hook 240 ahead that hurts up to 4 for 45 % and pulls them in | silver chain links near the grip; a hooked line shooting ahead and pulling back | a rattling chain snap |
+| IV | **Last Harvest** | Every kill leaves a soul with the blade: with 5 of them the next swing sends a second blade once around its owner, over everybody within 168. The scythe itself stays in the hand | a blade of red moonlight with souls behind it, before that a small flame for every soul | wind, and the bell rung three times |
 
-Arena: nobody is finished off, so there are no souls and no second blade.
+Arena: Reaper's Due hits 25 % harder instead of finishing off, Grapple pulls opponents closer, Last Harvest sends the moonlight blade on every fifth swing at half damage.
 
 ### Shields
 
@@ -281,12 +285,12 @@ Arena: the walls of the castle stay for 2 s, and the plough pushes opponents as 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Boomerang | A star that has hit somebody comes back into the hand, its shot is not used up | a red bow; a curved way back | a small catch |
-| II B | Pinball | A star passes on through 3 more | three coloured bumpers; a pink streak | a higher bell with every throw |
+| II B | Pinball | A star passes on through 2 more | three coloured bumpers; a pink streak | a higher bell with every throw |
 | III | Stragglers | Stars stay for 5 s where they end, 8 at most. A throw past them makes up to 4 fly at the same target, for 60 %. Those that come back to the hand do not stay | a small star beside the big one; they glitter on the ground | a chime when they come loose |
 | III B | Circular Saw | The first one a star hits is cut twice more, 35 % each, while the star flies on | teeth all around; sparks where it saws | a short rasp |
 | IV | **Constellation** | Every fifth throw draws lines between the last 6 places where stars have hit somebody in the last 3 s: whoever stands on a line is cut. It waits until there are two places | thin lines of blue light with the stars at their corners | a string plucked per line |
 
-Arena: the lines do 40 %, the saw 20 % instead of 35 %.
+Arena: the lines do 40 %, the saw 20 % instead of 35 %, and every star of Pinball 20 % more.
 
 **kunai**, finished
 
@@ -298,19 +302,19 @@ Arena: the lines do 40 %, the saw 20 % instead of 35 %.
 | III B | Coffin Nail | The less health somebody has left, the harder it hits, up to twice | a small coffin on the blade; a violet stroke once it is more than half | a hammer on wood |
 | IV | **Dandelion** | Every fourth throw flies out to all sides, 9 more than usual. Flying Thunder of before needed an ability that not everybody has | yellow seals; a ring of seeds | a gust, then many small whistles |
 
-Arena: a hit holds for 0.4 s as often as `daze()` allows, the firecracker does half, Coffin Nail adds 50 % at most, and every hit gives back one kunai, since nobody dies twice.
+Arena: a hit holds for 0.4 s as often as `daze()` allows, the firecracker does 90 %, Coffin Nail adds 50 % at most, and every hit gives back one kunai, since nobody dies twice.
 
 **axe**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Egg Hunt | It stays in the ground for 7 s where it ends, 6 at most. Walking over it puts it back into the hand | a painted egg on the handle; it sticks out of the ground and shakes | wood humming |
-| II B | Cartwheel | Where its flight ends it rolls 190 further through everybody, for half of the damage. Only walls stop it | two wheels on the handle; a blue ring and dust as long as it rolls | four bumps, each softer |
+| II B | Cartwheel | Where its flight ends it rolls 190 further through everybody, for 35 % of the damage. Only walls stop it | two wheels on the handle; a blue ring and dust as long as it rolls | four bumps, each softer |
 | III | Empty Pockets | Every axe missing in the hand makes the next one 25 % harder. Whoever never runs out goes round in threes | a patch on the handle; the axe burns, more the fewer are left | a deeper breath with every throw |
-| III B | Belly Flop | Where it ends everybody within 80 gets 35 % of the damage and is pushed | drops on the blade; a ring of water | a splash |
+| III B | Belly Flop | Where it ends everybody within 80 gets 15 % of the damage and is pushed | drops on the blade; a ring of water | a splash |
 | IV | **Ragnarok** | Every third axe is as big as its owner and rolls through everybody | a giant axe of ice and iron, a furrow in the ground | a horn, then many whistles |
 
-Arena: the splash does 40 %.
+Arena: the splash does half.
 
 **fuma**, finished
 
@@ -322,7 +326,7 @@ Arena: the splash does 40 %.
 | III B | Ferris Wheel | It is 1.6 times as wide | a coloured cabin on every arm, four lights that go around | slow, deep swooshes |
 | IV | **Black Moon** | While it is out, a shadow of it circles its owner, 70 away, and does 28 % to whoever is close | black with a white rim like an eclipse | two hums that beat against each other |
 
-Arena: the cuts on the spot and the shadow do half.
+Arena: the cuts on the spot and the shadow do half, the Ferris Wheel does 30 % more.
 
 **molotov**, finished
 
@@ -402,21 +406,25 @@ Arena: nobody runs away in fear, that bolt hits 1.35 times as hard and throws ba
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Chatterer | The skull bites everybody it passes a second time, for 30 % | a jaw that moves | teeth |
-| III | Company | The skull of a killed zombie joins the flying one, up to 3 per shot, a quarter as strong | a row of skulls | the teeth of all of them |
+| II | Chatterer | The skull bites everybody it passes a second time, for 30 % | brass jaw-clasp on the shaft; a jaw that moves | teeth |
+| II B | Bloodhound | Skulls fly 740 far and turn sharply to hunt targets down | amber collar and fangs; warm gold tracking streak | a higher hunting howl |
+| III | Company | The skull of a killed zombie joins the flying one, up to 3 per shot, a quarter as strong | small side skulls near the grip; a row of skulls | the teeth of all of them |
+| III B | Grasping Hands | Every skull leaves skeletal hands in the ground (3 at most, 3.5 s, radius 78) that slow by 50 % | bone fingers on the collar; a cold grave ring with reaching hands | gravel and clacking bones |
 | IV | **Lich Lord** | The skulls come back instead of being lost: up to 6 keep watch and bite whoever comes close, the next shot sends all of them | a crown of skulls that circles the owner | a low choir that gets fuller |
 
-Arena: nobody joins.
+Arena: nobody joins (Company hits 25 % harder instead), Grasping Hands hits 20 % harder and slows opponents.
 
 **soulstorm**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Undertow | Souls that find nobody come back and wait around the caster, 8 at most. They leave by themselves for whoever comes within 210 | souls going round | a sigh |
-| III | Lament | Four souls in one body make it scream: everybody within 95 is hurt and stops for 0.6 s | rings of sound, a face that is all mouth | a scream, not loud |
+| II | Undertow | Souls that find nobody come back and wait around the caster, 8 at most. They leave by themselves for whoever comes within 210 | teal soul beads on the shaft; souls going round | a sigh |
+| II B | Will-o'-Wisp | Souls stream 820 far in a tight focused jet | lantern prongs on the shaft; long pale cyan streaks | a higher focused choir |
+| III | Lament | Four souls in one body make it scream: everybody within 95 is hurt and stops for 0.6 s | screaming skull medallion; rings of sound, a face that is all mouth | a scream, not loud |
+| III B | Soul Eater | All four souls fuse into one giant soul with 3.4 times the damage and heavy knockback | violet devourer ring; one massive glowing soul | a deep heavy chord |
 | IV | **Eye of the Storm** | Every fifth shot in a row, about 2 s of holding the button, opens an eye: a whirl that moves slowly ahead for 3 s, pulls at everybody and spits a soul every 0.3 s | a green whirl with an eye | wind that keeps growing |
 
-Arena: the scream needs a crowd.
+Arena: Lament hits 25 % harder instead of screaming.
 
 ### Bows
 
@@ -856,7 +864,7 @@ What several packages need and what is therefore built centrally: numbers per le
 
 ## Two forms to choose from
 
-A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, smg, shotgun, rifle, launcher, minigun, bat, sledge, chainsaw, sword, machete, katana, shuriken, kunai, axe, fuma, bow, wand and the four shields. Every other weapon has one form per level, and nothing about it changes.
+A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, smg, shotgun, rifle, launcher, minigun, bat, sledge, chainsaw, sword, machete, katana, shuriken, kunai, axe, fuma, bow, wand, skullstaff, soulstorm, claws, scythe and the four shields. Every other weapon has one form per level, and nothing about it changes.
 
 ### A choice at a glance
 
@@ -953,6 +961,7 @@ To look at all five of a weapon at once: `SHEET=smg OUT=<folder> npx playwright 
 | `push` | factor on how hard it pushes back | Headwind |
 | `walk` | factor on the walking speed as long as the occasion lasts; `move` is the speed while drawing | Reverse Gear |
 | `spread`, `strikes`, `weak` | factor on the spread, hits up to so many times, takes more from everybody | Lawn Sprinkler, Hornet, Open Season |
+| `below` | below this share of health | Reaper's Due |
 | `stun`, `bosses` | seconds, and what is left of it on bosses, `'none'` if nothing | Rug Pull |
 | `guard`, `through`, `friends`, `wears`, `shares`, `rest`, `strength`, `full`, `blocks` | shields only | |
 
@@ -1007,7 +1016,6 @@ Every group is one name for all of its files, and nobody else writes there:
 | Group | Weapons still with one form |
 |---|---|
 | `fire` | flamer, torch, flaregun, sprayer, molotov, dragon |
-| `undead` | skullstaff, soulstorm, claws, scythe |
 | `hunt` | crossbow, tribow |
 | `support` | hammer, trap, defib |
 

@@ -7,7 +7,7 @@ export const blades: LevelTexts = {
       or: { name: 'Quality Time', line: 'A cut that hits only one goes far deeper.', lineArena: 'Every cut goes deeper.', what: 'If only one opponent is within reach, your cut does half as much damage again. In a crowd it is a cut like any other.', arena: 'There is only one opponent to cut, so every cut does a little more damage.', sounds: { form2: 'just the two of you' } } },
     { name: 'Disarming', line: 'Whoever you cut bites much weaker.', lineArena: 'Every cut shoves them further away.', what: 'Whoever survives your cut loses an arm, and from then on every bite of theirs hurts much less.', arena: 'Nobody bites there, so your cuts push much harder instead.', sounds: { form1: 'an arm comes off' },
       or: { name: 'Bulk Discount', line: 'The more you hit at once, the deeper it cuts.', lineArena: 'Every cut goes deeper.', what: 'Everybody else within reach makes the same cut do more damage to all of them.', arena: 'There is no crowd to cut, so every cut does a little more damage.', sounds: { form3: 'many at once' } } },
-    { name: 'Jungle King', line: 'Every third cut leaps right through them.', what: 'Every third cut is twice as wide and reaches further. Walk ahead, and you leap along with it; stand still, and you stay where you are.', sounds: { mode16: 'leap' } },
+    { name: 'Jungle King', line: 'Every third cut leaps right through them.', what: 'Every third cut is twice as wide and reaches further. Walk ahead, and you leap along with it; stand still, and you stay where you are.', arena: 'Every third cut is twice as wide, reaches further and does half as much damage again. Walk ahead, and you leap along with it.', sounds: { mode16: 'leap' } },
   ],
   katana: [
     {},
@@ -20,7 +20,7 @@ export const blades: LevelTexts = {
   shuriken: [
     {},
     { name: 'Boomerang', line: 'Every star that hits comes back to you.', what: 'A star that has hit somebody flies back into your hand and can be thrown again, so you hardly ever reload.', sounds: { form1: 'back in the hand' },
-      or: { name: 'Pinball', line: 'Stars jump on to many more of them.', what: 'A star jumps on from one opponent to the next far more often before it is spent.', arena: 'A star jumps on far more often, if there is somebody else to jump to.' } },
+      or: { name: 'Pinball', line: 'Stars jump on to many more of them.', lineArena: 'Your stars hit harder.', what: 'A star jumps on from one opponent to the next far more often before it is spent.', arena: 'There is hardly anybody to jump on to, so every hit does a little more damage.' } },
     { name: 'Stragglers', line: 'Stars on the ground join your next throw.', what: 'Stars that come to an end stay there for a while. Throw past them, and they fly at the same target. Stars that come back to your hand do not stay.', sounds: { form2: 'comes loose' },
       or: { name: 'Circular Saw', line: 'Your star saws on in the first one it hits.', what: 'The first one a star hits is cut again and again for a moment, while the star flies on.', sounds: { form4: 'saws on' } } },
     { name: 'Constellation', line: 'Every fifth throw links your hits with light.', what: 'Every fifth throw joins the last places your stars have hit with lines of light that cut everyone on them.', sounds: { mode16: 'fifth throw', form3: 'a line' } },
@@ -36,7 +36,7 @@ export const blades: LevelTexts = {
   axe: [
     {},
     { name: 'Egg Hunt', line: 'Walk over a thrown axe to have it back.', what: 'Your axes stay where they land. Walk over one, and it is back in your hand at once, without reloading.', sounds: { form1: 'picked up' },
-      or: { name: 'Cartwheel', line: 'Where it lands, it rolls on.', what: 'Where its flight ends the axe rolls on through everybody in its way, for half of the damage. Only walls stop it.', sounds: { form2: 'rolls on' } } },
+      or: { name: 'Cartwheel', line: 'Where it lands, it rolls on.', what: 'Where its flight ends the axe rolls on through everybody in its way, for a third of the damage. Only walls stop it.', sounds: { form2: 'rolls on' } } },
     { name: 'Empty Pockets', line: 'The fewer axes left, the harder they hit.', what: 'Every axe missing from your hand makes the next throw harder. The last one hits hardest.', sounds: { mode4: 'one is missing', mode8: 'two are missing' },
       or: { name: 'Belly Flop', line: 'It lands with a splash that hits them all.', what: 'Wherever the axe ends up, everybody around it is hurt and pushed away.', sounds: { form3: 'splash' } } },
     { name: 'Ragnarok', line: 'Every third axe is a rolling giant.', what: 'Every third axe is as big as you are and rolls through everybody in its way.', sounds: { mode16: 'the giant axe' } },
@@ -46,7 +46,7 @@ export const blades: LevelTexts = {
     { name: 'Blender', line: 'At the far end it keeps cutting on the spot.', what: 'It stops at its farthest point for a moment and cuts everyone around it three times before it comes back.', sounds: { form1: 'hovers' },
       or: { name: 'Yo-Yo', line: 'Throw it again the moment it is back.', what: 'It hurries home, and as soon as you catch it you can throw again without waiting.', sounds: { form2: 'caught' } } },
     { name: 'Walkies', line: 'It follows your steps through the air.', what: 'Walk sideways to bend its way while it flies out. Where it stands still in the air, you can lead it around.',
-      or: { name: 'Ferris Wheel', line: 'The wheel is far bigger.', what: 'A far bigger wheel that catches everybody close to its way as well.' } },
+      or: { name: 'Ferris Wheel', line: 'The wheel is far bigger.', what: 'A far bigger wheel that catches everybody close to its way as well.', arena: 'A far bigger wheel that is harder to dodge and hits harder.' } },
     { name: 'Black Moon', line: 'While it flies, its shadow circles you.', what: 'While it is out, its shadow circles you and cuts whoever comes close.' },
   ],
   vanish: [

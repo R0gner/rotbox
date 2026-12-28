@@ -821,7 +821,7 @@ export interface ZoneDef {
   damage: number;
   /** Zombies in it walk this much slower, 0..1 */
   slow: number;
-  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'shuriken' | 'axe' | 'crossbow' | 'tribow' | 'hammer' | 'defib';
+  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'skullstaff' | 'shuriken' | 'axe' | 'crossbow' | 'tribow' | 'hammer' | 'defib';
   /** It moves with its owner, and every zombie in it goes for them */
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
@@ -866,9 +866,10 @@ export const ZONES = {
   caltrops: { radius: 55, life: 5, damage: 8, slow: 0.6, source: 'leap' },
   // Where the great sword of a Dawnbringer came down, see levels/sword.ts
   hallow: { radius: 80, life: 3, damage: 0, slow: 0.35, source: 'sword' },
-  // Where the bolt of a raised spitter burst, and a bolt of the Bone Conductor that waits to be played, see levels/undead.ts
+  // Where the bolt of a raised spitter burst, a bolt of the Bone Conductor, and the grasping hands of a Skull Staff, see levels/undead.ts
   bile: { radius: 40, life: 2, damage: 3, slow: 0.25, source: 'raise' },
   note: { radius: 10, life: 7, damage: 0, slow: 0, source: 'wand' },
+  grave: { radius: 78, life: 3.5, damage: 0, slow: 0.5, source: 'skullstaff' },
   // The pool of a blood nova from level III on, see levels/undead.ts
   redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
   // A star that waits for the next throw, where one has hit somebody, and an axe in the ground, see levels/thrown.ts
