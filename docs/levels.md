@@ -220,41 +220,49 @@ Against zombies every hit wears the shield down, also one that is not blocked or
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Quick Hand | After a perfect block the other hand strikes at once, and the pause after that strike is half as long | a polished rim; light runs along the arm that is about to strike | a bright ring |
-| III | Discus | Letting go within half a second after a perfect block throws it: it hits up to 3 and is back after 0.48 s, until then it cannot be raised. With nobody in reach it stays on the arm | it flies flat and spinning; a bow of light runs out as long as it could be thrown | a humming disc, the hand that takes it |
-| IV | **Echo** | Every perfect block is stored, up to 3: a thrown buckler strikes a ring at each stop, stronger per stored block, that stuns for half a second | a silver mirror with up to 3 rings on it | the stored blocks as a chord of one, two or three notes |
+| II | Riposte | After a perfect block the other hand strikes at once | a polished rim; light runs along the arm that is about to strike | a bright ring |
+| II B | Tortoise | Raised, it blocks from every side. 0.93 of the strength of II | plates of a shell all around the knight; a spark on the side it was hit | a knock on a hollow shell |
+| III | Discus | Letting go once it was up for half a second throws it: it hits up to 3 of those ahead and is back after 0.48 s, until then it cannot be raised. With nobody in reach it stays on the arm | it flies flat and spinning; a bow of light runs out as long as it can be thrown | a humming disc, the hand that takes it |
+| III B | Right Hook | A perfect block hits whoever attacked and throws them back | a fist of iron in the middle, a wedge of light and a star where it lands | iron on a jaw |
+| IV | **Echo** | A perfect block sends out a ring, 115 around, that stuns for 0.8 s and hurts a little. The next one after 2 s | a silver mirror that is bright when it can ring | a chord that fades |
 
-Arena: the disc and its rings do half the damage.
+Arena: the disc and the ring do half the damage, the punch 0.4. A shield that pays somebody back does not do it again for their thorns.
 
 **kite**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Standard | The knight and friends behind the raised shield take a fifth less, from all sides | a pennant; a soft blue wedge behind the shield | the cloth cracks when it goes up |
-| III | Phalanx | Standing still with it raised for 1 s plants it: nothing pushes any more, and biters fall back twice as far | three feet grow out at the bottom and dig in | a dull ram into the ground |
-| IV | **Lionheart** | A planted shield stores what it blocks. Letting go, walking on or a broken shield sends a lion of light ahead, 260 far, the fuller the harder. Below 15 % there is none | a golden lion whose eyes fill up, a bow shows how far | a roar |
+| II | Umbrella | Raised, whatever still gets through does a third less to the knight, from all sides, and a fifth less to friends within 150 | blue cloth on the arm, and a canopy of it over whoever is behind | the cloth cracks when it goes up |
+| II B | Featherweight | Raised, it does not slow down | two feathers at the back, a breath of air when it goes up | a gust |
+| III | Breakwater | Standing still with it raised for 0.5 s: nothing pushes any more, and biters fall back 2.5 times as far | feet grow out at the bottom and dig in | a dull ram into the ground |
+| III B | Thunder Block | Every block hits up to 8 ahead, 120 far | a bolt of brass across the front, a front of pressure as wide as it hits | a clap that rolls away |
+| IV | **Lionheart** | It stores what it blocks. Letting go or a broken shield sends a lion of light ahead, 260 far, the fuller the harder. Below 15 % there is none | a golden lion whose eyes fill up, a bow shows how far | a roar |
 
-Arena: the lion does half the damage.
+Arena: thunder and the lion do half the damage, and nobody falls back twice as far.
 
 **spiked**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Barbs | Biters keep a spike: 3 s of damage, up to 3 at once | hooks on the spikes; one sticks in them | a snap |
-| III | Porcupine | Every eighth blocked hit, whatever it was, shoots 7 spikes ahead as a fan. They stick as well | the spikes grow with every hit | a crossbow, many times |
-| IV | **Iron Maiden** | The bash shuts in the closest one it hits: held for 2 s, and whatever is done to it is done to 8 neighbours too, at a third. The shield can be used meanwhile | two halves of black iron with a red glow inside | iron doors |
+| II | Fishhook | Biters keep a hook: 3 s of damage, up to 3 at once | hooks on the spikes; one sticks in them | a snap |
+| II B | Jawbreaker | A blocked bite costs the shield 60 % less. The one that breaks it breaks it | a second plate riveted onto the first, teeth that fly off | something hard on something harder |
+| III | Porcupine | Every sixth block shoots 7 spikes ahead as a fan | the spikes grow with every hit | a crossbow, many times |
+| III B | Pressure Cooker | Raised, the spikes charge for up to 2 s. The next one who strikes the shield takes all of it | one long spike in the middle that fills up with red | a spring that lets go |
+| IV | **Iron Maiden** | A perfect block shuts in whoever bit: held for 2 s, and whatever is done to them is done to 8 neighbours too, at a third. One at a time | two halves of black iron with a red glow inside | iron doors |
 
-Arena: whoever strikes the shield from close by takes the damage of a spike once. The iron maiden needs a crowd.
+Arena: whoever strikes the shield from close by takes the damage of a hook once, or 0.35 of the charge. Jawbreaker saves 30 %. The iron maiden needs a crowd: there a perfect block hurts and stuns for a moment.
 
 **tower**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Loophole | Behind the raised shield the other hand is slowed less, and shots of friends that leave through the slit do 15 % more, once | a slit with light in it, a flash on the shot | a slide of metal |
-| III | Drawbridge | At the end of the bash it falls over ahead of the knight, 118 long: everybody under it lies there for 1.6 s | it falls over like a gate | chains, then a crash |
+| II | Loophole | Behind the raised shield the other hand is not slowed any more | a slit with light in it, a flash when the hand strikes through it | a slide of metal |
+| II B | Plan B | When it breaks, another one with 60 % of the strength is there at once. The next spare one after 20 s | the spare one, folded on the back as long as there is one | one is thrown away, the next one snaps into place |
+| III | Drawbridge | Letting go once it was up for 0.7 s drops it ahead, 118 long: everybody under it lies there for 1 s. It is back after 0.5 s. With nobody under it, it stays on the arm | it falls over like a gate | chains, then a crash |
+| III B | Plough | Walking forward with it raised pushes up to 4 of those ahead along, nobody big and no boss | the blade of a plough, dust to both sides | steel over gravel |
 | IV | **Castle** | Raised for 2 s it grows walls to both sides, two pieces each. They stop zombies, shots of friends pass over them, and they stay up to 6 s after moving on | stones that fill up, then two wings with battlements | stone on stone, a horn |
 
-Arena: the walls of the castle stay for 2 s.
+Arena: the walls of the castle stay for 2 s, and the plough pushes opponents as well, a bit slower.
 
 ### Thrown weapons
 
@@ -828,7 +836,7 @@ What several packages need and what is therefore built centrally: numbers per le
 
 ## Two forms to choose from
 
-A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, smg, shotgun, rifle, launcher, minigun, sword, bow and wand. Every other weapon has one form per level, and nothing about it changes.
+A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, smg, shotgun, rifle, launcher, minigun, sword, bow, wand and the four shields. Every other weapon has one form per level, and nothing about it changes.
 
 ### A choice at a glance
 
@@ -896,7 +904,7 @@ Who stands there follows from the purpose. `preview` in the entry of the form ch
 | `seconds` | how long one round takes, 3.5 at most | 2.4 |
 | `after` | attacks that have gone before, with a shield hits it has blocked. For "every third": 1, so that the third one comes soon | 0 |
 | `rounds` | rounds left in the magazine, for last rounds and reloading. Strength left of a shield: 1, and the first bite breaks it | full |
-| `walks` | they walk away from them the whole time | only with `move` |
+| `walks` | they walk away from them the whole time. Somebody whom nothing slows down leaves them all behind: then `ahead` | only with `move` |
 | `ahead` | they walk towards them instead (`walks` has to be off for that) | off |
 | `guard` | only shields, which a knight holds who strikes back with a sword: `taps` raises it right before a bite, `lowers` holds it and lets go again and again, `up` never lets go | `taps` |
 | `sturdy` | how many hits of this weapon a small one survives | by damage per second |
@@ -966,7 +974,7 @@ What travels through the code instead of the level is the rung (`src/sim/rung.ts
 4. **Looks and sounds**, `src/render/levels/<group>.ts`: `gear` for all four forms of II and III, `special` or `forms` for the effect. It has to be seen without sound and without colour. `sounds`, `modes` or `formSounds`, each with a name in both languages (`mode<bit>`, `form<kind>`).
 5. **Texts**, `src/i18n/levels/{en,de}/<group>.ts`: `{ name, line, what, or: { name, line, what } }`. `lineArena` and `arena` if it is something else there.
 6. **Icons**: `weapon-<id>-2b` and `weapon-<id>-3b` in `tools/icons/drawings/levels_<group>.py`, and II and III again if their picture no longer says what they do. Look at them once with `tools/icons/look.py --row`.
-7. **Tests**, `tests/unit/levels/<group>.test.ts`: one per form, one for IV on all four ways. `check.ts`, `clash.ts` and `choice.test.ts` find the weapon by themselves.
+7. **Tests**, `tests/unit/levels/<group>.test.ts`: one per form, one for IV on all four ways. `check.ts`, `clash.ts` and `choice.test.ts` find the weapon by themselves. In `scene.ts` a zombie is found by the rules only after one tick (`run(1)`), and what happens outside of `run()` is not in `events`.
 8. **Balance**: the same measurement without `--today` plays every way. Every way within 10 % of the level as it was in `power`, so that all are close to each other, and `crowd` and `single` apart where the purposes are `many` and `one`. Turn only `power`. What cannot be measured (safety, walking) is paid for as above. Three processes at a time at most.
 9. **Look at it**: the sheet of pictures, then once in the lab.
 10. **The rows in the tables of this file**, `II B` and `III B`, and whatever changed in II and III.
@@ -978,7 +986,6 @@ Every group is one name for all of its files, and nobody else writes there:
 | Group | Weapons still with one form |
 |---|---|
 | `heavy` | bat, sledge, chainsaw |
-| `shields` | buckler, kite, spiked, tower |
 | `blades` | machete, katana, shuriken, kunai, axe, fuma |
 | `fire` | flamer, torch, flaregun, sprayer, molotov, dragon |
 | `undead` | skullstaff, soulstorm, claws, scythe |

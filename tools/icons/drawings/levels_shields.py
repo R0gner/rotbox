@@ -18,18 +18,45 @@ def ring(r, w):
 
 
 # --- Buckler --------------------------------------------------------------------------------------------
+def blade(k, x, y, rot, s=1.):
+    """A sword on its way, the point up"""
+    with k.at(x, y, rot, s):
+        k.part(poly([(-9, 26, 2), (-9, -50, 2), (0, -68, 2), (9, -50, 2), (9, 26, 2)]), 'bone', lo=6, hi=3)
+        k.part(box(-24, 22, 48, 11, 4), 'gold', lo=4)
+        k.part(box(-6, 32, 12, 24, 4), 'leather', lo=3)
+
+
 @icon('weapon-buckler-2')
-def quick_hand():
+def riposte():
     k = Icon('weapon-buckler-2')
-    with k.at(rot=-8):
+    # The sword comes out from behind the shield before anybody can blink
+    k.part(sweep(-8, 14, 66, -128, -44, 2, 20, 8), 'gold', lo=5, hi=4)
+    blade(k, 28, -16, 44, .95)
+    with k.at(-20, 18, -8, .8):
         k.part(ell(0, 0, 50), 'gold', lo=7, hi=4)
         k.part(ell(0, 0, 37), 'wood', lo=8)
         k.line('M-13,-50L-13,50M13,-50L13,50', clip=True)
-        for a in range(0, 360, 60):
-            k.part(ell(*spot(43.5, a + 20), 4.6), 'gold+', line=2.6)
         k.part(ell(0, 0, 18), 'gold', lo=7, hi=4)
-        # So clean that it sparkles
-        k.part(star(4, 25, 7, 0, x=36, y=-36), 'bone+', line=3)
+    return k
+
+
+@icon('weapon-buckler-2b')
+def tortoise():
+    k = Icon('weapon-buckler-2b')
+    # It carries the shield on its back, and there is no way in
+    for x, y, a in ((-40, 34, 24), (32, 36, -20)):
+        with k.at(x, y, a):
+            k.part(box(-12, -14, 24, 34, 9), 'green', lo=6, hi=3)
+    k.part(poly([(-70, 30, 2), (-46, 8, 5), (-40, 26, 5)]), 'green', line=3)
+    with k.at(54, 8, -8):
+        k.part(ell(0, 0, 21, 18), 'green', lo=6, hi=3)
+        k.part(ell(6, -6, 6.5), 'bone+', line=2.6)
+        k.on(ell(8, -6, 3.2), 'ink')
+        k.line('M6,8C11,9 15,7 18,3', 'ink', 3)
+    k.part('M-58,24C-56,-26 -34,-52 -4,-52C26,-52 46,-26 48,24C20,34 -30,34 -58,24Z', 'gold', lo=8, hi=4)
+    k.part('M-44,16C-42,-20 -26,-40 -4,-40C18,-40 32,-20 34,16C12,23 -22,23 -44,16Z', 'wood', lo=7, line=3)
+    k.line('M-24,-30L-18,20M14,-30L10,20', clip=True)
+    k.part(ell(-5, -10, 13), 'steel', lo=5, hi=3)
     return k
 
 
@@ -44,6 +71,23 @@ def discus():
         k.part(ell(0, 0, 38), 'blue', lo=8)
         k.on(ring(27, 5), 'blue+')
         k.part(ell(0, 0, 16), 'steel', lo=6, hi=4)
+    return k
+
+
+@icon('weapon-buckler-3b')
+def right_hook():
+    k = Icon('weapon-buckler-3b')
+    # A fist with four rings of brass right through the middle of it
+    k.part(star(9, [66, 56], 40, 10, x=16, y=0), 'red', lo=0)
+    with k.at(-24, 6, -6, .84):
+        k.part(ell(0, 0, 50), 'steel', lo=7, hi=4)
+        k.part(ell(0, 0, 37), 'wood', lo=8)
+    with k.at(20, 0, -10, 1.02):
+        k.part(box(-34, -20, 36, 40, 8), 'leather', lo=6, hi=3)
+        for i, y in enumerate((-33, -15, 3, 21)):
+            k.part(box(-14, y, 40 - abs(i - 1.2) * 4, 18, 8), 'skin', lo=4, hi=2, line=3)
+        for i, y in enumerate((-35, -17, 1, 19)):
+            k.part(box(14 - abs(i - 1.2) * 4, y, 17, 21, 6), 'gold', lo=4, hi=3, line=3)
     return k
 
 
@@ -64,19 +108,34 @@ def echo():
 
 # --- Kite shield ----------------------------------------------------------------------------------------
 @icon('weapon-kite-2')
-def standard():
+def umbrella():
     k = Icon('weapon-kite-2')
-    # A pennant flies from a lance behind it
-    with k.at(8, -4, 12):
-        k.part(box(-4, -72, 8, 142, 3), 'wood', lo=3)
-        k.part(poly([(2, -70, 2), (62, -62, 2), (44, -48, 2), (62, -32, 2), (2, -34, 2)]), 'blue', lo=6, hi=3)
-        k.on(poly([(2, -58, 0), (62, -53, 0), (62, -43, 0), (2, -46, 0)], 0), 'bone+')
-        k.part(poly([(-8, -70, 1), (0, -90, 2), (8, -70, 1)]), 'steel', line=3)
-    with k.at(-14, 14, -5, .86):
+    # A shield that keeps the rain off, with a handle to match
+    with k.at(rot=10):
+        k.limb('M0,-20L0,46C0,64 24,64 24,46', 9, 'wood', lo=3)
+        k.part('M-64,6C-62,-40 -30,-62 0,-62C30,-62 62,-40 64,6C54,-6 42,-6 32,6C22,-6 10,-6 0,6C-10,-6 -22,-6 -32,6C-42,-6 -54,-6 -64,6Z', 'blue', lo=8, hi=4)
+        k.on(box(-7, -64, 14, 80, 0), 'bone+').on(box(-70, -36, 140, 12, 0), 'bone+')
+        k.line('M-32,4C-30,-28 -18,-50 0,-62M32,4C30,-28 18,-50 0,-62', clip=True)
+        k.part(poly([(-5, -58, 1), (0, -76, 2), (5, -58, 1)]), 'steel', line=3)
+        for x, y in ((-40, 34), (-22, 54), (50, 32)):
+            k.part(f'M{x},{y - 12}C{x + 8},{y} {x + 7},{y + 8} {x},{y + 8}C{x - 7},{y + 8} {x - 8},{y} {x},{y - 12}Z', 'glass', line=3)
+    return k
+
+
+@icon('weapon-kite-2b')
+def featherweight():
+    k = Icon('weapon-kite-2b')
+    # It has grown a wing and is on its way up
+    with k.at(20, -2, 8):
+        for y, long, a in ((22, 52, 10), (6, 62, 22), (-12, 70, 34)):
+            with k.at(-14, y, a):
+                k.part(poly([(0, -11, 4), (-long, -9, 9), (-long + 8, 9, 7), (0, 12, 4)]), 'bone', lo=6, hi=3)
+                k.line(f'M-4,0L{-long + 12},0', '-', 3, clip=True)
+    with k.at(24, 4, 10, .84):
         k.part(KITE, 'bone', lo=6, hi=3)
         with k.at(0, -1, 0, .77):
-            k.part(KITE, 'blue', lo=9)
-        k.on(poly([(-60, -6, 0), (0, -30, 0), (60, -6, 0), (60, 10, 0), (0, -14, 0), (-60, 10, 0)], 0), 'bone+')
+            k.part(KITE, 'green', lo=9, hi=4)
+        k.part(poly([(-16, 10, 2), (0, -8, 2), (16, 10, 2), (16, -4, 2), (0, -24, 2), (-16, -4, 2)]), 'bone', line=3)
     return k
 
 
@@ -93,6 +152,18 @@ def phalanx():
     k.part(box(-7, -50, 14, 96, 3), 'steel', lo=4, line=3)
     k.part(box(-34, -22, 68, 13, 3), 'steel', lo=4, line=3)
     k.part(poly([(-64, 58, 4), (-48, 40, 5), (-26, 50, 4), (-10, 38, 5), (12, 50, 4), (34, 40, 5), (52, 46, 4), (64, 60, 4), (50, 70, 5), (-50, 70, 5)]), 'leather', lo=6, hi=3)
+    return k
+
+
+@icon('weapon-kite-3b')
+def thunder_block():
+    k = Icon('weapon-kite-3b')
+    # Lightning goes off right in front of it
+    k.part(star(10, [68, 54], 40, 6), 'gold', lo=0)
+    k.part(KITE, 'steel', lo=6, hi=4)
+    with k.at(0, -1, 0, .77):
+        k.part(KITE, 'night', lo=10, hi=4)
+    k.part(poly([(10, -62, 2), (-30, 8, 2), (-6, 6, 2), (-16, 62, 2), (32, -14, 2), (6, -12, 2), (26, -56, 2)]), 'gold', lo=7, hi=4)
     return k
 
 
@@ -135,6 +206,23 @@ def barbs():
     return k
 
 
+@icon('weapon-spiked-2b')
+def jawbreaker():
+    k = Icon('weapon-spiked-2b')
+    # Two jaws have a go at it, and it is the teeth that give way
+    k.part(ell(0, 0, 45), 'gun', lo=8, hi=4)
+    k.part(ell(0, 0, 25), 'orange', lo=7)
+    for a in range(0, 360, 60):
+        k.part(ell(*spot(35, a), 4.4), 'steel', line=2.6)
+    for s in (-1, 1):
+        with k.at(0, s * 44, 0, 1, s):
+            k.part(poly([(-56, 26, 10), (-60, -10, 5), (-44, -4, 5), (44, -4, 5), (60, -10, 5), (56, 26, 10)]), 'blood', lo=6, hi=3)
+            for i, x in enumerate((-40, -20, 0, 20, 40)):
+                low = -18 if (i + (s > 0)) % 2 else -9
+                k.part(poly([(x - 9, 2, 2), (x - 8, low, 1), (x - 2, low + 6, 1), (x + 3, low - 1, 1), (x + 8, low + 5, 1), (x + 9, 2, 2)]), 'bone', lo=3, line=3)
+    return k
+
+
 @icon('weapon-spiked-3')
 def porcupine():
     k = Icon('weapon-spiked-3')
@@ -150,6 +238,24 @@ def porcupine():
         k.on(ell(s * 12, -8, 3.8, 4.6), 'ink')
     k.part(ell(0, 5, 8.5, 6.5), 'ink', line=1)
     k.line('M-9,18C-4,23 4,23 9,18', 'ink', 3)
+    return k
+
+
+@icon('weapon-spiked-3b')
+def pressure_cooker():
+    k = Icon('weapon-spiked-3b')
+    # The needle is in the red, and the spikes are about to go
+    for x, y, r in ((-46, -50, 12), (-58, -34, 9), (46, -50, 12), (58, -34, 9)):
+        k.part(ell(x, y, r), 'bone', lo=4, line=3)
+    for i in range(8):
+        with k.at(rot=i * 45):
+            k.part(poly([(-10, -36, 1), (0, -68, 1.5), (10, -36, 1)]), 'steel', lo=4, hi=3)
+    k.part(ell(0, 0, 47), 'red', lo=8, hi=4)
+    k.part(ell(0, 0, 33), 'bone', lo=6)
+    k.on(poly([(0, 0, 0), (10, -40, 0), (50, -40, 0), (44, 12, 0)], 0), 'red+')
+    k.line('M-26,4L-19,2M-20,-18L-14,-13M0,-28L0,-20M20,-18L14,-13M26,4L19,2', 'ink', 3.4)
+    k.part(poly([(-5, 5, 2), (24, -17, 1), (4, 9, 2)]), 'ink', line=2)
+    k.part(ell(0, 6, 7), 'gold', line=3)
     return k
 
 
@@ -180,10 +286,27 @@ def loophole():
         k.part(box(-24, -24, 48, 34, 5), 'steel', lo=5, hi=3)
         k.part(box(-16, -15, 32, 16, 3), 'ink', line=2)
         k.on(box(-16, -15, 32, 16, 3), 'gold')
-    # An arrow comes straight out of it
-    with k.at(24, -14, -14):
-        k.part(box(-30, -4.5, 48, 9, 2), 'wood', lo=3, line=3)
-        k.part(poly([(12, -16, 2), (46, 0, 2), (12, 16, 2), (18, 0, 1)]), 'steel', lo=5, hi=3)
+    # The sword comes straight out of it
+    with k.at(26, -16, -14):
+        k.part(poly([(-28, -8, 1), (30, -8, 2), (50, 0, 2), (30, 8, 2), (-28, 8, 1)]), 'bone', lo=5, hi=3)
+        k.line('M-26,0L30,0', '-', 3, clip=True)
+    return k
+
+
+@icon('weapon-tower-2b')
+def plan_b():
+    k = Icon('weapon-tower-2b')
+    # The first one is in pieces, the second one stands there already
+    with k.at(16, -6, 5, .96):
+        k.part(TOWER, 'orange', lo=7, hi=4)
+        k.part('M-30,-45C-12,-51 12,-51 30,-45L30,45C12,51 -12,51 -30,45Z', 'wood', lo=8, hi=3)
+        k.part(box(-6, -48, 12, 96, 2), 'gold', lo=4, line=3)
+        k.part(box(-32, -8, 64, 12, 2), 'gold', lo=4, line=3)
+    with k.at(-26, 26, -16, .72):
+        k.part(poly([(-41, -30, 4), (-22, -46, 1), (-14, -22, 1), (2, -34, 1), (12, -10, 1), (30, -18, 1), (41, 4, 2), (41, 54, 6), (0, 62, 9), (-41, 54, 6)]), 'steel', lo=7, hi=4)
+        k.line('M-14,-22L-20,8L-4,22M12,-10L8,14', w=3.4, clip=True)
+    with k.at(-46, -34, -30, .6):
+        k.part(poly([(-22, -20, 5), (18, -24, 4), (10, 2, 1), (-4, -4, 1), (-14, 18, 1)]), 'steel', lo=5, hi=3)
     return k
 
 
@@ -201,6 +324,24 @@ def drawbridge():
         k.line('M-12,4L-19,66M12,4L19,66', clip=True)
         k.part(poly([(-38, 20, 2), (38, 20, 2), (41, 31, 2), (-41, 31, 2)]), 'gun', hi=3, line=3)
         k.part(poly([(-46, 46, 2), (46, 46, 2), (49, 57, 2), (-49, 57, 2)]), 'gun', hi=3, line=3)
+    return k
+
+
+@icon('weapon-tower-3b')
+def plough():
+    k = Icon('weapon-tower-3b')
+    # A blade at the front, and one of them is taken along whether they like it or not
+    with k.at(38, -26, 22, 1.05):
+        k.part(poly([(-22, -26, 9), (22, -26, 9), (22, 24, 7), (-22, 24, 7)]), 'zombie', lo=7, hi=3)
+        for x in (-9, 9):
+            k.part(ell(x, -6, 8), 'bone+', line=3)
+            k.on(ell(x, -6, 3.4), 'ink')
+        k.part(ell(0, 13, 6, 5), 'ink', line=1)
+    with k.at(-40, -14, 0, .72):
+        k.part(TOWER, 'steel', lo=7, hi=4)
+        k.part('M-28,-42C-12,-48 12,-48 28,-42L28,44C12,50 -12,50 -28,44Z', 'red', lo=9, hi=3)
+    k.part('M-26,-44C-8,-42 -2,-30 4,-10C12,16 34,34 68,40C64,58 40,66 -26,64Z', 'gold', lo=10, hi=6)
+    k.line('M-14,-32C-6,8 14,40 58,48', '-', 4, clip=True)
     return k
 
 
