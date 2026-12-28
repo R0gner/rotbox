@@ -78,9 +78,9 @@ describe('Choosing', () => {
     expect(choices('pistol', 10).map((all) => all.map((o) => o.at))).toEqual([[2, 10]]);
   });
   it('computer players draw one of two, and use up no chance where there is only one', () => {
-    const own: Held = { id: 'smg', tier: 1 }, rng = new Rng(3), met = new Set<number>();
+    const own: Held = { id: 'bat', tier: 1 }, rng = new Rng(3), met = new Set<number>();
     for (let n = 0; n < 3; n++) takeForm(own, drawNext(own, rng)!);
-    expect([own, drawNext(own, rng), rng.state]).toEqual([{ id: 'smg', tier: 4 }, undefined, new Rng(3).state]);
+    expect([own, drawNext(own, rng), rng.state]).toEqual([{ id: 'bat', tier: 4 }, undefined, new Rng(3).state]);
     for (let n = 0; n < 60; n++) { const w: Held = { id: 'pistol', tier: 1 }; for (let k = 0; k < 3; k++) takeForm(w, drawNext(w, rng)!); met.add(rungOf(w)); }
     expect([...met].sort((a, b) => a - b)).toEqual([4, 12, 20, 28]);
     expect(formsOf('pistol', 3)).toContain(drawForm('pistol', 3, rng));
@@ -105,7 +105,7 @@ describe('Every way of a weapon with two forms', () => {
     const table = { 1: 'one', 4: 'four', 5: 'both' };
     expect([0, 1, 2, 3, 4, 5, 6, 20].map((m) => ofMode(table, m, 'pistol'))).toEqual([undefined, 'one', undefined, 'one', 'four', 'both', 'four', 'four']);
     // With one form a mode is a number and nothing else
-    expect(ofMode(table, 3, 'smg')).toBeUndefined();
+    expect(ofMode(table, 3, 'bat')).toBeUndefined();
   });
   it('is only ever added in the file of the weapon', () => {
     for (const id of forked) expect(LEVELS[id]!.filter((l) => l.or), id).toHaveLength(2);
@@ -131,7 +131,7 @@ describe('What somebody has chosen', () => {
   it('is kept in a save, and an unknown form becomes the first one', () => {
     const save = JSON.parse(JSON.stringify(saveSim(armed()))) as { players: { weapons: Held[] }[] };
     expect(loadSim(structuredClone(save))!.players[0]!.weapons[0]).toMatchObject({ id: 'pistol', tier: 4, forms: 3 });
-    save.players[0]!.weapons = [{ id: 'smg', tier: 3, forms: 3 }, { id: 'pistol', tier: 2, forms: 9 }];
+    save.players[0]!.weapons = [{ id: 'bat', tier: 3, forms: 3 }, { id: 'pistol', tier: 2, forms: 9 }];
     const back = loadSim(save)!.players[0]!.weapons;
     expect(back.map((w) => formsOf(w.id, w.tier).includes(rungOf(w)))).toEqual([true, true]);
     expect(rungOf(back[0])).toBe(3);

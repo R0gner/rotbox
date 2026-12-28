@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPONS, levelPower, type CharacterId, type WeaponId } from '../../../src/sim/content';
+import { AIM, AIMED, DIRECT, GRENADE, HOT, NEXT, RIFLE, SHOVING } from '../../../src/sim/levels/guns';
 import { DREAD, WAND } from '../../../src/sim/levels/undead';
 import { BOW_FORM, SHARDS, SPLINTER } from '../../../src/sim/levels/hunt';
 import { FANNED, PISTOL, TWICE } from '../../../src/sim/levels/pistol';
@@ -108,5 +109,52 @@ describe('The second forms against another player', () => {
     expect(kinds(d.events)).toEqual([WAND.fork, WAND.fork, WAND.fork]);
     for (const a of all) expect(a.took).toBeCloseTo(all[0]!.took, 5);
     expect(all[0]!.took / plain!.took).toBeCloseTo(levelPower('wand', 19) / levelPower('wand', 3), 2);
+  });
+
+  it('Quick Follow-Up: a hit is enough for the next shot to come sooner', () => {
+    const d = duel('survivor', 'rifle', 10, 120);
+    d.step(1, FIRE); d.step(8);
+    const missed = duel('survivor', 'rifle', 10, 120, 300);
+    missed.step(1, FIRE); missed.step(8);
+    expect(kinds(d.events)).toEqual([RIFLE.next]);
+    expect(kinds(missed.events)).toEqual([]);
+    expect(d.p.weaponCd[0]).toBeLessThan(missed.p.weaponCd[0] - 0.1);
+    expect(NEXT.duel).toBeGreaterThan(0.5);
+  });
+
+  it('Take Aim: after a moment of waiting a shot hits half as hard again', () => {
+    const d = duel('survivor', 'rifle', 19, 120), shot = () => { d.hold(); const before = d.lost(); d.step(1, FIRE); d.step(12); return d.lost() - before; };
+    const plain = shot();
+    d.step(80);
+    expect(shot() / plain).toBeCloseTo(AIM.duel, 2);
+    expect(d.events.flatMap((e) => (e.t === 'shot' ? [e.mode ?? 0] : []))).toEqual([0, AIMED]);
+  });
+
+  it('Direct Hit: less than half on top, and nothing for whoever only stands beside', () => {
+    const shot = (rung: number, off: number) => { const d = duel('survivor', 'launcher', rung, 120, off); d.step(1, FIRE); d.step(60); return { took: d.lost() / levelPower('launcher', rung), kinds: kinds(d.events) }; };
+    const hit = shot(10, 0);
+    expect(hit.kinds).toContain(GRENADE.direct);
+    expect(hit.took / shot(1, 0).took).toBeGreaterThan(1.2);
+    expect(hit.took / shot(1, 0).took).toBeLessThan(1 + DIRECT.duel * 2);
+    expect(shot(10, 300).kinds).toEqual([]);
+  });
+
+  it('Knockdown and Sky High stop an opponent for a moment, but not again right away', () => {
+    for (const id of ['shotgun', 'launcher'] as const) {
+      const d = duel('survivor', id, id === 'shotgun' ? 3 : 19, 90);
+      let most = 0, stopped = 0;
+      for (let n = 0; n < 180; n++) { d.hold(); d.step(1, FIRE); most = Math.max(most, d.o.stun); if (d.o.stun > 0) stopped++; }
+      expect(most, id).toBeGreaterThan(0.1);
+      expect(stopped, id).toBeLessThan(90);
+    }
+  });
+
+  it('The minigun burns, pushes, and hits those with a lot of health harder', () => {
+    const fire = (rung: number, hp = 1000) => { const d = duel('survivor', 'minigun', rung, 90); d.o.stats.maxHp = d.o.hp = hp; d.step(20, FIRE); return { took: (hp - d.o.hp) / levelPower('minigun', rung), burn: d.o.burn, pushed: d.o.x - 990, modes: d.events.flatMap((e) => (e.t === 'shot' ? [e.mode ?? 0] : [])) }; };
+    expect(fire(2).burn).toBeGreaterThan(0);
+    expect(fire(2).modes[0]).toBe(HOT);
+    expect(fire(11).modes[0]).toBe(SHOVING);
+    expect(fire(11).pushed).toBeGreaterThan(fire(10).pushed * 1.3);
+    expect(fire(27).took).toBeGreaterThan(fire(27, 200).took * 1.3);
   });
 });
