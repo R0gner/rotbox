@@ -125,7 +125,7 @@
 /* No room for the word: a minus says it. The large panel only has it next to an ability. */
 @container col (max-width: 400px) { .lacks .word { display: none; } .up .lacks::before { content: '-'; } .rise { gap: 2px; padding: 0 4px; font-size: 16px; line-height: 19px; } .rise .icon { width: 11px; height: 11px; } }
 /* Several players with hardly any room: the four with levels come first, the items are in the details */
-@container col (max-width: 260px) { .offer .what { line-height: 16px; row-gap: 0; } .touch #shop .offer .what { line-height: 16px; row-gap: 0; } .offer p i { line-height: 14px; } .arsenal { gap: 3px; } .arsenal .held { padding: 2px 3px; gap: 0 2px; } .arsenal .held.open { --icon: 17px; padding-inline: 1px; } .rise { z-index: 1; justify-self: end; gap: 1px; padding: 0 2px; border-width: 1px; font-size: 15px; line-height: 20px; } .rise .icon { width: 9px; height: 9px; } }
+@container col (max-width: 260px) { .offer .what { line-height: 16px; row-gap: 0; } .touch #shop .offer .what { line-height: 16px; row-gap: 0; } .offer p i { line-height: 14px; } .arsenal { gap: 3px; } .arsenal .held { padding: 2px 3px; gap: 0 2px; } .arsenal .held.open { padding-inline: 1px; } .rise { z-index: 1; justify-self: end; gap: 1px; padding: 0 2px; border-width: 1px; font-size: 15px; line-height: 20px; } .rise .icon { width: 9px; height: 9px; } }
 @media (max-height: 520px) {
   body:not(.touch) .col:not(:only-child) .held { flex: 1 1 0; height: 36px; padding: 0 2px; } body:not(.touch) .col:not(:only-child) .stash { display: none; }
 }
