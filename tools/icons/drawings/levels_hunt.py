@@ -1,5 +1,5 @@
 """Levels of the hunt: bow, crossbow, triple bow, leap, the dog and the dive roll"""
-from kit import Icon, blob, box, ell, flame, icon, poly, star, sweep, tube
+from kit import HEART, Icon, blob, box, ell, flame, icon, poly, star, sweep, tube
 
 
 # --- Bows: the arrow flies along +x --------------------------------------------------------------------
@@ -161,23 +161,18 @@ def tripwire():
 
 
 @icon('weapon-crossbow-3b')
-def big_game_bolt():
+def first_strike():
     k = Icon('weapon-crossbow-3b')
-    # A giant crimson-gold broadhead splitting a horned brute skull
-    for m in (-1, 1):
-        with k.at(0, 0, 0, m):
-            k.part(tube([(24, -18, 12), (46, -28, 10), (56, -50, 6)]), 'bone', lo=4)
-    k.part(poly([(-34, -26, 14), (34, -26, 14), (38, 32, 16), (-38, 32, 16)]), 'zombie', lo=9, hi=5)
-    for m in (-1, 1):
-        k.part(ell(m * 15, 2, 9, 8), 'gold+', line=3)
-        k.on(ell(m * 15, 3, 3.6), 'ink')
-    k.part(poly([(-16, 18, 3), (16, 18, 3), (12, 28, 3), (-12, 28, 3)]), 'blood-', line=3)
-    # Huge crimson broadhead bolt slamming straight down-right through it
-    with k.at(0, 0, -45):
-        k.part(star(6, 34, 14, x=14, y=0), 'gold', line=3.2)
-        k.part(box(-64, -7, 84, 14, 2), 'steel', lo=4, line=3.2)
-        k.part(poly([(68, 0, 1), (10, -28, 3), (24, 0, 3), (10, 28, 3)]), 'red', lo=8, hi=4)
-        k.part(poly([(52, 0, 1), (20, -11, 2), (28, 0, 2), (20, 11, 2)]), 'gold+', line=2.8)
+    # A full crimson heart cracked open by a gleaming gold crossbow bolt
+    with k.at(-6, 4, -8, .92):
+        k.part(HEART, 'red', lo=10, hi=5)
+    k.part(star(6, 36, 14, x=8, y=-6), 'gold+', line=3.2)
+    with k.at(2, 0, -45):
+        k.part(box(-66, -6, 86, 12, 2), 'steel+', lo=4, line=3.2)
+        for s in (-1, 1):
+            k.part(poly([(-72, s * 15, 2), (-52, s * 15, 2), (-42, s * 3, 1), (-62, s * 3, 1)]), 'gold', line=3)
+        k.part(poly([(70, 0, 1), (14, -24, 3), (26, 0, 3), (14, 24, 3)]), 'gold', lo=7, hi=4)
+        k.part(poly([(56, 0, 1), (22, -10, 2), (30, 0, 2), (22, 10, 2)]), 'bone+', line=2.6)
     return k
 
 

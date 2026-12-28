@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
 import { DOG_STATE, WEAPONS, ZOMBIES, Z_BOSS, Z_BRUTE, levelPower, type AbilityId, type WeaponId } from '../../../src/sim/content';
-import { ARC, BOLT, BOUNCE, BOW_FORM, CARGO, CHILL_HIT, CRANK, CROSS, DOGGY, FROST, HAUL, HEAVEN, HUGE, HUNT, LEAPT, PERFECT, PIERCE, QUARRIED, QUARRY, RAIN, ROLLED, RUN, SHARDS, SKEWER, SKY_RAIN, SPARK, SPEEDY, SPLINTER, STAG, SWEET, THIRD, WHOLE, WIRE, WIRED, airTime, nextPin } from '../../../src/sim/levels/hunt';
+import { ARC, BOLT, BOUNCE, BOW_FORM, CARGO, CHILL_HIT, CRANK, CROSS, DOGGY, FIRST, FROST, HAUL, HEAVEN, HUGE, HUNT, LEAPT, OPENING, PERFECT, PIERCE, RAIN, ROLLED, RUN, SHARDS, SKEWER, SKY_RAIN, SPARK, SPEEDY, SPLINTER, STAG, SWEET, THIRD, WHOLE, WIRE, WIRED, airTime, nextPin } from '../../../src/sim/levels/hunt';
 import { COLS, TILE } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { Sim, tumbling, type PlayerInput } from '../../../src/sim/sim';
@@ -184,18 +184,19 @@ describe('Crossbow', () => {
       expect(wire.power).toBeGreaterThanOrEqual(WIRE.trips - 6);
     }
   });
-  it('III B: big-game bolt hits brutes and bosses far harder, walkers as usual', () => {
-    const hit = (rung: number, type: number) => {
-      const s = armed('crossbow', rung), id = awake(s, 1080, 700, type);
-      shoot(s);
-      return { dmg: lost(s, id) / levelPower('crossbow', rung), heavy: s.forms(BOLT.heavy).length };
-    };
-    const walkerA = hit(3, 0), walkerB = hit(19, 0), bruteB = hit(19, Z_BRUTE), bossB = hit(19, Z_BOSS);
-    expect(walkerB.dmg).toBeCloseTo(walkerA.dmg, 1);
-    expect(walkerB.heavy).toBe(0);
-    expect(bruteB.dmg / walkerB.dmg).toBeCloseTo(QUARRIED.damage, 2);
-    expect(bossB.dmg / walkerB.dmg).toBeCloseTo(QUARRIED.damage, 2);
-    expect([bruteB.heavy, bossB.heavy]).toEqual([1, 1]);
+  it('III B: first strike hits an unhurt target twice as hard, and once hurt as usual', () => {
+    const s = armed('crossbow', 19), id = awake(s, 1080, 700, Z_BRUTE);
+    shoot(s);
+    const first = lost(s, id);
+    shoot(s);
+    const second = lost(s, id) - first;
+    expect(first / second).toBeCloseTo(OPENING.damage, 2);
+    expect(s.forms(BOLT.first)).toHaveLength(1);
+    const hurt = armed('crossbow', 19), bruised = awake(hurt, 1080, 700, Z_BRUTE);
+    hurt.sim.zhp[at(hurt, bruised)]! -= 1;
+    shoot(hurt);
+    expect(lost(hurt, bruised) - 1).toBeCloseTo(second, 1);
+    expect(hurt.forms(BOLT.first)).toHaveLength(0);
   });
   it('IV: carries everybody it hits along and explodes at the end on all four ways', () => {
     for (const rung of [4, 12, 20, 28]) {
@@ -208,12 +209,16 @@ describe('Crossbow', () => {
       expect(s.sim.zones.some((z) => z.kind === 'wire'), `rung ${rung}`).toBe(rung === 4 || rung === 12);
     }
   });
-  it('IV: quick crank speeds up the ballista, and big-game bolt hits brutes harder on it', () => {
+  it('IV: quick crank speeds up the ballista, and first strike hits unhurt targets twice as hard on it', () => {
     const shots = (rung: number) => { const s = armed('crossbow', rung); s.run(360, FIRE); return modes(s).length; };
     expect(shots(12)).toBeGreaterThan(shots(4));
-    const dmg = (rung: number) => { const s = armed('crossbow', rung), id = awake(s, 1100, 700, Z_BRUTE); shoot(s); return { took: lost(s, id) / levelPower('crossbow', rung), heavy: s.forms(BOLT.heavy).length }; };
-    expect(dmg(20).took / dmg(4).took).toBeCloseTo((QUARRIED.damage + HAUL.share) / (1 + HAUL.share), 1);
-    expect([dmg(4).heavy, dmg(20).heavy]).toEqual([0, 1]);
+    const s = armed('crossbow', 20), id = awake(s, 1100, 700, Z_BRUTE);
+    shoot(s);
+    const first = lost(s, id);
+    shoot(s);
+    const second = lost(s, id) - first;
+    expect(first / second).toBeCloseTo((OPENING.damage + HAUL.share) / (1 + HAUL.share), 1);
+    expect(s.forms(BOLT.first)).toHaveLength(1);
   });
   it('IV: no more than a handful, and brutes and bosses end its way', () => {
     const s = armed('crossbow', 4), row = Array.from({ length: HAUL.most + 4 }, (_, n) => s.dummy(1000 + n * 30, 700));
@@ -503,7 +508,7 @@ describe('All of them', () => {
     expect(text).toContain('"kind":"wire"');
   });
   it('every crossbow and tribow mode bit is distinct, and a stag is no bullet to shoot down', () => {
-    for (const bits of [[CARGO, CRANK, WIRED, QUARRY, HUGE], [CROSS, SPARK, FROST, PIERCE, SKY_RAIN]]) {
+    for (const bits of [[CARGO, CRANK, WIRED, FIRST, HUGE], [CROSS, SPARK, FROST, PIERCE, SKY_RAIN]]) {
       expect(bits.reduce((a, b) => a | b, 0)).toBe(bits.reduce((a, b) => a + b, 0));
     }
     expect(PERFECT & STAG).toBe(0);

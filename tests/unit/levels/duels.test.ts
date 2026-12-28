@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPONS, levelPower, type CharacterId, type WeaponId } from '../../../src/sim/content';
 import { DREAD, WAND } from '../../../src/sim/levels/undead';
-import { BOW_FORM, CRANK, QUARRIED, SHARDS, SPLINTER } from '../../../src/sim/levels/hunt';
+import { BOLT, BOW_FORM, CRANK, OPENING, SHARDS, SPLINTER } from '../../../src/sim/levels/hunt';
 import { FANNED, PISTOL, TWICE } from '../../../src/sim/levels/pistol';
 import { LUNGE, SWORD, WHIRL } from '../../../src/sim/levels/sword';
 import { climber } from '../../../src/sim/rung';
@@ -110,13 +110,16 @@ describe('The second forms against another player', () => {
     expect(all[0]!.took / plain!.took).toBeCloseTo(levelPower('wand', 19) / levelPower('wand', 3), 2);
   });
 
-  it('Quick Crank fires faster in the arena, and Big-Game Bolt hits a quarter harder there', () => {
+  it('Quick Crank is drawn again faster in the arena, and First Strike hits an unhurt opponent half as hard again', () => {
     const shots = (rung: number) => { const d = duel('hunter', 'crossbow', rung, 160); d.step(260, FIRE); return d.events.filter((e) => e.t === 'shot'); };
     const slow = shots(2), fast = shots(10);
     expect(fast.length).toBeGreaterThan(slow.length);
     expect(fast.every((e) => ((e as { mode?: number }).mode ?? 0) & CRANK)).toBe(true);
-    const hit = (rung: number) => { const [one] = attacks(duel('hunter', 'crossbow', rung, 160), 1, 20); return one!.took / levelPower('crossbow', rung); };
-    expect(hit(19) / hit(2)).toBeCloseTo(QUARRIED.duel, 2);
+    const d = duel('hunter', 'crossbow', 19, 160);
+    d.sim.units = [];
+    const [first, second] = attacks(d, 2, 20);
+    expect(first!.took / second!.took).toBeCloseTo(1 + OPENING.duelExtra, 2);
+    expect(kinds(d.events)).toEqual([BOLT.first]);
   });
 
   it('Spark Arrows do not chain against a single opponent, and Piercing Arrows reach much further', () => {

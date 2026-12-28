@@ -1,5 +1,5 @@
 /** Bow, crossbow, triple bow, leap, the dog and the dive roll. See docs/levels.md. */
-import { DOG, DUEL, LEAP, ROLL, WEAPONS, ZONES, ZOMBIES, Z_LOOTER, abilityPower, byTier, isBig, isHeavy, levelPower, unit, type AbilityId, type WeaponId } from '../content';
+import { DOG, DUEL, LEAP, ROLL, WEAPONS, ZONES, ZOMBIES, Z_LOOTER, abilityPower, byTier, isHeavy, levelPower, unit, type AbilityId, type WeaponId } from '../content';
 import { foes } from '../duel';
 import { PLAYER_RADIUS, TICK, angleDiff, tumbling, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
@@ -114,19 +114,21 @@ const bow: WeaponLevels = {
 
 // ── Crossbow ──────────────────────────────────────────────────────
 
-/** Bits of the mode: carrying somebody (II A), quick crank (II B), tripwire (III A), big-game bolt (III B), and the giant ballista bolt (IV) */
-export const CARGO = 1, CRANK = 2, WIRED = 4, QUARRY = 8, HUGE = 16;
-export const BOLT = { nailed: 1, trip: 2, burst: 3, strung: 4, heavy: 5 } as const;
+/** Bits of the mode: carrying somebody (II A), quick crank (II B), tripwire (III A), first strike (III B), and the giant ballista bolt (IV) */
+export const CARGO = 1, CRANK = 2, WIRED = 4, FIRST = 8, HUGE = 16;
+export const BOLT = { nailed: 1, trip: 2, burst: 3, strung: 4, first: 5 } as const;
 /** II A: how long both of them hang there, and what it does to each on top, as a share of the bolt */
 export const NAIL = { seconds: 1.2, share: 0.25 };
 /** II B: how many times as fast it winds up and fires */
 export const SPEEDY = { rate: 1.35 };
 /** III A: how long the wire holds, how long it may get and how many it trips. again: who has just fallen gets over it unharmed for so long */
 export const WIRE = { long: 1000, trips: 12, seconds: 0.7, up: 0.11, again: 1.5, every: 3 };
-/** III B: how much harder bolts hit brutes and bosses, and opponents in the arena */
-export const QUARRIED = { damage: 1.45, duel: 1.25 };
+/** III B: whoever is still unhurt takes twice as much, and half as much extra in the arena */
+export const OPENING = { damage: 2, duelExtra: 0.5 };
 /** IV: half the width of the bolt, how many hang on it at most, and the blast at the end of its way */
 export const HAUL = { half: 20, most: 6, behind: 46, blast: 85, share: 0.35 };
+/** Players who were still unhurt right before a First Strike bolt checked for hits this tick */
+const freshFoes = new WeakMap<Sim, number>();
 
 function nail(sim: Sim, p: Player, x: number, y: number, whom: readonly number[], tier: number, extra: number): void {
   if (sim.replica) return;
@@ -194,9 +196,9 @@ function haul(sim: Sim, b: number): void {
     }
     if (stop || on >= step + r * 0.6) return;
     sim.bcount[b]!++;
-    const quarry = (sim.bmode[b]! & QUARRY) > 0 && isBig(sim.ztype[z]!);
-    if (quarry) show(sim, 'crossbow', sim.blevel[b]!, BOLT.heavy, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(cy, cx), player: by });
-    sim.hurtZombie(z, sim.bdmg[b]! * (quarry ? QUARRIED.damage : 1), cx, cy, by, sim.bcrit[b] === 1, false, SOURCE.crossbow);
+    const fresh = (sim.bmode[b]! & FIRST) > 0 && sim.zhp[z] === sim.zmax[z];
+    if (fresh) show(sim, 'crossbow', sim.blevel[b]!, BOLT.first, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(cy, cx), player: by });
+    sim.hurtZombie(z, sim.bdmg[b]! * (fresh ? OPENING.damage : 1), cx, cy, by, sim.bcrit[b] === 1, false, SOURCE.crossbow);
     if (heavy || sim.bcount[b]! >= HAUL.most) { stop = true; return; }
     if (sim.replica || sim.zhp[z]! <= 0) return;
     // Behind the tip, one after the other
@@ -210,7 +212,9 @@ function haul(sim: Sim, b: number): void {
   if (sim.crates.some((c) => c.hp > 0 && ahead(c, 14)) || sim.barrels.some((c) => c.hp > 0 && ahead(c, 14))) stop = true;
   for (const u of sim.units) if (!unit(u.kind).flat && sim.players[u.owner]?.team !== sim.players[by]?.team && ahead(u, unit(u.kind).radius)) stop = true;
   for (const o of sim.players) if (o.alive && foes(o, sim.players[by]!) && o.dash <= 0 && o.fly <= 0 && ahead(o, PLAYER_RADIUS)) {
-    if (!sim.replica) sim.strike(o, by, sim.bdmg[b]!, x, y, { source: SOURCE.crossbow, crit: sim.bcrit[b] === 1, knock: sim.bknock[b]! });
+    const fresh = (sim.bmode[b]! & FIRST) > 0 && o.hp >= o.stats.maxHp;
+    if (fresh) show(sim, 'crossbow', sim.blevel[b]!, BOLT.first, { x: o.x, y: o.y, a: Math.atan2(cy, cx), player: by });
+    if (!sim.replica) sim.strike(o, by, sim.bdmg[b]! * (fresh ? 1 + OPENING.duelExtra : 1), x, y, { source: SOURCE.crossbow, crit: sim.bcrit[b] === 1, knock: sim.bknock[b]! });
     stop = true;
   }
   // Not quite nothing: it still goes to where it hit, and its end is up to stops()
@@ -295,20 +299,32 @@ const crossbow: WeaponLevels = {
       carried: wire,
       or: {
         purpose: 'one',
-        power: [1.18, 0.87],
-        attack(s) { s.mode |= QUARRY; },
-        shape(s) { if (s.sim.arena && s.mode & QUARRY) s.boost *= QUARRIED.duel; },
+        power: [1.38, 0.9],
+        attack(s) { s.mode |= FIRST; },
+        fly(sim, b) {
+          if (sim.replica || !sim.arena || !(sim.bmode[b]! & FIRST)) return;
+          let mask = 0;
+          for (const o of sim.players) if (o.hp >= o.stats.maxHp) mask |= 1 << o.id;
+          freshFoes.set(sim, mask);
+        },
         wounds(sim, b, z) {
-          if (!(sim.bmode[b]! & QUARRY) || !isBig(sim.ztype[z]!)) return 1;
-          show(sim, 'crossbow', sim.blevel[b]!, BOLT.heavy, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
-          return QUARRIED.damage;
+          if (!(sim.bmode[b]! & FIRST) || sim.zhp[z] !== sim.zmax[z]) return 1;
+          show(sim, 'crossbow', sim.blevel[b]!, BOLT.first, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
+          return OPENING.damage;
+        },
+        meets(sim, b, o) {
+          const mask = freshFoes.get(sim) ?? 0;
+          if (sim.replica || !(sim.bmode[b]! & FIRST) || !(mask & (1 << o.id))) return;
+          freshFoes.set(sim, mask & ~(1 << o.id));
+          show(sim, 'crossbow', sim.blevel[b]!, BOLT.first, { x: o.x, y: o.y, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
+          sim.strike(o, sim.bowner[b]!, sim.bdmg[b]! * OPENING.duelExtra, sim.bx[b]!, sim.by[b]!, { source: SOURCE.crossbow, crit: sim.bcrit[b] === 1, knock: 0 });
         },
       },
     },
     {
       purpose: 'many', preview: { who: 'big' },
       // It takes a while to wind it up again
-      stats: { cooldown: 1.8 }, power: [1.6, 1.25, 1.75, 1.05],
+      stats: { cooldown: 1.8 }, power: [1.6, 1.25, 1.88, 1.12],
       shape(s) { s.mode |= HUGE; },
       fly(sim, b) { haul(sim, b); },
       clears: () => true, takes: true,

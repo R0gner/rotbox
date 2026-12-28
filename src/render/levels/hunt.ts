@@ -1,7 +1,7 @@
 /** Bow, crossbow, triple bow, leap, the dog and the dive roll at every level. The rules are in src/sim/levels/hunt.ts. */
 import { ZOMBIES, drawnAt, weapon } from '../../sim/content';
 import {
-  BOLT, BOUNCE, BOW_FORM, CARGO, CRANK, CROSS, DOGGY, FAN, FROST, HAUL, HEADS, HEAVEN, HUGE, HUNT, LEAPT, MEET, PERFECT, PIERCE, QUARRY, RAIN, ROLLED, RUN, SHARDS, SHARP, SPARK, SPLINTER, STAG, WIRE, WIRED,
+  BOLT, BOUNCE, BOW_FORM, CARGO, CRANK, CROSS, DOGGY, FAN, FIRST, FROST, HAUL, HEADS, HEAVEN, HUGE, HUNT, LEAPT, MEET, PERFECT, PIERCE, RAIN, ROLLED, RUN, SHARDS, SHARP, SPARK, SPLINTER, STAG, WIRE, WIRED,
   airTime, drop, life, meet, nextPin, runs, sweet,
 } from '../../sim/levels/hunt';
 import { beatOf } from '../../sim/levels/toolbox';
@@ -189,10 +189,10 @@ const crankShot = effect('gun', 0.38, (s) => {
   // Ratchet ticks right behind the shot
   for (let i = 0; i < 3; i++) s.click(2200 + i * 280, 0.32, 0.07 + i * 0.038);
 }, { gate: 40, trim: 1, room: 'near' });
-const heavyHit = effect('strike', 0.5, (s) => {
-  s.crack(0.65, 1400, 0, 0.012);
-  s.driven(3.4, 0.9, (d) => { d.thump(145, 48, 0.22, 1.3); d.burst(0.14, 0.8, 'lowpass', 2000, 240, 0.8); });
-  s.knock([220, 520, 1080], 0.12, 0.9, 0.01); s.ring(1120, 0.28, 0.18, 0.02);
+const firstHit = effect('strike', 0.48, (s) => {
+  s.crack(0.65, 2200, 0, 0.009);
+  s.driven(3.2, 0.85, (d) => { d.thump(165, 56, 0.18, 1.2); d.burst(0.12, 0.75, 'lowpass', 2400, 320, 0.8); });
+  s.ring(1568, 0.34, 0.24, 0.01); s.ring(2349, 0.24, 0.14, 0.025);
 }, { room: 'near', gate: 60 });
 const stockOf = (wood: string, steel: string, more: (g: Ctx) => void) => (g: Ctx): void => {
   rr(g, -8, -2.8, 28, 5.6, 1.8, wood);
@@ -246,25 +246,25 @@ const crossbow: NonNullable<LevelLooks['weapons']>['crossbow'] = [
       [BOLT.trip]: effect('strike', 0.45, (s) => { twine(s, 210); s.thump(130, 55, 0.14, 0.8, 0.09); s.burst(0.12, 0.25, 'lowpass', 900, 260, 0.8, 0.1); }, { room: 'near', gate: 110, trim: -2 }),
     },
     or: {
-      // Heavy crimson-gold hunting broadhead on the nose
-      gear: (g) => { shape(g, [[34, 0], [21, -5.6], [24, 0], [21, 5.6]], '#e04a3c', 1.1); shape(g, [[31, 0], [23, -2.6], [25, 0], [23, 2.6]], '#ffd460', 0); },
+      // Gleaming gold-crimson broadhead on the nose for the opening strike
+      gear: (g) => { shape(g, [[34, 0], [21, -5.6], [24, 0], [21, 5.6]], '#ffd460', 1.1); shape(g, [[31, 0], [23, -2.6], [25, 0], [23, 2.6]], '#ffffff', 0); },
       special: {
-        [QUARRY]: {
+        [FIRST]: {
           bullet(r, b) {
             const cx = Math.cos(b.a), cy = Math.sin(b.a);
-            r.glow.put(r.atlas.glow, b.x + cx * 12, b.y + cy * 12, 0, 0.34, 0.34, 0xff5a42, 0.9);
-            r.glow.put(r.atlas.cut, b.x - cx * 18, b.y - cy * 18, b.a, 1.35, 1.8, 0xff9a48, 0.8);
+            r.glow.put(r.atlas.glow, b.x + cx * 12, b.y + cy * 12, 0, 0.34, 0.34, 0xffe066, 0.95);
+            r.glow.put(r.atlas.cut, b.x - cx * 18, b.y - cy * 18, b.a, 1.4, 1.8, 0xff8a48, 0.85);
           },
         },
       },
       forms: {
-        [BOLT.heavy](r, e) {
-          ring(r, e.x, e.y, 0xff6a48, 0.16, 4.2, 0.22); r.light(e.x, e.y, 240, 0xff7040, 0.14);
-          for (const off of [-0.6, 0.6]) r.emit({ tex: r.atlas.cut, x: e.x, y: e.y, rot: e.a + off, life: 0.16, size: 1.05, tint: 0xffe07a, glow: true });
-          sparks(r, e.x, e.y, 0xff6a48, 9, 260, e.a, 1.1);
+        [BOLT.first](r, e) {
+          ring(r, e.x, e.y, 0xffe066, 0.14, 4.4, 0.22); r.light(e.x, e.y, 260, 0xffc850, 0.16);
+          for (const off of [-0.65, 0.65]) r.emit({ tex: r.atlas.cut, x: e.x, y: e.y, rot: e.a + off, life: 0.17, size: 1.1, tint: 0xffffff, glow: true });
+          sparks(r, e.x, e.y, 0xffd050, 9, 260, e.a, 1.1);
         },
       },
-      formSounds: { [BOLT.heavy]: heavyHit },
+      formSounds: { [BOLT.first]: firstHit },
     },
   },
   {
