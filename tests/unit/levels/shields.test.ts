@@ -3,20 +3,22 @@ import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protoco
 import { SHIELD, Z_BRUTE, ZONES, type AbilityId, type WeaponId } from '../../../src/sim/content';
 import { knight } from '../../../src/sim/kits/knight';
 import { raised, shieldOf, thrown } from '../../../src/sim/kits/shield';
-import { BUCKLER, KITE, LOOPHOLE_SHARE, RUSH, SPIKED, TAUNTED, TOWER, courage, planted, quick, stored, throwable, wayBack } from '../../../src/sim/levels/shields';
+import { BUCKLER, KITE, RUSH, SPIKED, TAUNTED, TOWER, bristling, charged, courage, planted, quick, spare, throwable, tuned, wayBack } from '../../../src/sim/levels/shields';
+import { climber } from '../../../src/sim/rung';
 import { loadSim, saveSim } from '../../../src/sim/save';
-import { BTN_ABILITY1, BTN_ABILITY2, BTN_SECONDARY, Sim, TICK } from '../../../src/sim/sim';
+import { BTN_ABILITY1, BTN_ABILITY2, BTN_SECONDARY, Sim, TICK, type Player } from '../../../src/sim/sim';
 import { zoneArmor } from '../../../src/sim/units';
+import { beatOf } from '../../../src/sim/levels/toolbox';
 import { checkLevels } from './check';
 import { FIRE, scene, type Scene } from './scene';
 
 checkLevels('shields', []);
 
 const RAISE = BTN_SECONDARY;
-/** A knight with a sword of level I, this shield, and nobody invulnerable */
-function holding(id: WeaponId, tier: number, ability?: [AbilityId, number]): Scene {
+/** A knight with a sword of level I, this shield (a rung, see src/sim/rung.ts), and nobody invulnerable */
+function holding(id: WeaponId, rung: number, ability?: [AbilityId, number]): Scene {
   const s = scene('knight', { ability });
-  s.p.weapons = [{ id: 'sword', tier: 1 }, { id, tier }];
+  s.p.weapons = [{ id: 'sword', tier: 1 }, { id, ...climber(rung) }];
   s.sim.fillWeapons(s.p);
   knight.wave!(s.sim, s.p);
   s.sim.god = false;
@@ -28,7 +30,7 @@ function holding(id: WeaponId, tier: number, ability?: [AbilityId, number]): Sce
 }
 const at = (s: Scene, id: number) => s.sim.zid.subarray(0, s.sim.zn).indexOf(id);
 /** Zombie id bites */
-const bite = (s: Scene, id: number, damage = 10) => { const i = at(s, id); s.p.invuln = 0; s.sim.hurtPlayer(s.p, damage, s.sim.zx[i]!, s.sim.zy[i]!); };
+const bite = (s: Scene, id: number, damage = 10) => { const i = at(s, id); s.p.invuln = 0; s.sim.events = []; s.sim.hurtPlayer(s.p, damage, s.sim.zx[i]!, s.sim.zy[i]!); s.events.push(...s.sim.events); s.sim.events = []; };
 /** Raised just now, so that a bite is blocked perfectly */
 const perfect = (s: Scene, id: number) => { s.p.raise = TICK; bite(s, id); };
 const kill = (s: Scene, id: number) => { s.sim.events = []; s.sim.hurtZombie(at(s, id), 1e9, 1, 0, 0, false, false, 0); s.events.push(...s.sim.events); };
@@ -36,28 +38,44 @@ const lost = (s: Scene, id: number) => 1e6 - s.hp(id);
 /** The same as somebody else's browser: everything through the wire */
 const snapshot = (s: Scene) => decodeSnapshot(encodeSnapshot(new Writer(), s.sim, { frame: 1, ack: 0, shopLeft: 0, pause: null, asked: 0, area: { l: 0, r: 9999, t: 0, b: 9999 }, bots: new Set(), events: s.events, own: new Set() }));
 
+/** The same bite as often as asked, always blocked but never perfectly */
+const blocks = (s: Scene, id: number, times: number, damage = 0.1) => { for (let n = 0; n < times; n++) { s.p.raise = 1; bite(s, id, damage); } };
+/** All four ways to the last level */
+const LAST = [4, 12, 20, 28];
+/** A knight with this shield, and a friend who carries nothing special */
+function two(id: WeaponId, rung: number) {
+  const sim = new Sim(5, 2, { characters: ['knight', 'survivor'] }), [p, o] = sim.players as [Sim['players'][0], Sim['players'][0]];
+  p.weapons[1] = { id, ...climber(rung) };
+  p.face = 0; p.x = 900; p.y = o.y = 700; p.guard = 100;
+  for (const q of [p, o]) { q.stats.dodge = q.stats.armor = 0; q.stats.maxHp = 1000; }
+  const hurt = (who: typeof p, x: number, from: number, raise: number) => { who.x = x; who.hp = 1000; who.invuln = 0; p.raise = raise; p.guard = 100; return sim.hurtPlayer(who, 20, from, 700); };
+  return { sim, p, o, hurt };
+}
+
 describe('Buckler', () => {
-  it('II: after a perfect block the sword strikes at once, and the pause after that is half as long', () => {
-    const pause = (tier: number) => {
-      const s = holding('buckler', tier), id = s.dummy(935, 700);
+  it('II Riposte: after a perfect block the sword strikes at once, once', () => {
+    const struck = (rung: number, raise: number) => {
+      const s = holding('buckler', rung), id = s.dummy(935, 700);
       s.p.weaponCd[0] = 0.4;
-      perfect(s, id);
+      s.p.raise = raise; bite(s, id);
       s.run(1, FIRE);
-      const struck = s.events.some((e) => e.t === 'swing');
+      const now = s.events.some((e) => e.t === 'swing');
       s.run(1);
-      return { struck, cd: s.p.weaponCd[0], left: quick(s.p.beat[1]) };
+      return { now, left: quick(s.p) };
     };
-    expect(pause(1).struck).toBe(false);
-    const { struck, cd, left } = pause(2);
-    expect([struck, left]).toEqual([true, false]);
-    const plain = holding('buckler', 2);
-    plain.run(2, FIRE);
-    expect(cd).toBeLessThan(plain.p.weaponCd[0] * 0.65);
+    expect(struck(1, TICK).now).toBe(false);
+    expect(struck(2, 1).now).toBe(false);
+    expect(struck(2, TICK)).toEqual({ now: true, left: false });
   });
-  it('III: letting go right after a perfect block throws it at three and it comes back', () => {
+  it('II B Tortoise: it blocks from behind as well', () => {
+    const through = (rung: number) => { const { p, hurt } = two('buckler', rung); return hurt(p, 900, 860, 1); };
+    expect(through(2)).toBeGreaterThan(0);
+    expect(through(10)).toBe(0);
+  });
+  it('III Discus: letting go throws it at three ahead and it comes back', () => {
     const s = holding('buckler', 3), ids = [935, 1040, 1150, 1250].map((x) => s.dummy(x, 700));
-    perfect(s, ids[0]!);
-    s.run(2, RAISE);
+    s.run(40, RAISE);
+    expect(throwable(s.p)).toBe(true);
     s.run(1);
     expect(thrown(s.p)).toBe(true);
     // Away: nobody can raise it
@@ -69,78 +87,96 @@ describe('Buckler', () => {
     s.run(2, RAISE);
     expect(raised(s.p)).toBe(true);
   });
-  it('III: a while later, without anybody there, or at level II it stays on the arm', () => {
-    for (const [tier, wait, x] of [[3, 40, 935], [2, 2, 935], [3, 2, 1500]] as const) {
-      const s = holding('buckler', tier), id = s.dummy(935, 700);
-      perfect(s, id);
-      s.sim.zx[at(s, id)] = x;
-      s.run(wait, RAISE); s.run(3);
-      expect(s.forms(BUCKLER.leg), `${tier} ${wait} ${x}`).toEqual([]);
+  it('III Discus: just tapped, with nobody ahead, or at level II it stays on the arm', () => {
+    for (const [rung, held, x] of [[3, 5, 935], [2, 40, 935], [3, 40, 1500], [3, 40, 800]] as const) {
+      const s = holding('buckler', rung);
+      s.dummy(x, 700);
+      s.run(held, RAISE); s.run(3);
+      expect([s.forms(BUCKLER.leg).length, thrown(s.p)], `${rung} ${held} ${x}`).toEqual([0, false]);
     }
   });
-  it('IV: every stored block makes the waves of a throw stronger, three at most', () => {
-    const waves = (blocks: number) => {
-      const s = holding('buckler', 4), id = s.dummy(935, 700), other = s.dummy(935, 755);
-      for (let n = 0; n < blocks; n++) perfect(s, id);
-      expect(stored(s.p.beat[1])).toBe(Math.min(3, blocks));
-      s.sim.zy[at(s, other)] = 755;
-      s.run(2, RAISE); s.run(9);
-      return { hurt: lost(s, other), rings: s.forms(BUCKLER.ring + Math.min(3, blocks)).length };
-    };
-    const [one, three, five] = [waves(1), waves(3), waves(5)];
-    expect(one.rings).toBeGreaterThan(0);
-    expect(three.hurt / one.hurt).toBeCloseTo(3, 0);
-    expect(five.hurt).toBeCloseTo(three.hurt, 5);
+  it('III B Right Hook: a perfect block hits whoever attacked, any other does not', () => {
+    const punched = (rung: number, raise: number) => { const s = holding('buckler', rung), id = s.dummy(935, 700); s.run(1); s.p.raise = raise; bite(s, id); return lost(s, id); };
+    expect(punched(19, TICK)).toBeGreaterThan(punched(3, TICK) + 50);
+    expect(punched(19, 1)).toBe(punched(3, 1));
+  });
+  it('IV Echo: a perfect block stuns everybody around, on all four ways, and not again at once', () => {
+    for (const rung of LAST) {
+      const s = holding('buckler', rung), id = s.dummy(935, 700), back = s.dummy(830, 700), far = s.dummy(1080, 700);
+      // Nobody finds them before the first tick
+      s.run(1);
+      s.sim.zstun[at(s, back)] = 0;
+      perfect(s, id); perfect(s, id);
+      s.run(1);
+      expect(s.sim.zstun[at(s, back)], `${rung}`).toBeGreaterThan(0.5);
+      expect([lost(s, back) > 0, lost(s, far), s.forms(BUCKLER.ring).length]).toEqual([true, 0, 1]);
+      expect(tuned(s.p)).toBeLessThan(0.2);
+      s.run(125);
+      expect(tuned(s.p)).toBe(1);
+      perfect(s, id); s.run(1);
+      expect(s.forms(BUCKLER.ring)).toHaveLength(2);
+    }
   });
 });
 
 describe('Kite shield', () => {
-  it('II: whoever stands behind it takes a fifth less, and only as long as it is raised', () => {
-    const sim = new Sim(5, 2, { characters: ['knight', 'survivor'] }), [p, o] = sim.players as [Sim['players'][0], Sim['players'][0]];
-    p.weapons[1] = { id: 'kite', tier: 2 };
-    p.face = 0; p.x = 900; p.y = o.y = 700;
-    const hurt = (x: number, raise: number) => { o.x = x; o.hp = o.stats.maxHp; o.invuln = 0; p.raise = raise; return sim.hurtPlayer(o, 20, x - 10, 700); };
-    const full = hurt(820, 0);
-    expect(hurt(820, 1) / full).toBeCloseTo(0.8, 2);
-    expect(hurt(980, 1) / full).toBeCloseTo(1, 2);
-    expect(hurt(700, 1) / full).toBeCloseTo(1, 2);
+  it('II Umbrella: raised, it softens hits for the holder from behind and for friends close by', () => {
+    const { p, o, hurt } = two('kite', 2), own = hurt(p, 900, 860, 0), theirs = hurt(o, 980, 990, 0);
+    expect(hurt(p, 900, 860, 1) / own).toBeCloseTo(0.65, 2);
+    p.x = 900;
+    expect(hurt(o, 980, 990, 1) / theirs).toBeCloseTo(0.8, 2);
+    expect(hurt(o, 1200, 1210, 1) / theirs).toBeCloseTo(1, 2);
   });
-  it('III: standing still for a second plants it, then nothing pushes and biters fall back twice as far', () => {
+  it('II B Featherweight: nobody is slower with it raised', () => {
+    const walked = (rung: number, buttons: number) => { const s = holding('kite', rung); for (let n = 0; n < 60; n++) s.sim.step([{ mx: 1, my: 0, ax: 1, ay: 0, buttons }]); return s.p.x - 900; };
+    expect(walked(2, RAISE)).toBeLessThan(walked(2, 0) * 0.9);
+    expect(walked(10, RAISE)).toBeCloseTo(walked(10, 0), 3);
+  });
+  it('III Breakwater: standing still, nothing pushes, and biters fall back more than twice as far', () => {
     const push = (ticks: number) => {
       const s = holding('kite', 3), id = s.dummy(935, 700);
       s.run(ticks, RAISE);
-      const { x } = s.p;
+      const { x } = s.p, firm = planted(s.p) >= 1;
       s.sim.zkx[at(s, id)] = 0;
       bite(s, id);
       const far = s.sim.zkx[at(s, id)]!;
       s.p.invuln = 0;
       s.sim.hurtPlayer(s.p, 5, 880, 700); // from behind
-      s.run(20, RAISE);
-      return { far, moved: s.p.x - x, planted: planted(s.p.beat[1]) };
+      s.run(10, RAISE);
+      return { far, moved: s.p.x - x, firm };
     };
-    const before = push(30), after = push(70);
-    expect([before.moved > 3, after.moved, after.planted]).toEqual([true, 0, true]);
-    expect(after.far / before.far).toBeCloseTo(2, 1);
+    const before = push(18), after = push(50);
+    expect([before.firm, before.moved > 1, after.firm, after.moved]).toEqual([false, true, true, 0]);
+    expect(after.far / before.far).toBeCloseTo(2.5, 1);
   });
-  it('IV: what a planted shield has blocked leaves as a lion, the fuller the harder', () => {
-    const lion = (bites: number) => {
-      const s = holding('kite', 4), id = s.dummy(935, 700), far = s.dummy(1120, 700), behind = s.dummy(800, 700);
-      s.run(70, RAISE);
-      for (let n = 0; n < bites; n++) bite(s, id, 40);
-      const full = courage(s.p.beat[1]);
+  it('III B Thunder Block: every block hits everybody ahead, nobody behind', () => {
+    const s = holding('kite', 19), id = s.dummy(935, 700), beside = s.dummy(980, 730), back = s.dummy(860, 700);
+    s.run(1);
+    blocks(s, id, 3);
+    expect([lost(s, beside) > 0, lost(s, back), s.forms(KITE.thunder).length]).toEqual([true, 0, 3]);
+  });
+  it('IV Lionheart: letting go sends what it has blocked as a lion, the fuller the harder, on all four ways', () => {
+    const lion = (rung: number, bites: number) => {
+      const s = holding('kite', rung), id = s.dummy(935, 700), far = s.dummy(1120, 700), behind = s.dummy(800, 700);
+      s.run(5, RAISE);
+      const share = shieldOf(s.p)!.max * 0.2;
+      blocks(s, id, bites, share);
+      const full = courage(s.p);
       s.run(2);
       expect(lost(s, behind)).toBe(0);
       return { hurt: lost(s, far), full, seen: s.forms(KITE.lion).length };
     };
-    const [none, two, four] = [lion(0), lion(2), lion(4)];
-    expect([none.seen, none.hurt, two.seen]).toEqual([0, 0, 1]);
-    expect(four.full).toBeGreaterThan(two.full);
-    expect(four.hurt).toBeGreaterThan(two.hurt * 1.5);
+    for (const rung of LAST) {
+      const [none, two, four] = [lion(rung, 0), lion(rung, 2), lion(rung, 4)];
+      expect([none.seen, none.hurt, two.seen], `${rung}`).toEqual([0, 0, 1]);
+      expect(four.full).toBeGreaterThan(two.full);
+      expect(four.hurt).toBeGreaterThan(two.hurt * 1.5);
+    }
   });
 });
 
 describe('Spiked shield', () => {
-  it('II: a spike stays in whoever bites it and hurts for three seconds', () => {
+  it('II Fishhook: a hook stays in whoever bites it and hurts for three seconds', () => {
     const s = holding('spiked', 2), id = s.dummy(935, 700);
     s.run(20, RAISE);
     bite(s, id);
@@ -154,34 +190,63 @@ describe('Spiked shield', () => {
     s.run(120);
     expect(lost(s, id)).toBe(rest);
   });
-  it('III: the eighth blocked bite shoots seven spikes ahead', () => {
+  it('II B Jawbreaker: a blocked bite costs the shield less than half', () => {
+    const cost = (rung: number) => { const s = holding('spiked', rung), id = s.dummy(935, 700), full = s.p.guard; blocks(s, id, 1, 10); return full - s.p.guard; };
+    expect(cost(2)).toBeGreaterThan(0);
+    expect(cost(10) / cost(2)).toBeCloseTo(0.4, 1);
+    // What breaks it breaks it
+    const s = holding('spiked', 10), id = s.dummy(935, 700);
+    s.p.guard = 1; blocks(s, id, 1, 50);
+    expect(s.p.guard).toBeLessThan(0);
+  });
+  it('III Porcupine: the sixth block shoots seven spikes ahead', () => {
     const s = holding('spiked', 3), id = s.dummy(935, 700), far = s.dummy(1080, 700);
     s.run(20, RAISE);
-    for (let n = 0; n < 7; n++) bite(s, id, 0.1);
-    expect(s.sim.bn).toBe(0);
-    bite(s, id, 0.1);
+    blocks(s, id, 5);
+    expect([s.sim.bn, bristling(s.p)]).toEqual([0, 1]);
+    blocks(s, id, 1);
     expect(s.sim.bn).toBe(7);
     s.sim.zx[at(s, id)] = 1500;
     s.run(30, RAISE);
     expect(lost(s, far)).toBeGreaterThan(0);
   });
-  it('IV: the bash shuts one in, and those around it take a third of what is done to them', () => {
-    const s = holding('spiked', 4, ['bash', 1]), id = s.dummy(960, 700), next = s.dummy(960, 775);
-    s.run(1, BTN_ABILITY1);
-    expect(s.forms(SPIKED.shut)).toHaveLength(1);
-    s.run(20);
-    const before = lost(s, next);
-    s.sim.hurtZombie(at(s, id), 300, 0, 0, 0, false, false, 0);
-    s.run(1);
-    expect(lost(s, next) - before).toBeGreaterThanOrEqual(100);
-    expect(lost(s, next) - before).toBeLessThan(115);
-    s.run(120);
-    expect(s.forms(SPIKED.open)).toHaveLength(1);
+  it('III B Pressure Cooker: the longer it was up, the harder the next one is pricked, and only that one', () => {
+    const pricked = (ticks: number) => {
+      const s = holding('spiked', 19), id = s.dummy(935, 700);
+      s.run(ticks, RAISE);
+      const full = charged(s.p), before = lost(s, id);
+      bite(s, id, 0.1);
+      const first = lost(s, id) - before;
+      bite(s, id, 0.1);
+      return { full, first, second: lost(s, id) - before - first };
+    };
+    const [half, whole] = [pricked(60), pricked(130)];
+    expect(half.full).toBeCloseTo(0.5, 1);
+    expect(whole.full).toBe(1);
+    expect(whole.first).toBeGreaterThan(half.first * 1.4);
+    expect(whole.second).toBeLessThan(whole.first / 2);
   });
-  it('IV: also when they die in there', () => {
-    const s = holding('spiked', 4, ['bash', 1]), id = s.dummy(960, 700, 600), next = s.dummy(960, 775);
-    s.run(1, BTN_ABILITY1);
-    s.run(5);
+  it('IV Iron Maiden: a perfect block shuts one in, those around take a third of what is done to them, on all four ways', () => {
+    for (const rung of LAST) {
+      const s = holding('spiked', rung), id = s.dummy(935, 700), next = s.dummy(935, 775);
+      s.run(1);
+      blocks(s, id, 1);
+      expect(s.forms(SPIKED.shut), `${rung}`).toHaveLength(0);
+      perfect(s, id);
+      expect(s.forms(SPIKED.shut), `${rung}`).toHaveLength(1);
+      s.run(5);
+      const before = lost(s, next);
+      s.sim.hurtZombie(at(s, id), 300, 0, 0, 0, false, false, 0);
+      s.run(1);
+      expect(lost(s, next) - before).toBeGreaterThanOrEqual(99.9);
+      expect(lost(s, next) - before).toBeLessThan(120);
+      s.run(130);
+      expect(s.forms(SPIKED.open)).toHaveLength(1);
+    }
+  });
+  it('IV Iron Maiden: also when they die in there', () => {
+    const s = holding('spiked', 4), id = s.dummy(935, 700, 600), next = s.dummy(935, 775);
+    s.run(1); perfect(s, id); s.run(5);
     const before = lost(s, next);
     kill(s, id);
     s.run(1);
@@ -191,51 +256,68 @@ describe('Spiked shield', () => {
 });
 
 describe('Tower shield', () => {
-  it('II: the raised shield slows the other hand less', () => {
-    const cuts = (tier: number) => { const s = holding('tower', tier); s.run(300, FIRE | RAISE); return s.events.filter((e) => e.t === 'swing').length; };
-    expect(cuts(2)).toBeGreaterThan(cuts(1));
+  it('II Loophole: behind the raised shield the other hand is as fast as without it', () => {
+    const cuts = (rung: number, buttons: number) => { const s = holding('tower', rung); s.run(300, FIRE | buttons); return s.events.filter((e) => e.t === 'swing').length; };
+    expect(cuts(1, RAISE)).toBeLessThan(cuts(1, 0));
+    expect(cuts(2, RAISE)).toBe(cuts(2, 0));
   });
-  it('II: a shot of a friend that comes out through it is stronger, once, and no other', () => {
-    const sim = new Sim(5, 2, { characters: ['knight', 'survivor'] }), [p, o] = sim.players as [Sim['players'][0], Sim['players'][0]];
-    sim.map.solid.fill(0); sim.barrels = []; sim.crates = []; sim.toSpawn = 0;
-    sim.spawnZombie(0, 100, 100, 0);
-    sim.god = true;
-    p.weapons[1] = { id: 'tower', tier: 2 };
-    p.x = 900; p.y = 700; p.guard = 100; o.x = 700; o.y = 400;
-    const shot = (x: number, y: number, a: number, buttons: number) => {
-      sim.bn = 0;
-      sim.step([{ mx: 0, my: 0, ax: 1, ay: 0, buttons }, { mx: 0, my: 0, buttons: 0 }]);
-      sim.spawnBullet(x, y, a, 600, 1, 10, 0, 0, 0, 1, false, false, 0);
-      for (let n = 0; n < 20; n++) sim.step([{ mx: 0, my: 0, ax: 1, ay: 0, buttons }, { mx: 0, my: 0, buttons: 0 }]);
-      return sim.bdmg[0]! / 10;
+  it('II B Plan B: when it breaks, another one is there at once, the next only after twenty seconds', () => {
+    const s = holding('tower', 10), id = s.dummy(935, 700), { max } = shieldOf(s.p)!;
+    const smash = () => { s.run(3, RAISE); s.p.guard = 1; blocks(s, id, 1, 50); s.run(1, RAISE); };
+    smash();
+    expect(s.p.guard / max).toBeCloseTo(0.6, 1);
+    expect([s.forms(TOWER.spare).length, spare(s.p) < 0.1]).toEqual([1, true]);
+    smash();
+    expect(s.p.guard).toBeLessThan(0);
+    s.run(1200);
+    expect(spare(s.p)).toBe(1);
+    smash();
+    expect([s.p.guard > 0, s.forms(TOWER.spare).length]).toEqual([true, 2]);
+  });
+  it('III Drawbridge: held up for a second, letting go drops it on whoever stands ahead', () => {
+    const fallen = (rung: number, held: number) => {
+      const s = holding('tower', rung), id = s.dummy(1000, 700), back = s.dummy(860, 700);
+      s.run(held, RAISE); s.sim.zstun[at(s, id)] = 0.02; s.run(1);
+      const away = thrown(s.p); s.run(3);
+      return { hurt: lost(s, id) > 0, stun: s.sim.zstun[at(s, id)]! > 0.8, seen: s.forms(TOWER.bridge).length, away, back: lost(s, back) };
     };
-    expect(shot(820, 700, 0, RAISE)).toBeCloseTo(LOOPHOLE_SHARE, 5);
-    expect(shot(820, 700, 0, 0)).toBe(1);
-    expect(shot(820, 640, 0, RAISE)).toBe(1);
-    expect(shot(980, 700, Math.PI, RAISE)).toBe(1);
+    const nothing = { hurt: false, stun: false, seen: 0, away: false, back: 0 };
+    expect([fallen(2, 70), fallen(3, 30)]).toEqual([nothing, nothing]);
+    expect(fallen(3, 70)).toEqual({ hurt: true, stun: true, seen: 1, away: true, back: 0 });
   });
-  it('III: where the bash ends it falls on whoever stands ahead', () => {
-    const stunned = (tier: number) => {
-      const s = holding('tower', tier, ['bash', 1]), id = s.dummy(1115, 700);
-      s.run(1, BTN_ABILITY1); s.sim.zstun[at(s, id)] = 0.02; s.run(16);
-      return { hurt: lost(s, id) > 0, stun: s.sim.zstun[at(s, id)]! > 1, seen: s.forms(TOWER.bridge).length };
+  it('III B Plough: walking with it raised takes four along, nobody big', () => {
+    const walk = (many: number, type = 0, mx = 1) => {
+      const s = holding('tower', 19), ids = Array.from({ length: many }, (_, n) => s.dummy(938, 700 + (n - (many - 1) / 2) * 12, 1e6, type));
+      for (let n = 0; n < 45; n++) s.sim.step([{ mx, my: 0, ax: 1, ay: 0, buttons: RAISE }]);
+      return ids.map((id) => s.sim.zx[at(s, id)]! - 938);
     };
-    expect(stunned(2)).toEqual({ hurt: false, stun: false, seen: 0 });
-    expect(stunned(3)).toEqual({ hurt: true, stun: true, seen: 1 });
+    expect(walk(1)[0]).toBeGreaterThan(40);
+    expect(walk(1, 0, 0)[0]).toBeLessThan(5);
+    expect(walk(1, Z_BRUTE)[0]).toBeLessThan(walk(1)[0]! / 2);
   });
-  it('IV: after two seconds walls stand on both sides, and they stay for six when the knight has gone', () => {
-    const s = holding('tower', 4), walls = () => s.sim.units.filter((u) => u.kind === 'rampart');
-    s.run(115, RAISE);
-    expect(walls()).toHaveLength(0);
-    s.run(300, RAISE);
-    expect(walls()).toHaveLength(4);
-    expect(walls().filter((u) => u.y < 700)).toHaveLength(2);
-    expect(s.p.x).toBeCloseTo(900, 0);
-    s.p.x = 1200;
-    s.run(5 * 60);
-    expect(walls()).toHaveLength(4);
-    s.run(70);
-    expect(walls()).toHaveLength(0);
+  it('III B Plough: at most four at a time', () => {
+    const s = holding('tower', 19), ids = Array.from({ length: 7 }, (_, n) => s.dummy(940, 685 + n * 5));
+    s.sim.zkx.fill(0, 0, s.sim.zn);
+    s.sim.step([{ mx: 1, my: 0, ax: 1, ay: 0, buttons: 0 }]);
+    s.sim.zkx.fill(0, 0, s.sim.zn); s.sim.zky.fill(0, 0, s.sim.zn);
+    s.sim.step([{ mx: 1, my: 0, ax: 1, ay: 0, buttons: RAISE }]);
+    expect(ids.filter((id) => s.sim.zkx[at(s, id)]! > 50)).toHaveLength(4);
+  });
+  it('IV Castle: after two seconds walls stand on both sides, on all four ways, and stay for six when the knight has gone', () => {
+    for (const rung of LAST) {
+      const s = holding('tower', rung), walls = () => s.sim.units.filter((u) => u.kind === 'rampart');
+      s.run(115, RAISE);
+      expect(walls(), `${rung}`).toHaveLength(0);
+      s.run(300, RAISE);
+      expect(walls()).toHaveLength(4);
+      expect(walls().filter((u) => u.y < 700)).toHaveLength(2);
+      expect(s.p.x).toBeCloseTo(900, 0);
+      s.p.x = 1200;
+      s.run(5 * 60);
+      expect(walls()).toHaveLength(4);
+      s.run(70);
+      expect(walls()).toHaveLength(0);
+    }
   });
 });
 
@@ -375,14 +457,18 @@ describe('Taunt', () => {
 });
 
 describe('Shields online', () => {
-  it('clients and saves know what a shield has stored and where a bash began', () => {
-    const s = holding('buckler', 4, ['bash', 4]), id = s.dummy(935, 700);
-    perfect(s, id); perfect(s, id);
+  it('clients and saves know which forms a shield has, what it has stored and where a bash began', () => {
+    const s = holding('kite', 20, ['bash', 4]), id = s.dummy(935, 700);
+    s.run(5, RAISE);
+    blocks(s, id, 2, 30);
+    const full = courage(s.p);
     s.p.raise = 0;
     s.run(1, BTN_ABILITY1); s.run(20);
     const [there] = snapshot(s).players, [loaded] = loadSim(JSON.parse(JSON.stringify(saveSim(s.sim))))!.players;
+    expect(full).toBeGreaterThan(0);
+    expect(shieldOf(loaded as Player)!.tier).toBe(20);
     for (const o of [there!, loaded!]) {
-      expect(stored(o.beat[1])).toBe(2);
+      expect(o.beat[1]).toBe(s.p.beat[1]);
       expect([o.backX, o.backY, o.spring, o.follow].map((v) => Math.round(v * 100))).toEqual([s.p.backX, s.p.backY, s.p.spring, s.p.follow].map((v) => Math.round(v * 100)));
     }
   });
@@ -394,9 +480,9 @@ describe('Shields online', () => {
     expect([lost(s, id), s.sim.zones.length, s.p.hp]).toEqual([0, 0, 1000]);
   });
   it('the disc cannot be thrown again and again', () => {
-    const s = holding('buckler', 3), id = s.dummy(935, 700);
-    perfect(s, id);
-    s.run(1, RAISE); s.run(1);
-    expect(throwable(s.p.beat[1])).toBe(0);
+    const s = holding('buckler', 3);
+    s.dummy(935, 700);
+    s.run(40, RAISE); s.run(1);
+    expect([throwable(s.p), beatOf(s.p, 1, 3)]).toEqual([false, 0]);
   });
 });

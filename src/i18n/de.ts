@@ -334,7 +334,7 @@ export const de: Messages = {
     Space: 'Leertaste', MouseLeft: 'Maus L', MouseMiddle: 'Mausrad', MouseRight: 'Maus R', ShiftLeft: 'Umschalt', AltLeft: 'Alt', ShiftRight: 'Umschalt rechts', Tab: 'Tab', CapsLock: 'Feststell', Backspace: 'Rücktaste',
     Insert: 'Einfg', Delete: 'Entf', Home: 'Pos1', End: 'Ende', PageUp: 'Bild auf', PageDown: 'Bild ab',
   },
-  signNames: { ArrowUp: 'Pfeil hoch', ArrowLeft: 'Pfeil links', ArrowDown: 'Pfeil runter', ArrowRight: 'Pfeil rechts', PsCross: 'Kreuz', PsSquare: 'Quadrat', PsCircle: 'Kreis', PsTriangle: 'Dreieck' },
+  signNames: { ArrowUp: 'Pfeil hoch', ArrowLeft: 'Pfeil links', ArrowDown: 'Pfeil runter', ArrowRight: 'Pfeil rechts', PsCross: 'Kreuz', PsSquare: 'Quadrat', PsCircle: 'Kreis', PsTriangle: 'Dreieck', L3: 'Linken Stick hineindrücken', R3: 'Rechten Stick hineindrücken' },
   devices: { pad: 'Controller', keyboard: 'Tastatur', touch: 'Touch', padNumber: (n) => `Controller ${n}` },
 
   phonePad: { A: 'OK', B: 'Zurück', Start: 'Menü', X: 'Waffe 2', LB: 'Hilfe', Y: 'Spezial', RT: 'Waffe 1', R3: 'Nachladen', LT: 'Merken' },
@@ -670,7 +670,7 @@ export const de: Messages = {
       nintendo: 'Nintendo Switch', bitdo: '8BitDo', phone: 'Handy', unknown: 'Unbekannte Art',
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
-    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neu würfeln, Namen tippen', extra: 'Halten: bereit. Bot entfernen', details: 'Details und Übersicht', lock: 'Angebot sperren', prev: 'Vorige Seite', next: 'Nächste Seite', info: 'Erklären', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
+    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neu würfeln, Namen tippen', extra: 'Halten: bereit. Bot entfernen', details: 'Details und Übersicht oder erklären', lock: 'Angebot sperren', prev: 'Vorige Seite', next: 'Nächste Seite', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
     nothing: 'nichts',
     rumble: 'Vibrieren', noRumble: 'Dieser Browser kann diesen Controller nicht vibrieren lassen.',
     labels: 'Beschriftung', auto: 'automatisch',
@@ -902,7 +902,7 @@ export const de: Messages = {
 
   osk: { letters: ['qwertzuiop', 'asdfghjklß', 'yxcvbnmäöü'], shift: 'Großbuchstaben', signs: 'Ziffern und Zeichen', space: 'Leerzeichen', erase: 'Löschen', done: 'Fertig', cancel: 'Abbrechen' },
   hints: {
-    join: 'Mitspielen', select: 'Auswählen', change: 'Ändern', character: 'Figur', name: 'Dein Name', back: 'Zurück', cancel: 'Abbrechen', erase: 'Löschen', info: 'Info', close: 'Schließen', look: 'Umsehen', type: 'Tippen',
+    join: 'Mitspielen', select: 'Auswählen', change: 'Ändern', character: 'Figur', name: 'Dein Name', back: 'Zurück', cancel: 'Abbrechen', erase: 'Löschen', info: 'Info', infoHeld: 'Halten: Info', close: 'Schließen', look: 'Umsehen', type: 'Tippen',
     scroll: 'Blättern', section: 'Abschnitt', page: 'Seite', start: 'Los', resume: 'Weiter', menu: 'Menü', panels: 'Tafeln bedienen', toGame: 'Zurück ins Spiel',
     details: 'Details', overview: 'Übersicht', bots: 'Bots', skill: 'Stärke', remove: 'Bot entfernen', self: 'Zurück zu dir',
   },

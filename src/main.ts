@@ -383,7 +383,16 @@ async function boot(): Promise<void> {
   /** The controller used last, the hints show what is printed on it */
   let lastPad: Pad | null = null;
   const pidOf = (d: Device) => locals().find((l) => l.device === d)?.pid ?? 0;
+  /** Whether this device can turn to the details and back right now */
+  function turnsPage(d: Device): boolean {
+    switch (mode) {
+      case 'setup': case 'lobby': return joined.includes(d) && !(busyWithBot(d) && cursorAtBot() >= team().length);
+      case 'shop': return joined.includes(d) && ui.shop.hasDetails(pidOf(d));
+      default: return false;
+    }
+  }
   const padMenu = new PadMenu({
+    turns: turnsPage,
     describe: (ref) => describe(ref, owner),
     sound: (k) => sound.ui(k),
     colour: (d) => PLAYER_CSS[pidOf(d)]!,
@@ -456,7 +465,7 @@ async function boot(): Promise<void> {
   /** What the buttons of this controller do right now. Only what works at the moment. */
   function hints(d: Pad): Hint[] {
     const h = t.hints, on = (b: MenuButton, what: string): Hint => [[d.sign(b)], what], sides = (what: string): Hint => [['ArrowLeft', 'ArrowRight'], what];
-    const info = padMenu.canLook(d) ? [on('info', h.info)] : [];
+    const info = padMenu.canLook(d) ? [on('details', turnsPage(d) ? h.infoHeld : h.info)] : [];
     if (padMenu.keyboardOf(d)) return [on('confirm', h.type)];
     if (padMenu.isLooking(d)) return [[['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight'], h.look], on('back', h.close)];
     if (inputs.asking) return [on('start', h.cancel)];

@@ -10,12 +10,12 @@ export const KINDS = {
 export type Kind = keyof typeof KINDS;
 
 export const UP = 12, DOWN = 13, LEFT = 14, RIGHT = 15;
-/** Names of the arrows and the stick in hints */
-const ARROWS: Record<string, number> = { 'Arrow up': UP, 'Arrow down': DOWN, 'Arrow left': LEFT, 'Arrow right': RIGHT };
-/** The number of a button from what a hint shows. -1: the right stick */
+/** Names of the arrows and of the stick that is pressed in, in hints */
+const DRAWN: Record<string, number> = { 'Arrow up': UP, 'Arrow down': DOWN, 'Arrow left': LEFT, 'Arrow right': RIGHT, 'Press the right stick in': 11 };
+/** The number of a button from what a hint shows. -1: the right stick, tilted */
 export function buttonOf(kind: Kind, label: string): number {
   if (label === 'Right stick') return -1;
-  const found = ARROWS[label] ?? (KINDS[kind].buttons as Record<string, number>)[label];
+  const found = DRAWN[label] ?? (KINDS[kind].buttons as Record<string, number>)[label];
   if (found === undefined) throw new Error(`No ${kind} controller has a button called "${label}"`);
   return found;
 }

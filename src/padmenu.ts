@@ -8,11 +8,16 @@ import { PadInfo } from './infobox';
 import { IDLE, SCROLL_SPEED, type Device, type MenuInput } from './input';
 import { Osk } from './osk';
 
+/** So many milliseconds the button for details is held until it explains, and how much of a slow frame counts */
+const HOLD = { ms: 450, frame: 50 } as const;
+
 interface Host {
   describe: (ref: string) => string;
   sound: (k: 'move' | 'ok' | 'no') => void;
   /** Where this device finds something to ask about: its own card, its own column ... as a selector */
   scope: (d: Device) => string;
+  /** Whether the button for details turns a page for this device right now */
+  turns: (d: Device) => boolean;
   /** The number of the player who belongs to a device, for the colour. Several at this screen share the room. */
   colour: (d: Device) => string;
   crowded: () => boolean;
@@ -181,13 +186,30 @@ export class PadMenu {
     if (typing) { typing.osk.input(m); return IDLE; }
     const look = this.looking.get(d);
     if (look) {
-      if (m.info || m.back || m.start) { this.stopLooking(d); this.host.sound('move'); return IDLE; }
+      if (m.details || m.back || m.start) { this.stopLooking(d); this.host.sound('move'); return IDLE; }
       const dir = direction(m);
       if (dir && look.focus.move(dir)) this.host.sound('move');
       if (m.scroll) look.focus.current?.closest(SCROLLERS)?.scrollBy(0, m.scroll * SCROLL_SPEED);
       return IDLE;
     }
-    if (!m.info) return m;
+    return d.kind === 'pad' ? this.tellMore(d, m) : m;
+  }
+  /** Since when somebody has been pressing the button for details where it does two things, and when that was looked at last */
+  private readonly pressing = new Map<Device, { ms: number; seen: number }>();
+  /** A page without details explains at once. A page with both turns when the button is let go, and explains when it is held. */
+  private tellMore(d: Device, m: MenuInput): MenuInput {
+    const now = performance.now(), turns = this.host.turns(d), before = this.pressing.get(d);
+    if (m.details && !turns) { this.look(d); return IDLE; }
+    if (m.details && this.canLook(d)) { this.pressing.set(d, { ms: 0, seen: now }); return { ...m, details: false }; }
+    if (!before) return m;
+    // Something else is there now, so the press was not meant for it
+    if (!turns) { this.pressing.delete(d); return m; }
+    if (!m.asking) { this.pressing.delete(d); return { ...m, details: true }; }
+    // A long frame must not turn a short press into a held one
+    before.ms += Math.min(HOLD.frame, now - before.seen);
+    before.seen = now;
+    if (before.ms < HOLD.ms) return m;
+    this.pressing.delete(d);
     this.look(d);
     return IDLE;
   }
@@ -215,11 +237,13 @@ export class PadMenu {
 
   /** This device leaves, or everybody goes to another screen. What has been typed is kept. */
   drop(d: Device): void {
+    this.pressing.delete(d);
     this.finish(d, true);
     this.stopLooking(d);
     if (this.by === d) this.leavePanels();
   }
   close(): void {
+    this.pressing.clear();
     for (const d of new Set([...this.typing.keys(), ...this.looking.keys(), ...(this.by ? [this.by] : [])])) this.drop(d);
   }
 }

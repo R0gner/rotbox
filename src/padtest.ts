@@ -18,7 +18,7 @@ const HOLD = 1000, FRAME = 50;
 const LATEST = 3;
 type Tool = 'rumble' | 'labels' | 'teach' | 'reset' | 'copy';
 /** Which button does it when held. Back leaves the screen. */
-const TOOLS: Record<Tool, MenuButton> = { rumble: 'confirm', labels: 'alt', teach: 'extra', reset: 'page', copy: 'info' };
+const TOOLS: Record<Tool, MenuButton> = { rumble: 'confirm', labels: 'alt', teach: 'extra', reset: 'page', copy: 'details' };
 type Input = PadButton | 'left' | 'right';
 
 /** Several people hold buttons at the same time, everybody for themselves */

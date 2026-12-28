@@ -56,7 +56,7 @@ const button = (page: Page, pad: number, n: number, on: boolean) => page.evaluat
 const ready = async (page: Page) => (await state(page)).players.map((p: any) => p.ready);
 /** Nobody can start the wave by being ready */
 const stay = (page: Page) => page.evaluate(() => { (window as any).__ROTBOX__.sim.startIfReady = () => {}; });
-const Y = 3, B = 1, RT = 7;
+const Y = 3, B = 1, RT = 7, R3 = 11;
 
 test('Enter buys, the selection stays, and up and down go round through the offers and the button that heals', async ({ page }) => {
   await startWithKeyboard(page);
@@ -145,19 +145,19 @@ test('what is still held from the fight makes nobody ready and turns nothing', a
   await press(page, 0, 0);
   await press(page, 0, 9);
   await mode(page).toBe('game');
-  // Both triggers, the ability on the shoulder and the upper button
-  for (const b of [RT, 6, Y]) await button(page, 0, b, true);
+  // Both triggers, the stick for reloading, the ability on the shoulder and the upper button
+  for (const b of [RT, R3, 6, Y]) await button(page, 0, b, true);
   await frames(page);
   await openShop(page);
   await page.waitForTimeout(900);
   expect(await ready(page)).toEqual([false]);
   await expect(page.locator('.col.detail')).toHaveCount(0);
-  for (const b of [RT, 6, Y]) await button(page, 0, b, false);
+  for (const b of [RT, R3, 6, Y]) await button(page, 0, b, false);
   await frames(page);
   await expect(page.locator('.col.detail')).toHaveCount(0);
   expect((await state(page)).players[0].money).toBe(500);
   // Pressed again it does what it says
-  await press(page, 0, RT);
+  await press(page, 0, R3);
   await expect(page.locator('.col.detail')).toHaveCount(1);
 });
 
@@ -168,13 +168,13 @@ test('details: one button there and back, up and down go on in there, the should
   await mode(page).toBe('game');
   await openShop(page);
   const col = page.locator('.col'), name = page.locator('.thing b');
-  await expect(page.locator('.deal')).toHaveText(/A\s*Buy\s*LT\s*Lock\s*RT\s*Details/);
-  await press(page, 0, RT);
+  await expect(page.locator('.deal')).toHaveText(/A\s*Buy\s*LT\s*Lock\s*R3\s*Details/);
+  await press(page, 0, R3);
   await expect(col).toHaveClass(/detail/);
   await expect(name).toHaveText('Katana I');
   await expect(page.locator('.about')).toContainText('Compared to Baseball Bat I');
   await expect(page.locator('.about')).toContainText('Level II brings');
-  await expect(page.locator('.deal')).toHaveText(/A\s*Buy\s*LT\s*Lock\s*RT\s*Overview/);
+  await expect(page.locator('.deal')).toHaveText(/A\s*Buy\s*LT\s*Lock\s*R3\s*Overview/);
   await press(page, 0, 13);
   await expect(name).toHaveText('Body Armor');
   await expect(page.locator('.about .head').first()).toHaveText(/Value\s*before\s*after\s*difference/);
@@ -196,17 +196,20 @@ test('details: one button there and back, up and down go on in there, the should
   await press(page, 0, B);
   await expect(current(page)).toHaveAttribute('data-row', '1');
   expect(await ready(page)).toEqual([false]);
-  // Other pages: back leads to the offers, and the details button has nothing to say
+  // Other pages: back leads to the offers, and the button for details explains what stands there
   await press(page, 0, 5);
   await expect(page.locator('nav .on')).toHaveText('My stats');
   await expect(page.locator('.deal')).toBeHidden();
   await expect(page.locator('.guide')).toContainText('B Offers');
-  await press(page, 0, RT);
+  await press(page, 0, R3);
   await expect(page.locator('nav .on')).toHaveText('My stats');
+  await expect(page.locator('.info:not(#info)')).toHaveCount(1);
+  await press(page, 0, R3);
+  await expect(page.locator('.info:not(#info)')).toHaveCount(0);
   await press(page, 0, B);
   await expect(page.locator('nav .on')).toHaveText('Offers');
   await expect(col).not.toHaveClass(/detail/);
-  await press(page, 0, RT); await press(page, 0, 4);
+  await press(page, 0, R3); await press(page, 0, 4);
   await expect(page.locator('nav .on')).toHaveText('Last round');
 });
 
@@ -240,7 +243,7 @@ for (const lang of ['en', 'de']) for (const n of [1, 4]) test(`nothing moves whi
         // In place of what cannot be bought stands why, its half of the line stays the same
         expect.soft(await parts(page), `${at}, step ${step}`).toEqual(before);
       }
-      for (let i = 0; i < n; i++) { await press(page, i, 14); await press(page, i, RT); }
+      for (let i = 0; i < n; i++) { await press(page, i, 14); await press(page, i, R3); }
       await frames(page);
     }
   }
