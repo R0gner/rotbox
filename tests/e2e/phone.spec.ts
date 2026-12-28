@@ -768,7 +768,7 @@ for (const pads of [1, 3]) {
     await mode(page).toBe('game');
     await openShop(page);
     await expect(page.locator('.col')).toHaveCount(pads + 1);
-    for (const [width, height] of LOW) {
+    for (const [width, height] of [[740, 360], [832, 384], [900, 420], ...LOW] as const) {
       await page.setViewportSize({ width, height });
       await frames(page);
       // Fingers only use their own column, the first one
