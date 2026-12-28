@@ -38,7 +38,11 @@ const watch = (page: Page) => page.evaluate(() => {
   }, 10);
 });
 const seen = (page: Page) => page.evaluate(() => (window as any).seen as { back: number; modes: string[] });
-const mine = async (page: Page) => { const s = await state(page), p = s.players[s.own[0]!]!; return { own: s.own, wave: s.wave, money: p.money, weapons: p.weapons.map((w: { id: string }) => w.id), char: p.char, gone: p.gone }; };
+/** Weapons: the own ones, also while somebody carries what was in a crate */
+const mine = (page: Page) => page.evaluate(() => {
+  const { sim, net } = (window as any).__ROTBOX__, p = sim.players[net.own[0]];
+  return { own: [...net.own] as number[], wave: sim.wave as number, money: p.money as number, weapons: (p.aside ?? p).weapons.map((w: { id: string }) => w.id) as string[], char: p.char as string, gone: p.gone as boolean };
+});
 /** Goes on, and nobody was thrown out of anything */
 async function goesOn(page: Page, { money, ...before }: Awaited<ReturnType<typeof mine>>, modes = ['game']): Promise<void> {
   const from = (await state(page)).time;
