@@ -12,6 +12,8 @@ import { MAX_PLAYERS, readVisit, type ClientMessage, type ErrorCode, type Visit 
 const STEP = 1000 / 60;
 /** More devices than players: some are away, and in a visit some wait for a place */
 const PLACES = 12;
+/** Minutes without anybody doing anything until a room is closed: the 30 of the SDK, and that much longer with a run that is not over. Somebody may be having dinner. */
+const LONGER = 90;
 /** Bytes. With more zombies than there ever are it is less than half of it. */
 export const MOST_STATE = 640 * 1024;
 
@@ -117,6 +119,10 @@ export class OnlineGame implements Game {
   /** A visit stays on the server: the keys of its people are nobody else's business */
   get quiet(): boolean { return !!this.room && !this.room.visited && this.room.quiet; }
   get playing(): boolean { return !!this.room?.playing; }
-  /** The lobby of a visit knows how long it is there, and its pages would come back at once by themselves */
-  get idle(): number { return this.room && !this.room.visited ? this.room.unused : 0; }
+  /** What the SDK closes the room by, not the time itself: that is Room.unused. The lobby of a visit knows how long it is there, and its pages would come back at once by themselves. */
+  get idle(): number {
+    const { room } = this;
+    if (!room || room.visited) return 0;
+    return room.sim && room.sim.phase !== 'over' ? Math.max(0, room.unused - LONGER * 60 * 60) : room.unused;
+  }
 }

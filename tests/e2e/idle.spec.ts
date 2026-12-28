@@ -14,13 +14,13 @@ const ways: [string, number, object, (page: Page) => Promise<unknown>][] = [
   ['a controller', 1, {}, (page) => press(page, 0, B)],
   ['a finger', 0, phone, (page) => page.locator('#connectingBack').tap()],
 ];
-for (const [name, pads, options, back] of ways) test(`nobody has done anything for half an hour, and somebody comes back with ${name}`, async ({ browser }) => {
+for (const [name, pads, options, back] of ways) test(`nobody has done anything for a long time, and somebody comes back with ${name}`, async ({ browser }) => {
   const at = host('WAIT', (page) => page.on('pageerror', (e) => errors.push(String(e)))), page = await at.open(browser, pads, options);
   try {
     await createOnline(page);
     at.room.unused = HALF_AN_HOUR;
     const words = page.locator('#connecting h2');
-    await expect(words).toHaveText('Nobody has done anything for half an hour, so the game was closed.');
+    await expect(words).toHaveText('Nobody has done anything for a long time, so the game was closed.');
     await page.waitForTimeout(7000); // longer than any other message
     await expect(words).toBeVisible();
     const button = page.locator('#connectingBack'), box = (await button.boundingBox())!, size = page.viewportSize()!;

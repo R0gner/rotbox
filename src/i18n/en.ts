@@ -555,7 +555,7 @@ export const en = {
       taken: 'Somebody else is already playing in this place.',
       moved: 'You are playing on another page now.',
       refused: 'This game does not let you in.',
-      idle: 'Nobody has done anything for half an hour, so the game was closed.',
+      idle: 'Nobody has done anything for a long time, so the game was closed.',
     },
   },
 
