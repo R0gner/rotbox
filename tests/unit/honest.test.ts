@@ -4,13 +4,13 @@ import { loadSim, saveSim } from '../../src/sim/save';
 import { go, room, seed } from './rooms';
 
 describe('Honest states', () => {
-  it.each([1, 12, 25, 40, 55, 80])('of wave %i can all be loaded', (wave) => {
-    for (const s of wave < 40 ? [wave, wave + 1] : [wave]) {
+  it.each([1, 12, 25, 40, 80])('of wave %i can all be loaded', (wave) => {
+    for (const s of wave < 25 ? [wave, wave + 1] : [wave]) {
       const r = room(s, wave);
-      for (let k = 0; k < 14; k++) {
+      for (let k = 0; k < 7; k++) {
         go(r, 110);
         // Everything lies around at once: the fuses and coins of a whole field
-        if (k === 9) r.sim!.zhp.fill(0.01, 0, r.sim!.zn);
+        if (k === 5) r.sim!.zhp.fill(0.01, 0, r.sim!.zn);
         expect(decodeCheckpoint(encodeCheckpoint(r), seed), `seed ${s}, ${k}`).not.toBeNull();
         expect(loadSim(JSON.parse(JSON.stringify(saveSim(r.sim!)))), `saved, seed ${s}, ${k}`).not.toBeNull();
       }

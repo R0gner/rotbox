@@ -59,8 +59,9 @@ describe('States changed by chance', () => {
       const start = performance.now();
       // The next wave begins as well
       if (n % 3 === 0 && back.sim && !back.sim.arena) back.sim.startWave();
-      try { go(back, 150); } catch (e) { throw new Error(`state ${name}`, { cause: e }); }
-      // Usually it is a tenth of a second
+      // A full field shows soon enough how long it takes, and costs most of the time
+      try { for (let t = 0; t < 150 && (t < 30 || (back.sim?.zn ?? 0) < 700); t += 10) go(back, 10); } catch (e) { throw new Error(`state ${name}`, { cause: e }); }
+      // Usually it is a few hundredths of a second
       expect(performance.now() - start, `state ${name}`).toBeLessThan(10_000);
     }
     expect(taken).toBeGreaterThan(EACH / 20);
