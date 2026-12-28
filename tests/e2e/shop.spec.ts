@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ITEMS, waveCount } from '../../src/sim/content';
+import { en } from '../../src/i18n/en';
+import { ITEMS, WEAPONS, waveCount, type WeaponId } from '../../src/sim/content';
+import { nextForms } from '../../src/sim/forms';
 import { calm, fakePads, frames, press, seats, settle, shot, startLocal, state, stick } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -837,7 +839,88 @@ for (const lang of ['en', 'de']) for (const n of [1, 2, 4]) test(`what can have 
   await expect(own.locator('.rise')).toHaveCount(0);
 });
 
+/** Everything can have its next level: two weapons, each with a choice of two, and both abilities. rich: with the coins for it */
+async function forks(page: Page, ids: readonly string[], rich: boolean): Promise<void> {
+  await page.evaluate(([pair, much]) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = much ? 900 : 1; p.items = { plaster: 1, clover: 2, steak: 2, boots: 1, scope: 1 }; p.weapons = pair.map((id: string) => ({ id, tier: 1, xp: 99999 })); } }, [ids, rich] as const);
+  await frames(page);
+}
+/** What is cut off in the gear, sticks out of its row or lies on something else, and every row that does not say its price or what is missing */
+const crammed = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.arsenal')].flatMap((all, player) => {
+  const seen = (e: Element) => (e as HTMLElement).checkVisibility(), box = (e: Element) => e.getBoundingClientRect(), wrong: string[] = [], tell = (e: Element, why: string) => wrong.push(`${player} ${e.className || e.tagName} ${e.textContent!.slice(0, 30)}: ${why}`);
+  const inside = (e: Element, room: Element) => { const a = box(e), b = box(room); return a.left >= b.left - 1 && a.top >= b.top - 1 && a.right <= b.right + 1 && a.bottom <= b.bottom + 1; };
+  for (const e of [...all.children].filter(seen)) if (!inside(e, all.closest('.col')!)) tell(e, 'leaves the column');
+  for (const row of all.querySelectorAll<HTMLElement>('.held')) {
+    const parts = [...row.querySelectorAll<HTMLElement>(':scope > *, .what > *, .up, .up > *, .coins')].filter(seen);
+    for (const e of parts) {
+      if (!inside(e, row)) tell(e, 'leaves its row');
+      // What it does may end in dots, a name and a price never
+      if (getComputedStyle(e).display !== 'inline' && !e.matches('.new') && e.scrollWidth > e.clientWidth + 1) tell(e, 'is cut off');
+    }
+    for (const list of [row, ...row.querySelectorAll('.ups, .up')]) {
+      const next = [...list.children].filter(seen);
+      next.forEach((a, i) => { for (const b of next.slice(i + 1)) { const p = box(a), q = box(b); if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1 && !a.matches('em')) tell(b, `lies on ${a.className}`); } });
+    }
+    if (!parts.some((e) => /\d/.test(e.textContent!) && e.matches('.coins'))) tell(row, 'has no price');
+  }
+  const stash = all.querySelector('.stash')!;
+  if (seen(stash) && innerHeight > 520 && stash.scrollHeight > stash.clientHeight + 1) tell(stash, 'has to scroll');
+  return wrong;
+}));
+const FORKED = [['shotgun', 'launcher'], ['smg', 'minigun']] as const;
+test('what a shield does while it is raised is said once for each of its forms', async ({ page }) => {
+  await page.evaluate(() => { (window as any).padCount = 1; });
+  await press(page, 0, 0);
+  await startLocal(page);
+  await openShop(page);
+  const labels = page.locator('.forms-two .pair:not(.head) > :first-child');
+  for (const [id, fact, value] of [['buckler', en.facts.labels.guard, en.catalogue.values.guard], ['kite', en.facts.labels.walk, en.catalogue.values.raised]] as const) {
+    await forks(page, [id, 'bat'], true);
+    await press(page, 0, 15); await press(page, 0, 0); await press(page, 0, 11);
+    await expect(labels.filter({ hasText: fact })).toHaveCount(1);
+    expect((await labels.allInnerTexts()).filter((l) => l.trim() === value)).toEqual([]);
+    await press(page, 0, 11); await press(page, 0, 2); await press(page, 0, 2);
+  }
+});
+for (const lang of ['en', 'de']) for (const n of [1, 2, 3, 4]) test(`both weapons wait for a choice of two and nothing is cut off: ${n} (${lang})`, async ({ page }) => {
+  await page.goto(`/?seed=5&lang=${lang}`);
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  await page.evaluate((k) => { (window as any).padCount = k; }, n);
+  for (let i = 0; i < n; i++) await press(page, i, 0);
+  await startLocal(page);
+  await openShop(page);
+  for (const [width, height] of [[1920, 1080], [1600, 900], [1536, 864], [1366, 640], [1280, 720], [1280, 620], [1024, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const ids of FORKED) for (const rich of [true, false]) {
+      await forks(page, ids, rich);
+      await expect(page.locator('.held.fork.open')).toHaveCount(2 * n);
+      expect.soft(await crammed(page), `${ids.join()} at ${width} x ${height}, ${rich ? 'rich' : 'poor'}`).toEqual([]);
+    }
+  }
+  // The longest names there are, where the buttons are the narrowest
+  if (n !== 2) return;
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const id of (Object.keys(WEAPONS) as WeaponId[]).filter((w) => nextForms({ id: w, tier: 1 }).length > 1)) {
+    await forks(page, [id, id], true);
+    expect.soft(await crammed(page), id).toEqual([]);
+  }
+});
+
 test.describe('on a phone', () => {
+  for (const lang of ['en', 'de']) for (const n of [1, 2]) test(`both weapons wait for a choice of two and nothing is cut off: ${n} (${lang})`, async ({ page }) => {
+    await fakePads(page, n);
+    await page.goto(`/?seed=5&lang=${lang}`);
+    await expect(page.locator('body')).toHaveClass(/loaded/);
+    if (n > 1) for (let i = 0; i < n; i++) await press(page, i, 0);
+    await startLocal(page);
+    await openShop(page);
+    for (const [width, height] of [[832, 384], [740, 360]] as const) {
+      await page.setViewportSize({ width, height });
+      for (const ids of FORKED) for (const rich of [true, false]) {
+        await forks(page, ids, rich);
+        expect.soft(await crammed(page), `${ids.join()} at ${width}, ${rich ? 'rich' : 'poor'}`).toEqual([]);
+      }
+    }
+  });
   for (const lang of ['en', 'de']) test(`what can have its next level is seen at once (${lang})`, async ({ page }) => {
     await page.goto(`/?seed=5&lang=${lang}`);
     await expect(page.locator('body')).toHaveClass(/loaded/);

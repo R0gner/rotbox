@@ -56,7 +56,7 @@ function sayOf(sim: Sim, p: Player, place: Place, g: Gear): string {
   if (standing(sim, g) === 'perfect') return G.perfect;
   if (g.kind !== 'weapon' || !learns(sim, g)) return '';
   const lacks = short(sim, p, g);
-  if (progress(g) >= 1) return `${G.unlocked(next)}${lacks ? `, ${t.shop.swap.missing(num(lacks))}` : ''}`;
+  if (progress(g) >= 1) return lacks ? `<span class="got">${G.unlocked(next)}, </span>${t.shop.swap.missing(num(lacks))}` : G.unlocked(next);
   return G.onTheWay(percent(t, Math.floor(progress(g) * 100)), next, wavesLeft(sim, p, place as Slot));
 }
 /** One thing the next level can be. Whoever takes it has bought it. */
@@ -79,13 +79,13 @@ const priceTag = (sim: Sim, g: Gear, poor: boolean) => (poor ? t.shop.poor : coi
 export function tile(sim: Sim, p: Player, place: Place, goes: boolean, poor: boolean, steps = stepsOf(sim, gearAt(p, place))): string {
   const g = gearAt(p, place), G = t.shop.gear, state = standing(sim, g), next = roman(g.tier + 1), one = steps.length === 1, lacks = short(sim, p, g);
   const most = g.kind === 'weapon' ? MAX_WEAPON_TIER : MAX_ABILITY_TIER, bar = g.kind === 'weapon' && learns(sim, g);
-  const rung = rungOf(g), kind = g.kind === 'weapon' ? chosenForms(g.id, rung).join(' · ') || classOfWeapon(g.id) : `${place === 2 ? t.actions.ability1 : t.actions.ability2} · ${seconds(abilityCooldown(g.id, g.tier, p.stats.cooldown))}`;
-  const look = ['held', g.kind, state, lacks && 'poor', poor && 'tried', goes && 'goes'].filter(Boolean).join(' ');
+  const rung = rungOf(g), kind = g.kind === 'weapon' ? chosenForms(g.id, rung).join(' · ') || classOfWeapon(g.id) : `<span class="which-one">${place === 2 ? t.actions.ability1 : t.actions.ability2} · </span>${seconds(abilityCooldown(g.id, g.tier, p.stats.cooldown))}`;
+  const look = ['held', g.kind, state, steps.length > 1 && 'fork', lacks && 'poor', poor && 'tried', goes && 'goes'].filter(Boolean).join(' ');
   return `<button tabindex="-1" class="${look}" data-gear="${place}"><em>${formIcon(g.id, rung)}</em><span class="what"><b>${nameOf(g.id)}</b><b class="tier">${roman(g.tier)}</b><small>${kind}</small></span>${state === 'open' ? `<span class="rise">${icon('ui', 'up')}${next}</span>` : ''}`
     + `<span class="corner">${goes ? G.goes : g.kind === 'weapon' ? G.place(num(place + 1)) : ''}</span><span class="pips">${Array.from({ length: most }, (_, n) => `<i class="${n < g.tier ? 'on' : ''}"></i>`).join('')}<small>${G.level(roman(g.tier))}</small></span>`
-    + `${bar ? `<span class="learn${progress(g) >= 1 ? ' full' : ''}"><i style="width:${(progress(g) * 100).toFixed(0)}%"></i></span>` : ''}<span class="say">${sayOf(sim, p, place, g)}</span>`
+    + `${bar ? `<span class="learn${progress(g) >= 1 ? ' full' : ''}"><i style="width:${(progress(g) * 100).toFixed(0)}%"></i></span>` : ''}<span class="say">${sayOf(sim, p, place, g)}</span>${state === 'open' && !one ? `<strong class="cost">${coins(levelPrice(sim, g))}</strong>` : ''}`
     + `${g.kind === 'weapon' ? steps.map(({ rung, name, line }) => (line ? `<span class="new">${name ? `<b>${state === 'open' ? name : `${G.level(next)}: ${name}`}</b> ` : ''}${purposeWord(g.id, rung)} ${line}</span>` : '')).join('') : ''}`
-    // One button for each thing the next level can be. Their price is the same, so the small one says it once.
+    // One button for each thing the next level can be. Their price is the same: where there is no room for it in both, .cost says it once.
     + `${state === 'open' ? `<span class="ups">${steps.map(({ picture, name }) => `<span class="up">${one ? icon('ui', 'up') : picture}<span>${one ? G.improve(next) : name}</span>${lacks ? `<span class="lacks">${coins(lacks)}<span class="word"> ${G.lacking}</span></span>` : ''}<strong>${priceTag(sim, g, poor)}</strong></span>`).join('')}</span>` : ''}</button>`;
 }
 
@@ -113,10 +113,12 @@ export function gearPanel(sim: Sim, p: Player, goes: Slot | null, poor: number |
 const raise = (g: Held, rung: number): Deal => ({ old: g, next: { id: g.id, ...climber(rung) } });
 /** What the form does, and every other value that is not what it was. The damage of a normal attack says so, and is left out if there is none. */
 function exactly(sim: Sim, p: Player, g: Held, rung: number): Line[] {
-  const { hit, often } = factsOf(g.id, rung, !!sim.arena), usual = t.stats.damage, S = t.shop, fought: string[] = [S.dps, S.compare.single, S.compare.crowd];
+  const f = factsOf(g.id, rung, !!sim.arena), { hit, often } = f, usual = t.stats.damage, S = t.shop, fought: string[] = [S.dps, S.compare.single, S.compare.crowd];
   // What is still being tried out has its place already, so that two forms next to each other always say the same things
   const rest = dealLines(sim, raise(g, rung), p).flatMap((l) => (l.now !== l.next ? [l] : l.next === PENDING && fought.includes(l.label) ? [{ ...l, now: '', only: true as const }] : []));
-  const damage = rest.filter((l) => l.label === usual), others = rest.filter((l) => l.label !== usual);
+  // What a shield does while it is raised can be a fact of the form as well
+  const V = t.catalogue.values, twice: string[] = [f.guard !== undefined && V.guard, f.walk !== undefined && V.raised].filter((l) => l !== false);
+  const damage = rest.filter((l) => l.label === usual), others = rest.filter((l) => l.label !== usual && !twice.includes(l.label));
   const told = hit === undefined ? damage : often === 1 ? [] : damage.map((l) => ({ ...l, label: t.facts.otherwise }));
   return [...factLines(sim, p, g.id, rung, rungOf(g)), ...told, ...others];
 }

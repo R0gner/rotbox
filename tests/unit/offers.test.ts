@@ -218,7 +218,8 @@ describe('The own gear', () => {
       expect(first()).toContain(`${G.level('II')}: ${form.name} * ${t.purposes.one} ${form.line} ${G.level('II')}: ${other.name} * ${t.purposes.safe} ${other.line}`);
       expect(refuses(sim, p, gearAt(p, 0))).toBe(G.locked);
       p.weapons[0].xp = LEARN.needs[1]!;
-      expect(first()).toContain(`${G.unlocked('II')} ${form.name} * ${t.purposes.one} ${form.line} ${other.name} * ${t.purposes.safe} ${other.line} * ${form.name} ${levelPrice(sim, gearAt(p, 0))}* * ${other.name} ${levelPrice(sim, gearAt(p, 0))}*`);
+      // The price of both once more by itself, for a panel that has no room for it in the buttons
+      expect(first()).toContain(`${G.unlocked('II')} ${levelPrice(sim, gearAt(p, 0))}* ${form.name} * ${t.purposes.one} ${form.line} ${other.name} * ${t.purposes.safe} ${other.line} * ${form.name} ${levelPrice(sim, gearAt(p, 0))}* * ${other.name} ${levelPrice(sim, gearAt(p, 0))}*`);
       expect(refuses(sim, p, gearAt(p, 0))).toBe('');
       p.money = 1;
       expect(refuses(sim, p, gearAt(p, 0))).toBe(t.shop.poor);
