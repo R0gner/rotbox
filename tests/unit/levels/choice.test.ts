@@ -8,12 +8,14 @@ import { formsOf, nextForms } from '../../../src/sim/forms';
 import { entryOf, hasForms } from '../../../src/sim/levels';
 import { PURPOSES } from '../../../src/sim/levels/types';
 import { PreviewScene, purposeOf } from '../../../src/sim/preview';
+import { FINAL } from '../../../src/sim/levels/pistol';
+import { Sim } from '../../../src/sim/sim';
 import { climber, tierIn, wayTo } from '../../../src/sim/rung';
 
 vi.stubGlobal('location', { search: '?lang=en' });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
 vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [] });
-const { PURPOSE_SIGNS } = await import('../../../src/levelwords');
+const { PURPOSE_SIGNS } = await import('../../../src/levelwords'), { factLines, factsOf } = await import('../../../src/facts'), { weaponPower } = await import('../../../src/statinfo');
 
 const forked = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => !isPrize(id) && hasForms(id));
 /** The five entries that somebody writes: both forms of II and III, and IV */
@@ -53,6 +55,39 @@ describe('What a card says', () => {
       return name;
     });
     expect(new Set(names).size, 'no name twice').toBe(FORMS.length);
+  });
+});
+
+describe('The name', () => {
+  for (const [lang, t] of Object.entries(languages)) it(`${lang}: is one or two words, and nothing else has it`, () => {
+    const all = Object.values(t.levels).flatMap((levels) => levels!.flatMap((l) => ('name' in l ? [l.name, l.or?.name] : []))).filter(Boolean);
+    for (const id of forked) for (const rung of FORMS) {
+      const { name } = wayTo<Partial<LevelText>>(t.levels[id]!, rung)[tierIn(rung) - 1]!;
+      expect(name!.split(' ').length, name).toBeLessThanOrEqual(2);
+      expect(all.filter((n) => n === name), name).toHaveLength(1);
+    }
+  });
+});
+
+/** Weapons whose forms do not say yet what they do exactly. The list only ever gets shorter. */
+const NO_FACTS: readonly WeaponId[] = [];
+describe('The exact values', () => {
+  const s = (arena: boolean) => new Sim(1, arena ? 2 : 1, arena ? { mode: 'arena' } : {});
+  for (const id of forked.filter((x) => !NO_FACTS.includes(x))) it(`${id}: every form has some, each with a label, a value and no leftovers`, () => {
+    for (const arena of [false, true]) for (const rung of FORMS) {
+      const sim = s(arena), at = `${id} ${rung}`, lines = factLines(sim, sim.players[0]!, id, rung, null);
+      if (!arena) expect(lines.length, at).toBeGreaterThan(0);
+      expect(lines, at).toHaveLength(Object.keys(factsOf(id, rung, arena)).length);
+      for (const l of lines) { expect(`${l.label} ${l.now} ${l.next}`, at).not.toMatch(/undefined|NaN|Infinity/); expect(l.label && l.next, at).toBeTruthy(); }
+    }
+  });
+  it('are those of the rules: the last round, a stab and what a boss shakes off', () => {
+    const sim = s(false), p = sim.players[0]!, L = en.facts.labels, { hit } = weaponPower('pistol', 2, p.stats);
+    const of = (id: WeaponId, rung: number) => Object.fromEntries(factLines(sim, p, id, rung, 1).map((l) => [l.label, [l.now, l.next]]));
+    expect(of('pistol', 2)[L.hit]![1]).toBe(String(Math.round(hit * FINAL.damage)));
+    expect(of('sword', 10)).toMatchObject({ [L.range]: ['94', '154'], [L.targets]: ['', '1'] });
+    expect(of('wand', 10)[L.bosses]).toEqual(['', 'no effect']);
+    expect(of('sword', 2)[L.arc]![1]).toBe('360°');
   });
 });
 

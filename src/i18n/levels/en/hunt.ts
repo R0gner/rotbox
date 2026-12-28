@@ -3,10 +3,10 @@ import type { LevelTexts } from '../types';
 export const hunt: LevelTexts = {
   bow: [
     {},
-    { name: 'Perfect Shot', line: 'Let go as the tip flashes: a much harder hit.', what: 'Draw it all the way and let go the moment the tip flashes: that arrow hits half as hard again.', sounds: { mode1: 'perfect shot' },
-      or: { name: 'Draw on the Run', line: 'Drawing no longer slows you down.', what: 'You walk at full speed while you draw the bow, and every arrow hits a little harder.' } },
-    { name: 'Third Arrow', line: 'The third arrow in the same one hits triple.', lineArena: 'Every arrow hits harder.', what: 'Arrows stay stuck. Every third one in the same body hits three times as hard, quick shots count as well.', arena: 'A darker, harder bow with steel thorns: every arrow does more damage.', sounds: { form1: 'third arrow' },
-      or: { name: 'Splinter Arrow', line: 'Every arrow bursts into splinters.', what: 'Every arrow bursts where its way ends, and its splinters fly in all directions.', sounds: { form3: 'arrow bursts' } } },
+    { name: 'Hawkeye', line: 'Let go as the tip flashes: a much harder hit.', what: 'Draw it all the way and let go the moment the tip flashes: that arrow hits half as hard again.', sounds: { mode1: 'perfect shot' },
+      or: { name: 'Windrunner', line: 'Drawing no longer slows you down.', what: 'You walk at full speed while you draw the bow, and every arrow hits harder.' } },
+    { name: 'Third Strike', line: 'The third arrow in the same one hits triple.', lineArena: 'Every arrow hits harder.', what: 'Arrows stay stuck. Every third one in the same body hits three times as hard, quick shots count as well.', arena: 'A darker, harder bow with steel thorns: every arrow does more damage.', sounds: { form1: 'third arrow' },
+      or: { name: 'Shatterstar', line: 'Every arrow bursts into splinters.', what: 'Every arrow bursts where its way ends, and its splinters fly in all directions.', sounds: { form3: 'arrow bursts' } } },
     { name: 'Wild Hunt', line: 'Every third full draw calls a white stag.', what: 'Every third arrow at full draw calls a white stag. It runs along with the arrow and throws everybody aside.', sounds: { mode16: 'shot that calls the stag', form2: 'hooves of the stag' } },
   ],
   crossbow: [

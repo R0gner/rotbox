@@ -245,8 +245,58 @@ export interface Preview {
   walks?: boolean;
 }
 
-/** One entry of a level: rules, numbers, what it is for and how its small picture is set up */
-export interface WeaponForm extends LevelNumbers, WeaponRules { purpose?: Purpose; preview?: Preview }
+/**
+ * What the details say about a form, see src/facts.ts. Always the constants that the rules use, never a number typed a second time. Whatever `stats`
+ * and `power` change stands there by itself. Shares are of the damage of a normal attack of this level.
+ */
+export interface Facts {
+  /** Every so many attacks, or the occasion: the last round of a magazine, reloading, a kill, letting go at the right moment */
+  often?: number | 'last' | 'reload' | 'kill' | 'moment';
+  /** Every so many hits on the same one */
+  same?: number;
+  /** Every so many full draws */
+  draws?: number;
+  /** Ticks in which it counts as the right moment */
+  window?: number;
+  /** Shots instead of one */
+  shots?: number;
+  /** Damage of this attack, or of each of its shots */
+  hit?: number;
+  /** What comes on top: so many hits, each with this share */
+  extra?: readonly [times: number, share: number];
+  /** More with every hit, that is at most, and at the end of the way */
+  grows?: number;
+  most?: number;
+  far?: number;
+  /** How many times it goes on to somebody else, and with the last round */
+  passes?: number;
+  passesLast?: number;
+  /** Angle of the swing */
+  arc?: number;
+  /** Factor on the range of the swing */
+  range?: number;
+  /** How far whatever it sends off gets */
+  reach?: number;
+  radius?: number;
+  /** So many at most */
+  targets?: number;
+  /** Seconds */
+  stun?: number;
+  flees?: number;
+  lasts?: number;
+  slow?: number;
+  /** Share of a full shield per second */
+  mends?: number;
+  /** Speed while attacking or drawing */
+  move?: number;
+  /** For whom not: 'none' = it does nothing to them, otherwise the seconds that are left of it */
+  bosses?: number | 'none';
+}
+/** What of it is something else in the arena. null: not there */
+export type DuelFacts = { [K in keyof Facts]?: Facts[K] | null };
+
+/** One entry of a level: rules, numbers, what it is for, how its small picture is set up and what the details say */
+export interface WeaponForm extends LevelNumbers, WeaponRules { purpose?: Purpose; preview?: Preview; facts?: Facts; duel?: DuelFacts }
 
 /**
  * One entry per level, the first one is level I. Whatever is left out is as on the level before. `or` is the second form of

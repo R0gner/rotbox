@@ -472,6 +472,22 @@ export const de: Messages = {
     dropped: (who) => `${who} ist getrennt und erst mal raus`,
   },
 
+  facts: {
+    otherwise: 'Schaden sonst',
+    labels: {
+      often: 'Wie oft', same: 'Wie oft', draws: 'Wie oft', window: 'Zeit dafür', shots: 'Schüsse auf einmal', hit: 'Schaden dabei', extra: 'Zusatzschaden', grows: 'Mehr pro Treffer', most: 'Höchstens', far: 'Am Ende des Wegs',
+      passes: 'Fliegt weiter', passesLast: 'Mit der letzten Kugel', arc: 'Schlagwinkel', range: 'Reichweite dabei', reach: 'Kommt so weit', radius: 'Radius', targets: 'Gegner höchstens', stun: 'Betäubt für', flees: 'Flieht für', lasts: 'Hält an',
+      slow: 'Bremst um', mends: 'Heilt den Schild', move: 'Tempo beim Spannen', bosses: 'Gegen Bosse',
+    },
+    each: 'Schaden je Schuss',
+    when: { last: 'letzte Kugel', reload: 'jedes Nachladen', kill: 'jeder Tote', moment: 'beim Aufblitzen' },
+    every: (n) => (n === 1 ? 'jeder Angriff' : `jeder ${n}. Angriff`),
+    same: (n) => `jeder ${n}. Treffer auf denselben`,
+    draws: (n) => `jeder ${n}. volle Schuss`,
+    times: (n) => (n === 1 ? 'einmal' : `${n}-mal`),
+    perSecond: (v) => `${v} pro Sekunde`,
+    only: (v) => `nur ${v}`, none: 'wirkt nicht',
+  },
   purposes: { many: 'Viele', one: 'Einer', reach: 'Reichweite', safe: 'Schutz', speed: 'Tempo', moment: 'Timing', move: 'Bewegung' },
   shop: {
     title: (wave) => `Welle ${wave} überstanden`,
@@ -502,6 +518,7 @@ export const de: Messages = {
       title: 'Waffe tauschen?', have: 'hast du', lose: 'Du verlierst', gain: 'Du gewinnst', which: 'Welche Waffe gibst du ab?', keep: 'Behalten', go: 'Tauschen',
       choose: (level) => `Welche Stufe ${level}?`,
       stays: 'Deine Wahl gilt für diesen Lauf.', first: 'Wähle eine', missing: (coins) => `${coins} Münzen fehlen`,
+      exact: 'Genaue Werte', glance: 'Zurück zu den Bildern',
       progress: (what, percent, level) => `${what} und ${percent} des Weges zu Stufe ${level}`,
     },
     heads: { value: 'Wert', before: 'vorher', after: 'nachher', now: 'jetzt', next: 'neu', by: 'Unterschied' },

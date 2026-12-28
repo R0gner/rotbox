@@ -1,4 +1,4 @@
-/** Sword: Spin Cut or Stab, Light Wave or Parry, Dawnbringer. The rules are in src/sim/levels/sword.ts. */
+/** Sword: Whirlwind or Heartseeker, Crescent Moon or Iron Guard, Dawnbringer. The rules are in src/sim/levels/sword.ts. */
 import { ZONES, weapon } from '../../sim/content';
 import { PLAYER_RADIUS } from '../../sim/sim';
 import { LUNGE, SWORD, THRUST, WHIRL } from '../../sim/levels/sword';

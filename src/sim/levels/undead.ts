@@ -1,5 +1,5 @@
 /**
- * Raise Dead: Pallbearers, Old Habits, Again, King of Graves. Wand: Far Bolt or Fear Bolt, Growing Curse or Split Bolt, Bone Conductor. Skull Staff: Chatterer,
+ * Raise Dead: Pallbearers, Old Habits, Again, King of Graves. Wand: Shooting Star or Bogeyman, Snowball or Forked Lightning, Bone Conductor. Skull Staff: Chatterer,
  * Company, Lich Lord. Soul Storm: Undertow, Lament, Eye of the Storm. Claws: Open Wounds, Feast, Elder Blood. Scythe: Harvest,
  * Reaper's Due, Last Harvest. Wraith Form: Cold Touch, Collector, Possession, Banshee. Bat Form: Blood Trail, Scatter, Roost,
  * Night Court. Blood Nova: Clot, Red Tide, Transfusion, Blood Moon. See docs/levels.md.
@@ -187,7 +187,7 @@ export const DREAD = 2, FORK = 8, PLAYS = 16, NOTE = 32;
 /** note: the first of five kinds, each a tone higher */
 export const WAND = { curse: 2, dread: 4, fork: 5, note: 10 } as const;
 
-/** Far Bolt: how much stronger a bolt is at the end of its way */
+/** Shooting Star: how much stronger a bolt is at the end of its way */
 export const FAR = { more: 0.9 };
 /** Every so many bolts, and seconds of fear. An opponent is thrown back instead. */
 const FRIGHT = { every: 4, seconds: 1.8, duel: 1.35, knock: 6 };
@@ -195,7 +195,7 @@ const FRIGHT = { every: 4, seconds: 1.8, duel: 1.35, knock: 6 };
 const SPLIT = { angles: [-0.75, 0.75], range: 190, speed: 460, share: 0.4 };
 /** Bolts are counted once for all levels, up to a number that all of them divide */
 const BOLTS = 12;
-/** Growing Curse: every hit makes the next ones on the same body so much harder, up to so many, and seconds until it fades */
+/** Snowball: every hit makes the next ones on the same body so much harder, up to so many, and seconds until it fades */
 export const CURSE = { each: 0.2, most: 3, seconds: 4 };
 /** The bolt that plays the notes */
 const SCORE = 6;
@@ -748,20 +748,20 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       { attack: count },
       {
-        purpose: 'reach', preview: { who: 'big', far: 320 },
+        purpose: 'reach', preview: { who: 'big', far: 320 }, facts: { far: FAR.more },
         stats: { range: 460 }, power: 1.2, fly: ripen,
         or: {
-          purpose: 'safe', preview: { after: 2 },
+          purpose: 'safe', preview: { after: 2 }, facts: { often: FRIGHT.every, flees: FRIGHT.seconds, bosses: 'none' }, duel: { flees: null, hit: FRIGHT.duel },
           power: 1.2, attack: every(FRIGHT.every, DREAD), hit: frighten,
           shape(s) { if (s.mode & DREAD && s.sim.arena) { s.boost *= FRIGHT.duel; s.def.knock *= FRIGHT.knock; } },
         },
       },
       {
-        purpose: 'one',
+        purpose: 'one', facts: { often: 1, grows: CURSE.each, most: CURSE.each * CURSE.most, lasts: CURSE.seconds }, duel: { often: null, grows: null, most: null, lasts: null },
         power: [1.18, 1.38], wounds: curse,
-        or: { purpose: 'many', power: [1.18, 1.32], stops: fork },
+        or: { purpose: 'many', facts: { often: 1, extra: [SPLIT.angles.length, SPLIT.share], reach: SPLIT.range }, power: [1.18, 1.32], stops: fork },
       },
-      { purpose: 'many', preview: { seconds: 3.4 }, power: [1.14, 1.24, 1.3, 1.42], attack: strikeUp, ends: writeDown, carried: play },
+      { purpose: 'many', preview: { seconds: 3.4 }, facts: { often: SCORE, extra: [NOTES.most, NOTES.damage], reach: NOTES.range }, power: [1.14, 1.24, 1.3, 1.42], attack: strikeUp, ends: writeDown, carried: play },
     ],
     replay(sim, e) {
       const by = Math.max(0, e.player);

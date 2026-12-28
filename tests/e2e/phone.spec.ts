@@ -77,7 +77,9 @@ const problems = (page: Page): Promise<string[]> => page.evaluate(() => {
   for (const e of things) {
     const box = scroller(e);
     e.scrollIntoView({ block: 'nearest' });
-    const r = e.getBoundingClientRect();
+    const r = e.getBoundingClientRect(), page = box?.getBoundingClientRect();
+    // All exact values of a form can be more than a low window holds: such a card, and nothing else, may be longer than its page, which scrolls
+    if (page && e.matches('.forms-two.exact button') && r.height > page.height && r.left >= page.left && r.right <= page.right) continue;
     if (r.width < 43.5 || r.height < 43.5) found.push(`${name(e)} is only ${Math.round(r.width)} x ${Math.round(r.height)}`);
     if (r.left < -0.5 || r.right > w + 0.5 || (r.height <= h && (r.top < -0.5 || r.bottom > h + 0.5))) found.push(`${name(e)} is outside: ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
     const b = box?.getBoundingClientRect();
