@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot, slowState, type SlowState } from '../../../src/net/protocol';
 import { LEVELS, looksOf, ofMode } from '../../../src/render/levels';
 import { botShop } from '../../../src/sim/bot';
-import { WEAPONS, isPrize, levelPower, weaponAt, type Held, type WeaponId } from '../../../src/sim/content';
+import { WEAPONS, isPrize, levelPower, weapon, weaponAt, type Held, type WeaponId } from '../../../src/sim/content';
 import { choices, drawForm, drawNext, formsOf, nextForms, takeForm } from '../../../src/sim/forms';
 import { hasForms, rulesOf } from '../../../src/sim/levels';
 import { mark } from '../../../src/sim/levels/toolbox';
@@ -98,7 +98,9 @@ describe('Every way of a weapon with two forms', () => {
       // What hurts by itself may be paid for with a little of the factor, but never below level I
       expect(levelPower(id, rung), `${id} ${rung}`).toBeGreaterThanOrEqual(levelPower(id, 1) * 0.85);
       expect(Object.keys(rulesOf(id, rung)).length).toBeGreaterThan(0);
-      expect(looksOf(id, rung).bullet ?? looksOf(id, rung).strike, `${id} ${rung}`).toBeTruthy();
+      // A shield neither shoots nor strikes: it is seen by what goes on around it
+      const { bullet, strike, frame, forms } = looksOf(id, rung);
+      expect(bullet ?? strike ?? (weapon(id).kind === 'shield' ? frame ?? forms : null), `${id} ${rung}`).toBeTruthy();
     }
   });
   it('draws what is special about a mode bit by bit, and hears its highest bit', () => {
@@ -114,7 +116,7 @@ describe('Every way of a weapon with two forms', () => {
 
 describe('The levels of one way', () => {
   for (const id of forked) it(`${id}: none of them touches what another one counts, sets or marks`, () => {
-    expect(formsOf(id, 4).flatMap((rung) => clashes('engineer', id, rung))).toEqual([]);
+    expect(formsOf(id, 4).flatMap((rung) => clashes(weapon(id).kind === 'shield' ? 'knight' : 'engineer', id, rung))).toEqual([]);
   });
   it('are caught if they do', () => {
     const counts: WeaponRules = { attack(s) { s.p.beat[s.slot] = (s.p.beat[s.slot] + 1) % 3; if (!s.p.beat[s.slot]) s.mode |= 1; } }, marks: WeaponRules = { hit(sim, _b, z) { mark(sim, z, 0, 'pistol', 2); return false; } };
@@ -123,6 +125,11 @@ describe('The levels of one way', () => {
     ]);
     // And the rules are as they were
     expect(clashes('engineer', 'pistol', 3)).toEqual([]);
+  });
+  it('are caught with a shield, which only does something when it is bitten', () => {
+    const blocks: WeaponRules = { blocked(_sim, p, shield) { p.beat[shield.slot] = (p.beat[shield.slot] + 1) % 4; } };
+    expect(clashes('knight', 'buckler', 3, [{}, blocks, {}], 10)).toEqual([]);
+    expect(clashes('knight', 'buckler', 3, [{}, blocks, blocks], 10)).toEqual(['buckler 3: level 2 and level 3 both change bits 1 of beat']);
   });
 });
 
