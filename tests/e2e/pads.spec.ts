@@ -52,11 +52,11 @@ const SHOPPERS = [
   { name: 'Xbox controller', kind: { id: XBOX }, confirm: 0, back: 1, start: 9, trigger: 7, reroll: 2, label: 'X', leave: 'B', panel: ['RT', 'LT', 'LB', 'RB'] },
   { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, back: 1, start: 9, trigger: 7, reroll: 2, label: 'Square', leave: 'Circle', panel: ['R2', 'L2', 'L1', 'R1'] },
 ] as const;
-/** press: the number of the right trigger, there and back */
+/** press: the number of the right stick pressed in, there and back */
 const TURNERS = [
-  { name: 'Switch Pro Controller', kind: { id: PRO }, confirm: 1, label: 'ZR', press: [7, 7] },
-  { name: 'Switch Pro Controller in Firefox on Linux without mapping', kind: { id: PRO_LINUX, raw: { buttons: 14, axes: 6 } }, confirm: 1, label: 'ZR', press: [8, 8] },
-  { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, label: 'R2', press: [7, 7] },
+  { name: 'Switch Pro Controller', kind: { id: PRO }, confirm: 1, label: 'R3', press: [11, 11] },
+  { name: 'Switch Pro Controller in Firefox on Linux without mapping', kind: { id: PRO_LINUX, raw: { buttons: 14, axes: 6 } }, confirm: 1, label: 'R3', press: [13, 13] },
+  { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, label: 'R3', press: [11, 11] },
 ] as const;
 for (const s of TURNERS)
   test(`the button that turns the page of a card is on it from the start and works: ${s.name}`, async ({ page }) => {
@@ -64,6 +64,7 @@ for (const s of TURNERS)
     await press(page, 0, s.confirm);
     const turn = page.locator('#slots .slot.on .turn'), exact = page.locator('#slots .slot.on .exact');
     await expect(turn.locator('kbd')).toHaveText(s.label);
+    await expect(turn.locator('kbd svg'), 'the picture of a stick that is pressed in').toHaveCount(1);
     // In front of the word, larger than any other key of the card, and all of it inside of the button
     await expect(turn).toHaveText(`${s.label}Details`);
     const [cap, button, other] = await Promise.all([turn.locator('kbd').boundingBox(), turn.boundingBox(), page.locator('#slots .slot.on .naming kbd').boundingBox()]);
@@ -117,6 +118,37 @@ test('a single Joy-Con has one trigger only: the panel names the button for the 
   await press(page, 0, 1);
   await mode(page).toBe('game');
   await expect(page.locator('#players .cell kbd')).toHaveText(['ZR', 'B', 'SL', 'SR']);
+});
+
+test('a single Joy-Con: its stick pressed in turns to the details, held it explains, and its trigger locks', async ({ page }) => {
+  const STICK = 10, TRIGGER = 7, box = page.locator('.info:not(#info)');
+  await open(page, [{ id: JOYCON }]);
+  await press(page, 0, 1);
+  const turn = page.locator('#slots .slot.on .turn kbd'), exact = page.locator('#slots .slot.on .exact');
+  await expect(turn).toHaveText('R3');
+  await press(page, 0, STICK); await expect(exact).toHaveCount(1);
+  await press(page, 0, STICK); await expect(exact).toHaveCount(0);
+  await expect(page.locator('.guide')).toContainText('R3 Hold: info');
+  await hold(page, 0, STICK, true); await expect(box).toHaveCount(1); await hold(page, 0, STICK, false);
+  await press(page, 0, STICK); await expect(box).toHaveCount(0);
+  await expect(exact).toHaveCount(0);
+  await press(page, 0, 1);
+  await mode(page).toBe('game');
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.openShop(); });
+  await mode(page).toBe('shop');
+  await frames(page);
+  await expect(page.locator('.deal [data-lock] kbd')).toHaveText('ZR');
+  await press(page, 0, TRIGGER);
+  await expect(page.locator('.offer.cur .lock')).toHaveClass(/on/);
+  await expect(box).toHaveCount(0);
+  await press(page, 0, STICK);
+  await expect(page.locator('.col.detail')).toHaveCount(1);
+  await press(page, 0, STICK);
+  // Where nothing has details the stick explains
+  await press(page, 0, 5);
+  await expect(page.locator('.guide')).toContainText('R3 Info');
+  await press(page, 0, STICK);
+  await expect(box).toHaveCount(1);
 });
 
 test('the test screen lights up what is pressed and leaves when back is held', async ({ page }) => {

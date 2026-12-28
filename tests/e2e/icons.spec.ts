@@ -173,10 +173,10 @@ for (const lang of ['en', 'de'] as const) {
     await press(page, 0, 0);
     await expect(page.locator('.swap')).toBeVisible();
     await check(page, 'shop-swap', offers);
-    await press(page, 0, 1); await press(page, 0, 15); await press(page, 0, 7);
+    await press(page, 0, 1); await press(page, 0, 15); await press(page, 0, 11);
     await expect(page.locator('.about')).toHaveCount(1);
     await check(page, 'shop-gear', offers);
-    await press(page, 0, 7); await press(page, 0, 1);
+    await press(page, 0, 11); await press(page, 0, 1);
     for (const name of ['stats', 'round']) {
       for (const pad of [0, 1]) await press(page, pad, 8);
       await check(page, `shop-${name}`, 8);
