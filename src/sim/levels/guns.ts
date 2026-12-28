@@ -19,7 +19,8 @@ import { SOURCE } from '../tally';
 import { PLAYER_RADIUS, TICK, akimbo, angleDiff, timerOf, type Player, type Sim } from '../sim';
 import { addZone } from '../units';
 import { rulesOf } from '.';
-import { MOST, beatOf, daze, mark, placeOf, radiusOf, setBeat, shoot, show, splash, toss } from './toolbox';
+import { MOST, SHAKEN } from './limits';
+import { beatOf, daze, mark, placeOf, radiusOf, setBeat, shoot, show, splash, toss } from './toolbox';
 import { STORMING, type AbilityLevels, type WeaponLevels } from './types';
 
 /** A gun counts as let go after so many seconds without a shot */
@@ -76,7 +77,7 @@ const smg: WeaponLevels = {
   levels: [
     {},
     {
-      purpose: 'one',
+      purpose: 'one', facts: { after: STITCH.rounds, spread: STITCH.spread },
       power: 1.27, plain: 1.35,
       carried(_, p, slot) { if (paused(p, slot)) setBeat(p, slot, 2, 0); },
       attack(s) {
@@ -86,14 +87,14 @@ const smg: WeaponLevels = {
       },
       shape(s) { if (s.mode & STEADY) s.def.spread! *= STITCH.spread; },
       or: {
-        purpose: 'move',
+        purpose: 'move', facts: { often: 'walking', rate: JOG.rate },
         power: 1.1,
         attack(s) { if (s.p.moving) s.mode |= RUNNING; },
         rate: (p) => (p.moving ? JOG.rate : 1),
       },
     },
     {
-      purpose: 'speed', preview: { rounds: 9 },
+      purpose: 'speed', preview: { rounds: 9 }, facts: { often: 'second' },
       power: [1.02, 0.92], plain: 1.7,
       // One magazine is turned around, then both are empty
       reloads(sim, p, slot) {
@@ -104,7 +105,7 @@ const smg: WeaponLevels = {
       loaded(_, p, slot, full) { if (full) setBeat(p, slot, 3, flips(p, slot) ? 1 : 0); },
       rate: (p) => (p.stats.endless > 0 ? FLIP.endless : 1),
       or: {
-        purpose: 'many',
+        purpose: 'many', facts: { spread: 1 + Math.max(...SWEEP.angles) / WEAPONS.smg.spread! },
         power: [1.85, 1.75],
         attack(s) {
           const n = beatOf(s.p, s.slot, 3);
@@ -120,7 +121,7 @@ const smg: WeaponLevels = {
       },
     },
     {
-      purpose: 'one', preview: { after: 8 },
+      purpose: 'one', preview: { after: 8 }, facts: { often: SWARM.every, hit: SWARM.damage, strikes: SWARM.stings, lasts: SWARM.seconds }, duel: { strikes: null, lasts: null },
       power: [1.2, 1.08, 1.95, 1.6], plain: 2.05,
       attack(s) {
         const n = (beatOf(s.p, s.slot, 4) + 1) % SWARM.every;
@@ -188,7 +189,7 @@ const shotgun: WeaponLevels = {
   levels: [
     {},
     {
-      purpose: 'one', preview: { rounds: 1, seconds: 3.4 },
+      purpose: 'one', preview: { rounds: 1, seconds: 3.4 }, facts: { often: 'loaded', hit: FIRST.damage }, duel: { hit: FIRST.duel },
       power: 1.33, plain: 1.35,
       loaded(_, p, slot, full, had) {
         if (had === 0) p.beat[slot] = 1;
@@ -203,10 +204,10 @@ const shotgun: WeaponLevels = {
         if (slam) s.mode |= SLAM;
       },
       shape(s) { if (s.mode & SLAM) s.boost *= s.sim.arena ? FIRST.duel : FIRST.damage; },
-      or: { purpose: 'many', stats: { spread: SAWN.spread }, preview: { far: 90 }, power: 1.75 },
+      or: { purpose: 'many', facts: { shots: WEAPONS.shotgun.pellets }, stats: { spread: SAWN.spread }, preview: { far: 90 }, power: 1.75 },
     },
     {
-      purpose: 'safe', preview: { who: 'crowd', far: 90 },
+      purpose: 'safe', preview: { who: 'crowd', far: 90 }, facts: { stun: FELL.seconds, bosses: FELL.seconds * SHAKEN.boss },
       power: [1.6, 1.9], plain: 1.7,
       // Whoever lies there already does not fall again
       hit(sim, b, z, dead) {
@@ -216,10 +217,10 @@ const shotgun: WeaponLevels = {
         return false;
       },
       meets(_, __, o) { stagger(o, FELL.seconds); },
-      or: { purpose: 'reach', stats: { range: LONG.range }, preview: { far: 220 }, power: [1.75, 2.15] },
+      or: { purpose: 'reach', facts: { shots: WEAPONS.shotgun.pellets }, stats: { range: LONG.range }, preview: { far: 220 }, power: [1.75, 2.15] },
     },
     {
-      purpose: 'many', preview: { far: 70 },
+      purpose: 'many', preview: { far: 70 }, facts: { often: 'full', extra: [CLAP.on, CLAP.share], reach: CLAP.range }, duel: { often: null, extra: null, reach: null },
       power: [2, 2.5, 2.15, 3.1], plain: 2.05,
       hit(sim, b, z) { if (!(sim.bmode[b]! & STRAY)) clap(sim, b, z); return false; },
     },
@@ -238,8 +239,8 @@ export const RIFLE = { spot: 5, seam: 6, tear: 7, next: 8 } as const;
 const SPOT = { seconds: 4, more: 0.2 };
 /** II B: the share of the wait that is left after a kill, or in the arena after a hit */
 export const NEXT = { left: 0.4, duel: 0.7 };
-/** III: every body on the way adds so much, at most so many times */
-const OVER = { more: 0.25, most: 4 };
+/** III: every body on the way adds so much, at most so many times. duel: there is no row to go through in the arena, there every shot hits so much harder */
+export const OVER = { more: 0.25, most: 4, duel: 1.25 };
 /** III B: seconds it has been ready without a shot, and how much harder the next one hits then */
 export const AIM = { wait: 0.5, damage: 2.1, duel: 1.5 };
 /** IV: seconds of standing still, the beam, and the seam: when it opens, how wide it is and its share of the damage */
@@ -285,7 +286,7 @@ const rifle: WeaponLevels = {
   levels: [
     {},
     {
-      purpose: 'one',
+      purpose: 'one', facts: { weak: SPOT.more, lasts: SPOT.seconds }, duel: { weak: null, lasts: null },
       power: 1.25, plain: 1.35,
       // Only the first one on its way
       hit(sim, b, z, dead) {
@@ -297,15 +298,16 @@ const rifle: WeaponLevels = {
         return false;
       },
       or: {
-        purpose: 'speed',
+        purpose: 'speed', facts: { often: 'kill', next: NEXT.left }, duel: { often: 'hit', next: NEXT.duel },
         power: 1.32,
         hit(sim, b, _, dead) { if (dead) sooner(sim, b, NEXT.left); return false; },
         meets(sim, b) { sooner(sim, b, NEXT.duel); },
       },
     },
     {
-      purpose: 'reach',
+      purpose: 'reach', facts: { grows: OVER.more, most: (1 + OVER.more) ** OVER.most - 1 }, duel: { grows: null, most: null, hit: OVER.duel },
       power: [1.3, 1.25], plain: 1.7,
+      shape(s) { if (s.sim.arena) s.boost *= OVER.duel; },
       hit(sim, b, z) {
         const n = ++sim.bcount[b]!;
         if (n > OVER.most) return false;
@@ -315,7 +317,7 @@ const rifle: WeaponLevels = {
       },
       or: {
         // It reloads first, that is long enough
-        purpose: 'moment', preview: { rounds: 1, seconds: 3.1 },
+        purpose: 'moment', preview: { rounds: 1, seconds: 3.1 }, facts: { wait: AIM.wait, hit: AIM.damage }, duel: { hit: AIM.duel },
         power: [1.3, 1.25],
         // The cooldown runs on below zero
         carried(_, p, slot) { setBeat(p, slot, 3, p.weaponCd[slot] <= -AIM.wait ? 1 : 0); },
@@ -325,6 +327,7 @@ const rifle: WeaponLevels = {
     },
     {
       purpose: 'reach', preview: { rounds: 1, seconds: 3.3 },
+      facts: { often: 'still', wait: LANCE.seconds, hit: LANCE.damage, extra: [1, LANCE.damage * LANCE.share], reach: LANCE.range, targets: LANCE.pierce + 1 }, duel: { extra: null, targets: null },
       power: [1.55, 1.65, 1.75, 1.65], plain: 2.05, stats: { range: 1100 },
       carried(_, p, slot) {
         const held = (p.active === slot || akimbo(p)) && !p.moving && p.storm <= 0;
@@ -429,18 +432,20 @@ const launcher: WeaponLevels = {
   levels: [
     {},
     {
-      purpose: 'reach', preview: { who: 'big', far: 380, seconds: 3 },
+      purpose: 'reach', preview: { who: 'big', far: 380, seconds: 3 }, facts: { often: 'miss', passes: 1, reach: HOP.range },
       power: 1.3, plain: 1.35, stops: bounce,
       shape(s) { if (!(s.mode & HOLE)) s.def.range = HOP.first; },
-      or: { purpose: 'one', power: 0.92, stops(sim, b, why) { if (why === 'hit') direct(sim, b); return false; } },
+      or: { purpose: 'one', facts: { extra: [1, DIRECT.more] }, duel: { extra: [1, DIRECT.duel] }, power: 0.92, stops(sim, b, why) { if (why === 'hit') direct(sim, b); return false; } },
     },
     {
-      purpose: 'many',
+      purpose: 'many', facts: { extra: [POPS.most, POPS.share], radius: POPS.blast },
       power: [1.31, 1], plain: 1.7, ends: scatter, clears: (sim, b) => !!(sim.bmode[b]! & SMALL),
-      or: { purpose: 'safe', preview: { who: 'crowd' }, power: [1.7, 1.02], ends: lift },
+      or: { purpose: 'safe', preview: { who: 'crowd' }, facts: { targets: MOST, stun: HIGH.seconds, bosses: HIGH.seconds * SHAKEN.boss }, duel: { targets: null }, power: [1.7, 1.02], ends: lift },
     },
     {
       purpose: 'many', preview: { after: 3, rounds: 1 },
+      // In the arena it pulls nobody, but the explosion is wider
+      facts: { often: PIT.every, radius: PIT.range, targets: PIT.most }, duel: { radius: WEAPONS.launcher.blast! * PIT.blast, targets: null },
       power: [1.34, 1.25, 1.65, 1.02], plain: 2.05,
       attack(s) {
         const n = s.p.beat[s.slot] + 1;
@@ -487,10 +492,10 @@ export const WARM = { seconds: 1, damage: 2, duel: 0.5 };
 export const REVERSE = { stride: 1.8, brisk: 1.25, off: 1.9 };
 /** III: how much harder every round pushes */
 export const LEAD = { knock: 2.6 };
-/** III B: for every unit that somebody is wider than a usual one, and at most so much. duel: for every 100 health an opponent has more than usual */
-export const GIANT = { more: 0.035, most: 0.8, usual: 14, duel: 0.25 };
+/** III B: for every unit that somebody is wider than a usual one, and at most so much. duel: against an opponent with the usual 100 health, each: for every 100 more */
+export const GIANT = { more: 0.035, most: 0.8, usual: 14, duel: 0.25, each: 0.25 };
 /** IV: every so many rounds, how far, and the damage as so many rounds */
-export const WHIRL = { every: 50, r: 110, damage: 4, knock: 160 };
+export const WHIRL = { every: 50, r: 110, damage: 4, knock: 160, duel: 0.5 };
 /** How much more somebody of this size takes */
 export const giant = (radius: number): number => 1 + Math.min(GIANT.most, Math.max(0, radius - GIANT.usual) * GIANT.more);
 
@@ -501,7 +506,7 @@ const minigun: WeaponLevels = {
   levels: [
     {},
     {
-      purpose: 'many',
+      purpose: 'many', facts: { extra: [1, WARM.damage * WARM.seconds], lasts: WARM.seconds }, duel: { extra: [1, WARM.damage * WARM.seconds * WARM.duel] },
       power: 1.25, plain: 1.35,
       attack(s) { s.mode |= HOT; },
       hit(sim, b, z, dead) {
@@ -510,7 +515,7 @@ const minigun: WeaponLevels = {
       },
       meets(sim, b, o) { scald(o, sim.players[sim.bowner[b]!]!, SOURCE.minigun, WARM.seconds, sim.bdmg[b]! * WARM.damage * WARM.duel); },
       or: {
-        purpose: 'move',
+        purpose: 'move', facts: { often: 'back', walk: REVERSE.stride },
         power: 1.6,
         attack(s) { if (backwards(s.p)) s.mode |= BACKWARDS; },
         stride(p, slot) {
@@ -520,12 +525,12 @@ const minigun: WeaponLevels = {
       },
     },
     {
-      purpose: 'safe', preview: { who: 'crowd', far: 100 },
+      purpose: 'safe', preview: { who: 'crowd', far: 100 }, facts: { push: LEAD.knock },
       power: [1.66, 2], plain: 1.7,
       attack(s) { s.mode |= SHOVING; },
       shape(s) { if (s.mode & SHOVING) s.def.knock *= LEAD.knock; },
       or: {
-        purpose: 'one',
+        purpose: 'one', facts: { most: GIANT.most },
         power: [1.18, 1.55],
         attack(s) { s.mode |= HEAVY; },
         wounds(sim, b, z) {
@@ -534,13 +539,13 @@ const minigun: WeaponLevels = {
           return more;
         },
         meets(sim, b, o) {
-          const more = Math.min(GIANT.most, Math.max(0, o.stats.maxHp / 100 - 1) * GIANT.duel);
-          if (more > 0) sim.strike(o, sim.bowner[b]!, sim.bdmg[b]! * more, sim.bx[b]!, sim.by[b]!, { source: SOURCE.minigun });
+          const more = Math.min(GIANT.most, GIANT.duel + Math.max(0, o.stats.maxHp / 100 - 1) * GIANT.each);
+          sim.strike(o, sim.bowner[b]!, sim.bdmg[b]! * more, sim.bx[b]!, sim.by[b]!, { source: SOURCE.minigun });
         },
       },
     },
     {
-      purpose: 'many', preview: { who: 'around', after: 38 },
+      purpose: 'many', preview: { who: 'around', after: 38 }, facts: { often: WHIRL.every, extra: [1, WHIRL.damage], radius: WHIRL.r, targets: MOST }, duel: { extra: [1, WHIRL.damage * WHIRL.duel], targets: null },
       power: [1.8, 2.15, 1.4, 1.7], plain: 2.05,
       carried(_, p, slot) { if (paused(p, slot)) p.beat[slot] = 0; },
       attack(s) {
@@ -548,7 +553,7 @@ const minigun: WeaponLevels = {
         p.beat[s.slot] = n;
         if (n % WHIRL.every) return;
         show(sim, 'minigun', s.tier, BELT.whirl, { x: p.x, y: p.y, player: p.id });
-        splash(sim, { of: 'minigun', by: p.id, x: p.x, y: p.y, r: WHIRL.r, dmg: damageOf(sim, p, s.def.damage * s.power * WHIRL.damage), knock: WHIRL.knock, fade: 0.2, duel: 0.5 });
+        splash(sim, { of: 'minigun', by: p.id, x: p.x, y: p.y, r: WHIRL.r, dmg: damageOf(sim, p, s.def.damage * s.power * WHIRL.damage), knock: WHIRL.knock, fade: 0.2, duel: WHIRL.duel });
       },
       brisk: (p, slot) => p.beat[slot] >= WHIRL.every,
     },

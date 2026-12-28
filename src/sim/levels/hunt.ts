@@ -24,8 +24,8 @@ export const PERFECT = 1, WHOLE = 4, SPLINTER = 8, HUNT = 16, STAG = 32;
 export const BOW_FORM = { third: 1, stag: 2, burst: 3 } as const;
 /** II, Hawkeye: how long after the full draw it is perfect, and how much harder it hits */
 export const SWEET = { ticks: 17, damage: 1.5 };
-/** III, Third Strike: seconds until the ones before are forgotten, and how much harder the third one in the same body hits */
-export const THIRD = { arrows: 3, seconds: 20, damage: 3 };
+/** III, Third Strike: seconds until the ones before are forgotten, and how much harder the third one in the same body hits. duel: nobody is marked in the arena, there every arrow hits so much harder */
+export const THIRD = { arrows: 3, seconds: 20, damage: 3, duel: 1.5 };
 /** III, Shatterstar: how many splinters all around, how far and how fast they fly, and the share of the damage */
 export const SHARDS = { n: 5, range: 135, speed: 620, share: 0.3 };
 /** IV: every so many full draws the stag runs along the way of the arrow. half: how wide it is */
@@ -75,9 +75,10 @@ const bow: WeaponLevels = {
       or: { purpose: 'move', facts: { move: 1 }, power: 1.4, brisk: runs },
     },
     {
-      purpose: 'one', preview: { seconds: 3.4 }, facts: { same: THIRD.arrows, hit: THIRD.damage, lasts: THIRD.seconds }, duel: { same: null, hit: null, lasts: null },
+      purpose: 'one', preview: { seconds: 3.4 }, facts: { same: THIRD.arrows, hit: THIRD.damage, lasts: THIRD.seconds }, duel: { same: null, often: 1, hit: THIRD.duel, lasts: null },
       power: [0.9, 1.22],
       wounds: third,
+      shape(s) { if (s.sim.arena) s.boost *= THIRD.duel; },
       or: {
         purpose: 'many', facts: { often: 1, extra: [SHARDS.n, SHARDS.share], reach: SHARDS.range },
         power: [0.97, 1.23],

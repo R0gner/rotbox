@@ -86,7 +86,7 @@ IV: with a sawn-off barrel 3 pellets are enough. Arena: the first shell does one
 | III B | Deep Breath | Ready for 0.5 s without a shot, the next one hits 2.1 times as hard | a ring to look through on the barrel; a green dot at the muzzle as soon as it has settled, a wide green tracer | a deeper, longer crack |
 | IV | **Longinus** | Standing still for 0.7 s braces it: the next shot is a beam of 1500 through up to 12 bodies, and its line hits again half a second later for 45 % | a rifle taller than its owner, legs that fold out when braced; the line stays as a white seam and tears open | silence for a moment, then a crack and the tear |
 
-Arena: the second hit along the line does not happen, and nobody is marked. The next shot comes sooner after every hit, 70 % of the wait are left. An aimed one hits 1.5 times as hard.
+Arena: the second hit along the line does not happen, and nobody is marked. Snowball makes every shot hit 1.25 times as hard. The next shot comes sooner after every hit, 70 % of the wait are left. An aimed one hits 1.5 times as hard.
 
 **launcher**, finished
 
@@ -110,7 +110,7 @@ The hole is an exception to the 12 per use: it only pulls, and the explosion aft
 | III B | Giant Killer | Every round hits harder the bigger somebody is, 80 % at most | an ivory tusk beside the barrels; broad tracers, chips fly off the big ones | a low hammering, and a thud on big ones |
 | IV | **Hurricane** | Every 50 rounds without a pause a whirl of brass bursts out of it and cuts up to 12 within 110. From the first one on its owner walks at full speed until the next pause | six white barrels with a turbine; the brass flies as a visible ring | a turbine that howls up to the burst |
 
-Arena: fire does half, and Giant Killer goes by the most health somebody can have: a quarter more for every 100 above the usual 100, 80 % at most.
+Arena: fire does half, and Giant Killer goes by the most health somebody can have: a quarter more against the usual 100, another quarter for every 100 above, 80 % at most.
 
 The minigun of a crate is a weapon of its own and stays as it was. So does the smg of a turret: levels only do something for whoever holds the weapon.
 
@@ -368,7 +368,7 @@ Arena: the flame turns blue after a second of steady fire, whoever it hits. The 
 | III B | Forked Lightning | A bolt that hits somebody goes on as two weaker ones that look for others, 190 far. They split no more | a red split tongue at the tip; two thin red bolts that wriggle | two hisses, one after the other |
 | IV | **Bone Conductor** | Every bolt leaves a note where it ends, 5 at most, for 7 s. The sixth bolt plays them one after the other, each flies at whoever is closest to it | a conductor's baton, notes with small skulls as heads | a short tune that depends on how many there are |
 
-Arena: nobody runs away in fear, that bolt hits 1.35 times as hard and throws back.
+Arena: nobody runs away in fear, that bolt hits 1.35 times as hard and throws back. Nobody is cursed, instead Evil Eye makes every bolt hit 1.3 times as hard.
 
 **skullstaff**, finished
 
@@ -402,7 +402,7 @@ Arena: the scream needs a crowd.
 | III B | Shatterstar | Every arrow bursts where its way ends: 5 splinters all around, 135 far, each with 30 % of the damage | split wood on the grip; splinters that turn as they fly | dry wood that breaks |
 | IV | **Wild Hunt** | Every third full draw calls a spirit stag that runs 430 along the arrow's way and throws up to 12 aside for a quarter of the damage | a bow of antlers, a white stag | hooves, a horn far away |
 
-Arena: no arrows stick, the stag does half.
+Arena: no arrows stick, instead Third Strike makes every arrow hit 1.5 times as hard. The stag does half.
 
 **crossbow**, finished
 
@@ -911,6 +911,23 @@ To look at all five of a weapon at once: `SHEET=smg OUT=<folder> npx playwright 
 - **Small on purpose.** One rule, one effect, one sound, one small thing on the weapon, one icon. The big change of shape stays with IV.
 - **What is there already comes first.** Most weapons have one good form at II and III. Make it simpler until it fits the rules above, then look for its opposite.
 - No effect twice, as everywhere: look through all tables first, second forms included.
+
+**What the details can say.** `Facts` in `src/sim/levels/types.ts`, one set for all groups. At most about eight lines per form, the ones that explain it first (the order stands in `src/facts.ts`). Whatever `stats` changes stands there by itself. Those that most weapons can use:
+
+| Field | For | Example |
+|---|---|---|
+| `often` | every so many attacks, or the occasion: `kill`, `hit`, `miss`, `reload`, `second` reload, `loaded`, `walking`, `back`wards, `still`, for shields `perfect`, `letgo`, `breaks` | Hornet: 10, Longinus: `still` |
+| `after` | attacks in a row before it begins | Sewing Machine |
+| `wait` | seconds of waiting, standing still or holding something up first | Deep Breath |
+| `hit`, `extra`, `deals` | damage of this attack, on top of it, and of what is no share of an attack | Grand Opening, Popcorn |
+| `rate`, `next` | faster meanwhile, and the share of the wait for the next attack that is left | Hot Feet; Next, Please |
+| `push` | factor on how hard it pushes back | Headwind |
+| `walk` | factor on the walking speed as long as the occasion lasts; `move` is the speed while drawing | Reverse Gear |
+| `spread`, `strikes`, `weak` | factor on the spread, hits up to so many times, takes more from everybody | Lawn Sprinkler, Hornet, Open Season |
+| `stun`, `bosses` | seconds, and what is left of it on bosses, `'none'` if nothing | Rug Pull |
+| `guard`, `through`, `friends`, `wears`, `shares`, `rest`, `strength`, `full`, `blocks` | shields only | |
+
+Another one is a line each in `types.ts`, `src/facts.ts`, `en.ts` and `de.ts`. `Change` takes the value alone, or before and after.
 
 **How it is written.** The second form is `or` inside the entry of its level, in rules, looks and texts. There is no shared place to touch: shop, catalogue, lab, computer players, saves and the online mode find it there.
 
