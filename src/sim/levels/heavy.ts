@@ -88,7 +88,7 @@ export const HOMER = 4, BALL = 16;
 /** Whoever is knocked away: how many of a swing count, how far they get and how long that takes, share of the damage for whom they hit. duel: factor on the push */
 const SLUG = { most: 4, far: 75, seconds: 0.2, r: 12, damage: 0.5, knock: 200, duel: 1.8 };
 /** Tooth Fairy: seconds without a bite. duel: share on top, and how long whoever plays is stopped */
-export const GUMS = { seconds: 2, duel: 0.2, stun: 0.4 };
+export const GUMS = { seconds: 0.6, duel: 0.2, stun: 0.4 };
 export const HOME = { every: 5, damage: 2.5, duel: 1.5, far: 400, seconds: 0.45 };
 /** Rush Hour: how much faster the next swing comes for everybody who was hit. duel: for the only one there is */
 export const RUSH = { each: 0.1, most: 0.5, duel: 0.25 };

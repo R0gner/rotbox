@@ -121,7 +121,7 @@ The minigun of a crate is a weapon of its own and stays as it was. So does the s
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Billiards | Up to 4 of a swing fly 75 and knock over the next one in their way, for half of the damage | white tape, a black ball on the wood; splinters of light where two meet | a wooden crack |
-| II B | Tooth Fairy | Whoever is hit cannot bite for 2 s, a boss for 0.6 s | two teeth stuck to the bat; a tooth flies off | something small and hard that lands twice |
+| II B | Tooth Fairy | Whoever is hit cannot bite for 0.6 s, a boss for 0.18 s | two teeth stuck to the bat; a tooth flies off | something small and hard that lands twice |
 | III | Home Run | Every fifth swing is a home run: 2.5 times the damage, and the first one hit flies 400 far | nails, and a ball with red stitches stuck in the end; a glint runs up the bat and a bow of light stands ahead when it is ready | a rising whistle of the one who flies |
 | III B | Rush Hour | The next swing comes 10 % faster for everybody who was hit, 50 % at most | three orange arrows along the bat; strokes run around whoever swings, more the more were hit | a short rising swoosh |
 | IV | **Grand Slam** | Every fifth swing sends off a ball of light that jumps between 5, 1.4 times the damage of a swing, each hit a fifth harder than the one before | a glowing white bat with wings on the knob; the ball and its way | a stadium horn, very short, then a note per jump, each higher |
