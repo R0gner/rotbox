@@ -228,7 +228,8 @@ test('only whoever computes a room may send much at once', async () => {
   expect([c.closed, guest.closed, host.closed]).toEqual([1009, 1009, 0]);
   host.ws.send(new Uint8Array(LARGEST.host + 1));
   await until(() => host.closed);
-  expect(host.closed).toBe(1009);
+  // This much is not even read. The line is cut at once, so the reason may not arrive any more.
+  expect([1006, 1009]).toContain(host.closed);
 }, 30_000);
 
 test('an error ends the connection it belongs to, with one line in the log', () => {
