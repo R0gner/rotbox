@@ -1,5 +1,5 @@
 /**
- * Raise Dead: Pallbearers, Old Habits, Again, King of Graves. Wand: Shooting Star or Bogeyman, Snowball or Forked Lightning, Bone Conductor. Skull Staff: Chatterer,
+ * Raise Dead: Pallbearers, Old Habits, Again, King of Graves. Wand: Shooting Star or Bogeyman, Evil Eye or Forked Lightning, Bone Conductor. Skull Staff: Chatterer,
  * Company, Lich Lord. Soul Storm: Undertow, Lament, Eye of the Storm. Claws: Open Wounds, Feast, Elder Blood. Scythe: Harvest,
  * Reaper's Due, Last Harvest. Wraith Form: Cold Touch, Collector, Possession, Banshee. Bat Form: Blood Trail, Scatter, Roost,
  * Night Court. Blood Nova: Clot, Red Tide, Transfusion, Blood Moon. See docs/levels.md.
@@ -195,7 +195,7 @@ const FRIGHT = { every: 4, seconds: 1.8, duel: 1.35, knock: 6 };
 const SPLIT = { angles: [-0.75, 0.75], range: 190, speed: 460, share: 0.4 };
 /** Bolts are counted once for all levels, up to a number that all of them divide */
 const BOLTS = 12;
-/** Snowball: every hit makes the next ones on the same body so much harder, up to so many, and seconds until it fades */
+/** Evil Eye: every hit makes the next ones on the same body so much harder, up to so many, and seconds until it fades */
 export const CURSE = { each: 0.2, most: 3, seconds: 4 };
 /** The bolt that plays the notes */
 const SCORE = 6;

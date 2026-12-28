@@ -56,8 +56,10 @@ Arena: nobody passes a bullet on. The last round does twice the damage at most, 
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Stitcher | Held down it gets steadier instead of wilder: after 10 rounds a third of the spread | folding stock; the tracers move closer together | the rattle gets higher while it is held |
-| III | Double Stack | Reloading before it is empty puts what was left on top, 10 rounds at most: those are fired two at a time. Whoever never has to reload gets it for the last two of every ten | two magazines taped together, double tracers | a double click when loading, a doubled rattle |
+| II | Sewing Machine | Held down it gets steadier instead of wilder: after 10 rounds a third of the spread | folding stock, a grip for the second hand; the tracers move closer together | the rattle gets higher while it is held |
+| II B | Hot Feet | Fires 35 % faster while its owner walks | a red strap that flutters; dust at the feet, an echo behind every tracer | a brighter rattle |
+| III | Flip Side | Every second reload takes no time. Whoever never has to reload fires 12 % faster | two magazines taped together, the full one glints; half a circle of brass as they turn | a slap and a click |
+| III B | Lawn Sprinkler | Points at four places one after the other, 20° to both sides at most, two rounds for each, to and fro | a rose like on a watering can; the muzzle flashes where the round goes | the pitch goes to and fro as well |
 | IV | **Hornet** | Every tenth round is a hornet: it leaves the line, buzzes after whoever is closest within 230 for 2 s and stings three times for 1.5 times the damage | yellow and black, a round drum; small glowing hornets with a curved trail | a buzz under the fire that gets louder the more are in the air |
 
 Arena: a hornet is a round that hits half as hard again and flies straight.
@@ -66,39 +68,49 @@ Arena: a hornet is a round that hits half as hard again and flies straight.
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Slam Fire | Loaded from empty to full, the first shell does double the damage and throws the shooter back a step | a red shell in the open chamber | both barrels at once |
-| III | Breaching | Whoever is thrown against a wall, a barrel or another zombie by it takes 0.9 of a pellet more and lies there for 0.8 s; whoever is stunned already does not | dust and a dent where they hit | a thud of the body, not of the gun |
+| II | Grand Opening | Loaded from empty to full, the first shell does double the damage | three red shells on the side, and light in the chamber until it is fired | both barrels at once |
+| II B | Barn Door | The pellets fly much further apart | a ragged wide mouth, rays on both sides | a shorter, brighter boom |
+| III | Rug Pull | Whoever is hit lies there for 0.5 s, but does not fall again before they are up | a steel boxing glove below the barrel; dust where they fall | a thud of the body, not of the gun |
+| III B | Airmail | Flies 480 far | a thin steel tube along the barrel that goes on ahead of it, thin white streaks | a crack that carries |
 | IV | **Thunderhead** | The pellets of one shot remember each other: a zombie hit by 5 bursts and throws 6 new ones on, away from the shooter. Once per shot, and the new ones burst nobody | four short barrels, blue steel, a shockwave in the shape of the fan | a clap of thunder with a rolling echo |
 
-Arena: the first shell does one and a half times the damage, nothing thunders.
+IV: with a sawn-off barrel 3 pellets are enough. Arena: the first shell does one and a half times the damage, nothing thunders.
 
 **rifle**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Spotter | Whoever is hit first by a shot stays marked for 4 s; marked ones take 20 % more from everybody | a scope that glints; a thin red bracket around the marked one | a soft tick when the mark sits |
-| III | Overpenetration | The shot gets stronger with every body it goes through, 25 % each and up to four times | the tracer gets wider behind every zombie | the hits climb a scale |
+| II | Open Season | Whoever is hit first by a shot stays marked for 4 s; marked ones take 20 % more from everybody | a scope that glints; a thin red bracket around the marked one | a soft tick when the mark sits |
+| II B | Next, Please | After a kill only 40 % of the wait for the next shot is left, once per shot | a bolt with a long brass handle; a stroke and a ring of brass along the rifle | a fast bolt |
+| III | Snowball | The shot gets stronger with every body it goes through, 25 % each and up to four times | copper coils along the barrel; the ring behind every zombie gets wider | the hits climb a scale |
+| III B | Deep Breath | Ready for 0.5 s without a shot, the next one hits 2.1 times as hard | a ring to look through on the barrel; a green dot at the muzzle as soon as it has settled, a wide green tracer | a deeper, longer crack |
 | IV | **Longinus** | Standing still for 0.7 s braces it: the next shot is a beam of 1500 through up to 12 bodies, and its line hits again half a second later for 45 % | a rifle taller than its owner, legs that fold out when braced; the line stays as a white seam and tears open | silence for a moment, then a crack and the tear |
 
-Arena: the second hit along the line does not happen, and nobody is marked.
+Arena: the second hit along the line does not happen, and nobody is marked. The next shot comes sooner after every hit, 70 % of the wait are left. An aimed one hits 1.5 times as hard.
 
 **launcher**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Bouncer | Grenades that hit nobody bounce once off walls and the ground and go another 150 | a green band; the grenade hops | a hollow clonk |
-| III | Bomblets | The explosion throws out 4 small ones that fly over everybody and go off after 0.4 s, 20 % each | small orange balls in a square | four pops after the boom |
+| II | Skipping Stone | Grenades that hit nobody bounce once, off walls or off the ground after 300, and go on for another 330 | a green band; the grenade hops | a hollow clonk |
+| II B | Knuckle Sandwich | Whoever the grenade itself runs into takes 60 % on top of the explosion | a red sight with a cross on top; a red cross on whoever was hit | a hard knock before the boom |
+| III | Popcorn | The explosion throws out 4 small ones that fly over everybody and go off after 0.4 s, 20 % each | four small orange balls on the side of the tube, then in a square on the field | four pops after the boom |
+| III B | Liftoff | The explosion throws up to 12 into the air for 0.7 s, but nobody who is up there already | two small wings at the back; a white ring and streaks that go up | a gust upwards |
 | IV | **Hole in One** | Every fourth grenade is an implosion: it pulls up to 24 within 170 together for 0.6 s before it explodes, a fifth wider and without bomblets | a wide purple muzzle; a dark ball with a ring that shrinks | a sound running backwards, then the boom |
 
-The hole is an exception to the 12 per use: it only pulls, and the explosion after it hits everybody in reach like any other. Arena: the hole pulls nobody.
+The hole is an exception to the 12 per use: it only pulls, and the explosion after it hits everybody in reach like any other. Arena: the hole pulls nobody, a direct hit does 40 % on top, and Liftoff stuns.
 
 **minigun**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Warm Barrels | After 1.5 s of fire its rounds are tracers that set alight for 1 s | the barrels go from grey to red | the whirr gets a second voice |
-| III | Bulwark of Lead | While it fires, acid in front of the shooter is shot out of the air | sparks where the acid was | small pings |
+| II | Hot Sauce | Every round sets alight for 1 s | glowing barrels, orange tracers | a second voice in the whirr |
+| II B | Reverse Gear | Whoever walks backwards while firing does so 1.8 times as fast | two exhausts at the back that blow while walking backwards | a lower whirr |
+| III | Headwind | Every round pushes 2.6 times as hard | an armoured shield on both sides; blunt tracers with a bow wave | heavy hammering |
+| III B | Giant Killer | Every round hits harder the bigger somebody is, 80 % at most | an ivory tusk beside the barrels; broad tracers, chips fly off the big ones | a low hammering, and a thud on big ones |
 | IV | **Hurricane** | Every 50 rounds without a pause a whirl of brass bursts out of it and cuts up to 12 within 110. From the first one on its owner walks at full speed until the next pause | six white barrels with a turbine; the brass flies as a visible ring | a turbine that howls up to the burst |
+
+Arena: fire does half, and Giant Killer goes by the most health somebody can have: a quarter more for every 100 above the usual 100, 80 % at most.
 
 The minigun of a crate is a weapon of its own and stays as it was. So does the smg of a turret: levels only do something for whoever holds the weapon.
 
@@ -352,7 +364,7 @@ Arena: the flame turns blue after a second of steady fire, whoever it hits. The 
 |---|---|---|---|---|
 | II | Shooting Star | A bolt grows on its way: at the end of its range it hits 1.9 times as hard as at the start | a bolt that gets bigger and brighter the further it flies | the same glass note with breath around it |
 | II B | Bogeyman | Every fourth bolt frightens whoever it hits, who runs away for 1.8 s | a small skull on the wand; a pale face with streaming hair flies ahead of the bolt | a scream that gets lower |
-| III | Snowball | Every hit on the same one adds 20 % to all further ones, three times at most. 4 s without one and it is gone | a violet eye; a sign on the ground below the cursed one that gets fuller with every hit | a word spoken backwards when it is full |
+| III | Evil Eye | Every hit on the same one adds 20 % to all further ones, three times at most. 4 s without one and it is gone | a violet eye; a sign on the ground below the cursed one that gets fuller with every hit | a word spoken backwards when it is full |
 | III B | Forked Lightning | A bolt that hits somebody goes on as two weaker ones that look for others, 190 far. They split no more | a red split tongue at the tip; two thin red bolts that wriggle | two hisses, one after the other |
 | IV | **Bone Conductor** | Every bolt leaves a note where it ends, 5 at most, for 7 s. The sixth bolt plays them one after the other, each flies at whoever is closest to it | a conductor's baton, notes with small skulls as heads | a short tune that depends on how many there are |
 
@@ -812,7 +824,7 @@ What several packages need and what is therefore built centrally: numbers per le
 
 ## Two forms to choose from
 
-A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, sword, bow and wand. Every other weapon has one form per level, and nothing about it changes.
+A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, smg, shotgun, rifle, launcher, minigun, sword, bow and wand. Every other weapon has one form per level, and nothing about it changes.
 
 ### A choice at a glance
 
@@ -822,7 +834,7 @@ Two people played the first forms. They liked having two, but not choosing: too 
 2. **Everybody knows the opposite.** Many or one. Close or far. Safe or on the move.
 3. **It stands alone.** No form needs another ability, another weapon or another form to make sense, and IV works the same on all four ways.
 4. **Every form has a purpose** out of the fixed set below, the two of a choice never the same. The card shows it as a tag with sign and colour right under the name, so that "many or one" is seen in the first second. If two would be `many`, one of them is the wrong idea, not the wrong word.
-5. **The name is a picture, not a description,** and it is the large title of the card. Name alone: one guesses the direction. Name and line together: "of course". Not a manual (Fan Shot, Long Shot), not a riddle (Whisper). One or two words, 20 characters at most, and the German one is a name of its own, not a translation. Nothing else in the game has it. Name and line never say the same twice: a splinter star does not burst into splinters.
+5. **The name is a picture, not a description,** and it is the large title of the card. Name alone: one guesses the direction. Name and line together: "of course". Not a manual (Fan Shot, Long Shot), not a riddle (Whisper). One or two words, 20 characters at most, and the German one is a name of its own, not a translation. Nothing else in the game has it. IV is no choice, so it may be a saying of three words (Hole in One). Name and line never say the same twice: a splinter star does not burst into splinters.
 
    | Manual | Riddle | Name | With its line |
    |---|---|---|---|
@@ -830,17 +842,20 @@ Two people played the first forms. They liked having two, but not choosing: too 
    | Far Bolt | Whisper | Shooting Star, Sternschnuppe | The further a bolt flies, the harder it hits. |
    | Reload Shove | Breathing Space | Elbow Room, Platz da! | Reloading shoves away everybody close by. |
    | Fear Bolt | Old Acquaintance | Bogeyman, Butzemann | Every fourth bolt makes one run away. |
+   | Sawn Off | Vista | Barn Door, Scheunentor | The pellets fly much further apart. |
+   | Strong Push | Low Tide | Headwind, Türsteher | Every round pushes them back. |
+   | Big Game Rounds | Goliath | Giant Killer, Riesentöter | The bigger they are, the harder it hits. |
 
 6. **One line,** 45 characters at most in both languages, one sentence, no numbers. What it does, not how it feels.
 7. **Numbers are for the details**, together with `what`, the longer text. There they are complete: what changes with the value before and after, how often, how far, how long, and for whom not. All of them come from `facts` in the rules, none is typed into a text.
 
 | Purpose | Card says | Means | Example |
 |---|---|---|---|
-| `many` | Many | hits more of them at once | Whirlwind, Peacock |
+| `many` | Many | hits more of them at once | Whirlwind, Barn Door |
 | `one` | One | hits the same one harder | Heartseeker, Third Strike |
 | `reach` | Reach | gets to them from further away, or through a row | Crescent Moon, Shooting Star |
 | `safe` | Safety | keeps them away, stops them, or lets less through | Elbow Room, Iron Guard |
-| `speed` | Speed | attacks, reloads or comes back faster | none yet |
+| `speed` | Speed | attacks, reloads or comes back faster | Flip Side; Next, Please |
 | `moment` | Timing | better for whoever does something at the right time | Hawkeye |
 | `move` | Moving | rewards or allows walking while attacking | Windrunner |
 
@@ -875,7 +890,7 @@ Who stands there follows from the purpose. `preview` in the entry of the form ch
 | `ahead` | they walk towards them instead (`walks` has to be off for that) | off |
 | `guard` | only shields, which a knight holds who strikes back with a sword: `taps` raises it right before a bite, `lowers` holds it and lets go again and again, `up` never lets go | `taps` |
 
-The best moment is found by itself: first a `form` event of this level, then a shot or a swing with one of its bits in `mode`, then any hit. A form that shows its point with `show()` or `mode` therefore needs nothing else.
+The best moment is found by itself: first a `form` event of this level, then a shot or a swing with one of its bits in `mode`, then any hit. A form that shows its point with `show()` or `mode` therefore needs nothing else. Two things to know: hooks of II and III still run at later levels, so their `show()` gets the rung of their own level (`own()` in `src/sim/levels/guns.ts`), otherwise the picture of IV stops at them. And the picture ends a little behind the last zombie, so what happens further away is only on it with a larger `far`.
 
 To look at all five of a weapon at once: `SHEET=smg OUT=<folder> npx playwright test pictures` writes `<folder>/pictures.png`. In motion: open the lab (`?lab=gunner`), give yourself the weapon and level and change between the forms with the buttons below the level.
 
@@ -934,7 +949,6 @@ Every group is one name for all of its files, and nobody else writes there:
 
 | Group | Weapons still with one form |
 |---|---|
-| `guns` | smg, shotgun, rifle, launcher, minigun |
 | `heavy` | bat, sledge, chainsaw |
 | `shields` | buckler, kite, spiked, tower |
 | `blades` | machete, katana, shuriken, kunai, axe, fuma |
