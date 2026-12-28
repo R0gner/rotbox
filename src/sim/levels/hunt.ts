@@ -5,7 +5,7 @@ import { PLAYER_RADIUS, TICK, angleDiff, tumbling, type Player, type Sim } from 
 import { SOURCE } from '../tally';
 import { addUnit, addZone, type Zone } from '../units';
 import { formAt, rungOf, tierIn } from '../rung';
-import { MOST, SHAKEN } from './limits';
+import { CHILL, MOST, SHAKEN } from './limits';
 import { beatOf, chain, chill, daze, mark, radiusOf, setBeat, shatter, shoot, show, splash, unmark } from './toolbox';
 import { rulesOf } from '.';
 import type { AbilityLevels, WeaponLevels } from './types';
@@ -276,7 +276,7 @@ const crossbow: WeaponLevels = {
         return false;
       },
       or: {
-        purpose: 'speed', facts: { often: 1 },
+        purpose: 'speed', facts: { rate: SPEEDY.rate },
         power: 0.9,
         rate: () => SPEEDY.rate,
         attack(s) { s.mode |= CRANK; },
@@ -437,7 +437,7 @@ const tribow: WeaponLevels = {
     },
     {
       purpose: 'safe', preview: { who: 'crowd' },
-      facts: { often: 1, lasts: CHILL_HIT.seconds }, duel: { often: null, lasts: null },
+      facts: { often: 1, slow: CHILL, lasts: CHILL_HIT.seconds }, duel: { often: null, slow: null, lasts: null },
       power: [1.65, 1.88],
       attack(s) { s.mode |= FROST; },
       hit(sim, b, z, dead) {
@@ -462,7 +462,7 @@ const tribow: WeaponLevels = {
     },
     {
       purpose: 'many', preview: { who: 'crowd', seconds: 2.6 },
-      facts: { extra: [RAIN.arrows, RAIN.share], radius: RAIN.spread, targets: RAIN.most }, duel: { extra: [RAIN.arrows, RAIN.share * RAIN.duel], targets: null },
+      facts: { draws: 1, wait: RAIN.after, extra: [RAIN.arrows, RAIN.share], radius: RAIN.spread, targets: RAIN.most }, duel: { extra: [RAIN.arrows, RAIN.share * RAIN.duel], targets: null },
       power: [2.08, 2.15, 1.46, 1.5],
       attack(s) {
         if (s.p.charge < 1) return;
