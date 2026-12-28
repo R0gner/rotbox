@@ -39,6 +39,7 @@ const SHOWN: { [K in keyof Facts]-?: Show<K> } = {
   often: (v) => plain(often(v)),
   same: (v) => plain(t.facts.same(v)),
   blocks: (v) => plain(t.facts.blocks(v)),
+  kills: (v) => plain(t.facts.kills(v)),
   draws: (v) => plain(t.facts.draws(v)),
   after: (v) => plain(t.facts.inARow(v)),
   wait: (v) => plain(seconds(v)),

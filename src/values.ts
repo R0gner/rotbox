@@ -84,7 +84,7 @@ function toolValues(id: WeaponId, d: WeaponDef, stats: Stats, through?: number):
 }
 
 /** Measured from the middle of the character */
-export const rangeOf = (id: WeaponId, tier: number) => (weapon(id).kind === 'ranged' ? Math.round(shotRange(id, tier) / 10) * 10 : meleeRange(id));
+export const rangeOf = (id: WeaponId, tier: number) => (weapon(id).kind === 'ranged' ? Math.round(shotRange(id, tier) / 10) * 10 : meleeRange(id, tier));
 
 /** stats: those of whoever holds it. Without them the values are without items and critical hits. through: in the arena, see shareOf */
 export function weaponValues(id: WeaponId, stats?: Stats, through?: number): Value[] {

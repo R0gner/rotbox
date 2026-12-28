@@ -120,31 +120,37 @@ The minigun of a crate is a weapon of its own and stays as it was. So does the s
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Slugger | Up to 4 of a swing fly 75 and knock over the next one in their way, for half of the damage | white tape, a dent; splinters of light where two meet | a wooden crack |
-| III | Home Run | Every fifth swing, or the first one after a second of rest, is a home run: 2.5 times the damage, and the first one hit flies 400 far | nails; a glint runs up the bat and a bow of light stands ahead when it is ready | a rising whistle of the one who flies |
-| IV | **Grand Slam** | A home run also sends off a ball of light that jumps between 5, each hit a fifth harder than the one before | a glowing white bat with wings on the knob; the ball and its way | a stadium horn, very short, then a note per jump, each higher |
+| II | Billiards | Up to 4 of a swing fly 75 and knock over the next one in their way, for half of the damage | white tape, a black ball on the wood; splinters of light where two meet | a wooden crack |
+| II B | Tooth Fairy | Whoever is hit cannot bite for 2 s, a boss for 0.6 s | two teeth stuck to the bat; a tooth flies off | something small and hard that lands twice |
+| III | Home Run | Every fifth swing is a home run: 2.5 times the damage, and the first one hit flies 400 far | nails, and a ball with red stitches stuck in the end; a glint runs up the bat and a bow of light stands ahead when it is ready | a rising whistle of the one who flies |
+| III B | Rush Hour | The next swing comes 10 % faster for everybody who was hit, 50 % at most | three orange arrows along the bat; strokes run around whoever swings, more the more were hit | a short rising swoosh |
+| IV | **Grand Slam** | Every fifth swing sends off a ball of light that jumps between 5, 1.4 times the damage of a swing, each hit a fifth harder than the one before | a glowing white bat with wings on the knob; the ball and its way | a stadium horn, very short, then a note per jump, each higher |
 
-Arena: nobody flies into anybody, a home run does 1.5 times the damage, the ball 40 %.
+Arena: Billiards pushes 1.8 times as hard. Tooth Fairy does a fifth on top and stops for a moment. A home run does 1.5 times the damage, a hit makes the next swing 25 % faster, the ball does 40 %.
 
 **sledge**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Cracked Ground | Every blow leaves a crack straight ahead, 140 long and 3 at most: whoever steps on it in the next 2 s stumbles, once | a black crack in the ground, stones | stone splitting |
-| III | Anvil | Whoever is stunned or in the air takes 60 % more and is not pushed away. The cracks set them up for it | a heavier head with a glowing edge, sparks like in a forge | an anvil |
-| IV | **Meteor** | Every blow that hits heats the head, one on somebody stunned twice as much. With 4 the next blow calls a meteor where one looks, 70 to 220 away, 92 around | a head of glowing rock on a chain that gets brighter; a shadow on the ground shows where it lands | a roar from above, then the impact |
+| II | Pothole | Every blow leaves a crack straight ahead, 140 long and 3 at most: whoever steps on it in the next 2 s stumbles, once | a board with black and yellow stripes; a black crack in the ground, stones | stone splitting |
+| II B | Tee Time | Every blow drives a rock ahead, from where the blow ends to 388, through 4, for 40 % of the damage | a golf ball on its tee; the rock rolls and trails dust | a dry knock in the swing |
+| III | Nutcracker | The closest one takes 60 % more | steel jaws around a nut; two jaws of light close on the one it is for, shells fly | a shell that breaks |
+| III B | Watermelon | Whoever dies to a blow bursts: 35 % for everybody within 85, 4 at most per blow. Who dies to that does not burst | a slice of melon; red all around, as far as it reaches | wet and wide |
+| IV | **Meteor** | Every fifth blow calls a meteor where one looks, 70 to 220 away, 92 around | a head of glowing rock on a chain that gets brighter with every blow; a shadow on the ground shows where it lands | a roar from above, then the impact |
 
-Arena: nothing lies on the anvil, the meteor does half.
+Arena: Nutcracker makes every blow hit 1.25 times as hard, Watermelon makes it reach 1.25 times as far, the meteor does half.
 
 **chainsaw**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Bite | It holds up to 3 whom it saws: they cannot walk away, and neither can they bite. Bosses tear themselves loose | longer teeth; blood runs along the blade | the motor labours while it is in somebody |
-| III | Red Line | Every kill, or 1.2 s in a brute or boss, revs it up for 2 s, up to 3 times: 12 % faster each, and it pulls its owner forward | the exhaust glows, small flames | the motor climbs a gear |
-| IV | **Butcher's Waltz** | The third gear is 1 s of spinning: it cuts all around and holds 5 | two blades, one on each side; a thin red circle | two motors out of tune |
+| II | Bulldog | It holds up to 3 whom it saws: they cannot walk away, and neither can they bite. Bosses tear themselves loose | longer teeth and a red collar with studs; teeth close around whoever is held | the motor labours while it is in somebody |
+| II B | Giraffe | It reaches 104 instead of 66 | a long yellow bar with brown spots; light runs out to its tip | a deeper motor |
+| III | Red Line | Every kill makes it saw 30 % faster for 2 s, the next one starts them over | a dial with its needle in the red; the exhaust glows, three lights behind its owner | the motor climbs a gear |
+| III B | Bear Hug | The closer somebody is, the harder it cuts: 80 % more right at the body, nothing at the tip | two brown paws; more flies off whoever is close, in a red ring | a labouring, wet motor |
+| IV | **Butcher's Waltz** | Every third kill makes it spin for 1 s and cut all around | two blades, one on each side; a thin red circle | two motors out of tune |
 
-Arena: opponents are neither held nor pushed away, and nothing revs it up.
+Arena: opponents are neither held nor pushed away. A hit is enough for Red Line, Bear Hug does 40 % on top within half of its reach, and nothing starts the waltz.
 
 **hammer**, finished
 
@@ -836,7 +842,7 @@ What several packages need and what is therefore built centrally: numbers per le
 
 ## Two forms to choose from
 
-A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, smg, shotgun, rifle, launcher, minigun, sword, bow, wand and the four shields. Every other weapon has one form per level, and nothing about it changes.
+A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, smg, shotgun, rifle, launcher, minigun, bat, sledge, chainsaw, sword, bow, wand and the four shields. Every other weapon has one form per level, and nothing about it changes.
 
 ### A choice at a glance
 
@@ -925,6 +931,7 @@ To look at all five of a weapon at once: `SHEET=smg OUT=<folder> npx playwright 
 | Field | For | Example |
 |---|---|---|
 | `often` | every so many attacks, or the occasion: `kill`, `hit`, `miss`, `reload`, `second` reload, `loaded`, `walking`, `back`wards, `still`, for shields `perfect`, `letgo`, `breaks` | Hornet: 10, Longinus: `still` |
+| `kills` | every so many kills | Butcher's Waltz |
 | `after` | attacks in a row before it begins | Sewing Machine |
 | `wait` | seconds of waiting, standing still or holding something up first | Deep Breath |
 | `hit`, `extra`, `deals` | damage of this attack, on top of it, and of what is no share of an attack | Grand Opening, Popcorn |
@@ -985,7 +992,6 @@ Every group is one name for all of its files, and nobody else writes there:
 
 | Group | Weapons still with one form |
 |---|---|
-| `heavy` | bat, sledge, chainsaw |
 | `blades` | machete, katana, shuriken, kunai, axe, fuma |
 | `fire` | flamer, torch, flaregun, sprayer, molotov, dragon |
 | `undead` | skullstaff, soulstorm, claws, scythe |

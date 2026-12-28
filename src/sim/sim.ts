@@ -44,7 +44,7 @@ import { mourn, replayOf, rulesOf, stepCarried } from './levels';
 import { calms, lightFeet, paceAt } from './levels/bullettime';
 import { spotted } from './levels/guns';
 import { glides, sprint } from './levels/hunt';
-import { COOKED, COOKED_FUSE, COOKED_SPEED, pinOf } from './levels/heavy';
+import { COOKED, COOKED_FUSE, COOKED_SPEED, pinOf, toothless } from './levels/heavy';
 import { inTheAir } from './levels/springplate';
 import { rallied, sheltered } from './levels/shields';
 import { LOPPED } from './levels/blades';
@@ -1554,7 +1554,7 @@ export class Sim {
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
-        if (td < reach && !afraid && type !== Z_DIGGER && !furious(this, i) && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y, -1, { most: mostBlow(type) });
+        if (td < reach && !afraid && type !== Z_DIGGER && !furious(this, i) && 'char' in tp && !toothless(this, i)) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y, -1, { most: mostBlow(type) });
         if (td < reach - 3 && !afraid && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
       }
       // Nobody to be seen: they look around for whoever was just there

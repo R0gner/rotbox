@@ -135,7 +135,7 @@ describe('The next level of a weapon', () => {
 
   it('with one form nothing has to be said, and nothing wrong can be', () => {
     const s = shop(game()), p = s.players[0]!;
-    p.weapons[1] = { id: 'bat', tier: 1, xp: 1e4 };
+    p.weapons[1] = { id: 'flamer', tier: 1, xp: 1e4 };
     expect([s.levelUp(0, 1, 10), s.levelUp(0, 1), s.levelUp(0, 1, 3), p.weapons[1].tier]).toEqual([false, true, true, 3]);
   });
 
