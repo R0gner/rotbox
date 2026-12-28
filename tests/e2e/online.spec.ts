@@ -370,3 +370,44 @@ test('local host can be disabled in the online menu and latency display works', 
   await mode(a).toBe('game');
   await expect(a.locator('#debug')).toContainText(/^\d+ ms · Server$/);
 });
+
+test('backgrounded LAN host yields automatically to an active peer', async ({ browser }) => {
+  const a = await open(browser, '/?hideMs=300');
+  await createOnline(a);
+  const code = (await state(a)).code;
+  const b = await open(browser, `/#${code}`);
+  await joinOnline(b);
+  await mode(b).toBe('lobby');
+  await a.locator('#lobbyList [data-i="0"]').click();
+  for (const p of [a, b]) await mode(p).toBe('game');
+  await expect.poll(() => a.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('lan-host');
+  await expect.poll(() => b.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('lan-peer');
+
+  // Simulate host tab going to the background: after 300 ms it yields hosting to b
+  await a.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(() => b.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('lan-host');
+  await expect.poll(() => a.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('lan-peer');
+  const t0 = (await state(b)).time;
+  await expect.poll(async () => (await state(b)).time).toBeGreaterThan(t0 + 0.6);
+});
+
+test('remote-only room without WebRTC migrates automatically to the backend server', async ({ browser }) => {
+  const a = await open(browser);
+  await createOnline(a);
+  const code = (await state(a)).code;
+  expect(await a.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('lan-host');
+
+  // Peer cannot reach host via LAN WebRTC (?noRtc=1): room moves seamlessly to the server for both
+  const b = await open(browser, `/?noRtc=1#${code}`);
+  await joinOnline(b);
+  await mode(b).toBe('lobby');
+  await expect.poll(() => a.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('server');
+  await expect.poll(() => b.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('server');
+  await a.locator('#lobbyList [data-i="0"]').click();
+  for (const p of [a, b]) await mode(p).toBe('game');
+  const t0 = (await state(b)).time;
+  await expect.poll(async () => (await state(b)).time).toBeGreaterThan(t0 + 0.5);
+});

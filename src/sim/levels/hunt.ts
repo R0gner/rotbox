@@ -6,7 +6,8 @@ import { PLAYER_RADIUS, TICK, angleDiff, tumbling, type Player, type Sim } from 
 import { SOURCE } from '../tally';
 import { addUnit, addZone, type Zone } from '../units';
 import { formAt, rungOf, tierIn } from '../rung';
-import { MOST, beatOf, chill, daze, mark, radiusOf, setBeat, shatter, shoot, show, splash, unmark } from './toolbox';
+import { MOST, SHAKEN } from './limits';
+import { beatOf, chill, daze, mark, radiusOf, setBeat, shatter, shoot, show, splash, unmark } from './toolbox';
 import { rulesOf } from '.';
 import type { AbilityLevels, WeaponLevels } from './types';
 
@@ -22,11 +23,11 @@ const along = (x: number, y: number, cx: number, cy: number, tx: number, ty: num
 /** Bits of the mode: let go at the right moment, an arrow that bursts and one of its splinters, a shot that calls the stag, and the stag */
 export const PERFECT = 1, WHOLE = 4, SPLINTER = 8, HUNT = 16, STAG = 32;
 export const BOW_FORM = { third: 1, stag: 2, burst: 3 } as const;
-/** II, Perfect Shot: how long after the full draw it is perfect, and how much harder it hits */
+/** II, Hawkeye: how long after the full draw it is perfect, and how much harder it hits */
 export const SWEET = { ticks: 17, damage: 1.5 };
-/** III, Third Arrow: seconds until the ones before are forgotten, and how much harder the third one in the same body hits */
+/** III, Third Strike: seconds until the ones before are forgotten, and how much harder the third one in the same body hits */
 export const THIRD = { arrows: 3, seconds: 20, damage: 3 };
-/** III, Splinter Arrow: how many splinters all around, how far and how fast they fly, and the share of the damage */
+/** III, Shatterstar: how many splinters all around, how far and how fast they fly, and the share of the damage */
 export const SHARDS = { n: 5, range: 135, speed: 620, share: 0.3 };
 /** IV: every so many full draws the stag runs along the way of the arrow. half: how wide it is */
 export const DEER = { every: 3, speed: 560, range: 430, half: 34, share: 0.24, push: 460, stun: 0.5, duel: 0.5 };
@@ -67,19 +68,19 @@ const bow: WeaponLevels = {
   levels: [
     {},
     {
-      purpose: 'moment',
+      purpose: 'moment', facts: { often: 'moment', window: SWEET.ticks, hit: SWEET.damage },
       power: 1.14,
       carried(_sim, p, slot) { setBeat(p, slot, 2, p.active === slot && p.charge >= 1 ? beatOf(p, slot, 2) + 1 : 0); },
       attack(s) { if (s.p.charge >= 1 && sweet(s.p, s.slot)) s.mode |= PERFECT; },
       shape(s) { if (s.mode & PERFECT) s.boost *= SWEET.damage; },
-      or: { purpose: 'move', power: 1.4, brisk: runs },
+      or: { purpose: 'move', facts: { move: 1 }, power: 1.4, brisk: runs },
     },
     {
-      purpose: 'one', preview: { seconds: 3.4 },
+      purpose: 'one', preview: { seconds: 3.4 }, facts: { same: THIRD.arrows, hit: THIRD.damage, lasts: THIRD.seconds }, duel: { same: null, hit: null, lasts: null },
       power: [0.9, 1.22],
       wounds: third,
       or: {
-        purpose: 'many',
+        purpose: 'many', facts: { often: 1, extra: [SHARDS.n, SHARDS.share], reach: SHARDS.range },
         power: [0.97, 1.23],
         attack(s) { s.mode |= WHOLE; },
         ends(sim, b) {
@@ -93,6 +94,7 @@ const bow: WeaponLevels = {
     },
     {
       purpose: 'many', preview: { after: 1 },
+      facts: { draws: DEER.every, extra: [1, DEER.share], reach: DEER.range, targets: MOST, stun: DEER.stun, bosses: DEER.stun * SHAKEN.boss }, duel: { extra: [1, DEER.share * DEER.duel], targets: null },
       power: [1.36, 1.54, 1.17, 1.48],
       attack(s) {
         if (s.p.charge < 1) return;

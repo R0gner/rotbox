@@ -634,7 +634,9 @@ async function boot(): Promise<void> {
     const lag = Number(query.get('lag')) || 0;
     const forceServer = query.has('server') || !lanHost;
     const hostScore = query.has('hostScore') ? Number(query.get('hostScore')) : undefined;
-    const game: NetGame = new NetGame(lanConnect(url, { lag, forceServer, hostScore }), __BUILD__, {
+    const hideMs = query.has('hideMs') ? Number(query.get('hideMs')) : undefined;
+    const noRtc = query.has('noRtc');
+    const game: NetGame = new NetGame(lanConnect(url, { lag, forceServer, hostScore, hideMs, noRtc }), __BUILD__, {
       seats: () => {
         while (waiting.length && joined.length < game.own.length) joined.push(waiting.shift()!);
         if (!game.seats.some(isOpen)) waiting = [];

@@ -537,7 +537,7 @@ function actions(sim: Sim, p: Player, v: View, device: Device): string[] {
   const button = (does: string, pad: 'confirm' | 'lock' | 'details', label: string, more = '') => `<button tabindex="-1" data-${does} data-pad="${pad}" aria-label="${label}">${key(device.sign(pad))}${more}<span>${label}</span></button>`;
   // The stats need the room, and the question has buttons of its own
   if (v.page !== 'offers' || (v.asks && v.row > OWN)) return [];
-  if (v.asks) return [button('details', 'details', v.exact ? t.hints.overview : t.hints.details)];
+  if (v.asks) return [button('details', 'details', v.exact ? t.shop.swap.glance : t.shop.swap.exact)];
   const o = p.offers[v.row], own = ownAt(v.row), enter = device.enterLabel ? `<span class="also">${key(device.enterLabel)}</span>` : '';
   const buy = (label: string, not: string) => (not || p.ready ? `<span>${p.ready ? '' : not}</span>` : button('buy', 'confirm', label, enter));
   const first = own >= LEVELLED ? `<span>${ownName(p, own)}</span>` : own >= 0 ? buy(t.shop.gear.improveIt, mustChoose(sim, gearAt(p, own as Place)) ? '' : refuses(sim, p, gearAt(p, own as Place)))

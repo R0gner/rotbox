@@ -269,7 +269,7 @@ describe('The own gear', () => {
     expect(text(small)).toContain('One does this.');
   });
 
-  it('asks which of two forms at a glance: a word, a picture, a name and a line each, and everything else only for the details', () => {
+  it('asks which of two forms at a glance: a name, a word, a picture and a line each, and everything else only for the details', () => {
     languages(() => {
       const { sim } = shop(), p = learnt(sim, 1e4), S = t.shop.swap, form = t.levels.pistol![1]!;
       expect(mustChoose(sim, gearAt(p, 0))).toBe(true);
@@ -279,10 +279,10 @@ describe('The own gear', () => {
       expect(text(page)).toContain(S.stays);
       for (const [n, { name, line, what }] of [form, form.or!].entries()) {
         const word = t.purposes[n ? 'safe' : 'one'];
-        expect(sides[n]!.replace(/^.*?> | <button.*$/g, '')).toBe(`* ${word} ${name} ${line}`);
+        expect(sides[n]!.replace(/^.*?> | <button.*$/g, '')).toBe(`${name} * ${word} ${line}`);
         expect(page).toContain(`data-show="pistol ${n ? 10 : 2}"`);
         const long = all.split('data-slot=')[n + 1]!;
-        expect(text(long)).toContain(`${word} ${name} ${what}`);
+        expect(text(long)).toContain(`${name} * ${word} ${what}`);
         expect(long).toContain('class="pair"');
         expect(long).not.toContain('<canvas');
       }
@@ -300,9 +300,9 @@ describe('The own gear', () => {
 
   it('a weapon in the shop says which form it has', () => {
     const { sim, p } = shop(), said = (forms: number) => { const o = { ...weaponOffer('pistol', 2), forms } as Offer; return text(offerLine(sim, o, p)); };
-    expect(said(0)).toContain('Last Shot');
-    expect(said(1)).toContain('Reload Shove');
-    expect(said(1)).not.toContain('Last Shot');
+    expect(said(0)).toContain('Last Word');
+    expect(said(1)).toContain('Elbow Room');
+    expect(said(1)).not.toContain('Last Word');
   });
 });
 

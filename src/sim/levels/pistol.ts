@@ -1,8 +1,9 @@
-/** Pistol: Last Shot or Reload Shove, Double Shot or Fan Shot, The Judge. See docs/levels.md. */
+/** Pistol: Last Word or Elbow Room, Twin Fangs or Peacock, The Judge. See docs/levels.md. */
 import { levelPower, weaponAt, type WeaponId } from '../content';
 import { rungOf, tierIn } from '../rung';
 import type { Player, Sim } from '../sim';
 import { SOURCES } from '../tally';
+import { SHAKEN } from './limits';
 import { show, splash } from './toolbox';
 import type { Strike, WeaponLevels } from './types';
 
@@ -13,11 +14,11 @@ export const PISTOL = { pass: 2, shove: 3 } as const;
 
 /** The last round: factor on the damage, in the arena, and in the hand of The Judge */
 export const FINAL = { damage: 5, duel: 2, late: 2.6 };
-/** Reload Shove: how far it reaches. damage: compared with a shot. */
+/** Elbow Room: how far it reaches. damage: compared with a shot. */
 export const SHOVE = { r: 95, damage: 0.8, knock: 420, stun: 0.45, duel: 0.5 };
-/** Double Shot: how far the second bullet is behind the first one, and the share of the damage that each of them has */
+/** Twin Fangs: how far the second bullet is behind the first one, and the share of the damage that each of them has */
 export const TWICE = { behind: 26, share: 0.65 };
-/** Fan Shot: so many bullets this far apart, each with its share of the damage */
+/** Peacock: so many bullets this far apart, each with its share of the damage */
 export const FANNED = { pellets: 3, apart: 0.17, share: 0.5, duel: 0.4 };
 /** The Judge moves on to the next one this far away, so many times, and with the last round */
 const JUDGE = { range: 220, passes: 1, last: 3 };
@@ -39,6 +40,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       {},
       {
         purpose: 'one', preview: { rounds: 3 },
+        facts: { often: 'last', hit: FINAL.damage }, duel: { hit: FINAL.duel },
         stats: { range: 380 }, power: 1.36,
         attack(s) {
           count(s);
@@ -51,6 +53,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
         or: {
           purpose: 'safe', preview: { rounds: 2 },
+          facts: { often: 'reload', extra: [1, SHOVE.damage], radius: SHOVE.r, stun: SHOVE.stun, bosses: SHOVE.stun * SHAKEN.boss }, duel: { extra: [1, SHOVE.damage * SHOVE.duel] },
           power: 1.16,
           reloads(sim, p, slot) { shove(sim, p, rungOf(p.weapons[slot])); },
           attack(s) {
@@ -60,7 +63,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'one',
+        purpose: 'one', facts: { often: 1, shots: 2, hit: TWICE.share },
         stats: { range: 420 }, power: [1.08, 1.2],
         attack(s) { s.mode |= DOUBLE; },
         shape(s) {
@@ -69,7 +72,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
           s.boost *= TWICE.share;
         },
         or: {
-          purpose: 'many',
+          purpose: 'many', facts: { often: 1, shots: FANNED.pellets, hit: FANNED.share }, duel: { hit: FANNED.duel },
           power: [1.05, 1.05],
           attack(s) { s.mode |= FAN; },
           shape(s) {
@@ -80,7 +83,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'many',
+        purpose: 'many', facts: { often: 'kill', passes: JUDGE.passes, passesLast: JUDGE.last, reach: JUDGE.range }, duel: { often: null, passes: null, passesLast: null, reach: null },
         stats: { range: 460, capacity: 6, cooldown: 0.52, reload: 1.6, knock: 220, recoil: 150, speed: 1050 }, power: [2.1, 2.3, 1.85, 2.05],
         attack(s) { if (left(s) === 1) s.mode |= VERDICT; },
         // Whoever dies to it passes the bullet on

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTDOWN_SECONDS, MOST_EVENTS, PAUSE_SECONDS, REPAUSE_SECONDS, Room, SHOP_SECONDS, type Link, type Member } from '../../server/room';
+import { decodeCheckpoint, encodeCheckpoint, readCheckpointFlags } from '../../src/net/checkpoint';
 import { CONNECT_MS, DROP_MS, NetGame, PREDICT_MS, STALL_MS, type SocketHandlers } from '../../src/net/client';
 import {
   DEFAULT_SETTINGS, Writer, cleanName, cleanProfile, decodeInput, decodeSnapshot, encodeInput, encodeSnapshot, normalizeCode, quantizeInput, type ClientMessage, type Pause, type Profile,
@@ -1305,5 +1306,51 @@ describe('LAN hosting and low-latency kills', () => {
     const joinedD = restored.join(linkD, 'tokenD', 1);
     expect(joinedD).not.toBe('full');
     if (joinedD !== 'full') expect(joinedD.own).toEqual([0]);
+  });
+
+  it('binary checkpoints are smaller, faster, and restore 400 zombies bit-identically', () => {
+    const room = new Room('TEST', () => 42);
+    const noop: Link = { send: () => {}, backlog: 0 };
+    room.join(noop, 't1', 2);
+    room.message(room.members[0]!, { t: 'start' });
+    const sim = room.sim!;
+    sim.god = true;
+    for (let i = 0; i < 400; i++) sim.spawnZombie(i % 5, 100 + (i % 20) * 50, 100 + Math.floor(i / 20) * 50, 0);
+    for (let i = 0; i < 60; i++) sim.step(sim.players.map((p) => botInput(sim, p.id)));
+
+    // Warmup
+    for (let i = 0; i < 2; i++) { JSON.stringify({ t: 'checkpoint', data: room.save() }); encodeCheckpoint(room); }
+
+    const N = 10;
+    const tJson = performance.now();
+    let jsonStr = '';
+    for (let i = 0; i < N; i++) jsonStr = JSON.stringify({ t: 'checkpoint', data: room.save() });
+    const jsonMs = (performance.now() - tJson) / N;
+
+    const tBin = performance.now();
+    let bin!: Uint8Array<ArrayBuffer>;
+    for (let i = 0; i < N; i++) bin = encodeCheckpoint(room);
+    const binMs = (performance.now() - tBin) / N;
+
+    const jsonBytes = Buffer.byteLength(jsonStr);
+    console.log(`Checkpoint (${sim.zn} zombies, ${sim.bn} bullets): JSON ${(jsonBytes / 1024).toFixed(1)} KB / ${jsonMs.toFixed(2)} ms vs Binary ${(bin.byteLength / 1024).toFixed(1)} KB / ${binMs.toFixed(2)} ms`);
+    expect(bin.byteLength).toBeLessThan(jsonBytes * 0.7);
+    expect(binMs).toBeLessThan(jsonMs * 0.5);
+
+    const flags = readCheckpointFlags(bin);
+    expect(flags).toEqual({ yielded: false, playing: true, hasSim: true });
+
+    const restored = decodeCheckpoint(bin, () => 42);
+    expect(restored).not.toBeNull();
+    const a = room.sim!, b = restored!.sim!;
+    expect([b.zn, b.bn, b.time, b.wave, b.rng.state]).toEqual([a.zn, a.bn, a.time, a.wave, a.rng.state]);
+    // Step both 60 more ticks with identical inputs and verify exact determinism
+    for (let i = 0; i < 60; i++) {
+      const inputs = a.players.map((p) => botInput(a, p.id));
+      a.step(inputs);
+      b.step(inputs);
+    }
+    expect([b.zn, b.time, b.rng.state]).toEqual([a.zn, a.time, a.rng.state]);
+    expect(b.players.map((p) => [p.x, p.y, p.hp, p.kills])).toEqual(a.players.map((p) => [p.x, p.y, p.hp, p.kills]));
   });
 });
