@@ -20,7 +20,7 @@ import type { HitKind } from '../sim/dealt';
 import type { Coin } from '../sim/coins';
 import { BTN_ALL, MODES, type BlockKind, type GameEvent, type GameSetup, type Mode, type Phase, type Player, type PlayerInput, type Sim } from '../sim/sim';
 
-/** The server sends a snapshot every n simulation ticks: 60 / 3 = 20 per second */
+/** In the shop the server sends a snapshot every n simulation ticks: 60 / 3 = 20 per second. In a fight it is up to every one of them, see Pace. */
 export const SNAPSHOT_TICKS = 3;
 export const MAX_PLAYERS = 4;
 export const CODE_LENGTH = 4;
@@ -210,7 +210,8 @@ export function quantizeInput(i: PlayerInput): PlayerInput {
   return out;
 }
 
-export function encodeInput(seq: number, inputs: readonly PlayerInput[]): Uint8Array<ArrayBuffer> {
+/** seen: the frame of the newest snapshot here, of which the last eight bits are sent. So the server knows how far behind the line is. */
+export function encodeInput(seq: number, inputs: readonly PlayerInput[], seen = 0): Uint8Array<ArrayBuffer> {
   const w = new Writer();
   w.u32(seq);
   w.u8(inputs.length);
@@ -220,11 +221,12 @@ export function encodeInput(seq: number, inputs: readonly PlayerInput[]): Uint8A
     w.u8((i.buttons & BTN_ALL) | (aim ? AIM : 0));
     if (aim) { w.i8(q(i.ax!)); w.i8(q(i.ay!)); }
   }
+  w.u8(seen & 255);
   return w.bytes();
 }
 
 /** Returns null for malformed data. */
-export function decodeInput(data: Uint8Array): { seq: number; inputs: PlayerInput[] } | null {
+export function decodeInput(data: Uint8Array): { seq: number; inputs: PlayerInput[]; seen: number } | null {
   try {
     const r = new Reader(data), seq = r.u32(), n = r.u8(), inputs: PlayerInput[] = [];
     if (n > MAX_PLAYERS) return null;
@@ -233,7 +235,7 @@ export function decodeInput(data: Uint8Array): { seq: number; inputs: PlayerInpu
       if (b & AIM) { i.ax = r.i8() / 127; i.ay = r.i8() / 127; }
       inputs.push(i);
     }
-    return { seq, inputs };
+    return { seq, inputs, seen: r.u8() };
   } catch {
     return null;
   }

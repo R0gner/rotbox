@@ -13,6 +13,9 @@ import {
   DEFAULT_SETTINGS, decodeSnapshot, encodeInput, quantizeInput,
   type ClientMessage, type ErrorCode, type FastState, type MatchSettings, type NoticeKind, type Pause, type Profile, type Seat, type ServerMessage, type Snapshot,
 } from './protocol';
+import { Line } from './shared/line';
+import { Playout } from './shared/playout';
+import { RoundTrip } from './shared/roundtrip';
 
 export type TransportKind = 'server' | 'lan-host' | 'lan-peer' | 'relay';
 
@@ -45,6 +48,8 @@ export interface NetCallbacks {
 const RETRY_MS = 1000;
 const MAX_RETRY_MS = 5000;
 const GIVE_UP_MS = 85_000;
+/** A correction moves an own player on screen by so many units in a step at most, which is a little more than walking does */
+const SETTLE = 5;
 /** Without a snapshot for this long, stop predicting the own player ahead of the server */
 export const PREDICT_MS = 500;
 /** Without a snapshot for this long in a running game, say so and freeze the picture */
@@ -81,8 +86,6 @@ export class NetGame {
   shopLeft = 0;
   /** The pause as it is on screen, null while the game runs. by: player id of whoever paused. countdown: 0 while their menu is open, then 3, 2, 1. wait: seconds until others may continue */
   pause: Pause | null = null;
-  /** Round trip time in seconds, smoothed */
-  rtt = 0.05;
   /** Size of the last corrections in world units, for the debug display and tests */
   correction = 0;
   received = 0;
@@ -103,17 +106,15 @@ export class NetGame {
   private hidden = false;
   private sawOffline = false;
   private buffer: Snapshot[] = [];
-  /** Server time that is currently shown, in seconds */
-  private play = 0;
-  private arrived = 0;
-  private late = 0;
-  /** Observed interval between snapshots, in seconds */
-  private step = 3 * TICK;
+  /** Which moment of the server is on screen */
+  private clock = new Playout(3 * TICK);
+  private readonly trip = new RoundTrip();
   /** Zombies whose kill event was already shown before the interpolation clock caught up */
   private deadZids = new Map<number, number>();
   private early = new WeakSet<Snapshot>();
-  private measuredRtt = false;
 
+  /** From an input until the server's answer to it is here, in seconds, smoothed */
+  get rtt(): number { return this.trip.seconds; }
   get transport(): TransportKind {
     return this.socket?.transport ?? 'server';
   }
@@ -370,9 +371,8 @@ export class NetGame {
         this.buffer = [];
         this.pending = [];
         this.deadZids.clear();
-        this.step = 3 * TICK;
-        this.measuredRtt = false;
-        this.play = 0;
+        this.clock = new Playout(3 * TICK);
+        this.trip.again();
         this.acc = 0;
         this.started = false;
         this.heard = this.now();
@@ -396,7 +396,6 @@ export class NetGame {
     this.buffer = [];
     this.pending = [];
     this.deadZids.clear();
-    this.step = 3 * TICK;
     this.events = [];
     this.bots = new Set();
     this.pause = null;
@@ -426,16 +425,8 @@ export class NetGame {
       // If somebody else has continued instead, the server refuses.
       if (this.menu !== null && s.pause?.countdown && this.own.includes(s.pause.by)) this.ask(this.menu, true);
     }
-    if (!prev) this.play = s.frame * TICK - this.delay;
-    // How irregular do snapshots arrive? The shakier the line, the further we stay in the past.
-    // Not measured in a pause, because the shots on screen would move with it.
-    if (prev && !s.pause && !this.pause) {
-      const span = (s.frame - prev.frame) * TICK;
-      if (span > 0 && span < 0.25) this.step += (span - this.step) * 0.25;
-      const decay = this.transport === 'lan-peer' ? 0.94 : 0.985;
-      this.late = Math.max(this.late * decay, Math.min(0.2, now - this.arrived - span));
-    }
-    this.arrived = now;
+    // The shakier the line, the further we stay in the past. Not measured in a pause, because the shots on screen would move with it.
+    if (prev) this.clock.arrive(s.frame * TICK, now, !s.pause && !this.pause); else this.clock.start(s.frame * TICK, now);
     this.buffer.push(s);
     // Show combat feedback right away instead of holding it behind the interpolation buffer
     if (this.started && this.transport !== 'lan-host' && this.buffer.length <= 15) {
@@ -451,23 +442,16 @@ export class NetGame {
     this.reconcile(s, sim);
   }
 
+  /** So far in the past is what others do on screen, in seconds */
   private get delay(): number {
-    if (this.transport === 'lan-host') return 0;
-    if (this.transport === 'lan-peer') return Math.max(0.016, this.step * 1.15) + this.late;
-    return Math.max(0.025, this.step * 1.8) + this.late;
+    return this.transport === 'lan-host' ? 0 : this.clock.delay;
   }
 
   /** Takes over the server's state for own players and replays the inputs it has not seen yet. */
   private reconcile(s: Snapshot, sim: Sim): void {
-    const done = this.pending.findIndex((p) => p.seq === s.ack);
-    if (done >= 0) {
-      if (!s.pause && !this.pause) {
-        const sample = Math.min(1, this.now() / 1000 - this.pending[done]!.at);
-        this.rtt = this.measuredRtt ? this.rtt + (sample - this.rtt) * 0.15 : sample;
-        this.measuredRtt = true;
-      }
-      this.pending.splice(0, done + 1);
-    } else this.pending = this.pending.filter((p) => p.seq > s.ack);
+    const done = this.pending.find((p) => p.seq === s.ack);
+    if (done && !s.pause && !this.pause) this.trip.add(done.at, this.now() / 1000);
+    this.pending = this.pending.filter((p) => p.seq > s.ack);
     // The screen still shows the pause: update() comes back here as soon as it is over
     if (this.pause && !s.pause) return;
     this.own.forEach((pid, i) => {
@@ -492,12 +476,8 @@ export class NetGame {
     const sim = this.sim, newest = this.buffer.at(-1);
     if (!sim || !newest) return 1;
     if (this.frozen) return this.acc / TICK;
-    // Follow the server clock gently, jump only when far off
-    const target = newest.frame * TICK + (this.now() / 1000 - this.arrived) - this.delay;
-    this.play += dt;
-    const off = target - this.play;
-    this.play += Math.abs(off) > 0.3 ? off : off * Math.min(1, dt * 4);
-    const reached = Math.min(this.play, newest.frame * TICK);
+    const latest = newest.frame * TICK, shown = this.clock.advance(dt, this.now() / 1000, !!(this.pause || newest.pause));
+    const reached = this.transport === 'lan-host' ? latest : shown;
 
     if (!this.started) { this.started = true; this.dispatch(this.buffer[0]!, true); }
     while (this.buffer.length > 1 && this.buffer[1]!.frame * TICK <= reached) { this.buffer.shift(); this.dispatch(this.buffer[0]!, false); }
@@ -522,7 +502,7 @@ export class NetGame {
         const inputs = newest.pause || (!this.hidden && quiet >= PREDICT_MS) ? [] : read().map(quantizeInput);
         if (inputs.length === this.own.length && !this.lostAt) {
           this.seq++;
-          this.socket?.send(encodeInput(this.seq, inputs));
+          this.socket?.send(encodeInput(this.seq, inputs, newest.frame));
           this.pending.push({ seq: this.seq, inputs, at: this.now() / 1000 });
           if (this.pending.length > 120) this.pending.shift();
           this.own.forEach((pid, i) => { if (!this.bots.has(pid)) sim.predict(pid, inputs[i]!, false); });
@@ -537,8 +517,12 @@ export class NetGame {
 
   /** Lets the corrections of own players fade away */
   private settle(sim: Sim, steps: number): void {
-    const k = 0.86 ** steps;
-    for (const pid of this.own) { const p = sim.players[pid]; if (p) { p.ex *= k; p.ey *= k; } }
+    for (const pid of this.own) {
+      const p = sim.players[pid], off = p ? Math.hypot(p.ex, p.ey) : 0;
+      if (!p || !off) continue;
+      const k = Math.max(0.86 ** steps, 1 - (SETTLE * steps) / off);
+      p.ex *= k; p.ey *= k;
+    }
   }
 
   private events: GameEvent[] = [];
@@ -656,14 +640,18 @@ function applyFast(p: Sim['players'][number], f: FastState): void {
 
 /** Real WebSocket connection. lag adds artificial delay in milliseconds for testing. */
 export function webSocketConnect(url: string, lag = 0): Connect {
-  const wait = lag > 0 ? (fn: () => void) => { setTimeout(fn, lag / 2); } : (fn: () => void) => fn();
+  const way = () => {
+    const line = new Line({ ping: lag });
+    return (fn: () => void) => { if (lag > 0) setTimeout(fn, line.arrival(performance.now()) - performance.now()); else fn(); };
+  };
   return (h) => {
+    const up = way(), down = way();
     let closed = false;
     const ws = new WebSocket(url);
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => { if (!closed) h.open(); };
-    ws.onmessage = (e) => wait(() => { if (!closed) h.message(e.data as string | ArrayBuffer); });
+    ws.onmessage = (e) => down(() => { if (!closed) h.message(e.data as string | ArrayBuffer); });
     ws.onclose = () => { if (!closed) h.close(); };
-    return { send: (d) => wait(() => { if (!closed && ws.readyState === WebSocket.OPEN) ws.send(d); }), close: () => { closed = true; ws.close(); } };
+    return { send: (d) => up(() => { if (!closed && ws.readyState === WebSocket.OPEN) ws.send(d); }), close: () => { closed = true; ws.close(); } };
   };
 }

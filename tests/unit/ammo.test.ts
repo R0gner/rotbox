@@ -459,7 +459,7 @@ describe('Saves and wire format', () => {
 
   it('the reload button survives the wire next to the aim', () => {
     const inputs = [{ mx: 0, my: 1, buttons: BTN_RELOAD }, { mx: 1, my: 0, ax: 0, ay: 1, buttons: 31 }].map(quantizeInput);
-    expect(decodeInput(encodeInput(1, inputs))).toEqual({ seq: 1, inputs });
+    expect(decodeInput(encodeInput(1, inputs))).toEqual({ seq: 1, inputs, seen: 0 });
   });
 
   it('snapshots carry supplies, reload, buttons, flags and the events', () => {

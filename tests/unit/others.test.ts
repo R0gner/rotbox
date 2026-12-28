@@ -78,7 +78,7 @@ describe('Back to the lobby', () => {
     wait(room, 0.1);
     lobby(room, a);
     room.input(b, encodeInput(901, [{ mx: 1, my: 0, buttons: 0 }])); // was on its way
-    expect(b.queue).toEqual([]);
+    expect(b.queue).toHaveLength(0);
     room.message(b, { t: 'char', pid: 2, char: 'vampire' });
     room.message(a, { t: 'drop', pid: 0 });
     room.message(a, { t: 'start' });

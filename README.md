@@ -179,8 +179,8 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 ### How online games work
 
 - The server runs the same simulation as the browser at 60 Hz and is the only one to decide about hits, money and health.
-- Clients send their inputs 60 times per second and receive a compact snapshot 20 times per second, about 0.5 Mbit/s with 300 zombies.
-- Own players are predicted immediately with the same code and corrected when the server answers. Everything else is shown about 0.1 s in the past and interpolated.
+- Clients send their inputs 60 times per second and receive a compact snapshot 30 to 60 times per second, about 1 Mbit/s at most. It is less often when the server is busy or the line does not keep up.
+- Own players are predicted immediately with the same code and corrected when the server answers. Everything else is interpolated and shown a little in the past: one interval between two snapshots plus what the line needs because it is irregular.
 - Bullets, blood and coins are animated by each client itself, only the actions are sent.
 
 ## Versions
