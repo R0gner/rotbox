@@ -1,0 +1,80 @@
+/* Supply crate: what can be had is a paper tag with a stub to tear off, what somebody has is stencilled on the metal. A fresh white tag is the selected one.
+   Straps have the colour of the player. */
+@font-face { font-family: Stardos; src: url(/assets/Stardos.ttf); }
+@font-face { font-family: Sofia; src: url(/assets/SofiaSemi.ttf); font-weight: 1 1000; }
+:root { --name: Stardos; --name-weight: 700; --text: Sofia; --t4: 18px; --row: 92px;
+  --ground: #30362a; --deep: #1d2119; --plate: #4a523f; --black: #14160f; --kraft: #cfa76d; --kraft-side: #8f6b3d; --paper: #f7efda; --ink-on-dark: #efe7cd; --soft: #c3c2a4;
+  --orange: #ee7d2e; --good: #9fd07a; --red: #ff9a7d; }
+h4 { color: var(--soft); font-size: var(--t3); }
+.meta, .menu { color: var(--soft); }
+.pos, .tag.safe { color: var(--good); } .neg, .tag.one { color: var(--red); }
+.wave h1 { font: 700 var(--t0)/1 var(--name); }
+.wave p { margin-top: var(--s2); font-size: var(--t3); color: var(--soft); }
+
+kbd { background: var(--black); color: var(--ink-on-dark); border: 2px solid var(--ink-on-dark); border-radius: 3px; font-family: var(--text); font-weight: 800; letter-spacing: .04em; }
+.btn { color: var(--ink-on-dark); background: var(--plate); border: 3px solid var(--black); border-radius: 3px; box-shadow: inset 0 3px 0 #68725a, 0 4px 0 var(--black); }
+.btn.go { background: var(--orange); color: var(--black); box-shadow: inset 0 3px 0 #ffb37a, 0 4px 0 var(--black); }
+.btn.bad { background: #9c2b1c; box-shadow: inset 0 3px 0 #cf5c45, 0 4px 0 var(--black); }
+.btn.buy { background: var(--kraft); color: var(--black); box-shadow: inset 0 3px 0 #e8c792, 0 4px 0 var(--black); }
+.btn.on { background: var(--paper); color: var(--black); box-shadow: 0 7px 0 var(--black); transform: translateY(-3px); }
+.btn.on kbd { background: var(--c); color: var(--black); border-color: var(--black); }
+.btn.down { transform: translateY(4px); box-shadow: inset 0 5px 0 rgb(20 22 15 / .5); }
+.btn.off { background: none; border-color: #5c644f; color: #98997f; box-shadow: none; } .btn.off .icon { opacity: .4; }
+.off kbd { background: none; color: inherit; border-color: currentColor; }
+
+/* A strap in the colour of the player */
+.who { position: relative; background: var(--c); color: var(--black); padding: 0 var(--s5); margin: 0 calc(-1 * var(--s2)); border: solid var(--black); border-width: 3px 0; }
+.who::before { content: ''; position: absolute; inset: 4px 0; border: dashed rgb(20 22 15 / .5); border-width: 2px 0; }
+.heal { padding: 0 var(--s4); background: var(--kraft); color: var(--black); border: 3px solid var(--black); box-shadow: 0 4px 0 var(--black); }
+.heal > b { font-family: var(--name); font-size: var(--t3); } .heal .coins { font-size: var(--t3); }
+.meter { gap: 5px; height: 18px; } .meter u { border: 2px solid var(--black); } .meter u.on { background: #b3201b; } .meter u.then { background: #4f8a34; }
+.tabs button { color: var(--soft); border-bottom: 4px solid var(--plate); } .tabs .on { background: var(--paper); color: var(--black); border: 3px solid var(--black); }
+
+/* A tag: cut corners, a hole for the string, a stub behind a row of holes */
+.offer { --on: var(--kraft); --ring: var(--kraft-side); --strap: transparent; color: var(--black); isolation: isolate; grid-template-columns: 60px 1fr 96px; padding-left: 32px; }
+.offer::before, .offer::after { content: ''; position: absolute; z-index: -1; inset: 0; clip-path: polygon(0 20px, 20px 0, 100% 0, 100% 100%, 20px 100%, 0 calc(100% - 20px)); }
+.offer::before { background: var(--black); inset: 0 0 -4px; }
+.offer::after { inset: 3px; background: radial-gradient(circle at 16px 50%, var(--black) 6px, var(--ring) 6.500px 11px, transparent 11.500px), radial-gradient(circle at calc(100% - 94px) 0, var(--black) 8px, transparent 8.500px), radial-gradient(circle at calc(100% - 94px) 100%, var(--black) 8px, transparent 8.500px), repeating-linear-gradient(0deg, var(--black) 0 6px, transparent 6px 13px) calc(100% - 93px) 0 / 3px 100% no-repeat, linear-gradient(var(--strap), var(--strap)) 100% 0 / 91px 100% no-repeat, var(--on); }
+.offer .meta { color: #4b3516; } .offer .pos, .offer .tag.safe { color: #1d4a10; } .offer .neg, .offer .tag.one { color: #7c160b; } .offer .does { font-weight: 600; }
+ .rare u { width: 9px; height: 9px; border: 2px solid var(--black); border-radius: 50%; background: var(--r); }
+.r0 { --r: #efe7cd; } .r1 { --r: #7cc0ff; } .r2 { --r: #cfa6fb; } .r3 { --r: #ffb04f; }
+.offer.on { --on: var(--paper); --ring: var(--c); transform: translateX(-14px); }
+.poor .stub { color: #7c160b; }
+.locked { --strap: var(--orange); }
+.sold { color: var(--soft); --on: transparent; } .sold::before, .sold::after { display: none; } .sold { border: 3px dashed #5c644f; padding-left: 29px; } .sold .icon { opacity: .4; } .sold :is(.meta, .pos) { color: inherit; }
+
+/* Stencilled on the metal */
+.gear { padding: 0 var(--s2); }
+.tile { padding-bottom: var(--s3); border-bottom: 2px solid #20241b; box-shadow: 0 2px 0 #434b39; }
+.pips u { background: var(--deep); } .pips u.on { background: var(--c); }
+.learn { background: var(--deep); } .learn u { background: var(--soft); } .learn.full u { background: var(--orange); }
+.full + .say, .next b { color: #ffb673; }
+
+.card { --ring: var(--kraft-side); isolation: isolate; color: var(--black); --on: var(--kraft); padding: var(--s7) var(--s5) var(--s5); }
+.card::before, .card::after { content: ''; position: absolute; z-index: -1; inset: 0 0 -6px; background: var(--black); clip-path: polygon(36px 0, calc(100% - 36px) 0, 100% 36px, 100% 100%, 0 100%, 0 36px); }
+.card::after { inset: 3px; background: radial-gradient(circle at 50% 24px, var(--black) 8px, var(--ring) 8.500px 15px, transparent 15.500px), var(--on); }
+.card .tag.safe { color: #1d4a10; } .card .tag.one { color: #7c160b; }
+.card.on { --on: var(--paper); --ring: var(--c); transform: translateY(-14px); }
+.shot { border: 3px solid var(--black); }
+.card dl div + div { border-top: 2px dashed rgb(20 22 15 / .4); }
+.card.exact { transform: none; }
+.phone .card { padding: var(--s4); } .phone .card.on { transform: translateY(-4px); }
+.phone .card::before, .phone .card::after { clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%, 0 20px); } .phone .card::after { background: var(--on); }
+.phone .who { background: none; border: 0; color: inherit; padding: 0; margin: 0; } .phone .who::before { display: none; }
+.dialog, .notice { background: var(--kraft); color: var(--black); border: 3px solid var(--black); box-shadow: 0 5px 0 var(--black); }
+
+.now { background: var(--ground); border: 3px solid var(--black); padding: var(--s3) var(--s4); } .now b { font: 700 var(--t1)/1 var(--name); } .now small { font: 700 var(--t3) var(--name); } .now p { font-size: var(--t3); }
+.boss { background: var(--ground); border: 3px solid var(--black); padding: var(--s2) var(--s4) var(--s3); } .boss b { display: flex; align-items: center; gap: var(--s2); font: 700 var(--t2)/1 var(--name); --icon: 40px; }
+.marks { display: flex; gap: 6px; margin-top: var(--s1); } .marks u { flex: 1; height: 24px; border: 2px solid #78816a; } .marks u.on { background: var(--orange); border-color: var(--orange); }
+
+.unit { padding-left: 88px; }
+.bag { position: absolute; left: 0; bottom: -4px; width: 84px; height: 130px; overflow: visible; } .bag text { font: 700 20px var(--name); }
+.unit .top { height: 36px; padding: 0 var(--s3); margin-bottom: var(--s2); background: var(--ground); border: 3px solid var(--black); } .unit .id { display: none; }
+.low .hp { color: var(--red); }
+.slot em { background: var(--plate); border: 3px solid var(--black); height: 72px; padding-bottom: 8px; }
+.slot.on em { background: var(--paper); } .slot em u { background: rgb(20 22 15 / .78); }
+.slot > b { right: 7px; top: 7px; -webkit-text-stroke: 5px var(--black); paint-order: stroke; }
+.slot kbd { left: 50%; bottom: -8px; transform: translateX(-50%); }
+.levels .unit { padding: 0; height: 126px; }
+.swatches u { border: 2px solid var(--black); }
+.slot.on:not(.waits) > b { color: var(--black); -webkit-text-stroke-color: var(--paper); }
