@@ -4,12 +4,9 @@
  */
 import type { Known } from 'couchgames-sdk/net';
 import { Room, type SavedRoom } from '../../server/room';
-import { BULLET_ARRAYS, ZOMBIE_ARRAYS, loadSimHeader, saveSimHeader } from '../sim/save';
-import { ZOMBIES, toCharacter } from '../sim/content';
+import { BULLET_ARRAYS, ZOMBIE_ARRAYS, loadSimHeader, saveSimHeader, sound } from '../sim/save';
+import { toCharacter } from '../sim/content';
 import { MAX_BULLETS, MAX_ZOMBIES, type Sim } from '../sim/sim';
-import { COLS, ROWS } from '../sim/map';
-import { SOURCES } from '../sim/tally';
-import { walls } from '../sim/units';
 import { MAX_PLAYERS, cleanProfile, readSettings } from './protocol';
 
 const textEnc = new TextEncoder();
@@ -89,9 +86,6 @@ export function encodeCheckpoint(room: Room): Uint8Array<ArrayBuffer> {
 type Raw = Record<string, unknown>;
 const record = (v: unknown): Raw => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Raw) : {});
 const whole = (v: unknown, least = 0, most = 0xffffffff): v is number => Number.isInteger(v) && (v as number) >= least && (v as number) <= most;
-/** Waves and zombies of a room beyond this are no game */
-const MOST_COUNT = 60_000;
-
 /** Everything about the room apart from the game, which loadSimHeader() reads. It comes from a page, so nothing in it is taken as it is. null: no room looks like that */
 export function readRoom(v: unknown): SavedRoom | null {
   const { seed, match, run, frame, pauseSeconds, shopTicks, counted, chars, settings, settled, pause, barred, members, sim } = record(v);
@@ -99,7 +93,6 @@ export function readRoom(v: unknown): SavedRoom | null {
   if (!whole(seed) || !whole(run, 0, 255) || !whole(pauseSeconds, 0, 255) || !whole(frame) || !whole(shopTicks) || !whole(counted)) return null;
   if (!Array.isArray(chars) || chars.length > MAX_PLAYERS || !Array.isArray(members) || members.length > MAX_PLAYERS) return null;
   const game = record(sim), count = sim ? (Array.isArray(game.players) ? game.players.length : 0) : MAX_PLAYERS;
-  if (sim && ![game.wave, game.toSpawn, game.spawnTotal].every((n) => whole(n, 0, MOST_COUNT))) return null;
   const people = members.map(record), tokens = new Set(people.map((m) => m.token)), seats = people.flatMap((m) => (Array.isArray(m.own) ? (m.own as unknown[]) : [null]));
   if (tokens.size < people.length || new Set(seats).size < seats.length || !seats.every((pid) => whole(pid, 0, count - 1))) return null;
   if (!people.every((m) => typeof m.token === 'string' && m.token && m.token.length <= 64 && whole(m.awayFor) && whole(m.idle) && whole(m.asked, 0, 255) && whole(record(m.known).page) && whole(record(m.known).n))) return null;
@@ -115,15 +108,6 @@ export function readRoom(v: unknown): SavedRoom | null {
     })),
     sim: sim ?? null,
   };
-}
-
-/** The same that loadSim() asks of the arrays in a saved game */
-function sound(sim: Sim, zn: number, bn: number): boolean {
-  const { dist } = sim.map, all = (a: ArrayLike<number>, n: number, ok: (v: number) => boolean) => { for (let i = 0; i < n; i++) if (!ok(a[i]!)) return false; return true; };
-  return all(dist, dist.length, (v) => v >= -1 && v <= dist.length)
-    && ZOMBIE_ARRAYS.every((k) => all(sim[k], zn, Number.isFinite)) && all(sim.ztype, zn, (v) => v >= 0 && v < ZOMBIES.length)
-    && BULLET_ARRAYS.every((k) => all(sim[k], bn, Number.isFinite)) && all(sim.bsource, bn, (v) => v < SOURCES.length)
-    && all(sim.bulletHits, bn * 4, (v) => v >= -sim.players.length);
 }
 
 /** null: it is no room, or makes no sense */
@@ -147,10 +131,6 @@ export function decodeCheckpoint(buf: Uint8Array, makeSeed: () => number): Room 
     sim = loadSimHeader(header.sim);
     if (!sim) return null;
 
-    // Only the props are written, they say which tiles are taken
-    sim.map.solid.fill(0);
-    for (const { c, r, w, h } of sim.map.props) for (let y = r; y < Math.min(ROWS, r + h); y++) sim.map.solid.fill(1, y * COLS + c, y * COLS + Math.min(COLS, c + w));
-    sim.map.setBlocked(walls(sim.units));
     for (const [a, n] of lists(sim, zn, bn)) {
       a.fill(0);
       pos = read(buf, pos, a, n);

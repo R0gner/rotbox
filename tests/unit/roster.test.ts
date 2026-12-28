@@ -14,7 +14,7 @@ function arena(char: CharacterId): Sim {
   s.startWave();
   s.toSpawn = 0;
   p.x = p.px = 900; p.y = p.py = 700;
-  s.spawnZombie(0, 1e5, 1e5, 0); // keeps the wave going
+  s.spawnZombie(0, 2350, 1550, 0); // far away, keeps the wave going
   s.zstun[0] = 1e9;
   return s;
 }

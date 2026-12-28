@@ -8,6 +8,12 @@ export const WORLD_H = ROWS * TILE;
 /** How many tiles of detour zombies prefer over breaking through a built wall */
 export const BREACH = 8;
 
+/** The obstacles of a field: how many at most, and how many tiles they are wide and high */
+const MOST_PROPS = 26;
+const SHAPES = [[1, 1], [1, 1], [2, 1], [1, 2], [3, 1], [1, 3], [2, 2]] as const;
+/** Steps between two places that are looked at one by one. No way on the field is that long */
+const MOST_STEPS = 1000;
+
 export interface Prop {
   c: number;
   r: number;
@@ -34,23 +40,37 @@ export class GameMap {
   oy = 0;
 
   constructor(rng: Rng) {
-    const shapes = [[1, 1], [1, 1], [2, 1], [1, 2], [3, 1], [1, 3], [2, 2]] as const;
-    for (let tries = 0; tries < 500 && this.props.length < 26; tries++) {
-      const [w, h] = rng.pick(shapes);
-      const c = rng.int(3, COLS - 3 - w);
-      const r = rng.int(3, ROWS - 3 - h);
-      // The middle stays clear, players start there.
-      if (Math.abs(c + w / 2 - COLS / 2) < 5 && Math.abs(r + h / 2 - ROWS / 2) < 4) continue;
-      // Always keep one free tile between obstacles, so every spot stays reachable.
-      let free = true;
-      for (let y = r - 1; y <= r + h && free; y++)
-        for (let x = c - 1; x <= c + w; x++) if (this.solid[y * COLS + x]) { free = false; break; }
-      if (!free) continue;
-      for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) this.solid[y * COLS + x] = 1;
-      this.props.push({ c, r, w, h, variant: rng.int(0, 3) });
+    for (let tries = 0; tries < 500 && this.props.length < MOST_PROPS; tries++) {
+      const [w, h] = rng.pick(SHAPES);
+      const c = rng.int(3, COLS - 3 - w), r = rng.int(3, ROWS - 3 - h);
+      if (this.hasRoom(c, r, w, h)) this.put({ c, r, w, h, variant: rng.int(0, 3) });
     }
     for (const [fx, fy] of [[0.17, 0.2], [0.5, 0.13], [0.83, 0.2], [0.17, 0.8], [0.5, 0.87], [0.83, 0.8]] as const)
       this.lamps.push({ x: fx * WORLD_W + rng.range(-60, 60), y: fy * WORLD_H + rng.range(-40, 40) });
+  }
+
+  private hasRoom(c: number, r: number, w: number, h: number): boolean {
+    // The middle stays clear, players start there.
+    if (Math.abs(c + w / 2 - COLS / 2) < 5 && Math.abs(r + h / 2 - ROWS / 2) < 4) return false;
+    // Always keep one free tile between obstacles, so every spot stays reachable.
+    for (let y = r - 1; y <= r + h; y++) for (let x = c - 1; x <= c + w; x++) if (this.solid[y * COLS + x]) return false;
+    return true;
+  }
+  private put(prop: Prop): void {
+    const { c, r, w, h } = prop;
+    for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) this.solid[y * COLS + x] = 1;
+    this.props.push(prop);
+  }
+
+  /** The obstacles of another field instead of its own. False if they do not stand as they do on every field: then it has only some of them. */
+  rebuild(props: readonly Prop[]): boolean {
+    this.solid.fill(0);
+    this.props.length = 0;
+    return props.length <= MOST_PROPS && props.every((p) => {
+      const { c, r, w, h } = p, ok = SHAPES.some(([x, y]) => x === w && y === h) && c >= 3 && c <= COLS - 3 - w && r >= 3 && r <= ROWS - 3 - h && this.hasRoom(c, r, w, h);
+      if (ok) this.put(p);
+      return ok;
+    });
   }
 
   isSolid(x: number, y: number): boolean {
@@ -104,13 +124,13 @@ export class GameMap {
   /** A wall that somebody built stands between these two places */
   walled(x0: number, y0: number, x1: number, y1: number): boolean {
     if (!this.walls) return false;
-    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6);
+    const n = Math.min(MOST_STEPS, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6));
     for (let i = 0; i <= n; i++) if (this.isBlocked(x0 + ((x1 - x0) * i) / n || x0, y0 + ((y1 - y0) * i) / n || y0)) return true;
     return false;
   }
 
   lineOfSight(x0: number, y0: number, x1: number, y1: number): boolean {
-    const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 18);
+    const d = Math.hypot(x1 - x0, y1 - y0), n = Math.min(MOST_STEPS, Math.ceil(d / 18));
     for (let i = 1; i < n; i++) {
       const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
       if (this.isSolid(x, y) || this.isBlocked(x, y)) return false;
@@ -195,8 +215,12 @@ export class GameMap {
 
 /** Where a piece of wall goes: the first tile in the facing direction, corners included, that the builder does not stand on */
 export function wallSpot(x: number, y: number, face: number, body: number): { x: number; y: number } {
-  for (let d = TILE / 2; ; d += 2) {
-    const tx = (Math.floor((x + Math.cos(face) * d) / TILE) + 0.5) * TILE, ty = (Math.floor((y + Math.sin(face) * d) / TILE) + 0.5) * TILE;
-    if (Math.hypot(Math.max(0, Math.abs(tx - x) - TILE / 2), Math.max(0, Math.abs(ty - y) - TILE / 2)) >= body) return { x: tx, y: ty };
+  const spot = { x, y };
+  // Two tiles away nobody stands on it any more
+  for (let d = TILE / 2; d <= TILE * 3; d += 2) {
+    spot.x = (Math.floor((x + Math.cos(face) * d) / TILE) + 0.5) * TILE;
+    spot.y = (Math.floor((y + Math.sin(face) * d) / TILE) + 0.5) * TILE;
+    if (Math.hypot(Math.max(0, Math.abs(spot.x - x) - TILE / 2), Math.max(0, Math.abs(spot.y - y) - TILE / 2)) >= body) break;
   }
+  return spot;
 }

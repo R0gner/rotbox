@@ -618,7 +618,9 @@ describe('the hop', () => {
 });
 
 it('a run from before the traps were a tool goes on', () => {
-  const s = arena(), old = JSON.parse(JSON.stringify(saveSim(s)));
+  const s = arena();
+  s.zx[0] = s.zy[0] = 100; // the one that keeps the wave going is outside, where no saved run has any
+  const old = JSON.parse(JSON.stringify(saveSim(s)));
   Object.assign(old.players[0], { weapons: [{ id: 'hammer', tier: 1 }, { id: 'rifle', tier: 3 }], abilities: [{ id: 'wall', tier: 4 }, { id: 'trap', tier: 2 }], ammo: [0, 5] });
   const p = loadSim(old)!.players[0]!;
   expect([p.weapons, p.abilities]).toEqual([[{ id: 'rifle', tier: 3 }, { id: 'trap', tier: 2 }], [{ id: 'hop', tier: 1 }, { id: 'wall', tier: 4 }]]);

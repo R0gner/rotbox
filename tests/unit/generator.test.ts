@@ -172,6 +172,7 @@ describe('A generator', () => {
     const { sim, g } = quiet();
     Object.assign(g, { state: 'on', t: 9.4, by: 0, face: 1.2, cd: 0.05 });
     sim.told = true;
+    sim.zx[0] = sim.zy[0] = 100; // the one that keeps the wave going is outside, where no saved run has any
     const data = JSON.parse(JSON.stringify(saveSim(sim))), again = loadSim(data)!;
     expect([again.generator, again.told]).toEqual([g, true]);
     expect(loadSim({ ...data, generator: { ...g, by: 7 } })).toBeNull();
