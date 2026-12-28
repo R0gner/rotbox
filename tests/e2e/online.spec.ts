@@ -318,4 +318,55 @@ test('playing over a slow line keeps the own player steady', async ({ browser })
   await a.keyboard.up('KeyD');
   expect((await state(a)).correction).toBeLessThan(6);
   expect(await a.evaluate(() => (window as any).__ROTBOX__.net.rtt)).toBeGreaterThan(0.12);
+  expect(await a.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('server');
+});
+
+test('LAN host uses WebRTC with ultra-low latency and elects a stronger device in the lobby', async ({ browser }) => {
+  const weak = await open(browser, '/?hostScore=10');
+  await createOnline(weak);
+  const code = (await state(weak)).code;
+  expect(await weak.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('lan-host');
+
+  // Stronger device joins the lobby and automatically takes over hosting on the LAN
+  const strong = await open(browser, `/?hostScore=120#${code}`);
+  await joinOnline(strong);
+  await mode(strong).toBe('lobby');
+  await expect.poll(() => strong.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('lan-host');
+  await expect.poll(() => weak.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('lan-peer');
+  await expect(strong.locator('#lobbySeats .slot.on')).toHaveCount(2);
+  await expect(weak.locator('#lobbySeats .slot.on')).toHaveCount(2);
+
+  await strong.locator('#lobbyList [data-i="0"]').click();
+  for (const p of [weak, strong]) await mode(p).toBe('game');
+
+  // Peer plays directly over LAN WebRTC with ultra-low RTT
+  const before = await state(strong);
+  await weak.keyboard.down('KeyD');
+  await expect.poll(async () => (await state(strong)).players[0].x - before.players[0].x).toBeGreaterThan(60);
+  await weak.keyboard.up('KeyD');
+  await expect.poll(() => weak.evaluate(() => (window as any).__ROTBOX__.net.rtt)).toBeLessThan(0.045);
+  await expect.poll(() => strong.evaluate(() => (window as any).__ROTBOX__.net.rtt)).toBeLessThan(0.03);
+
+  // If the strong host closes its browser, the remaining peer seamlessly becomes the new LAN host
+  await strong.context().close();
+  await expect.poll(() => weak.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('lan-host');
+  await expect.poll(async () => (await state(weak)).bots).toEqual([1]);
+  const t0 = (await state(weak)).time;
+  await expect.poll(async () => (await state(weak)).time).toBeGreaterThan(t0 + 0.8);
+});
+
+test('local host can be disabled in the online menu and latency display works', async ({ browser }) => {
+  const a = await open(browser);
+  await a.getByRole('button', { name: 'Dev' }).click();
+  await a.getByRole('button', { name: 'Latency: off' }).click();
+  await a.getByRole('button', { name: 'Back' }).click();
+  await a.getByRole('button', { name: 'Online' }).click();
+  await a.getByRole('button', { name: 'Local host: on' }).click();
+  await expect(a.getByRole('button', { name: 'Local host: off' })).toBeVisible();
+  await a.locator('#onlineList [data-i="0"]').click();
+  await mode(a).toBe('lobby');
+  expect(await a.evaluate(() => (window as any).__ROTBOX__.net.transport)).toBe('server');
+  await a.locator('#lobbyList [data-i="0"]').click();
+  await mode(a).toBe('game');
+  await expect(a.locator('#debug')).toContainText(/^\d+ ms · Server$/);
 });

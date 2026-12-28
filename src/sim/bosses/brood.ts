@@ -49,7 +49,7 @@ const alive = (sim: Sim, type: number): number[] => {
 };
 const burst = (sim: Sim, i: number): void => {
   sim.zhp[i] = 0;
-  sim.events.push({ t: 'kill', x: sim.zx[i]!, y: sim.zy[i]!, a: 0, type: Z_EGG, force: 100 });
+  sim.events.push({ t: 'kill', id: sim.zid[i]! & 0xffff, x: sim.zx[i]!, y: sim.zy[i]!, a: 0, type: Z_EGG, force: 100 });
 };
 const border = (x: number, y: number): number => Math.min(x, y, WORLD_W - x, WORLD_H - y);
 
