@@ -9,7 +9,7 @@ const watch = (page: Page) => page.on('pageerror', (e) => errors.push(String(e))
 test.beforeEach(({ page }) => { errors = []; watch(page); });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const A = 0, B = 1, DETAILS = 7, DOWN = 13, LEFT = 14, RIGHT = 15;
+const A = 0, B = 1, DETAILS = 11, DOWN = 13, LEFT = 14, RIGHT = 15;
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
 const weapon = (page: Page, pid = 0, place = 0) => page.evaluate(([i, n]) => { const { id, tier, forms = 0 } = (window as any).__ROTBOX__.sim.players[i!].weapons[n!]; return [id, tier, forms]; }, [pid, place]);
 const money = (page: Page, pid = 0) => page.evaluate((i) => (window as any).__ROTBOX__.sim.players[i].money as number, pid);

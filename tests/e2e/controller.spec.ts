@@ -16,7 +16,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, RT = 7, BACK = 8, START = 9, R3 = 11;
+const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, BACK = 8, START = 9, R3 = 11;
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
 async function open(page: Page, path = '/?seed=5', pads = 1, kinds: Kind[] = []): Promise<void> {
   await fakePads(page, pads);
@@ -137,7 +137,7 @@ test('test controllers: a held button does what stands on it, for every button o
   // Every button that a mouse can press says which one to hold
   const buttons = page.locator('#pads button');
   for (const b of await buttons.all()) await expect(b.locator('kbd')).not.toHaveCount(0);
-  const cap = (what: string) => page.locator(`#pads [data-do=${what}] kbd`).textContent();
+  const cap = (what: string) => page.locator(`#pads [data-do=${what}] kbd`).evaluate((e) => e.getAttribute('aria-label') ?? e.textContent!);
   const labels = await page.locator('[data-do=labels]').textContent();
   await hold((await cap('copy'))!, async () => { await expect.poll(() => page.evaluate(() => (window as any).copied)).toContain('mapping: standard'); });
   await hold((await cap('teach'))!, async () => { await expect(page.locator('.lesson')).toBeVisible(); });
@@ -187,7 +187,7 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await expect(page.locator('.foot [data-pad=back] kbd, .foot [data-pad=confirm] kbd')).toHaveCount(2);
   await quick(page, 0, B); await quick(page, 0, LEFT);
   // The details, one after the other: all offers and first aid, and to the right everything of the gear
-  await quick(page, 0, RT);
+  await quick(page, 0, R3);
   const through = async (n: number) => { const names: (string | null)[] = []; for (let i = 0; i < n; i++) { names.push(await page.locator('.thing b').first().textContent()); await quick(page, 0, DOWN); } return names; };
   expect(await through(4)).toEqual(['Katana I', 'Body Armor', 'Energy Drink', 'First Aid Kit']);
   await quick(page, 0, RIGHT);
@@ -393,9 +393,11 @@ test('the info box stays when the stats in the shop change below it', async ({ p
 test('everything the info box explains can be asked about: players, shop, pause and lab', async ({ page }) => {
   test.setTimeout(240_000);
   const box = page.locator('.info:not(#info)');
-  const look = async (where: string, least: number) => {
-    await quick(page, 0, R3);
+  /** held: where the button turns to the details as well */
+  const look = async (where: string, least: number, held = false) => {
+    if (held) await page.evaluate((b) => { (window as any).pads[0].buttons[b].pressed = true; }, R3); else await quick(page, 0, R3);
     await expect(box).toBeVisible();
+    if (held) { await page.evaluate((b) => { (window as any).pads[0].buttons[b].pressed = false; }, R3); await frames(page); }
     complete(await lookAround(page, where), `explanations in ${where}`, least);
     // Next to what it explains, not on top of it
     expect(await beside(page), where).toBe('beside');
@@ -404,7 +406,7 @@ test('everything the info box explains can be asked about: players, shop, pause 
   };
   await open(page);
   await join(page);
-  await look('#slots', 6);
+  await look('#slots', 6, true);
   await play(page);
   await openShop(page);
   await quick(page, 0, RB); await look('.col', 25);
@@ -420,6 +422,11 @@ test('everything the info box explains can be asked about: players, shop, pause 
 });
 
 const nameOf = (page: Page, pad: number) => page.evaluate((i) => localStorage.getItem(`rotbox.name.pad${i}`), pad);
+/** Holds a button for as long as it takes to mean something else than a tap, counted by the game */
+const held = async (page: Page, pad: number, b: number): Promise<void> => {
+  const set = (on: boolean) => page.evaluate(([p, n, v]) => { (window as any).pads[p as number].buttons[n as number].pressed = v; }, [pad, b, on] as const);
+  await set(true); await frames(page, 5); await page.waitForTimeout(700); await frames(page, 5); await set(false); await frames(page, 3);
+};
 const osk = (pad: number) => `.slot:has([data-device="pad${pad}"]) .osk`;
 
 test('a name is written, corrected, kept and taken back, the card shows its keys', async ({ page }) => {
@@ -606,7 +613,7 @@ for (const kind of Object.keys(KINDS) as Kind[]) for (const [screen, { path, lis
         await again(i, hints, last);
         last = button;
         const before = await lookOf(page);
-        await quick(page, 0, button);
+        if (h.what === 'Hold: info') await held(page, 0, button); else await quick(page, 0, button);
         await frames(page, 3);
         expect.soft(await lookOf(page), `${screen}, entry ${i}: ${label} "${h.what}" does nothing`).not.toBe(before);
       }
@@ -696,7 +703,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
     await expect(page.locator(osk(0))).toHaveCount(0);
     await expect(card).toHaveCount(1);
     // Explains what the bot has
-    await press('Info');
+    await held(page, 0, number((await hintsOf(page)).find((h) => h.what === 'Hold: info')!.labels[0]!));
     await expect(card.locator('.look')).toHaveCount(1);
     await quick(page, 0, back);
     await expect(card).toHaveCount(1);
@@ -822,6 +829,30 @@ for (const kind of Object.keys(KINDS) as Kind[])
     expect(await me()).toMatchObject({ hp: 55 });
     expect((await me()).money).toBeLessThan(500);
   });
+
+test('pressing the right stick in with a slight tilt turns to the details, scrolling with it does not', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 420 });
+  await open(page);
+  await join(page);
+  await play(page);
+  await openShop(page);
+  const col = page.locator('.col'), top = () => page.locator('.col .page').evaluate((e) => e.scrollTop);
+  /** Pushes the stick this far, presses it in for a moment and lets go of both, all of it inside of the page */
+  const pressTilted = (far: number, before: number) => page.evaluate(async ([y, n]) => {
+    const pad = (window as any).pads[0], wait = async (k: number) => { while (k--) await new Promise(requestAnimationFrame); };
+    pad.axes[3] = y; await wait(n!);
+    pad.buttons[11].pressed = true; await wait(4);
+    pad.buttons[11].pressed = false; pad.axes[3] = 0; await wait(4);
+  }, [far, before]);
+  await pressTilted(0.5, 0);
+  await expect(col).toHaveClass(/detail/);
+  expect(await top()).toBe(0);
+  await pressTilted(1, 10);
+  await expect(col).toHaveClass(/detail/);
+  expect(await top()).toBeGreaterThan(0);
+  await pressTilted(0.5, 0);
+  await expect(col).not.toHaveClass(/detail/);
+});
 
 test('two at one screen: the shop belongs to each, explanations stay inside of the own column', async ({ page }) => {
   await open(page, '/?seed=5', 2);

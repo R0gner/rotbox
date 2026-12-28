@@ -125,6 +125,8 @@ export class Shop {
   }
   /** Whether going back leads to the offers */
   isElsewhere(pid: number): boolean { const v = this.views.get(pid); return !!v && (v.page !== 'offers' || (v.row <= OWN && !v.detail && !v.asks)); }
+  /** Whether the button for details has something to turn to, see shopping() and answer() */
+  hasDetails(pid: number): boolean { const v = this.views.get(pid); return !!v && v.page === 'offers' && (!v.asks || v.row <= OWN); }
   /** Whatever somebody holds down does not count any more */
   letGo(): void {
     for (const v of this.views.values()) v.held = null;
@@ -143,7 +145,7 @@ export class Shop {
   input(sim: Sim, pid: number, m: MenuInput, act: ShopActions, ms: number): void {
     const p = sim.players[pid]!, v = this.views.get(pid);
     if (!v) return;
-    const { scroll, holding, ...presses } = m;
+    const { scroll, holding, asking, ...presses } = m;
     if (Object.values(presses).some(Boolean)) this.levelUps.goOn(pid);
     const page = byId('shopCols').querySelector(`[data-p="${pid}"] .page`);
     if (scroll) page?.scrollBy(0, scroll * SCROLL_SPEED);

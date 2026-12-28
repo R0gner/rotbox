@@ -1,11 +1,12 @@
 /** What the knight has besides the sword: buckler, kite, spiked and tower shield, bash and taunt. The rules are in src/sim/levels/shields.ts. */
 import { ZOMBIES, ZONES } from '../../sim/content';
 import { thrown } from '../../sim/kits/shield';
-import { BUCKLER, HELD, KITE, QUILL, RUSH, SIEGE, SPIKED, TAUNTED, TOWER, bristling, challengers, courage, growing, planted, quick, stored, throwable, wayBack } from '../../sim/levels/shields';
+import { BUCKLER, HELD, KITE, QUILL, RUSH, SIEGE, SPIKED, TAUNTED, TOWER, bristling, challengers, charged, courage, falls, growing, planted, quick, spare, throwable, tuned, wayBack } from '../../sim/levels/shields';
+import type { Forked } from '../../sim/rung';
 import type { FormEvent, Player, Sim } from '../../sim/sim';
 import type { Unit } from '../../sim/units';
 import { PLATE } from '../../synth';
-import { effect, type Effect } from '../../voices';
+import { effect } from '../../voices';
 import { circle, plate, rr, type Ctx } from '../draw';
 import type { Renderer } from '../renderer';
 import type { LevelLook, LevelLooks } from './types';
@@ -14,7 +15,6 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const LINE = 'rgba(8,8,12,.9)';
 const SILVER = 0xc8f4ff, SKY = 0x7fb4ff, LION = 0xffa63a, IRON = 0xff3a2c, STONE = 0xb9c4dc, RAM = 0x9fd4ff, KING = 0xc08aff, GOLD = 0xffd45a;
 
-const slotOf = (p: Player, id: string): number => p.beat[p.weapons[0].id === id ? 0 : 1];
 /** Where the raised shield is */
 const front = (p: Player, x: number, y: number, far = 27) => ({ x: x + Math.cos(p.face) * far, y: y + Math.sin(p.face) * far });
 const own = (r: Renderer, sim: Sim, e: FormEvent) => { const p = sim.players[e.player]; return !!p && r.isOwn(p); };
@@ -44,12 +44,12 @@ interface Leg { x: number; y: number; a: number; far: number; since: number; bac
 const legs = new Map<number, Leg>();
 const LEG = 0.12;
 /** The disc on its way, or back to its owner */
-function drawDisc(r: Renderer, p: Player, x: number, y: number, tier: number): void {
+function drawDisc(r: Renderer, p: Player, x: number, y: number): void {
   const l = legs.get(p.id), k = l ? (r.time - l.since) / LEG : 2;
   if (!l || k > 1.6 || k < 0) { legs.delete(p.id); return; }
   if (l.back && k >= 1) { legs.delete(p.id); return; }
   const q = Math.min(1, k), tx = l.back ? x : l.x + Math.cos(l.a) * l.far, ty = l.back ? y : l.y + Math.sin(l.a) * l.far, dx = l.x + (tx - l.x) * q, dy = l.y + (ty - l.y) * q;
-  r.things.put(r.atlas.extra.disc!, dx, dy, r.time * 26, 1, 1, tier >= 4 ? 0xffffff : 0xffe6c0);
+  r.things.put(r.atlas.extra.disc!, dx, dy, r.time * 26, 1, 1);
   r.glow.put(r.atlas.ring, dx, dy, 0, 0.42, 0.42, SILVER, 0.9);
   r.hud.moveTo(l.x, l.y).lineTo(dx, dy).stroke({ width: 5, color: SILVER, alpha: 0.35 });
 }
@@ -84,19 +84,17 @@ const born = new Map<number, number>();
 
 // ── Sounds ───────────────────────────────────────────────────────
 
-/** The stored blocks sound together: one, two or three notes */
-const chord = (n: number): Effect => effect('special', 1.1, (s) => {
-  s.crack(0.25, 2400); s.thump(170, 70, 0.14, 0.7);
-  for (const f of [784, 988, 1175].slice(0, n)) s.ring(f, 0.95, 0.2, 0, [1, 2, 3.01]);
-}, { room: 'far', trim: -4, gate: 70 });
-
-const buckler: readonly LevelLook[] = [
+/** A level of a weapon with two forms */
+type Look = LevelLook & Forked<Omit<LevelLook, 'art'>>;
+const buckler: readonly Look[] = [
   {},
   {
     // Polished: a rim of brass as bright as a mirror
     art: (g) => { plate(g, 11, 6.5, '#6d3a1c', '#ffe08a'); circle(g, 5.5, 0, 4, '#ffe9a8', 1.2); circle(g, 6.2, -1, 1.5, '#ffffff'); for (const y of [-7, 7]) circle(g, 2.4, y, 1.4, '#ffe08a', 0.7); },
+    // A wing on the upper edge: this hand is quick
+    gear: (g) => { for (const d of [0, 3.4]) path(g, [[0 - d, -8 - d * 0.5], [-9 - d, -13 - d * 0.7], [-3 - d, -7 - d * 0.3]], '#fff3c4', '#5a3410', 1.1); },
     frame(r, _sim, p, _v, x, y) {
-      if (!quick(slotOf(p, 'buckler'))) return;
+      if (!quick(p)) return;
       // Light runs along the arm that is about to strike
       const run = (r.time * 3) % 1, d = 24 + run * 34, a = p.face + 0.35;
       r.glow.put(r.atlas.glow, x + Math.cos(a) * d, y + Math.sin(a) * d, 0, 0.3, 0.3, 0xfff0c0, Math.sin(run * Math.PI));
@@ -104,14 +102,30 @@ const buckler: readonly LevelLook[] = [
     },
     forms: { [BUCKLER.quick](r, e) { const q = { x: e.x + Math.cos(e.a) * 24, y: e.y + Math.sin(e.a) * 24 }; r.emit({ tex: r.atlas.cut, ...q, rot: e.a + Math.PI / 2, life: 0.2, size: 0.9, grow: 1.5, tint: 0xfff0c0, glow: true }); spray(r, q.x, q.y, e.a, 0.8, 8, 300, 0xffe9a8); } },
     formSounds: { [BUCKLER.quick]: effect('skill', 0.6, (s) => { s.ring(1568, 0.5, 0.2, 0.03, [1, 2.01, 3.02]); s.ring(2093, 0.4, 0.12, 0.09); s.burst(0.12, 0.18, 'bandpass', 1800, 4200, 2, 0.03, 0.03); }, { trim: -4, gate: 60 }) },
+    or: {
+      // A strap of studs right around the rim
+      gear: (g) => { for (const [x, y] of [[-1.5, -10.5], [2.6, -6], [4.4, 0], [2.6, 6], [-1.5, 10.5]] as const) circle(g, x, y, 2.1, '#9fe0ff', 1); },
+      // Plates go round and round the knight: there is no way in
+      frame(r, _sim, p, v, x, y) {
+        // It covers all sides, but it is still a small one
+        v.off.scale.y = v.off.scale.x;
+        if (p.raise <= 0) return;
+        for (let i = 0; i < 5; i++) { const a = r.time * 2.4 + (i / 5) * Math.PI * 2; r.glow.put(r.atlas.extra.platelet!, x + Math.cos(a) * 30, y + Math.sin(a) * 30, a, 0.85, 0.85, 0x9fe0ff, 0.75); }
+      },
+      forms: { [BUCKLER.round](r, e) { const q = { x: e.x + Math.cos(e.a) * 28, y: e.y + Math.sin(e.a) * 28 }; r.emit({ tex: r.atlas.extra.platelet!, ...q, rot: e.a, life: 0.3, size: 1.5, grow: 1, tint: 0xcdf0ff, glow: true }); spray(r, q.x, q.y, e.a, 1, 9, 280, 0x9fe0ff); } },
+      // A blow on a small plate, further away than those in front
+      formSounds: { [BUCKLER.round]: effect('skill', 0.4, (s) => { s.knock([520, 1180, 2100], 0.08, 0.7); s.ring(740, 0.35, 0.16, 0.004, PLATE); s.ring(1110, 0.25, 0.08, 0.06, PLATE); }, { trim: -4, gate: 80 }) },
+    },
   },
   {
     // Ground sharp all around, with three grips cut into it
     art: (g) => { path(g, [[-1, -13], [5, -10], [10, -4], [11, 0], [10, 4], [5, 10], [-1, 13], [2, 0]], '#dfe9f2'); plate(g, 9.5, 5.5, '#2d6f86', '#e9fbff'); for (const y of [-5, 0, 5]) circle(g, 4, y, 1.5, '#0d2530'); },
+    // Two teeth of the disc stand out at the lower edge
+    gear: (g) => { path(g, [[2, 7], [12, 10], [4, 12]], '#ffffff', '#134558', 1.1); path(g, [[-2, 10], [5, 17], [-5, 13]], '#ffffff', '#134558', 1.1); },
     frame(r, _sim, p, _v, x, y) {
-      drawDisc(r, p, x, y, 3);
-      ready(r, p, x, y);
-      if (quick(slotOf(p, 'buckler'))) r.hud.circle(x, y, 20).stroke({ width: 2.5, color: SILVER, alpha: 0.75 });
+      drawDisc(r, p, x, y);
+      // Letting go throws it now: a bow of light as wide as it looks for somebody
+      if (throwable(p)) r.hud.moveTo(x + Math.cos(p.face - 0.8) * 50, y + Math.sin(p.face - 0.8) * 50).arc(x, y, 50, p.face - 0.8, p.face + 0.8).stroke({ width: 4, color: 0xffffff, alpha: 0.85 });
     },
     forms: {
       [BUCKLER.leg](r, e) { legs.set(e.player, { x: e.x, y: e.y, a: e.a, far: e.n * 2, since: r.time, back: false }); spray(r, e.x, e.y, e.a, 0.5, 6, 320, SILVER); },
@@ -122,72 +136,103 @@ const buckler: readonly LevelLook[] = [
       [BUCKLER.leg]: effect('skill', 0.36, (s) => { s.tone('sawtooth', 190, 260, 0.24, 0.12, 0, { attack: 0.02, fm: [0.12, 1.5] }); s.burst(0.2, 0.35, 'bandpass', 900, 2600, 2, 0, 0.04); s.ring(1320, 0.25, 0.08, 0.1); }, { trim: -3, gate: 50 }),
       [BUCKLER.back]: effect('skill', 0.4, (s) => { s.burst(0.14, 0.35, 'bandpass', 2400, 800, 2, 0, 0.05); s.knock([330, 720], 0.09, 0.7, 0.11); s.ring(880, 0.25, 0.08, 0.11, PLATE); }, { trim: -4 }),
     },
+    or: {
+      // A fist of iron in the middle
+      gear: (g) => { rr(g, 5, -5, 10, 10, 2.4, '#ffb04a', '#4a2008', 1.3); for (const y of [-1.8, 1.8]) { g.beginPath(); g.moveTo(9, y); g.lineTo(15, y); g.lineWidth = 1.1; g.strokeStyle = '#4a2008'; g.stroke(); } },
+      forms: {
+        // Straight out from the shield: a wedge of light, and a star where it lands
+        [BUCKLER.punch](r, e, sim) {
+          const c = Math.cos(e.a), s = Math.sin(e.a), q = { x: e.x + c * 46, y: e.y + s * 46 };
+          r.emit({ tex: r.atlas.cut, x: e.x + c * 34, y: e.y + s * 34, vx: c * 320, vy: s * 320, rot: e.a, life: 0.16, size: 1.5, tint: 0xffc070, glow: true, drag: 6 });
+          for (const turn of [0, 0.8, -0.8, 1.57]) r.emit({ tex: r.atlas.cut, ...q, rot: e.a + turn, life: 0.2, size: 1, grow: 1.6, tint: turn ? 0xffb050 : 0xffffff, glow: true });
+          spray(r, q.x, q.y, e.a, 0.6, 12, 460, 0xffb050, 0.4); r.light(q.x, q.y, 260, 0xffb050, 0.15); shake(r, sim, e, 5);
+        },
+      },
+      // Iron on a jaw
+      formSounds: { [BUCKLER.punch]: effect('strike', 0.5, (s) => { s.driven(3, 0.9, (d) => { d.thump(190, 48, 0.24, 1.5); d.burst(0.07, 0.8, 'bandpass', 2400, 700, 0.9); }); s.knock([240, 610], 0.12, 0.9); s.ring(520, 0.3, 0.12, 0.01, PLATE); }, { room: 'near', trim: 1 }) },
+    },
   },
   {
     // A mirror in a frame of silver
     art: (g) => { plate(g, 13, 8, '#f4feff', '#7ad7f0'); g.beginPath(); g.moveTo(3, -9); g.quadraticCurveTo(9, 0, 3, 9); g.lineWidth = 1.6; g.strokeStyle = '#7ad7f0'; g.stroke(); path(g, [[2, -6], [5, -7], [7, 1], [5, 3]], '#ffffff', '', 0); circle(g, 9.5, 0, 2.8, '#2f9fc4', 1); },
     frame(r, _sim, p, _v, x, y) {
-      drawDisc(r, p, x, y, 4);
-      ready(r, p, x, y);
-      const beat = slotOf(p, 'buckler'), q = front(p, x, y, p.raise > 0 ? 34 : 24);
-      if (quick(beat)) r.hud.circle(x, y, 20).stroke({ width: 2.5, color: SILVER, alpha: 0.75 });
-      if (thrown(p)) return;
-      // One ring for every stored block
-      for (let n = 0; n < stored(beat); n++) { const s = 0.24 + n * 0.13 + 0.02 * Math.sin(r.time * 5 + n); r.glow.put(r.atlas.ring, q.x, q.y, 0, s, s, SILVER, 0.95); }
+      if (thrown(p) || p.guard < 0) return;
+      // Its rings come back one after the other until it can sound again
+      const q = front(p, x, y, p.raise > 0 ? 34 : 24), k = tuned(p) * 3;
+      for (let n = 0; n < Math.floor(k + 0.01); n++) { const s = 0.24 + n * 0.13 + 0.02 * Math.sin(r.time * 5 + n); r.glow.put(r.atlas.ring, q.x, q.y, 0, s, s, SILVER, k >= 2.99 ? 0.95 : 0.4); }
     },
-    forms: Object.fromEntries([1, 2, 3].map((n) => [BUCKLER.ring + n, (r: Renderer, e: FormEvent) => {
-      // It rings at every stop of the disc: thin circles, so that whoever stands there stays visible
-      for (let i = 0; i < n; i++) r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.28 + i * 0.06, size: 0.3 + i * 0.12, grow: 3.2 + i * 0.4, tint: SILVER, glow: true, alpha: 0.5 });
-      r.light(e.x, e.y, 180 + n * 30, SILVER, 0.18);
-      spray(r, e.x, e.y, 0, 3.14, 2 + n, 260, SILVER, 0.16, 0.6);
-    }])),
-    formSounds: { [BUCKLER.ring + 1]: chord(1), [BUCKLER.ring + 2]: chord(2), [BUCKLER.ring + 3]: chord(3) },
+    forms: {
+      // Thin circles, so that whoever stands there stays visible
+      [BUCKLER.ring](r, e, sim) {
+        for (let i = 0; i < 3; i++) r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.3 + i * 0.07, size: 0.3 + i * 0.16, grow: 5.4 + i * 0.4, tint: SILVER, glow: true, alpha: 0.6, drag: 0 });
+        r.light(e.x, e.y, 320, SILVER, 0.2); spray(r, e.x, e.y, 0, 3.14, 10, 380, SILVER, 0.25, 0.8); shake(r, sim, e, 4);
+      },
+    },
+    // A chord of three notes that takes a while to fade
+    formSounds: { [BUCKLER.ring]: effect('special', 1.1, (s) => { s.crack(0.25, 2400); s.thump(170, 70, 0.14, 0.7); for (const f of [784, 988, 1175]) s.ring(f, 0.95, 0.2, 0, [1, 2, 3.01]); }, { room: 'far', trim: -4, gate: 70 }) },
   },
 ];
-/** Letting go would throw it now: a bow of light that runs out */
-function ready(r: Renderer, p: Player, x: number, y: number): void {
-  const k = throwable(slotOf(p, 'buckler')) / 31;
-  if (k <= 0 || p.raise <= 0) return;
-  const half = 1.1 * k;
-  r.hud.moveTo(x + Math.cos(p.face - half) * 50, y + Math.sin(p.face - half) * 50).arc(x, y, 50, p.face - half, p.face + half).stroke({ width: 5, color: 0xffffff, alpha: 0.95 });
-}
 
-/** A soft wedge behind the shield: here it is safer */
-function wedge(r: Renderer, p: Player, x: number, y: number, tint: number): void {
+/** A soft circle around whoever holds it up: in here everything hurts less, and the holder least of all */
+function shelter(r: Renderer, p: Player, x: number, y: number): void {
   if (p.raise <= 0) return;
-  const a = p.face + Math.PI, up = Math.min(1, p.raise * 5);
-  r.hud.moveTo(x, y).arc(x, y, 150, a - 1.2, a + 1.2).lineTo(x, y).fill({ color: tint, alpha: 0.09 * up });
-  r.hud.moveTo(x + Math.cos(a - 1.2) * 150, y + Math.sin(a - 1.2) * 150).arc(x, y, 150, a - 1.2, a + 1.2).stroke({ width: 2, color: tint, alpha: 0.3 * up });
+  const up = Math.min(1, p.raise * 5);
+  r.hud.circle(x, y, 150).stroke({ width: 2, color: SKY, alpha: 0.25 * up });
+  r.hud.circle(x, y, 24).fill({ color: SKY, alpha: 0.16 * up }).stroke({ width: 3, color: SKY, alpha: 0.7 * up });
 }
 /** The feet of the planted shield, seen from above */
 function rooted(r: Renderer, p: Player, x: number, y: number, tint: number): void {
-  const beat = slotOf(p, 'kite');
-  if (p.raise <= 0 || !beat) return;
-  const k = Math.min(1, beat / 60);
+  const k = planted(p);
+  if (p.raise <= 0 || !k) return;
   for (const s of [-1, 0, 1]) {
     const a = p.face + s * 0.55, q = { x: x + Math.cos(a) * 36, y: y + Math.sin(a) * 36 };
-    r.hud.moveTo(q.x, q.y).lineTo(q.x + Math.cos(a) * 13 * k, q.y + Math.sin(a) * 13 * k).stroke({ width: planted(beat) ? 6 : 3, color: planted(beat) ? tint : 0xb8c2d2, alpha: 0.9 });
+    r.hud.moveTo(q.x, q.y).lineTo(q.x + Math.cos(a) * 13 * k, q.y + Math.sin(a) * 13 * k).stroke({ width: k >= 1 ? 6 : 3, color: k >= 1 ? tint : 0xb8c2d2, alpha: 0.9 });
   }
 }
 const pennant = (g: Ctx, cloth: string, edge: string) => { path(g, [[-1, 9], [-14, 6], [-10, 10.5], [-15, 15], [-1, 14]], cloth, edge, 1.2); };
-const planting = (tint: number) => (r: Renderer, e: FormEvent) => {
-  const q = { x: e.x + Math.cos(e.a) * 34, y: e.y + Math.sin(e.a) * 34 };
-  dust(r, q.x, q.y, 9, 40); ring(r, q.x, q.y, tint, 0.2, 2.4); r.stamp(r.atlas.crack, q.x, q.y, e.a, 0.32, 0x1a1408, 0.5);
-};
-const kite: readonly LevelLook[] = [
+const kite: readonly Look[] = [
   {},
   {
-    art: (g) => { pennant(g, '#e8f1ff', '#2f5fd0'); plate(g, 14.5, 7.5, '#2f5fd0', '#e8f1ff'); path(g, [[2, -9], [6, -5], [6.5, 0], [6, 5], [2, 9], [3.5, 0]], '#e8f1ff', '', 0); },
-    frame(r, _sim, p, _v, x, y) { wedge(r, p, x, y, SKY); },
+    art: (g) => { plate(g, 14.5, 7.5, '#2f5fd0', '#e8f1ff'); path(g, [[2, -9], [6, -5], [6.5, 0], [6, 5], [2, 9], [3.5, 0]], '#e8f1ff', '', 0); },
+    // Cloth that hangs over whoever is behind it
+    gear: (g) => { pennant(g, '#cfe2ff', '#2f5fd0'); },
+    frame(r, _sim, p, _v, x, y) { shelter(r, p, x, y); },
     forms: { [KITE.unfurl](r, e) { for (const s of [-1, 1]) r.emit({ tex: r.atlas.extra.flag!, x: e.x + Math.cos(e.a + s * 0.9) * 26, y: e.y + Math.sin(e.a + s * 0.9) * 26, vx: -Math.cos(e.a) * 60, vy: -Math.sin(e.a) * 60, rot: e.a, life: 0.34, size: 0.9, drag: 3 }); } },
     // The cloth cracks in the wind while it goes up
     formSounds: { [KITE.unfurl]: effect('swing', 0.4, (s) => { s.burst(0.3, 0.4, 'bandpass', 420, 1000, 1.2, 0, 0.1); s.burst(0.06, 0.4, 'highpass', 1600, 2600, 0.8, 0.22); }, { trim: -2, gate: 300 }) },
+    or: {
+      // Two feathers at the back: it weighs nothing
+      gear: (g) => { for (const y of [8, 12]) path(g, [[0, y - 2], [-15, y + 2], [-12, y - 2.5]], '#b8ffd8', '#0f5a3a', 1.1); },
+      frame(r, sim, p, _v, x, y) {
+        if (p.raise <= 0 || !p.moving || sim.tick % 4 || r.lowEffects) return;
+        const back = Math.atan2(p.py - p.y, p.px - p.x);
+        r.emit({ tex: r.atlas.cut, x: x + rnd(-10, 10), y: y + rnd(-10, 10), vx: Math.cos(back) * 120, vy: Math.sin(back) * 120, rot: back, life: 0.24, size: 0.6, tint: 0xa8ffd0, glow: true, alpha: 0.7 });
+      },
+      forms: { [KITE.brisk](r, e) { ring(r, e.x, e.y, 0xa8ffd0, 0.2, 2.6, 0.22, 0.7); } },
+      // A gust instead of the weight of a door
+      formSounds: { [KITE.brisk]: effect('swing', 0.36, (s) => { s.burst(0.24, 0.35, 'bandpass', 700, 2600, 1.4, 0, 0.07); s.tone('sine', 660, 990, 0.18, 0.07, 0.02, { attack: 0.03 }); }, { trim: -3, gate: 300 }) },
+    },
   },
   {
-    art: (g) => { spikes(g, [-13, 13], 0, 15, 2.6, '#dfe6f0'); path(g, [[5, -3], [17, 0], [5, 3]], '#dfe6f0'); plate(g, 14.5, 8, '#1f3f93', '#c9d6e6'); for (const y of [-7, 0, 7]) circle(g, 4, y, 1.8, '#c9d6e6', 0.8); },
-    frame(r, _sim, p, _v, x, y) { wedge(r, p, x, y, SKY); rooted(r, p, x, y, SKY); },
-    forms: { [KITE.plant]: planting(SKY) },
+    art: (g) => { plate(g, 14.5, 8, '#1f3f93', '#c9d6e6'); for (const y of [-7, 0, 7]) circle(g, 4, y, 1.8, '#c9d6e6', 0.8); },
+    // Feet of steel
+    gear: (g) => { spikes(g, [-13, 13], 0, 15, 2.6, '#dfe6f0'); path(g, [[5, -3], [17, 0], [5, 3]], '#dfe6f0'); },
+    frame(r, _sim, p, _v, x, y) { rooted(r, p, x, y, SKY); },
+    forms: { [KITE.plant](r, e) { const q = { x: e.x + Math.cos(e.a) * 34, y: e.y + Math.sin(e.a) * 34 }; dust(r, q.x, q.y, 9, 40); ring(r, q.x, q.y, SKY, 0.2, 2.4); r.stamp(r.atlas.crack, q.x, q.y, e.a, 0.32, 0x1a1408, 0.5); } },
     formSounds: { [KITE.plant]: effect('special', 0.6, (s) => { s.driven(2.4, 0.9, (d) => { d.thump(120, 44, 0.26, 1.3); d.burst(0.1, 0.6, 'lowpass', 1100, 160, 0.8); }); s.ring(330, 0.3, 0.1, 0.01, PLATE); s.grains(7, 0.3, 0.2, 500, 1800, 0.05, 4); }, { room: 'near', trim: -3 }) },
+    or: {
+      // A bolt of brass across the front
+      gear: (g) => { path(g, [[3, -11], [10, -3], [6.5, -1.5], [11, 9], [3, 1.5], [6.5, 0]], '#fff07a', '#5a4200', 1.1); },
+      forms: {
+        // A front of pressure as wide as it hits
+        [KITE.thunder](r, e, sim) {
+          for (const s of [-0.7, -0.35, 0, 0.35, 0.7]) { const a = e.a + s, c = Math.cos(a), d = Math.sin(a); r.emit({ tex: r.atlas.cut, x: e.x + c * 48, y: e.y + d * 48, vx: c * 420, vy: d * 420, rot: a + Math.PI / 2, life: 0.2, size: 0.95, grow: 2, tint: s ? 0xffe860 : 0xffffff, glow: true, drag: 5, alpha: 0.8 }); }
+          dust(r, e.x + Math.cos(e.a) * 60, e.y + Math.sin(e.a) * 60, 4, 40); r.light(e.x, e.y, 260, 0xffe860, 0.14); shake(r, sim, e, 3);
+        },
+      },
+      // A clap that rolls away
+      formSounds: { [KITE.thunder]: effect('skill', 0.7, (s) => { s.crack(0.35, 1700); s.driven(2.6, 0.8, (d) => d.thump(130, 38, 0.32, 1.2)); s.burst(0.45, 0.3, 'lowpass', 700, 120, 0.8, 0.04, 0.05); }, { room: 'near', trim: -4, gate: 90 }) },
+    },
   },
   {
     // The head of a lion, its mane all around
@@ -196,15 +241,13 @@ const kite: readonly LevelLook[] = [
       plate(g, 12.5, 9, '#ffc040', '#fff0b8'); path(g, [[8, -4], [15, 0], [8, 4]], '#ffe08a'); for (const y of [-5.5, 5.5]) circle(g, 6, y, 1.8, '#5a1c08');
     },
     frame(r, _sim, p, _v, x, y) {
-      wedge(r, p, x, y, LION); rooted(r, p, x, y, LION);
-      const k = courage(slotOf(p, 'kite')), q = front(p, x, y, 32);
+      const k = courage(p), q = front(p, x, y, 32);
       if (p.raise <= 0 || !k) return;
       // Its eyes fill, and a bow shows how far they are
       for (const s of [-1, 1]) r.glow.put(r.atlas.glow, q.x - Math.sin(p.face) * 7 * s, q.y + Math.cos(p.face) * 7 * s, 0, 0.2 + 0.35 * k, 0.2 + 0.35 * k, k > 0.6 ? 0xff5a20 : LION, 1);
       r.hud.moveTo(x + Math.cos(p.face - k) * 50, y + Math.sin(p.face - k) * 50).arc(x, y, 50, p.face - k, p.face + k).stroke({ width: 5, color: LION, alpha: 0.9 });
     },
     forms: {
-      [KITE.plant]: planting(LION),
       [KITE.lion](r, e, sim) {
         const k = e.n / 100, cx = Math.cos(e.a), cy = Math.sin(e.a), size = 0.9 + 0.7 * k;
         // It never stands on its head: the picture is turned over for the left half
@@ -222,29 +265,61 @@ const kite: readonly LevelLook[] = [
 
 /** What sticks in somebody */
 const sticking = (r: Renderer, e: FormEvent) => { spray(r, e.x, e.y, e.a, 0.9, 2, 190, 0xffd0b0, 0.16, 0.6); r.emit({ tex: r.atlas.extra.quill!, x: e.x, y: e.y, vx: Math.cos(e.a) * 30, vy: Math.sin(e.a) * 30, rot: e.a + Math.PI + rnd(-0.5, 0.5), life: 0.5, size: 0.8, drag: 8 }); };
-/** The more have bitten, the further the spikes stand out */
-function grown(r: Renderer, p: Player, x: number, y: number, tint: number): void {
-  const k = bristling(slotOf(p, 'spiked'));
+/** The more have bitten, or the longer it is held, the further the spikes stand out. k: 0..1 */
+function grown(r: Renderer, p: Player, x: number, y: number, k: number, tint: number, most: number): void {
   if (k <= 0 || p.guard < 0) return;
   const a0 = p.raise > 0 ? p.face : p.face - 1.68, far = p.raise > 0 ? 34 : 19;
-  for (let n = 0; n < 7; n++) { const a = a0 + (n / 6 - 0.5) * 1.5; r.things.put(r.atlas.extra.quill!, x + Math.cos(a) * (far + 6 * k), y + Math.sin(a) * (far + 6 * k), a, 0.4 + 0.8 * k, 0.8, k >= 0.85 && r.time % 0.3 < 0.15 ? tint : 0xffffff); }
+  for (let n = 0; n < most; n++) { const a = a0 + (n / Math.max(1, most - 1) - 0.5) * (most > 3 ? 1.5 : 0.5); r.things.put(r.atlas.extra.quill!, x + Math.cos(a) * (far + 6 * k), y + Math.sin(a) * (far + 6 * k), a, 0.4 + 0.8 * k, 0.8, k >= 0.99 && r.time % 0.3 < 0.15 ? tint : 0xffffff); }
 }
-const spiked: readonly LevelLook[] = [
+const spiked: readonly Look[] = [
   {},
   {
-    // Every spike has a hook
-    art: (g) => { for (const y of [-11, -4, 4, 11]) path(g, [[4, y - 2.4], [13, y - 1], [11, y - 4], [18, y], [11, y + 4], [13, y + 1], [4, y + 2.4]], '#f2f6fc'); plate(g, 14, 6, '#58607a', '#ff7a4a'); },
+    art: (g) => { for (const y of [-11, -4, 4, 11]) path(g, [[4, y - 2.4], [16, y], [4, y + 2.4]], '#f2f6fc'); plate(g, 14, 6, '#58607a', '#ff7a4a'); },
+    // Hooks that do not come out again
+    gear: (g) => { for (const y of [-11, 11]) path(g, [[10, y - 1], [9, y - 4.5], [20, y], [9, y + 4.5], [10, y + 1]], '#ff9a6a', '#4a1408', 1.1); },
     forms: { [SPIKED.barb]: sticking },
     formSounds: { [SPIKED.barb]: effect('strike', 0.18, (s) => { s.crack(0.4, 3200); s.knock([1400, 2600], 0.04, 0.5); s.squelch(0.09, 0.4, 1100, 0.01); }, { gate: 90, trim: -4 }) },
+    or: {
+      // A second plate, riveted onto the first
+      gear: (g) => { rr(g, 2, -8, 5, 16, 1.6, '#b8c8d8', '#1c2836', 1.2); for (const y of [-5, 0, 5]) circle(g, 4.6, y, 1.1, '#1c2836', 0); },
+      forms: {
+        // Teeth break off and fly back
+        [SPIKED.shell](r, e) { const q = { x: e.x + Math.cos(e.a) * 32, y: e.y + Math.sin(e.a) * 32 }; r.emit({ tex: r.atlas.ring, ...q, life: 0.18, size: 0.2, grow: 2.2, tint: 0xcfe4f4, glow: true, alpha: 0.8 }); for (let i = 0; i < 4; i++) { const a = e.a + rnd(-0.9, 0.9), v = rnd(120, 260); r.emit({ tex: r.atlas.gib[i % 3]!, ...q, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vr: rnd(-14, 14), life: rnd(0.25, 0.4), size: 0.3, tint: 0xfff8e8, drag: 4 }); } },
+      },
+      // Something hard on something harder
+      formSounds: { [SPIKED.shell]: effect('skill', 0.3, (s) => { s.knock([180, 420, 990], 0.1, 0.9); s.grains(4, 0.14, 0.25, 1800, 3600, 0.02, 6); }, { trim: -5, gate: 110 }) },
+    },
   },
   {
     // Quills instead of spikes, dark with pale tips
     art: (g) => { for (const y of [-14, -10.5, -7, -3.5, 0, 3.5, 7, 10.5, 14]) { path(g, [[2, y - 1.6], [20 - Math.abs(y) * 0.35, y * 1.1], [2, y + 1.6]], '#2a2230'); path(g, [[13 - Math.abs(y) * 0.3, y * 1.07 - 0.9], [20 - Math.abs(y) * 0.35, y * 1.1], [13 - Math.abs(y) * 0.3, y * 1.07 + 0.9]], '#fff3dc', '', 0); } plate(g, 13.5, 6, '#7a4a2c', '#ffb070'); },
-    frame(r, _sim, p, _v, x, y) { grown(r, p, x, y, 0xff9a50); },
+    // A bundle of quills on the back, ready to go
+    gear: (g) => { for (const y of [-5, 0, 5]) path(g, [[-2, y - 1.4], [-13, y * 1.6], [-2, y + 1.4]], '#fff3dc', '#3a2c38', 1); },
+    frame(r, _sim, p, _v, x, y) { grown(r, p, x, y, bristling(p), 0xff9a50, 7); },
     bullet(r, b) { if (b.mode === QUILL) { r.things.put(r.atlas.extra.quill!, b.x, b.y, b.a, 1.15, 1.15); r.glow.put(r.atlas.bullet, b.x - Math.cos(b.a) * 8, b.y - Math.sin(b.a) * 8, b.a, 0.8, 0.7, 0xffb070, 0.3 * (1 - b.k)); } },
     forms: { [SPIKED.quills](r, e, sim) { const q = { x: e.x + Math.cos(e.a) * 28, y: e.y + Math.sin(e.a) * 28 }; spray(r, q.x, q.y, e.a, 0.9, 7, 420, 0xffc890, 0.2, 0.6); shake(r, sim, e, 3); } },
     // A crossbow, many times
     formSounds: { [SPIKED.quills]: effect('special', 0.6, (s) => { for (let i = 0; i < 6; i++) { s.knock([420 + i * 40, 950 + i * 70], 0.06, 0.6, i * 0.028); s.burst(0.08, 0.35, 'bandpass', 2800, 1200, 1.6, i * 0.028 + 0.006); } s.thump(150, 60, 0.12, 0.7); }, { trim: -2 }) },
+    or: {
+      // One long spike in the middle
+      gear: (g) => { path(g, [[4, -3.2], [24, 0], [4, 3.2]], '#ffd23a', '#5a2a00', 1.2); },
+      frame(r, _sim, p, _v, x, y) {
+        const k = p.raise > 0 ? charged(p) : 0;
+        grown(r, p, x, y, k, 0xffe060, 3);
+        // It fills up from its middle, and is steady once it is full
+        if (k) r.hud.moveTo(x + Math.cos(p.face - k * 0.7) * 50, y + Math.sin(p.face - k * 0.7) * 50).arc(x, y, 50, p.face - k * 0.7, p.face + k * 0.7).stroke({ width: k >= 1 ? 6 : 3, color: 0xffd23a, alpha: 0.9 });
+      },
+      forms: {
+        [SPIKED.jab](r, e, sim) {
+          const k = e.n / 100, c = Math.cos(e.a), s = Math.sin(e.a);
+          for (const d of [-0.16, 0, 0.16]) r.emit({ tex: r.atlas.extra.quill!, x: e.x + Math.cos(e.a + d) * 34, y: e.y + Math.sin(e.a + d) * 34, vx: Math.cos(e.a + d) * 260, vy: Math.sin(e.a + d) * 260, rot: e.a + d, life: 0.18, size: 1.2 + k, tint: 0xffe9a0, drag: 6 });
+          r.emit({ tex: r.atlas.cut, x: e.x + c * 48, y: e.y + s * 48, rot: e.a, life: 0.2, size: 0.8 + k, grow: 1.4, tint: 0xffd23a, glow: true });
+          spray(r, e.x + c * 48, e.y + s * 48, e.a, 0.5, 4 + Math.round(8 * k), 420, 0xffd23a); shake(r, sim, e, 1 + 4 * k);
+        },
+      },
+      // A spring lets go
+      formSounds: { [SPIKED.jab]: effect('strike', 0.45, (s) => { s.crack(0.5, 2600); s.driven(2.4, 0.8, (d) => d.thump(240, 70, 0.16, 1.2)); s.tone('sine', 1500, 420, 0.2, 0.1); s.squelch(0.2, 0.6, 800, 0.015); }, { trim: -1, gate: 80 }) },
+    },
   },
   {
     // Two halves of black iron, and it glows red where they meet
@@ -252,8 +327,7 @@ const spiked: readonly LevelLook[] = [
       for (const s of [-1, 1]) { path(g, [[-1, s * 1.4], [10, s * 1.4], [9, s * 8], [3, s * 15], [-2, s * 15]], '#2c2a38'); for (const y of [4.5, 9, 13]) path(g, [[8 - y * 0.35, s * (y - 1.8)], [18 - y * 0.35, s * y], [8 - y * 0.35, s * (y + 1.8)]], '#ff5a40'); rr(g, 1, s * 7 - 1, 7, 2, 0.8, '#8a8698', '', 0); }
       rr(g, -1, -1.3, 11, 2.6, 1, '#ff3a2c', '', 0); rr(g, 0, -0.5, 9, 1, 0.4, '#ffd0b0', '', 0);
     },
-    frame(r, _sim, p, _v, x, y) {
-      grown(r, p, x, y, IRON);
+    frame(r, _sim, p) {
       const m = shut.get(p.id), k = m ? r.time - m.since : 9;
       if (!m || k > HELD + 0.3) { shut.delete(p.id); return; }
       // The halves meet, and stay shut around whoever is in there
@@ -275,7 +349,7 @@ const spiked: readonly LevelLook[] = [
 
 /** Stones that come up where the walls are going to stand */
 function foundations(r: Renderer, p: Player, x: number, y: number): void {
-  const k = growing(slotOf(p, 'tower'));
+  const k = growing(p);
   if (p.raise <= 0 || k <= 0.08 || k >= 1) return;
   for (const s of [-1, 1]) for (const at of [36, 66]) {
     const a = p.face + (s * Math.PI) / 2, q = { x: x + Math.cos(a) * at, y: y + Math.sin(a) * at };
@@ -288,22 +362,43 @@ function slit(r: Renderer, p: Player, x: number, y: number, tint: number): void 
   const q = front(p, x, y, 64);
   r.glow.put(r.atlas.glow, q.x, q.y, p.face, 1.5, 0.22, tint, 0.55);
 }
-const tower: readonly LevelLook[] = [
+const tower: readonly Look[] = [
   {},
   {
+    art: (g) => { plate(g, 15.5, 8.5, '#7f8ea8', '#f2f6fc'); rr(g, 3, -12, 3, 24, 1, '#3b4a66', '', 0); },
     // A slit across the middle, and light in it
-    art: (g) => { plate(g, 15.5, 8.5, '#7f8ea8', '#f2f6fc'); rr(g, 3, -12, 3, 24, 1, '#3b4a66', '', 0); rr(g, 1, -4.5, 9, 9, 1.4, '#141a28', LINE, 1); rr(g, 2, -2.2, 9, 4.4, 1, '#ffe9a0', '', 0); },
+    gear: (g) => { rr(g, 1, -4.5, 9, 9, 1.4, '#141a28', LINE, 1); rr(g, 2, -2.2, 9, 4.4, 1, '#ffe9a0', '', 0); },
     frame(r, _sim, p, _v, x, y) { slit(r, p, x, y, 0xffe9a0); },
-    forms: { [TOWER.pass](r, e) { r.emit({ tex: r.atlas.cut, x: e.x, y: e.y, rot: e.a, vx: Math.cos(e.a) * 260, vy: Math.sin(e.a) * 260, life: 0.16, size: 0.8, tint: 0xffe9a0, glow: true }); ring(r, e.x, e.y, 0xffe9a0, 0.12, 2, 0.18); } },
-    formSounds: { [TOWER.pass]: effect('skill', 0.26, (s) => { s.burst(0.1, 0.35, 'bandpass', 1400, 3400, 3, 0, 0.02); s.ring(990, 0.2, 0.1, 0.02, PLATE); }, { trim: -6, gate: 80 }) },
+    // Every strike flashes through it
+    forms: { [TOWER.strike](r, e) { const c = Math.cos(e.a), s = Math.sin(e.a); r.emit({ tex: r.atlas.cut, x: e.x + c * 52, y: e.y + s * 52, rot: e.a, vx: c * 300, vy: s * 300, life: 0.18, size: 1.2, tint: 0xffe9a0, glow: true, drag: 5 }); ring(r, e.x + c * 34, e.y + s * 34, 0xffe9a0, 0.14, 2, 0.18, 0.7); } },
+    formSounds: { [TOWER.strike]: effect('skill', 0.26, (s) => { s.burst(0.1, 0.35, 'bandpass', 1400, 3400, 3, 0, 0.02); s.ring(990, 0.2, 0.1, 0.02, PLATE); }, { trim: -8, gate: 120 }) },
+    or: {
+      // The other one, folded on the back
+      gear: (g) => { rr(g, -8, -10, 4.4, 20, 1.6, '#ffb46a', '#4a2408', 1.2); circle(g, -5.8, 0, 1.6, '#4a2408', 0); },
+      frame(r, _sim, p, _v, x, y) {
+        // It hangs on the back as long as there is one, and grows back there
+        const k = spare(p), q = front(p, x, y, -17);
+        r.things.put(r.atlas.extra.spare!, q.x, q.y, p.face, 0.9, 0.25 + 0.75 * k, 0xffffff, k >= 1 ? 1 : 0.45);
+      },
+      forms: { [TOWER.spare](r, e, sim) { const q = { x: e.x + Math.cos(e.a) * 26, y: e.y + Math.sin(e.a) * 26 }; r.emit({ tex: r.atlas.extra.spare!, x: e.x, y: e.y, vx: Math.cos(e.a) * 130, vy: Math.sin(e.a) * 130, rot: e.a, life: 0.35, size: 1.3, grow: 1, drag: 3 }); ring(r, q.x, q.y, 0xffb46a, 0.3, 4); r.light(e.x, e.y, 340, 0xffb46a, 0.25); shake(r, sim, e, 4); } },
+      // One is thrown away, the next one snaps into place
+      formSounds: { [TOWER.spare]: effect('special', 0.8, (s) => { s.burst(0.16, 0.35, 'bandpass', 600, 2200, 1.8, 0, 0.05); s.knock([260, 640, 1300], 0.12, 1, 0.16); s.thump(140, 60, 0.18, 1, 0.16); s.ring(587, 0.6, 0.18, 0.18, PLATE); s.ring(880, 0.5, 0.1, 0.22, PLATE); }, { room: 'near', trim: -2 }) },
+    },
   },
   {
-    // A gate: planks, iron bands and a chain on both sides
+    // A gate: planks and iron bands
     art: (g) => {
       plate(g, 16, 9, '#8a5630', '#d9b98a'); for (const y of [-10, -5, 5, 10]) { g.beginPath(); g.moveTo(1, y); g.lineTo(8 - Math.abs(y) * 0.2, y); g.lineWidth = 1; g.strokeStyle = '#4c2c16'; g.stroke(); }
-      rr(g, 2, -13, 2.6, 26, 0.8, '#59627b', LINE, 0.8); rr(g, 6.4, -9, 2.4, 18, 0.8, '#59627b', LINE, 0.8); for (const s of [-1, 1]) for (const d of [0, 4, 8]) circle(g, -2 - d, s * (13 - d * 0.4), 1.8, '#aab4c6', 1);
+      rr(g, 2, -13, 2.6, 26, 0.8, '#59627b', LINE, 0.8); rr(g, 6.4, -9, 2.4, 18, 0.8, '#59627b', LINE, 0.8);
     },
-    frame(r, _sim, p, _v, x, y) { slit(r, p, x, y, 0xffc890); },
+    // A chain on both sides
+    gear: (g) => { for (const s of [-1, 1]) for (const d of [0, 4, 8]) circle(g, -2 - d, s * (13 - d * 0.4), 1.8, '#dfe6f4', 1); },
+    // Letting go drops it now: this is where
+    frame(r, _sim, p, _v, x, y) {
+      if (!falls(p)) return;
+      const c = Math.cos(p.face), s = Math.sin(p.face), at = (d: number, w: number): [number, number] => [x + c * d - s * w, y + s * d + c * w];
+      r.hud.moveTo(...at(44, -50)).lineTo(...at(118, -50)).lineTo(...at(118, 50)).lineTo(...at(44, 50)).stroke({ width: 2.5, color: 0xffc890, alpha: 0.6 });
+    },
     forms: {
       [TOWER.bridge](r, e, sim) {
         const cx = Math.cos(e.a), cy = Math.sin(e.a);
@@ -315,11 +410,21 @@ const tower: readonly LevelLook[] = [
     },
     // Chains, then the crash
     formSounds: { [TOWER.bridge]: effect('special', 1.1, (s) => { s.grains(9, 0.16, 0.5, 1500, 3400, 0, 8); s.driven(3.2, 0.95, (d) => { d.thump(110, 36, 0.4, 1.5, 0.13); d.burst(0.22, 0.9, 'lowpass', 1700, 140, 0.8, 0.13); }); s.knock([170, 390, 820], 0.24, 0.9, 0.13); s.grains(8, 0.4, 0.2, 400, 1500, 0.24, 4); }, { room: 'near', trim: -2 }) },
+    or: {
+      // The blade of a plough at the bottom
+      gear: (g) => { path(g, [[2, -15], [19, 0], [2, 15], [8, 0]], '#ffd23a', '#4a3200', 1.3); },
+      forms: {
+        // Snow, or whatever lies there, to both sides
+        [TOWER.plough](r, e) { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const a = e.a + s * rnd(0.8, 1.5), v = rnd(70, 170); r.emit({ tex: r.atlas.smoke, x: e.x + Math.cos(e.a) * 34, y: e.y + Math.sin(e.a) * 34, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.3, 0.5), size: 0.35, grow: 1.1, alpha: 0.5, tint: 0xd8cdb8, drag: 3 }); } r.emit({ tex: r.atlas.cut, x: e.x + Math.cos(e.a) * 40, y: e.y + Math.sin(e.a) * 40, vx: Math.cos(e.a) * 110, vy: Math.sin(e.a) * 110, rot: e.a + Math.PI / 2, life: 0.28, size: 1.1, tint: 0xffd23a, glow: true, alpha: 0.6 }); },
+      },
+      // Steel over gravel
+      formSounds: { [TOWER.plough]: effect('skill', 0.5, (s) => { s.burst(0.4, 0.4, 'lowpass', 900, 380, 0.9, 0, 0.1); s.grains(8, 0.35, 0.18, 400, 1600, 0, 4); }, { trim: -7, gate: 200 }) },
+    },
   },
   {
     // Battlements of pale stone with a blue heart
     art: (g) => { for (const y of [-14, -7, 0, 7, 14]) rr(g, 5 - Math.abs(y) * 0.2, y - 2.4, 8, 4.8, 0.8, '#d3dae8', LINE, 1.2); plate(g, 16.5, 7, '#98a4bc', '#ffffff'); path(g, [[1.5, -5], [7, -4], [9, 0], [7, 4], [1.5, 5]], '#2f5fd0'); circle(g, 5, 0, 1.9, '#fff0a6'); },
-    frame(r, _sim, p, _v, x, y) { slit(r, p, x, y, 0xcfe0ff); foundations(r, p, x, y); },
+    frame(r, _sim, p, _v, x, y) { foundations(r, p, x, y); },
     forms: {
       [TOWER.rise](r, e, sim) {
         for (const s of [-1, 1]) for (const at of [36, 66]) { const a = e.a + (s * Math.PI) / 2; dust(r, e.x + Math.cos(a) * at, e.y + Math.sin(a) * at, 6, 34); }
@@ -467,6 +572,8 @@ export const shields: LevelLooks = {
       for (let i = 0; i < 7; i++) rr(g, -56, -49 + i * 14, 112, 13.4, 2, i % 2 ? '#8a5630' : '#986238', LINE, 1.2);
       for (const x of [-42, 0, 42]) { rr(g, x - 4, -50, 8, 100, 1.5, '#59627b', LINE, 1.2); for (let i = 0; i < 7; i++) circle(g, x, -42 + i * 14, 1.7, '#c9d2de'); }
     }],
+    // The shield behind the shield, seen from above
+    spare: [16, 40, (g) => { rr(g, -4, -15, 7, 30, 2.4, '#ffb46a', LINE, 1.6); rr(g, -2, -11, 3, 22, 1, '#ffdcb0', '', 0); }],
     rampart: [40, 40, (g) => {
       rr(g, -16, -15, 32, 30, 3, '#5c6680', LINE, 1.6); rr(g, -14, -15, 28, 25, 2, '#a9b4cb', '', 0);
       for (const [x, y] of [[-14, -14], [4, -14], [-14, 1], [4, 1]] as const) { rr(g, x, y, 10, 9, 1.4, '#dbe2f0', LINE, 1.1); }
