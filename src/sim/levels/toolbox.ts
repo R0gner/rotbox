@@ -10,12 +10,13 @@ import { ignite } from '../burn';
 import { SOURCE, type Source } from '../tally';
 import { PLAYER_RADIUS, TICK, visible, type Player, type Sim } from '../sim';
 import { rulesOf } from '.';
+import { MOST, SHAKEN } from './limits';
 import type { Due } from './types';
 
 /** Chilled zombies are this much slower */
 export const CHILL = 0.35;
-/** Nobody touches more zombies than this with one effect */
-export const MOST = 12;
+
+export { MOST };
 
 /** Every tick, before the zombies move */
 export function stepStatus(sim: Sim): void {
@@ -67,7 +68,7 @@ export function usual(sim: Sim, z: number): number {
 /** Stops a zombie. The big ones shake it off sooner. */
 export function daze(sim: Sim, z: number, seconds: number): void {
   if (sim.replica) return;
-  const type = sim.ztype[z]!, share = isBoss(type) ? 0.3 : type === Z_BRUTE ? 0.7 : 1;
+  const type = sim.ztype[z]!, share = isBoss(type) ? SHAKEN.boss : type === Z_BRUTE ? SHAKEN.brute : 1;
   sim.zstun[z] = Math.max(sim.zstun[z]!, seconds * share);
   halt(sim, z);
 }

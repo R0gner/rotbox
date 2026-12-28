@@ -1,4 +1,4 @@
-"""Levels of the longsword: Spin Cut or Stab, Light Wave or Parry, Dawnbringer"""
+"""Levels of the longsword: Whirlwind or Stab, Crescent Moon or Parry, Dawnbringer"""
 from kit import Icon, ell, icon, poly, star, sweep
 from drawings.melee import handle
 

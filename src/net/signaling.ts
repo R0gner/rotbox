@@ -13,7 +13,7 @@ export type SignalToServer =
   | { t: 'peer-kick'; peer: number; code: ErrorCode };
 
 export type SignalToClient =
-  | { t: 'host'; code: string; token: string; players: number; chars?: unknown[]; profiles?: unknown[]; pauseSeconds?: number; restored?: SavedRoom }
+  | { t: 'host'; code: string; token: string; players: number; chars?: unknown[]; profiles?: unknown[]; pauseSeconds?: number; restored?: SavedRoom; restoredBin?: string }
   | { t: 'use-peer'; code: string; peer: number; token: string }
   | { t: 'peer-join'; peer: number; players: number; token: string; chars?: unknown[]; profiles?: unknown[] }
   | { t: 'peer-resume'; peer: number; token: string }
@@ -21,7 +21,8 @@ export type SignalToClient =
   | { t: 'peer-leave'; peer: number }
   | { t: 'signal'; peer: number; data: unknown }
   | { t: 'relay'; peer?: number; text?: string; bin?: string }
-  | { t: 'yield-host' }
+  | { t: 'yield-host'; toServer?: boolean }
+  | { t: 'use-server' }
   | { t: 'host-changed' };
 
 /** Encodes binary frames into base64 for the rare WebSocket relay fallback path. */

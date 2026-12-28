@@ -30,10 +30,10 @@ const newAt = (id: Id, tier: number): Partial<LevelText> | undefined => ((t.leve
 export const whatIsNew = (id: Id, tier: number, arena: boolean): string => { const now = newAt(id, tier); return (arena && now?.arena) || now?.what || ''; };
 /** The same in one line, for whoever has to decide at a glance. The whole text where nobody has written one yet. */
 export const lineOf = (id: Id, tier: number, arena: boolean): string => { const now = newAt(id, tier); return (arena && now?.lineArena) || now?.line || whatIsNew(id, tier, arena); };
-/** What a level is for: its word and its sign in its own colour, '' if nobody has said so. large: at the top of a card */
-export function purposeWord(id: Id, tier: number, large = false): string {
+/** What a level is for: its word and its sign in its own colour, '' if nobody has said so. tag: with a frame, below the name on a card */
+export function purposeWord(id: Id, tier: number, tag = false): string {
   const purpose = isWeapon(id) ? purposeOf(id, tier) : null;
-  return purpose ? `<span class="purpose ${purpose}${large ? ' large' : ''}">${icon('ui', PURPOSE_SIGNS[purpose])}<span>${t.purposes[purpose]}</span></span>` : '';
+  return purpose ? `<span class="purpose ${purpose}${tag ? ' tag' : ''}">${icon('ui', PURPOSE_SIGNS[purpose])}<span>${t.purposes[purpose]}</span></span>` : '';
 }
 /** The forms that were chosen on the way up to here, by their names. Nothing where there was nothing to choose. */
 export const chosenForms = (id: Id, tier: number): string[] =>

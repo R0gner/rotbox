@@ -33,22 +33,31 @@ export const ZOMBIE_ARRAYS = ['zx', 'zy', 'zpx', 'zpy', 'zkx', 'zky', 'zhp', 'zm
 const LATER = new Set<string>(['zburn', 'zbdps', 'zbown', 'zbsrc', 'zbgen', 'zchar', 'zair', 'zchill', 'zfear', 'zmark', 'zmarkt', 'zmarkby', 'zmarkof', 'zfly', 'zflyby', 'zflytier', 'zelite', 'zwet', 'zlop', 'znext', 'zblows', 'zraised', 'zdives', 'zprey', 'blevel', 'bmode', 'bcount']);
 export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', 'bmax', 'bdmg', 'bknock', 'bpierce', 'bblast', 'bowner', 'bcrit', 'bflame', 'bsource', 'blevel', 'bmode', 'bcount'] as const;
 
-/** Parts of the result still point into the running sim, so turn it into JSON right away. Events are left out. */
-export function saveSim(sim: Sim) {
-  const rows = <K extends (typeof ZOMBIE_ARRAYS | typeof BULLET_ARRAYS)[number]>(names: readonly K[], n: number) =>
-    Object.fromEntries(names.map((k) => [k, Array.from(sim[k].subarray(0, n))])) as Record<K, number[]>;
+/** Everything in saveSim() except the large flat typed arrays (which binary checkpoints copy raw). */
+export function saveSimHeader(sim: Sim) {
   const { phase, wave, tick, time, god, friendlyFire, endless, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due } = sim;
-  const { solid, props, lamps, dist } = sim.map;
+  const { props, lamps } = sim.map;
   return {
     version: SAVE_VERSION,
-    // Without it: from when abilities had three levels and began with what is level III now
     levels: MAX_ABILITY_TIER,
     rng: sim.rng.state,
     phase, wave, tick, time, god, friendlyFire, endless, toSpawn, arena, omen, guests,
     ...sim.internals,
-    map: { solid: Array.from(solid), props, lamps, dist: Array.from(dist) },
+    map: { props, lamps },
     players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due,
-    zombies: rows(ZOMBIE_ARRAYS, sim.zn),    bullets: rows(BULLET_ARRAYS, sim.bn),
+  };
+}
+
+/** Parts of the result still point into the running sim, so turn it into JSON right away. Events are left out. */
+export function saveSim(sim: Sim) {
+  const rows = <K extends (typeof ZOMBIE_ARRAYS | typeof BULLET_ARRAYS)[number]>(names: readonly K[], n: number) =>
+    Object.fromEntries(names.map((k) => [k, Array.from(sim[k].subarray(0, n))])) as Record<K, number[]>;
+  const header = saveSimHeader(sim);
+  return {
+    ...header,
+    map: { ...header.map, solid: Array.from(sim.map.solid), dist: Array.from(sim.map.dist) },
+    zombies: rows(ZOMBIE_ARRAYS, sim.zn),
+    bullets: rows(BULLET_ARRAYS, sim.bn),
     bulletHits: Array.from(sim.bulletHits.subarray(0, sim.bn * 4)),
   };
 }
@@ -56,7 +65,16 @@ export function saveSim(sim: Sim) {
 /** null for anything this version cannot read: a damaged save, another version, unknown content. */
 export function loadSim(data: unknown): Sim | null {
   try {
-    return read(data);
+    return read(data, false);
+  } catch {
+    return null;
+  }
+}
+
+/** Restores everything except the flat typed arrays (caller populates map.solid, map.dist, zombies, bullets, bulletHits). */
+export function loadSimHeader(data: unknown): Sim | null {
+  try {
+    return read(data, true);
   } catch {
     return null;
   }
@@ -202,7 +220,7 @@ const arena = (players: number): Check<Arena | null> => (v) => {
   return shape<Arena>({ rounds: int(1, 99), wins: list(int(0), players, players), winner: int(-1, players - 1), t: num, x: num, y: num, hits: list(last, players, players) })(v);
 };
 
-function read(data: unknown): Sim {
+function read(data: unknown, skipArrays: boolean): Sim {
   const o = obj(data);
   check(o.version === SAVE_VERSION);
   const saved = list(obj, 1, 4)(o.players);
@@ -263,12 +281,14 @@ function read(data: unknown): Sim {
   sim.claim = o.claim === undefined ? 0 : num(o.claim);
 
   const map = obj(o.map), tiles = COLS * ROWS;
-  sim.map.solid.set(list(int(0, 1), tiles, tiles)(map.solid));
-  sim.map.dist.set(list(int(-1, tiles), tiles, tiles)(map.dist));
   const prop = shape<Prop>({ c: int(0, COLS - 1), r: int(0, ROWS - 1), w: int(1, COLS), h: int(1, ROWS), variant: int(0, 3) });
   sim.map.props.splice(0, Infinity, ...list(prop)(map.props));
-  sim.map.setBlocked(walls(sim.units));
   sim.map.lamps.splice(0, Infinity, ...list(shape<{ x: number; y: number }>(pos))(map.lamps));
+  if (skipArrays) return sim;
+
+  sim.map.solid.set(list(int(0, 1), tiles, tiles)(map.solid));
+  sim.map.dist.set(list(int(-1, tiles), tiles, tiles)(map.dist));
+  sim.map.setBlocked(walls(sim.units));
 
   // Flat arrays: every one has to hold the same number of entries
   const fill = (names: readonly (typeof ZOMBIE_ARRAYS | typeof BULLET_ARRAYS)[number][], source: unknown, max: number): number => {

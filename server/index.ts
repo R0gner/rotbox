@@ -3,8 +3,9 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { decodeCheckpoint, encodeCheckpoint, readCheckpointFlags } from '../src/net/checkpoint';
 import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, normalizeCode, readVisit, type ClientMessage, type ErrorCode } from '../src/net/protocol';
-import type { SignalToClient, SignalToServer } from '../src/net/signaling';
+import { bytesToBase64, type SignalToClient, type SignalToServer } from '../src/net/signaling';
 import { guarded } from './guard';
 import { Guests } from './guests';
 import { Owners, WrongCodes, household, limited } from './limits';
@@ -44,8 +45,13 @@ interface HostedRoom {
   hostScore: number;
   nextPeer: number;
   peers: Map<number, HostedPeer>;
-  checkpoint: SavedRoom | null;
+  /** Opaque binary checkpoint stored without server-side parsing while the host is alive */
+  checkpointBuf: Uint8Array | null;
+  checkpointJson: SavedRoom | null;
+  playing: boolean;
+  hasSim: boolean;
   yieldingTo: HostedPeer | null;
+  yieldingToServer: boolean;
 }
 
 type ConnRole =
@@ -72,7 +78,7 @@ const http = createServer((req, res) => {
   if (req.url !== '/healthz') { res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
   // The home server only starts a new version while playing is 0
-  const playing = [...rooms.values()].filter((r) => r.playing).length + [...hosted.values()].filter((h) => h.checkpoint?.playing).length;
+  const playing = [...rooms.values()].filter((r) => r.playing).length + [...hosted.values()].filter((h) => h.playing).length;
   res.end(JSON.stringify({ ok: true, build: __BUILD__, playing, rooms: rooms.size, hosted: hosted.size, connections: wss.clients.size, tickMs: Number(load.toFixed(2)), uptime: Math.round((Date.now() - started) / 1000) }));
 });
 
@@ -95,6 +101,45 @@ const seats = (v: unknown): number => (typeof v === 'number' && v >= 1 ? Math.mi
 const seed = () => randomInt(2 ** 31);
 const makeToken = () => randomBytes(16).toString('hex');
 
+function restoreFromHosted(hr: HostedRoom, dropToken?: string): Room | null {
+  if (hr.checkpointBuf) return decodeCheckpoint(hr.checkpointBuf, seed, PAUSE, dropToken);
+  if (hr.checkpointJson) return Room.restore(hr.checkpointJson, seed, PAUSE, dropToken);
+  return null;
+}
+
+function bestHostPeer(hr: HostedRoom): HostedPeer | null {
+  let winner: HostedPeer | null = null;
+  for (const p of hr.peers.values()) {
+    if (p.ws.readyState !== p.ws.OPEN || p.hostScore <= 0) continue;
+    if (!winner || p.hostScore > winner.hostScore) winner = p;
+  }
+  return winner;
+}
+
+function wsLink(ws: WebSocket): Link {
+  return { send: (d) => { if (ws.readyState === ws.OPEN) ws.send(d); }, get backlog() { return ws.bufferedAmount; } };
+}
+
+function attachToServerRoom(ws: WebSocket, room: Room, token: string, players: number, chars: unknown[], profiles: unknown[]): void {
+  if (ws.readyState !== ws.OPEN) return;
+  sendJson(ws, { t: 'use-server' });
+  const link = wsLink(ws);
+  const resumed = room.resume(link, token);
+  if (resumed) { roles.set(ws, { kind: 'server', room, member: resumed, link, visiting: '' }); return; }
+  const joined = room.join(link, token, players, chars, profiles);
+  if (joined === 'full') { sendJson(ws, { t: 'error', code: 'full' }); return; }
+  roles.set(ws, { kind: 'server', room, member: joined, link, visiting: '' });
+}
+
+function moveHostedToServer(hr: HostedRoom, restored: Room, includeHost: boolean): void {
+  hosted.delete(hr.code);
+  for (const m of restored.members) tokenToCode.set(m.token, hr.code);
+  if (!restored.sim && hr.peers.size === 0 && !includeHost) return;
+  rooms.set(hr.code, restored);
+  if (includeHost) attachToServerRoom(hr.hostWs, restored, hr.hostToken, 1, [], []);
+  for (const p of hr.peers.values()) attachToServerRoom(p.ws, restored, p.token, p.players, p.chars, p.profiles);
+}
+
 function promotePeer(hr: HostedRoom, winner: HostedPeer, restored: Room, keepOldHostAsPeer: boolean): void {
   const oldHostWs = hr.hostWs, oldHostToken = hr.hostToken, oldHostScore = hr.hostScore;
   hr.peers.delete(winner.id);
@@ -102,7 +147,13 @@ function promotePeer(hr: HostedRoom, winner: HostedPeer, restored: Room, keepOld
   hr.hostToken = winner.token;
   hr.hostScore = winner.hostScore;
   hr.yieldingTo = null;
-  hr.checkpoint = restored.save();
+  hr.yieldingToServer = false;
+  const bin = encodeCheckpoint(restored);
+  hr.checkpointBuf = bin;
+  hr.checkpointJson = null;
+  hr.playing = restored.playing;
+  hr.hasSim = !!restored.sim;
+  for (const m of restored.members) tokenToCode.set(m.token, hr.code);
   roles.set(winner.ws, { kind: 'host', hr });
 
   if (keepOldHostAsPeer && oldHostWs.readyState === oldHostWs.OPEN) {
@@ -112,7 +163,10 @@ function promotePeer(hr: HostedRoom, winner: HostedPeer, restored: Room, keepOld
     roles.set(oldHostWs, { kind: 'peer', hr, peer: oldPeer });
   }
 
-  sendJson(winner.ws, { t: 'host', code: hr.code, token: winner.token, players: winner.players, chars: winner.chars, profiles: winner.profiles, pauseSeconds: PAUSE, restored: hr.checkpoint });
+  sendJson(winner.ws, {
+    t: 'host', code: hr.code, token: winner.token, players: winner.players,
+    chars: winner.chars, profiles: winner.profiles, pauseSeconds: PAUSE, restoredBin: bytesToBase64(bin),
+  });
 
   for (const [id, p] of [...hr.peers]) {
     if (p.ws.readyState !== p.ws.OPEN) { hr.peers.delete(id); continue; }
@@ -124,46 +178,46 @@ function promotePeer(hr: HostedRoom, winner: HostedPeer, restored: Room, keepOld
   }
 }
 
+function handleYieldedHost(hr: HostedRoom): void {
+  const restored = restoreFromHosted(hr);
+  if (!restored) return;
+  if (hr.yieldingToServer) {
+    moveHostedToServer(hr, restored, true);
+    return;
+  }
+  const target = hr.yieldingTo && hr.yieldingTo.ws.readyState === hr.yieldingTo.ws.OPEN ? hr.yieldingTo : bestHostPeer(hr);
+  if (target) {
+    promotePeer(hr, target, restored, true);
+    return;
+  }
+  moveHostedToServer(hr, restored, true);
+}
+
 function failoverHosted(hr: HostedRoom): void {
   if (hosted.get(hr.code) !== hr) return;
-  if (!hr.checkpoint) {
+  const restored = restoreFromHosted(hr, hr.hostToken);
+  if (!restored) {
     hosted.delete(hr.code);
     for (const p of hr.peers.values()) sendJson(p.ws, { t: 'error', code: 'closed' });
     return;
   }
-  const restored = Room.restore(hr.checkpoint, seed, PAUSE, hr.hostToken);
-  for (const m of restored.members) tokenToCode.set(m.token, hr.code);
-
-  // Pick the strongest remaining peer that can host on LAN
-  let winner: HostedPeer | null = null;
-  for (const p of hr.peers.values()) {
-    if (p.ws.readyState !== p.ws.OPEN || p.hostScore <= 0) continue;
-    if (!winner || p.hostScore > winner.hostScore) winner = p;
-  }
+  const winner = bestHostPeer(hr);
   if (winner) {
     promotePeer(hr, winner, restored, false);
     return;
   }
-
-  // Nobody left can host in-browser: fall back cleanly to the backend server
-  hosted.delete(hr.code);
-  if (!restored.sim && hr.peers.size === 0) return;
-  rooms.set(hr.code, restored);
-  for (const p of hr.peers.values()) {
-    roles.set(p.ws, { kind: 'none' });
-    sendJson(p.ws, { t: 'host-changed' });
-  }
+  moveHostedToServer(hr, restored, false);
 }
 
 function handleHostMsg(hr: HostedRoom, msg: ClientMessage | SignalToServer): void {
   switch (msg.t) {
     case 'checkpoint':
-      hr.checkpoint = msg.data;
+      hr.checkpointJson = msg.data;
+      hr.checkpointBuf = null;
+      hr.playing = msg.data.playing;
+      hr.hasSim = !!msg.data.sim;
       for (const m of msg.data.members) tokenToCode.set(m.token, hr.code);
-      if (msg.yielded && hr.yieldingTo) {
-        const restored = Room.restore(hr.checkpoint, seed, PAUSE);
-        promotePeer(hr, hr.yieldingTo, restored, true);
-      }
+      if (msg.yielded) handleYieldedHost(hr);
       return;
     case 'signal': {
       const target = hr.peers.get(msg.peer);
@@ -187,7 +241,17 @@ function handleHostMsg(hr: HostedRoom, msg: ClientMessage | SignalToServer): voi
 function handlePeerMsg(hr: HostedRoom, peer: HostedPeer, msg: ClientMessage | SignalToServer): void {
   switch (msg.t) {
     case 'signal': sendJson(hr.hostWs, { t: 'signal', peer: peer.id, data: msg.data }); return;
-    case 'fallback': peer.fallback = true; sendJson(hr.hostWs, { t: 'peer-fallback', peer: peer.id }); return;
+    case 'fallback': {
+      peer.fallback = true;
+      sendJson(hr.hostWs, { t: 'peer-fallback', peer: peer.id });
+      // If every connected peer failed LAN WebRTC, move the room to the backend server to avoid double WAN hops
+      const allFallback = hr.peers.size > 0 && [...hr.peers.values()].every((p) => p.fallback);
+      if (allFallback && !hr.yieldingTo && !hr.yieldingToServer) {
+        hr.yieldingToServer = true;
+        sendJson(hr.hostWs, { t: 'yield-host', toServer: true });
+      }
+      return;
+    }
     case 'relay': sendJson(hr.hostWs, { t: 'relay', peer: peer.id, text: msg.text, bin: msg.bin }); return;
   }
 }
@@ -284,7 +348,10 @@ wss.on('connection', (ws, req) => {
     if (hostScore > 0) {
       if (rooms.size + hosted.size >= MAX_ROOMS) { fail('busy'); return; }
       const code = newCode(), token = makeToken();
-      const hr: HostedRoom = { code, hostWs: ws, hostToken: token, hostScore, nextPeer: 0, peers: new Map(), checkpoint: null, yieldingTo: null };
+      const hr: HostedRoom = {
+        code, hostWs: ws, hostToken: token, hostScore, nextPeer: 0, peers: new Map(),
+        checkpointBuf: null, checkpointJson: null, playing: true, hasSim: false, yieldingTo: null, yieldingToServer: false,
+      };
       hosted.set(code, hr);
       tokenToCode.set(token, code);
       roles.set(ws, { kind: 'host', hr });
@@ -321,7 +388,7 @@ wss.on('connection', (ws, req) => {
     roles.set(ws, { kind: 'peer', hr, peer });
 
     // In the lobby, let a significantly stronger device take over as LAN host before Start
-    if (!hr.checkpoint?.sim && !hr.yieldingTo && hostScore > hr.hostScore + UPGRADE_DELTA) {
+    if (!hr.hasSim && !hr.yieldingTo && !hr.yieldingToServer && hostScore > hr.hostScore + UPGRADE_DELTA) {
       hr.yieldingTo = peer;
       sendJson(hr.hostWs, { t: 'yield-host' });
       return;
@@ -339,7 +406,21 @@ wss.on('connection', (ws, req) => {
     if (--budget < 0) { ws.close(1008, 'too many messages'); return; }
 
     if (role.kind === 'server' && role.member.link !== role.link) return; // late mail from before a reconnect
-    if (binary) { if (role.kind === 'server') role.room.input(role.member, bytes); return; }
+    if (binary) {
+      if (role.kind === 'server') { role.room.input(role.member, bytes); return; }
+      if (role.kind === 'host') {
+        const flags = readCheckpointFlags(bytes);
+        if (!flags) return;
+        const copy = new Uint8Array(bytes.byteLength);
+        copy.set(bytes);
+        role.hr.checkpointBuf = copy;
+        role.hr.checkpointJson = null;
+        role.hr.playing = flags.playing;
+        role.hr.hasSim = flags.hasSim;
+        if (flags.yielded) handleYieldedHost(role.hr);
+      }
+      return;
+    }
     let msg: ClientMessage | SignalToServer;
     try { msg = JSON.parse(bytes.toString()) as ClientMessage | SignalToServer; } catch { return; }
     if (!msg || typeof msg !== 'object') return;

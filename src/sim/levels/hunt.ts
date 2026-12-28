@@ -5,7 +5,8 @@ import { PLAYER_RADIUS, TICK, angleDiff, tumbling, type Player, type Sim } from 
 import { SOURCE } from '../tally';
 import { addUnit, addZone, type Zone } from '../units';
 import { formAt, rungOf, tierIn } from '../rung';
-import { MOST, beatOf, chain, chill, daze, mark, radiusOf, setBeat, shatter, shoot, show, splash, unmark } from './toolbox';
+import { MOST, SHAKEN } from './limits';
+import { beatOf, chain, chill, daze, mark, radiusOf, setBeat, shatter, shoot, show, splash, unmark } from './toolbox';
 import { rulesOf } from '.';
 import type { AbilityLevels, WeaponLevels } from './types';
 
@@ -21,11 +22,11 @@ const along = (x: number, y: number, cx: number, cy: number, tx: number, ty: num
 /** Bits of the mode: let go at the right moment, an arrow that bursts and one of its splinters, a shot that calls the stag, and the stag */
 export const PERFECT = 1, WHOLE = 4, SPLINTER = 8, HUNT = 16, STAG = 32;
 export const BOW_FORM = { third: 1, stag: 2, burst: 3 } as const;
-/** II, Perfect Shot: how long after the full draw it is perfect, and how much harder it hits */
+/** II, Hawkeye: how long after the full draw it is perfect, and how much harder it hits */
 export const SWEET = { ticks: 17, damage: 1.5 };
-/** III, Third Arrow: seconds until the ones before are forgotten, and how much harder the third one in the same body hits */
+/** III, Third Strike: seconds until the ones before are forgotten, and how much harder the third one in the same body hits */
 export const THIRD = { arrows: 3, seconds: 20, damage: 3 };
-/** III, Splinter Arrow: how many splinters all around, how far and how fast they fly, and the share of the damage */
+/** III, Shatterstar: how many splinters all around, how far and how fast they fly, and the share of the damage */
 export const SHARDS = { n: 5, range: 135, speed: 620, share: 0.3 };
 /** IV: every so many full draws the stag runs along the way of the arrow. half: how wide it is */
 export const DEER = { every: 3, speed: 560, range: 430, half: 34, share: 0.24, push: 460, stun: 0.5, duel: 0.5 };
@@ -66,19 +67,19 @@ const bow: WeaponLevels = {
   levels: [
     {},
     {
-      purpose: 'moment',
+      purpose: 'moment', facts: { often: 'moment', window: SWEET.ticks, hit: SWEET.damage },
       power: 1.14,
       carried(_sim, p, slot) { setBeat(p, slot, 2, p.active === slot && p.charge >= 1 ? beatOf(p, slot, 2) + 1 : 0); },
       attack(s) { if (s.p.charge >= 1 && sweet(s.p, s.slot)) s.mode |= PERFECT; },
       shape(s) { if (s.mode & PERFECT) s.boost *= SWEET.damage; },
-      or: { purpose: 'move', power: 1.4, brisk: runs },
+      or: { purpose: 'move', facts: { move: 1 }, power: 1.4, brisk: runs },
     },
     {
-      purpose: 'one', preview: { seconds: 3.4 },
+      purpose: 'one', preview: { seconds: 3.4 }, facts: { same: THIRD.arrows, hit: THIRD.damage, lasts: THIRD.seconds }, duel: { same: null, hit: null, lasts: null },
       power: [0.9, 1.22],
       wounds: third,
       or: {
-        purpose: 'many',
+        purpose: 'many', facts: { often: 1, extra: [SHARDS.n, SHARDS.share], reach: SHARDS.range },
         power: [0.97, 1.23],
         attack(s) { s.mode |= WHOLE; },
         ends(sim, b) {
@@ -92,6 +93,7 @@ const bow: WeaponLevels = {
     },
     {
       purpose: 'many', preview: { after: 1 },
+      facts: { draws: DEER.every, extra: [1, DEER.share], reach: DEER.range, targets: MOST, stun: DEER.stun, bosses: DEER.stun * SHAKEN.boss }, duel: { extra: [1, DEER.share * DEER.duel], targets: null },
       power: [1.36, 1.54, 1.17, 1.48],
       attack(s) {
         if (s.p.charge < 1) return;
@@ -237,6 +239,7 @@ const crossbow: WeaponLevels = {
     {},
     {
       purpose: 'safe', preview: { who: 'row', far: 95, sturdy: 2 },
+      facts: { often: 1, extra: [1, NAIL.share], stun: NAIL.seconds, bosses: 'none' }, duel: { often: null, extra: null, stun: null },
       power: 1.28,
       hit(sim, b, z, dead) {
         const p = sim.players[sim.bowner[b]!], mode = sim.bmode[b]!;
@@ -272,7 +275,7 @@ const crossbow: WeaponLevels = {
         return false;
       },
       or: {
-        purpose: 'speed',
+        purpose: 'speed', facts: { often: 1 },
         power: 0.9,
         rate: () => SPEEDY.rate,
         attack(s) { s.mode |= CRANK; },
@@ -280,6 +283,7 @@ const crossbow: WeaponLevels = {
     },
     {
       purpose: 'many',
+      facts: { often: 1, reach: WIRE.long, targets: WIRE.trips, stun: WIRE.seconds, lasts: ZONES.wire.life, bosses: WIRE.seconds * SHAKEN.boss }, duel: { targets: 1 },
       power: [1.56, 1.05],
       attack(s) { s.mode |= WIRED; },
       hit(sim, b, z) {
@@ -299,6 +303,7 @@ const crossbow: WeaponLevels = {
       carried: wire,
       or: {
         purpose: 'one',
+        facts: { hit: OPENING.damage }, duel: { hit: 1 + OPENING.duelExtra },
         power: [1.38, 0.9],
         attack(s) { s.mode |= FIRST; },
         fly(sim, b) {
@@ -323,6 +328,7 @@ const crossbow: WeaponLevels = {
     },
     {
       purpose: 'many', preview: { who: 'big' },
+      facts: { often: 1, extra: [1, HAUL.share], radius: HAUL.blast, targets: HAUL.most, stun: NAIL.seconds, bosses: NAIL.seconds * SHAKEN.boss }, duel: { targets: null, stun: null },
       // It takes a while to wind it up again
       stats: { cooldown: 1.8 }, power: [1.6, 1.25, 1.88, 1.12],
       shape(s) { s.mode |= HUGE; },
@@ -351,7 +357,7 @@ export const SKEWER = { range: 1050, pierce: 6 };
 /** IV: frost, fire and spark of the falling rain arrows */
 export const MIX = { chill: 1.5, burn: 2, burnShare: 0.12, spark: 0.2 };
 /** IV: when the first of the arrows comes down, how far apart they are, and what one of them does */
-export const RAIN = { arrows: 9, after: 0.8, apart: 0.05, r: 34, spread: 112, share: 0.1, most: 3 };
+export const RAIN = { arrows: 9, after: 0.8, apart: 0.05, r: 34, spread: 112, share: 0.1, most: 3, duel: 0.4 };
 /** Where arrow n of a rain comes down, from the middle */
 export const drop = (n: number): { x: number; y: number } => { const d = Math.sqrt((n + 0.3) / RAIN.arrows) * RAIN.spread, a = n * 2.4; return { x: Math.cos(a) * d, y: Math.sin(a) * d }; };
 
@@ -395,7 +401,7 @@ function fall(sim: Sim, p: Player, z: Zone, rung: number): void {
   if (i < 0 || i >= RAIN.arrows || (n - i) * RAIN.apart >= TICK - 1e-6) return;
   const at = drop(i), x = z.x + at.x, y = z.y + at.y, kind = i % 3;
   splash(sim, {
-    of: 'tribow', by: p.id, x, y, r: RAIN.r, most: RAIN.most, fade: 0.3, duel: 0.4, dmg: sim.damageOf(p, WEAPONS.tribow.damage * levelPower('tribow', rung) * RAIN.share, 'ranged'),
+    of: 'tribow', by: p.id, x, y, r: RAIN.r, most: RAIN.most, fade: 0.3, duel: RAIN.duel, dmg: sim.damageOf(p, WEAPONS.tribow.damage * levelPower('tribow', rung) * RAIN.share, 'ranged'),
     ...(kind === 0 && { chill: MIX.chill }), ...(kind === 1 && { burn: [MIX.burn, sim.damageOf(p, WEAPONS.tribow.damage * RAIN.share * MIX.burnShare, 'ranged')] as const }), ...(kind === 2 && { stun: MIX.spark }),
   });
 }
@@ -408,11 +414,13 @@ const tribow: WeaponLevels = {
     {},
     {
       purpose: 'one',
+      facts: { often: 1, reach: WEAPONS.tribow.range! * MEET.reach },
       stats: { fan: FAN }, power: 1.35,
       attack(s) { s.mode |= CROSS; setBeat(s.p, s.slot, 2, meet(s.sim, s.p, s.def.range!)); },
       fly: bend,
       or: {
         purpose: 'many',
+        facts: { often: 1, extra: [ARC.arcs, ARC.share], reach: ARC.range }, duel: { often: null, extra: null, reach: null },
         power: 1.1,
         attack(s) { s.mode |= SPARK; },
         hit(sim, b, z) {
@@ -428,6 +436,7 @@ const tribow: WeaponLevels = {
     },
     {
       purpose: 'safe', preview: { who: 'crowd' },
+      facts: { often: 1, lasts: CHILL_HIT.seconds }, duel: { often: null, lasts: null },
       power: [1.65, 1.88],
       attack(s) { s.mode |= FROST; },
       hit(sim, b, z, dead) {
@@ -439,6 +448,7 @@ const tribow: WeaponLevels = {
       },
       or: {
         purpose: 'reach',
+        facts: { targets: SKEWER.pierce }, duel: { targets: null },
         stats: { pierce: SKEWER.pierce, range: SKEWER.range },
         power: [1.36, 1.18],
         attack(s) { s.mode |= PIERCE; },
@@ -451,6 +461,7 @@ const tribow: WeaponLevels = {
     },
     {
       purpose: 'many', preview: { who: 'crowd', seconds: 2.6 },
+      facts: { extra: [RAIN.arrows, RAIN.share], radius: RAIN.spread, targets: RAIN.most }, duel: { extra: [RAIN.arrows, RAIN.share * RAIN.duel], targets: null },
       power: [2.08, 2.15, 1.46, 1.5],
       attack(s) {
         if (s.p.charge < 1) return;
