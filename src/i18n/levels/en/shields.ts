@@ -29,7 +29,7 @@ export const shields: LevelTexts = {
     {},
     { name: 'Loophole', line: 'Raised, it no longer slows your strikes.', what: 'Behind the raised shield your other hand strikes as fast as without it.', sounds: { form1: 'strike through the slit' },
       or: { name: 'Plan B', line: 'When it breaks, it is back at once.', what: 'When it breaks, another one with more than half its strength takes its place at once. The next spare one is ready after twenty seconds.', sounds: { form4: 'the spare one' } } },
-    { name: 'Drawbridge', line: 'Letting go drops it on everybody ahead.', what: 'Hold it up for a second and let go: it falls over ahead of you, and everybody under it lies there for a moment.', sounds: { form2: 'the bridge falls' },
+    { name: 'Drawbridge', line: 'Letting go drops it on everybody ahead.', what: 'Hold it up for a moment and let go: it falls over ahead of you, and everybody under it lies there for a moment.', sounds: { form2: 'the bridge falls' },
       or: { name: 'Plough', line: 'Walk with it up and shove everybody ahead.', what: 'Walk forward with it raised, and you push up to four of those ahead along. The big ones do not move.', arena: 'Walk forward with it raised, and you push whoever is close ahead along.', sounds: { form5: 'pushes' } } },
     { name: 'Castle', line: 'Held up, it grows walls on both sides.', what: 'Keep it raised for two seconds, and walls grow on both sides of you. They stand for six more seconds when you move on.', arena: 'Keep it raised for two seconds, and walls grow on both sides of you. They stand for two seconds.', sounds: { form3: 'walls rise' } },
   ],

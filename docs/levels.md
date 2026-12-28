@@ -258,7 +258,7 @@ Arena: whoever strikes the shield from close by takes the damage of a thorn once
 |---|---|---|---|---|
 | II | Loophole | Behind the raised shield the other hand is not slowed any more | a slit with light in it, a flash when the hand strikes through it | a slide of metal |
 | II B | Plan B | When it breaks, another one with 60 % of the strength is there at once. The next spare one after 20 s | the spare one, folded on the back as long as there is one | one is thrown away, the next one snaps into place |
-| III | Drawbridge | Letting go once it was up for 1 s drops it ahead, 118 long: everybody under it lies there for 1 s. It is back after 0.5 s. With nobody under it, it stays on the arm | it falls over like a gate | chains, then a crash |
+| III | Drawbridge | Letting go once it was up for 0.7 s drops it ahead, 118 long: everybody under it lies there for 1 s. It is back after 0.5 s. With nobody under it, it stays on the arm | it falls over like a gate | chains, then a crash |
 | III B | Plough | Walking forward with it raised pushes up to 4 of those ahead along, nobody big and no boss | the blade of a plough, dust to both sides | steel over gravel |
 | IV | **Castle** | Raised for 2 s it grows walls to both sides, two pieces each. They stop zombies, shots of friends pass over them, and they stay up to 6 s after moving on | stones that fill up, then two wings with battlements | stone on stone, a horn |
 

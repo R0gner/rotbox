@@ -270,8 +270,8 @@ function holdOn(sim: Sim, p: Player, slot: 0 | 1): void {
 
 /** share: so strong is the one that takes its place. rest: so long until there is another one, in steps of so many ticks */
 const SPARE = { share: 0.6, rest: 30, ticks: 40 };
-/** Letting go drops it once it has been up for a second: how far ahead, how wide, damage, for how long everybody lies there, and seconds until it is back on the arm */
-const BRIDGE = { up: 30, long: 118, half: 50, damage: 34, stun: 1, away: 0.5 };
+/** Letting go drops it once it has been up for so long (see upFor): how far ahead, how wide, damage, for how long everybody lies there, and seconds until it is back on the arm */
+const BRIDGE = { up: 22, long: 118, half: 50, damage: 26, stun: 1, away: 0.5 };
 /** Walking pushes so many ahead, at this speed, if they stand this close to the middle and in this cone. Nobody big. */
 const PLOUGH = { most: 4, speed: 190, r: 58, half: 0.95, ticks: 24, duel: 150 };
 /** Steps of four ticks it has been up without a wall, from this many on they stand. at: how far to the side each piece is */
@@ -543,7 +543,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         or: { purpose: 'move', preview: { walks: false, ahead: true, guard: 'up' }, stats: { move: 1 }, carried: raises('kite', KITE.brisk) },
       },
       {
-        purpose: 'moment', preview: { guard: 'up' },
+        purpose: 'moment', preview: { who: 'row', guard: 'up' },
         carried: standFirm, repels: (p) => (planted(p) >= 1 ? FIRM.repels : 1), advice: holdsOut,
         or: {
           purpose: 'many', preview: { guard: 'up' },
@@ -554,7 +554,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'many', preview: { guard: 'lowers' },
+        purpose: 'many', preview: { guard: 'lowers', after: 12 },
         blocked(sim, p, shield, { how, kept }) {
           setBeat(p, shield.slot, 4, beatOf(p, shield.slot, 4) + Math.ceil((kept / (shield.max * LION.full)) * COUNTS));
           // Nobody lets go of a shield that breaks
@@ -568,11 +568,11 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   spiked: {
     levels: [
       {},
-      { purpose: 'one', preview: { guard: 'up' }, blocked: barb, carried: bleed, or: { purpose: 'safe', power: 1.25, preview: { who: 'crowd', guard: 'up' }, blocked: shell } },
+      { purpose: 'one', preview: { who: 'row', guard: 'up' }, blocked: barb, carried: bleed, or: { purpose: 'safe', power: 1.25, preview: { who: 'crowd', guard: 'up' }, blocked: shell } },
       {
         purpose: 'many', power: [1.7, 1.45], preview: { guard: 'up', after: FAN.hits - 1 },
         blocked: fan,
-        or: { purpose: 'moment', preview: { guard: 'up' }, carried: charge, blocked: jab },
+        or: { purpose: 'moment', preview: { who: 'row', guard: 'up' }, carried: charge, blocked: jab },
       },
       { purpose: 'one', power: [2.05, 1.95, 2.05, 1.95], preview: { who: 'crowd' }, blocked: shut, carried: holdOn },
     ],
@@ -586,13 +586,13 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         or: { purpose: 'safe', preview: { who: 'crowd', guard: 'up', rounds: 1 }, carried: swapIn },
       },
       {
-        purpose: 'many', preview: { guard: 'lowers' },
+        purpose: 'many', power: [1.7, 1.5], preview: { guard: 'lowers' },
         lowered: drop,
         carried(_sim, p, slot) { setBeat(p, slot, 3, Math.min(BRIDGE.up, upFor(p))); },
         advice: (sim, p) => (falls(p) && under(sim, p) > 1 ? 'release' : null),
         or: { purpose: 'move', preview: { who: 'row', walks: false, ahead: true, guard: 'up' }, carried: plough },
       },
-      { purpose: 'safe', preview: { guard: 'up', seconds: 3 }, carried: castle },
+      { purpose: 'safe', power: [2.05, 1.6, 2.05, 2.05], preview: { guard: 'up', seconds: 3 }, carried: castle },
     ],
   },
 };

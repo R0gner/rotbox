@@ -29,7 +29,7 @@ export const shields: LevelTexts = {
     {},
     { name: 'Schießscharte', line: 'Erhoben bremst er deine Hiebe nicht mehr.', what: 'Hinter dem erhobenen Schild schlägt deine andere Hand so schnell zu wie ohne ihn.', sounds: { form1: 'Hieb durch die Scharte' },
       or: { name: 'Stehaufmännchen', line: 'Zerbricht er, ist er sofort wieder da.', what: 'Zerbricht er, tritt sofort ein anderer mit gut der halben Stärke an seine Stelle. Der nächste Ersatz ist nach zwanzig Sekunden bereit.', sounds: { form4: 'der Ersatz' } } },
-    { name: 'Zugbrücke', line: 'Loslassen kippt ihn auf alle vor dir.', what: 'Halte ihn eine Sekunde hoch und lass los: Er kippt vor dir um, und alle, die darunter sind, liegen kurz fest.', sounds: { form2: 'die Brücke fällt' },
+    { name: 'Zugbrücke', line: 'Loslassen kippt ihn auf alle vor dir.', what: 'Halte ihn kurz hoch und lass los: Er kippt vor dir um, und alle, die darunter sind, liegen kurz fest.', sounds: { form2: 'die Brücke fällt' },
       or: { name: 'Schneepflug', line: 'Geh damit los und schieb alle vor dir her.', what: 'Geh mit erhobenem Schild vorwärts, und du schiebst bis zu vier Gegner vor dir her. Die Großen rühren sich nicht.', arena: 'Geh mit erhobenem Schild vorwärts, und du schiebst jeden vor dir her, der nah genug ist.', sounds: { form5: 'schiebt' } } },
     { name: 'Burg', line: 'Erhoben wachsen links und rechts Mauern.', what: 'Halte ihn zwei Sekunden erhoben, und zu beiden Seiten wachsen Mauern. Gehst du weiter, stehen sie noch sechs Sekunden.', arena: 'Halte ihn zwei Sekunden erhoben, und zu beiden Seiten wachsen Mauern. Sie stehen zwei Sekunden.', sounds: { form3: 'Mauern wachsen' } },
   ],
