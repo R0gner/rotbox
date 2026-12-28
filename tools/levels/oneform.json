@@ -7,5 +7,8 @@
   "shotgun": [{"crowd":88.2,"single":55.3,"lost":684.1},{"crowd":112.1,"single":74.9,"lost":678.8},{"crowd":107.8,"single":87.1,"lost":869},{"crowd":167.6,"single":108.5,"lost":671.4}],
   "rifle": [{"crowd":134.6,"single":37.7,"lost":745.1},{"crowd":180.7,"single":55.7,"lost":698.6},{"crowd":192,"single":57.8,"lost":728.3},{"crowd":264.5,"single":68.6,"lost":670.2}],
   "launcher": [{"crowd":47.2,"single":19.7,"lost":686.4},{"crowd":56.9,"single":25.7,"lost":684.4},{"crowd":75.7,"single":34.4,"lost":688.5},{"crowd":88.9,"single":32.4,"lost":665.3}],
-  "minigun": [{"crowd":58.1,"single":73.2,"lost":724.3},{"crowd":88.5,"single":100.9,"lost":883.4},{"crowd":113.2,"single":125.3,"lost":653},{"crowd":134.1,"single":144,"lost":772}]
+  "minigun": [{"crowd":58.1,"single":73.2,"lost":724.3},{"crowd":88.5,"single":100.9,"lost":883.4},{"crowd":113.2,"single":125.3,"lost":653},{"crowd":134.1,"single":144,"lost":772}],
+  "bat": [{"crowd":194.5,"single":17.5,"lost":780.6},{"crowd":331.5,"single":25.3,"lost":785.4},{"crowd":420,"single":36.7,"lost":676.4},{"crowd":626.6,"single":57.3,"lost":688.4}],
+  "sledge": [{"crowd":672.3,"single":67,"lost":891.4},{"crowd":706.7,"single":100.5,"lost":855.6},{"crowd":812.7,"single":125.8,"lost":827.2},{"crowd":911.8,"single":152.7,"lost":660.2}],
+  "chainsaw": [{"crowd":451.2,"single":77.4,"lost":812.8},{"crowd":564.8,"single":100.7,"lost":548.7},{"crowd":726.8,"single":127,"lost":1143.8},{"crowd":949.4,"single":132.2,"lost":662.4}]
 }
