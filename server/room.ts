@@ -516,7 +516,7 @@ export class Room {
     const events = sim.events;
     sim.events = [];
     if (events.length) for (const m of this.members) if (m.link && !m.behind) this.queue(m, events);
-    const fastTicks = sim.zn > 180 ? 2 : 1;
+    const fastTicks = sim.zn > 240 ? 2 : 1;
     for (const m of this.members) {
       if (!m.link) continue;
       const interval = m.link.fast ? fastTicks : SNAPSHOT_TICKS;
@@ -561,7 +561,7 @@ export class Room {
   private collect(m: Member, sim: Sim, inputs: PlayerInput[]): void {
     m.silent++;
     // Too much piled up after a hiccup: skip ahead, but do not lose button presses
-    const maxQueue = m.link?.fast ? 2 : 6;
+    const maxQueue = m.link?.fast ? 1 : 6;
     let pressed: number[] | null = null;
     while (m.queue.length > maxQueue) { const d = m.queue.shift()!; m.ack = d.seq; pressed = d.inputs.map((x, i) => x.buttons | (pressed?.[i] ?? 0)); }
     const d = m.queue.shift();

@@ -65,6 +65,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
     let room: Room | null = null;
     let selfMember: Member | null = null;
     let hostLoop: ReturnType<typeof setInterval> | null = null;
+    let hostRaf = 0;
     let checkpointTimer: ReturnType<typeof setInterval> | null = null;
     let lastPhase = '';
     const peers = new Map<number, HostPeer>();
@@ -77,6 +78,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
     let peerPendingIce: RTCIceCandidateInit[] = [];
     let peerRemoteSet = false;
     let peerRelay = false;
+    let lastInputSig = '';
     let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
     let dropTimer: ReturnType<typeof setTimeout> | null = null;
     const queuedToHost: (string | Uint8Array<ArrayBuffer>)[] = [];
@@ -117,6 +119,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
 
     const stopHost = (): void => {
       if (hostLoop !== null) { clearInterval(hostLoop); hostLoop = null; }
+      if (hostRaf) { cancelAnimationFrame(hostRaf); hostRaf = 0; }
       if (checkpointTimer !== null) { clearInterval(checkpointTimer); checkpointTimer = null; }
       for (const p of peers.values()) cleanupHostPeer(p, false);
       peers.clear();
@@ -261,7 +264,8 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
         fast: true,
         backlog: 0,
         send: (d) => {
-          deliver(typeof d === 'string' ? d : d.slice().buffer);
+          const payload = typeof d === 'string' ? d : d.slice().buffer;
+          queueMicrotask(() => deliver(payload));
         },
       };
 
@@ -274,7 +278,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
 
       lastPhase = room.sim?.phase ?? '';
       let next = performance.now();
-      hostLoop = setInterval(() => {
+      const stepHost = (): void => {
         if (!room) return;
         const now = performance.now();
         if (now - next > 250) next = now - STEP;
@@ -287,7 +291,14 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
             flushCheckpoint();
           }
         }
-      }, 4);
+      };
+      const tickRaf = (): void => {
+        if (!room) return;
+        stepHost();
+        hostRaf = requestAnimationFrame(tickRaf);
+      };
+      hostLoop = setInterval(stepHost, 4);
+      if (typeof requestAnimationFrame === 'function') hostRaf = requestAnimationFrame(tickRaf);
       checkpointTimer = setInterval(() => flushCheckpoint(), CHECKPOINT_MS);
       flushCheckpoint();
     };
@@ -306,6 +317,7 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
       peerPendingIce = [];
       peerRemoteSet = false;
       peerRelay = false;
+      lastInputSig = '';
       peerId = 0;
       queuedToHost.length = 0;
     };
@@ -314,7 +326,30 @@ export function lanConnect(url: string, options: { lag?: number; forceServer?: b
       while (queuedToHost.length) sendToHost(queuedToHost.shift()!);
     };
 
+    /** Extracts button masks from an encoded input packet so button edges travel reliably while continuous stick frames ride UDP. */
+    const buttonSignature = (d: Uint8Array): string => {
+      if (d.length < 5) return '';
+      const n = d[4]!;
+      let off = 5, sig = '';
+      for (let k = 0; k < n && off + 2 < d.length; k++) {
+        const b = d[off + 2]!;
+        sig += `${b & 127},`;
+        off += b & 128 ? 5 : 3;
+      }
+      return sig;
+    };
+
     const sendToHost = (d: string | Uint8Array<ArrayBuffer>): void => {
+      if (typeof d !== 'string' && peerFast?.readyState === 'open' && peerCtrl?.readyState === 'open') {
+        const sig = buttonSignature(d);
+        if (sig === lastInputSig) {
+          if (peerFast.bufferedAmount < 16_384) peerFast.send(d);
+          return;
+        }
+        lastInputSig = sig;
+        peerCtrl.send(d);
+        return;
+      }
       if (peerCtrl?.readyState === 'open') {
         if (typeof d === 'string') peerCtrl.send(d); else peerCtrl.send(d);
         return;

@@ -53,6 +53,8 @@ export const STALL_MS = 1500;
 export const DROP_MS = 6000;
 /** A reconnect attempt that gets no answer within this time is given up and tried again */
 export const CONNECT_MS = 5000;
+/** Combat feedback events shown immediately on snapshot arrival instead of waiting behind the interpolation clock. */
+const EARLY_EVENTS: ReadonlySet<GameEvent['t']> = new Set(['kill', 'explosion', 'dealt', 'hurt', 'down', 'frag']);
 /** In a visit nobody types a code again, so it goes on trying as long as the page is open. After these it would not help. */
 const FINAL: ReadonlySet<ErrorCode> = new Set(['version', 'taken', 'moved']);
 /** What a visit says about itself right now. null: nobody sits at this screen. */
@@ -110,6 +112,7 @@ export class NetGame {
   /** Zombies whose kill event was already shown before the interpolation clock caught up */
   private deadZids = new Map<number, number>();
   private early = new WeakSet<Snapshot>();
+  private measuredRtt = false;
 
   get transport(): TransportKind {
     return this.socket?.transport ?? 'server';
@@ -368,6 +371,7 @@ export class NetGame {
         this.pending = [];
         this.deadZids.clear();
         this.step = 3 * TICK;
+        this.measuredRtt = false;
         this.play = 0;
         this.acc = 0;
         this.started = false;
@@ -428,19 +432,18 @@ export class NetGame {
     if (prev && !s.pause && !this.pause) {
       const span = (s.frame - prev.frame) * TICK;
       if (span > 0 && span < 0.25) this.step += (span - this.step) * 0.25;
-      this.late = Math.max(this.late * 0.985, Math.min(0.2, now - this.arrived - span));
+      const decay = this.transport === 'lan-peer' ? 0.94 : 0.985;
+      this.late = Math.max(this.late * decay, Math.min(0.2, now - this.arrived - span));
     }
     this.arrived = now;
     this.buffer.push(s);
-    // Show kill and explosion feedback right away instead of holding it behind the interpolation buffer
+    // Show combat feedback right away instead of holding it behind the interpolation buffer
     if (this.started && this.transport !== 'lan-host' && this.buffer.length <= 15) {
       this.early.add(s);
       for (const e of s.events) {
-        if (e.t === 'kill') {
-          this.events.push(e);
-          if (e.id) this.deadZids.set(e.id, s.frame);
-        }
-        if (e.t === 'explosion') this.events.push(e);
+        if (!EARLY_EVENTS.has(e.t)) continue;
+        this.events.push(e);
+        if (e.t === 'kill' && e.id) this.deadZids.set(e.id, s.frame);
       }
     }
     // The tab was in the background: skip old states, but keep the coins right
@@ -450,6 +453,7 @@ export class NetGame {
 
   private get delay(): number {
     if (this.transport === 'lan-host') return 0;
+    if (this.transport === 'lan-peer') return Math.max(0.016, this.step * 1.15) + this.late;
     return Math.max(0.025, this.step * 1.8) + this.late;
   }
 
@@ -457,7 +461,11 @@ export class NetGame {
   private reconcile(s: Snapshot, sim: Sim): void {
     const done = this.pending.findIndex((p) => p.seq === s.ack);
     if (done >= 0) {
-      if (!s.pause && !this.pause) this.rtt += (Math.min(1, this.now() / 1000 - this.pending[done]!.at) - this.rtt) * 0.1;
+      if (!s.pause && !this.pause) {
+        const sample = Math.min(1, this.now() / 1000 - this.pending[done]!.at);
+        this.rtt = this.measuredRtt ? this.rtt + (sample - this.rtt) * 0.15 : sample;
+        this.measuredRtt = true;
+      }
       this.pending.splice(0, done + 1);
     } else this.pending = this.pending.filter((p) => p.seq > s.ack);
     // The screen still shows the pause: update() comes back here as soon as it is over
@@ -548,7 +556,7 @@ export class NetGame {
     const already = this.early.has(s);
     for (const e of s.events) {
       if (silent) { if (e.t === 'drop' || e.t === 'coin') sim.replayEvent(e); continue; }
-      if (already && (e.t === 'kill' || e.t === 'explosion')) continue;
+      if (already && EARLY_EVENTS.has(e.t)) continue;
       const known = e.t !== 'coin' || sim.coins.some((c) => c.id === e.id);
       sim.replayEvent(e);
       if (known) this.events.push(e);
