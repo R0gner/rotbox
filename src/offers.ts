@@ -131,11 +131,11 @@ function weaponChips(sim: Sim, o: WeaponOffer, p: Player): Chip[] {
   return [goes, ...said.map(({ text, mood }): Chip => ({ text, mood: mood || 'dim' })), ...(form ? [{ text: `${form} ${purposeWord(next.id, rungOf(next))}`, mood: 'form' } as const] : [])];
 }
 /** About as wide as a half is in pixels, in full or in single words. n: with how many of its words */
-const wide = (all: readonly Glimpse[], lead = '', n = all.length, letter = 7.5) => all.reduce((sum, x, i) => sum + (i < n ? x.text.length * letter : 0) + (x.more ? 33 : 25), lead ? (lead.length + 2) * letter : 0);
+const wide = (all: readonly Glimpse[], lead = '', n = all.length, letter = 7.5) => all.reduce((sum, x, i) => sum + (i < n ? x.text.length * letter : 0) + (x.more ? 28 : 21), lead ? (lead.length + 2) * letter : 0);
 /** In how narrow a line a half still has all of its words, see .fit in style.css. In a narrower one its first word stays. */
 const FITS = [155, 175, 200] as const;
 /** One row for both halves, where that is all there is */
-const ROW = 150;
+const ROW = 146;
 /**
  * What an item does for me and what it costs, each half in its own colour: nobody must miss the catch. The numbers are in the details.
  * It is there in full and in single words, style.css shows what there is room for, and only the pictures where not even the words fit.
@@ -147,7 +147,7 @@ function itemHtml(sim: Sim, id: ItemId): string {
   const line = ({ lead, good, bad }: typeof brief, look: string) => `<p class="glance ${look}">${half(good, lead)} ${half(bad)}</p>`;
   const rows = Math.max(wide(full.good, full.lead), wide(full.bad)) <= 250 ? ' rows' : '';
   const both = wide(brief.good, brief.lead) + wide(brief.bad), rest = wide(brief.good, '', 0) + wide(brief.bad), six = wide(brief.good, '', 0) + wide(brief.bad, '', 0);
-  return line(full, `full${rows}`) + line(brief, ['words', both > ROW && 'two', rest > ROW && 'crowd', six > 80 && 'more', six > 100 && 'most'].filter(Boolean).join(' '));
+  return line(full, `full${rows}`) + line(brief, ['words', both > ROW && 'two', rest > ROW && 'crowd', six > 65 && 'more', six > 90 && 'most'].filter(Boolean).join(' '));
 }
 const wordsOf = (sim: Sim, o: Offer, p: Player): string => (o.kind === 'item' ? itemHtml(sim, o.id) : `<p>${o.sold ? '' : weaponChips(sim, o, p).map(chipHtml).join('')}</p>`);
 

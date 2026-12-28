@@ -380,7 +380,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 /* An item, see itemHtml(): the good half green, the catch red, each thing with its picture. In full, in single words, or as pictures alone: whatever fits into its width, so that nothing is ever cut off. */
 .offer .what { container: what / inline-size; }
 .offer p.glance { display: block; max-height: none; white-space: normal; font-size: 13px; line-height: var(--chip); font-weight: 700; } .offer p.glance.words { display: none; } .offer .glance > span { display: inline; }
-.offer .glance i { padding: 0; background: none; font: inherit; } .offer .glance i + i, .offer .glance > * + span { margin-left: 7px; } .offer .glance .icon { width: 1.15em; height: 1.15em; margin: -.15em .25em 0 0; } .offer .glance i.lead { color: #ffcf63; } .glance .both { color: #ffd763; } .glance q { quotes: none; } .glance u { text-decoration: none; }
+body .offer.offer.offer.offer .glance i { padding: 0; } .offer .glance i { background: none; font: inherit; } .offer .glance i + i, .offer .glance > * + span { margin-left: 7px; } .offer .glance .icon { width: 1.15em; height: 1.15em; margin: -.15em .25em 0 0; } .offer .glance i.lead { margin-right: 7px; color: #ffcf63; } .offer .glance i.lead + i { margin-left: 0; } .glance .both { color: #ffd763; } .glance q { quotes: none; } .glance u { text-decoration: none; }
 /* With room each half has a row of its own */
 .offer p.rows > span { display: block; margin: 0; }
 @container what (min-width: 330px) { .offer p.glance > span { display: block; margin: 0; } }
@@ -419,7 +419,7 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 /* A value: what it is, now, then, and by how much. All lines share the columns, so the numbers stand below each other. */
 .pairs { display: grid; grid-template-columns: minmax(37%, 1fr) auto auto auto; gap: 1px 12px; font-variant-numeric: tabular-nums; }
 .pair { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
-.pair > :first-child { color: #cbd0d8; } .pair > :not(:first-child) { text-align: right; } .pair > .whole { grid-column: 2 / -1; } .pair > i { grid-column: 1 / -1; text-align: left !important; font-style: normal; font-size: .94em; color: var(--dim); }
+.pair > :first-child { color: #cbd0d8; } .pair > :first-child .icon { margin-right: .4em; } .pair > :not(:first-child) { text-align: right; } .pair > .whole { grid-column: 2 / -1; } .pair > i { grid-column: 1 / -1; text-align: left !important; font-style: normal; font-size: .94em; color: var(--dim); }
 .verdict { font-weight: 700; } .verdict.mixed { color: #ffd763; }
 /* Everything about one offer. Sections like on the card of a character, see .exact. */
 .page.about { display: block; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .05); font-size: 13.5px; line-height: 1.4; }
