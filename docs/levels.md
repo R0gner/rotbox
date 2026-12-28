@@ -861,7 +861,7 @@ Who stands there follows from the purpose. `preview` in the entry of the form ch
 | `far` | how far away the first one is | 62 with a blade, 44 with a shield, otherwise 130 |
 | `seconds` | how long one round takes, 3.5 at most | 2.4 |
 | `after` | attacks that have gone before, with a shield hits it has blocked. For "every third": 1, so that the third one comes soon | 0 |
-| `rounds` | rounds left in the magazine, for last rounds and reloading | full |
+| `rounds` | rounds left in the magazine, for last rounds and reloading. Strength left of a shield: 1, and the first bite breaks it | full |
 | `walks` | they walk away from them the whole time | only with `move` |
 | `ahead` | they walk towards them instead (`walks` has to be off for that) | off |
 | `guard` | only shields, which a knight holds who strikes back with a sword: `taps` raises it right before a bite, `lowers` holds it and lets go again and again, `up` never lets go | `taps` |

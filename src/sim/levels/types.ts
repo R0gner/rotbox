@@ -239,7 +239,7 @@ export interface Preview {
   seconds?: number;
   /** Attacks that have gone before, so that the special one comes soon. With a shield: hits it has blocked */
   after?: number;
-  /** Rounds that are left in the magazine */
+  /** Rounds that are left in the magazine, or the strength that is left of a shield: 1, and the first bite breaks it */
   rounds?: number;
   /** Whoever holds it walks away from them all the time */
   walks?: boolean;

@@ -101,7 +101,7 @@ export class PreviewScene {
     if (scene.rounds) p.ammo[0] = scene.rounds;
     sim.bn = 0; sim.zones = []; sim.units = [];
     Object.assign(p, { x, y, px: x, py: y, kx: 0, ky: 0, face: 0 });
-    if (this.shield) { p.raise = p.invuln = 0; p.guard = shieldOf(p)!.max; }
+    if (this.shield) { p.raise = p.invuln = 0; p.guard = scene.rounds || shieldOf(p)!.max; }
     sim.lab!.frozen = scene.who === 'big' && !this.shield;
     this.place(x, y);
     this.at = 0;
