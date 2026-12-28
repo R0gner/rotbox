@@ -247,6 +247,8 @@ export interface Preview {
   ahead?: boolean;
   /** Only shields: held 'up' all the time, 'taps' raises it right before a bite, 'lowers' holds it up and lets go again and again */
   guard?: 'up' | 'taps' | 'lowers';
+  /** How many hits of this weapon a small one survives, instead of a share of its damage per second */
+  sturdy?: number;
 }
 
 /**

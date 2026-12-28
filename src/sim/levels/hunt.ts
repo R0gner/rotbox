@@ -1,13 +1,12 @@
 /** Bow, crossbow, triple bow, leap, the dog and the dive roll. See docs/levels.md. */
-import { DOG, DUEL, LEAP, ROLL, WEAPONS, ZOMBIES, Z_LOOTER, abilityPower, byTier, isHeavy, levelPower, unit, type AbilityId, type WeaponId } from '../content';
-import { ignite } from '../burn';
+import { DOG, DUEL, LEAP, ROLL, WEAPONS, ZONES, ZOMBIES, Z_LOOTER, abilityPower, byTier, isHeavy, levelPower, unit, type AbilityId, type WeaponId } from '../content';
 import { foes } from '../duel';
 import { PLAYER_RADIUS, TICK, angleDiff, tumbling, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addUnit, addZone, type Zone } from '../units';
 import { formAt, rungOf, tierIn } from '../rung';
 import { MOST, SHAKEN } from './limits';
-import { beatOf, chill, daze, mark, radiusOf, setBeat, shatter, shoot, show, splash, unmark } from './toolbox';
+import { beatOf, chain, chill, daze, mark, radiusOf, setBeat, shatter, shoot, show, splash, unmark } from './toolbox';
 import { rulesOf } from '.';
 import type { AbilityLevels, WeaponLevels } from './types';
 
@@ -117,15 +116,21 @@ const bow: WeaponLevels = {
 
 // ── Crossbow ──────────────────────────────────────────────────────
 
-/** Modes: somebody hangs on the bolt, it has nailed them somewhere, and the bolt of the ballista */
-export const CARGO = 1, SPENT = 2, HUGE = 3;
-export const BOLT = { nailed: 1, trip: 2, burst: 3, strung: 4 } as const;
-/** II: how long both of them hang there, and what it does to each on top, as a share of the bolt */
+/** Bits of the mode: carrying somebody (II A), quick crank (II B), tripwire (III A), first strike (III B), and the giant ballista bolt (IV) */
+export const CARGO = 1, CRANK = 2, WIRED = 4, FIRST = 8, HUGE = 16;
+export const BOLT = { nailed: 1, trip: 2, burst: 3, strung: 4, first: 5 } as const;
+/** II A: how long both of them hang there, and what it does to each on top, as a share of the bolt */
 export const NAIL = { seconds: 1.2, share: 0.25 };
-/** III: how long the wire holds, how long it may get and how many it trips. again: who has just fallen gets over it unharmed for so long */
+/** II B: how many times as fast it winds up and fires */
+export const SPEEDY = { rate: 1.35 };
+/** III A: how long the wire holds, how long it may get and how many it trips. again: who has just fallen gets over it unharmed for so long */
 export const WIRE = { long: 1000, trips: 12, seconds: 0.7, up: 0.11, again: 1.5, every: 3 };
+/** III B: whoever is still unhurt takes twice as much, and half as much extra in the arena */
+export const OPENING = { damage: 2, duelExtra: 0.5 };
 /** IV: half the width of the bolt, how many hang on it at most, and the blast at the end of its way */
 export const HAUL = { half: 20, most: 6, behind: 46, blast: 85, share: 0.35 };
+/** Players who were still unhurt right before a First Strike bolt checked for hits this tick */
+const freshFoes = new WeakMap<Sim, number>();
 
 function nail(sim: Sim, p: Player, x: number, y: number, whom: readonly number[], tier: number, extra: number): void {
   if (sim.replica) return;
@@ -135,22 +140,24 @@ function nail(sim: Sim, p: Player, x: number, y: number, whom: readonly number[]
     daze(sim, z, NAIL.seconds);
     if (extra) sim.hurtZombie(z, extra, 0, 0, p.id, false, false, SOURCE.crossbow);
   }
-  if (tier >= 3) string(sim, p, x, y, tier);
 }
 function string(sim: Sim, p: Player, x: number, y: number, tier: number): void {
+  if (sim.replica) return;
+  const fresh = sim.zones.find((z) => z.kind === 'wire' && z.owner === p.id && z.life > ZONES.wire.life - 0.15);
+  if (fresh) { fresh.x = x; fresh.y = y; fresh.life = ZONES.wire.life; fresh.power = WIRE.trips; return; }
   sim.zones = sim.zones.filter((z) => z.kind !== 'wire' || z.owner !== p.id);
   addZone(sim, p, 'wire', x, y, WIRE.trips);
   show(sim, 'crossbow', tier, BOLT.strung, { x, y, player: p.id });
 }
-/** From the nail to its owner, wherever they go. Whoever is in its way falls. */
-function wire(sim: Sim, p: Player): void {
+/** From the anchor to its owner, wherever they go. Whoever is in its way falls. */
+function wire(sim: Sim, p: Player, slot: 0 | 1): void {
   if (sim.replica || (sim.tick + p.id) % WIRE.every) return;
   const w = sim.zones.find((z) => z.kind === 'wire' && z.owner === p.id);
   if (!w) return;
-  const dx = w.x - p.x, dy = w.y - p.y, long = Math.hypot(dx, dy), cx = dx / (long || 1), cy = dy / (long || 1);
+  const rung = rungOf(p.weapons[slot]), dx = w.x - p.x, dy = w.y - p.y, long = Math.hypot(dx, dy), cx = dx / (long || 1), cy = dy / (long || 1);
   if (long > WIRE.long) { w.life = 0; return; }
   const under = (x: number, y: number, r: number) => { const { on, off } = along(p.x, p.y, cx, cy, x, y); return on > 24 && on < long - 24 && Math.abs(off) < r; };
-  const fall = (x: number, y: number) => { w.power--; show(sim, 'crossbow', 3, BOLT.trip, { x, y, a: Math.atan2(cy, cx), player: p.id }); if (w.power <= 0) w.life = 0; };
+  const fall = (x: number, y: number) => { w.power--; show(sim, 'crossbow', rung, BOLT.trip, { x, y, a: Math.atan2(cy, cx), player: p.id }); if (w.power <= 0) w.life = 0; };
   sim.forNear(p.x + dx / 2, p.y + dy / 2, long / 2 + 20, (z) => {
     if (w.power <= 0 || sim.zchill[z]! > 0 || sim.zstun[z]! > WIRE.up || sim.zrise[z]! > 0 || sim.zair[z]! > 0 || !under(sim.zx[z]!, sim.zy[z]!, radiusOf(sim, z) * 0.6)) return;
     // Getting up again they limp for a moment, and that also keeps them from falling over it for ever
@@ -191,7 +198,9 @@ function haul(sim: Sim, b: number): void {
     }
     if (stop || on >= step + r * 0.6) return;
     sim.bcount[b]!++;
-    sim.hurtZombie(z, sim.bdmg[b]!, cx, cy, by, sim.bcrit[b] === 1, false, SOURCE.crossbow);
+    const fresh = (sim.bmode[b]! & FIRST) > 0 && sim.zhp[z] === sim.zmax[z];
+    if (fresh) show(sim, 'crossbow', sim.blevel[b]!, BOLT.first, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(cy, cx), player: by });
+    sim.hurtZombie(z, sim.bdmg[b]! * (fresh ? OPENING.damage : 1), cx, cy, by, sim.bcrit[b] === 1, false, SOURCE.crossbow);
     if (heavy || sim.bcount[b]! >= HAUL.most) { stop = true; return; }
     if (sim.replica || sim.zhp[z]! <= 0) return;
     // Behind the tip, one after the other
@@ -205,7 +214,9 @@ function haul(sim: Sim, b: number): void {
   if (sim.crates.some((c) => c.hp > 0 && ahead(c, 14)) || sim.barrels.some((c) => c.hp > 0 && ahead(c, 14))) stop = true;
   for (const u of sim.units) if (!unit(u.kind).flat && sim.players[u.owner]?.team !== sim.players[by]?.team && ahead(u, unit(u.kind).radius)) stop = true;
   for (const o of sim.players) if (o.alive && foes(o, sim.players[by]!) && o.dash <= 0 && o.fly <= 0 && ahead(o, PLAYER_RADIUS)) {
-    if (!sim.replica) sim.strike(o, by, sim.bdmg[b]!, x, y, { source: SOURCE.crossbow, crit: sim.bcrit[b] === 1, knock: sim.bknock[b]! });
+    const fresh = (sim.bmode[b]! & FIRST) > 0 && o.hp >= o.stats.maxHp;
+    if (fresh) show(sim, 'crossbow', sim.blevel[b]!, BOLT.first, { x: o.x, y: o.y, a: Math.atan2(cy, cx), player: by });
+    if (!sim.replica) sim.strike(o, by, sim.bdmg[b]! * (fresh ? 1 + OPENING.duelExtra : 1), x, y, { source: SOURCE.crossbow, crit: sim.bcrit[b] === 1, knock: sim.bknock[b]! });
     stop = true;
   }
   // Not quite nothing: it still goes to where it hit, and its end is up to stops()
@@ -214,55 +225,113 @@ function haul(sim: Sim, b: number): void {
 function burst(sim: Sim, b: number): void {
   const p = sim.players[sim.bowner[b]!];
   if (sim.replica || !p) return;
-  const x = sim.bx[b]!, y = sim.by[b]!, dmg = (sim.bdmg[b]! / (sim.bcrit[b] ? 2 : 1)) * HAUL.share;
-  show(sim, 'crossbow', 4, BOLT.burst, { x, y, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: p.id });
+  const tier = sim.blevel[b]!, x = sim.bx[b]!, y = sim.by[b]!, dmg = (sim.bdmg[b]! / (sim.bcrit[b] ? 2 : 1)) * HAUL.share;
+  show(sim, 'crossbow', tier, BOLT.burst, { x, y, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: p.id });
   sim.explode(x, y, HAUL.blast, dmg, p.id, false, SOURCE.crossbow);
   const left: number[] = [];
   sim.forNear(x, y, HAUL.blast * 0.7, (z) => { if (sim.zhp[z]! > 0 && left.length < MOST) left.push(z); });
-  nail(sim, p, x, y, left, 4, 0);
+  nail(sim, p, x, y, left, tier, 0);
+  if (sim.bmode[b]! & WIRED) string(sim, p, x, y, tier);
 }
 
 const crossbow: WeaponLevels = {
   levels: [
     {},
     {
+      purpose: 'safe', preview: { who: 'row', far: 95, sturdy: 2 },
+      facts: { often: 1, extra: [1, NAIL.share], stun: NAIL.seconds, bosses: 'none' }, duel: { often: null, extra: null, stun: null },
       power: 1.28,
       hit(sim, b, z, dead) {
         const p = sim.players[sim.bowner[b]!], mode = sim.bmode[b]!;
-        if (!p || mode === SPENT) return false;
+        if (!p || mode & HUGE || sim.bcount[b]! >= 2) return false;
         const heavy = isHeavy(sim.ztype[z]!);
-        if (mode === CARGO) {
+        if (mode & CARGO) {
           const first = placeOf(sim, sim.lastMet(b, 1));
-          sim.bmode[b] = SPENT;
+          sim.bmode[b] = mode & ~CARGO;
+          sim.bcount[b] = 2;
           nail(sim, p, sim.zx[z]!, sim.zy[z]!, [first, z].filter((i) => i >= 0 && sim.zhp[i]! > 0), sim.blevel[b]!, (sim.bdmg[b]! / (sim.bcrit[b] ? 2 : 1)) * NAIL.share);
           return false;
         }
         if (dead || heavy) return false;
-        sim.bmode[b] = CARGO;
+        sim.bmode[b] = mode | CARGO;
+        sim.bcount[b] = 1;
         sim.zkx[z] = sim.zky[z] = 0;
         // Nailed to something is the least it wants, so it does not run out of strength on the way
         sim.bpierce[b] = Math.max(1, sim.bpierce[b]!);
         return false;
       },
       fly(sim, b) {
-        if (sim.replica || sim.bmode[b] !== CARGO) return;
+        if (sim.replica || sim.bmode[b]! & HUGE || !(sim.bmode[b]! & CARGO)) return;
         const z = placeOf(sim, sim.lastMet(b));
-        if (z < 0 || sim.zhp[z]! <= 0) { sim.bmode[b] = SPENT; return; }
+        if (z < 0 || sim.zhp[z]! <= 0) { sim.bmode[b]! &= ~CARGO; sim.bcount[b] = 2; return; }
         drag(sim, b, z);
       },
       stops(sim, b, why) {
-        const p = sim.players[sim.bowner[b]!], z = sim.bmode[b] === CARGO && !sim.replica ? placeOf(sim, sim.lastMet(b)) : -1;
+        const p = sim.players[sim.bowner[b]!], z = !(sim.bmode[b]! & HUGE) && sim.bmode[b]! & CARGO && !sim.replica ? placeOf(sim, sim.lastMet(b)) : -1;
         if (!p || z < 0 || why !== 'wall') return false;
-        sim.bmode[b] = SPENT;
+        sim.bmode[b]! &= ~CARGO;
+        sim.bcount[b] = 2;
         nail(sim, p, sim.zx[z]!, sim.zy[z]!, [z], sim.blevel[b]!, (sim.bdmg[b]! / (sim.bcrit[b] ? 2 : 1)) * NAIL.share);
         return false;
       },
+      or: {
+        purpose: 'speed', facts: { often: 1 },
+        power: 0.9,
+        rate: () => SPEEDY.rate,
+        attack(s) { s.mode |= CRANK; },
+      },
     },
-    { power: 1.5, carried(sim, p) { wire(sim, p); } },
     {
+      purpose: 'many',
+      facts: { often: 1, reach: WIRE.long, targets: WIRE.trips, stun: WIRE.seconds, lasts: ZONES.wire.life, bosses: WIRE.seconds * SHAKEN.boss }, duel: { targets: 1 },
+      power: [1.56, 1.05],
+      attack(s) { s.mode |= WIRED; },
+      hit(sim, b, z) {
+        const p = sim.players[sim.bowner[b]!];
+        if (p && !(sim.bmode[b]! & HUGE)) string(sim, p, sim.zx[z]!, sim.zy[z]!, sim.blevel[b]!);
+        return false;
+      },
+      meets(sim, b, o) {
+        const p = sim.players[sim.bowner[b]!];
+        if (p && !(sim.bmode[b]! & HUGE)) string(sim, p, o.x, o.y, sim.blevel[b]!);
+      },
+      stops(sim, b, why) {
+        const p = sim.players[sim.bowner[b]!];
+        if (p && why === 'wall' && !(sim.bmode[b]! & HUGE)) string(sim, p, sim.bx[b]!, sim.by[b]!, sim.blevel[b]!);
+        return false;
+      },
+      carried: wire,
+      or: {
+        purpose: 'one',
+        facts: { hit: OPENING.damage }, duel: { hit: 1 + OPENING.duelExtra },
+        power: [1.38, 0.9],
+        attack(s) { s.mode |= FIRST; },
+        fly(sim, b) {
+          if (sim.replica || !sim.arena || !(sim.bmode[b]! & FIRST)) return;
+          let mask = 0;
+          for (const o of sim.players) if (o.hp >= o.stats.maxHp) mask |= 1 << o.id;
+          freshFoes.set(sim, mask);
+        },
+        wounds(sim, b, z) {
+          if (!(sim.bmode[b]! & FIRST) || sim.zhp[z] !== sim.zmax[z]) return 1;
+          show(sim, 'crossbow', sim.blevel[b]!, BOLT.first, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
+          return OPENING.damage;
+        },
+        meets(sim, b, o) {
+          const mask = freshFoes.get(sim) ?? 0;
+          if (sim.replica || !(sim.bmode[b]! & FIRST) || !(mask & (1 << o.id))) return;
+          freshFoes.set(sim, mask & ~(1 << o.id));
+          show(sim, 'crossbow', sim.blevel[b]!, BOLT.first, { x: o.x, y: o.y, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
+          sim.strike(o, sim.bowner[b]!, sim.bdmg[b]! * OPENING.duelExtra, sim.bx[b]!, sim.by[b]!, { source: SOURCE.crossbow, crit: sim.bcrit[b] === 1, knock: 0 });
+        },
+      },
+    },
+    {
+      purpose: 'many', preview: { who: 'big' },
+      facts: { often: 1, extra: [1, HAUL.share], radius: HAUL.blast, targets: HAUL.most, stun: NAIL.seconds, bosses: NAIL.seconds * SHAKEN.boss }, duel: { targets: null, stun: null },
       // It takes a while to wind it up again
-      stats: { cooldown: 1.8 }, power: 1.6,
-      shape(s) { s.mode = HUGE; },
+      stats: { cooldown: 1.8 }, power: [1.6, 1.25, 1.88, 1.12],
+      shape(s) { s.mode |= HUGE; },
       fly(sim, b) { haul(sim, b); },
       clears: () => true, takes: true,
       stops(sim, b) { burst(sim, b); return false; },
@@ -273,19 +342,22 @@ const crossbow: WeaponLevels = {
 
 // ── Triple bow ────────────────────────────────────────────────────
 
-/** p of a shot: three modes for every distance, one for each arrow, and the same again for those that call the rain */
-const RAINY = 60;
-/** II: where the three meet. min, each and most: distances there are. other: with nobody in sight */
+/** Bits of the mode: crossfire arc (II A), spark arrows (II B), frost arrows (III A), piercing arrows (III B), and rain of heaven (IV) */
+export const CROSS = 1, SPARK = 2, FROST = 4, PIERCE = 8, SKY_RAIN = 16;
+/** II A: where the three meet. min, each and most: distances there are. other: with nobody in sight */
 export const MEET = { min: 80, each: 40, most: 19, cone: 0.3, other: 320, reach: 0.8 };
 export const FAN = 0.24;
-export const HEAVEN = { react: 1, rain: 2 } as const;
-/** III: frost, fire and spark. more: what two of them in one body do on top */
-export const MIX = { chill: 1.5, burn: 2, burnShare: 0.12, spark: 0.2, lit: 1.5, more: 0.3 };
+export const HEAVEN = { frost: 1, rain: 2, arc: 3, pierce: 4 } as const;
+/** II B: how far a spark jumps on hit, how many times per arrow, and its share of the damage */
+export const ARC = { range: 130, most: 1, arcs: 2, share: 0.55 };
+/** III A: how long frost arrows slow whoever they hit */
+export const CHILL_HIT = { seconds: 2.5 };
+/** III B: piercing arrows fly further and go through whole rows */
+export const SKEWER = { range: 1050, pierce: 6 };
+/** IV: frost, fire and spark of the falling rain arrows */
+export const MIX = { chill: 1.5, burn: 2, burnShare: 0.12, spark: 0.2 };
 /** IV: when the first of the arrows comes down, how far apart they are, and what one of them does */
-export const RAIN = { arrows: 9, after: 0.8, apart: 0.05, r: 34, spread: 112, share: 0.1, most: 3 };
-/** Which of the three an arrow is, and at what distance they meet */
-export const which = (mode: number): number => mode % 3;
-export const meeting = (mode: number): number => MEET.min + Math.floor((mode % RAINY) / 3) * MEET.each;
+export const RAIN = { arrows: 9, after: 0.8, apart: 0.05, r: 34, spread: 112, share: 0.1, most: 3, duel: 0.4 };
 /** Where arrow n of a rain comes down, from the middle */
 export const drop = (n: number): { x: number; y: number } => { const d = Math.sqrt((n + 0.3) / RAIN.arrows) * RAIN.spread, a = n * 2.4; return { x: Math.cos(a) * d, y: Math.sin(a) * d }; };
 
@@ -303,35 +375,33 @@ export function meet(sim: Sim, p: Player, range: number): number {
 }
 /** The outer two fly in an arc that ends on the way of the middle one, and straight on from there */
 function bend(sim: Sim, b: number): void {
-  const mode = sim.bmode[b]!, n = which(mode);
-  if (n === 1) return;
-  const v = Math.hypot(sim.bvx[b]!, sim.bvy[b]!), far = meeting(mode);
+  if (!(sim.bmode[b]! & CROSS)) return;
+  if (!sim.bcount[b]) {
+    const p = sim.players[sim.bowner[b]!], slot: 0 | 1 = p ? (p.weapons[p.active].id === 'tribow' ? p.active : (1 - p.active) as 0 | 1) : 0;
+    const n = p ? beatOf(p, slot, 2) : 0, off = angleDiff(Math.atan2(sim.bvy[b]!, sim.bvx[b]!), p?.face ?? 0);
+    const side = off < -FAN * 0.4 ? 0 : off > FAN * 0.4 ? 2 : 1;
+    sim.bcount[b] = 1 + n * 3 + side;
+  }
+  const code = sim.bcount[b]! - 1, side = code % 3;
+  if (side === 1) return;
+  const v = Math.hypot(sim.bvx[b]!, sim.bvy[b]!), far = MEET.min + Math.floor(code / 3) * MEET.each;
   if ((flown(sim, b) - TICK) * v >= (far * FAN) / Math.sin(FAN)) return;
-  const by = ((n ? -1 : 1) * 2 * v * TICK * Math.sin(FAN)) / far, cos = Math.cos(by), sin = Math.sin(by), x = sim.bvx[b]!, y = sim.bvy[b]!;
+  const by = ((side ? -1 : 1) * 2 * v * TICK * Math.sin(FAN)) / far, cos = Math.cos(by), sin = Math.sin(by), x = sim.bvx[b]!, y = sim.bvy[b]!;
   sim.bvx[b] = x * cos - y * sin;
   sim.bvy[b] = x * sin + y * cos;
 }
-/** Frost, fire or spark on zombie z. True if another one was there already, no matter whose. */
-function touch(sim: Sim, z: number, kind: number, by: number, dps: number): boolean {
-  const had = [sim.zchill[z]! > 0, sim.zburn[z]! > 0, sim.zmarkt[z]! > 0 && sim.zmarkof[z] === SOURCE.tribow];
-  switch (kind) {
-    case 0: chill(sim, z, MIX.chill); break;
-    case 1: ignite(sim, z, MIX.burn, dps, by, SOURCE.tribow, 0); break;
-    default: mark(sim, z, by, 'tribow', MIX.lit); daze(sim, z, MIX.spark);
-  }
-  return had.some((is, i) => is && i !== kind);
-}
 /** Every arrow of a rain at its own moment */
-function pour(sim: Sim, p: Player): void {
+function pour(sim: Sim, p: Player, slot: 0 | 1): void {
   if (sim.replica) return;
-  for (const z of sim.zones) if (z.kind === 'rain' && z.owner === p.id) fall(sim, p, z);
+  const rung = rungOf(p.weapons[slot]);
+  for (const z of sim.zones) if (z.kind === 'rain' && z.owner === p.id) fall(sim, p, z, rung);
 }
-function fall(sim: Sim, p: Player, z: Zone): void {
+function fall(sim: Sim, p: Player, z: Zone, rung: number): void {
   const n = (life(z) - RAIN.after) / RAIN.apart, i = Math.floor(n + 1e-6);
   if (i < 0 || i >= RAIN.arrows || (n - i) * RAIN.apart >= TICK - 1e-6) return;
   const at = drop(i), x = z.x + at.x, y = z.y + at.y, kind = i % 3;
   splash(sim, {
-    of: 'tribow', by: p.id, x, y, r: RAIN.r, most: RAIN.most, fade: 0.3, duel: 0.4, dmg: sim.damageOf(p, WEAPONS.tribow.damage * levelPower('tribow', 4) * RAIN.share, 'ranged'),
+    of: 'tribow', by: p.id, x, y, r: RAIN.r, most: RAIN.most, fade: 0.3, duel: RAIN.duel, dmg: sim.damageOf(p, WEAPONS.tribow.damage * levelPower('tribow', rung) * RAIN.share, 'ranged'),
     ...(kind === 0 && { chill: MIX.chill }), ...(kind === 1 && { burn: [MIX.burn, sim.damageOf(p, WEAPONS.tribow.damage * RAIN.share * MIX.burnShare, 'ranged')] as const }), ...(kind === 2 && { stun: MIX.spark }),
   });
 }
@@ -342,26 +412,64 @@ const RAIN_LIFE = 1.6;
 const tribow: WeaponLevels = {
   levels: [
     {},
-    { stats: { fan: FAN }, power: 1.35, apiece: true, attack(s) { s.mode = meet(s.sim, s.p, s.def.range!) * 3; }, fly: bend },
     {
-      power: 1.38,
-      hit(sim, b, z, dead) {
-        const kind = which(sim.bmode[b]!), by = sim.bowner[b]!;
-        if (dead || !touch(sim, z, kind, by, sim.bdmg[b]! * MIX.burnShare)) return false;
-        show(sim, 'tribow', sim.blevel[b]!, HEAVEN.react, { x: sim.zx[z]!, y: sim.zy[z]!, n: kind, player: by });
-        sim.hurtZombie(z, sim.bdmg[b]! * MIX.more, 0, 0, by, false, false, SOURCE.tribow);
-        return false;
+      purpose: 'one',
+      facts: { often: 1, reach: WEAPONS.tribow.range! * MEET.reach },
+      stats: { fan: FAN }, power: 1.35,
+      attack(s) { s.mode |= CROSS; setBeat(s.p, s.slot, 2, meet(s.sim, s.p, s.def.range!)); },
+      fly: bend,
+      or: {
+        purpose: 'many',
+        facts: { often: 1, extra: [ARC.arcs, ARC.share], reach: ARC.range }, duel: { often: null, extra: null, reach: null },
+        power: 1.1,
+        attack(s) { s.mode |= SPARK; },
+        hit(sim, b, z) {
+          if (!(sim.bmode[b]! & SPARK) || sim.bcount[b]! >= ARC.arcs) return false;
+          const dmg = (sim.bdmg[b]! / (sim.bcrit[b] ? 2 : 1)) * ARC.share;
+          if (chain(sim, { of: 'tribow', by: sim.bowner[b]!, x: sim.zx[z]!, y: sim.zy[z]!, range: ARC.range, jump: ARC.range, most: ARC.most, fade: 1, dmg, skip: sim.zid[z]! })) {
+            sim.bcount[b]!++;
+            show(sim, 'tribow', sim.blevel[b]!, HEAVEN.arc, { x: sim.zx[z]!, y: sim.zy[z]!, player: sim.bowner[b]! });
+          }
+          return false;
+        },
       },
     },
     {
-      power: 1.43,
+      purpose: 'safe', preview: { who: 'crowd' },
+      facts: { often: 1, lasts: CHILL_HIT.seconds }, duel: { often: null, lasts: null },
+      power: [1.65, 1.88],
+      attack(s) { s.mode |= FROST; },
+      hit(sim, b, z, dead) {
+        if (dead || !(sim.bmode[b]! & FROST)) return false;
+        const fresh = !(sim.zchill[z]! > 0);
+        chill(sim, z, CHILL_HIT.seconds);
+        if (fresh) show(sim, 'tribow', sim.blevel[b]!, HEAVEN.frost, { x: sim.zx[z]!, y: sim.zy[z]!, player: sim.bowner[b]! });
+        return false;
+      },
+      or: {
+        purpose: 'reach',
+        facts: { targets: SKEWER.pierce }, duel: { targets: null },
+        stats: { pierce: SKEWER.pierce, range: SKEWER.range },
+        power: [1.36, 1.18],
+        attack(s) { s.mode |= PIERCE; },
+        hit(sim, b, z) {
+          if (!(sim.bmode[b]! & PIERCE)) return false;
+          show(sim, 'tribow', sim.blevel[b]!, HEAVEN.pierce, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(sim.bvy[b]!, sim.bvx[b]!), player: sim.bowner[b]! });
+          return false;
+        },
+      },
+    },
+    {
+      purpose: 'many', preview: { who: 'crowd', seconds: 2.6 },
+      facts: { extra: [RAIN.arrows, RAIN.share], radius: RAIN.spread, targets: RAIN.most }, duel: { extra: [RAIN.arrows, RAIN.share * RAIN.duel], targets: null },
+      power: [2.08, 2.15, 1.46, 1.5],
       attack(s) {
-        const n = meet(s.sim, s.p, s.def.range!), far = Math.min(MEET.min + n * MEET.each, s.def.range!), full = s.p.charge >= 1;
-        s.mode = n * 3 + (full ? RAINY : 0);
-        if (!full) return;
+        if (s.p.charge < 1) return;
+        s.mode |= SKY_RAIN;
+        const n = meet(s.sim, s.p, s.def.range!), far = Math.min(MEET.min + n * MEET.each, s.def.range!);
         const x = s.p.x + Math.cos(s.p.face) * far, y = s.p.y + Math.sin(s.p.face) * far;
         addZone(s.sim, s.p, 'rain', x, y, 1);
-        show(s.sim, 'tribow', 4, HEAVEN.rain, { x, y, player: s.p.id });
+        show(s.sim, 'tribow', s.tier, HEAVEN.rain, { x, y, player: s.p.id });
       },
       carried: pour,
     },
