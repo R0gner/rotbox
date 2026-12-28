@@ -420,7 +420,7 @@ export const en = {
     Insert: 'Ins', Delete: 'Del', Home: 'Home', End: 'End', PageUp: 'Page up', PageDown: 'Page down',
   },
   /** Read out where a key is drawn instead of written */
-  signNames: { ArrowUp: 'Arrow up', ArrowLeft: 'Arrow left', ArrowDown: 'Arrow down', ArrowRight: 'Arrow right', PsCross: 'Cross', PsSquare: 'Square', PsCircle: 'Circle', PsTriangle: 'Triangle' },
+  signNames: { ArrowUp: 'Arrow up', ArrowLeft: 'Arrow left', ArrowDown: 'Arrow down', ArrowRight: 'Arrow right', PsCross: 'Cross', PsSquare: 'Square', PsCircle: 'Circle', PsTriangle: 'Triangle', L3: 'Press the left stick in', R3: 'Press the right stick in' },
   devices: { pad: 'Controller', keyboard: 'Keyboard', touch: 'Touch', padNumber: (n: number) => `Controller ${n}` },
 
   /** What is written on a phone that is a controller, by the place of the button. The same names stand in public/couchgame.json. */
@@ -696,7 +696,7 @@ export const en = {
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
     /** What the buttons do in menus */
-    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details and overview', lock: 'Lock an offer', prev: 'Previous page', next: 'Next page', info: 'Explain', start: 'Open or close the menu', page: 'Turn the page' },
+    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details, or explain', lock: 'Lock an offer', prev: 'Previous page', next: 'Next page', info: 'Explain, where there are details', start: 'Open or close the menu', page: 'Turn the page' },
     nothing: 'nothing',
     rumble: 'Vibrate', noRumble: 'This browser cannot make this controller vibrate.',
     labels: 'Labels', auto: 'automatic',

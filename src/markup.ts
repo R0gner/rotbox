@@ -11,10 +11,13 @@ export const byId = (id: string) => document.getElementById(id)!;
 export const roman = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V'][n] ?? String(n);
 /** Names are typed by other people, they must never become HTML. The name of a key can be a character like <, too. */
 export const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** Sticks that are pressed in. The picture comes with the name, which also says the side, so that nobody tilts them instead. */
+const STICKS: readonly string[] = ['L3', 'R3'];
 /** A key with what is printed on it. l: a label of a device or what keyLabel() returns */
 export function key(l: string): string {
   if (!l) return ''; // nothing is printed there, as on glass
   const sign = KEY_SIGNS[l];
+  if (STICKS.includes(l)) return `<kbd class="press" aria-label="${(t.signNames as Record<string, string>)[l]}">${icon('ui', 'press-stick')}${l}</kbd>`;
   return sign ? `<kbd aria-label="${(t.signNames as Record<string, string>)[l] ?? l}">${icon('ui', sign)}</kbd>` : `<kbd>${escape(l)}</kbd>`;
 }
 /** The first for keys, mouse and controllers, the second for fingers. style.css shows one of them, so nothing is built again between touching and letting go. */

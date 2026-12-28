@@ -29,6 +29,7 @@ em > .icon { display: block; margin: 0 auto; }
 .coins .icon, .pl u .icon { width: 1.3em; height: 1.3em; margin: -.2em 0 0 .25em; }
 .choice .sign { width: .8em; height: .8em; margin: -.15em .25em 0; opacity: .75; }
 kbd .sign { width: .95em; height: .95em; min-width: 11px; min-height: 11px; }
+.press .sign { width: 1.3em; height: 1.3em; min-width: 13px; min-height: 13px; margin: -.2em .15em 0 -.1em; }
 h1, h2 { font-family: "Arial Black", Impact, system-ui, sans-serif; font-weight: 900; letter-spacing: -.02em; line-height: 1; }
 h2 { font-size: clamp(26px, 3.4vw, 46px); }
 

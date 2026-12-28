@@ -19,13 +19,13 @@ export interface MenuInput {
   page: boolean;
   /** The shoulder buttons of a controller: the tab or page before and after */
   prev: boolean; next: boolean;
-  /** Opens the details of what is selected, and closes them again. The same button in every menu. */
+  /** Tells more about what is selected: opens its details and closes them again. Where there are none, a controller opens the explanations with it. */
   details: boolean;
   /** Keeps the selected offer of the shop for later, or lets it go */
   lock: boolean;
   /** The button for extra is down. Whatever has to be held begins with a new press of it. */
   holding: boolean;
-  /** Explains what is selected, controllers only: the mouse simply rests on it */
+  /** Explains what is selected on a page that has details as well, controllers only: the mouse simply rests on it */
   info: boolean;
   /** Right stick or its keys, -1 to 1: moves long contents */
   scroll: number;
@@ -317,15 +317,22 @@ export class Keyboard extends Device {
 }
 
 /**
- * What the buttons do in menus. Nobody can change it, so nobody locks themselves out. The triggers only do
- * what nobody minds by accident: the right one opens and closes details, the left one locks an offer. Nintendo has two of
- * the buttons the other way round, see inMenus(). A single Joy-Con has only one trigger, that is for details, and the
- * stick is pressed to lock, see Pad.button().
+ * What the buttons do in menus. Nobody can change it, so nobody locks themselves out. Pressing the right stick in always means
+ * "tell me more": it turns to the details, and where there are none it opens the explanations. The triggers only do what nobody
+ * minds by accident: the left one locks an offer, the right one opens the explanations where the stick is for details, see
+ * asks() in main.ts. Nintendo has two of the buttons the other way round, see inMenus().
  */
 const MENU_BUTTONS: Record<MenuButton, readonly [PadKey, number]> = {
   confirm: ['A', BTN_PRIMARY | SEAT], alt: ['X', BTN_SECONDARY], back: ['B', BTN_ABILITY1], extra: ['Y', BTN_ABILITY2],
-  prev: ['LB', PREV], next: ['RB', NEXT], details: ['RT', DETAILS], lock: ['LT', LOCK], info: ['R3', INFO], start: ['Start', START], page: [PAGE_KEYS.pad as PadKey, PAGE],
+  prev: ['LB', PREV], next: ['RB', NEXT], details: ['R3', DETAILS], lock: ['LT', LOCK], info: ['RT', INFO], start: ['Start', START], page: [PAGE_KEYS.pad as PadKey, PAGE],
 };
+/** What takes over where a controller lacks a button. A single Joy-Con has one stick, pressed for details, and one trigger, which locks. */
+const INSTEAD: Partial<Record<MenuButton, readonly PadKey[]>> = { details: ['L3', 'RT'], lock: ['RT'], info: ['LT'] };
+/**
+ * Pressing a stick in always tilts it a little: until so many milliseconds after letting go that moves nothing in menus. A stick that
+ * was pushed further than this when it gave way was scrolling, so that press does not count.
+ */
+const PRESS = { calm: 150, slips: 0.75 } as const;
 
 /** Dead zones: up to here a stick does nothing, and from "full" on it walks at full speed. Aiming needs a clear direction. */
 export const DEAD = { walk: 0.22, full: 0.92, aim: 0.35 } as const;
@@ -380,15 +387,27 @@ export class Pad extends Device {
   private menuBits = 0;
   /** The button that does this in menus, by position */
   button(b: MenuButton): PadKey {
-    const k = inMenus(this.known.family, MENU_BUTTONS[b][0]), lacks = (x: PadKey) => this.known.missing.includes(x);
-    if (b === 'lock') return lacks('LT') || lacks('RT') ? 'L3' : k;
-    return k === 'RT' && lacks(k) ? 'LT' : k;
+    const k = inMenus(this.known.family, MENU_BUTTONS[b][0]), has = (x: PadKey) => !this.known.missing.includes(x) && !!this.known.mapping.buttons[x];
+    return has(k) ? k : INSTEAD[b]?.find(has) ?? k;
   }
   sign(b: MenuButton): string { return this.cap(this.button(b)); }
   /** What is printed on a button that has this name in the layouts */
   cap(key: string): string { return this.isPhone ? (t.phonePad as Partial<Record<string, string>>)[key] ?? '' : (this.known.labels as Partial<Record<string, string>>)[key] ?? key; }
   private tilt = 0;
   protected override get menuScroll(): number { return this.tilt; }
+  protected override get menuMove(): readonly [number, number] { return this.calm && this.button('details') === 'L3' ? [0, 0] : super.menuMove; }
+  /** How the stick for details was pressed: on purpose, or while it was being pushed */
+  private click: 'none' | 'meant' | 'slipped' = 'none';
+  private calmUntil = -Infinity;
+  /** The stick is being pressed, or was a moment ago: that it is tilted means nothing */
+  private calm = false;
+  /** far: how far this stick is pushed */
+  private pressStick(down: boolean, far: number, now: number): void {
+    if (down && this.click === 'none') this.click = far > PRESS.slips ? 'slipped' : 'meant';
+    if (!down && this.click === 'meant') this.calmUntil = now + PRESS.calm;
+    if (!down) this.click = 'none';
+    this.calm = this.click === 'meant' || now < this.calmUntil;
+  }
   /** Something on it is pressed or moved */
   get busy(): boolean { return this.state.down.size > 0 || !!(this.mx || this.my || this.ax || this.ay); }
   /** A button that was not pressed a moment ago. Those that no layout knows do not count. */
@@ -420,6 +439,10 @@ export class Pad extends Device {
     for (const [a, bit] of BUTTONS) if (this.layout[a]!.some((k) => on(k as PadKey))) this.buttons |= bit;
     if (this.layout.reload!.some((k) => on(k as PadKey))) this.buttons |= BTN_RELOAD;
     for (const b of Object.keys(MENU_BUTTONS) as MenuButton[]) if (on(this.button(b))) this.menuBits |= MENU_BUTTONS[b][1];
+    const more = this.button('details'), isStick = !this.isPhone && (more === 'R3' || more === 'L3'); // on a phone it is a button of its own
+    this.pressStick(isStick && !!on(more), more === 'L3' ? len : aim, performance.now());
+    if (this.calm && more === 'R3') this.tilt = 0;
+    if (this.click === 'slipped') this.menuBits &= ~DETAILS;
     if (this.isPhone) this.byThumbs(performance.now());
   }
   /** The last direction of the right thumb, and until when it counts */

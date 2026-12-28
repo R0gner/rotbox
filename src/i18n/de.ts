@@ -283,7 +283,7 @@ export const de: Messages = {
     Space: 'Leertaste', MouseLeft: 'Maus L', MouseMiddle: 'Mausrad', MouseRight: 'Maus R', ShiftLeft: 'Umschalt', AltLeft: 'Alt', ShiftRight: 'Umschalt rechts', Tab: 'Tab', CapsLock: 'Feststell', Backspace: 'Rücktaste',
     Insert: 'Einfg', Delete: 'Entf', Home: 'Pos1', End: 'Ende', PageUp: 'Bild auf', PageDown: 'Bild ab',
   },
-  signNames: { ArrowUp: 'Pfeil hoch', ArrowLeft: 'Pfeil links', ArrowDown: 'Pfeil runter', ArrowRight: 'Pfeil rechts', PsCross: 'Kreuz', PsSquare: 'Quadrat', PsCircle: 'Kreis', PsTriangle: 'Dreieck' },
+  signNames: { ArrowUp: 'Pfeil hoch', ArrowLeft: 'Pfeil links', ArrowDown: 'Pfeil runter', ArrowRight: 'Pfeil rechts', PsCross: 'Kreuz', PsSquare: 'Quadrat', PsCircle: 'Kreis', PsTriangle: 'Dreieck', L3: 'Linken Stick hineindrücken', R3: 'Rechten Stick hineindrücken' },
   devices: { pad: 'Controller', keyboard: 'Tastatur', touch: 'Touch', padNumber: (n) => `Controller ${n}` },
 
   phonePad: { A: 'OK', B: 'Zurück', Start: 'Menü', X: 'Waffe 2', LB: 'Hilfe', Y: 'Spezial', RT: 'Waffe 1', R3: 'Nachladen', LT: 'Merken' },
@@ -617,7 +617,7 @@ export const de: Messages = {
       nintendo: 'Nintendo Switch', bitdo: '8BitDo', phone: 'Handy', unknown: 'Unbekannte Art',
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
-    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neu würfeln, Namen tippen', extra: 'Halten: bereit. Bot entfernen', details: 'Details und Übersicht', lock: 'Angebot sperren', prev: 'Vorige Seite', next: 'Nächste Seite', info: 'Erklären', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
+    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neu würfeln, Namen tippen', extra: 'Halten: bereit. Bot entfernen', details: 'Details oder erklären', lock: 'Angebot sperren', prev: 'Vorige Seite', next: 'Nächste Seite', info: 'Erklären, wo es Details gibt', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
     nothing: 'nichts',
     rumble: 'Vibrieren', noRumble: 'Dieser Browser kann diesen Controller nicht vibrieren lassen.',
     labels: 'Beschriftung', auto: 'automatisch',

@@ -5,7 +5,7 @@
  */
 import { Focus, SCROLLERS, direction, isShown } from './focus';
 import { PadInfo } from './infobox';
-import { IDLE, SCROLL_SPEED, type Device, type MenuInput } from './input';
+import { IDLE, SCROLL_SPEED, type Device, type MenuButton, type MenuInput } from './input';
 import { Osk } from './osk';
 
 interface Host {
@@ -13,6 +13,8 @@ interface Host {
   sound: (k: 'move' | 'ok' | 'no') => void;
   /** Where this device finds something to ask about: its own card, its own column ... as a selector */
   scope: (d: Device) => string;
+  /** The button that opens the explanations for this device right now, null if it has none */
+  asks: (d: Device) => MenuButton & keyof MenuInput | null;
   /** The number of the player who belongs to a device, for the colour. Several at this screen share the room. */
   colour: (d: Device) => string;
   crowded: () => boolean;
@@ -181,13 +183,14 @@ export class PadMenu {
     if (typing) { typing.osk.input(m); return IDLE; }
     const look = this.looking.get(d);
     if (look) {
-      if (m.info || m.back || m.start) { this.stopLooking(d); this.host.sound('move'); return IDLE; }
+      if (m.info || m.details || m.back || m.start) { this.stopLooking(d); this.host.sound('move'); return IDLE; }
       const dir = direction(m);
       if (dir && look.focus.move(dir)) this.host.sound('move');
       if (m.scroll) look.focus.current?.closest(SCROLLERS)?.scrollBy(0, m.scroll * SCROLL_SPEED);
       return IDLE;
     }
-    if (!m.info) return m;
+    const asks = this.host.asks(d);
+    if (!asks || !m[asks]) return m;
     this.look(d);
     return IDLE;
   }
