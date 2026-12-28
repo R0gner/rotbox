@@ -572,7 +572,7 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 .visit #feed { top: max(14px, 10vh); }
 .visit { --toasts: max(16px, 10vh); }
 /* The buttons of a phone have whole words on them */
-.deal.worded { --details: 142px; }
+.deal.worded { --details: clamp(142px, 100% - 262px, 164px); }
 .visit :is(#setup, #shop) { padding-top: 10vh; }
 .closable { --close: flex; --toasts: max(60px, env(safe-area-inset-top) + 46px); }
 #catalogue > header, #soundlab > header { padding-right: 52px; }
@@ -724,6 +724,6 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
   .pairs { grid-template-columns: 1fr auto auto; } .pair > :first-child { grid-column: 1 / -1; } .pair > :nth-child(2) { text-align: left; }
   .thing { display: block; } .thing > em { float: left; --icon: 34px; margin-right: 6px; } .thing strong { float: none; display: block; margin: 0; } .page.about { overflow-wrap: anywhere; }
   .hp button { font-size: 11px; padding: 0 3px; } .hp button small { display: none; }
-  .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); gap: 3px; } .deal:has(> :nth-child(3) .press) { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.1fr); } .deal .press { padding-inline: .1em; font-size: 9px; } .deal .press .sign { min-width: 11px; min-height: 11px; margin-inline: 0 .05em; } .deal > *, .deal button:has(.press) { font-size: 11px; gap: 3px; padding: 0; } .foot { grid-template-columns: minmax(0, 1fr); gap: 3px; height: 51px; } .row.btn { font-size: 12px; }
+  .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); gap: 3px; } .deal:has(> :nth-child(3) .press) { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1.1fr); gap: 1px; } .deal .press { padding-inline: .1em; font-size: 9px; } .deal .press .sign { min-width: 11px; min-height: 11px; margin-inline: 0 .05em; } .deal > *, .deal button:has(.press) { font-size: 11px; gap: 3px; padding: 0; } .foot { grid-template-columns: minmax(0, 1fr); gap: 3px; height: 51px; } .row.btn { font-size: 12px; }
 }
 @container col (max-width: 160px) { .deal kbd { min-width: 0; padding: 0 .2em; font-size: 9px; } .deal > *, .deal button:has(.press) { font-size: 10.5px; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); } }
