@@ -52,6 +52,7 @@ const SHOWN: { [K in keyof Facts]-?: Show<K> } = {
   spread: (v, s) => turned(step(s.from && weaponAt(s.id, s.from).spread!, weaponAt(s.id, s.rung).spread! * v, (a) => `±${degrees(a)}`), 'neither'),
   extra: ([n, part], s) => plain(`${n > 1 ? `${num(n)} × ` : ''}${damage(s.hit * part)}`),
   deals: (v, s) => { const [times, base] = typeof v === 'number' ? [1, v] : v; return plain(`${times > 1 ? `${num(times)} × ` : ''}${damage(s.deals(base))}`); },
+  burns: ([dps, long], s) => plain(t.facts.burning(damage(s.deals(dps)), seconds(long))),
   grows: (v) => plus(v),
   most: (v) => plus(v),
   far: (v) => plus(v),

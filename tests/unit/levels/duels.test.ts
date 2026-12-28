@@ -416,4 +416,25 @@ describe('The second forms against another player', () => {
       for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) expect(rate(after) / rate(before), `${id} ${before} -> ${after}`).toBeGreaterThanOrEqual(1);
     }
   });
+
+  it('No level of a fire weapon is a step back against somebody who stands still, on any way', () => {
+    for (const [id, far] of [['flamer', 90], ['torch', 45], ['flaregun', 120], ['sprayer', 80], ['molotov', 150], ['dragon', 120]] as const) {
+      const known = new Map<number, number>(), rate = (rung: number) => {
+        if (known.has(rung)) return known.get(rung)!;
+        const d = duel('pyro', id, rung, far);
+        d.o.stats.maxHp = d.o.hp = 1e5;
+        for (let n = 0; n < 60 * 25; n++) { d.hold(); d.p.x = d.p.px = 900; d.p.y = d.p.py = 700; d.step(1, FIRE); d.events.length = 0; }
+        known.set(rung, 1e5 - d.o.hp);
+        return 1e5 - d.o.hp;
+      };
+      for (const [before, after] of [[1, 2], [1, 10], [2, 3], [10, 11], [2, 19], [10, 27], [3, 4], [11, 12], [19, 20], [27, 28]] as const) expect.soft(rate(after) / rate(before), `${id} ${before} -> ${after}`).toBeGreaterThanOrEqual(1);
+    }
+  });
+  it('Caramel holds an opponent only for moments', () => {
+    const d = duel('pyro', 'sprayer', 10, 70);
+    let stopped = 0;
+    for (let n = 0; n < 240; n++) { d.hold(); d.step(1, FIRE); if (d.o.stun > 0) stopped++; }
+    expect(stopped).toBeGreaterThan(5);
+    expect(stopped).toBeLessThan(80);
+  });
 });

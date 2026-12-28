@@ -332,9 +332,13 @@ Arena: the cuts on the spot and the shadow do half, the Ferris Wheel does 30 % m
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | House Blend | Pools of fire that touch become one bigger pool, up to 112, that burns 50 % longer | the flames join and grow | a deep "whoomp" |
-| III | Cocktail Hour | The bottles take turns: fire, tar that slows down by 55 % and does not hurt, spirits that explode. Tar that meets fire burns | amber, black and blue bottles; the next one is in the hand | three different kinds of glass |
+| II | Family Size | Every pool of fire is half as wide again: 102 instead of 68 | a measuring stripe on the bottle; the fire spreads further | a deep "whoomp" |
+| II B | Quarterback | It is thrown half as far again, up to 500, and flies faster | the laces of a football on the bottle | a long whistling throw |
+| III | Tar Pit | Every second bottle is tar: 130 wide, for 6 s, slows down by 85 % and does not hurt. Bosses are slowed half as much | tar runs down the neck; a wide black pool | dull glass, something thick |
+| III B | Headache | Whoever is closest to where it breaks, 30 away at most, takes 1.3 times its damage on top | a plaster on the bottle; stars around a head | glass on a skull |
 | IV | **Last Orders** | The third bottle is a whole crate: 6 bottles burst in a row, away from the one who threw it | a crate with a burning rag | a crate of glass, then a run of flames |
+
+Arena: a bottle on the head does 40 %, the crate half.
 
 ### Fire
 
@@ -346,47 +350,61 @@ The longer a zombie burns, the less any fire does to it, no matter whose it is (
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Pitch | A burning drop falls for every 60 walked: a trail of small fires | burning drops | dripping and hissing |
-| III | Fire Eater | Every fifth swing is a breath of fire, 138 far | a stream of fire from the mouth | a sharp breath out |
-| IV | **Phoenix Feather** | Killing five burning ones in 4 s lets a bird of fire rise that flies one circle around the owner, 110 away. After that it rests for 2.5 s | a feather of fire in the hand, the bird | a cry, wings |
+| II | Breadcrumbs | A burning drop falls for every 60 walked: a trail of small fires | burning drops | dripping and hissing |
+| II B | Branding Iron | Whoever burns already takes 1.5 times the damage | a glowing iron; embers where it hits | the iron sizzles |
+| III | Fire Eater | Every fifth swing is a breath of fire, 138 far | a bottle on the grip; a stream of fire from the mouth | a sharp breath out |
+| III B | Fire Wheel | Every swing goes all the way around | a small wheel with spokes; a ring of flames around the owner | the flame goes around once |
+| IV | **Phoenix Feather** | Every eighth swing a bird of fire rises that flies one circle around the owner, 110 away | a feather of fire in the hand, the bird | a cry, wings |
 
-Arena: the breath and the bird do half.
+Arena: the breath and the bird do half. The iron does 20 % more to everybody, burning or not, the drops and the wheel make every swing a little harder.
 
 **flaregun**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Signal | Zombies turn towards the flare for 1.5 s | a flare that stands in the air and flickers | a whistle |
-| III | Illumination | Whoever stands in the light of a flare, 120 wide and for 3 s, takes 15 % more from everybody. Two lights at most, they do not add up | a soft red circle of light on the ground | a fuse burning |
-| IV | **Fire Mission** | Two flares within 80 of each other and within 3 s call in 5 shells from off the field | rings where the shells will land | a radio click, whistling, impacts |
+| II | Like Moths | Zombies turn towards the flare for 1.5 s, bosses do not | a moth on the gun; a flare that stands in the air and flickers | a whistle |
+| II B | Sparkler | The flare sticks to the one closest to where it lands and sprays five times, 18 % of its damage each, in 1.25 s | a sparkler in the barrel; sparks that go along with them | spraying sparks |
+| III | Limelight | Whoever stands in the light of a flare, 120 wide and for 3 s, takes 15 % more from everybody. Two lights at most, they do not add up | a spotlight below the barrel; a soft red circle of light on the ground | a fuse burning |
+| III B | Rapid Fire | A third less between two shots, and a round is in after 0.32 s instead of 0.5 s | rounds in three colours, sparks in the same | a rocket that whistles off |
+| IV | **Fire Mission** | Every third flare calls in 5 shells from off the field | rings where the shells will land | a radio click, whistling, impacts |
 
-Arena: the light changes nothing, the shells do a fifth.
+Arena: nobody runs to a light and the light changes nothing, both make the flare burn 10 % hotter instead. The sparkler does 40 %, the shells a fifth.
 
 **sprayer**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Sticky Mix | It wets for 4 s: whoever is wet burns twice as long, whoever lights them | dark, shining zombies | a gurgle |
-| III | Pressure | Letting go for 1 s builds up pressure: then 16 shots of a jet, twice as far | a gauge on the tank, its needle trembles | a valve |
-| IV | **Hellhound** | Three streams that turn towards zombies by themselves, wet ones first | three nozzles shaped like dog heads | three voices that snarl |
+| II | Slow Burn | It wets for 4 s: whoever is wet burns twice as long, whoever lights them | a candle on the tank; dark, shining zombies | a thick gurgle |
+| II B | Caramel | Every tenth shot is caramel that holds whoever it hits for 0.5 s, bosses for a share of it | golden drops that hang from the nozzle; a puddle of caramel around the feet | a sticky smack |
+| III | Geyser | Letting go for 1 s builds up pressure: then 16 shots of a jet, twice as far and 1.45 times as hard | a gauge on the tank, its needle trembles | a valve |
+| III B | Watering Can | Three streams side by side, each with 45 % of the damage | the rose of a watering can at the nozzle | three hisses, one above the other |
+| IV | **Hellhound** | The flames turn towards zombies by themselves, 95 far | three nozzles shaped like dog heads | three voices that snarl |
+
+Arena: wet clothes do nothing, the flames do 12 % more instead. The three streams do 75 % each.
 
 **flamer**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Backdraft | Whoever dies while burning, with the flamer in the hand of its owner, flares up and lights up to 6 within 66, every 0.25 s at most | a ball of fire where they fell | a gulp of air |
-| III | Blue Flame | Held on the same one for 1 s it turns blue: 30 % further and 60 % harder for as long as it stays on somebody | a blue core that gets longer | the roar becomes a hiss |
-| IV | **Dragon's Lung** | As many shots without a pause as the tank holds end with a wall of fire that walks 250 ahead | a tank with ribs that move; a wall of flames across | a long breath, the roar of the wall |
+| II | Wildfire | Whoever dies while burning, with the flamer in the hand of its owner, flares up and lights up to 6 within 66, every 0.25 s at most | a ball of fire where they fell | a gulp of air |
+| II B | Fire Lance | The flame reaches 210 and strays little | the point of a lance; a long thin flame | a higher, thinner roar |
+| III | Blue Flame | Held on the same one for 1 s it turns blue: 1.7 times the damage for as long as it stays on somebody | a blue core | the roar becomes a hiss |
+| III B | Firewall | The flames push 13 times as hard | a piece of a brick wall; waves that run ahead | a deeper roar with a thump |
+| IV | **Dragon's Lung** | The last shot of the tank is a wall of fire that walks 250 ahead | a tank with ribs that move; a wall of flames across | a long breath, the roar of the wall |
 
-Arena: the flame turns blue after a second of steady fire, whoever it hits. The wall does half.
+Arena: nobody is there to spread to, so the wildfire burns 12 % hotter instead. The flame turns blue after a second of steady fire, whoever it hits. The wall does half.
 
 **dragon**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Young Dragon | Two balls circle around each other: one shot, twice as wide, that hits everybody once on its way | two balls like a double helix | a pair of roars |
-| III | Hoard | Whoever dies in the napalm of its owner gives a shot back, every 0.3 s at most | a coin of fire that flies back | a coin |
+| II | Big Mouth | Two balls circle around each other: one shot, twice as wide, that hits everybody once on its way | big lips; two balls like a double helix | a pair of roars |
+| II B | Heartburn | The first one it hits takes 1.7 times the damage | a heart that glows through the scales; a small, white-hot ball | a dull thud with a hiss |
+| III | Hoard | Every third kill gives a shot back | coins below the belly; one that flies back | a coin |
+| III B | Cold Feet | Whoever stands within 70 of a hit runs away for 1.2 s, bosses do not | two blue footprints; drops of sweat fly off whoever runs | a squeal that gets higher |
 | IV | **Ancient One** | Every sixth shot is the dragon itself: it winds from zombie to zombie for 2 s and leaves napalm behind | a dragon of fire with a body of flames | a deep roar |
+
+Arena: nobody runs away, so Cold Feet pushes 1.8 times as hard instead. Hoard and Heartburn make every shot harder, Big Mouth a little.
 
 ### Magic
 
@@ -864,7 +882,7 @@ What several packages need and what is therefore built centrally: numbers per le
 
 ## Two forms to choose from
 
-A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, smg, shotgun, rifle, launcher, minigun, bat, sledge, chainsaw, sword, machete, katana, shuriken, kunai, axe, fuma, bow, wand, skullstaff, soulstorm, claws, scythe and the four shields. Every other weapon has one form per level, and nothing about it changes.
+A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: every weapon except hammer, trap and defib. Those have one form per level, and nothing about them changes.
 
 ### A choice at a glance
 
@@ -952,11 +970,12 @@ To look at all five of a weapon at once: `SHEET=smg OUT=<folder> npx playwright 
 
 | Field | For | Example |
 |---|---|---|
-| `often` | every so many attacks, or the occasion: `kill`, `hit`, `miss`, `reload`, `second` reload, `loaded`, `walking`, `back`wards, `still`, for shields `perfect`, `letgo`, `breaks` | Hornet: 10, Longinus: `still` |
+| `often` | every so many attacks, or the occasion: `kill`, `hit`, `miss`, `reload`, `second` reload, `loaded`, `walking`, `back`wards, `still`, `burning`, for shields `perfect`, `letgo`, `breaks` | Hornet: 10, Longinus: `still` |
 | `kills` | every so many kills | Butcher's Waltz |
 | `after` | attacks in a row before it begins | Sewing Machine |
 | `wait` | seconds of waiting, standing still or holding something up first | Deep Breath |
 | `hit`, `extra`, `deals` | damage of this attack, on top of it, and of what is no share of an attack | Grand Opening, Popcorn |
+| `burns` | fire: damage per second, and for how long. Both, never one alone | Slow Burn |
 | `rate`, `next` | faster meanwhile, and the share of the wait for the next attack that is left | Hot Feet; Next, Please |
 | `push` | factor on how hard it pushes back | Headwind |
 | `walk` | factor on the walking speed as long as the occasion lasts; `move` is the speed while drawing | Reverse Gear |
@@ -1015,8 +1034,6 @@ Every group is one name for all of its files, and nobody else writes there:
 
 | Group | Weapons still with one form |
 |---|---|
-| `fire` | flamer, torch, flaregun, sprayer, molotov, dragon |
-| `hunt` | crossbow, tribow |
 | `support` | hammer, trap, defib |
 
 - A group owns `src/sim/levels/<group>.ts`, `src/render/levels/<group>.ts`, `src/i18n/levels/en/<group>.ts` and `de/<group>.ts`, `tools/icons/drawings/levels_<group>.py`, its icons, and `tests/unit/levels/<group>.test.ts`. One agent per group, never two.
