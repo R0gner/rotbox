@@ -690,7 +690,7 @@ export const de: Messages = {
   },
 
   menu: {
-    pause: 'Pause', whose: (who) => `Menü von ${who}`, device: 'Spielen mit', resume: 'Weiter', shake: 'Wackeln', fps: 'FPS-Anzeige', fullscreen: 'Vollbild', noFullscreen: 'Das erlaubt der Browser nur mit einem Klick oder einer Taste. F11 geht auch.', homeScreen: 'Für das ganze Display: diese Seite in Safari öffnen, auf Teilen tippen, dann auf „Zum Home-Bildschirm“, und das Spiel von dort starten.', toTitle: 'Hauptmenü',
+    pause: 'Pause', whose: (who) => `Menü von ${who}`, device: 'Spielen mit', resume: 'Weiter', shake: 'Wackeln', fps: 'FPS-Anzeige', ping: 'Latenz', lanHost: 'Lokaler Host', transport: { 'lan-host': 'Host (lokal)', 'lan-peer': 'LAN', relay: 'Relay', server: 'Server' }, fullscreen: 'Vollbild', noFullscreen: 'Das erlaubt der Browser nur mit einem Klick oder einer Taste. F11 geht auch.', homeScreen: 'Für das ganze Display: diese Seite in Safari öffnen, auf Teilen tippen, dann auf „Zum Home-Bildschirm“, und das Spiel von dort starten.', toTitle: 'Hauptmenü',
     on: 'an', off: 'aus', again: 'Nochmal', others: 'Andere Charaktere',
   },
 

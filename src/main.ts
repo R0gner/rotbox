@@ -27,7 +27,8 @@ import { BROWSE_KEYS, SHOWCASE_KEY, Showcase } from './showcase/showcase';
 import { trackAfter, trackFor, type Scene, type Situation } from './music';
 import { canShare, couldFill, fillScreen, isApp, isPhone, noKeyboardLeft, onTouch, stepsBack } from './phone';
 import { stepVolume, VOLUME_STEPS, type Bus } from './mixer';
-import { NetGame, webSocketConnect } from './net/client';
+import { NetGame } from './net/client';
+import { lanConnect } from './net/lan';
 import { CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen, normalizeCode, readSettings, type BotChoice, type ClientMessage, type ErrorCode, type MatchSettings, type Profile } from './net/protocol';
 import { Renderer } from './render/renderer';
 import { PLAYER_CSS, paint } from './colors';
@@ -137,7 +138,7 @@ async function boot(): Promise<void> {
   let invited = company ? '' : normalizeCode(location.hash.slice(1));
   let letters = '', cursor = 0;
   let debug = stress > 0, simMs = 0, drawMs = 0, fps = 60;
-  let showFps = store.get('fps') === '1', frames = 0, framesSince = last;
+  let showFps = store.get('fps') === '1', showPing = store.get('ping') === '1', lanHost = store.get('lan') !== '0', frames = 0, framesSince = last;
   const limiter = new FrameLimiter();
   /** Keys on display in the settings, and the action that waits for a new one */
   let editing: LayoutId = 'keyboard', asking: Action | null = null;
@@ -630,7 +631,10 @@ async function boot(): Promise<void> {
     waiting = [];
     attempt = code ? joinGame : createGame;
     let hosting = false;
-    const game: NetGame = new NetGame(webSocketConnect(url, Number(query.get('lag')) || 0), __BUILD__, {
+    const lag = Number(query.get('lag')) || 0;
+    const forceServer = query.has('server') || !lanHost;
+    const hostScore = query.has('hostScore') ? Number(query.get('hostScore')) : undefined;
+    const game: NetGame = new NetGame(lanConnect(url, { lag, forceServer, hostScore }), __BUILD__, {
       seats: () => {
         while (waiting.length && joined.length < game.own.length) joined.push(waiting.shift()!);
         if (!game.seats.some(isOpen)) waiting = [];
@@ -960,6 +964,15 @@ async function boot(): Promise<void> {
     debugEl.textContent = '';
     store.set('fps', showFps ? '1' : '0');
   }
+  function togglePing(): void {
+    showPing = !showPing;
+    debugEl.textContent = '';
+    store.set('ping', showPing ? '1' : '0');
+  }
+  function toggleLanHost(): void {
+    lanHost = !lanHost;
+    store.set('lan', lanHost ? '1' : '0');
+  }
   const language = setting('', () => { nextLang(); ui.refresh(); });
   const openSetup: Entry = ['', withPlayer(() => setMode('setup'))], openOnline: Entry = ['', () => setMode('online')], openDev: Entry = ['', () => setMode('dev')];
   const createGame: Entry = ['', withPlayer(() => goOnline(null))], joinGame: Entry = ['', withPlayer(() => { if (isInvited()) goOnline(invited); else enterCode(); })];
@@ -1150,12 +1163,13 @@ async function boot(): Promise<void> {
         [t.settings.back, closeSetup],
         ...botEntries(),
       ];
-      case 'online': return [createGame, joinGame, [t.settings.back, closeOnline]];
+      case 'online': return [createGame, joinGame, [`${t.menu.lanHost}: ${onOff(lanHost)}`, toggleLanHost], [t.settings.back, closeOnline]];
       case 'dev': return [
         [t.dev.lab, withPlayer(() => startLab())],
         openListening,
         openCatalogue,
         [`${t.menu.fps}: ${onOff(showFps)}`, toggleFps],
+        [`${t.menu.ping}: ${onOff(showPing)}`, togglePing],
         [t.settings.back, closeDev],
       ];
       case 'lobby': return [
@@ -1888,11 +1902,19 @@ async function boot(): Promise<void> {
     // Count real frames and update twice per second, so the number stays readable
     frames++;
     if (now - framesSince >= 500) {
-      if (showFps && !debug) debugEl.textContent = `${Math.round((frames * 1000) / (now - framesSince))} FPS`;
+      if (!debug) {
+        const parts: string[] = [];
+        if (showFps) parts.push(`${Math.round((frames * 1000) / (now - framesSince))} FPS`);
+        if (showPing && net) {
+          const ms = net.transport === 'lan-host' ? 0 : Math.round(net.rtt * 1000);
+          parts.push(`${ms} ms · ${t.menu.transport[net.transport]}`);
+        }
+        debugEl.textContent = parts.join(' · ');
+      }
       frames = 0;
       framesSince = now;
     }
-    if (debug) debugEl.textContent = `${fps.toFixed(0)} fps · logic ${simMs.toFixed(1)} ms · graphics ${drawMs.toFixed(1)} ms · ${sim.zn} zombies · ${sim.bn} bullets · ${renderer.effectCount} effects · ${renderer.backend}${net ? ` · ping ${(net.rtt * 1000).toFixed(0)} ms · correction ${net.correction.toFixed(1)}` : ''}`;
+    if (debug) debugEl.textContent = `${fps.toFixed(0)} fps · logic ${simMs.toFixed(1)} ms · graphics ${drawMs.toFixed(1)} ms · ${sim.zn} zombies · ${sim.bn} bullets · ${renderer.effectCount} effects · ${renderer.backend}${net ? ` · ${net.transport} · ping ${(net.rtt * 1000).toFixed(0)} ms · correction ${net.correction.toFixed(1)}` : ''}`;
   }
 
   await pictures;

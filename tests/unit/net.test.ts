@@ -1262,3 +1262,48 @@ describe('Silent connection loss', () => {
     expect(lines.length).toBe(3);
   });
 });
+
+describe('LAN hosting and low-latency kills', () => {
+  it('dispatches kill events immediately on snapshot arrival without duplicates and hides dead zombies right away', () => {
+    const w = new World(80, 0), a = w.client();
+    a.net.create(1); w.run(0.3); a.net.send({ t: 'start' }); w.run(0.8);
+    const s = w.room.sim!;
+    s.god = true;
+    s.toSpawn = 0;
+    s.zn = 0;
+    s.spawnZombie(0, s.players[0]!.x + 80, s.players[0]!.y, 0);
+    const targetId = s.zid[0]! & 0xffff;
+    w.run(0.4);
+    expect(a.net.sim!.zn).toBe(1);
+
+    const killedAt = w.ms;
+    s.hurtZombie(0, 9999, 100, 0, 0, false, false);
+    let seenKillAt = -1;
+    let bodyHiddenAt = -1;
+    w.run(0.4, () => {
+      if (seenKillAt < 0 && a.events.some((e) => e.t === 'kill' && e.id === targetId)) seenKillAt = w.ms - killedAt;
+      if (bodyHiddenAt < 0 && a.net.sim!.zn === 0) bodyHiddenAt = w.ms - killedAt;
+    });
+    expect(seenKillAt).toBeGreaterThanOrEqual(0);
+    expect(seenKillAt).toBeLessThan(110);
+    expect(bodyHiddenAt).toBeGreaterThanOrEqual(0);
+    expect(bodyHiddenAt).toBeLessThan(110);
+    expect(a.events.filter((e) => e.t === 'kill' && e.id === targetId)).toHaveLength(1);
+  });
+
+  it('Room.save and Room.restore continue the match after a LAN host drops', () => {
+    const w = new World(20), a = w.client(asBot), b = w.client(asBot);
+    a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(2);
+    const saved = JSON.parse(JSON.stringify(w.room.save()));
+    const restored = Room.restore(saved, () => 9999, PAUSE_SECONDS, 'token0');
+    const msgs: string[] = [];
+    const linkB: Link = { backlog: 0, fast: true, send: (d) => { if (typeof d === 'string') msgs.push(d); } };
+    const resumedB = restored.resume(linkB, 'token1');
+    expect(resumedB?.own).toEqual([1]);
+    expect(msgs.some((m) => m.includes('"t":"run"'))).toBe(true);
+    const linkD: Link = { backlog: 0, fast: true, send: () => {} };
+    const joinedD = restored.join(linkD, 'tokenD', 1);
+    expect(joinedD).not.toBe('full');
+    if (joinedD !== 'full') expect(joinedD.own).toEqual([0]);
+  });
+});

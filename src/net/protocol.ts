@@ -111,9 +111,9 @@ export type Seat = 'here' | 'remote' | 'away' | 'bot' | 'empty';
 export const isOpen = (s: Seat): boolean => s === 'empty' || s === 'bot';
 
 export type ClientMessage =
-  | { t: 'create'; players: number; chars?: CharacterId[]; profiles?: Profile[]; build: string }
-  | { t: 'join'; code: string; players: number; chars?: CharacterId[]; profiles?: Profile[]; build: string }
-  | { t: 'resume'; token: string; build: string }
+  | { t: 'create'; players: number; chars?: CharacterId[]; profiles?: Profile[]; build: string; hostScore?: number }
+  | { t: 'join'; code: string; players: number; chars?: CharacterId[]; profiles?: Profile[]; build: string; hostScore?: number }
+  | { t: 'resume'; token: string; build: string; hostScore?: number }
   /** Out of the lobby of Couchgames: first of all, and whenever something about the group has changed. The browser sends it by itself. */
   | ({ t: 'visit'; build: string } & Visit)
   | { t: 'add'; char?: CharacterId; profile?: Profile }
@@ -257,7 +257,7 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
     case 'swing': w.u8(e.player); w.u8(WEAPON_IDS.indexOf(e.weapon)); w.u8(Math.min(255, e.hits)); w.u8(e.mode ?? 0); break;
     case 'form': w.u8(SOURCE[e.of]); w.u8(e.tier | (e.seen ? 128 : 0)); w.u8(e.kind); w.coord(e.x); w.coord(e.y); w.angle(e.a); w.u8(e.n); w.i8(e.player); break;
     case 'dealt': w.u8(e.player); w.coord(e.x); w.coord(e.y); w.u16(Math.min(65535, e.dmg)); w.u8(e.how); break;
-    case 'kill': w.coord(e.x); w.coord(e.y); w.angle(e.a); w.u8(e.type); w.u16(Math.min(65535, e.force)); break;
+    case 'kill': w.u16(e.id ?? 0); w.coord(e.x); w.coord(e.y); w.angle(e.a); w.u8(e.type); w.u16(Math.min(65535, e.force)); break;
     case 'explosion': w.coord(e.x); w.coord(e.y); w.u16(e.r); w.u8(e.acid ? 1 : 0); break;
     case 'spit': case 'splash': case 'chip': case 'trophy': w.coord(e.x); w.coord(e.y); break;
     case 'tool': w.u8(e.player); w.u8(WEAPON_IDS.indexOf(e.weapon)); w.coord(e.x); w.coord(e.y); break;
@@ -311,7 +311,7 @@ function readEvent(r: Reader): GameEvent {
       return { t, of, tier: tier & 127, kind: r.u8(), x: r.coord(), y: r.coord(), a: r.angle(), n: r.u8(), player: r.i8(), seen: tier > 127 };
     }
     case 'dealt': return { t, player: r.u8(), x: r.coord(), y: r.coord(), dmg: r.u16(), how: r.u8() as HitKind };
-    case 'kill': return { t, x: r.coord(), y: r.coord(), a: r.angle(), type: r.u8(), force: r.u16() };
+    case 'kill': return { t, id: r.u16(), x: r.coord(), y: r.coord(), a: r.angle(), type: r.u8(), force: r.u16() };
     case 'explosion': return { t, x: r.coord(), y: r.coord(), r: r.u16(), acid: r.u8() === 1 };
     case 'spit': case 'splash': case 'chip': case 'trophy': return { t, x: r.coord(), y: r.coord() };
     case 'tool': return { t, player: r.u8(), weapon: WEAPON_IDS[r.u8()]!, x: r.coord(), y: r.coord() };

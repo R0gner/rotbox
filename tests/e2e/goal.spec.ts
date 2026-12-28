@@ -119,9 +119,9 @@ async function online(browser: Browser, path: string, bend: { phase: number }, s
 
 test('online the host decides, the others see what they are waiting for and are asked before they leave', async ({ browser }) => {
   const SHOP = 2, GOAL = 3, bend = { phase: -1 }, byHost: string[] = [], byGuest: string[] = [];
-  const a = await online(browser, '/', bend, byHost);
+  const a = await online(browser, '/?server=1', bend, byHost);
   await createOnline(a);
-  const b = await online(browser, `/#${(await state(a)).code}`, bend, byGuest, 1);
+  const b = await online(browser, `/?server=1#${(await state(a)).code}`, bend, byGuest, 1);
   await joinOnline(b, 0);
   await mode(b).toBe('lobby');
   await a.locator('#lobbyList [data-i="0"]').click();

@@ -92,6 +92,16 @@ describe('The exact values', () => {
 });
 
 describe('The small picture', () => {
+  it('of a shield has a knight who blocks and strikes back', () => {
+    for (const id of ['buckler', 'kite', 'spiked', 'tower'] as const) {
+      const s = new PreviewScene(id, 2);
+      for (let round = 0; round < 2; round++) {
+        const seen = new Set<string>();
+        while (s.tick()) for (const e of s.sim.events) seen.add(e.t);
+        expect([...seen], id).toEqual(expect.arrayContaining(['block', 'swing', 'hit']));
+      }
+    }
+  });
   for (const id of forked) it(`${id}: every way hits somebody and shows what is special about it, every time`, () => {
     for (const rung of [2, 3, 4].flatMap((tier) => formsOf(id, tier))) {
       const s = new PreviewScene(id, rung), at = `${id} ${rung}`, { seconds } = s.scene;
