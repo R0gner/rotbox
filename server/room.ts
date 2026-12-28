@@ -665,7 +665,7 @@ export class Room {
 
   // ── Checkpointing (for LAN host failover) ────────────────────────
 
-  save(): SavedRoom {
+  saveHeader(simData: unknown | null): SavedRoom {
     const idxOf = (m: Member | null) => (m ? this.members.indexOf(m) : -1);
     return {
       code: this.code,
@@ -677,18 +677,27 @@ export class Room {
       shopTicks: this.shopTicks,
       counted: this.counted,
       chars: [...this.chars],
-      settings: structuredClone(this.settings),
+      settings: this.settings,
       settled: this.settled,
       pause: this.pause ? { memberIdx: idxOf(this.pause.member), pid: this.pause.pid, left: this.pause.left, open: this.pause.open } : null,
       barred: this.barred ? { memberIdx: idxOf(this.barred.member), pid: this.barred.pid, by: this.barred.by, left: this.barred.left } : null,
       members: this.members.map((m) => ({
-        token: m.token, own: [...m.own], profiles: structuredClone(m.profiles), people: [...m.people], awayFor: m.awayFor, idle: m.idle,
+        token: m.token, own: [...m.own], profiles: m.profiles, people: [...m.people], awayFor: m.awayFor, idle: m.idle,
       })),
-      sim: this.sim ? JSON.parse(JSON.stringify(saveSim(this.sim))) : null,
+      sim: simData,
     };
   }
 
+  save(): SavedRoom {
+    const raw = this.saveHeader(this.sim ? saveSim(this.sim) : null);
+    return JSON.parse(JSON.stringify(raw)) as SavedRoom;
+  }
+
   static restore(saved: SavedRoom, makeSeed: () => number, pauseSeconds = PAUSE_SECONDS, dropToken?: string): Room {
+    return Room.restoreWithSim(saved, saved.sim ? loadSim(saved.sim) : null, makeSeed, pauseSeconds, dropToken);
+  }
+
+  static restoreWithSim(saved: SavedRoom, sim: Sim | null, makeSeed: () => number, pauseSeconds = PAUSE_SECONDS, dropToken?: string): Room {
     const room = new Room(saved.code, makeSeed, pauseSeconds);
     room.seed = saved.seed;
     room.match = saved.match;
@@ -700,7 +709,7 @@ export class Room {
     room.settings = readSettings(saved.settings);
     room.settled = saved.settled;
     room.bots = new Bots(saved.seed);
-    room.sim = saved.sim ? loadSim(saved.sim) : null;
+    room.sim = sim;
     const mapIdx = new Map<number, Member>();
     saved.members.forEach((m, i) => {
       if (!room.sim && m.token === dropToken) return;
