@@ -655,6 +655,29 @@ test('fits on small and large screens with one to four players', async ({ page }
   }
 });
 
+for (const lang of ['de', 'en']) test(`a keyboard next to controllers: what its buttons do can be read in full (${lang})`, async ({ page }) => {
+  await fakePads(page);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  for (const pads of [1, 2, 3]) {
+    await page.goto(`/?seed=5&lang=${lang}`);
+    await expect(page.locator('body')).toHaveClass(/loaded/);
+    await seats(page);
+    await page.evaluate((n) => { (window as any).padCount = n; }, pads);
+    for (let i = 0; i < pads; i++) await press(page, i, 0);
+    await expect(page.locator('#slots .slot.on')).toHaveCount(pads + 1);
+    await startLocal(page);
+    await openShop(page);
+    await expect(page.locator('#shop .deal [data-buy]')).toHaveCount(pads + 1);
+    // Locked and with the details open the words are others
+    for (const other of [false, true]) for (const width of [1920, 1600, 1280]) {
+      await page.setViewportSize({ width, height: width * 9 / 16 });
+      if (other && width === 1920) { await page.locator('.col:first-child .deal [data-lock]').click(); await page.locator('.col:first-child .deal [data-details]').click(); }
+      await frames(page);
+      expect.soft(await page.locator('.deal button > span, .foot span').evaluateAll((all) => all.filter((e) => e.checkVisibility() && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent)), `${pads + 1} at ${width}${other ? ', locked, details' : ''}`).toEqual([]);
+    }
+  }
+});
+
 /** Many different items, a stat at its limit, one that has got worse and the longest names */
 async function dress(page: Page): Promise<void> {
   await page.evaluate(() => {
