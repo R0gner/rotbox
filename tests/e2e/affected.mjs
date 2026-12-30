@@ -7,6 +7,8 @@ const LAYOUT = ['viewport', 'phone', 'icons', 'characters', 'levels', 'forms'];
 const ONLINE = ['online', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena', 'idle'];
 /** [files, specs without .spec.ts] */
 export const TABLE = [
+  // Before the line for all other tools: the page is built with it
+  [/^tools\/effects\/packs\.mjs$/, ['effects', 'soundlab', 'music']],
   // Nothing that a browser shows
   [/^(docs|tools)\/|\.md$|^LICENSE$|^\.github\/|^\.gitignore$|^scripts\/|^tests\/unit\/|^vitest\.config\.ts$/, []],
   // A changed spec runs itself, see affected()
@@ -30,7 +32,7 @@ export const TABLE = [
   [/^src\/render\//, ['draws', 'crates', 'drop', 'field', 'coins', 'spoils', 'bosses', 'lab', 'characters', 'levels']],
   [/^src\/graphics\.ts$/, ['draws', 'local', 'viewport']],
 
-  [/^src\/(audio|mixer|sounds|synth|voices)\.ts$|^src\/music(\.ts|\/)/, ['autoplay', 'music', 'soundlab', 'settings']],
+  [/^src\/(audio|mixer|sounds|synth|voices|effectfiles|effectprint|virtual\.d)\.ts$|^src\/effects\/|^src\/music(\.ts|\/)/, ['autoplay', 'effects', 'music', 'soundlab', 'settings']],
   [/^src\/soundlab/, ['soundlab', 'controller', 'phone', 'viewport', 'icons']],
 
   [/^src\/catalogue\./, ['catalogue', 'controller', 'phone', 'viewport', 'icons']],

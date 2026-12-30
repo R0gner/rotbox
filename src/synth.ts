@@ -17,7 +17,7 @@ export const PLATE = [1, 1.58, 2.24, 2.92, 4.16] as const;
 
 const NOISE_SECONDS = 2;
 let noise: AudioBuffer | null = null;
-function noiseOf(rate: number): AudioBuffer {
+export function noiseOf(rate: number): AudioBuffer {
   if (noise?.sampleRate === rate) return noise;
   noise = new AudioBuffer({ length: rate * NOISE_SECONDS, sampleRate: rate });
   const d = noise.getChannelData(0);

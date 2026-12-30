@@ -105,7 +105,7 @@ test('in the arena it is quiet before a round, changes with the ring, and the me
 
 test('the game starts without waiting for the music, and plays without it', async ({ page }) => {
   let ask = 0;
-  await page.route(/\.ogg/, async (route) => { ask++; await route.abort(); });
+  await page.route(/\/(?!effects-)[^/]*\.ogg/, async (route) => { ask++; await route.abort(); });
   await open(page);
   await startLocal(page);
   await expect.poll(() => ask).toBe(5); // every piece of the menu is tried

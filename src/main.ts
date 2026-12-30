@@ -1724,6 +1724,15 @@ async function boot(): Promise<void> {
     }
   }
 
+  // ── Sound ────────────────────────────────────────────────────────
+
+  /** The weapons and abilities that are going to be heard: of the game, or of the characters chosen for the next one */
+  function carried(): string[] {
+    if (!demo) return sim.players.flatMap((p) => [...p.weapons, ...p.abilities].map((w) => w.id));
+    const chosen = net ? net.chars : [...choices(), ...team().map((b) => b.char)];
+    return chosen.flatMap((c) => { const { weapons, abilities } = CHARACTERS[toCharacter(c)]; return [...weapons, ...abilities]; });
+  }
+
   // ── Music ────────────────────────────────────────────────────────
 
   /** When there was last somebody to fight in the lab. The music does not change with every single enemy. */
@@ -1994,6 +2003,7 @@ async function boot(): Promise<void> {
       }
       frames = 0;
       framesSince = now;
+      sound.needs(carried());
     }
     if (debug) debugEl.textContent = `${fps.toFixed(0)} fps · logic ${simMs.toFixed(1)} ms · graphics ${drawMs.toFixed(1)} ms · ${sim.zn} zombies · ${sim.bn} bullets · ${renderer.effectCount} effects · ${renderer.backend}${net ? ` · ${net.computes} · ping ${(net.rtt * 1000).toFixed(0)} ms · correction ${net.correction.toFixed(1)}` : ''}`;
   }
@@ -2011,12 +2021,13 @@ async function boot(): Promise<void> {
   // Read access for automated tests
   Object.assign(window, { __ROTBOX__: {
     get sim() { return sim; }, get mode() { return mode; }, get net() { return net; }, get perf() { return { fps, simMs, drawMs, backend: renderer.backend }; },
-    get music() { return sound.tracks.state; }, get tracks() { return sound.tracks; }, get soundlab() { return soundLab.state; },
+    get music() { return sound.tracks.state; }, get tracks() { return sound.tracks; }, get soundlab() { return soundLab.state; }, get effects() { return sound.effects; },
     at: (pid: number) => renderer.onScreen(pid),
   } });
   document.body.classList.add('loaded');
   // In a frame with allow="autoplay" the browser may allow it right away, otherwise the first input does it
   if (!document.hidden) sound.unlock();
+  sound.needs(carried());
   requestAnimationFrame(frame);
   company?.ready();
 }

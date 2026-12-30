@@ -152,7 +152,7 @@ describe('Effects', () => {
   });
 });
 
-const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+const settle = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
 
 describe('Playing', () => {
   it('nothing happens and nothing breaks before the first input', () => {
@@ -212,6 +212,7 @@ describe('Playing', () => {
     expect(made).toBe(0);
     s.toggle();
     s.play(EVERY.filter((e) => e.t === 'shot'));
+    await settle();
     expect(made).toBeGreaterThan(0);
   });
 

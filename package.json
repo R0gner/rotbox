@@ -19,6 +19,7 @@
     "measure": "node scripts/measure.mjs",
     "same": "node scripts/same.mjs",
     "test:e2e": "playwright test",
+    "effects": "node tools/effects/build.mjs",
     "release": "bash scripts/release.sh"
   },
   "dependencies": {
