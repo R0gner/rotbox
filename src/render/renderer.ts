@@ -1167,14 +1167,13 @@ export class Renderer {
       g.poly([x + fx * 37, y + fy * 37, x + fx * 30 - fy * 5, y + fy * 30 + fx * 5, x + fx * 30 + fy * 5, y + fy * 30 - fx * 5]).fill({ color: col, alpha: 0.9 * see });
     };
     // Everything around them turns with them, in here and in looks/ and levels/: while they are drawn, `face` is where they look in this
-    // picture, and a weapon is loaded and a storm turned as far as it is by now. Nothing else runs meanwhile, and afterwards they are what the rules have made of them.
+    // picture, a weapon is loaded as far as it is by now, and a bullet storm has turned as far. Nothing else runs meanwhile, and afterwards they are what the rules have made of them.
     sim.players.forEach((p, i) => {
       const { face, reload, reload2, storm } = p, was = sim.before[p.id];
       p.face = this.views[i]!.face;
       p.reload = leftOf(reload, was?.reload, this.part);
       p.reload2 = leftOf(reload2, was?.reload2, this.part);
-      // A storm turns with the time that is left of it
-      if (storm > 0) p.storm = storm + (1 - this.part) * TICK;
+      p.storm = leftOf(storm, was?.storm, this.part);
       try { draw(p, i); } finally { p.face = face; p.reload = reload; p.reload2 = reload2; p.storm = storm; }
     });
     for (const { x, y, left, soul } of this.damaged) {
