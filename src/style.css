@@ -706,6 +706,9 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 }
 /* Several players next to each other have little room each */
 .col:not(:only-child) { container: col / inline-size; }
+/* Four next to each other on a TV: two keys that do the same leave no room for the word next to them */
+@container col (max-width: 500px) { .deal .also { display: none; } }
+@container col (max-width: 420px) { .deal { --lock: 109px; --details: 102px; } .deal > * { gap: 5px; padding: 0 3px; } }
 @container col (max-width: 330px) {
   .col nav button { padding: 4px 2px; font-size: 11px; } nav kbd { flex: none; font-size: 10.5px; }
   .offer { column-gap: 7px; padding: 0 6px; } body .offer.offer > em { --icon: 32px; } .offer .what { column-gap: 5px; } .offer b { font-size: 13px; } .offer small { font-size: 11px; } .offer p { gap: 2px 3px; } .offer p i { padding: 0 4px; font-size: 11px; } .offer.useless strong { font-size: 11px; }
