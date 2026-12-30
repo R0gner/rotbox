@@ -10,17 +10,18 @@ import { shieldOf } from '../sim/kits/shield';
 import { SOURCES } from '../sim/tally';
 import type { Zone } from '../sim/units';
 import { isTool } from '../sim/tools';
-import { akimbo, heldSlot, reloadOf, tumbling, windupStrength, type GameEvent, type Player, type Sim } from '../sim/sim';
+import { TICK, airTime, akimbo, angleDiff, heldSlot, reloadOf, tumbling, turns, windupStrength, type Before, type GameEvent, type Player, type Sim } from '../sim/sim';
 import { stabEffect } from './looks/ninja';
 import { ABILITY_LOOKS, BROKEN_LOOKS, BULLET_LOOKS, EVENT_LOOKS, EVERY_FRAME, LOOKS, SHOT_LOOKS, STRIKE_LOOKS, UNIT_LOOKS, ZONE_LOOKS } from './looks';
 import { blastRadius, pinOf } from '../sim/levels/heavy';
 import { LEVEL_ZONES, gearOf, looksOf, ofMode, tierOf, weaponPicture } from './levels';
-import { CHILLED, SLOWED, drawStatus } from './status';
+import { CHILLED, SLOWED, drawStatus, type Flight } from './status';
 import { unitLevel } from '../sim/levels';
 import type { Held } from '../sim/content';
 import { rungOf, tierIn } from '../sim/rung';
-import { FIRE_ZONES, burning, burst, flying, kindle } from './fire';
+import { FIRE_ZONES, burning, burst, flying, kindle, type Spread } from './fire';
 import { drawBolts, twitch } from './shock';
+import { Turns } from './turns';
 import { S, buildAtlas, buildCone, type Atlas } from './atlas';
 import { ARM, WEAPON_ANCHOR } from './draw';
 import { LAYER, elbow, extraAt, extraTexture, gunHands, hasHead, type Extra } from './figure';
@@ -63,11 +64,22 @@ function stunt(p: Player): 'ram' | 'tumble' | 'getUp' | null {
   return p.roll > 0 ? 'getUp' : null;
 }
 
+/** What is left of a time that runs out, between the last two steps. was: before the last one, undefined: nobody knows, or it is blended already */
+function leftOf(now: number, was: number | undefined, part: number): number {
+  now = Math.max(0, now);
+  if (was === undefined || (now <= 0 && was <= 0)) return now;
+  // It has begun in this step
+  const from = was < now ? now + TICK : was;
+  return from + (now - from) * part;
+}
+
 /** Many similar sprites in one draw call. Refilled completely every frame. */
 export class Batch {
   readonly view: ParticleContainer;
   private pool: Particle[] = [];
   private n = 0;
+  /** Nothing is put in brighter than this, 1 = as it is */
+  most = 1;
   constructor(texture: Texture, blend: 'normal' | 'add' = 'normal') {
     this.view = new ParticleContainer({ texture, dynamicProperties: { position: true, vertex: true, rotation: true, uvs: true, color: true } });
     this.view.blendMode = blend;
@@ -77,7 +89,7 @@ export class Batch {
     let p = this.pool[this.n];
     if (!p) this.pool.push((p = new Particle({ texture: t })));
     this.n++;
-    p.texture = t; p.x = x; p.y = y; p.rotation = rot; p.scaleX = sx * K; p.scaleY = sy * K; p.tint = tint; p.alpha = alpha;
+    p.texture = t; p.x = x; p.y = y; p.rotation = rot; p.scaleX = sx * K; p.scaleY = sy * K; p.tint = tint; p.alpha = alpha < this.most ? alpha : this.most;
     p.anchorX = ax; p.anchorY = ay;
   }
   end(): void {
@@ -116,10 +128,14 @@ export interface PlayerView {
   arms: [right: Arm, left: Arm]; body: Sprite; head: Sprite;
   /** Where the hands are: right x, right y, left x, left y. looks/ may change it, the arms follow. */
   hands: [number, number, number, number];
+  /** Where they look in this picture, see looks() */
+  face: number;
   walk: number; lastWeapon: WeaponId | ''; lastTier: number; gear: Sprite[]; note: BitmapText; char: CharacterId; tag: BitmapText | null;
   motion: Motion;
   /** The weapon is held above the body */
   over: boolean;
+  /** How far the two guns of somebody who holds both are thrown back by their shots, 0 to 1 */
+  kick: [number, number];
   /** 1 = head down in a ram */
   ram: number;
   /** Seconds a hop had left at its start, 0 = on the ground */
@@ -185,6 +201,17 @@ export class Renderer {
   time = 0;
   /** Seconds since the last frame, 0 while the game is held */
   passed = 0;
+  /** How much of the way between the last two steps is over in this picture, 0 to 1 */
+  part = 1;
+  /**
+   * Where somebody at this screen aims right now, if it is known: that is newer than the last step, and in every picture another one.
+   * null: nobody says so, then the picture goes from one step to the next
+   */
+  aims: ((p: Player, part: number) => number | null) | null = null;
+  private readonly turns = new Turns();
+  /** Zombies in the air, by id, and how wide burning ground is by now, by its place */
+  readonly aloft = new Map<number, Flight>();
+  readonly spreads = new Map<number, Spread>();
   /** Where the players were drawn in the last frame */
   private drawn: readonly { x: number; y: number }[] = [];
   shakeOn = true;
@@ -292,7 +319,7 @@ export class Renderer {
     this.views.forEach((v) => { const g = v.ribbon.geometry; v.ribbon.destroy(); g.destroy(true); v.note.destroy(); v.tag?.destroy(); });
     this.views = [];
     this.labels.forEach((l) => l.text.destroy());
-    this.fx = []; this.flashes = []; this.labels = []; this.cracks = []; this.shake = 0; this.stampCount = 0;
+    this.fx = []; this.flashes = []; this.labels = []; this.cracks = []; this.shake = 0; this.stampCount = 0; this.aloft.clear(); this.spreads.clear();
     this.cam.init = false;
   }
 
@@ -330,8 +357,8 @@ export class Renderer {
         this.above.addChild(tag);
       }
       const v: PlayerView = {
-        root, feet, weapon: wp, extra, off, arms, hands: [0, 0, 0, 0], body, head, walk: 0, lastWeapon: '', lastTier: 0, gear: [], note, char: p.char, tag,
-        motion: createMotion(), over: false, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
+        root, feet, weapon: wp, extra, off, arms, hands: [0, 0, 0, 0], body, head, face: p.face, walk: 0, lastWeapon: '', lastTier: 0, gear: [], note, char: p.char, tag,
+        motion: createMotion(), over: false, kick: [0, 0], ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
       };
       this.layers(v);
       this.views.push(v);
@@ -615,7 +642,8 @@ export class Renderer {
    * A dive roll seen from above: stretched into the dive, then turning over, squashed, with head and weapon tucked
    * in, and finally landing wide and getting up. Returns how high in the air the body is, 0 to 1.
    */
-  private pose(v: PlayerView, p: Player, x: number, y: number, dt: number): number {
+  private pose(v: PlayerView, p: Player, x: number, y: number, dt: number, was: Before | null | undefined): number {
+    const roll = leftOf(p.roll, was?.roll, this.part), flies = leftOf(airTime(p), was?.air, this.part);
     let turn = 0, sx = 1, sy = 1, air = 0, tucked = false, lean = 0;
     switch (stunt(p)) {
       case 'ram':
@@ -625,7 +653,7 @@ export class Renderer {
         break;
       case 'tumble': {
         const tier = p.abilities.find((a) => a.id === 'roll')?.tier ?? 1;
-        const k = Math.min(1, Math.max(0, 1 - (p.roll - ROLL.recovery) / rollTumble(tier))), wave = Math.sin(k * Math.PI * 2);
+        const k = Math.min(1, Math.max(0, 1 - (roll - ROLL.recovery) / rollTumble(tier))), wave = Math.sin(k * Math.PI * 2);
         air = Math.sin(k * Math.PI);
         turn = p.dashA - p.face + k * Math.PI * 2;
         sx = 1 + 0.4 * wave; sy = 1 - 0.22 * wave;
@@ -634,15 +662,15 @@ export class Renderer {
         break;
       }
       case 'getUp': {
-        const k = p.roll / ROLL.recovery;
+        const k = Math.min(1, roll / ROLL.recovery);
         sx = 1 - 0.2 * k; sy = 1 + 0.22 * k;
         break;
       }
     }
     // How long a hop takes is only known by looking at how it began
-    v.hop = hopping(p) ? Math.max(v.hop, p.fly, p.form) : 0;
+    v.hop = flies > 0 ? Math.max(v.hop, flies) : 0;
     if (v.hop) {
-      air = Math.sin(Math.min(1, Math.max(0, 1 - Math.max(p.fly, p.form) / v.hop)) * Math.PI);
+      air = Math.sin(Math.min(1, Math.max(0, 1 - flies / v.hop)) * Math.PI);
       sx = sy = 1 + 0.42 * air;
     }
     // A hop goes up steeply: over a wall, not through it
@@ -808,10 +836,13 @@ export class Renderer {
   render(sim: Sim, alpha: number, dt: number, paints = true): void {
     this.time += dt;
     this.passed = dt;
+    this.part = alpha;
+    this.turns.begin(dt);
     const A = this.atlas, lerp = (a: number, b: number) => a + (b - a) * alpha;
     this.addViews(sim);
     const pos = sim.players.map((p) => ({ x: lerp(p.px, p.x) + p.ex, y: lerp(p.py, p.y) + p.ey }));
     this.drawn = pos;
+    sim.players.forEach((p, i) => { this.views[i]!.face = this.looks(sim, p); });
     const view = this.view = this.root ? this.fixed() : this.camera(sim, pos, dt);
 
     this.shadows.begin(); this.zombies.begin(); this.things.begin(); this.fxBatch.begin(); this.glow.begin(); this.lights.begin();
@@ -826,7 +857,7 @@ export class Renderer {
       if (x < view.l - edge || x > view.r + edge || y < view.t - edge || y > view.b + edge) continue;
       if (type === Z_DIGGER && drawDigger(this, sim, i, x, y)) continue;
       if (type === Z_EGG) { drawEgg(this, sim, i, x, y); continue; }
-      const rise = sim.zrise[i]!, up = rise > 0 ? Math.max(0.15, 1 - rise / 0.8) : 1, rot = sim.zrot[i]!;
+      const rise = sim.zrise[i]!, up = rise > 0 ? Math.max(0.15, 1 - rise / 0.8) : 1, rot = this.turns.of(sim.zid[i]!, sim.zrot[i]!);
       const flash = sim.zflash[i]! > 0, wind = sim.zstate[i] === 1 ? 1 + 0.07 * Math.sin(this.time * 50) : 1;
       const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * size * (flash ? 1.1 : 1);
       this.shadows.put(A.shadow, x + 5, y + 7, 0, (r / 20) * up);
@@ -878,8 +909,12 @@ export class Renderer {
     }
     for (let i = 0; i < sim.bn; i++) {
       const x = lerp(sim.bpx[i]!, sim.bx[i]!), y = lerp(sim.bpy[i]!, sim.by[i]!), a = Math.atan2(sim.bvy[i]!, sim.bvx[i]!);
+      // Fades at the end of its range instead of vanishing in mid-air. Here for all of them: most levels have a look of their own.
+      const left = (sim.blife[i]! - alpha * TICK + TICK) / sim.bmax[i]!;
+      this.dim(left < 0.2 && !sim.lands(i) ? Math.max(0, left * 5) : 1);
       this.drawBullet(sim, i, x, y, a);
     }
+    this.dim(1);
 
     this.showWounds(sim);
     this.drawPlayers(sim, pos, dt);
@@ -898,6 +933,16 @@ export class Renderer {
     this.renderLight(sim.omen.dark > 0);
     this.paint({ container: this.app.stage });
   }
+
+  /** Where a player looks in this picture: where they aim right now, otherwise between the last two steps like their place, or hands and weapon would go to and fro */
+  private looks(sim: Sim, p: Player): number {
+    const aim = p.stun <= 0 && turns(p) ? this.aims?.(p, this.part) ?? null : null, was = sim.before[p.id];
+    if (aim !== null) return aim;
+    return was ? was.face + angleDiff(p.face, was.face) * this.part : p.face;
+  }
+
+  /** How bright everything is at most that is put into the picture from now on */
+  private dim(most: number): void { this.shadows.most = this.things.most = this.fxBatch.most = this.glow.most = this.lights.most = most; }
 
   private drawBullet(sim: Sim, i: number, x: number, y: number, a: number): void {
     const A = this.atlas, age = 1 - sim.blife[i]! / sim.bmax[i]!, look = BULLET_LOOKS[SOURCES[sim.bsource[i]!] as WeaponId];
@@ -1008,7 +1053,7 @@ export class Renderer {
   private drawPlayers(sim: Sim, pos: { x: number; y: number }[], dt: number): void {
     const g = this.hud;
     if (sim.arena) this.drawRing(sim.arena);
-    sim.players.forEach((p, i) => {
+    const draw = (p: Player, i: number): void => {
       const v = this.views[i]!, { x, y } = pos[i]!;
       const own = this.isOwn(p), hidden = p.vanish > 0, see = hidden ? this.unseen(sim, own) : 1;
       v.root.visible = p.alive;
@@ -1024,7 +1069,7 @@ export class Renderer {
         v.body.texture = art.body; v.head.texture = art.head; v.char = p.char;
         v.off.scale.set(K);
       }
-      const air = this.pose(v, p, x, y, dt);
+      const air = this.pose(v, p, x, y, dt, sim.before[p.id]);
       v.root.alpha = see * (p.invuln > 0 && p.dash <= 0 && p.roll <= 0 && p.ram <= 0 && !hopping(p) && this.time % 0.12 < 0.06 ? 0.45 : 1);
       if (p.moving) v.walk += dt * 13;
       const sw = p.moving ? Math.sin(v.walk) * 7 : 0;
@@ -1058,7 +1103,7 @@ export class Renderer {
       this.reach(v);
       this.wear(v, p);
       if (gun.kind === 'melee' && v.weapon.visible && v.root.visible) this.weaponShadow(v, air, see);
-      if (v.root.visible) this.drawTrail(v, p, x, y, see);
+      if (v.root.visible) this.drawTrail(v, x, y, see);
       this.shadows.put(this.atlas.shadow, x + 5, y + 7, 0, 0.8 - 0.25 * air, 0.8 - 0.25 * air, 0xffffff, see);
       if (p.rage > 0) this.glow.put(this.atlas.glow, x, y, 0, 0.8, 0.8, 0xff4a1a, (0.35 + 0.15 * Math.sin(this.time * 20)) * see);
       // Red edge while the extra damage of an ambush lasts
@@ -1096,6 +1141,15 @@ export class Renderer {
       // Direction arrow
       const fx = Math.cos(p.face), fy = Math.sin(p.face);
       g.poly([x + fx * 37, y + fy * 37, x + fx * 30 - fy * 5, y + fy * 30 + fx * 5, x + fx * 30 + fy * 5, y + fy * 30 - fx * 5]).fill({ color: col, alpha: 0.9 * see });
+    };
+    // Everything around them turns with them, in here and in looks/ and levels/: while they are drawn, `face` is where they look in this
+    // picture, and a weapon is loaded as far as it is by now. Nothing else runs meanwhile, and afterwards they are what the rules have made of them.
+    sim.players.forEach((p, i) => {
+      const { face, reload, reload2 } = p, was = sim.before[p.id];
+      p.face = this.views[i]!.face;
+      p.reload = leftOf(reload, was?.reload, this.part);
+      p.reload2 = leftOf(reload2, was?.reload2, this.part);
+      try { draw(p, i); } finally { p.face = face; p.reload = reload; p.reload2 = reload2; }
     });
     for (const { x, y, left, soul } of this.damaged) {
       // Those of the raised keep the colour of soul fire and have a pale edge
@@ -1121,7 +1175,7 @@ export class Renderer {
     if (v.extra.visible && v.motion.weapon !== 'katana') put(v.extra);
   }
 
-  private drawTrail(v: PlayerView, p: Player, x: number, y: number, see: number): void {
+  private drawTrail(v: PlayerView, x: number, y: number, see: number): void {
     const r = v.trail, m = v.ribbon;
     trail(v.motion, r);
     m.visible = r.alpha > 0.01;
@@ -1130,7 +1184,7 @@ export class Renderer {
     m.tint = v.motion.style?.tint ?? TRAIL_TINT[r.look];
     m.alpha = r.alpha * see;
     m.position.set(x, y);
-    m.rotation = p.face;
+    m.rotation = v.face;
     m.geometry.getBuffer('aPosition').update();
   }
 
@@ -1218,7 +1272,7 @@ export class Renderer {
       c.visible = p.alive && (!hidden || this.isOwn(p));
       if (!c.visible) return;
       const q = pos[i]!;
-      c.position.set(q.x, q.y); c.rotation = p.face; c.scale.set(680 / 512); c.alpha = hidden ? 0.4 : 0.95;
+      c.position.set(q.x, q.y); c.rotation = this.views[i]!.face; c.scale.set(680 / 512); c.alpha = hidden ? 0.4 : 0.95;
       L.put(A.glow, q.x, q.y, 0, 6, 6, 0xffeccc, 0.55);
     });
     this.flashes = this.flashes.filter((f) => {

@@ -140,6 +140,8 @@ export class Showcase {
     this.clicked();
   }
 
+  /** The computer plays for the first player just now */
+  drives(sim: Sim): boolean { return !!this.demo && sim === this.sim; }
   /** What the player of the lab does in this step: what they press, or what the computer does during the demo */
   drive(sim: Sim, own: PlayerInput): PlayerInput {
     if (!this.demo || sim !== this.sim) return own;

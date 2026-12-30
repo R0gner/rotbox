@@ -40,7 +40,7 @@ import { ARENA, BOT_SKILLS, CHARACTERS, GOAL, arenaShare, toCharacter, type Char
 import { openLab, opponents } from './sim/lab';
 import { calms, paceAt } from './sim/levels/bullettime';
 import { loadSim, saveSim } from './sim/save';
-import { BTN_ALL, MODES, Sim, TICK, type GameEvent, type GameSetup, type PlayerInput } from './sim/sim';
+import { BTN_ALL, MODES, Sim, TICK, type GameEvent, type GameSetup, type Player, type PlayerInput } from './sim/sim';
 import type { ShopActions } from './shop';
 import { Touch, isHandheld } from './touch';
 import { OPACITIES, SIZES, readTouch, type TouchSettings } from './touchlayout';
@@ -95,6 +95,7 @@ async function boot(): Promise<void> {
   const pictures = loadIcons(); // while the graphics are being drawn
   const renderer = await Renderer.create(document.getElementById('stage')!, query.get('renderer') === 'webgpu' ? 'webgpu' : 'webgl');
   renderer.shakeOn = store.get('shake') !== '0';
+  renderer.aims = aimOf;
   let graphics = readGraphics(store.get('graphics'), isHandheld() ? HANDHELD_GRAPHICS : DEFAULT_GRAPHICS);
   renderer.setGraphics(graphics);
   ui.sound = (k) => sound.ui(k);
@@ -1908,6 +1909,12 @@ async function boot(): Promise<void> {
   function aimed(d: Device, pid: number, own: PlayerInput): PlayerInput {
     if (d instanceof Pad) return d.assist(sim, pid, own, renderer.inView);
     return d === touch && fingers.help ? touch.assist(sim, pid, own, renderer.inView) : own;
+  }
+  /** Where somebody at this screen aims while the game is going on. null: the steps say it */
+  function aimOf(p: Player, part: number): number | null {
+    if (mode !== 'game' || held() || net?.frozen || covered || net?.bots.has(p.id) || (sim.phase !== 'wave' && sim.phase !== 'cleared')) return null;
+    const all = locals(), i = all.findIndex((l) => l.pid === p.id), own = all[i];
+    return !own || own.device === padMenu.operator || (i === 0 && (autoplay || showcase.drives(sim))) ? null : own.device.looks(p.face, part);
   }
   function readLocal(): PlayerInput[] {
     return locals().map(({ pid, device }, i) => {

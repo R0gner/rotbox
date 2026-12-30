@@ -5,7 +5,7 @@ import type { DeviceKind } from './net/protocol';
 import { PadPrefs, profileOf, readPad, type Model, type PadButton, type PadKey, type PadState, type Profile, type RawPad } from './pads';
 import { AutoAim } from './sim/autoaim';
 import type { Touch } from './touch';
-import { BTN_ABILITY1, BTN_ABILITY2, BTN_ALL, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, type PlayerInput, type Sim } from './sim/sim';
+import { AIMS, BTN_ABILITY1, BTN_ABILITY2, BTN_ALL, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, type PlayerInput, type Sim } from './sim/sim';
 
 /** Labels of the four action buttons: primary weapon, secondary weapon, ability 1, ability 2 */
 export type Labels = readonly [string, string, string, string];
@@ -103,10 +103,24 @@ export abstract class Device {
   consume(): PlayerInput {
     const b = this.latch;
     this.latch = this.buttons & ~this.muted;
-    const f: PlayerInput = { mx: this.mx, my: this.my, buttons: b & BTN_ALL };
-    if (this.ax || this.ay) { f.ax = this.ax; f.ay = this.ay; }
+    const f: PlayerInput = { mx: this.mx, my: this.my, buttons: b & BTN_ALL }, aim = this.aim();
+    if (aim) { f.ax = aim.x; f.ay = aim.y; }
     return f;
   }
+  /** Where it is aimed right now. null: nowhere, whoever walks looks where they go */
+  protected aim(): Point | null { return this.ax || this.ay ? { x: this.ax, y: this.ay } : null; }
+  /**
+   * Where a player with this device looks right now, by the same rules as in consume() but without using anything up: the picture shows it
+   * between two steps as well. face: in the last step, part: how much of the next one is over. null: they go on looking where they did
+   */
+  looks(face: number, part: number): number | null {
+    const aim = this.aim(), helped = aim ? null : this.assisted(face, part);
+    if (helped !== null) return helped;
+    const { x, y } = aim ?? { x: this.mx, y: this.my };
+    return Math.hypot(x, y) > AIMS ? Math.atan2(y, x) : null;
+  }
+  /** Where the help with aiming turns them, null without any */
+  protected assisted(_face: number, _part: number): number | null { return null; }
 
   /** Call once per frame: returns new button presses only, directions repeat when held. */
   menu(now: number): MenuInput {
@@ -308,13 +322,10 @@ export class Keyboard extends Device {
     if (!diagonal && now - this.aimDiagT < 70) return; // same as for walking: hold the diagonal while letting go
     this.ax = x; this.ay = y;
   }
-  override consume(): PlayerInput {
-    const f = super.consume();
-    if (f.ax !== undefined) return f;
+  protected override aim(): Point | null {
     // Two keys are never released at exactly the same time. Hold the diagonal for a moment,
     // otherwise the aim snaps back to a straight direction.
-    if (!(f.mx && f.my) && performance.now() - this.diagT < 70) { f.ax = this.diagX; f.ay = this.diagY; }
-    return f;
+    return super.aim() ?? (!(this.mx && this.my) && performance.now() - this.diagT < 70 ? { x: this.diagX, y: this.diagY } : null);
   }
 }
 
@@ -482,6 +493,7 @@ export class Pad extends Device {
     this.helper ??= new AutoAim({ onlyZombies: true, sees });
     return this.helper.apply(sim, pid, input, input.ax !== undefined || performance.now() > this.attackedUntil);
   }
+  protected override assisted(face: number, part: number): number | null { return this.helper?.ahead(face, part) ?? null; }
   get canRumble(): boolean { return !!this.raw?.vibrationActuator; }
   override rumble(strength: number, ms: number): void {
     // Asking a phone outside of poll() would use up what was tapped on it, and it has no motor

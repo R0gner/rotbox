@@ -445,7 +445,7 @@ export class NetGame {
       if (!p || !f) return;
       const x = p.x, y = p.y, wasAlive = p.alive, bot = f.bot;
       applyFast(p, f);
-      p.px = p.x; p.py = p.y;
+      p.px = p.x; p.py = p.y; sim.before[pid] = null;
       if (!f.alive) return;
       // In a pause the server drops what it has not used yet
       if (!bot && !s.pause && (s.phase === 'wave' || s.phase === 'cleared')) for (const q of this.pending) sim.predict(pid, q.inputs[i] ?? { mx: 0, my: 0, buttons: 0 }, true);
@@ -590,7 +590,7 @@ export class NetGame {
       if (n && n.form <= p.form) q.form = mix(p.form, n.form);
       if (n && p.fly > 0 && n.fly <= p.fly) q.fly = mix(p.fly, Math.max(0, n.fly));
       if (n && n.alive && !jumped.has(i) && Math.hypot(n.x - p.x, n.y - p.y) < 200) { q.x = mix(p.x, n.x); q.y = mix(p.y, n.y); q.face = p.face + angleDiff(n.face, p.face) * f; }
-      q.px = q.x; q.py = q.y; q.ex = 0; q.ey = 0;
+      q.px = q.x; q.py = q.y; q.ex = 0; q.ey = 0; sim.before[i] = null;
     });
     // Acid flies in a straight line, so it can be shown where it will be when our own input reaches the server.
     // That makes dodging feel right in spite of the delay.

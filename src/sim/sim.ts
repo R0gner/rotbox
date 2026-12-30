@@ -220,6 +220,7 @@ export interface Player {
   ey: number;
 }
 
+export interface Before { face: number; air: number; roll: number; reload: number; reload2: number }
 export interface EnemyShot { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; life: number; damage: number }
 export interface Grenade { x: number; y: number; px: number; py: number; vx: number; vy: number; t: number; power: number; owner: number; mode?: number }
 /** Only for the statistics. by: who set up the powder keg, or hit the barrel last. keg: made by an ability */
@@ -363,6 +364,11 @@ export class Sim {
   lab: Lab | null = null;
   /** Set when players fight each other over a number of rounds, see arena.ts */
   arena: Arena | null = null;
+  /**
+   * What the picture needs of the step before to blend between two of them, one for each player: where they looked, and the seconds a hop
+   * and a roll had left. No rule reads it, and it is neither sent nor saved. null: there was none, e.g. for somebody else online, who is blended already.
+   */
+  readonly before: (Before | null)[] = [];
   /**
    * Set on online clients. The server decides everything there; the local copy only predicts its own players
    * and animates bullets, grenades and coins. Nothing takes damage and nobody gets paid.
@@ -734,12 +740,14 @@ export class Sim {
     if (p.aside && inp.buttons & BOTH) inp = { ...inp, buttons: (inp.buttons & ~BOTH) | BTN_PRIMARY };
     p.px = p.x;
     p.py = p.y;
+    const was = this.before[p.id] ??= { face: 0, air: 0, roll: 0, reload: 0, reload2: 0 };
+    was.face = p.face; was.air = airTime(p); was.roll = p.roll; was.reload = p.reload; was.reload2 = p.reload2;
     let { mx, my } = inp;
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
     p.moving = len > 0.05;
     const ax = inp.ax ?? mx, ay = inp.ay ?? my;
-    if (Math.hypot(ax, ay) > 0.2 && (p.dash <= 0 || glides(p) < 1) && p.ram <= 0 && !tumbling(p)) p.face = Math.atan2(ay, ax);
+    if (Math.hypot(ax, ay) > AIMS && turns(p)) p.face = Math.atan2(ay, ax);
     const walk = p.moving ? Math.atan2(my, mx) : p.face;
     if (!moving(p)) p.dashA = walk; // a dash, roll or ram follows the feet, not the eyes
 
@@ -1794,6 +1802,12 @@ export class Sim {
     return !!blast && this.explode(this.bx[i]!, this.by[i]!, blast, this.bdmg[i]!, this.bowner[i]!, false, this.bsource[i]!);
   }
 
+  /** Whether bullet i does something where its way ends whatever happens on it: it goes off, comes down or sticks in the ground. For the picture: the others are just gone. */
+  lands(i: number): boolean {
+    const def = shotDef(this.bsource[i]!, this.blevel[i]!);
+    return this.bblast[i]! > 0 || !!def && (!!def.burst || !!def.lob || def.cat === 'bow');
+  }
+
   private isArrow(i: number): boolean {
     const rules = rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!);
     return (WEAPONS as Partial<Record<string, WeaponDef>>)[SOURCES[this.bsource[i]!]!]?.cat === 'bow' && !rules.clears?.(this, i) && !rules.dry?.(this, i);
@@ -2371,6 +2385,12 @@ export interface Aim { gun?: Held; angle?: number; side?: number; widen?: number
 
 /** In the air part of a dive roll, before getting up */
 export const tumbling = (p: Player): boolean => p.roll > ROLL.recovery;
+/** Whoever pushes a stick less than that aims nowhere */
+export const AIMS = 0.2;
+/** They look where they aim, right away */
+export const turns = (p: Player): boolean => (p.dash <= 0 || glides(p) < 1) && p.ram <= 0 && !tumbling(p);
+/** Seconds that somebody who hops stays in the air */
+export const airTime = (p: Player): number => (hopping(p) ? Math.max(p.fly, p.form) : 0);
 
 export function angleDiff(a: number, b: number): number {
   const d = (a - b) % (Math.PI * 2);

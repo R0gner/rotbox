@@ -14,6 +14,8 @@ export interface AimHelp { onlyZombies?: boolean; sees?: (x: number, y: number) 
 export class AutoAim {
   private target = -1;
   private wait = 0;
+  /** The direction it turns to */
+  private goal = 0;
 
   constructor(private readonly how: AimHelp = {}) {}
 
@@ -42,10 +44,18 @@ export class AutoAim {
     if (cur === -1 || best < curDist * 0.75 - 8) { cur = near; curX = nearX; curY = nearY; this.target = near; this.wait = AUTO_AIM.delay; }
     let face = p.face;
     this.wait -= TICK;
-    if (this.wait <= 0) {
-      const max = AUTO_AIM.turn * TICK;
-      face += Math.max(-max, Math.min(max, angleDiff(Math.atan2(curY - p.y, curX - p.x), face)));
-    }
+    this.goal = Math.atan2(curY - p.y, curX - p.x);
+    if (this.wait <= 0) face = this.towards(face, 1);
     return { ...input, ax: Math.cos(face), ay: Math.sin(face) };
+  }
+
+  private towards(face: number, part: number): number {
+    const max = AUTO_AIM.turn * TICK * part;
+    return face + Math.max(-max, Math.min(max, angleDiff(this.goal, face)));
+  }
+  /** Where a player who looked there in the last step looks after this part of the next one: the picture does not have to wait for it. null: it does not help just now */
+  ahead(face: number, part: number): number | null {
+    if (this.target === -1) return null;
+    return this.wait <= TICK ? this.towards(face, part) : face;
   }
 }

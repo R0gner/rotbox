@@ -37,9 +37,7 @@ const MEANT = [
   ...row('suddenly-gone', 'player, limb, weapon', 'hides', 'a puff of smoke, and nobody can be seen, or a flock of bats is there instead', NOW),
   ...row('suddenly-there', 'player, limb, weapon', 'hides', 'out of the smoke again, or a person and no longer bats', NOW),
   ...row('flicker', 'own player, player, limb, weapon', 'is spared', 'whoever cannot be hurt for a moment blinks', CALM),
-  ...row('jump', 'limb', 'changes weapon', 'the hand is where the other weapon is held', { ...NOW, ...upTo(55) }),
   ...row('back-and-forth', 'limb, weapon', 'shot', 'the recoil', { ...CALM, ...upTo(6) }),
-  ...row('back-and-forth', 'weapon', 'swing', 'a blade looks longer and shorter while it is swung', { ...CALM, ...upTo(68) }),
   ...row('back-and-forth', 'egg', 'is about to hatch', 'it shakes', { ...CALM, ...degrees(20) }),
   ...row('back-and-forth', 'helper', 'climbs out', 'it shakes itself free of the ground', { ...CALM, ...upTo(8) }),
   ...row('jump', 'helper', 'climbs out', 'it turns while it shakes itself free', degrees(180)),
@@ -47,16 +45,10 @@ const MEANT = [
 
 /** Real faults that nobody has repaired yet. Whoever does takes the row out, the check asks for it. */
 const KNOWN = [
-  ...['minigun', 'skullstaff', 'axe', 'wand'].flatMap((weapon) => row('suddenly-gone', 'bullet', `end of ${weapon}`, 'known: at some levels it does not fade at the end of its range', NOW)),
-  ...row('jump', 'zombie', 'spitter turns round', 'known: a spitter that keeps its distance looks at its prey and away from it in turn', degrees(185)),
   ...row('back-and-forth', 'zombie', 'spitter turns round', 'known: a spitter that keeps its distance looks at its prey and away from it in turn', { ...CALM, ...degrees(110) }),
-  ...row('jump', 'zombie', 'other turns round', 'known: turns are those of the last step, and a quick one comes in jumps', degrees(60)),
   ...row('back-and-forth', 'zombie', 'other turns round', 'known: in a crowd the way of a zombie changes from step to step', { ...CALM, ...degrees(30) }),
-  ...row('jump', 'zombie', 'lands', 'known: who is thrown into the air is on the ground again before the way down is over', { ...NOW, ...upTo(200) }),
   ...row('jump', 'helper', 'looks at another', 'known: helpers turn towards somebody else within one step', degrees(185)),
   ...row('back-and-forth', 'helper', 'starts or stops', 'known: a dog that waits takes a step and goes back again', { ...CALM, ...upTo(4) }),
-  ...row('back-and-forth', 'player', 'hops', 'known: the height in the air is that of the last step, and the place is blended', upTo(3)),
-  ...row('jump', 'ground', 'grows', 'known: a patch of fire is twice as large at once', upTo(160)),
 ];
 
 export const EXCEPTIONS: readonly Exception[] = [...MEANT, ...KNOWN];

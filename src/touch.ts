@@ -61,14 +61,12 @@ export class Touch extends Device {
   }
   override consume(): PlayerInput {
     // Asked in every step, not once per frame: an arrow flies in the step after the finger is gone
-    const now = performance.now(), aim = this.fingers.aim(now);
-    this.attacks = this.fingers.attacks(now);
-    this.ax = aim?.x ?? 0;
-    this.ay = aim?.y ?? 0;
+    this.attacks = this.fingers.attacks(performance.now());
     const input = super.consume();
     this.fingers.passed(input.buttons);
     return input;
   }
+  protected override aim(): { x: number; y: number } | null { return this.fingers.aim(performance.now()); }
   override hush(): void {
     this.fingers.clear();
     this.poll();
@@ -80,6 +78,8 @@ export class Touch extends Device {
     this.helper ??= new AutoAim({ onlyZombies: true, sees });
     return this.helper.apply(sim, pid, input, input.ax !== undefined || !this.attacks);
   }
+
+  protected override assisted(face: number, part: number): number | null { return this.helper?.ahead(face, part) ?? null; }
 
   override rumble(_strength: number, ms: number): void { navigator.vibrate?.(ms); }
 }
