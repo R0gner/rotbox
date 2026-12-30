@@ -69,7 +69,7 @@ const body = (level: number) => (r: Renderer, u: Unit, x: number, y: number, sim
 const NECK = 4;
 /** A heap of ribs and six necks that sway, each with its own head */
 function hydra(r: Renderer, u: Unit, x: number, y: number): void {
-  const A = r.atlas, up = 1 - climbing(u), bitten = Math.max(0, 1 - (r.time - (snapped.get(u.owner) ?? -9)) / 0.28), weak = u.hp / u.max < 0.15 && r.time % 0.25 < 0.1 ? 0.5 : 1;
+  const A = r.atlas, up = r.helpers.up(u, 1 - climbing(u)), bitten = Math.max(0, 1 - (r.time - (snapped.get(u.owner) ?? -9)) / 0.28), weak = u.hp / u.max < 0.15 && r.time % 0.25 < 0.1 ? 0.5 : 1;
   if (up < 1) r.things.put(A.extra.grave!, x, y, u.id, 2 * Math.min(1, up * 3));
   r.glow.put(A.glow, x, y, 0, 1.1, 1.1, GOLD, 0.14 * weak);
   r.zombies.put(A.extra.hydraBody!, x, y, u.face, up, up, 0xffffff, weak);
@@ -78,12 +78,12 @@ function hydra(r: Renderer, u: Unit, x: number, y: number): void {
     const base = u.face + side * 0.6, sway = Math.sin(r.time * 2.6 + h * 1.9) * 0.2, long = (34 + 5 * Math.sin(r.time * 3.1 + h * 2.3) + 22 * lunge) * up;
     let hx = x, hy = y;
     for (let k = 1; k <= NECK; k++) {
-      const d = 20 + (long * k) / NECK, a = base + (sway * k) / NECK;
+      const d = 20 * up + (long * k) / NECK, a = base + (sway * k) / NECK;
       hx = x + Math.cos(a) * d; hy = y + Math.sin(a) * d;
-      if (k < NECK) r.zombies.put(A.extra.vertebra!, hx, hy, a, 0.95 - k * 0.05, 0.95 - k * 0.05, 0xd8cdb0, weak);
+      if (k < NECK) r.zombies.put(A.extra.vertebra!, hx, hy, a, (0.95 - k * 0.05) * up, (0.95 - k * 0.05) * up, 0xd8cdb0, weak);
     }
     const to = base + sway - side * 0.16;
-    r.zombies.put(A.extra.hydraHead!, hx, hy, to, 1, 1, 0xffffff, weak);
+    r.zombies.put(A.extra.hydraHead!, hx, hy, to, up, up, 0xffffff, weak);
     for (const s of [-1, 1]) r.glow.put(A.glow, hx + Math.cos(to) * 4 - Math.sin(to) * s * 3.4, hy + Math.sin(to) * 4 + Math.cos(to) * s * 3.4, 0, 0.09, 0.09, GOLD, weak);
   }
   r.lights.put(A.glow, x, y, 0, 3.4, 3.4, GOLD, 0.14);

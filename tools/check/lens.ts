@@ -5,6 +5,7 @@ import type { Batch, PlayerView, Renderer } from '../../src/render/renderer';
 import { S } from '../../src/render/draw';
 import { Z_EGG, isBoss, unit } from '../../src/sim/content';
 import type { Sim } from '../../src/sim/sim';
+import type { Unit } from '../../src/sim/units';
 
 /** Whom something belongs to that is being drawn right now */
 interface Owner { id: string; kind: string }
@@ -14,6 +15,7 @@ interface Inside {
   labels: { text: Container & { text: string } }[];
   fx: unknown[];
   drawBullet(sim: Sim, i: number, x: number, y: number, a: number): void;
+  drawUnit(sim: Sim, u: Unit, x: number, y: number): void;
   stepFx(dt: number): void;
 }
 /** One thing in the coordinates of the arena */
@@ -53,8 +55,10 @@ export class Lens {
     for (const batch of ['zombies', 'things', 'fxBatch', 'glow'] as const) this.listen(r[batch], batch);
     // Shadows and light are never looked at
     r.shadows.put = r.lights.put = () => { this.pieces++; };
-    const { inside } = this, bulletOf = inside.drawBullet, effects = inside.stepFx;
+    const { inside } = this, bulletOf = inside.drawBullet, unitOf = inside.drawUnit, effects = inside.stepFx;
     inside.drawBullet = (sim, i, x, y, a) => { this.during({ id: `bullet ${bullet(i)}`, kind: 'bullet' }, () => bulletOf.call(r, sim, i, x, y, a)); };
+    // Also those that are gone in the rules and fade
+    inside.drawUnit = (sim, u, x, y) => { this.during(this.of('units', u), () => unitOf.call(r, sim, u, x, y)); };
     // Sparks, smoke and blood come and go by the hundreds, they are only counted
     inside.stepFx = (dt) => { this.listens = false; try { effects.call(r, dt); } finally { this.listens = true; } };
     this.sim = this.watched();
@@ -158,16 +162,18 @@ export class Lens {
       if (!v.root.visible) return;
       const { root } = v, cos = Math.cos(root.rotation), sin = Math.sin(root.rotation);
       this.puts.push({ id: `player ${i}`, kind: 'player', x: root.x, y: root.y, size: 30 * Math.max(root.scale.x, root.scale.y), turn: root.rotation, opacity: root.alpha });
-      const part = (name: string, kind: string, o: Sprite): void => {
-        if (!o.visible) return;
+      const part = (name: string, kind: string, o: Sprite, there = o.visible): void => {
+        if (!there) return;
         // A hand is small, and as quick as the rest of the body
         this.puts.push({ id: `${name} ${i}`, kind, x: root.x + cos * o.x * root.scale.x - sin * o.y * root.scale.y, y: root.y + sin * o.x * root.scale.x + cos * o.y * root.scale.y, size: kind === 'limb' ? 30 : Math.max(Math.abs(o.scale.x) * o.texture.frame.width, Math.abs(o.scale.y) * o.texture.frame.height), turn: root.rotation + o.rotation, opacity: root.alpha });
       };
       part('head', 'limb', v.head);
       part('weapon', 'weapon', v.weapon);
       part('second weapon', 'weapon', v.off);
-      part('right hand', 'limb', v.arms[0][2]);
-      part('left hand', 'limb', v.arms[1][2]);
+      // Claws are worn over the hands, which are still there and move below them
+      const claws = v.motion.weapon === 'claws';
+      part('right hand', 'limb', v.arms[0][2], claws || v.arms[0][2].visible);
+      part('left hand', 'limb', v.arms[1][2], claws || v.arms[1][2].visible);
     });
   }
 }

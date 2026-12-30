@@ -473,6 +473,10 @@ export const BLINK = { distance: 270, perTier: 45, invuln: 0.25 };
 export const VANISH = { seconds: 3, perTier: 0.6, speed: 1.2 };
 /** Zombies that see nobody. speed: share of their own. seconds until each picks another way. last: how many of them go where somebody was seen last. */
 export const SEARCH = { speed: 0.6, seconds: 1.1, last: 0.4 };
+/** Whoever was blind in the night sees again so far outside of it, not at its very edge: otherwise they go in and out with every step */
+export const DAWNS = 30;
+/** A spitter keeps its distance: closer than `near` it backs off until it has got to `back`, and closer than `far` it stands and spits */
+export const SPITTER = { near: 210, back: 235, far: 300 };
 /** The wall of the builder: one piece per press, snapped to the tiles of the map */
 export const WALL = {
   /** Pieces that can be saved up, and what every level adds */

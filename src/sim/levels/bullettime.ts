@@ -15,6 +15,8 @@ export const CALM = {
   /** Seconds it lasts and how far it reaches, level by level */
   seconds: [2.4, 2.5, 2.6, 2.8, 3],
   radius: [190, 210, 230, 255, 280],
+  /** px across the edge of the circle within which time comes back bit by bit. With a sharp edge, whatever moves along with its owner there would be slow and fast in turn, with every step */
+  rim: 24,
   /** Share of their time that is missing: zombies and acid, and the Box */
   slow: 0.6,
   boss: 0.3,
@@ -44,7 +46,9 @@ const inside = (p: Player, x: number, y: number, more = 0) => Math.hypot(p.x - x
 export const calms = (sim: { players: readonly Player[] }): Player[] => sim.players.filter((p) => p.alive && p.slowmo > 0);
 /** How fast time runs for a zombie of this type at this place, or for acid if left out: 1 = as always */
 export function paceAt(calm: readonly Player[], x: number, y: number, fury = 0, type = -1): number {
-  return calm.some((p) => inside(p, x, y)) ? 1 - (isBoss(type) ? CALM.boss : CALM.slow) * (1 - CALM.fury * fury) : 1;
+  let most = 0;
+  for (const p of calm) most = Math.max(most, Math.min(1, (calmRadius(tierOf(p)) - Math.hypot(p.x - x, p.y - y)) / CALM.rim + 0.5));
+  return most > 0 ? 1 - (isBoss(type) ? CALM.boss : CALM.slow) * (1 - CALM.fury * fury) * most : 1;
 }
 /** Shooting and walking sideways slow nobody down who has light feet right now */
 export const lightFeet = (p: Player): boolean => p.slowmo > 0 && !!rulesOf('bullettime', tierOf(p)).lightFeet;

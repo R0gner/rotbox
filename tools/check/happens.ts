@@ -1,7 +1,7 @@
 /** Says what happens in the rules, and to which things in the picture: whatever is there or gone, turns or lands because of it is no mistake */
 import type { Happened } from 'couchgames-check/check';
 import { ripeness } from '../../src/sim/bosses/brood';
-import { Z_EGG, Z_SPITTER, hopping } from '../../src/sim/content';
+import { Z_EGG, hopping } from '../../src/sim/content';
 import { climbing } from '../../src/sim/levels/undead';
 import { TICK, type GameEvent, type Player, type Sim } from '../../src/sim/sim';
 import { SOURCES } from '../../src/sim/tally';
@@ -43,16 +43,11 @@ const DOES: Readonly<Record<string, (p: Player) => boolean>> = {
   hops: hopping,
   hides: (p) => p.vanish > 0 || p.form > 0,
 };
-/** Radians. Further than that within one step is no turning any more. A spitter should never look away from its prey at all. */
-const ROUND = { spitter: 0.05, other: 0.1 };
 /** An event without a number is about whatever has come or gone so close to it */
 const NEAR = 40;
 
 export class Happens {
   private there = new Map<string, { x: number; y: number }>();
-  private faces = new Map<string, number>();
-  private walks = new Set<object>();
-  private readonly looks = new WeakMap<object, number>();
   constructor(private readonly sim: Sim, private readonly lens: Lens, private readonly bullets: Bullets) {
     this.after();
   }
@@ -100,25 +95,13 @@ export class Happens {
   }
 
   private zombies(say: (name: string, of: string[]) => void): void {
-    const { sim, faces } = this, said: Record<string, string[]> = { 'spitter turns round': [], 'other turns round': [], 'is about to hatch': [] }, now = new Map<string, number>();
-    for (let i = 0; i < sim.zn; i++) {
-      const id = `zombie ${sim.zid[i]!}`, type = sim.ztype[i]!, what = type === Z_SPITTER ? 'spitter' : 'other', turn = sim.zrot[i]!;
-      // The turn of an egg says how ripe it is
-      if (type === Z_EGG) { if (ripeness(sim, i) > 0.5) said['is about to hatch']!.push(id); continue; }
-      if (turned(faces.get(id), turn, ROUND[what])) said[`${what} turns round`]!.push(id);
-      now.set(id, turn);
-    }
-    for (const name in said) say(name, said[name]!);
-    this.faces = now;
+    const { sim } = this, ripe: string[] = [];
+    // The turn of an egg says how ripe it is
+    for (let i = 0; i < sim.zn; i++) if (sim.ztype[i] === Z_EGG && ripeness(sim, i) > 0.5) ripe.push(`zombie ${sim.zid[i]!}`);
+    say('is about to hatch', ripe);
   }
   /** Helpers, structures, and what lies on the ground */
   private others(say: (name: string, of: string[]) => void): void {
-    const { sim, lens, looks } = this, called = (u: Sim['units'][number]): string => lens.idOf('units', u), walks = new Set(sim.units.filter((u) => u.x !== u.px || u.y !== u.py));
-    say('climbs out', sim.units.filter((u) => climbing(u)).map(called));
-    say('looks at another', sim.units.filter((u) => turned(looks.get(u), u.face, ROUND.other)).map(called));
-    say('starts or stops', sim.units.filter((u) => walks.has(u) !== this.walks.has(u)).map(called));
-    for (const u of sim.units) looks.set(u, u.face);
-    this.walks = walks;
+    say('climbs out', this.sim.units.filter((u) => climbing(u)).map((u) => this.lens.idOf('units', u)));
   }
 }
-const turned = (was: number | undefined, now: number, far: number): boolean => was !== undefined && Math.abs(Math.atan2(Math.sin(now - was), Math.cos(now - was))) > far;
