@@ -23,3 +23,5 @@ jobs:
     uses: ./.github/workflows/publish.yml
     with:
       url: https://dev.rotbox.maxkroner.de
+    secrets:
+      SOUNDS_KEY: ${{ secrets.SOUNDS_KEY }}

@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHARACTERS } from '../../src/sim/content';
 import { TICK } from '../../src/sim/sim';
 import { FIGHTS, Fight } from '../../src/soundlabfight';
@@ -26,6 +27,8 @@ let files: typeof import('../../src/effectfiles'), voices: typeof import('../../
 beforeAll(async () => {
   [files, voices, sounds, lab, { printOf }] = await Promise.all([import('../../src/effectfiles'), import('../../src/voices'), import('../../src/sounds'), import('../../src/soundlablist'), import('../../src/effectprint')]);
 });
+const NONE = join(import.meta.dirname, 'there-are-none');
+const packOf = (which: number, recorded = NONE, prints = false) => { const b = pack(which, prints, recorded) as Buffer; return files.open(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer); };
 const HOW = 'Run `npm run effects`, it makes the files of these again';
 
 describe('Every effect and its file', () => {
@@ -59,9 +62,51 @@ describe('Every effect and its file', () => {
   });
 
   it('the packs have each of them once, in its place', () => {
-    const all = [0, 1, 2].flatMap((i) => { const b = pack(i) as Buffer; return [...files.open(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer)]; });
+    const all = [0, 1, 2].flatMap((i) => [...packOf(i)]);
     expect(all.map(([n]) => n).sort()).toEqual(Object.keys(index).sort());
     for (const [n, { data }] of all) expect(createHash('sha256').update(data).digest('hex').slice(0, 12), n).toBe(index[n]!.file);
+  });
+});
+
+describe('Recorded sounds, which are only there when a version is published', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'rotbox-recorded-')), sha = (d: string | Uint8Array) => createHash('sha256').update(d).digest('hex').slice(0, 12);
+  const list = (all: object) => writeFileSync(join(folder, 'index.json'), JSON.stringify(all)), NAME = 'weapon/shot-shotgun', data = 'recorded', takes = [[4800, -12, 0.7], [4900, -12.5, 0.7]];
+  beforeAll(() => { mkdirSync(join(folder, 'weapon')); writeFileSync(join(folder, `${NAME}.ogg`), data); });
+  afterAll(() => rmSync(folder, { recursive: true }));
+
+  it('take the place of the drawn ones, and all others stay as they are', () => {
+    list({ [NAME]: { file: sha(data), takes } });
+    for (const which of [0, 1, 2]) {
+      const without = packOf(which), all = packOf(which, folder);
+      expect([...all.keys()]).toEqual([...without.keys()]);
+      for (const [n, one] of all) {
+        if (n !== NAME) { expect(sha(one.data), n).toBe(sha(without.get(n)!.data)); expect(one.takes, n).toEqual(without.get(n)!.takes); continue; }
+        expect(sha(one.data)).toBe(sha(data));
+        expect(one.takes.map((t) => [Math.round(t.length * RATE), t.db, t.peak])).toEqual(takes);
+      }
+    }
+    // While developing as well: a fingerprint would say that it does not belong to its code
+    const dev = packOf(1, folder, true);
+    expect([dev.get(NAME)!.print, typeof dev.get('weapon/shot-rifle')!.print]).toEqual([undefined, 'string']);
+  });
+  it('one that cannot be decoded is drawn instead', async () => {
+    list({ [NAME]: { file: sha(data), takes } });
+    let n = 0;
+    const shelf = new files.EffectFiles(async () => { const b = pack(n++, false, folder) as Buffer; return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; }, async () => {});
+    await shelf.load(() => true, () => {});
+    const shot = sounds.WEAPON_SOUNDS.shotgun!.shot!;
+    expect(shelf.of(shot)).not.toBeNull();
+    // What voices.ts says when decoding fails. Without a file it draws, see "without files" below.
+    shelf.bad(shot);
+    expect(shelf.of(shot)).toBeNull();
+  });
+  it('are refused if something is wrong with them, instead of being left out quietly', () => {
+    list({ [NAME]: { file: sha('another'), takes } });
+    expect(() => packOf(1, folder)).toThrow('not the one of the list');
+    list({ 'weapon/shot-nothing': { file: sha(data), takes } });
+    expect(() => packOf(1, folder)).toThrow('no such effect');
+    list({ [NAME]: { file: sha(data), takes: [] } });
+    expect(() => packOf(1, folder)).toThrow('no takes');
   });
 });
 
