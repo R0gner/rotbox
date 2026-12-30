@@ -21,7 +21,7 @@ const listen = (page: Page) => page.addInitScript(() => {
 const heard = (page: Page) => page.evaluate(() => (window as any).heard as number);
 const open = async (page: Page) => { await page.goto('/'); await expect(page.locator('body')).toHaveClass(/loaded/); };
 /** Asks which packs the page fetches. Not in the name of a file from the build: three addresses, whatever they are called. */
-const packs = (page: Page) => { const all: string[] = []; page.on('request', (r) => { if (/effects-\w+-[^/]*\.bin$/.test(r.url())) all.push(r.url()); }); return all; };
+const packs = (page: Page) => { const all: string[] = []; page.on('request', (r) => { if (/effects-\w+-[^/]*\.ogg$/.test(r.url())) all.push(r.url()); }); return all; };
 /** Four characters played by the computer against a big wave, then the shop, and another one with a boss */
 async function play(page: Page): Promise<void> {
   const wave = (n: number) => page.evaluate((n) => { const s = (window as any).__ROTBOX__.sim; s.wave = n - 1; for (const p of s.players) p.money = 900; s.openShop(); }, n);
@@ -68,7 +68,7 @@ test('a browser that cannot decode them draws what it needs, and nothing ahead',
 });
 
 test('without the files it is drawn as well', async ({ page }) => {
-  await page.route(/\.bin$/, (route) => route.abort());
+  await page.route(/effects-\w+-[^/]*\.ogg$/, (route) => route.abort());
   await listen(page);
   await open(page);
   await page.locator('#title h1').click();

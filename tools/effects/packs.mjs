@@ -33,7 +33,8 @@ export function effectPacks() {
     load(id) {
       if (id !== OWN) return null;
       if (!building) return `export default ${JSON.stringify(PACKS.map((_, i) => `${DEV}${i}`))}`;
-      const urls = PACKS.map(([name], i) => `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: 'asset', name: `effects-${name}.bin`, source: pack(i) })}`);
+      // Ogg files behind a list. The home server refuses a whole build with an ending it does not know, and .bin is one of those.
+      const urls = PACKS.map(([name], i) => `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: 'asset', name: `effects-${name}.ogg`, source: pack(i) })}`);
       return `export default [${urls.join()}]`;
     },
     configureServer(server) {
