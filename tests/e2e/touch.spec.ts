@@ -260,22 +260,22 @@ test('the buttons overlap neither each other nor the displays, in every size', a
   await page.context().close();
 });
 
-/** Four at this screen: whoever holds the phone and three bots */
-async function team(page: Page, settings: object, mode4 = 'waves'): Promise<void> {
-  await page.evaluate(([s, m]) => {
+/** At this screen: whoever holds the phone and three bots, or so many */
+async function team(page: Page, settings: object, mode4 = 'waves', mates = 3): Promise<void> {
+  await page.evaluate(([s, m, n]) => {
     localStorage.setItem('rotbox.touch', JSON.stringify(s));
-    localStorage.setItem('rotbox.setup', JSON.stringify({ mode: m, rounds: 5, friendlyFire: false, bots: ['tank', 'medic', 'ninja'].map((char) => ({ char, skill: 'easy' })) }));
-  }, [settings, mode4] as const);
+    localStorage.setItem('rotbox.setup', JSON.stringify({ mode: m, rounds: 5, friendlyFire: false, bots: ['tank', 'medic', 'ninja', 'pyro', 'hunter'].slice(0, n).map((char) => ({ char, skill: 'easy' })) }));
+  }, [settings, mode4, mates] as const);
   await page.reload();
   await expect(page.locator('body')).toHaveClass(/loaded/);
   await play(page);
-  expect((await state(page)).players).toHaveLength(4);
+  expect((await state(page)).players).toHaveLength(mates + 1);
 }
 // One test for each: every team is a page load and a start of its own
 for (const kind of ['waves', 'arena']) for (const [name, settings] of [['usual buttons', {}], ['large buttons', { size: 140, second: true }], ['large buttons, mirrored', { size: 140, second: true, mirrored: true }]] as const) {
-  test(`with four players the displays stay small: ${kind}, ${name}`, async ({ browser }) => {
+  for (const [n, many] of [[4, 'four'], [6, 'six']] as const) test(`with ${many} players the displays stay small: ${kind}, ${name}`, async ({ browser }) => {
     const { page } = await phone(browser, '/?seed=5', { width: 832, height: 384 });
-    await team(page, settings, kind);
+    await team(page, settings, kind, n - 1);
     await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].money = 12345; });
     for (const [width, height] of [[832, 384], [740, 360], [390, 844], [832, 300], [780, 280], [640, 280]] as const) {
       await page.setViewportSize({ width, height });

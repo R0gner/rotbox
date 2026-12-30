@@ -57,22 +57,22 @@ describe('Names and devices', () => {
     const w = new World(40), a = w.client(), b = w.client();
     a.net.create(2, undefined, [as('Ann'), as('Bob')]); w.run(0.2);
     b.net.join('TEST', 1, ['tank'], [as('Cid')]); w.run(0.2);
-    expect(names(b)).toEqual(['Ann', 'Bob', 'Cid', '']);
+    expect(names(b)).toEqual(['Ann', 'Bob', 'Cid', '', '', '']);
     expect(a.net.chars[2]).toBe('tank');
     b.net.send({ t: 'profile', pid: 0, profile: as('Nope', 'keyboard') });
     b.net.send({ t: 'profile', pid: 2, profile: as('Cleo', 'keyboard') });
     b.net.send({ t: 'add', profile: as('Dan') });
     a.net.send({ t: 'drop', pid: 0 }); w.run(0.3);
-    expect(names(a)).toEqual(['', 'Bob', 'Cleo', 'Dan']);
-    expect(a.net.profiles.map((p) => p.device)).toEqual([null, 'pad', 'keyboard', 'pad']);
+    expect(names(a)).toEqual(['', 'Bob', 'Cleo', 'Dan', '', '']);
+    expect(a.net.profiles.map((p) => p.device)).toEqual([null, 'pad', 'keyboard', 'pad', null, null]);
     expect(cleanProfile({ name: 1, device: '<b>' })).toEqual({ name: '', device: null });
     a.net.send({ t: 'start' }); w.run(0.5); // closes the gap
-    expect(names(a)).toEqual(['Bob', 'Cleo', 'Dan', '']);
+    expect(names(a)).toEqual(['Bob', 'Cleo', 'Dan', '', '', '']);
     // A bot keeps the name, whoever takes over brings a new one
     b.cut(false); w.run(0.3);
-    expect(names(a)).toEqual(['Bob', 'Cleo', 'Dan', '']);
+    expect(names(a)).toEqual(['Bob', 'Cleo', 'Dan', '', '', '']);
     const c = w.client(); c.net.join('TEST', 1, undefined, [as('Eve')]); w.run(0.3);
-    expect(names(a)).toEqual(['Bob', 'Eve', 'Dan', '']);
+    expect(names(a)).toEqual(['Bob', 'Eve', 'Dan', '', '', '']);
   });
 });
 
@@ -82,8 +82,8 @@ describe('Online game', () => {
     a.net.create(2); w.run(0.3);
     b.net.join('TEST', 1); c.net.join('TEST', 1); w.run(0.3);
     expect([a.net.own, b.net.own, c.net.own]).toEqual([[0, 1], [2], [3]]);
-    expect(b.net.seats).toEqual(['remote', 'remote', 'here', 'remote']);
-    const late = w.client(); late.net.join('TEST', 1); w.run(0.3);
+    expect(b.net.seats).toEqual(['remote', 'remote', 'here', 'remote', 'empty', 'empty']);
+    const late = w.client(); late.net.join('TEST', 3); w.run(0.3);
     expect(late.log).toEqual(['end full']);
     b.net.send({ t: 'start' });
     w.run(8);
@@ -167,8 +167,8 @@ describe('Online game', () => {
     a.net.send({ t: 'lobby', pid: 0 }); w.run(2);
     // The place of b was given away, but it takes a new one
     expect([b.log.at(-1), b.net.sim, b.net.own]).toEqual(['lobby', null, [1]]);
-    expect(a.net.seats).toEqual(['here', 'remote', 'remote', 'empty']);
-    expect([c.net.sim, c.net.running, c.net.seats]).toEqual([null, false, ['remote', 'remote', 'here', 'empty']]);
+    expect(a.net.seats).toEqual(['here', 'remote', 'remote', 'empty', 'empty', 'empty']);
+    expect([c.net.sim, c.net.running, c.net.seats]).toEqual([null, false, ['remote', 'remote', 'here', 'empty', 'empty', 'empty']]);
     expect(c.log).toContain('lobby');
   });
 
@@ -506,23 +506,23 @@ describe('Online game', () => {
     const w = new World(40), a = w.client(), b = w.client();
     a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2);
     expect([a.net.host, b.net.host]).toEqual([true, false]);
-    const bots: BotChoice[] = [{ char: 'ninja', skill: 'hard' }, { char: 'medic', skill: 'easy' }, { char: 'knight', skill: 'normal' }];
+    const bots: BotChoice[] = [{ char: 'ninja', skill: 'hard' }, { char: 'medic', skill: 'easy' }, { char: 'knight', skill: 'normal' }, { char: 'tank', skill: 'normal' }, { char: 'pyro', skill: 'easy' }];
     b.net.send({ t: 'settings', settings: { ...DEFAULT_SETTINGS, friendlyFire: true, bots } }); w.run(0.2);
     expect(a.net.settings).toEqual(DEFAULT_SETTINGS);
     a.net.send({ t: 'settings', settings: { friendlyFire: 'yes', bots: [{ char: '__proto__', skill: 'toString' }, null, 7, ...bots] } as never }); w.run(0.2);
-    expect(a.net.settings).toEqual({ ...DEFAULT_SETTINGS, bots: Array(3).fill({ char: 'survivor', skill: 'normal' }) });
+    expect(a.net.settings).toEqual({ ...DEFAULT_SETTINGS, bots: [...Array(3).fill({ char: 'survivor', skill: 'normal' }), ...bots.slice(0, 2)] });
     a.net.send({ t: 'settings', settings: { ...DEFAULT_SETTINGS, friendlyFire: true, bots } }); w.run(0.2);
     expect(b.net.settings).toEqual({ ...DEFAULT_SETTINGS, friendlyFire: true, bots });
-    expect(b.net.seats).toEqual(['remote', 'here', 'bot', 'bot']);
-    expect(b.net.chars.slice(2)).toEqual(['ninja', 'medic']); // no seat for the last one
+    expect(b.net.seats).toEqual(['remote', 'here', 'bot', 'bot', 'bot', 'bot']);
+    expect(b.net.chars.slice(2)).toEqual(['ninja', 'medic', 'knight', 'tank']); // no seat for the last one
     a.net.leave(); w.run(0.3);
     expect(b.net.host).toBe(true);
-    expect(b.net.seats).toEqual(['bot', 'here', 'bot', 'bot']);
+    expect(b.net.seats).toEqual(['bot', 'here', 'bot', 'bot', 'bot', 'bot']);
     b.net.send({ t: 'start' }); w.run(0.5);
     const s = w.room.sim!;
-    expect([s.friendlyFire, s.players.map((p) => p.cpu)]).toEqual([true, [null, 'hard', 'easy', 'normal']]);
-    expect([b.net.sim!.friendlyFire, b.net.sim!.players.map((p) => p.cpu)]).toEqual([true, [null, 'hard', 'easy', 'normal']]);
-    expect(s.players.slice(1).map((p) => p.char)).toEqual(['ninja', 'medic', 'knight']);
+    expect([s.friendlyFire, s.players.map((p) => p.cpu)]).toEqual([true, [null, 'hard', 'easy', 'normal', 'normal', 'easy']]);
+    expect([b.net.sim!.friendlyFire, b.net.sim!.players.map((p) => p.cpu)]).toEqual([true, [null, 'hard', 'easy', 'normal', 'normal', 'easy']]);
+    expect(s.players.slice(1).map((p) => p.char)).toEqual(['ninja', 'medic', 'knight', 'tank', 'pyro']);
     b.net.send({ t: 'settings', settings: DEFAULT_SETTINGS }); w.run(0.2);
     expect(b.net.settings.bots).toEqual(bots); // not during a run
   });
@@ -545,19 +545,19 @@ describe('Online game', () => {
     expect(Math.hypot(s.players[1]!.x - x, s.players[1]!.y - y)).toBeGreaterThan(20);
     expect(a.net.bots.size).toBe(0); // nobody has to be stood in for
 
-    const b = w.client(); b.net.join('TEST', 1); w.run(0.3);
-    expect(b.net.own).toEqual([3]);
+    const b = w.client(); b.net.join('TEST', 3); w.run(0.3);
+    expect(b.net.own).toEqual([3, 4, 5]);
     s.players[1]!.money = 123;
     const c = w.client(); c.net.join('TEST', 1); w.run(0.3);
     expect(c.net.own).toEqual([1]);
-    expect([s.players.length, s.players[1]!.cpu, s.players[1]!.money >= 123]).toEqual([4, null, true]);
-    expect(a.net.seats).toEqual(['here', 'remote', 'bot', 'remote']);
+    expect([s.players.length, s.players[1]!.cpu, s.players[1]!.money >= 123]).toEqual([6, null, true]);
+    expect(a.net.seats).toEqual(['here', 'remote', 'bot', 'remote', 'remote', 'remote']);
 
     (s as unknown as { openShop(): void }).openShop();
     w.run(1);
     expect(s.players[2]!.ready).toBe(false);
     w.run(1);
-    expect(s.players.map((p) => p.ready)).toEqual([false, false, true, false]);
+    expect(s.players.map((p) => p.ready)).toEqual([false, false, true, false, false, false]);
 
     a.net.leave(); b.net.leave(); c.net.leave(); w.run(0.3);
     expect(w.rooms.size).toBe(0);

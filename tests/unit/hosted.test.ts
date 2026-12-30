@@ -58,7 +58,7 @@ describe('The state from a page', () => {
   });
 
   const odd: [string, (h: any) => void][] = [
-    ['no members', (h) => { h.members = null; }], ['too many', (h) => { h.members = Array(5).fill(h.members[0]); }], ['twice the same one', (h) => { h.members[1].token = 't1'; }],
+    ['no members', (h) => { h.members = null; }], ['too many', (h) => { h.members = Array.from({ length: 7 }, (_, i) => ({ ...h.members[0], token: `x${i}`, own: [] })); }], ['twice the same one', (h) => { h.members[1].token = 't1'; }],
     ['no token', (h) => { h.members[0].token = 5; }], ['a seat for two', (h) => { h.members[1].own = [0]; }], ['a seat that there is not', (h) => { h.members[1].own = [3]; }], ['seats that are none', (h) => { h.members[1].own = 'abc'; }],
     ['no numbers', (h) => { h.frame = 'x'; }], ['numbers below zero', (h) => { h.shopTicks = -5; }], ['somebody who never was away', (h) => { h.members[0].idle = null; }],
     ['a pause of nobody', (h) => { h.pause = { memberIdx: 9, pid: 0, left: null, open: 0 }; }], ['a pause without an end', (h) => { h.pause = { memberIdx: 0, pid: 0, left: 'x', open: 0 }; }],

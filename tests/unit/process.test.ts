@@ -99,7 +99,7 @@ test('a visit out of the lobby opens a room without a code that anybody could ty
   const into = { name: roomOf(secret) }, a = enter(into, { hello: visit('a') });
   await until(() => has(a, 'seats'));
   const friend = enter(into, { hello: visit('b') });
-  await until(() => friend.got.some((m) => m.t === 'seats' && m.people?.join() === 'a,b,,'));
+  await until(() => friend.got.some((m) => m.t === 'seats' && m.people?.join() === 'a,b,,,,'));
   expect([await open(), (await health())!.playing, a.session.computes, a.session.code]).toEqual([before + 1, playing, 'server', '']);
   const old = enter(into, { hello: visit('b'), build: 'older' }), guess = enter({ code: secret.slice(0, 4) });
   await until(() => old.ended && guess.ended);

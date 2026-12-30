@@ -1,4 +1,4 @@
-/** The keyboard on the screen for whoever holds a controller. Everybody has one of their own, so four people can type at once. */
+/** The keyboard on the screen for whoever holds a controller. Everybody has one of their own, so everybody can type at once. */
 import { Focus, direction } from './focus';
 import { t } from './i18n';
 import { icon } from './icons';

@@ -87,9 +87,9 @@ describe('People from the lobby', () => {
     browser.there = false;
     expect(signs()).toEqual([false, 'switchPro', 'B', 'Y']);
   });
-  it('no more than four', () => {
-    for (const id of ['c', 'd', 'e']) { at.lobby.group.people.push({ id, name: id, here: true }); at.lobby.seats.push({ person: id, input: 'controller', pad: null }); }
-    expect(at.company.members()).toHaveLength(4);
+  it('no more than six', () => {
+    for (const id of ['c', 'd', 'e', 'f', 'g']) { at.lobby.group.people.push({ id, name: id, here: true }); at.lobby.seats.push({ person: id, input: 'controller', pad: null }); }
+    expect(at.company.members()).toHaveLength(6);
   });
 });
 

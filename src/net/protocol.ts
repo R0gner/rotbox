@@ -4,7 +4,7 @@
  */
 import type { BotSkill } from '../sim/bot';
 import type { Arena } from '../sim/arena';
-import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, Z_BROOD, Z_EGG, Z_DIGGER, Z_LOOTER, isBoss, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
+import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, MAX_PLAYERS, WEAPONS, Z_BROOD, Z_EGG, Z_DIGGER, Z_LOOTER, isBoss, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
 import { rising, type Corpse } from '../sim/corpses';
 import { BARREL_KINDS, type BarrelKind } from '../sim/barrels';
 import { BROOD_DEEDS, furious } from '../sim/bosses/brood';
@@ -22,7 +22,7 @@ import { BTN_ALL, MODES, type BlockKind, type GameEvent, type GameSetup, type Mo
 
 /** In the shop the server sends a snapshot every n simulation ticks: 60 / 3 = 20 per second. In a fight it is up to every one of them, see Pace. */
 export const SNAPSHOT_TICKS = 3;
-export const MAX_PLAYERS = 4;
+export { MAX_PLAYERS };
 
 /** A computer player as people have set it up */
 export interface BotChoice { char: CharacterId; skill: BotSkill }

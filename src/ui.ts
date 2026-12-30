@@ -70,6 +70,13 @@ function roundState(sim: Sim): string {
   if (sim.phase !== 'wave') return roundWinner(sim);
   return ringCloses(a) ? t.arena.ringCloses : t.arena.ringIn(Math.ceil(ARENA.ring.calm - a.t));
 }
+/** So many cards are always there. When all of them are taken, the next free seat is a small one of its own, never more than one. */
+const USUAL_SEATS = 4;
+const isTaken = (card: string): boolean => card.startsWith('<div class="slot on');
+const shownSeats = (all: readonly string[], taken: number): string[] => {
+  let spare = all.length - Math.max(USUAL_SEATS, taken + 1);
+  return [...all].reverse().filter((card) => isTaken(card) || spare-- <= 0).reverse();
+};
 /** Name in the color of the player */
 const colored = (pid: number) => `<b style="--c:${PLAYER_CSS[pid]}">${playerName(pid)}</b>`;
 const timeLeft = (s: number) => (s > 0 ? t.hud.seconds(s.toLocaleString(t.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })) : '');
@@ -165,8 +172,11 @@ export class Ui {
   private set(id: string, html: string): void { fill($(id), html); }
 
   /** Replaces only the slots that changed, otherwise somebody joining would interrupt others typing their name. */
-  private slots(id: string, list: readonly string[]): void {
-    const box = $(id), before = box.querySelector('.cur');
+  private slots(id: string, all: readonly string[]): void {
+    const box = $(id), before = box.querySelector('.cur'), taken = all.filter(isTaken).length, list = shownSeats(all, taken);
+    // From four on the layout depends on how many there are, see .slots[data-taken] in many.css
+    if (taken < USUAL_SEATS) delete box.dataset.taken; else box.dataset.taken = String(taken);
+    while (box.children.length > list.length) { box.lastElementChild!.remove(); this.slotHtml.delete(`${id}${box.children.length}`); }
     list.forEach((html, i) => {
       const old = box.children[i], k = `${id}${i}`;
       if (old && this.slotHtml.get(k) === html) return;

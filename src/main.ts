@@ -1,5 +1,6 @@
 import './style.css';
 import './phone.css';
+import './many.css';
 import 'pixi.js/unsafe-eval'; // allows a strict Content-Security-Policy without eval
 import { Sound, earsOf } from './audio';
 import { Catalogue } from './catalogue';
@@ -960,7 +961,7 @@ async function boot(): Promise<void> {
 
   const mayChangeBots = () => !net || net.host;
   /** Seats that people leave to bots. At this screen the first one always waits for a person. */
-  const openSeats = () => (net ? net.seats.flatMap((s, i) => (isOpen(s) ? [i] : [])) : [0, 1, 2, 3].slice(Math.max(1, joined.length)));
+  const openSeats = () => (net ? net.seats.flatMap((s, i) => (isOpen(s) ? [i] : [])) : Array.from({ length: MAX_PLAYERS }, (_, i) => i).slice(Math.max(1, joined.length)));
   /** The bots that have a seat */
   const team = () => (mayChangeBots() ? settings : net!.settings).bots.slice(0, openSeats().length);
   const setTeam = (next: BotChoice[]) => changeSettings({ ...settings, bots: next });

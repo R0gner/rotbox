@@ -4,10 +4,10 @@
   "name": { "en": "Rotbox", "de": "Rotbox" },
   "about": { "en": "Together against zombies, wave after wave", "de": "Zusammen gegen Zombies, Welle um Welle" },
   "icon": "favicon.svg",
-  "players": { "min": 1, "max": 4 },
+  "players": { "min": 1, "max": 6 },
   "modes": {
     "couch": { "inputs": ["controller", "keyboard"] },
-    "own": { "inputs": ["controller", "keyboard", "touch"], "perDevice": 4 }
+    "own": { "inputs": ["controller", "keyboard", "touch"], "perDevice": 6 }
   },
   "minutes": 15,
   "pad": {

@@ -60,9 +60,11 @@ describe('Back to the lobby', () => {
   it('people, characters, bots, settings and host stay, and others can join', () => {
     const { room, a, wires } = open(), before = wires.map((w) => w.seats);
     lobby(room, a);
-    wires.forEach((w, i) => expect(w.seats).toEqual({ ...before[i], running: false }));
+    // Which character an empty seat would have changes, because the bot no longer counts as the one who comes next
+    const taken = (s: Seats) => ({ ...s, chars: s.chars.slice(0, 4) });
+    wires.forEach((w, i) => expect(taken(w.seats)).toEqual(taken({ ...before[i], running: false } as Seats)));
     expect([wires[0].seats.host, wires[0].seats.settings]).toEqual([true, SETTINGS]);
-    expect(wires[0].seats.chars).toEqual(['tank', 'ninja', 'hunter', 'medic']);
+    expect(wires[0].seats.chars.slice(0, 4)).toEqual(['tank', 'ninja', 'hunter', 'medic']);
     const seen = wires[0].snapshots;
     wait(room, 1);
     expect(wires[0].snapshots).toBe(seen);
@@ -92,10 +94,12 @@ describe('Back to the lobby', () => {
   });
 
   it('whoever took the place of a bot keeps the character they have played', () => {
-    const { room, a } = open(), c = new Wire(), m = room.join(c, 'c', 1, ['pyro']) as Member;
-    expect(room.sim!.players[m.own[0]!]!.char).toBe('medic');
+    const { room, a } = open(), c = new Wire(), m = room.join(c, 'c', 3, ['pyro', 'pyro', 'pyro']) as Member;
+    // The free places come first, the last one was that of the bot
+    expect(m.own).toEqual([4, 5, 3]);
+    expect(room.sim!.players[m.own[2]!]!.char).toBe('medic');
     lobby(room, a);
-    expect(c.seats.chars[m.own[0]!]).toBe('medic');
+    expect(c.seats.chars[m.own[2]!]).toBe('medic');
   });
 
   it('whoever has lost the connection is out, as always in a lobby', () => {
@@ -104,7 +108,7 @@ describe('Back to the lobby', () => {
     wires[0].told = [];
     lobby(room, a);
     expect(room.members).toEqual([a]);
-    expect(wires[0].seats.seats).toEqual(['here', 'here', 'bot', 'empty']);
+    expect(wires[0].seats.seats).toEqual(['here', 'here', 'bot', 'empty', 'empty', 'empty']);
     expect(wires[0].told).toEqual(['left 2']);
     expect(room.resume(new Wire(), 'b')).toBeNull();
     expect(room.join(new Wire(), 'b2', 1)).not.toBe('full');

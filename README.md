@@ -1,6 +1,6 @@
 # Rotbox
 
-A top-down zombie roguelike for 1 to 4 players, on one screen, online or both at once. Runs right in the browser. Inspired by Boxhead and Brotato.
+A top-down zombie roguelike for 1 to 6 players, on one screen, online or both at once. Runs right in the browser. Inspired by Boxhead and Brotato.
 
 **Play: https://rotbox.maxkroner.de**
 

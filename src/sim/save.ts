@@ -3,7 +3,7 @@
  * balancing comes from content.ts of whatever version loads the save.
  */
 import {
-  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, bossesOf, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId, type ZoneKind, type Held,
+  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_PLAYERS, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, bossesOf, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId, type ZoneKind, type Held,
 } from './content';
 import { formsOf, takeForm } from './forms';
 import { BREACH, COLS, ROWS, WORLD_H, WORLD_W, type Prop } from './map';
@@ -14,7 +14,7 @@ import type { Enemy, Mind, Minds, Plan } from './bot';
 import type { Coin } from './coins';
 import type { Clod, Trail } from './bosses/digger';
 import { BTN_ALL, MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type EnemyShot, type Fuse, type Grenade, type Offer, type Phase, type Player } from './sim';
-import type { Arena } from './arena';
+import { sideOf, type Arena } from './arena';
 import type { Corpse } from './corpses';
 import { usualXp, type Arm } from './learning';
 import { CRATE_KINDS, FIND_KINDS, ownArms, type Arrival, type Aside, type Crate, type Find } from './crates';
@@ -25,8 +25,8 @@ import { LOOTER_PLACES } from './looter';
 import type { Due } from './levels/types';
 import { walls, type Unit, type Zone } from './units';
 
-/** One for each of four players in the arena, see sideOf */
-const MAX_SIDES = 5;
+/** The last player of a full game in the arena, see sideOf */
+const MAX_SIDES = sideOf(MAX_PLAYERS - 1);
 /** Raise it only when old saves can no longer be read. */
 export const SAVE_VERSION = 1;
 
@@ -85,7 +85,7 @@ export function loadSimHeader(data: unknown): Sim | null {
 // ── Checks. Each one throws on a value the game could not work with. ──
 
 /**
- * What a game can work with in ordinary time. All of it is well above what happens in late waves with four players, so it only
+ * What a game can work with in ordinary time. All of it is well above what happens in late waves with a full game, so it only
  * has to be touched when there is something new that comes in larger numbers.
  */
 const MOST = { waves: 1000, spawn: 1e7, offers: 20, items: 9999, stat: 1e6, radius: 2000, speed: 1e5, coinSpeed: 1e7, outside: 1000 };
@@ -247,7 +247,7 @@ const arena = (players: number): Check<Arena | null> => (v) => {
 function read(data: unknown, skipArrays: boolean): Sim {
   const o = obj(data);
   check(o.version === SAVE_VERSION);
-  const saved = list(obj, 1, 4)(o.players);
+  const saved = list(obj, 1, MAX_PLAYERS)(o.players);
   const sim = new Sim(0, saved.length);
   const owner = int(0, saved.length - 1), credit = { by: maybe(int(-1, saved.length - 1)), keg: maybe(bool) };
   const old = o.levels === undefined;

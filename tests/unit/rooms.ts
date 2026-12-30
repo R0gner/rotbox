@@ -6,11 +6,11 @@ import { Rng } from '../../src/sim/rng';
 const link: Link = { backlog: 0, send: () => {} };
 const cast = Object.keys(CHARACTERS) as CharacterId[], weapons = Object.keys(WEAPONS) as WeaponId[], all = Object.keys(ITEMS) as ItemId[];
 
-/** A person who stands still and three computer players, all of them with weapons, levels and items as they could have them by this wave. first: everything is of level I */
-export function room(seed: number, wave: number, mode: 'waves' | 'arena' = 'waves', first = false): Room {
+/** A person who stands still and computer players, three unless `team` says more, all of them with weapons, levels and items as they could have them by this wave. first: everything is of level I */
+export function room(seed: number, wave: number, mode: 'waves' | 'arena' = 'waves', first = false, team = 4): Room {
   const rng = new Rng(seed), r = new Room(() => seed), char = (k: number) => cast[(seed * 4 + k) % cast.length]!;
   const m = r.join(link, 'a', 1, [char(0)], []) as Room['members'][number];
-  r.message(m, { t: 'settings', settings: { mode, rounds: 7, friendlyFire: seed % 2 === 0, bots: [1, 2, 3].map((k) => ({ char: char(k), skill: 'hard' })) } } as Parameters<Room['message']>[1]);
+  r.message(m, { t: 'settings', settings: { mode, rounds: 7, friendlyFire: seed % 2 === 0, bots: Array.from({ length: team - 1 }, (_, k) => k + 1).map((k) => ({ char: char(k), skill: 'hard' })) } } as Parameters<Room['message']>[1]);
   r.message(m, { t: 'start' });
   const sim = r.sim!;
   sim.god = true;

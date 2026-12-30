@@ -111,7 +111,7 @@ describe('Room.playing', () => {
     expect([room.members, b.own, room.sim!.players.length]).toEqual([[b], [0, 1, 2], 3]);
     const [full, c] = open();
     full.disconnect(c);
-    expect((full.join(link(), 'd', 4) as Member).own).toEqual([0, 1, 2, 3]);
+    expect((full.join(link(), 'd', 6) as Member).own).toEqual([0, 1, 2, 3, 4, 5]);
     expect(full.resume(link(), 'a')).toBeNull();
   });
 
