@@ -21,6 +21,8 @@ const everything = files.filter((f) => /^(package(-lock)?\.json|vite(st)?\.confi
 const code = files.filter((f) => /\.(ts|mjs)$/.test(f) && existsSync(join(ROOT, f)));
 // The threads of this test are not imported
 if (code.some((f) => /^tests\/unit\/play/.test(f))) code.push('tests/unit/bots.test.ts');
+// Its games are no code, and what stands in for Pixi is imported by nobody
+if (files.some((f) => /^(tests\/plays|tools\/check)\//.test(f))) code.push('tests/unit/steady.test.ts');
 // It builds the server and starts it, instead of importing it
 if (code.some((f) => /^(server|src\/net)\//.test(f))) code.push('tests/unit/process.test.ts');
 

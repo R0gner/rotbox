@@ -10,7 +10,7 @@ export const TABLE = [
   // Before the line for all other tools: the page is built with it
   [/^tools\/effects\/packs\.mjs$/, ['effects', 'soundlab', 'music']],
   // Nothing that a browser shows
-  [/^(docs|tools)\/|\.md$|^LICENSE$|^\.github\/|^\.gitignore$|^scripts\/|^tests\/unit\/|^vitest\.config\.ts$/, []],
+  [/^(docs|tools)\/|\.md$|^LICENSE$|^\.github\/|^\.gitignore$|^scripts\/|^tests\/(unit|plays)\/|^vitest\.config\.ts$/, []],
   // A changed spec runs itself, see affected()
   [/^tests\/e2e\/[\w-]+\.spec\.ts$/, []],
   [/^tests\/e2e\/affected\.mjs$/, []],
