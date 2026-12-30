@@ -585,9 +585,10 @@ export class NetGame {
     a.players.forEach((p, i) => {
       if (this.ownSet.has(i) && !p.bot) return;
       const q = sim.players[i]!, n = b?.players[i];      applyFast(q, p);
-      // Keeps the tumble of others smooth between two snapshots
+      // Keeps the tumble of others smooth between two snapshots, and the turning of their bullet storm
       if (n && n.roll <= p.roll) q.roll = mix(p.roll, n.roll);
       if (n && n.form <= p.form) q.form = mix(p.form, n.form);
+      if (n && p.storm > 0 && n.storm <= p.storm) q.storm = mix(p.storm, Math.max(0, n.storm));
       if (n && p.fly > 0 && n.fly <= p.fly) q.fly = mix(p.fly, Math.max(0, n.fly));
       if (n && n.alive && !jumped.has(i) && Math.hypot(n.x - p.x, n.y - p.y) < 200) { q.x = mix(p.x, n.x); q.y = mix(p.y, n.y); q.face = p.face + angleDiff(n.face, p.face) * f; }
       q.px = q.x; q.py = q.y; q.ex = 0; q.ey = 0; sim.before[i] = null;

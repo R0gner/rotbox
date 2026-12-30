@@ -1,6 +1,6 @@
 /** The supply drop until it has landed: smoke, the shadow of the plane, and the crate that comes down. Rules in src/sim/supply.ts, the crate on the ground is in crates.ts. */
 import { SUPPLY } from '../../sim/content';
-import type { Sim } from '../../sim/sim';
+import { TICK, type Sim } from '../../sim/sim';
 import { circle, rr, shade, type Ctx } from '../draw';
 import { rand, type Renderer } from '../renderer';
 import type { Look } from './types';
@@ -50,7 +50,8 @@ export const supply: Look = {
 export function drawSupply(r: Renderer, sim: Sim): void {
   const { drop } = sim, A = r.atlas;
   if (!drop) return;
-  const { x, y, t } = drop, near = 1 - Math.min(1, t / SUPPLY.fall), beat = 0.7 + 0.3 * Math.sin(r.time * 11);
+  // Between two steps as well. Online it is the time of this very picture already.
+  const { x, y } = drop, t = drop.t + (sim.replica ? 0 : (1 - r.part) * TICK), near = 1 - Math.min(1, t / SUPPLY.fall), beat = 0.7 + 0.3 * Math.sin(r.time * 11);
   // The burning end of the flare, bright in the darkest wave, and smoke that the wind carries off
   r.glow.put(A.glow, x, y, 0, 0.9, 0.9, SMOKE, 0.8 * beat);
   r.lights.put(A.glow, x, y, 0, 7, 7, 0xff5a3a, 0.85 * beat);
