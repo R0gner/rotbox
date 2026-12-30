@@ -1,122 +1,154 @@
-/** Machete: Path Cutter, Lopper, Jungle King. Katana: Clean Cut, Sheath, Thousand Petals. thrown.ts and shadows.ts have the rest of the package. See docs/levels.md. */
-import type { AbilityId, WeaponId } from '../content';
+/**
+ * Machete and katana. thrown.ts and shadows.ts have the rest of the package. See docs/levels.md.
+ *
+ * What they count stands in p.beat of their slot, every level with bits of its own (beatOf):
+ *   machete  II cuts that make faster. IV cuts since the last leap
+ *   katana   II cuts, every second one is quick. III cuts since the last far one. IV cuts since the last petals
+ */
+import type { WeaponId } from '../content';
+import { PLAYER_RADIUS, angleDiff, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
-import { PLAYER_RADIUS, angleDiff, type GameEvent, type Player } from '../sim';
-import { daze, later, marked, mark, placeOf, show } from './toolbox';
-import { KUNAI } from './thrown';
-import type { AbilityLevels, Strike, WeaponLevels } from './types';
+import { own, rivals } from './heavy';
+import { beatOf, later, placeOf, setBeat, show, splash } from './toolbox';
+import type { Due, Strike, WeaponLevels } from './types';
 
-/** Strike.mode of the machete: a cut with a leap. Of the katana: a cut out of the sheath */
-export const LEAP = 1;
-export const DRAWN = 1;
+/** Bit of Strike.mode of the machete: a cut with a leap */
+export const LEAP = 16;
+/** Bits of Strike.mode of the katana: the quick second one, the one that reaches far, and the one the petals come from */
+export const QUICK = 2, FAR = 4, PETAL = 16;
 /** Kinds of the form events */
-export const MACHETE = { lop: 1, leap: 2 } as const;
-export const KATANA = { open: 1, draw: 2, petals: 3 } as const;
+export const MACHETE = { lop: 1, solo: 2, bulk: 3 } as const;
+export const KATANA = { open: 1, far: 2, petals: 3, behind: 4 } as const;
 
-/** Cuts that hit while walking ahead: how much faster each one makes, how many count, and seconds without a cut until it is over */
-export const PATH = { faster: 0.05, most: 4, rest: 0.8, ahead: 0.5 };
-/** Whoever has less than this share of their health left after a cut loses an arm, and bites with this share of the damage */
-const LOP = { below: 0.5 };
-export const LOPPED = 0.5;
-/** The leap: how hard it pushes ahead, which comes to about 40 with every cut, further and wider cuts, and more damage */
-const KING = { push: 370, range: 18, arc: 0.5, damage: 1.1, invuln: 0.1 };
+/** Trailblazer: how much faster each hit makes, how many count, and seconds without a cut until it is over */
+export const PATH = { faster: 0.05, most: 4, rest: 0.8 };
+/** Quality Time: how much harder a cut is that finds only one. duel: there is only one there */
+export const SOLO = { damage: 1.5, duel: 1.15 };
+/** Disarming: share of a bite that is left. push: in the arena nobody bites */
+export const LOPPED = 0.6;
+const PUSH = 1.7;
+/** Bulk Discount: more for everybody after the first, and at most. duel: for the only one there is */
+export const BULK = { each: 0.12, most: 0.6, duel: 1.15 };
+/** The leap: how hard it pushes ahead, which comes to about 40, further and wider cuts. duel: harder, since wide is worth nothing there */
+export const KING = { every: 3, push: 370, range: 22, arc: 3.2, invuln: 0.1, duel: 1.5 };
 
-/** The second cut: seconds until it opens, share of the first, for how long the same one gets no other, and how long they stand still */
-const CLEAN = { after: 0.5, damage: 0.55, again: 1.8, stun: 0.45 };
-/** Out of the sheath: seconds without a cut, reach, how wide, damage, how far its owner goes along, the same in the arena */
-export const SHEATH = { wait: 1.5, short: 1, range: 246, arc: 0.62, damage: 1.7, way: 226, duel: 160, invuln: 0.2 };
-/** Cuts for every other one it has touched: at most so many, share of the first, seconds until they fall */
-const PETALS = { most: 6, damage: 0.16, after: 0.45 };
+/** Paper Cut: seconds until it hurts again, and share of the first. duel: share in the arena */
+export const PAPER = { after: 0.5, damage: 0.4, duel: 0.5 };
+/** Chop-Chop: every second one, and the share of the wait that is left before it */
+export const CHOP = { every: 2, next: 0.35 };
+/** Horizon: how much further, how wide */
+export const HORIZON = { every: 4, range: 2.6, arc: 0.7, damage: 1.3 };
+/** Rear View: share of the cut for those behind, half the angle */
+export const REAR = { damage: 0.6, half: 1.25 };
+/** Petals all around: how far, share of the cut, seconds until they fall */
+export const PETALS = { every: 5, r: 135, damage: 0.6, after: 0.35, duel: 0.5 };
 
-const ahead = (p: Player): boolean => p.moving && Math.abs(angleDiff(p.dashA, p.face)) < PATH.ahead;
+/** Every so many attacks one is special. Two levels never share their count. */
+export function nth(s: Strike, level: 2 | 3 | 4, n: number, bit: number): boolean {
+  const beat = beatOf(s.p, s.slot, level) + 1, now = beat >= n;
+  setBeat(s.p, s.slot, level, now ? 0 : beat);
+  if (now) s.mode |= bit;
+  return now;
+}
+
+const ahead = (p: Player): boolean => p.moving && Math.abs(angleDiff(p.dashA, p.face)) < 0.5;
 const damage = (s: Strike): number => s.sim.damageOf(s.p, s.def.damage * s.power, 'melee');
 
-/** Counts the cuts of whoever clears a path */
-function path(s: Strike, hits: number): void {
-  if (hits && ahead(s.p)) s.p.beat[s.slot] = Math.min(PATH.most, s.p.beat[s.slot] + 1);
+/** How many a cut will hit, before it hits the first */
+const counted = new WeakMap<Strike, number>();
+function crowd(s: Strike): number {
+  const had = counted.get(s);
+  if (had !== undefined) return had;
+  const { sim, p, def } = s;
+  let n = 0;
+  sim.forNear(p.x, p.y, def.range! + PLAYER_RADIUS, (z, d) => {
+    if (sim.zhp[z]! <= 0 || (d > 34 && Math.abs(angleDiff(Math.atan2(sim.zy[z]! - p.y, sim.zx[z]! - p.x), p.face)) > def.arc! / 2) || sim.map.walled(p.x, p.y, sim.zx[z]!, sim.zy[z]!)) return;
+    n++;
+  });
+  counted.set(s, n);
+  return n;
 }
-
-/** The blade is in its sheath and the next cut a drawn one */
-export const sheathed = (p: Player, slot: 0 | 1): boolean =>
-  p.weapons[slot].id === 'katana' && p.weapons[slot].tier > 2 && p.weaponCd[slot] < -(p.weapons[slot].tier > 3 ? SHEATH.short : SHEATH.wait);
-/** Where a drawn cut takes its owner: only along the way they walk, as far as there is room. null: they stay where they are */
-export function drawnTo(s: Pick<Strike, 'sim' | 'p'>): { x: number; y: number } | null {
-  const { sim: { map, arena }, p } = s, cx = Math.cos(p.face), cy = Math.sin(p.face);
-  if (!ahead(p)) return null;
-  let d = 0;
-  while (d < (arena ? SHEATH.duel : SHEATH.way) && !map.isSolid(p.x + cx * (d + 20), p.y + cy * (d + 20)) && !map.isBlocked(p.x + cx * (d + 20), p.y + cy * (d + 20))) d += 6;
-  map.collide(p.x + cx * d, p.y + cy * d, PLAYER_RADIUS);
-  return { x: map.ox, y: map.oy };
+function alone(s: Strike, z: number): number {
+  if (crowd(s) !== 1) return 1;
+  show(s.sim, 'machete', own(s.tier, 2), MACHETE.solo, { x: s.sim.zx[z]!, y: s.sim.zy[z]!, a: s.p.face, player: s.p.id });
+  return SOLO.damage;
 }
-
-/** Whom the cut of a strike has touched so far */
-const touched = new WeakMap<Strike, number[]>();
-function clean(s: Strike, z: number): number {
+function disarm(s: Strike, z: number): number {
   const { sim, p } = s;
-  if (sim.replica) return 1;
-  (touched.get(s) ?? touched.set(s, []).get(s)!).push(sim.zid[z]!);
-  if (marked(sim, z, p.id, 'katana')) return 1;
-  mark(sim, z, p.id, 'katana', CLEAN.again);
-  daze(sim, z, CLEAN.stun);
-  later(sim, { t: CLEAN.after, of: 'katana', tier: s.tier, kind: KATANA.open, by: p.id, z: sim.zid[z]!, dmg: damage(s) * s.boost * CLEAN.damage });
+  if (sim.replica || sim.zlop[z] || sim.zhp[z]! <= damage(s) * s.boost) return 1;
+  sim.zlop[z] = 1;
+  show(sim, 'machete', own(s.tier, 3), MACHETE.lop, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(sim.zy[z]! - p.y, sim.zx[z]! - p.x), player: p.id });
   return 1;
 }
 
-function draw(s: Strike): void {
-  if (s.mode !== DRAWN) return;
-  const { sim, p } = s, to = drawnTo(s), { x, y } = p;
-  // Only when there is a way to go
-  if (to) {
-    p.x = p.px = to.x; p.y = p.py = to.y;
-    p.kx = p.ky = 0;
-    p.invuln = Math.max(p.invuln, SHEATH.invuln);
-  }
-  show(sim, 'katana', s.tier, KATANA.draw, { x, y, a: p.face, n: to ? Math.hypot(to.x - x, to.y - y) / 2 : 0, player: p.id, seen: true });
+/** The cut hurts once more, wherever they are by then */
+function paper(s: Strike, z: number): void {
+  const { sim, p } = s;
+  later(sim, { t: PAPER.after, of: 'katana', tier: s.tier, kind: KATANA.open, by: p.id, z, dmg: damage(s) * s.boost * PAPER.damage });
 }
-function petals(s: Strike): void {
-  const met = touched.get(s) ?? [], n = Math.min(PETALS.most, met.length - 1), { sim, p } = s;
-  if (s.mode !== DRAWN || n < 1) return;
-  met.slice(0, 12).forEach((z, i) => later(sim, { t: PETALS.after + i * 0.05, of: 'katana', tier: s.tier, kind: KATANA.petals, by: p.id, z, n, dmg: damage(s) * PETALS.damage * n }));
+function opens(sim: Sim, d: Due): void {
+  if (d.kind !== KATANA.open) return;
+  const by = sim.players[d.by]!, o = d.z < 0 ? sim.players[-d.z - 1] : undefined, z = o ? -1 : placeOf(sim, d.z);
+  if (!o?.alive && z < 0) return;
+  const x = o ? o.x : sim.zx[z]!, y = o ? o.y : sim.zy[z]!, a = Math.atan2(y - by.y, x - by.x);
+  show(sim, 'katana', own(d.tier, 2), KATANA.open, { x, y, a, player: d.by });
+  if (o) sim.strike(o, d.by, d.dmg * PAPER.duel, by.x, by.y, { source: SOURCE.katana });
+  else sim.hurtZombie(z, d.dmg, Math.cos(a), Math.sin(a), d.by, false, false, SOURCE.katana);
 }
-
-/** These events move somebody somewhere else at once */
-export const leaps = (e: GameEvent): e is GameEvent & { t: 'form' } => e.t === 'form' && ((e.of === 'katana' && e.kind === KATANA.draw) || (e.of === 'kunai' && e.kind === KUNAI.leap));
+function behind(s: Strike): void {
+  const { sim, p, def } = s, a = p.face + Math.PI;
+  show(sim, 'katana', own(s.tier, 3), KATANA.behind, { x: p.x, y: p.y, a, player: p.id, seen: true });
+  splash(sim, { of: 'katana', by: p.id, x: p.x, y: p.y, r: rangeOf(s) + PLAYER_RADIUS, dmg: damage(s) * s.boost * REAR.damage, fade: 0, knock: def.knock, cone: [a, REAR.half] });
+}
+/** What is far ahead is not as far behind */
+const rangeOf = (s: Strike): number => s.def.range! / (s.mode & FAR ? HORIZON.range : 1);
 
 export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   machete: {
     levels: [
       {},
       {
-        power: 1.38,
-        swung: path,
-        stride: (p, slot) => 1 + PATH.faster * p.beat[slot],
-        carried(_sim, p, slot) { if (p.weaponCd[slot] < -PATH.rest) p.beat[slot] = 0; },
-      },
-      {
-        power: 1.74,
-        cut(s, z) {
-          const { sim } = s, left = sim.zhp[z]! - damage(s) * s.boost;
-          if (sim.replica || sim.zlop[z] || left <= 0 || left > sim.zmax[z]! * LOP.below) return 1;
-          sim.zlop[z] = 1;
-          show(sim, 'machete', s.tier, MACHETE.lop, { x: sim.zx[z]!, y: sim.zy[z]!, a: Math.atan2(sim.zy[z]! - s.p.y, sim.zx[z]! - s.p.x), player: s.p.id });
-          return 1;
+        purpose: 'move', facts: { often: 'hit', grows: PATH.faster, most: PATH.faster * PATH.most, lasts: PATH.rest },
+        power: 1.45,
+        swung(s, hits) { if (hits) setBeat(s.p, s.slot, 2, Math.min(PATH.most, beatOf(s.p, s.slot, 2) + 1)); },
+        stride: (p, slot) => 1 + PATH.faster * beatOf(p, slot, 2),
+        carried(_sim, p, slot) { if (p.weaponCd[slot] < -PATH.rest) setBeat(p, slot, 2, 0); },
+        or: {
+          purpose: 'one', facts: { hit: SOLO.damage, targets: 1 }, duel: { hit: SOLO.duel, targets: null },
+          power: 1.13, cut: alone,
+          shape(s) { if (s.sim.arena) s.boost *= SOLO.duel; },
         },
       },
       {
-        power: 2.04,
-        attack(s) { if (s.p.beat[s.slot] >= PATH.most && ahead(s.p)) s.mode = LEAP; },
+        purpose: 'safe', facts: { often: 'hit', through: LOPPED }, duel: { through: null, push: PUSH },
+        power: [1.8, 1.26], cut: disarm,
+        shape(s) { if (s.sim.arena) s.def.knock *= PUSH; },
+        or: {
+          purpose: 'many', facts: { grows: BULK.each, most: BULK.most }, duel: { grows: null, most: null, hit: BULK.duel },
+          power: [1.6, 1.16],
+          cut(s, z) {
+            const n = crowd(s) - 1;
+            if (n > 1) show(s.sim, 'machete', own(s.tier, 3), MACHETE.bulk, { x: s.sim.zx[z]!, y: s.sim.zy[z]!, a: s.p.face, n, player: s.p.id });
+            return 1 + Math.min(BULK.most, Math.max(0, n) * BULK.each);
+          },
+          shape(s) { if (s.sim.arena) s.boost *= BULK.duel; },
+        },
+      },
+      {
+        purpose: 'many', preview: { after: 1 }, facts: { often: KING.every, arc: KING.arc }, duel: { hit: KING.duel },
+        power: [1.69, 1.26, 1.49, 1.16],
+        attack(s) { nth(s, 4, KING.every, LEAP); },
         shape(s) {
-          if (s.mode !== LEAP) return;
-          s.def.range! += KING.range; s.def.arc! += KING.arc;
-          s.boost *= KING.damage;
+          if (!(s.mode & LEAP)) return;
+          s.def.range! += KING.range; s.def.arc = KING.arc;
+          if (s.sim.arena) s.boost *= KING.duel;
         },
-        swung(s, hits) {
+        swung(s) {
           const { p } = s;
-          if (s.mode === LEAP) {
-            p.kx = Math.cos(p.face) * KING.push; p.ky = Math.sin(p.face) * KING.push;
-            p.invuln = Math.max(p.invuln, KING.invuln);
-          }
-          path(s, hits);
+          // Whoever stands or walks back stays where they are
+          if (!(s.mode & LEAP) || !ahead(p)) return;
+          p.kx = Math.cos(p.face) * KING.push; p.ky = Math.sin(p.face) * KING.push;
+          p.invuln = Math.max(p.invuln, KING.invuln);
         },
       },
     ],
@@ -125,29 +157,45 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
     levels: [
       {},
       {
-        power: 1.2,
-        cut: clean,
-        due(sim, d) {
-          const z = placeOf(sim, d.z);
-          if (z < 0) return;
-          const x = sim.zx[z]!, y = sim.zy[z]!, a = Math.atan2(y - sim.players[d.by]!.y, x - sim.players[d.by]!.x);
-          show(sim, 'katana', d.tier, d.kind, { x, y, a, n: d.n, player: d.by });
-          sim.hurtZombie(z, d.dmg, Math.cos(a), Math.sin(a), d.by, false, false, SOURCE.katana);
+        purpose: 'one', facts: { often: 1, extra: [1, PAPER.damage], wait: PAPER.after }, duel: { extra: [1, PAPER.damage * PAPER.duel] },
+        power: 1.05,
+        cut(s, z) { if (!s.sim.replica) paper(s, s.sim.zid[z]!); return 1; },
+        swung(s) { if (s.sim.arena && !s.sim.replica) for (const o of rivals(s, s.def.range!)) paper(s, -(o.id + 1)); },
+        due: opens,
+        or: {
+          purpose: 'speed', facts: { often: CHOP.every, next: CHOP.next }, power: 0.93,
+          attack(s) {
+            const second = beatOf(s.p, s.slot, 2) > 0;
+            if (second) s.mode |= QUICK;
+            setBeat(s.p, s.slot, 2, second ? 0 : 1);
+          },
+          swung(s) { if (!(s.mode & QUICK)) s.p.weaponCd[s.slot] *= CHOP.next; },
         },
       },
       {
-        power: 1.5,
-        attack(s) { if (s.p.beat[s.slot]) { s.mode = DRAWN; s.p.beat[s.slot] = 0; } },
+        purpose: 'reach', preview: { after: 2 }, facts: { often: HORIZON.every, range: HORIZON.range, hit: HORIZON.damage },
+        power: [1.2, 1.08],
+        attack(s) { nth(s, 3, HORIZON.every, FAR); },
         shape(s) {
-          if (s.mode !== DRAWN) return;
-          s.def.range = SHEATH.range; s.def.arc = SHEATH.arc;
-          s.boost *= SHEATH.damage;
+          if (!(s.mode & FAR)) return;
+          s.def.range! *= HORIZON.range; s.def.arc = HORIZON.arc;
+          s.boost *= HORIZON.damage;
         },
-        swung: draw,
-        carried(_sim, p, slot) { p.beat[slot] = sheathed(p, slot) ? 1 : 0; },
+        swung(s) { if (s.mode & FAR) show(s.sim, 'katana', own(s.tier, 3), KATANA.far, { x: s.p.x, y: s.p.y, a: s.p.face, player: s.p.id, seen: true }); },
+        or: { purpose: 'many', preview: { who: 'around' }, facts: { often: 1, extra: [1, REAR.damage] }, power: [1.25, 1.13], swung: behind },
       },
-      { power: 1.75, swung(s) { draw(s); petals(s); } },
+      {
+        purpose: 'many', preview: { who: 'around', after: 3 }, facts: { often: PETALS.every, extra: [1, PETALS.damage], radius: PETALS.r }, duel: { extra: [1, PETALS.damage * PETALS.duel] },
+        power: [1.33, 1.18, 1.41, 1.23],
+        attack(s) { nth(s, 4, PETALS.every, PETAL); },
+        swung(s) { if (s.mode & PETAL) later(s.sim, { t: PETALS.after, of: 'katana', tier: s.tier, kind: KATANA.petals, by: s.p.id, dmg: damage(s) * PETALS.damage }); },
+        due(sim, d) {
+          const p = sim.players[d.by]!;
+          if (d.kind !== KATANA.petals || !p.alive) return;
+          show(sim, 'katana', d.tier, KATANA.petals, { x: p.x, y: p.y, a: p.face, player: d.by });
+          splash(sim, { of: 'katana', by: d.by, x: p.x, y: p.y, r: PETALS.r, dmg: d.dmg, fade: 0, duel: PETALS.duel });
+        },
+      },
     ],
   },
 };
-export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {};

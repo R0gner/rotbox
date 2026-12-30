@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakePads, frames, press, shot, state } from './helpers';
+import { fakePads, frames, press, settle, shot, state } from './helpers';
 import { DOWN, KINDS, LEFT, RIGHT, UP, buttonOf, choose, hintsOf, installTour, lookAround, lookOf, quick, tour, write, type Kind, type Tour } from './tour';
 
 /**
@@ -74,7 +74,7 @@ function complete(t: Tour, screen: string, least: number, shortcuts: string[] = 
 /** In the corner of every menu, tests go back with the button for it all the time */
 const CLOSE = ['#close: back'];
 /** The first button for a bot is part of the menu, those after it do the same */
-const CARD = ['.add: confirm', '.name: alt', '.slot: confirm', '.turn: details', 'button: left', 'button: right'];
+const CARD = ['.add: confirm', '.name: extra', '.slot: confirm', '.turn: details', 'button: left', 'button: right'];
 const SEATS = [...CLOSE, ...CARD];
 
 test('title, players, bots, settings and what is below, online and dev: every element can be reached', async ({ page }) => {
@@ -137,14 +137,14 @@ test('test controllers: a held button does what stands on it, for every button o
   // Every button that a mouse can press says which one to hold
   const buttons = page.locator('#pads button');
   for (const b of await buttons.all()) await expect(b.locator('kbd')).not.toHaveCount(0);
-  const cap = (what: string) => page.locator(`#pads [data-do=${what}] kbd`).textContent();
+  const cap = (what: string) => page.locator(`#pads [data-do=${what}] kbd`).evaluate((e) => e.getAttribute('aria-label') ?? e.textContent!);
   const labels = await page.locator('[data-do=labels]').textContent();
   await hold((await cap('copy'))!, async () => { await expect.poll(() => page.evaluate(() => (window as any).copied)).toContain('mapping: standard'); });
   await hold((await cap('teach'))!, async () => { await expect(page.locator('.lesson')).toBeVisible(); });
   await quick(page, 0, A); // the first lesson
   await hold('A', async () => { await expect(page.locator('.lesson')).toHaveCount(0); });
   await hold((await cap('labels'))!, async () => { await expect(page.locator('[data-do=labels]')).not.toHaveText(labels!); });
-  await hold('B', async () => { await mode(page).toBe('steering'); });
+  await hold('X', async () => { await mode(page).toBe('steering'); });
 });
 
 test('game over, pause and shop: every element can be reached', async ({ page }) => {
@@ -187,7 +187,7 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await expect(page.locator('.foot [data-pad=back] kbd, .foot [data-pad=confirm] kbd')).toHaveCount(2);
   await quick(page, 0, B); await quick(page, 0, LEFT);
   // The details, one after the other: all offers and first aid, and to the right everything of the gear
-  await quick(page, 0, RT);
+  await quick(page, 0, R3);
   const through = async (n: number) => { const names: (string | null)[] = []; for (let i = 0; i < n; i++) { names.push(await page.locator('.thing b').first().textContent()); await quick(page, 0, DOWN); } return names; };
   expect(await through(4)).toEqual(['Katana I', 'Body Armor', 'Energy Drink', 'First Aid Kit']);
   await quick(page, 0, RIGHT);
@@ -279,7 +279,7 @@ test('sound lab: every tab has a test, values change, a note is written and the 
   await quick(page, 0, Y);
   await expect(page.locator('#soundlab .tiles .on .mark svg')).toHaveCount(1);
   await expect(page.locator('#soundlab [data-a=down]')).toHaveClass(/on/);
-  await quick(page, 0, X);
+  await quick(page, 0, RT);
   await expect(page.locator('#soundlab [data-a=up]')).toHaveClass(/on/);
   for (let i = 0; i < 12 && !(await page.locator('#soundlab aside .cur').count()); i++) await quick(page, 0, RIGHT);
   await choose(page, 0, '#soundlab input');
@@ -393,9 +393,11 @@ test('the info box stays when the stats in the shop change below it', async ({ p
 test('everything the info box explains can be asked about: players, shop, pause and lab', async ({ page }) => {
   test.setTimeout(240_000);
   const box = page.locator('.info:not(#info)');
-  const look = async (where: string, least: number) => {
-    await quick(page, 0, R3);
+  /** held: where the button turns to the details as well */
+  const look = async (where: string, least: number, held = false) => {
+    if (held) await page.evaluate((b) => { (window as any).pads[0].buttons[b].pressed = true; }, R3); else await quick(page, 0, R3);
     await expect(box).toBeVisible();
+    if (held) { await page.evaluate((b) => { (window as any).pads[0].buttons[b].pressed = false; }, R3); await frames(page); }
     complete(await lookAround(page, where), `explanations in ${where}`, least);
     // Next to what it explains, not on top of it
     expect(await beside(page), where).toBe('beside');
@@ -404,7 +406,7 @@ test('everything the info box explains can be asked about: players, shop, pause 
   };
   await open(page);
   await join(page);
-  await look('#slots', 6);
+  await look('#slots', 6, true);
   await play(page);
   await openShop(page);
   await quick(page, 0, RB); await look('.col', 25);
@@ -420,13 +422,18 @@ test('everything the info box explains can be asked about: players, shop, pause 
 });
 
 const nameOf = (page: Page, pad: number) => page.evaluate((i) => localStorage.getItem(`rotbox.name.pad${i}`), pad);
+/** Holds a button for as long as it takes to mean something else than a tap, counted by the game */
+const held = async (page: Page, pad: number, b: number): Promise<void> => {
+  const set = (on: boolean) => page.evaluate(([p, n, v]) => { (window as any).pads[p as number].buttons[n as number].pressed = v; }, [pad, b, on] as const);
+  await set(true); await frames(page, 5); await page.waitForTimeout(700); await frames(page, 5); await set(false); await frames(page, 3);
+};
 const osk = (pad: number) => `.slot:has([data-device="pad${pad}"]) .osk`;
 
 test('a name is written, corrected, kept and taken back, the card shows its keys', async ({ page }) => {
   await open(page);
   await join(page);
-  await expect(page.locator('#slots .naming kbd')).toHaveText('X');
-  await quick(page, 0, X);
+  await expect(page.locator('#slots .naming kbd')).toHaveText('Y');
+  await quick(page, 0, Y);
   await expect(page.locator(osk(0))).toBeVisible();
   await expect(page.locator('#slots .name')).toBeFocused(); // a real keyboard could help
   await shot(page, 'osk-one');
@@ -442,20 +449,30 @@ test('a name is written, corrected, kept and taken back, the card shows its keys
   expect(await nameOf(page, 0)).toBe('Jürß 7');
   await expect(page.locator('#slots .name')).toHaveValue('Jürß 7');
   await expect(page.locator('#slots .name')).not.toBeFocused();
-  // Never longer than what can be typed, and B brings the old one back
-  await quick(page, 0, X);
+  // Never longer than what can be typed, and the cross brings the old one back
+  await quick(page, 0, Y);
   await choose(page, 0, `${osk(0)} [data-c="a"]`);
   for (let i = 0; i < 12; i++) await quick(page, 0, A);
   await expect(page.locator('#slots .name')).toHaveValue('Jürß 7aaaaaa');
-  await quick(page, 0, B);
+  await choose(page, 0, `${osk(0)} [data-act="cancel"]`);
   await expect(page.locator('#slots .name')).toHaveValue('Jürß 7');
   expect(await nameOf(page, 0)).toBe('Jürß 7');
-  await expect(page.locator('#slots .slot.on')).toHaveCount(1); // B has not left the game
+  await expect(page.locator('#slots .slot.on')).toHaveCount(1);
+  // Back takes away one letter after the other, and only then it goes back
+  await quick(page, 0, Y);
+  await expect(page.locator(`${osk(0)} .acts kbd`).filter({ hasText: 'X' })).toHaveCount(1);
+  for (let i = 0; i < 6; i++) { await expect(page.locator(`${osk(0)} [data-act="erase"] kbd`)).toHaveText('X'); await quick(page, 0, X); }
+  await expect(page.locator('#slots .name')).toHaveValue('');
+  await expect(page.locator(`${osk(0)} [data-act="cancel"] kbd`)).toHaveText('X');
+  await quick(page, 0, X);
+  await expect(page.locator(osk(0))).toHaveCount(0);
+  expect(await nameOf(page, 0)).toBe('Jürß 7');
+  await expect(page.locator('#slots .slot.on')).toHaveCount(1);
   // The arrows of the card are left and right, and every key of the keyboard can be reached
   const who = page.locator('#slots strong'), first = await who.textContent();
   await quick(page, 0, RIGHT); await expect(who).not.toHaveText(first!);
   await quick(page, 0, LEFT); await expect(who).toHaveText(first!);
-  await quick(page, 0, X);
+  await quick(page, 0, Y);
   const all = await tour(page, [DOWN, RIGHT, UP, LEFT]);
   expect(all.missing.filter((n) => !/"i"|"add"/.test(n))).toEqual([]);
   expect(all.ugly).toEqual([]);
@@ -464,7 +481,7 @@ test('a name is written, corrected, kept and taken back, the card shows its keys
 test('real keys work in the field at the same time', async ({ page }) => {
   await open(page);
   await join(page);
-  await quick(page, 0, X);
+  await quick(page, 0, Y);
   await write(page, 0, osk(0), 'A');
   await page.locator('#slots .name').pressSequentially('nna');
   await write(page, 0, osk(0), 'b');
@@ -476,16 +493,16 @@ test('real keys work in the field at the same time', async ({ page }) => {
 test('four type at once, on Xbox and PlayStation controllers, and nobody disturbs the others', async ({ page }) => {
   await open(page, '/?seed=5', 4, ['xbox', 'playstation', 'xbox', 'playstation']);
   await join(page, 4);
-  await expect(page.locator('#slots .naming kbd').nth(0)).toHaveText('X');
-  await expect(page.locator('#slots .naming kbd').nth(1)).toHaveAttribute('aria-label', 'Square');
-  for (const pad of [0, 1, 2, 3]) await quick(page, pad, X);
+  await expect(page.locator('#slots .naming kbd').nth(0)).toHaveText('Y');
+  await expect(page.locator('#slots .naming kbd').nth(1)).toHaveAttribute('aria-label', 'Triangle');
+  for (const pad of [0, 1, 2, 3]) await quick(page, pad, Y);
   await expect(page.locator('.osk:not(#codeKeys)')).toHaveCount(4);
-  await expect(page.locator(`${osk(1)} [data-act="cancel"] kbd`)).toHaveAttribute('aria-label', 'Circle');
+  await expect(page.locator(`${osk(1)} [data-act="cancel"] kbd`)).toHaveAttribute('aria-label', 'Square');
   await shot(page, 'osk-four');
   const names = ['Anna', 'Ben', 'Cleo', 'Dag'];
   await Promise.all(names.map((n, pad) => write(page, pad, osk(pad), n)));
   // Somebody in between leaves while the others go on
-  await quick(page, 0, START); await quick(page, 0, B);
+  await quick(page, 0, START); await quick(page, 0, X); await quick(page, 0, Y);
   await expect(page.locator('#slots .slot.on')).toHaveCount(3);
   await write(page, 1, osk(1), 'x');
   for (const pad of [1, 2, 3]) await quick(page, pad, START);
@@ -496,7 +513,7 @@ test('four type at once, on Xbox and PlayStation controllers, and nobody disturb
 test('the keyboard on the screen fits into every window', async ({ page }) => {
   await open(page, '/?seed=5', 4);
   await join(page, 4);
-  for (const pad of [0, 1, 2, 3]) await quick(page, pad, X);
+  for (const pad of [0, 1, 2, 3]) await quick(page, pad, Y);
   for (const [width, height] of [[1920, 1080], [1366, 768], [1024, 640], [800, 600], [640, 360], [390, 844]] as const) {
     await page.setViewportSize({ width, height });
     await frames(page, 6);
@@ -523,17 +540,20 @@ test('online with controllers only: the code from the keys on the screen, the lo
   await way(guest, ['titleList', 'Online'], ['onlineList', 1]);
   await mode(guest).toBe('code');
   await write(guest, 0, '#codeKeys', `${code[0]}${code[0]}`);
-  await quick(guest, 0, X);
+  await quick(guest, 0, X); // back takes away the last letter first
   await write(guest, 0, '#codeKeys', code.slice(1));
   await quick(guest, 0, A); // joining is selected after the last letter
   await mode(guest).toBe('lobby');
-  await quick(guest, 0, X);
+  await quick(guest, 0, Y);
   await write(guest, 0, osk(0), 'Zoe');
   await quick(guest, 0, START);
   await expect(host.locator('#lobbySeats .slot').nth(1).locator('b').first()).toHaveText('Zoe');
-  // Alone at the screen B only points to leaving
-  await quick(guest, 0, B);
-  await expect(guest.locator('#lobbyList .cur')).toHaveText('Leave game');
+  // Going back asks, and staying is selected
+  await quick(guest, 0, X);
+  await mode(guest).toBe('ask');
+  await expect(guest.locator('#askList .cur')).toHaveText('Stay');
+  await quick(guest, 0, A);
+  await mode(guest).toBe('lobby');
 
   // In a pause the others see a button that a controller can press as well
   await pick(host, 'lobbyList', 0);
@@ -566,7 +586,7 @@ for (const kind of Object.keys(KINDS) as Kind[]) for (const [screen, { path, lis
   test(`every hint does what it says, whatever is selected: ${screen} (${kind})`, async ({ page }) => {
     test.setTimeout(240_000);
     await page.routeWebSocket('**/ws', () => {});
-    const number = (label: string) => buttonOf(kind, label), [confirm, back] = kind === 'nintendo' ? [B, A] : [A, B];
+    const number = (label: string) => buttonOf(kind, label), [confirm, back] = [A, X];
     await open(page, '/?seed=5', 1, [kind]);
     const there = async (i: number) => {
       await page.goto('/?seed=5&lang=en');
@@ -606,7 +626,7 @@ for (const kind of Object.keys(KINDS) as Kind[]) for (const [screen, { path, lis
         await again(i, hints, last);
         last = button;
         const before = await lookOf(page);
-        await quick(page, 0, button);
+        if (h.what === 'Hold: info') await held(page, 0, button); else await quick(page, 0, button);
         await frames(page, 3);
         expect.soft(await lookOf(page), `${screen}, entry ${i}: ${label} "${h.what}" does nothing`).not.toBe(before);
       }
@@ -618,7 +638,7 @@ for (const kind of Object.keys(KINDS) as Kind[]) for (const [screen, { path, lis
 for (const kind of Object.keys(KINDS) as Kind[])
   test(`arena: mode, rounds, a refused start and a bot, as the hints say (${kind})`, async ({ page }) => {
     test.setTimeout(240_000);
-    const number = (label: string) => buttonOf(kind, label), confirm = kind === 'nintendo' ? B : A, list = page.locator('#setupList');
+    const number = (label: string) => buttonOf(kind, label), confirm = A, list = page.locator('#setupList');
     const press = async (what: string) => {
       const hint = (await hintsOf(page)).find((h) => h.what === what);
       expect(hint, `a hint for "${what}"`).toBeDefined();
@@ -669,7 +689,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
 
 for (const kind of Object.keys(KINDS) as Kind[])
   test(`at the bots every hint does what it says, and back never removes anybody (${kind})`, async ({ page }) => {
-    const number = (label: string) => buttonOf(kind, label), confirm = kind === 'nintendo' ? B : A, back = kind === 'nintendo' ? A : B;
+    const number = (label: string) => buttonOf(kind, label), confirm = A, back = X;
     const bots = page.locator('#slots .slot.bot'), people = page.locator('#slots .slot.on:not(.bot)'), card = page.locator('#slots .slot.bot.cur');
     const press = async (what: string) => {
       const hint = (await hintsOf(page)).find((h) => h.what === what);
@@ -689,14 +709,17 @@ for (const kind of Object.keys(KINDS) as Kind[])
     const who = card.locator('strong'), before = await who.textContent();
     await press('Character'); await expect(who).not.toHaveText(before!);
     await press('Skill'); await expect(card.locator('.skills .on')).toHaveText('hard');
-    // The own name, without leaving the bot
+    // Here the button for the own name removes the bot, so there is no hint for it
+    expect((await hintsOf(page)).map((h) => h.what)).not.toContain('Your name');
+    await press('Back to you');
     await press('Your name');
     await expect(page.locator(osk(0))).toBeVisible();
     await quick(page, 0, back);
     await expect(page.locator(osk(0))).toHaveCount(0);
+    await quick(page, 0, UP); await quick(page, 0, UP);
     await expect(card).toHaveCount(1);
     // Explains what the bot has
-    await press('Info');
+    await held(page, 0, number((await hintsOf(page)).find((h) => h.what === 'Hold: info')!.labels[0]!));
     await expect(card.locator('.look')).toHaveCount(1);
     await quick(page, 0, back);
     await expect(card).toHaveCount(1);
@@ -724,13 +747,17 @@ for (const kind of Object.keys(KINDS) as Kind[])
     await press('Back to you');
     await expect.poll(async () => (await hintsOf(page)).map((h) => h.what), { timeout: 15_000 }).toContain('leave');
     await press('leave');
+    await expect(people).toHaveCount(2);
+    await press('Stay');
+    await expect(page.locator('.leaving')).toHaveCount(0);
+    await press('leave'); await press('Give up the seat');
     await expect(people).toHaveCount(1);
   });
 
 for (const kind of Object.keys(KINDS) as Kind[])
   test(`shop: the button for reroll works on every page and from every line, or says why not (${kind})`, async ({ page }) => {
     test.setTimeout(120_000);
-    const number = (label: string) => buttonOf(kind, label), confirm = kind === 'nintendo' ? B : A, back = kind === 'nintendo' ? A : B;
+    const number = (label: string) => buttonOf(kind, label), confirm = A, back = X;
     await open(page, '/?seed=5', 1, [kind]);
     await quick(page, 0, confirm);
     await play(page);
@@ -749,6 +776,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
       // Also with something of the gear selected
       if (!turn && row === 2) await quick(page, 0, RIGHT);
       const before = (await me()).rerolls;
+      await settle(page);
       await quick(page, 0, button);
       expect.soft((await me()).rerolls, `page ${turn}, line ${row}`).toBe(before + 1);
       await expect(page.locator('.col nav .on')).toHaveText('Offers');
@@ -756,6 +784,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
     }
     // Too poor: nothing is bought, and it says why. The hint for buying is gone.
     await openShop(page, 2);
+    await settle(page);
     await quick(page, 0, DOWN);
     await expect(page.locator('.deal')).toContainText('Not enough coins');
     await expect(page.locator('.deal [data-buy]')).toHaveCount(0);
@@ -796,7 +825,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
 
 for (const kind of Object.keys(KINDS) as Kind[])
   test(`shop: one button locks and unlocks, and first aid is bought like an offer (${kind})`, async ({ page }) => {
-    const confirm = kind === 'nintendo' ? B : A, label = (at: string) => page.locator(at).evaluate((e) => e.getAttribute('aria-label') ?? e.textContent!);
+    const confirm = A, label = (at: string) => page.locator(at).evaluate((e) => e.getAttribute('aria-label') ?? e.textContent!);
     await open(page, '/?seed=5', 1, [kind]);
     await quick(page, 0, confirm);
     await play(page);
@@ -822,6 +851,30 @@ for (const kind of Object.keys(KINDS) as Kind[])
     expect(await me()).toMatchObject({ hp: 55 });
     expect((await me()).money).toBeLessThan(500);
   });
+
+test('pressing the right stick in with a slight tilt turns to the details, scrolling with it does not', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 420 });
+  await open(page);
+  await join(page);
+  await play(page);
+  await openShop(page);
+  const col = page.locator('.col'), top = () => page.locator('.col .page').evaluate((e) => e.scrollTop);
+  /** Pushes the stick this far, presses it in for a moment and lets go of both, all of it inside of the page */
+  const pressTilted = (far: number, before: number) => page.evaluate(async ([y, n]) => {
+    const pad = (window as any).pads[0], wait = async (k: number) => { while (k--) await new Promise(requestAnimationFrame); };
+    pad.axes[3] = y; await wait(n!);
+    pad.buttons[11].pressed = true; await wait(4);
+    pad.buttons[11].pressed = false; pad.axes[3] = 0; await wait(4);
+  }, [far, before]);
+  await pressTilted(0.5, 0);
+  await expect(col).toHaveClass(/detail/);
+  expect(await top()).toBe(0);
+  await pressTilted(1, 10);
+  await expect(col).toHaveClass(/detail/);
+  expect(await top()).toBeGreaterThan(0);
+  await pressTilted(0.5, 0);
+  await expect(col).not.toHaveClass(/detail/);
+});
 
 test('two at one screen: the shop belongs to each, explanations stay inside of the own column', async ({ page }) => {
   await open(page, '/?seed=5', 2);

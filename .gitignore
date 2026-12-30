@@ -11,6 +11,10 @@ __pycache__/
 dist-characters/
 dist-waves/
 dist-same/
+dist-check/
 measured/
 dist-levels/
 .vite-shot/
+dist-lag/
+# Recorded sounds, from a private repository. They must never be committed here.
+/sounds/

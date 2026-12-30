@@ -1,7 +1,7 @@
 """Levels of the fire: Flamer, Torch, Flare Gun, Sprayer, Molotov, Dragon, Firedash, Inferno"""
 import math
 
-from kit import FLAME, Icon, blob, box, ell, flame, icon, poly, star, sweep, tube
+from kit import FLAME, HEART, Icon, blob, box, ell, flame, icon, poly, star, sweep, tube
 
 BLUEFIRE = ('blue-', 'blue', 'blue+', 'glass+')
 
@@ -51,6 +51,21 @@ def backdraft():
     return k
 
 
+@icon('weapon-flamer-2b')
+def fire_lance():
+    k = Icon('weapon-flamer-2b')
+    with k.at(rot=45):
+        # The flame is a lance, long and thin
+        for d in (-1, 1):
+            k.part(f'M{d * 5},22C{d * 30},12 {d * 24},-8 {d * 30},-26C{d * 15},-20 {d * 11},-28 {d * 13},-46L0,-30Z', 'red', lo=4)
+        k.part('M0,-92C12,-56 17,-22 12,22L-12,22C-17,-22 -12,-56 0,-92Z', 'orange', lo=6)
+        k.on('M0,-76C7,-46 9,-18 6,20L-6,20C-9,-18 -7,-46 0,-76Z', 'gold+')
+        k.part(box(-19, 20, 38, 13, 5), 'steel', lo=5)
+        k.part(box(-8, 32, 16, 48, 4), 'red', lo=5)
+        k.part(ell(0, 82, 12, 9), 'steel', lo=4)
+    return k
+
+
 @icon('weapon-flamer-3')
 def blue_flame():
     k = Icon('weapon-flamer-3')
@@ -60,6 +75,19 @@ def blue_flame():
         k.on('M44,-17C62,-23 82,-19 104,-6C82,7 62,12 44,8Z', 'blue+').on('M44,-10C56,-13 68,-11 80,-5C68,1 56,3 44,1Z', 'bone+')
         flamer(k, 'blue', 'steel')
         k.on(star(6, 15, 7, 0, 1, -17, 23), 'glass+')
+    return k
+
+
+@icon('weapon-flamer-3b')
+def firewall():
+    k = Icon('weapon-flamer-3b')
+    for x, y, s in ((-44, -22, .9), (44, -22, .9), (0, -32, 1.15)):
+        flame(k, x, y, 0, s)
+    # Bricks
+    k.part(box(-68, -8, 136, 70, 5), 'bone', lo=6)
+    for y, xs in ((-5, ((-65, 40), (-21, 42), (25, 40))), (17, ((-65, 18), (-43, 41), (2, 41), (47, 18))), (39, ((-65, 40), (-21, 42), (25, 40)))):
+        for x, w in xs:
+            k.on(box(x, y, w, 19, 3), 'red')
     return k
 
 
@@ -99,6 +127,23 @@ def pitch():
     return k
 
 
+@icon('weapon-torch-2b')
+def branding_iron():
+    k = Icon('weapon-torch-2b')
+    with k.at(rot=40):
+        k.part(box(-6, -34, 12, 76, 3), 'steel', lo=4)
+        k.part(box(-11, 38, 22, 44, 8), 'wood', lo=7, hi=3)
+        # What it burns in glows
+        with k.at(0, -62):
+            k.part(ring(34, 34, 13), 'red', line=5)
+            k.on(ring(31, 31, 7), 'orange')
+            with k.at(0, 6, -40, .52):
+                k.part(FLAME, 'red', line=6)
+                with k.at(1, 5, 0, .62):
+                    k.on(FLAME, 'gold+')
+    return k
+
+
 @icon('weapon-torch-3')
 def fire_eater():
     k = Icon('weapon-torch-3')
@@ -111,6 +156,22 @@ def fire_eater():
     k.part('M-2,-34C-12,-54 -44,-62 -64,-44C-82,-28 -80,4 -66,18C-60,14 -58,4 -58,-6C-50,-10 -44,-18 -44,-26C-30,-22 -14,-24 -2,-34Z', 'rust', lo=8, hi=3)
     k.on(ell(-14, -10, 5, 6), 'ink').line('M-24,-22L-6,-20', 'ink', 4.4)
     k.on(ell(-24, 14, 11, 9), 'pink')
+    return k
+
+
+@icon('weapon-torch-3b')
+def fire_wheel():
+    k = Icon('weapon-torch-3b')
+    # Flames that all lean the same way
+    for n in range(6):
+        a = n * 60
+        x, y = spot(47, a)
+        flame(k, x, y, a + 125, .78)
+    k.part(ring(47, 47, 15), 'wood', lo=6)
+    for a in (0, 60, 120):
+        with k.at(0, 0, a):
+            k.part(box(-36, -5, 72, 10, 2), 'wood', lo=3, line=3)
+    k.part(ell(0, 0, 14), 'gold', lo=4)
     return k
 
 
@@ -144,16 +205,35 @@ def flaregun(k, c='orange'):
     k.part(box(24, -42, 17, 54, 6), 'gun', lo=6).hi(box(28, -36, 4.5, 22, 1.5))
 
 
+def moth(k, x, y, a, s=1.):
+    with k.at(x, y, a, s):
+        for d in (-1, 1):
+            k.part(f'M{d * 3},-4C{d * 14},-32 {d * 42},-34 {d * 42},-18C{d * 42},-6 {d * 34},0 {d * 27},2C{d * 33},14 {d * 24},26 {d * 14},22C{d * 7},19 {d * 3},8 {d * 3},-4Z', 'bone', lo=6)
+            k.on(ell(d * 27, -15, 7), 'rust').on(ell(d * 18, 11, 4.4), 'rust')
+        k.part(ell(0, 1, 6.4, 19), 'wood', lo=3, line=3.2)
+
+
 @icon('weapon-flaregun-2')
-def signal():
+def like_moths():
     k = Icon('weapon-flaregun-2')
-    # High up in the air, with circles around it
-    for a0, a1 in ((-60, 30), (240, 150)):
-        k.part(sweep(30, -34, 45, a0, a1, 7, 11), 'gold', line=3)
-    k.part(star(8, [34, 26], 18, 0, 2, 30, -34), 'red')
-    k.on(ell(30, -34, 16), 'pink+').on(ell(30, -34, 10), 'bone+')
-    with k.at(-18, 28, -52, .9):
-        flaregun(k)
+    # They fly to the light
+    k.part(star(10, [56, 40], 32, 0, 2, 0, 4), 'red', lo=6)
+    k.on(star(10, [42, 30], 24, 0, 2, 0, 4), 'orange').on(ell(0, 4, 21), 'gold').on(ell(0, 4, 13), 'bone+')
+    moth(k, -46, -36, 42, .92)
+    moth(k, 50, -26, -52, .78)
+    moth(k, 30, 50, -150, .84)
+    return k
+
+
+@icon('weapon-flaregun-2b')
+def sparkler():
+    k = Icon('weapon-flaregun-2b')
+    head(k, -14, 34, -6, 1.02)
+    # It sticks in the head and sprays
+    with k.at(6, 6, 32):
+        k.part(box(-4.5, -44, 9, 58, 2), 'steel', lo=3, line=3.2)
+    k.part(star(12, [58, 42], 20, 0, 1.5, 30, -40), 'orange', line=3.2)
+    k.on(star(12, [44, 30], 14, 15, 1, 30, -40), 'gold+').on(ell(30, -40, 12), 'bone+')
     return k
 
 
@@ -170,6 +250,19 @@ def illumination():
     k.on('M-15,-48C-14,-70 -8,-80 0,-84C8,-80 14,-70 15,-48C8,-56 -8,-56 -15,-48Z', 'bone')
     k.part(star(8, 19, 10, 0, 2, 0, -16), 'gold')
     k.on(ell(0, -16, 8), 'bone+')
+    return k
+
+
+@icon('weapon-flaregun-3b')
+def rapid_fire():
+    k = Icon('weapon-flaregun-3b')
+    # Three flares right behind one another
+    for x, y, s, c in ((-2, -52, .62, 'blue'), (34, -34, .8, 'gold'), (62, 0, 1, 'red')):
+        with k.at(x, y, -40, s):
+            k.part(star(8, [30, 21], 13, 0, 2), c, lo=4)
+            k.on(ell(0, 0, 9), 'bone+')
+    with k.at(-20, 30, -40, .92):
+        flaregun(k)
     return k
 
 
@@ -208,17 +301,27 @@ DROP = 'M0,-20C10,-6 15,0 15,9C15,18 8,24 0,24C-8,24 -15,18 -15,9C-15,0 -10,-6 0
 
 
 @icon('weapon-sprayer-2')
-def sticky_mix():
+def slow_burn():
     k = Icon('weapon-sprayer-2')
-    head(k, 60, 22, 8, .84)
-    # Fuel runs over the head
-    with k.at(60, 22, 8, .84):
-        k.part('M-30,-30L30,-30L30,-4C30,8 20,8 19,-6C17,-12 10,-12 9,-6C8,2 0,2 -1,-8C-3,-14 -10,-14 -12,-4C-14,14 -28,14 -30,-6Z', 'violet', lo=6, hi=4)
-    for x, y, a, s in ((50, -44, -62, .8), (78, -28, -40, .62)):
-        with k.at(x, y, a, s):
-            k.part(DROP, 'violet', lo=5, hi=3)
-    with k.at(-14, 0, -5):
-        sprayer(k)
+    # One of them as a candle: wax runs down, the flame has a long way to go
+    flame(k, 2, -44, 0, 1.12)
+    k.part(box(-3, -34, 7, 16, 2), 'ink', line=2)
+    head(k, 0, 24, 0, 1.34)
+    k.part('M-38,-14C-38,-24 38,-24 38,-14L38,4C38,14 27,14 27,4C27,-3 18,-3 18,4L18,8C18,16 8,16 8,8L8,2C8,-5 -3,-5 -3,2C-3,10 -14,10 -14,2C-14,-4 -23,-4 -23,4L-23,28C-23,38 -38,38 -38,28Z', 'bone', lo=6, hi=4)
+    return k
+
+
+@icon('weapon-sprayer-2b')
+def caramel():
+    k = Icon('weapon-sprayer-2b')
+    # A boot that does not come off the ground
+    k.part('M-66,52C-66,38 -40,34 -18,36C0,38 30,34 50,38C70,42 70,60 48,64C20,68 -30,68 -50,64C-60,62 -66,58 -66,52Z', 'gold', lo=8)
+    for x0, x1, w in ((-22, -34, 6), (-2, -4, 5), (18, 20, 6), (36, 44, 5)):
+        k.part(poly([(x0 - w - 3, 4, 1), (x0 + w + 3, 4, 1), (x1 * .55 + x0 * .45 + w * .5, 26, 3), (x1 + w + 5, 46, 1), (x1 - w - 5, 46, 1), (x1 * .55 + x0 * .45 - w * .5, 26, 3)]), 'gold', lo=3, line=3)
+    with k.at(0, -22, -12, 1.02):
+        k.part('M-22,-46L14,-46L13,-8C22,0 44,2 46,16L46,28L-24,28L-24,6C-20,-10 -21,-28 -22,-46Z', 'rust', lo=9, hi=4)
+        k.part(box(-27, -52, 46, 14, 5), 'bone', lo=4)
+    k.on(ell(-40, 50, 9, 3.4), 'gold+').on(ell(10, 53, 12, 3.4), 'gold+')
     return k
 
 
@@ -234,6 +337,21 @@ def pressure():
         k.part(ell(-23, 38, 23), 'bone', lo=5)
         k.on('M-23,38L-10,14C4,18 6,40 0,48Z', 'red')
         k.line('M-23,38L-8,26', 'ink', 4.4).on(ell(-23, 38, 4.4), 'ink')
+    return k
+
+
+@icon('weapon-sprayer-3b')
+def watering_can():
+    k = Icon('weapon-sprayer-3b')
+    # Three streams of fire out of the rose
+    for x, y, a in ((46, -34, 62), (62, -2, 92), (54, 34, 124)):
+        flame(k, x, y, a, .78)
+    k.part(tube([(-22, 34, 20), (4, 14, 15), (24, -6, 12)]), 'green', lo=5)
+    k.limb('M-34,-6C-34,-44 -76,-44 -72,-8C-70,8 -66,18 -60,24', 9, 'steel', line=3.4)
+    k.part(poly([(-58, -8, 5), (-10, -8, 5), (-6, 54, 7), (-64, 54, 7)]), 'green', lo=11)
+    k.hi('M-50,0L-24,0L-24,6L-50,6Z')
+    with k.at(28, -10, 45):
+        k.part(poly([(-9, 8, 3), (9, 8, 3), (22, -12, 3), (-22, -12, 3)]), 'steel', lo=4)
     return k
 
 
@@ -276,15 +394,48 @@ def house_blend():
     return k
 
 
+@icon('weapon-molotov-2b')
+def quarterback():
+    k = Icon('weapon-molotov-2b')
+    # A football with a burning rag
+    with k.at(rot=48):
+        for x, h in ((-20, 40), (0, 54), (20, 40)):
+            k.part(poly([(x - 5, 44, 2), (x + 5, 44, 2), (x, 44 + h, 1)]), 'glass', line=3)
+        flame(k, 0, -60, 0, .84)
+        k.part(box(-10, -62, 20, 18, 3), 'bone', lo=4)
+        k.part('M0,-52C28,-34 36,-14 36,4C36,22 28,42 0,58C-28,42 -36,22 -36,4C-36,-14 -28,-34 0,-52Z', 'rust', lo=11, hi=5)
+        k.on(box(-3, -24, 6, 52, 2), 'bone+')
+        for y in (-18, -5, 8, 21):
+            k.on(box(-13, y, 26, 6, 2), 'bone+')
+    return k
+
+
 @icon('weapon-molotov-3')
-def cocktail_hour():
+def tar_pit():
     k = Icon('weapon-molotov-3')
-    with k.at(-36, 2, -18, .86):
-        bottle(k, 'soot', 'ink')
-    with k.at(36, 2, 18, .86):
-        bottle(k, 'glass', 'blue')
-    with k.at(0, 6, 0, 1.02):
-        bottle(k, 'green')
+    # One of them up to the neck in it, a hand still reaches out
+    head(k, -8, -8, -8, 1.24)
+    with k.at(50, 6, 14):
+        k.part(box(-9, -30, 18, 56, 6), 'zombie', lo=5)
+        for x, y in ((-12, -40), (-1, -46), (10, -41)):
+            k.part(box(x - 5, y, 10, 22, 5), 'zombie', lo=3, line=3)
+    k.part('M-70,40C-70,24 -52,24 -46,18C-40,12 -30,26 -20,24C-10,22 -4,30 6,26C18,20 26,28 34,22C42,16 50,20 56,24C66,28 72,34 70,44C68,60 40,66 0,66C-40,66 -70,60 -70,40Z', 'soot', lo=9, hi=5)
+    k.on(ell(-36, 40, 13, 5), 'steel').on(ell(22, 48, 9, 3.6), 'steel')
+    return k
+
+
+@icon('weapon-molotov-3b')
+def headache():
+    k = Icon('weapon-molotov-3b')
+    head(k, 0, 28, 0, 1.3, eyes='ink')
+    # The bottle breaks right on top
+    k.part(star(9, [52, 36], 24, 0, 2, 0, -26), 'gold', lo=4)
+    with k.at(4, -30, 24, .82):
+        k.part(poly([(-28, 14, 1), (-28, -14, 8), (-11, -34, 5), (-10, -62, 4), (10, -62, 4), (11, -34, 5), (28, -14, 8), (28, 14, 1), (17, 4, 1), (8, 20, 1), (-3, 5, 1), (-14, 20, 1)]), 'green', lo=8, hi=4)
+        k.part(box(-14, -66, 28, 12, 4), 'bone', lo=3)
+    for x, y, a in ((-52, -10, 20), (54, 0, -30), (44, -50, 60)):
+        with k.at(x, y, a):
+            k.part(poly([(-9, 7, 1), (0, -11, 1), (9, 8, 1)]), 'green', line=3)
     return k
 
 
@@ -312,17 +463,34 @@ def last_orders():
 
 # --- Dragon ---------------------------------------------------------------------------------------------
 @icon('weapon-dragon-2')
-def young_dragon():
+def big_mouth():
     k = Icon('weapon-dragon-2')
-    # Two balls of fire that circle around each other
-    for a in (0, 180):
-        with k.at(0, 0, a):
-            k.part('M-34,-34C-64,-10 -56,44 -8,58C-22,38 -26,20 -14,0Z', 'red', lo=6)
-            k.on('M-30,-22C-50,2 -44,30 -24,44C-32,24 -28,8 -16,-4Z', 'orange')
-        x, y = (-24, -26) if a == 0 else (24, 26)
-        k.part(ell(x, y, 27), 'orange', lo=7)
-        k.on(ell(x - 2, y - 2, 18), 'gold').on(ell(x - 4, y - 4, 10), 'gold+')
-        k.on(poly([(x - 14, y - 6, 1), (x - 2, y, 1), (x - 12, y + 3, 2)]), 'ink').on(poly([(x + 14, y - 6, 1), (x + 2, y, 1), (x + 12, y + 3, 2)]), 'ink')
+    # From the front, and almost nothing but mouth
+    for d in (-1, 1):
+        k.part(f'M{d * 34},-34C{d * 40},-56 {d * 54},-66 {d * 70},-68C{d * 66},-50 {d * 66},-34 {d * 56},-18Z', 'bone', lo=5)
+    k.part('M-60,6C-66,-30 -38,-52 0,-52C38,-52 66,-30 60,6C66,40 38,62 0,62C-38,62 -66,40 -60,6Z', 'green', lo=11, hi=5)
+    for d in (-1, 1):
+        k.part(ell(d * 24, -37, 13, 12), 'gold', line=3.2).on(ell(d * 22, -36, 3.4, 8), 'ink')
+    k.part('M-52,6C-50,-16 -24,-20 0,-20C24,-20 50,-16 52,6C54,36 30,52 0,52C-30,52 -54,36 -52,6Z', 'soot')
+    for x in (-19, 19):
+        k.part(ell(x, 21, 19), 'orange', line=3).on(ell(x, 21, 12), 'gold').on(ell(x, 21, 6), 'gold+')
+    for x in (-34, -12, 12, 34):
+        k.part(poly([(x - 9, -19 + abs(x) * .16, 1), (x + 9, -19 + abs(x) * .16, 1), (x, 4, 1)]), 'bone', line=2.8)
+    return k
+
+
+@icon('weapon-dragon-2b')
+def heartburn():
+    k = Icon('weapon-dragon-2b')
+    for x, y, a, s in ((-34, -32, -14, .82), (34, -32, 14, .82), (0, -36, 0, 1)):
+        flame(k, x, y, a, s)
+    with k.at(0, 14, 0, 1.12):
+        k.part(HEART, 'red', lo=11, hi=5)
+        # It burns inside
+        with k.at(0, 6, 0, .74):
+            k.on(FLAME, 'orange')
+            with k.at(1, 5, 0, .58):
+                k.on(FLAME, 'gold+')
     return k
 
 
@@ -341,6 +509,19 @@ def hoard():
     for x, y, a in ((-40, 14, 24), (-27, 16, 4), (-15, 10, -20)):
         with k.at(x, y, a):
             k.part(poly([(-6, -8, 2), (6, -8, 2), (1, 16, 1)]), 'bone', line=2.8)
+    return k
+
+
+@icon('weapon-dragon-3b')
+def cold_feet():
+    k = Icon('weapon-dragon-3b')
+    # Two feet, blue with cold
+    for x, y, a, d in ((-34, 12, -16, -1), (34, -4, 16, 1)):
+        with k.at(x, y, a, 1.02 * d, 1.02):
+            k.part('M-20,-24C-24,-40 18,-44 22,-22C24,-6 14,4 15,20C16,36 12,52 -2,52C-16,52 -18,38 -16,22C-14,8 -17,-8 -20,-24Z', 'blue', lo=8, hi=4)
+            for tx, ty, r in ((-17, -42, 9.6), (-2, -50, 7.4), (10, -48, 6.4), (20, -42, 5.6), (27, -33, 5)):
+                k.part(ell(tx, ty, r), 'blue', lo=2, line=3)
+            k.on(ell(1, -20, 13, 9), 'glass').on(ell(-1, 34, 9, 10), 'glass')
     return k
 
 

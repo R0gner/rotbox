@@ -1,10 +1,11 @@
-/** What is heard: effects are drawn by the browser itself (synth.ts, sounds.ts, voices.ts), only the music comes from files, see music.ts. */
+/** What is heard: effects (sounds.ts, voices.ts), which are drawn with synth.ts and come as files made from that (effectfiles.ts), and music (music.ts). */
 import type { GameEvent } from './sim/sim';
 import { Mixer, readVolumes, type Bus } from './mixer';
 import { Music, type Scene } from './music';
-import { COMMON, EVENT_SOUNDS, UI_SOUNDS, type Say, type UiSound } from './sounds';
+import { EffectFiles, heardWith, nameOf } from './effectfiles';
+import { EVENT_SOUNDS, UI_SOUNDS, type Say, type UiSound } from './sounds';
 import { tierOf, type Holder } from './render/levels';
-import { EFFECTS, Voices } from './voices';
+import { Voices } from './voices';
 
 /** How much of the music goes away under a loud event, and for how many seconds */
 const DUCKS: Partial<Record<GameEvent['t'], readonly [depth: number, hold: number]>> = { explosion: [0.4, 0.18], wave: [0.35, 0.8], fury: [0.35, 0.6], down: [0.3, 0.5] };
@@ -39,6 +40,9 @@ export class Sound {
   /** The bus for effects. Everything that is not music goes in here. */
   private sfx!: GainNode;
   private voices: Voices | null = null;
+  private readonly files = new EffectFiles();
+  /** See needs(). null: nobody has said yet */
+  private carried: string | null = null;
   readonly tracks = new Music();
   muted = localStorage.getItem('rotbox.muted') === '1';
   /** The sound lab is open: only what it plays itself is heard */
@@ -62,7 +66,7 @@ export class Sound {
       const c = this.ctx;
       this.mixer = new Mixer(c, this.volumes, this.muted);
       this.sfx = this.mixer.sfx;
-      this.voices = new Voices(c, this.sfx);
+      this.voices = new Voices(c, this.sfx, this.files);
       c.addEventListener('statechange', () => this.follow());
     }
     // A refusal is no error. Some browsers never answer, others reject.
@@ -76,8 +80,7 @@ export class Sound {
     if (!this.started) {
       this.started = true;
       this.tracks.attach(this.ctx!, this.mixer!.music);
-      // Muted: then each one is rendered when it is needed for the first time
-      if (!this.muted) void this.voices!.warm([...COMMON, ...EFFECTS]);
+      this.supply();
     }
     const { missed } = this;
     this.missed = null;
@@ -88,6 +91,24 @@ export class Sound {
     this.muted = !this.muted;
     localStorage.setItem('rotbox.muted', this.muted ? '1' : '0');
     this.mixer?.mute(this.muted);
+    this.supply();
+  }
+
+  /** The weapons and abilities that somebody carries or is going to. Call it now and then: what they sound like is made ready. */
+  needs(ids: readonly string[]): void {
+    const key = [...new Set(ids)].sort().join();
+    if (key === this.carried) return;
+    this.carried = key;
+    this.supply();
+  }
+  /** Fetches the files and decodes what is needed. Muted: neither. */
+  private supply(): void {
+    if (this.muted || this.carried === null) return;
+    void this.files.load(() => !this.muted, () => this.prepare());
+    this.prepare();
+  }
+  private prepare(): void {
+    if (this.started && !this.muted) void this.voices!.want(heardWith((this.carried ?? '').split(',')));
   }
 
   setVolume(bus: Bus, volume: number): void {
@@ -141,6 +162,12 @@ export class Sound {
   get loudness(): number { return this.mixer?.loudness ?? -Infinity; }
   /** Effects sounding right now */
   get busy(): number { return this.voices?.busy ?? 0; }
+
+  /** For tests */
+  get effects() {
+    const { drawn, lost, bytes } = this.voices?.state ?? { drawn: 0, lost: [], bytes: 0 };
+    return { drawn, lost: lost.map(nameOf), bytes, complete: this.files.complete, refused: this.files.refused };
+  }
 
   /** Call it once per frame: everything sounds deeper for whoever stands in the circle of a bullet time */
   time(slow: boolean): void {

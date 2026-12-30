@@ -1,11 +1,11 @@
-import { ARROWS, DEFAULTS, LOCK_KEY, PAD_KEYS, PAGE_KEYS, SCROLL_KEYS, actionsOf, allowed, isMouse, menuKeys, type Action, type Layout, type LayoutId, type Layouts } from './controls';
+import { ARROWS, DEFAULTS, LOCK_KEY, PAD_KEYS, PAGE_KEYS, SCROLL_KEYS, TURN_KEYS, actionsOf, allowed, isMouse, menuKeys, type Action, type Layout, type LayoutId, type Layouts } from './controls';
 import { t } from './i18n';
 import type { SignId } from './icons';
 import type { DeviceKind } from './net/protocol';
-import { PadPrefs, inMenus, profileOf, readPad, type PadButton, type PadKey, type PadState, type Profile, type RawPad } from './pads';
+import { PadPrefs, profileOf, readPad, type Model, type PadButton, type PadKey, type PadState, type Profile, type RawPad } from './pads';
 import { AutoAim } from './sim/autoaim';
 import type { Touch } from './touch';
-import { BTN_ABILITY1, BTN_ABILITY2, BTN_ALL, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, type PlayerInput, type Sim } from './sim/sim';
+import { AIMS, BTN_ABILITY1, BTN_ABILITY2, BTN_ALL, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, type PlayerInput, type Sim } from './sim/sim';
 
 /** Labels of the four action buttons: primary weapon, secondary weapon, ability 1, ability 2 */
 export type Labels = readonly [string, string, string, string];
@@ -17,16 +17,16 @@ export interface MenuInput {
   enter: boolean;
   /** Turns the pages of the shop */
   page: boolean;
-  /** The shoulder buttons of a controller: the tab or page before and after */
+  /** The shoulder buttons of a controller, Q and E: the tab or page before and after */
   prev: boolean; next: boolean;
-  /** Opens the details of what is selected, and closes them again. The same button in every menu. */
+  /** Tells more about what is selected: opens its details and closes them again. On a controller it also opens the explanations, see PadMenu.take(). */
   details: boolean;
+  /** The button for details is down */
+  asking: boolean;
   /** Keeps the selected offer of the shop for later, or lets it go */
   lock: boolean;
   /** The button for extra is down. Whatever has to be held begins with a new press of it. */
   holding: boolean;
-  /** Explains what is selected, controllers only: the mouse simply rests on it */
-  info: boolean;
   /** Right stick or its keys, -1 to 1: moves long contents */
   scroll: number;
   /** Asks for a seat at the cards of the players, before a game and in the lobby */
@@ -37,18 +37,18 @@ export interface MenuInput {
  * The buttons of a menu by what they do. Hints ask the device what is printed on them with sign(), no menu writes a
  * letter itself: the same place has another letter on every kind of controller.
  */
-export type MenuButton = 'confirm' | 'alt' | 'back' | 'extra' | 'prev' | 'next' | 'details' | 'lock' | 'info' | 'start' | 'page';
+export type MenuButton = 'confirm' | 'alt' | 'back' | 'extra' | 'prev' | 'next' | 'details' | 'lock' | 'start' | 'page';
 
 /** Nothing is pressed */
 export const IDLE: Readonly<MenuInput> = {
-  up: false, down: false, left: false, right: false, confirm: false, alt: false, back: false, extra: false, start: false, enter: false, page: false, prev: false, next: false, details: false, lock: false, holding: false, info: false, scroll: 0, join: false,
+  up: false, down: false, left: false, right: false, confirm: false, alt: false, back: false, extra: false, start: false, enter: false, page: false, prev: false, next: false, details: false, asking: false, lock: false, holding: false, scroll: 0, join: false,
 };
 
 /** Only for menus, above the buttons of the simulation. SEAT is the press that joins: Space or A, whatever the keys have been changed to. */
 export const SEAT = 128;
 /** Opens the menu */
 export const START = 32;
-const ENTER = 64, PAGE = 256, PREV = 512, NEXT = 1024, INFO = 2048, DETAILS = 4096, LOCK = 8192;
+const ENTER = 64, PAGE = 256, PREV = 512, NEXT = 1024, DETAILS = 2048, LOCK = 4096;
 
 /** Pixels per frame that the right stick moves long contents when pushed all the way */
 export const SCROLL_SPEED = 22;
@@ -103,10 +103,24 @@ export abstract class Device {
   consume(): PlayerInput {
     const b = this.latch;
     this.latch = this.buttons & ~this.muted;
-    const f: PlayerInput = { mx: this.mx, my: this.my, buttons: b & BTN_ALL };
-    if (this.ax || this.ay) { f.ax = this.ax; f.ay = this.ay; }
+    const f: PlayerInput = { mx: this.mx, my: this.my, buttons: b & BTN_ALL }, aim = this.aim();
+    if (aim) { f.ax = aim.x; f.ay = aim.y; }
     return f;
   }
+  /** Where it is aimed right now. null: nowhere, whoever walks looks where they go */
+  protected aim(): Point | null { return this.ax || this.ay ? { x: this.ax, y: this.ay } : null; }
+  /**
+   * Where a player with this device looks right now, by the same rules as in consume() but without using anything up: the picture shows it
+   * between two steps as well. face: in the last step, part: how much of the next one is over. null: they go on looking where they did
+   */
+  looks(face: number, part: number): number | null {
+    const aim = this.aim(), helped = aim ? null : this.assisted(face, part);
+    if (helped !== null) return helped;
+    const { x, y } = aim ?? { x: this.mx, y: this.my };
+    return Math.hypot(x, y) > AIMS ? Math.atan2(y, x) : null;
+  }
+  /** Where the help with aiming turns them, null without any */
+  protected assisted(_face: number, _part: number): number | null { return null; }
 
   /** Call once per frame: returns new button presses only, directions repeat when held. */
   menu(now: number): MenuInput {
@@ -123,7 +137,7 @@ export abstract class Device {
     return {
       up: fire === 'u', down: fire === 'd', left: fire === 'l', right: fire === 'r',
       confirm: !!(hit & BTN_PRIMARY), alt: !!(hit & BTN_SECONDARY), back: !!(hit & BTN_ABILITY1), extra: !!(hit & BTN_ABILITY2), start: !!(hit & START), enter: !!(hit & ENTER), page: !!(hit & PAGE), join: !!(hit & SEAT),
-      prev: !!(hit & PREV), next: !!(hit & NEXT), details: !!(hit & DETAILS), lock: !!(hit & LOCK), holding: !!(this.menuButtons & BTN_ABILITY2), info: !!(hit & INFO), scroll: this.menuScroll,
+      prev: !!(hit & PREV), next: !!(hit & NEXT), details: !!(hit & DETAILS), asking: !!(this.menuButtons & DETAILS), lock: !!(hit & LOCK), holding: !!(this.menuButtons & BTN_ABILITY2), scroll: this.menuScroll,
     };
   }
 
@@ -233,11 +247,11 @@ export class Keyboard extends Device {
   private get layout(): Layout { return this.layouts.keyboard; }
   /** Mouse buttons while the mouse aims, otherwise keys */
   get labels(): Labels { return BUTTONS.map(([a]) => keyLabel(this.layout[a]!.find((k) => isMouse(k) === this.mouseAims) ?? this.layout[a]![0]!)) as unknown as Labels; }
-  override get menuLabels(): Labels { return BUTTONS.map(([a]) => keyLabel(this.inMenu(a)[0]!)) as unknown as Labels; }
+  override get menuLabels(): Labels { return BUTTONS.map(([a]) => (a === 'ability1' ? 'Esc' : keyLabel(this.inMenu(a)[0]!))) as unknown as Labels; }
   get pageLabel(): string { return keyLabel(PAGE_KEYS.keyboard); }
   sign(b: MenuButton): string {
     const [confirm, alt, back, extra] = this.menuLabels;
-    return { confirm, alt, back, extra, prev: '', next: '', details: keyLabel(this.inMenu('reload')[0]!), lock: keyLabel(LOCK_KEY), info: '', start: 'Esc', page: this.pageLabel }[b];
+    return { confirm, alt, back, extra, prev: keyLabel(TURN_KEYS.prev), next: keyLabel(TURN_KEYS.next), details: keyLabel(this.inMenu('reload')[0]!), lock: keyLabel(LOCK_KEY), start: 'Esc', page: this.pageLabel }[b];
   }
   get name(): string { return t.devices.keyboard; }
   protected override get menuMove(): readonly [number, number] { return this.move; }
@@ -246,7 +260,7 @@ export class Keyboard extends Device {
   protected override get menuScroll(): number { return this.roll; }
 
   private inMenu(a: Action): string[] {
-    if (this.menuMap?.of !== this.layout) this.menuMap = { of: this.layout, keys: new Map(actionsOf(this.layout).map((x) => [x, menuKeys('keyboard', this.layout, x)])) };
+    if (this.menuMap?.of !== this.layout) this.menuMap = { of: this.layout, keys: new Map(actionsOf(this.layout).map((x) => [x, menuKeys(this.layout, x)])) };
     return this.menuMap.keys.get(a)!;
   }
   /** The keys aim until the mouse is used, so nobody notices one that is lying around */
@@ -279,7 +293,9 @@ export class Keyboard extends Device {
     const goes = (a: keyof typeof ARROWS) => (this.inMenu(a).some(on) || on(ARROWS[a]) ? 1 : 0);
     this.move = [goes('right') - goes('left'), goes('down') - goes('up')];
     this.roll = KEY_SCROLL * (Number(on(SCROLL_KEYS.down)) - Number(on(SCROLL_KEYS.up)));
-    this.buttons = this.menuBits = (on('Escape') ? START : 0) | (on('Enter') ? START | ENTER : 0) | (on(PAGE_KEYS.keyboard) ? PAGE : 0);
+    this.buttons = (on('Escape') ? START : 0) | (on('Enter') ? START | ENTER : 0) | (on(PAGE_KEYS.keyboard) ? PAGE : 0);
+    // In menus Escape goes back. Where there is nothing to go back to it opens the menu, so it is both.
+    this.menuBits = this.buttons | (on('Escape') ? BTN_ABILITY1 : 0) | (on(TURN_KEYS.prev) ? PREV : 0) | (on(TURN_KEYS.next) ? NEXT : 0);
     for (const [a, bit] of BUTTONS) {
       if (l[a]!.some(on)) this.buttons |= bit;
       if (this.inMenu(a).some(on)) this.menuBits |= bit;
@@ -306,26 +322,37 @@ export class Keyboard extends Device {
     if (!diagonal && now - this.aimDiagT < 70) return; // same as for walking: hold the diagonal while letting go
     this.ax = x; this.ay = y;
   }
-  override consume(): PlayerInput {
-    const f = super.consume();
-    if (f.ax !== undefined) return f;
+  protected override aim(): Point | null {
     // Two keys are never released at exactly the same time. Hold the diagonal for a moment,
     // otherwise the aim snaps back to a straight direction.
-    if (!(f.mx && f.my) && performance.now() - this.diagT < 70) { f.ax = this.diagX; f.ay = this.diagY; }
-    return f;
+    return super.aim() ?? (!(this.mx && this.my) && performance.now() - this.diagT < 70 ? { x: this.diagX, y: this.diagY } : null);
   }
 }
 
 /**
- * What the buttons do in menus. Nobody can change it, so nobody locks themselves out. The triggers only do
- * what nobody minds by accident: the right one opens and closes details, the left one locks an offer. Nintendo has two of
- * the buttons the other way round, see inMenus(). A single Joy-Con has only one trigger, that is for details, and the
- * stick is pressed to lock, see Pad.button().
+ * What the buttons do in menus, by their place and never by their letter. Nobody can change it, so nobody locks themselves out.
+ * - The lower button confirms and the left one goes back, on every controller. The right one is not in here: see Pad.silent.
+ * - The upper button is for the one special thing of a page: ready, a name, taking a bot away, a space.
+ * - The triggers are for what comes on top of that: the right one brings something new (offers), the left one keeps what is there.
+ * - Pressing the right stick in always means "tell me more": it turns to the details, and where there are none it opens the
+ *   explanations. Where there are both, holding it opens the explanations, see PadMenu.take().
  */
 const MENU_BUTTONS: Record<MenuButton, readonly [PadKey, number]> = {
-  confirm: ['A', BTN_PRIMARY | SEAT], alt: ['X', BTN_SECONDARY], back: ['B', BTN_ABILITY1], extra: ['Y', BTN_ABILITY2],
-  prev: ['LB', PREV], next: ['RB', NEXT], details: ['RT', DETAILS], lock: ['LT', LOCK], info: ['R3', INFO], start: ['Start', START], page: [PAGE_KEYS.pad as PadKey, PAGE],
+  confirm: ['A', BTN_PRIMARY | SEAT], alt: ['RT', BTN_SECONDARY], back: ['X', BTN_ABILITY1], extra: ['Y', BTN_ABILITY2],
+  prev: ['LB', PREV], next: ['RB', NEXT], details: ['R3', DETAILS], lock: ['LT', LOCK], start: ['Start', START], page: [PAGE_KEYS.pad as PadKey, PAGE],
 };
+/** What takes over where a controller lacks a button. The one for pages is free for that: the shoulder buttons turn them as well. */
+const INSTEAD: Partial<Record<MenuButton, readonly PadKey[]>> = { details: ['L3', 'Back'], lock: ['Back'], alt: ['Back'] };
+/**
+ * Where a model differs. A single Joy-Con has one trigger, for new offers, and its small shoulder button locks. A phone has a button
+ * that is called Back.
+ */
+const PLACES: Partial<Record<Model, Partial<Record<MenuButton, PadKey>>>> = { joyconLeft: { alt: 'LT', lock: 'Back' }, joyconRight: { alt: 'RT', lock: 'Back' }, phone: { back: 'B' } };
+/**
+ * Pressing a stick in always tilts it a little: until so many milliseconds after letting go that moves nothing in menus. A stick that
+ * was pushed further than this when it gave way was scrolling, so that press does not count.
+ */
+const PRESS = { calm: 150, slips: 0.75 } as const;
 
 /** Dead zones: up to here a stick does nothing, and from "full" on it walks at full speed. Aiming needs a clear direction. */
 export const DEAD = { walk: 0.22, full: 0.92, aim: 0.35 } as const;
@@ -344,7 +371,7 @@ export interface PadSource {
 const gamepads = () => navigator.getGamepads?.() ?? [];
 const BROWSER: PadSource = { all: () => gamepads().flatMap((p) => (p ? [p.index] : [])), of: (index) => (gamepads()[index] ?? null) as SeenPad | null, name: () => null };
 
-/** A phone as a controller: every button does one thing, and is called by it. The names stand in public/couchgame.json and in t.phonePad. */
+/** A phone as a controller: every button is called by what it does. The names stand in public/couchgame.json and in t.phonePad. In one with a slash the first half is for the fight and the second one for menus. */
 const PHONE_LAYOUT: Layout = { primary: ['RT', 'A'], secondary: ['X'], ability1: ['LB'], ability2: ['Y'], reload: ['R3'] };
 /** Buttons that the aiming help listens to, and for how many milliseconds after letting go: an arrow flies then */
 const ATTACKS = BTN_PRIMARY | BTN_SECONDARY, LINGER = 250;
@@ -372,7 +399,7 @@ export class Pad extends Device {
   /** The first button of each action that is there: a single Joy-Con has only one trigger */
   get labels(): Labels {
     const { missing } = this.known;
-    return BUTTONS.map(([a]) => { const all = this.layout[a]!; return this.cap(all.find((k) => !missing.includes(k as PadKey)) ?? all[0]!); }) as unknown as Labels;
+    return BUTTONS.map(([a]) => { const all = this.layout[a]!; return this.cap(all.find((k) => !missing.includes(k as PadKey)) ?? all[0]!).split(' / ')[0]!; }) as unknown as Labels;
   }
   override get menuLabels(): Labels { return (['confirm', 'alt', 'back', 'extra'] as const).map((b) => this.sign(b)) as unknown as Labels; }
   get pageLabel(): string { return this.sign('page'); }
@@ -380,15 +407,36 @@ export class Pad extends Device {
   private menuBits = 0;
   /** The button that does this in menus, by position */
   button(b: MenuButton): PadKey {
-    const k = inMenus(this.known.family, MENU_BUTTONS[b][0]), lacks = (x: PadKey) => this.known.missing.includes(x);
-    if (b === 'lock') return lacks('LT') || lacks('RT') ? 'L3' : k;
-    return k === 'RT' && lacks(k) ? 'LT' : k;
+    const k = PLACES[this.known.model]?.[b] ?? MENU_BUTTONS[b][0], has = (x: PadKey) => !this.known.missing.includes(x) && !!this.known.mapping.buttons[x];
+    return has(k) ? k : INSTEAD[b]?.find(has) ?? k;
   }
-  sign(b: MenuButton): string { return this.cap(this.button(b)); }
+  /**
+   * The right button does what people of this controller are used to: it confirms on Nintendo and goes back on all others. No hint
+   * names it, and it never does anything else. On a phone it is the one that is called Back, so there the left one is silent.
+   */
+  get silent(): { key: PadKey; does: 'confirm' | 'back' } { return { key: this.button('back') === 'B' ? 'X' : 'B', does: this.known.family === 'nintendo' ? 'confirm' : 'back' }; }
+  /** The button that does this in menus is down, also the one that no hint names */
+  holds(b: MenuButton): boolean { return this.state.down.has(this.button(b)) || (this.silent.does === b && this.state.down.has(this.silent.key)); }
+  /** What a button does in menus */
+  does(k: PadButton): MenuButton | undefined { return this.silent.key === k ? this.silent.does : (Object.keys(MENU_BUTTONS) as MenuButton[]).find((b) => this.button(b) === k); }
+  sign(b: MenuButton): string { return this.cap(this.button(b)).split(' / ').at(-1)!; }
   /** What is printed on a button that has this name in the layouts */
   cap(key: string): string { return this.isPhone ? (t.phonePad as Partial<Record<string, string>>)[key] ?? '' : (this.known.labels as Partial<Record<string, string>>)[key] ?? key; }
   private tilt = 0;
   protected override get menuScroll(): number { return this.tilt; }
+  protected override get menuMove(): readonly [number, number] { return this.calm && this.button('details') === 'L3' ? [0, 0] : super.menuMove; }
+  /** How the stick for details was pressed: on purpose, or while it was being pushed */
+  private click: 'none' | 'meant' | 'slipped' = 'none';
+  private calmUntil = -Infinity;
+  /** The stick is being pressed, or was a moment ago: that it is tilted means nothing */
+  private calm = false;
+  /** far: how far this stick is pushed */
+  private pressStick(down: boolean, far: number, now: number): void {
+    if (down && this.click === 'none') this.click = far > PRESS.slips ? 'slipped' : 'meant';
+    if (!down && this.click === 'meant') this.calmUntil = now + PRESS.calm;
+    if (!down) this.click = 'none';
+    this.calm = this.click === 'meant' || now < this.calmUntil;
+  }
   /** Something on it is pressed or moved */
   get busy(): boolean { return this.state.down.size > 0 || !!(this.mx || this.my || this.ax || this.ay); }
   /** A button that was not pressed a moment ago. Those that no layout knows do not count. */
@@ -419,7 +467,12 @@ export class Pad extends Device {
     if (on(PAGE_KEYS.pad as PadKey)) this.buttons |= PAGE;
     for (const [a, bit] of BUTTONS) if (this.layout[a]!.some((k) => on(k as PadKey))) this.buttons |= bit;
     if (this.layout.reload!.some((k) => on(k as PadKey))) this.buttons |= BTN_RELOAD;
-    for (const b of Object.keys(MENU_BUTTONS) as MenuButton[]) if (on(this.button(b))) this.menuBits |= MENU_BUTTONS[b][1];
+    // One button never does two things: the one for pages gives way
+    for (const b of Object.keys(MENU_BUTTONS) as MenuButton[]) if (this.holds(b) && (b !== 'page' || this.does(this.button(b)) === b)) this.menuBits |= MENU_BUTTONS[b][1];
+    const more = this.button('details'), isStick = !this.isPhone && (more === 'R3' || more === 'L3'); // on a phone it is a button of its own
+    this.pressStick(isStick && !!on(more), more === 'L3' ? len : aim, performance.now());
+    if (this.calm && more === 'R3') this.tilt = 0;
+    if (this.click === 'slipped') this.menuBits &= ~DETAILS;
     if (this.isPhone) this.byThumbs(performance.now());
   }
   /** The last direction of the right thumb, and until when it counts */
@@ -440,6 +493,7 @@ export class Pad extends Device {
     this.helper ??= new AutoAim({ onlyZombies: true, sees });
     return this.helper.apply(sim, pid, input, input.ax !== undefined || performance.now() > this.attackedUntil);
   }
+  protected override assisted(face: number, part: number): number | null { return this.helper?.ahead(face, part) ?? null; }
   get canRumble(): boolean { return !!this.raw?.vibrationActuator; }
   override rumble(strength: number, ms: number): void {
     // Asking a phone outside of poll() would use up what was tapped on it, and it has no motor

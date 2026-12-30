@@ -36,7 +36,10 @@ test('mouse: add bots, choose characters and skills, remove one, play, restart a
   await cards(page).nth(2).locator('.add').click(); // as good as the one before
   await cards(page).nth(3).locator('.add').click();
   await expect(bots(page)).toHaveCount(3);
+  // Two more, then every seat is taken
+  for (const n of [4, 5]) { await page.locator('.screen:visible .add').click(); await expect(bots(page)).toHaveCount(n); }
   await expect(page.locator('.screen:visible .add')).toHaveCount(0);
+  for (const n of [4, 3]) { await bots(page).last().locator('.remove').click(); await expect(bots(page)).toHaveCount(n); }
   await bots(page).nth(1).locator('.remove').click();
   await expect(bots(page)).toHaveCount(2);
   await bots(page).nth(1).getByRole('button', { name: 'easy' }).click();
@@ -73,7 +76,7 @@ test('only the keyboard: up to the bots, change one, back to the own card, remov
   await tap(page, 'Space');
   // The cursor is on the new bot, left and right are for it now
   await expect(bots(page).first()).toHaveClass(/cur/);
-  await expect(bots(page).first().locator('small')).toHaveText(/^\s*characterSpace skillE remove$/);
+  await expect(bots(page).first().locator('small')).toHaveText(/^\s*characterSpace skillC remove$/);
   await expect(cards(page).first().locator('small')).toHaveText(/back to you$/);
   await tap(page, 'ArrowRight', 'Enter');
   await shown(page).toEqual(['Bulldozer hard']);
@@ -88,10 +91,10 @@ test('only the keyboard: up to the bots, change one, back to the own card, remov
   await expect(cards(page).first().locator('strong')).toHaveText('Acrobat');
   await shown(page).toEqual(['Bulldozer hard', 'Acrobat easy']);
 
-  await tap(page, 'ArrowUp', 'KeyQ', 'KeyQ'); // back to the own card, also when pressed twice
+  await tap(page, 'ArrowUp', 'Escape', 'Escape'); // back to the own card, also when pressed twice
   await expect(page.locator('#setupList .cur')).toHaveText('Go');
   await expect(cards(page).first()).toHaveClass(/on/);
-  await tap(page, 'ArrowUp', 'ArrowUp', 'KeyE');
+  await tap(page, 'ArrowUp', 'ArrowUp', 'KeyC');
   await shown(page).toEqual(['Bulldozer hard']);
   await expect(cards(page).first()).toHaveClass(/on/);
   await tap(page, 'ArrowDown', 'Enter');
@@ -105,29 +108,29 @@ test('only controllers: change a bot while the other one changes their own chara
   await press(page, 0, UP); await press(page, 0, 0);
   await press(page, 0, RIGHT); await press(page, 0, 0);
   await shown(page).toEqual(['Bulldozer hard']);
-  for (let i = 0; i < 2; i++) { await press(page, 0, DOWN); await press(page, 0, 0); }
-  await shown(page).toEqual(['Bulldozer hard', 'Acrobat hard', 'Gunner hard']);
+  for (let i = 0; i < 4; i++) { await press(page, 0, DOWN); await press(page, 0, 0); }
+  await shown(page).toEqual(['Bulldozer hard', 'Acrobat hard', 'Gunner hard', 'Tinkerer hard', 'Ninja hard']);
 
   // Every seat is taken: a person still gets one, the last bot goes
   await press(page, 0, DOWN);
   await expect(bots(page).last()).toContainText('A Controller joins instead');
   await press(page, 0, UP);
   await press(page, 1, 0);
-  await shown(page).toEqual(['Bulldozer hard', 'Acrobat hard']);
+  await shown(page).toEqual(['Bulldozer hard', 'Acrobat hard', 'Gunner hard', 'Tinkerer hard']);
   await expect(cards(page).nth(1).locator('.name')).toBeVisible();
   // The cursor stays with whoever has it, the others go on with their own card
   await expect(bots(page).last()).toHaveClass(/cur/);
   await press(page, 1, RIGHT); await press(page, 1, 0);
   await expect(cards(page).nth(1).locator('strong')).toHaveText('Acrobat');
   await press(page, 0, LEFT);
-  await shown(page).toEqual(['Bulldozer hard', 'All-Rounder hard']);
+  await shown(page).toEqual(['Bulldozer hard', 'Acrobat hard', 'Gunner hard', 'Gunner hard']);
   await shot(page, 'bots-pads');
   await page.waitForTimeout(2500);
-  await press(page, 1, 1); // leaves, the bots stay
+  await press(page, 1, 1); await press(page, 1, 3); // leaves, the bots stay
   await expect(cards(page).last()).toContainText('Free');
-  await expect(bots(page)).toHaveCount(2);
-  await press(page, 0, 3);
-  await expect(bots(page)).toHaveCount(1);
+  await expect(bots(page)).toHaveCount(4);
+  // The free seat comes next, the bot before it is one up
+  for (const n of [3, 2, 1]) { if (n < 3) await press(page, 0, UP); await press(page, 0, 3); await expect(bots(page)).toHaveCount(n); }
 
   for (let i = 0; i < 10 && !(await page.locator('#setupList [data-i="0"].cur').count()); i++) await press(page, 0, DOWN);
   await press(page, 0, 9);
@@ -146,24 +149,25 @@ test('settings of older versions keep their bots', async ({ page }) => {
 test('online: the host sets up the bots, guests see them and take their seats', async ({ browser }) => {
   const a = await visitor(browser);
   await tap(a, 'Space');
-  for (let i = 0; i < 3; i++) await a.locator('#slots .add').first().click();
+  for (let i = 0; i < 5; i++) { await a.locator('#slots .add').first().click(); await expect(a.locator('#slots .slot.bot')).toHaveCount(i + 1); }
   await a.locator('#close').click();
   await mode(a).toBe('title');
   await createOnline(a);
-  await shown(a).toEqual(['Acrobat normal', 'Bulldozer normal', 'Gunner normal']);
-  await tap(a, 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowRight', 'Enter'); // the first of them
-  await shown(a).toEqual(['Bulldozer hard', 'Bulldozer normal', 'Gunner normal']);
+  await shown(a).toEqual(['Acrobat normal', 'Bulldozer normal', 'Gunner normal', 'Tinkerer normal', 'Ninja normal']);
+  for (let i = 0; i < 9 && !/cur/.test((await bots(a).first().getAttribute('class'))!); i++) await tap(a, 'ArrowUp'); // the first of them
+  await expect(bots(a).first()).toHaveClass(/cur/);
+  await tap(a, 'ArrowRight', 'Enter');
+  await shown(a).toEqual(['Bulldozer hard', 'Bulldozer normal', 'Gunner normal', 'Tinkerer normal', 'Ninja normal']);
 
   const b = await visitor(browser, `/#${(await state(a)).code}`);
   await joinOnline(b);
   await mode(b).toBe('lobby');
-  for (const p of [a, b]) await shown(p).toEqual(['Bulldozer hard', 'Bulldozer normal']);
+  for (const p of [a, b]) await shown(p).toEqual(['Bulldozer hard', 'Bulldozer normal', 'Gunner normal', 'Tinkerer normal']);
   await expect(b.locator('#lobbySeats :is(.add, .remove, .bot [data-step])')).toHaveCount(0);
   await expect(b.locator('#lobbySettings')).toContainText('Friendly fire off');
   await shot(a, 'bots-lobby-host');
   await shot(b, 'bots-lobby-guest');
-  await bots(a).nth(1).locator('.remove').click();
-  await expect(b.locator('#lobbySeats .bot')).toHaveCount(1);
+  for (const n of [3, 2, 1]) { await bots(a).nth(1).locator('.remove').click(); await expect(b.locator('#lobbySeats .bot')).toHaveCount(n); }
   await expect(cards(b).nth(3)).toContainText('Free');
 
   await a.locator('#lobbyList [data-i="0"]').click();

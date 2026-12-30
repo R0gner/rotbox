@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
 import { FIRE as BURNING, ZONES, Z_BOSS, Z_SPITTER, type AbilityId, type WeaponId, type ZoneDef, type ZoneKind } from '../../../src/sim/content';
-import { ANCIENT, BIRD, BLUE, BREW, DASH, DRAGON, EATER, FLAMER, FLARE, JET, LAST, SUN, TORCH, WALL, plumes, pressure } from '../../../src/sim/levels/fire';
+import { ANCIENT, BIRD, BLUE, BRAND, BREATH, BREW, CARAMEL, CRATE, DASH, DRAGON, EATER, FAMILY, FLAMER, FLARE, GEYSER, HEAD, HEARTBURN, HOARD, HOT, JET, LANCE, LAST, LONG, MISSION, PHOENIX, SPARKLER, SPRAY, STICKY, SUN, TAR, TORCH, WALL, WYRM, plumes, pressure, swingsLeft } from '../../../src/sim/levels/fire';
+import { beatOf } from '../../../src/sim/levels/toolbox';
+import { climber, formsIn, tierIn } from '../../../src/sim/rung';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { Sim, type Player, type PlayerInput } from '../../../src/sim/sim';
 import { addZone } from '../../../src/sim/units';
@@ -29,7 +31,7 @@ function duel(give: { weapon?: [WeaponId, number]; ability?: [AbilityId, number]
   const sim = new Sim(5, 2, { characters: ['pyro', 'tank'], mode: 'arena' }), [p, o] = sim.players as [Player, Player];
   sim.map.solid.fill(0);
   sim.barrels = [];
-  if (give.weapon) p.weapons[0] = { id: give.weapon[0], tier: give.weapon[1] };
+  if (give.weapon) p.weapons[0] = { id: give.weapon[0], ...climber(give.weapon[1]) };
   if (give.ability) p.abilities[give.ability[0] === 'firedash' ? 0 : 1] = { id: give.ability[0], tier: give.ability[1] };
   sim.fillWeapons(p);
   p.x = p.px = 900; o.x = o.px = 900 + far; p.y = p.py = o.y = o.py = 700; p.face = 0;
@@ -42,7 +44,7 @@ function duel(give: { weapon?: [WeaponId, number]; ability?: [AbilityId, number]
 describe('Everything that burns', () => {
   it('several fires on the same one do not add up, the strongest counts', () => {
     const dps = (kinds: ZoneKind[]) => { const s = armed('torch', 1), id = s.dummy(1100, 700); for (const k of kinds) addZone(s.sim, s.p, k, 1100, 700, 1)!.life = 9; s.run(60); const from = lost(s, id); s.run(240); return (lost(s, id) - from) / 4; };
-    expect(dps(['napalm', 'fire', 'trail', 'pitch', 'embers', 'oil', 'burntar'])).toBeCloseTo(dps(['napalm']), 1);
+    expect(dps(['napalm', 'fire', 'trail', 'pitch', 'embers', 'oil'])).toBeCloseTo(dps(['napalm']), 1);
   });
   it('so many patches of one player lie on the ground at most, and one on the same spot only feeds the other', () => {
     const s = armed('torch', 1);
@@ -55,18 +57,23 @@ describe('Everything that burns', () => {
   });
 });
 
+/** Every way to level IV */
+const WAYS = [4, 12, 20, 28];
+/** The modes of all shots or swings so far, only the bits asked for */
+const modes = (s: Scene, bit: number) => s.events.flatMap((e) => (e.t === 'shot' || e.t === 'swing' ? [(e.mode ?? 0) & bit] : []));
+
 describe('Flamethrower', () => {
-  it('II: whoever dies burning lights whoever stands around', () => {
-    const around = (tier: number, burning: boolean) => {
-      const s = armed('flamer', tier), one = s.dummy(1100, 700), next = s.dummy(1150, 700);
+  it('Wildfire: whoever dies burning lights whoever stands around', () => {
+    const around = (rung: number, burning: boolean) => {
+      const s = armed('flamer', rung), one = s.dummy(1100, 700), next = s.dummy(1150, 700);
       s.run(1);
       if (burning) s.sim.zburn[at(s, one)] = 1;
       kill(s, one);
       return [burns(s, next), s.forms(FLAMER.flare).length];
     };
-    expect([around(1, true), around(2, true), around(2, false)]).toEqual([[false, 0], [true, 1], [false, 0]]);
+    expect([around(1, true), around(2, true), around(2, false), around(10, true)]).toEqual([[false, 0], [true, 1], [false, 0], [false, 0]]);
   });
-  it('II: those who burn to death do so as well, and not all of them at once', () => {
+  it('Wildfire: those who burn to death do so as well, and not all of them at once', () => {
     const s = armed('flamer', 2);
     for (let n = 0; n < 3; n++) s.sim.zburn[at(s, s.dummy(1070 + n * 30, 700, 1))] = 3;
     const next = s.dummy(1100, 735);
@@ -74,67 +81,86 @@ describe('Flamethrower', () => {
     s.run(8);
     expect([burns(s, next), s.forms(FLAMER.flare).length]).toEqual([true, 1]);
   });
-  it('III: a second on the same one turns it blue, hotter and longer, and it cools down again', () => {
-    const modes = (s: Scene) => s.events.flatMap((e) => (e.t === 'shot' ? [e.mode ?? 0] : []));
-    const s = armed('flamer', 3), far = s.dummy(900 + 228, 700);
-    s.dummy(960, 700);
+  it('Fire Lance: gets further, and is thin', () => {
+    const hurt = (rung: number, x: number, y: number) => { const s = armed('flamer', rung), id = s.dummy(x, y); s.run(90, FIRE); return lost(s, id) > 0; };
+    expect([hurt(2, 900 + LANCE.range, 700), hurt(10, 900 + LANCE.range, 700)]).toEqual([false, true]);
+    expect([hurt(2, 1010, 738), hurt(10, 1010, 738)]).toEqual([true, false]);
+  });
+  it('Blue Flame: a second on the same one turns it blue and hotter, and it cools down again', () => {
+    const s = armed('flamer', 3), id = s.dummy(960, 700);
     s.run(50, FIRE);
-    expect([new Set(modes(s)), lost(s, far)]).toEqual([new Set([0]), 0]);
-    s.run(60, FIRE);
-    expect(modes(s).at(-1)).toBe(BLUE);
-    expect(lost(s, far)).toBeGreaterThan(0);
+    expect(new Set(modes(s, BLUE))).toEqual(new Set([0]));
+    const slow = lost(s, id);
+    s.run(30, FIRE); const from = lost(s, id); s.run(50, FIRE);
+    expect(modes(s, BLUE).at(-1)).toBe(BLUE);
+    expect((lost(s, id) - from) / slow).toBeGreaterThan((HOT.damage + 1) / 2);
     s.run(60); s.events.length = 0; s.run(4, FIRE);
-    expect(modes(s)[0]).toBe(0);
+    expect(modes(s, BLUE)[0]).toBe(0);
   });
-  it('IV: a tank emptied without a pause ends with a wall of fire, one with a pause does not', () => {
-    const walls = (pause: number) => { const s = armed('flamer', 4); s.run(130, FIRE); s.run(pause); s.run(240, FIRE); return s; };
-    expect(walls(40).forms(FLAMER.wall).length).toBe(0);
-    const s = walls(0);
+  it('Blue Flame: a second on an opponent does it as well', () => {
+    const { p, step } = duel({ weapon: ['flamer', 3] });
+    step(90, FIRE);
+    expect(beatOf(p, 0, 3)).toBeGreaterThan(0);
+  });
+  it('Firewall: whoever comes closer is pushed away', () => {
+    const where = (rung: number) => { const s = armed('flamer', rung), id = s.dummy(960, 700); s.run(60, FIRE); return place(s, id).x; };
+    expect(where(19)).toBeGreaterThan(where(3) + 25);
+  });
+  for (const rung of WAYS) it(`IV, way ${formsIn(rung)}: the last of the tank is a wall of fire that goes through everybody`, () => {
+    const s = armed('flamer', rung), side = s.dummy(1050, 775), end = s.dummy(1130, 630), beyond = s.dummy(1240, 700);
+    s.p.ammo[0] = 2; s.p.weaponCd[0] = 0; s.run(1, FIRE);
+    expect(s.forms(FLAMER.wall).length).toBe(0);
+    s.p.weaponCd[0] = 0; s.run(1, FIRE);
     expect(s.forms(FLAMER.wall).length).toBe(1);
+    s.run(80);
+    expect([side, end, beyond].map((id) => lost(s, id) > 0)).toEqual([true, true, false]);
   });
-  it('IV: the wall is wide, walks 250 ahead and goes through everybody', () => {
-    const s = armed('flamer', 4), near = s.dummy(1000, 700), side = s.dummy(1050, 770), end = s.dummy(1130, 640), beyond = s.dummy(1220, 700);
-    s.sim.step([{ mx: 0, my: 0, ax: 1, ay: 0, buttons: 0 }]);
-    s.p.ammo[0] = 100; s.run(272, FIRE); s.p.weaponCd[0] = 9;
-    const before = [side, end].map((id) => lost(s, id));
-    s.run(70);
-    expect(s.sim.bmode.includes(WALL)).toBe(true);
-    [side, end].forEach((id, n) => expect(lost(s, id)).toBeGreaterThan(before[n]!));
-    expect([lost(s, near) > 0, lost(s, beyond)]).toEqual([true, 0]);
+  it('IV: the pieces of the wall have their own mode', () => {
+    const s = armed('flamer', 4); s.p.ammo[0] = 1; s.p.weaponCd[0] = 0; s.run(1, FIRE);
+    expect(s.sim.bmode.subarray(0, s.sim.bn).filter((m) => m === WALL).length).toBeGreaterThan(4);
   });
 });
 
 describe('Torch', () => {
-  it('II: drops fall while its owner walks, not while they stand', () => {
+  it('Breadcrumbs: drops fall while its owner walks, not while they stand', () => {
     const s = armed('torch', 2);
     s.run(120);
     expect(zones(s, 'pitch').length).toBe(0);
     walk(s, 60, 0, 1);
     expect(zones(s, 'pitch').length).toBeGreaterThanOrEqual(2);
   });
-  it('III: every fifth swing breathes fire, further than the torch reaches', () => {
-    const s = armed('torch', 3), id = s.dummy(1025, 700), hurt: boolean[] = [];
-    for (let n = 0; n < 10; n++) { const from = lost(s, id); once(s); hurt.push(lost(s, id) - from > 5); s.sim.zburn.fill(0); }
-    expect(hurt).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => n % 5 === 0));
-    expect(s.events.filter((e) => e.t === 'swing' && e.mode === EATER).length).toBe(2);
+  it('Branding Iron: whoever burns already is hit harder', () => {
+    const s = armed('torch', 10), id = s.dummy(950, 700), hurt: number[] = [];
+    for (const lit of [false, true]) { s.sim.zburn[at(s, id)] = lit ? 1 : 0; const from = lost(s, id); once(s); hurt.push(lost(s, id) - from); }
+    expect(hurt[1]! / hurt[0]!).toBeGreaterThan(BRAND.damage - 0.05);
+    expect(s.forms(TORCH.brand).length).toBe(1);
   });
-  it('IV: five that die burning within four seconds call the bird, which flies around once', () => {
-    const birds = (gap: number) => {
-      const s = armed('torch', 4), ring = [0, 1, 2, 3].map((n) => s.dummy(900 + Math.cos(n * 1.57) * BIRD.r, 700 + Math.sin(n * 1.57) * BIRD.r));
-      for (let n = 0; n < BIRD.kills; n++) { const id = s.dummy(1300, 700); s.sim.zburn[at(s, id)] = 1; kill(s, id); s.run(gap); }
-      s.run(100);
-      return [s.forms(TORCH.bird).length, ring.filter((id) => lost(s, id) > 0).length];
-    };
-    expect([birds(20), birds(70)]).toEqual([[1, 4], [0, 0]]);
-    const s = armed('torch', 4), id = s.dummy(1300, 700);
-    s.sim.zburn[at(s, id)] = 1; kill(s, id); s.run(1);
-    expect(plumes(s.p.beat[0])).toBe(1);
+  it('Fire Eater: every fifth swing breathes fire, further than the torch reaches', () => {
+    const s = armed('torch', 3), id = s.dummy(1025, 700), hurt: boolean[] = [], ready: number[] = [];
+    for (let n = 0; n < 10; n++) { ready.push(swingsLeft(s.p, 0)); const from = lost(s, id); once(s); hurt.push(lost(s, id) - from > 5); s.sim.zburn.fill(0); }
+    expect(hurt).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => n % BREATH.every === 0));
+    expect(ready.map((n) => !n)).toEqual(hurt);
+    expect(modes(s, EATER).filter(Boolean).length).toBe(2);
+  });
+  it('Fire Wheel: whoever stands behind is hit as well', () => {
+    const behind = (rung: number) => { const s = armed('torch', rung), id = s.dummy(845, 700); s.run(1); once(s); return lost(s, id) > 0; };
+    expect([behind(3), behind(19), behind(27)]).toEqual([false, true, true]);
+  });
+  for (const rung of WAYS) it(`IV, way ${formsIn(rung)}: every eighth swing calls the bird, which flies around once`, () => {
+    const s = armed('torch', rung), ring = [0, 1, 2, 3].map((n) => s.dummy(900 + Math.cos(n * 1.57) * BIRD.r, 700 + Math.sin(n * 1.57) * BIRD.r));
+    for (let n = 1; n < BIRD.every; n++) once(s);
+    expect([s.forms(TORCH.bird).length, plumes(s.p, 0)]).toEqual([0, BIRD.every - 1]);
+    s.sim.zburn.fill(0);
+    const from = ring.map((id) => lost(s, id));
+    once(s, 100);
+    expect([s.forms(TORCH.bird).length, plumes(s.p, 0), modes(s, PHOENIX).filter(Boolean).length]).toEqual([1, 0, 1]);
+    ring.forEach((id, n) => expect(lost(s, id)).toBeGreaterThan(from[n]!));
   });
 });
 
 describe('Flare gun', () => {
   const target = (tier: number, x = 1100) => { const s = armed('flaregun', tier); return { s, id: s.dummy(x, 700) }; };
-  it('II: they go for the flare for a moment', () => {
+  it('Like Moths: they go for the flare for a moment', () => {
     const goes = (tier: number) => {
       const { s } = target(tier), other = s.dummy(1200, 900);
       s.sim.zstun[at(s, other)] = 0; s.sim.zspd[at(s, other)] = 100;
@@ -142,113 +168,163 @@ describe('Flare gun', () => {
       const from = place(s, other); s.run(40); const to = place(s, other);
       return Math.hypot(to.x - 1100, to.y - 700) < Math.hypot(from.x - 1100, from.y - 700) && Math.atan2(to.y - from.y, to.x - from.x);
     };
-    const straight = Math.atan2(-200, -100);
-    expect(goes(2)).toBeCloseTo(straight, 0);
+    expect(goes(2)).toBeCloseTo(Math.atan2(-200, -100), 0);
     const { s } = target(2); once(s, 30);
     expect([s.sim.units.filter((u) => u.kind === 'flare').length, s.forms(FLARE.signal).length]).toEqual([1, 1]);
     s.run(100);
     expect(s.sim.units.length).toBe(0);
   });
-  it('III: whoever stands in its light takes 15 % more, from everything', () => {
+  it('Sparkler: it sticks to the one it hits and goes on hurting them, wherever they are', () => {
+    const { s, id } = target(10), other = s.dummy(1140, 700);
+    once(s, 22);
+    s.sim.zx[at(s, id)] = 1400; s.sim.zy[at(s, id)] = 1000;
+    s.run(100);
+    const sparks = s.forms(FLARE.spark);
+    expect(sparks.length).toBe(SPARKLER.times);
+    expect(sparks.at(-1)!.x).toBeCloseTo(1400, -1);
+    expect(lost(s, id)).toBeGreaterThan(lost(s, other) * 1.5);
+  });
+  it('Sparkler: nobody close, nothing happens', () => {
+    const s = armed('flaregun', 10); once(s, 120);
+    expect(s.forms(FLARE.spark).length).toBe(0);
+  });
+  it('Limelight: whoever stands in its light takes 15 % more, from everything', () => {
     const { s, id } = target(3), out = s.dummy(1100, 1000);
     once(s, 30);
     const hit = (z: number) => { const from = lost(s, z); s.sim.zburn[at(s, z)] = 0; s.sim.hurtZombie(at(s, z), 100, 0, 0, 0, false, false, 0); return lost(s, z) - from; };
     expect(hit(id) / hit(out)).toBeCloseTo(1.15, 2);
   });
-  it('IV: two flares close to each other call five shells, two far apart do not', () => {
-    const { s } = target(4);
-    once(s, 30);
+  it('Rapid Fire: more shots in the same time', () => {
+    const shots = (rung: number) => { const s = armed('flaregun', rung); s.run(600, FIRE); return modes(s, 0).length; };
+    expect(shots(19) / shots(3)).toBeGreaterThan(1.3);
+  });
+  for (const rung of WAYS) it(`IV, way ${formsIn(rung)}: every third flare calls five shells, and only that one`, () => {
+    const { s } = target(rung);
+    once(s, 30); once(s, 30);
     expect(s.forms(FLARE.call).length).toBe(0);
     once(s, 130);
-    expect([s.forms(FLARE.call).length, s.forms(FLARE.shadow).length, s.forms(FLARE.impact).length]).toEqual([1, 5, 5]);
-    once(s, 30);
+    expect([s.forms(FLARE.call).length, s.forms(FLARE.shadow).length, s.forms(FLARE.impact).length]).toEqual([1, MISSION.shells, MISSION.shells]);
+    once(s, 130); once(s, 130);
     expect(s.forms(FLARE.call).length).toBe(1);
-    const far = target(4);
-    once(far.s, 30); far.s.sim.zx[at(far.s, far.id)] = 1000; once(far.s, 130);
-    expect(far.s.forms(FLARE.call).length).toBe(0);
   });
 });
 
 describe('Sprayer', () => {
-  it('II: whoever is wet burns twice as long, whoever lights them', () => {
+  it('Slow Burn: whoever is wet burns twice as long, whoever lights them', () => {
     const seconds = (tier: number) => { const s = armed('sprayer', tier), id = s.dummy(960, 700); s.run(20, FIRE); s.run(20); s.sim.zburn[at(s, id)] = 0; addZone(s.sim, s.p, 'napalm', 960, 700, 1); s.run(8); return s.sim.zburn[at(s, id)]!; };
     expect(seconds(2) / seconds(1)).toBeCloseTo(2, 1);
   });
-  it('III: a second of rest builds up pressure for a jet twice as far', () => {
-    const reach = (rest: number) => { const s = armed('sprayer', 3), id = s.dummy(900 + 200, 700); s.run(rest); s.run(40, FIRE); s.run(20); return { hit: lost(s, id) > 0, jets: s.events.filter((e) => e.t === 'shot' && e.mode === JET).length }; };
-    expect(reach(5)).toEqual({ hit: false, jets: 0 });
-    const { hit, jets } = reach(70);
-    expect([hit, jets > 8]).toEqual([true, true]);
-    const s = armed('sprayer', 3); s.run(70);
-    expect(pressure(s.p.beat[0])).toBe(1);
+  it('Caramel: every tenth shot glues whoever it hits, a boss for less', () => {
+    const stuck = (type?: number) => {
+      const s = armed('sprayer', 10), id = s.dummy(960, 700, 1e6, type);
+      s.sim.zstun[at(s, id)] = 0;
+      let most = 0;
+      for (let n = 0; n < 60; n++) { s.run(1, FIRE); most = Math.max(most, s.sim.zstun[at(s, id)]!); }
+      return { most, times: s.forms(SPRAY.caramel).length };
+    };
+    const { most, times } = stuck();
+    expect([most > CARAMEL.seconds - 0.1, times]).toEqual([true, 1]);
+    expect(stuck(Z_BOSS).most).toBeLessThan(CARAMEL.seconds / 2);
+    const s = armed('sprayer', 10);
+    for (let n = 0; n < CARAMEL.every * 2; n++) once(s);
+    expect(modes(s, STICKY).map(Boolean).flatMap((on, n) => (on ? [n + 1] : []))).toEqual([CARAMEL.every, CARAMEL.every * 2]);
   });
-  it('IV: three streams that turn towards somebody beside them', () => {
-    const s = armed('sprayer', 4), id = s.dummy(960, 755);
+  it('Geyser: a second of rest builds up pressure for a jet twice as far', () => {
+    const reach = (rest: number) => { const s = armed('sprayer', 3), id = s.dummy(900 + 200, 700); s.run(12, FIRE); s.run(rest); s.events.length = 0; s.run(90, FIRE); s.run(20); return { hit: lost(s, id) > 0, jets: modes(s, JET).filter(Boolean).length }; };
+    expect(reach(5).jets).toBe(0);
+    expect(reach(70)).toEqual({ hit: true, jets: GEYSER.shots });
+    const s = armed('sprayer', 3); s.run(75);
+    expect(pressure(s.p, 0)).toBe(1);
+  });
+  it('Watering Can: three streams at once', () => {
+    const s = armed('sprayer', 19), beside = s.dummy(970, 726);
     s.run(1, FIRE);
     expect(s.sim.bn).toBe(3);
     s.run(40, FIRE);
-    expect(lost(s, id)).toBeGreaterThan(0);
+    expect(lost(s, beside)).toBeGreaterThan(0);
+  });
+  for (const rung of WAYS) it(`IV, way ${formsIn(rung)}: the flames turn towards somebody beside them`, () => {
+    const hurt = (r: number) => { const s = armed('sprayer', r), id = s.dummy(950, 768); s.run(60, FIRE); return lost(s, id) > 0; };
+    expect([hurt(rung - 1), hurt(rung)]).toEqual([false, true]);
   });
 });
 
 describe('Molotov', () => {
   /** A bottle that comes down there */
   const lob = (s: Scene, x: number, wait = 60) => { const id = s.dummy(x, 700); once(s, wait); s.sim.zx[at(s, id)] = 1e5; return id; };
-  it('II: two pools that touch become a bigger one that burns longer', () => {
-    const pools = (tier: number) => { const s = armed('molotov', tier); lob(s, 1050); lob(s, 1130); return zones(s, 'oil'); };
-    expect(pools(1).length).toBe(2);
-    const [one, ...others] = pools(2);
-    expect(others).toEqual([]);
-    expect(one!.r).toBeGreaterThan(ZONES.oil.radius);
-    expect(one!.life).toBeGreaterThan(ZONES.oil.life);
+  it('Family Size: every pool is bigger', () => {
+    const pool = (rung: number) => { const s = armed('molotov', rung); lob(s, 1050); return zones(s, 'oil').map((z) => z.r); };
+    expect([pool(1), pool(2), pool(10)]).toEqual([[ZONES.oil.radius], [FAMILY.r], [ZONES.oil.radius]]);
   });
-  it('III: fire, tar and spirits take turns, and tar that touches fire burns', () => {
+  it('Quarterback: gets much further', () => {
+    const hurt = (rung: number) => { const s = armed('molotov', rung), id = s.dummy(900 + LONG.range - 30, 700); s.run(1); once(s, 90); return lost(s, id) > 0; };
+    expect([hurt(1), hurt(10)]).toEqual([false, true]);
+  });
+  it('Tar Pit: every second bottle is tar, which holds them and does not burn', () => {
     const s = armed('molotov', 3);
     lob(s, 1000);
-    expect(zones(s, 'oil').length).toBe(1);
-    lob(s, 1200);
-    expect([zones(s, 'tar').length, s.forms(BREW.tar).length]).toEqual([1, 1]);
-    const near = s.dummy(1200, 780), from = lost(s, near);
-    lob(s, 1200);
-    expect([s.forms(BREW.spirits).length, zones(s, 'tar').length, zones(s, 'burntar').length]).toEqual([1, 0, 1]);
-    expect(lost(s, near)).toBeGreaterThan(from);
+    expect([zones(s, 'oil').length, zones(s, 'tar').length]).toEqual([1, 0]);
+    lob(s, 1300);
+    expect([zones(s, 'oil').length, zones(s, 'tar').length, s.forms(BREW.tar).length]).toEqual([1, 1, 1]);
+    const id = s.dummy(1300, 760); s.run(1);
+    expect(s.sim.zslow[at(s, id)]).toBeCloseTo(ZONES.tar.slow, 2);
+    expect(modes(s, TAR).map(Boolean)).toEqual([false, true]);
   });
-  it('III: tar right into the fire burns as well, and does not put it out', () => {
-    const s = armed('molotov', 3);
-    lob(s, 1000); lob(s, 1000);
-    expect([zones(s, 'oil').length, zones(s, 'tar').length, zones(s, 'burntar').length]).toEqual([1, 0, 1]);
+  it('Headache: the one closest to the bottle takes more', () => {
+    const hurt = (rung: number) => { const s = armed('molotov', rung), id = s.dummy(1100, 700); once(s, 40); return { by: lost(s, id), heads: s.forms(BREW.head).length }; };
+    const plain = hurt(2), hard = hurt(18 + 1);
+    expect([plain.heads, hard.heads]).toEqual([0, 1]);
+    expect(hard.by).toBeGreaterThan(plain.by * (1 + HEAD.damage / 2));
   });
-  it('III: tar slows down and does not hurt by itself', () => expect([(ZONES.tar as ZoneDef).slow > ZONES.oil.slow, ZONES.tar.damage]).toEqual([true, 0]));
-  it('IV: the third bottle is a crate: six bursts in a row', () => {
-    const s = armed('molotov', 4);
-    s.p.beat[0] = 2;
+  for (const rung of WAYS) it(`IV, way ${formsIn(rung)}: the third bottle is a crate, six bursts in a row`, () => {
+    const s = armed('molotov', rung);
+    lob(s, 1050); lob(s, 1050);
+    expect(s.forms(BREW.crate).length).toBe(0);
     lob(s, 1050, 110);
     const bursts = s.forms(BREW.crate);
     expect(bursts.map((e) => e.n)).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(bursts.at(-1)!.x - bursts[0]!.x).toBeCloseTo((LAST.bottles - 1) * LAST.gap, -1);
+    expect(bursts.at(-1)!.x - bursts[0]!.x).toBeCloseTo((LAST.bottles - 1) * LAST.apart, -1);
+    expect(modes(s, CRATE).map(Boolean)).toEqual([false, false, true]);
   });
 });
 
 describe('Dragon cannon', () => {
-  it('II: a shot hits wider', () => {
-    const wide = (tier: number) => { const s = armed('dragon', tier), id = s.dummy(1000, 731); once(s, 20); return lost(s, id) > 20; };
-    expect([wide(1), wide(2)]).toEqual([false, true]);
+  it('Big Mouth: a shot hits wider', () => {
+    const wide = (rung: number) => { const s = armed('dragon', rung), id = s.dummy(1000, 731); once(s, 20); return lost(s, id) > 20; };
+    expect([wide(1), wide(2), wide(10)]).toEqual([false, true, false]);
   });
-  it('III: whoever dies in the napalm gives a shot back', () => {
-    const s = armed('dragon', 3), here = s.dummy(1100, 700), there = s.dummy(1100, 1000);
-    addZone(s.sim, s.p, 'napalm', 1100, 700, 1);
+  it('Heartburn: only the first one it meets is hit harder', () => {
+    const s = armed('dragon', 10), first = s.dummy(980, 700), second = s.dummy(1060, 700);
+    s.sim.zburn.fill(0); once(s, 14);
+    const more = lost(s, first) / lost(s, second);
+    expect(more).toBeGreaterThan(HEARTBURN.damage * 0.85);
+    expect(s.forms(DRAGON.heart).length).toBe(1);
+  });
+  it('Hoard: every third kill gives a shot back, but no more than fit in', () => {
+    const s = armed('dragon', 3), ids = Array.from({ length: HOARD.every * 2 }, () => s.dummy(1100, 1000));
     s.p.ammo[0] = 5;
-    kill(s, there);
+    ids.slice(0, HOARD.every - 1).forEach((id) => kill(s, id));
     expect(s.p.ammo[0]).toBe(5);
-    kill(s, here);
+    kill(s, ids[HOARD.every - 1]!);
     expect([s.p.ammo[0], s.forms(DRAGON.coin).length]).toEqual([6, 1]);
+    s.p.ammo[0] = 12;
+    ids.slice(HOARD.every).forEach((id) => kill(s, id));
+    expect(s.p.ammo[0]).toBe(12);
   });
-  it('IV: every sixth shot winds from one to the next', () => {
-    const s = armed('dragon', 4), way = [[1000, 700], [1130, 790], [1010, 900]].map(([x, y]) => s.dummy(x!, y!));
-    s.p.beat[0] = 5;
+  it('Cold Feet: whoever is near a hit runs away, a boss does not', () => {
+    const s = armed('dragon', 19), hit = s.dummy(1000, 700), near = s.dummy(1010, 755), far = s.dummy(1000, 900), boss = s.dummy(1080, 700, 1e6, Z_BOSS);
+    once(s, 14);
+    expect([hit, near, far, boss].map((id) => s.sim.zfear[at(s, id)]! > 0)).toEqual([true, true, false, false]);
+  });
+  for (const rung of WAYS) it(`IV, way ${formsIn(rung)}: every sixth shot winds from one to the next`, () => {
+    const s = armed('dragon', rung), way = [[1000, 700], [1130, 790], [1010, 900]].map(([x, y]) => s.dummy(x!, y!));
+    s.sim.zfear.fill(0);
+    for (let n = 1; n < WYRM.every; n++) { s.p.face = Math.PI; s.p.weaponCd[0] = 0; s.p.ammo[0] = 9; s.sim.step([{ mx: 0, my: 0, ax: -1, ay: 0, buttons: FIRE }]); }
+    s.sim.bn = 0; s.run(20);
+    const from = way.map((id) => lost(s, id));
     once(s, 125);
-    for (const id of way) expect(lost(s, id)).toBeGreaterThan(20);
-    expect([s.sim.bmode[0], s.p.beat[0], s.forms(DRAGON.ancient).length]).toEqual([ANCIENT, 0, 1]);
+    way.forEach((id, n) => expect(lost(s, id) - from[n]!).toBeGreaterThan(20));
+    expect([modes(s, ANCIENT).filter(Boolean).length, s.forms(DRAGON.ancient).length]).toEqual([1, 1]);
     expect(s.sim.zones.length).toBeLessThanOrEqual(BURNING.patches);
   });
 });
@@ -356,13 +432,14 @@ describe('Inferno', () => {
   });
 });
 
-const ALL: readonly [WeaponId | AbilityId, number][] = [['flamer', 4], ['torch', 4], ['flaregun', 4], ['sprayer', 4], ['molotov', 4], ['dragon', 4], ['firedash', 5], ['inferno', 5]];
+const ALL: readonly [WeaponId | AbilityId, number][] = [...(['flamer', 'torch', 'flaregun', 'sprayer', 'molotov', 'dragon'] as const).flatMap((id) => WAYS.map((rung) => [id, rung] as [WeaponId, number])), ['firedash', 5], ['inferno', 5]];
 const give = ([id, tier]: (typeof ALL)[number]) => (id === 'firedash' || id === 'inferno' ? { ability: [id, tier] as [AbilityId, number] } : { weapon: [id as WeaponId, tier] as [WeaponId, number] });
 const button = (id: string) => (id === 'firedash' || id === 'inferno' ? useOf(id) : FIRE);
 
 describe('Online, saved and in the arena', () => {
   it('on a client nothing hurts, burns or lies on the ground', () => {
-    for (const one of ALL) {
+    // One of the two ways that have everything between them
+    for (const one of ALL.filter(([, rung]) => tierIn(rung) > 4 || rung === 4 || rung === 28)) {
       const s = scene('pyro', give(one)), ids = [960, 1000, 1100].map((x) => s.dummy(x, 700));
       s.run(1); s.sim.replica = true;
       for (let n = 0; n < 4; n++) { s.p.abilityCd = [0, 0]; s.run(150, button(one[0])); s.run(70); }

@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { Room, type Link, type Member } from '../../server/room';
-import { NetGame, type SocketHandlers } from '../../src/net/client';
-import type { ClientMessage } from '../../src/net/protocol';
 import { RECOIL, WEAPONS, weapon, type CharacterId, type WeaponId } from '../../src/sim/content';
 import { COLS, ROWS, TILE } from '../../src/sim/map';
 import { PLAYER_RADIUS, BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, Sim, TICK, type Player, type PlayerInput } from '../../src/sim/sim';
+import { World } from './world';
 
 const ALL = Object.keys(WEAPONS) as WeaponId[];
 const MELEE = ALL.filter((id) => weapon(id).kind === 'melee'), RANGED = ALL.filter((id) => weapon(id).kind === 'ranged');
@@ -145,37 +143,11 @@ describe('Recoil', () => {
 
 describe('Weight and recoil online', () => {
   it.each([['gunner', 'shotgun'], ['gunner', 'minigun'], ['survivor', 'launcher'], ['tank', 'sledge'], ['survivor', 'bat']] as const)('the %s with the %s is predicted where the server has them', (char, id) => {
-    let ms = 0, input = idle, member: Member | null = null, handlers!: SocketHandlers;
-    const room = new Room('TEST', () => 4242), queue: { at: number; fn: () => void }[] = [];
-    const later = (fn: () => void) => queue.push({ at: ms + 80, fn });
-    const link: Link = { backlog: 0, send: (d) => later(() => handlers.message(typeof d === 'string' ? d : d.slice().buffer)) };
-    const net = new NetGame((h) => {
-      handlers = h;
-      later(() => h.open());
-      return {
-        close: () => {},
-        send: (d: string | Uint8Array<ArrayBuffer>) => later(() => {
-          if (typeof d !== 'string') { room.input(member!, d); return; }
-          const m = JSON.parse(d) as ClientMessage;
-          if (m.t === 'create') member = room.join(link, 'a', m.players, m.chars) as Member;
-          else room.message(member!, m);
-        }),
-      };
-    }, 'test', { seats: () => {}, lobby: () => {}, run: () => {}, notice: () => {}, status: () => {}, end: () => {} }, () => ms);
-    let worst = 0;
-    const wait = (seconds: number) => {
-      for (let i = 0; i < seconds * 60; i++) {
-        ms += 1000 / 60;
-        while (queue.length && queue[0]!.at <= ms) queue.shift()!.fn();
-        room.tick();
-        net.update(TICK, () => [input]);
-        net.takeEvents();
-        const me = net.sim?.players[0];
-        if (me) worst = Math.max(worst, Math.hypot(me.ex, me.ey));
-      }
-    };
+    let input = idle, worst = 0;
+    const w = new World(160), { net } = w.client(() => [input]);
+    const wait = (seconds: number) => w.run(seconds, () => { const me = net.sim?.players[0]; if (me) worst = Math.max(worst, Math.hypot(me.ex, me.ey)); });
     net.create(1, [char]); wait(0.5); net.send({ t: 'start' }); wait(1);
-    const server = room.sim!, hands: Player['weapons'] = [{ id, tier: 1 }, { id, tier: 1 }];
+    const server = w.room.sim!, hands: Player['weapons'] = [{ id, tier: 1 }, { id, tier: 1 }];
     server.god = true;
     server.barrels = [];
     server.players[0]!.weapons = hands;

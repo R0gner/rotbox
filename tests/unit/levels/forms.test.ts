@@ -16,6 +16,8 @@ import { clashes } from './clash';
 import { FIRE, scene } from './scene';
 
 const every = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => !isPrize(id)), forked = every.filter(hasForms);
+/** One that still has one form per level, as long as there is one */
+const single = every.find((id) => !hasForms(id));
 
 describe('A rung', () => {
   it('is the level itself as long as there are only first forms', () => {
@@ -78,9 +80,12 @@ describe('Choosing', () => {
     expect(choices('pistol', 10).map((all) => all.map((o) => o.at))).toEqual([[2, 10]]);
   });
   it('computer players draw one of two, and use up no chance where there is only one', () => {
-    const own: Held = { id: 'bat', tier: 1 }, rng = new Rng(3), met = new Set<number>();
-    for (let n = 0; n < 3; n++) takeForm(own, drawNext(own, rng)!);
-    expect([own, drawNext(own, rng), rng.state]).toEqual([{ id: 'bat', tier: 4 }, undefined, new Rng(3).state]);
+    const rng = new Rng(3), met = new Set<number>();
+    if (single) {
+      const own: Held = { id: single, tier: 1 };
+      for (let n = 0; n < 3; n++) takeForm(own, drawNext(own, rng)!);
+      expect([own, drawNext(own, rng), rng.state]).toEqual([{ id: single, tier: 4 }, undefined, new Rng(3).state]);
+    }
     for (let n = 0; n < 60; n++) { const w: Held = { id: 'pistol', tier: 1 }; for (let k = 0; k < 3; k++) takeForm(w, drawNext(w, rng)!); met.add(rungOf(w)); }
     expect([...met].sort((a, b) => a - b)).toEqual([4, 12, 20, 28]);
     expect(formsOf('pistol', 3)).toContain(drawForm('pistol', 3, rng));
@@ -93,21 +98,21 @@ describe('Choosing', () => {
 describe('Every way of a weapon with two forms', () => {
   it('has numbers, rules and looks of its own, and gets stronger all the way', () => {
     for (const id of forked) for (const tier of [2, 3, 4]) for (const rung of formsOf(id, tier)) {
-      expect(weaponAt(id, rung).damage, `${id} ${rung}`).toBeGreaterThan(0);
+      if (weapon(id).kind !== 'tool') expect(weaponAt(id, rung).damage, `${id} ${rung}`).toBeGreaterThan(0);
       expect(levelPower(id, rung), `${id} ${rung}`).toBeGreaterThan(0);
       // What hurts by itself may be paid for with a little of the factor, but never below level I
       expect(levelPower(id, rung), `${id} ${rung}`).toBeGreaterThanOrEqual(levelPower(id, 1) * 0.85);
       expect(Object.keys(rulesOf(id, rung)).length).toBeGreaterThan(0);
-      // A shield neither shoots nor strikes: it is seen by what goes on around it
-      const { bullet, strike, frame, forms } = looksOf(id, rung);
-      expect(bullet ?? strike ?? (weapon(id).kind === 'shield' ? frame ?? forms : null), `${id} ${rung}`).toBeTruthy();
+      // A shield or tool neither shoots nor strikes: it is seen by what goes on around it. A flare or a bottle is a unit
+      const { bullet, strike, units, frame, forms } = looksOf(id, rung);
+      expect(bullet ?? strike ?? units ?? (weapon(id).kind === 'shield' || weapon(id).kind === 'tool' ? frame ?? forms : null), `${id} ${rung}`).toBeTruthy();
     }
   });
   it('draws what is special about a mode bit by bit, and hears its highest bit', () => {
     const table = { 1: 'one', 4: 'four', 5: 'both' };
     expect([0, 1, 2, 3, 4, 5, 6, 20].map((m) => ofMode(table, m, 'pistol'))).toEqual([undefined, 'one', undefined, 'one', 'four', 'both', 'four', 'four']);
     // With one form a mode is a number and nothing else
-    expect(ofMode(table, 3, 'bat')).toBeUndefined();
+    expect(ofMode(table, 3, 'firedash')).toBeUndefined();
   });
   it('is only ever added in the file of the weapon', () => {
     for (const id of forked) expect(LEVELS[id]!.filter((l) => l.or), id).toHaveLength(2);
@@ -116,7 +121,8 @@ describe('Every way of a weapon with two forms', () => {
 
 describe('The levels of one way', () => {
   for (const id of forked) it(`${id}: none of them touches what another one counts, sets or marks`, () => {
-    expect(formsOf(id, 4).flatMap((rung) => clashes(weapon(id).kind === 'shield' ? 'knight' : 'engineer', id, rung))).toEqual([]);
+    const char = weapon(id).kind === 'shield' ? 'knight' : id === 'trap' ? 'builder' : id === 'defib' ? 'medic' : 'engineer';
+    expect(formsOf(id, 4).flatMap((rung) => clashes(char, id, rung))).toEqual([]);
   });
   it('are caught if they do', () => {
     const counts: WeaponRules = { attack(s) { s.p.beat[s.slot] = (s.p.beat[s.slot] + 1) % 3; if (!s.p.beat[s.slot]) s.mode |= 1; } }, marks: WeaponRules = { hit(sim, _b, z) { mark(sim, z, 0, 'pistol', 2); return false; } };
@@ -138,7 +144,7 @@ describe('What somebody has chosen', () => {
   it('is kept in a save, and an unknown form becomes the first one', () => {
     const save = JSON.parse(JSON.stringify(saveSim(armed()))) as { players: { weapons: Held[] }[] };
     expect(loadSim(structuredClone(save))!.players[0]!.weapons[0]).toMatchObject({ id: 'pistol', tier: 4, forms: 3 });
-    save.players[0]!.weapons = [{ id: 'bat', tier: 3, forms: 3 }, { id: 'pistol', tier: 2, forms: 9 }];
+    save.players[0]!.weapons = [{ id: single ?? 'pistol', tier: 3, forms: single ? 3 : 0 }, { id: 'pistol', tier: 2, forms: 9 }];
     const back = loadSim(save)!.players[0]!.weapons;
     expect(back.map((w) => formsOf(w.id, w.tier).includes(rungOf(w)))).toEqual([true, true]);
     expect(rungOf(back[0])).toBe(3);

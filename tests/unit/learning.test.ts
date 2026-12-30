@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { slowState } from '../../src/net/protocol';
-import { ARRIVAL, LEARN, MAX_WEAPON_TIER, learnPay, priceScale, pursePay, upgradePrice, weapon, type CharacterId } from '../../src/sim/content';
+import { ARRIVAL, LEARN, MAX_WEAPON_TIER, WEAPONS, isPrize, learnPay, priceScale, pursePay, upgradePrice, weapon, type CharacterId, type WeaponId } from '../../src/sim/content';
 import { arrivalTier, gearAt, learntTier, lesson, levelPrice, parried, practise, progress, standing, usualXp, xpOf } from '../../src/sim/learning';
+import { hasForms } from '../../src/sim/levels';
 import { loadSim, saveSim } from '../../src/sim/save';
 import { SOURCE } from '../../src/sim/tally';
 import { Sim, type Mode, type SimOptions } from '../../src/sim/sim';
@@ -133,9 +134,11 @@ describe('The next level of a weapon', () => {
     expect([s.levelUp(0, 0, 4), s.levelUp(0, 0), w]).toEqual([false, true, { id: 'pistol', tier: 4, forms: 3, xp: 1e4 }]);
   });
 
-  it('with one form nothing has to be said, and nothing wrong can be', () => {
+  // As long as there is a weapon that has one form per level
+  const single = (Object.keys(WEAPONS) as WeaponId[]).find((id) => !isPrize(id) && !hasForms(id));
+  it.runIf(single)('with one form nothing has to be said, and nothing wrong can be', () => {
     const s = shop(game()), p = s.players[0]!;
-    p.weapons[1] = { id: 'bat', tier: 1, xp: 1e4 };
+    p.weapons[1] = { id: single!, tier: 1, xp: 1e4 };
     expect([s.levelUp(0, 1, 10), s.levelUp(0, 1), s.levelUp(0, 1, 3), p.weapons[1].tier]).toEqual([false, true, true, 3]);
   });
 

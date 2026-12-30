@@ -18,7 +18,7 @@ const HOLD = 1000, FRAME = 50;
 const LATEST = 3;
 type Tool = 'rumble' | 'labels' | 'teach' | 'reset' | 'copy';
 /** Which button does it when held. Back leaves the screen. */
-const TOOLS: Record<Tool, MenuButton> = { rumble: 'confirm', labels: 'alt', teach: 'extra', reset: 'page', copy: 'info' };
+const TOOLS: Record<Tool, MenuButton> = { rumble: 'confirm', labels: 'alt', teach: 'extra', reset: 'page', copy: 'details' };
 type Input = PadButton | 'left' | 'right';
 
 /** Several people hold buttons at the same time, everybody for themselves */
@@ -113,7 +113,7 @@ export class PadTest {
   /** True: this screen has been left */
   private hold(d: Pad, c: Card, dt: number): boolean {
     for (const b of WATCHED) {
-      const before = c.held.get(b)!, ms = d.state.down.has(d.button(b)) ? before + dt : 0;
+      const before = c.held.get(b)!, ms = d.holds(b) ? before + dt : 0;
       c.held.set(b, ms >= HOLD ? Infinity : ms);
       if (ms < HOLD || before === Infinity) continue;
       if (b === 'back') { this.host.close(d); return true; }
@@ -211,7 +211,7 @@ export class PadTest {
       case 'right': return line(`<b>${t.keys.rightStick}</b>`, [t.hints.scroll, t.keys.aim]);
       case 'Up': case 'Down': case 'Left': case 'Right': return line(key(d.cap(k)), [t.pads.menu.move, t.keys.move]);
     }
-    const inMenu = (Object.keys(t.pads.menu) as (keyof typeof t.pads.menu)[]).find((b) => b !== 'move' && d.button(b) === k);
+    const inMenu = d.does(k);
     const actions = Object.entries(this.host.layouts.pad).filter(([, keys]) => keys.includes(k)).map(([a]) => t.actions[a as keyof typeof t.actions]);
     return line(key(d.cap(k)), [inMenu ? t.pads.menu[inMenu] : '', ...actions, ...(k === 'Start' ? [t.menu.pause] : [])]);
   }

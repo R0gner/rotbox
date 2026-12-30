@@ -27,6 +27,10 @@ on:
         description: Not finished before it is online, for up to 5 hours
         type: boolean
         default: false
+    secrets:
+      SOUNDS_KEY:
+        description: May read the private repository with the recorded sounds, and nothing else
+        required: false
 
 permissions:
   contents: read
@@ -41,6 +45,8 @@ jobs:
     timeout-minutes: 10
     outputs:
       attempt: ${{ steps.done.outputs.attempt }}
+    env:
+      ROTBOX_RECORDED: ${{ secrets.SOUNDS_KEY != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,10 +55,31 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # Recorded sounds that may not be public, see the README. With the key they have to be there, otherwise nothing is published.
+      - name: Fetch the recorded sounds
+        if: env.ROTBOX_RECORDED == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: R0gner/couchgames-sounds
+          ssh-key: ${{ secrets.SOUNDS_KEY }}
+          path: sounds
+          sparse-checkout: rotbox
+          persist-credentials: false
       - run: npm ci
+      # Fails if ROTBOX_RECORDED is true and they are not there
       - run: npm run build
         env:
           ROTBOX_VERSION: ${{ inputs.version }}
+      - name: Say whether the recorded sounds are in it
+        run: |
+          if [ "$ROTBOX_RECORDED" = true ]; then
+            text="The recorded sounds are in this build: $(jq -r 'keys | join(", ")' sounds/rotbox/index.json)"
+            echo "::notice::$text"
+          else
+            text="No recorded sounds in this build, there is no SOUNDS_KEY. The drawn ones are heard."
+            echo "::warning::$text"
+          fi
+          echo "$text" >> "$GITHUB_STEP_SUMMARY"
       - name: Collect the files to publish
         run: |
           mkdir release

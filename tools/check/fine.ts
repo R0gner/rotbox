@@ -1,0 +1,42 @@
+/**
+ * What looks wrong and is fine. Every row is for one event in tools/check/happens.ts and as narrow as what
+ * is really there: a limit that is wide enough for everything finds nothing. The check says so when a row is not needed any more.
+ */
+import type { Exception, Rule } from 'couchgames-check/check';
+
+type Row = Omit<Extract<Exception, { on: string }>, 'kind' | 'id' | 'rule' | 'on' | 'reason'>;
+const row = (rule: Rule, kinds: string, on: string, reason: string, more: Row = {}): Exception[] => kinds.split(', ').map((kind) => ({ rule, kind, on, reason, ...more }));
+/** Right away, in the next pictures */
+const NOW = { within: 0.05 };
+/** What shakes or blinks begins with the first way back, which may be from before, and is only over when it has not done so for a while */
+const CALM = { before: 0.25, within: 0.5 };
+/** Pixels of a screen 1920 wide */
+const upTo = (most: number): Row => ({ most });
+const degrees = (mostTurn: number): Row => ({ mostTurn });
+
+const MEANT = [
+  ...row('suddenly-there', 'bullet, structure, ground, grenade, find, egg', 'is made', 'somebody has fired it, put it there or left it behind', NOW),
+  ...row('suddenly-there', 'number', 'says', 'a number is read, not followed', NOW),
+  ...row('suddenly-there', 'coin', 'drop', 'it falls out of whoever has died', NOW),
+  ...row('suddenly-there', 'spit', 'spit', 'it comes out of a mouth', NOW),
+  ...row('suddenly-there', 'zombie', 'spawn', 'it hatches out of an egg', { ...NOW, ...upTo(60) }),
+  ...row('suddenly-gone', 'bullet', 'hits', 'it has hit something', NOW),
+  ...row('suddenly-gone', 'bullet', 'launcher does something', 'it goes off', NOW),
+  ...row('suddenly-gone', 'bullet', 'landed', 'the arrow stays in the ground', NOW),
+  ...row('suddenly-gone', 'bullet, grenade', 'explosion', 'it goes off', NOW),
+  ...row('suddenly-gone', 'barrel', 'is shot to pieces', 'it goes off', NOW),
+  ...row('suddenly-gone', 'zombie', 'kill', 'blood and pieces take its place', NOW),
+  ...row('suddenly-gone', 'spit', 'splash', 'it splashes', NOW),
+  ...row('suddenly-gone', 'coin', 'coin', 'somebody has it now', NOW),
+  ...row('suddenly-gone', 'find', 'reel', 'somebody has it now', NOW),
+  ...row('suddenly-gone', 'crate', 'crate', 'it breaks into boards', NOW),
+  ...row('suddenly-gone', 'structure', 'broken', 'pieces take its place', NOW),
+  ...row('suddenly-gone', 'own player, player, limb, weapon', 'down', 'blood takes their place', NOW),
+  ...row('suddenly-gone', 'player, limb, weapon', 'hides', 'a puff of smoke, and nobody can be seen, or a flock of bats is there instead', NOW),
+  ...row('suddenly-there', 'player, limb, weapon', 'hides', 'out of the smoke again, or a person and no longer bats', NOW),
+  ...row('flicker', 'own player, player, limb, weapon', 'is spared', 'whoever cannot be hurt for a moment blinks', CALM),
+  ...row('back-and-forth', 'egg', 'is about to hatch', 'it shakes', { ...CALM, ...degrees(20) }),
+  ...row('back-and-forth', 'helper', 'climbs out', 'it shakes itself free of the ground', { ...CALM, ...upTo(8) }),
+];
+
+export const EXCEPTIONS: readonly Exception[] = MEANT;

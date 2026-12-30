@@ -120,41 +120,49 @@ The minigun of a crate is a weapon of its own and stays as it was. So does the s
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Slugger | Up to 4 of a swing fly 75 and knock over the next one in their way, for half of the damage | white tape, a dent; splinters of light where two meet | a wooden crack |
-| III | Home Run | Every fifth swing, or the first one after a second of rest, is a home run: 2.5 times the damage, and the first one hit flies 400 far | nails; a glint runs up the bat and a bow of light stands ahead when it is ready | a rising whistle of the one who flies |
-| IV | **Grand Slam** | A home run also sends off a ball of light that jumps between 5, each hit a fifth harder than the one before | a glowing white bat with wings on the knob; the ball and its way | a stadium horn, very short, then a note per jump, each higher |
+| II | Billiards | Up to 4 of a swing fly 75 and knock over the next one in their way, for half of the damage | white tape, a black ball on the wood; splinters of light where two meet | a wooden crack |
+| II B | Tooth Fairy | Whoever is hit cannot bite for 0.6 s, a boss for 0.18 s | two teeth stuck to the bat; a tooth flies off | something small and hard that lands twice |
+| III | Home Run | Every fifth swing is a home run: 2.5 times the damage, and the first one hit flies 400 far | nails, and a ball with red stitches stuck in the end; a glint runs up the bat and a bow of light stands ahead when it is ready | a rising whistle of the one who flies |
+| III B | Rush Hour | The next swing comes 10 % faster for everybody who was hit, 50 % at most | three orange arrows along the bat; strokes run around whoever swings, more the more were hit | a short rising swoosh |
+| IV | **Grand Slam** | Every fifth swing sends off a ball of light that jumps between 5, 1.4 times the damage of a swing, each hit a fifth harder than the one before | a glowing white bat with wings on the knob; the ball and its way | a stadium horn, very short, then a note per jump, each higher |
 
-Arena: nobody flies into anybody, a home run does 1.5 times the damage, the ball 40 %.
+Arena: Billiards pushes 1.8 times as hard. Tooth Fairy does a fifth on top and stops for a moment. A home run does 1.5 times the damage, a hit makes the next swing 25 % faster, the ball does 40 %.
 
 **sledge**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Cracked Ground | Every blow leaves a crack straight ahead, 140 long and 3 at most: whoever steps on it in the next 2 s stumbles, once | a black crack in the ground, stones | stone splitting |
-| III | Anvil | Whoever is stunned or in the air takes 60 % more and is not pushed away. The cracks set them up for it | a heavier head with a glowing edge, sparks like in a forge | an anvil |
-| IV | **Meteor** | Every blow that hits heats the head, one on somebody stunned twice as much. With 4 the next blow calls a meteor where one looks, 70 to 220 away, 92 around | a head of glowing rock on a chain that gets brighter; a shadow on the ground shows where it lands | a roar from above, then the impact |
+| II | Pothole | Every blow leaves a crack straight ahead, 140 long and 3 at most: whoever steps on it in the next 2 s stumbles, once | a board with black and yellow stripes; a black crack in the ground, stones | stone splitting |
+| II B | Tee Time | Every blow drives a rock ahead, from where the blow ends to 388, through 4, for 40 % of the damage | a golf ball on its tee; the rock rolls and trails dust | a dry knock in the swing |
+| III | Nutcracker | The closest one takes 60 % more | steel jaws around a nut; two jaws of light close on the one it is for, shells fly | a shell that breaks |
+| III B | Watermelon | Whoever dies to a blow bursts: 35 % for everybody within 85, 4 at most per blow. Who dies to that does not burst | a slice of melon; red all around, as far as it reaches | wet and wide |
+| IV | **Meteor** | Every fifth blow calls a meteor where one looks, 70 to 220 away, 92 around | a head of glowing rock on a chain that gets brighter with every blow; a shadow on the ground shows where it lands | a roar from above, then the impact |
 
-Arena: nothing lies on the anvil, the meteor does half.
+Arena: Nutcracker makes every blow hit 1.25 times as hard, Watermelon makes it reach 1.25 times as far, the meteor does half.
 
 **chainsaw**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Bite | It holds up to 3 whom it saws: they cannot walk away, and neither can they bite. Bosses tear themselves loose | longer teeth; blood runs along the blade | the motor labours while it is in somebody |
-| III | Red Line | Every kill, or 1.2 s in a brute or boss, revs it up for 2 s, up to 3 times: 12 % faster each, and it pulls its owner forward | the exhaust glows, small flames | the motor climbs a gear |
-| IV | **Butcher's Waltz** | The third gear is 1 s of spinning: it cuts all around and holds 5 | two blades, one on each side; a thin red circle | two motors out of tune |
+| II | Bulldog | It holds up to 3 whom it saws: they cannot walk away, and neither can they bite. Bosses tear themselves loose | longer teeth and a red collar with studs; teeth close around whoever is held | the motor labours while it is in somebody |
+| II B | Giraffe | It reaches 104 instead of 66 | a long yellow bar with brown spots; light runs out to its tip | a deeper motor |
+| III | Red Line | Every kill makes it saw 30 % faster for 2 s, the next one starts them over | a dial with its needle in the red; the exhaust glows, three lights behind its owner | the motor climbs a gear |
+| III B | Bear Hug | The closer somebody is, the harder it cuts: 80 % more right at the body, nothing at the tip | two brown paws; more flies off whoever is close, in a red ring | a labouring, wet motor |
+| IV | **Butcher's Waltz** | Every third kill makes it spin for 1 s and cut all around | two blades, one on each side; a thin red circle | two motors out of tune |
 
-Arena: opponents are neither held nor pushed away, and nothing revs it up.
+Arena: opponents are neither held nor pushed away. A hit is enough for Red Line, Bear Hug does 40 % on top within half of its reach, and nothing starts the waltz.
 
 **hammer**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Nail Gun | A blow that hits nobody drives a nail into the ground 46 ahead that holds the first one on it for 1.2 s, 3 at most and only one in a place | a nail gun at the side of the head; a big shining nail | a clean "tock" |
+| II B | Dead Blow | A blow that hits only one enemy deals 75 % extra damage | a brass collar on the head; a heavy burst on the target | a heavy anvil clang |
 | III | Foreman | A blow goes on for 90 behind an own wall at 0.8, without hurting the wall, and in the open for 90 behind whoever it hit at 0.3 | dust and splinters jump out behind | wood booming |
-| IV | **Master Builder** | Every tenth kill, of the builder with it or of anybody within 160 of an own wall, drops a plank: walking over it repairs the closest wall by 35 % and makes the next blow golden, which throws a whole row of 175 | a golden hammer with a level in the handle whose bubble moves | a gong of brass |
+| III B | Jackhammer | Swings much faster (0.34 s instead of 0.55 s) | yellow pneumatic trim on the head; quick golden arcs | a rapid pneumatic clack |
+| IV | **Master Builder** | Every fifth kill, of the builder with it or of anybody within 160 of an own wall, drops a plank: walking over it repairs the closest wall by 35 % and makes the next blow golden, which throws a whole row of 175 | a golden hammer with a level in the handle whose bubble moves | a gong of brass |
 
-Arena: nobody has time for planks. Every fifth hit makes the next blow golden.
+Arena: Dead Blow adds 35 % instead of 75 %. Nobody has time for planks: every fifth hit makes the next blow golden.
 
 Level III only worked with a wall, so it goes on behind whoever is hit as well. Kills with the hammer count anywhere, or level IV would be nothing without walls.
 
@@ -176,41 +184,49 @@ Arena: against somebody who attacks, Iron Guard does a quarter of a cut on top. 
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Path Cutter | Every cut that hits while walking ahead makes one 5 % faster, up to 20 %. 0.8 s without a cut end it | a green cord; a leaf circles the feet for every cut that counts | the cuts come closer to each other |
-| III | Lopper | A cut that leaves somebody with less than half of their health takes an arm off: they bite only half as hard. At a quarter hardly anybody was left alive to notice | a jagged back; the arm flies off and stays on the ground | a wet chop |
-| IV | **Jungle King** | At full speed every cut leaps about 40 ahead and reaches further. Only while walking ahead: whoever stands or walks back is never moved | a black blade with a green edge that leaves leaves of light | a drum with every leap |
+| II | Trailblazer | Every cut that hits makes one 5 % faster, up to 20 %. 0.8 s without a cut end it | a green cord and two leaves on the blade; a leaf circles the feet for every cut that counts | leaves rustle in the swing |
+| II B | Quality Time | A cut that finds only one does 1.5 times the damage | a heart on the blade, one that rises where it hits | two heartbeats |
+| III | Disarming | Whoever survives a cut loses an arm, and every bite of theirs does 40 % less from then on | a jagged back with a hand that still holds on; the arm flies off and stays on the ground | a wet chop |
+| III B | Bulk Discount | For everybody else it hits the same cut does 12 % more to all of them, 60 % at most | a price tag on the blade; yellow strokes, more the more are hit | three chops and a small bell |
+| IV | **Jungle King** | Every third cut goes twice as wide and reaches further. Whoever walks ahead leaps about 40 with it, whoever stands or walks back is never moved | a black blade with a green edge that leaves leaves of light | a drum with every leap |
 
-Arena: nobody loses an arm, the rest is the same.
+Arena: everybody is alone there, so Quality Time and Bulk Discount do 15 % more with every cut. Nobody bites, so Disarming pushes 1.7 times as hard. The leap does 1.5 times the damage.
 
 **katana**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Clean Cut | Whoever is cut stands still for 0.45 s, then the cut opens and does 55 % of the first once more. The same one again after 1.8 s. The first damage shows at once: a cut that does nothing for half a second felt like a miss | a thin white line on the zombie that comes apart | silence, then the cut |
-| III | Sheath | After 1.5 s without a cut the next one is drawn: three times as far, a straight line. Whoever walks ahead is at its other end afterwards, whoever stands stays | the blade is in its sheath, light at the guard when ready, and a line on the ground shows its owner where it goes | the draw |
-| IV | **Thousand Petals** | The sheath is ready after 1 s. Everybody a drawn cut has touched is cut again, by 16 % for every other one it has touched, 6 at most | blossoms that fall slowly and become the cuts | a flute note, then many small cuts |
+| II | Paper Cut | 0.5 s after the cut it hurts once more, 40 % of the first | a sheet of paper with a red line; snippets fly, then a thin white line opens | silence, then the cut |
+| II B | Chop-Chop | After every first cut the second one follows after 35 % of the usual wait | two orange arrows on the blade; the second cut crosses the first | a short, higher swish for the second |
+| III | Horizon | Every fourth cut reaches 2.6 times as far in a straight line, for 1.3 times the damage. Nobody is moved: the leap of before was the same as that of the machete | the sun at the tip; light at the guard when it is ready, a line on the ground for its owner, then a long white line | the draw |
+| III B | Rear View | Every cut also strikes those behind, with 60 % of the damage | the mirror of a car on the blade; a bow of steel behind the back | a second, softer swish |
+| IV | **Thousand Petals** | 0.35 s after every fifth cut petals cut everybody within 135, 60 % of a cut | blossoms that fall slowly and become the cuts | a flute note, then many small cuts |
 
-Arena: a drawn cut does not move its owner more than 160, and nothing opens a second time.
+Arena: Paper Cut and the petals do half.
 
 **claws**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Open Wounds | The same victim bleeds more with every hit, up to 5 times; bleeding stops when it is left alone for 2 s | drops that fall ever faster | the scratches get wetter |
-| III | Feast | Killing somebody who bleeds 5 times makes the next 3 swings that hit certain criticals. No health for it: the claws heal enough | red drops fly back into the claws | a gulp |
+| II | Open Wounds | The same victim bleeds more with every hit, up to 5 times; bleeding stops when it is left alone for 2 s | crimson beads on the wrist; drops that fall ever faster | the scratches get wetter |
+| II B | Prowler | You move 28 % faster while slashing | gold feral bands on the wrist; speed streaks behind your feet while slashing | a brisk forward swipe |
+| III | Feast | Killing any enemy makes the next 3 swings that hit certain criticals | fang-ring in the palm; red drops fly back into the claws | a gulp |
+| III B | Shredder | Every swipe sweeps twice as wide (195°) | splayed outer spurs; wide sweeping crimson arcs across the front | four tearing swipes at once |
 | IV | **Elder Blood** | The blood on the ground comes along: every hit pulls it together to a third claw that strikes 0.2 s later, or right with the next swing, twice as far, up to 6 of them at 40 % | four long cuts of blood in front of the real ones | an echo of every scratch, an octave lower |
 
-Arena: opponents do not bleed, the third claw does half.
+Arena: opponents do not bleed (Open Wounds hits 25 % harder instead), Feast makes every third swipe critical, the third claw does half.
 
 **scythe**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Harvest | The more it pulls in at once, the more the next swing does: 8 % per head, 6 at most | ears of pale light on the blade, one per head | the pull gets a deeper voice |
-| III | Reaper's Due | Whoever has less than 15 % health left after a swing dies, brutes and bosses excepted | a thin skull over them for a moment | a bell, once per swing |
-| IV | **Last Harvest** | A due soul stays with the blade: with 8 of them the next swing sends a second blade once around its owner, over everybody within 168. The scythe itself stays in the hand | a blade of red moonlight with souls behind it, before that a small flame for every soul | wind, and the bell rung three times |
+| II | Harvest | The more it pulls in at once, the more the next swing does: 8 % per head, 6 at most | golden sheaf-band; ears of pale light on the blade, one per head | the pull gets a deeper voice |
+| II B | Scarecrow | No longer pulls enemies in: sweeps them strongly away instead | pale wind-guard fins; bright outward sweep arcs | a crisp gust away |
+| III | Reaper's Due | Whoever has less than 15 % health left after a swing dies, brutes and bosses excepted | pale bead near the grip; a thin skull over them for a moment | a bell, once per swing |
+| III B | Grapple | Every swing casts a spectral hook 240 ahead that hurts up to 4 for 45 % and pulls them in | silver chain links near the grip; a hooked line shooting ahead and pulling back | a rattling chain snap |
+| IV | **Last Harvest** | Every kill leaves a soul with the blade: with 5 of them the next swing sends a second blade once around its owner, over everybody within 168. The scythe itself stays in the hand | a blade of red moonlight with souls behind it, before that a small flame for every soul | wind, and the bell rung three times |
 
-Arena: nobody is finished off, so there are no souls and no second blade.
+Arena: Reaper's Due hits 25 % harder instead of finishing off, Grapple pulls opponents closer, Last Harvest sends the moonlight blade on every fifth swing at half damage.
 
 ### Shields
 
@@ -220,41 +236,49 @@ Against zombies every hit wears the shield down, also one that is not blocked or
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Quick Hand | After a perfect block the other hand strikes at once, and the pause after that strike is half as long | a polished rim; light runs along the arm that is about to strike | a bright ring |
-| III | Discus | Letting go within half a second after a perfect block throws it: it hits up to 3 and is back after 0.48 s, until then it cannot be raised. With nobody in reach it stays on the arm | it flies flat and spinning; a bow of light runs out as long as it could be thrown | a humming disc, the hand that takes it |
-| IV | **Echo** | Every perfect block is stored, up to 3: a thrown buckler strikes a ring at each stop, stronger per stored block, that stuns for half a second | a silver mirror with up to 3 rings on it | the stored blocks as a chord of one, two or three notes |
+| II | Riposte | After a perfect block the other hand strikes at once | a polished rim; light runs along the arm that is about to strike | a bright ring |
+| II B | Tortoise | Raised, it blocks from every side. 0.93 of the strength of II | plates of a shell all around the knight; a spark on the side it was hit | a knock on a hollow shell |
+| III | Discus | Letting go once it was up for half a second throws it: it hits up to 3 of those ahead and is back after 0.48 s, until then it cannot be raised. With nobody in reach it stays on the arm | it flies flat and spinning; a bow of light runs out as long as it can be thrown | a humming disc, the hand that takes it |
+| III B | Right Hook | A perfect block hits whoever attacked and throws them back | a fist of iron in the middle, a wedge of light and a star where it lands | iron on a jaw |
+| IV | **Echo** | A perfect block sends out a ring, 115 around, that stuns for 0.8 s and hurts a little. The next one after 2 s | a silver mirror that is bright when it can ring | a chord that fades |
 
-Arena: the disc and its rings do half the damage.
+Arena: the disc and the ring do half the damage, the punch 0.4. A shield that pays somebody back does not do it again for their thorns.
 
 **kite**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Standard | The knight and friends behind the raised shield take a fifth less, from all sides | a pennant; a soft blue wedge behind the shield | the cloth cracks when it goes up |
-| III | Phalanx | Standing still with it raised for 1 s plants it: nothing pushes any more, and biters fall back twice as far | three feet grow out at the bottom and dig in | a dull ram into the ground |
-| IV | **Lionheart** | A planted shield stores what it blocks. Letting go, walking on or a broken shield sends a lion of light ahead, 260 far, the fuller the harder. Below 15 % there is none | a golden lion whose eyes fill up, a bow shows how far | a roar |
+| II | Umbrella | Raised, whatever still gets through does a third less to the knight, from all sides, and a fifth less to friends within 150 | blue cloth on the arm, and a canopy of it over whoever is behind | the cloth cracks when it goes up |
+| II B | Featherweight | Raised, it does not slow down | two feathers at the back, a breath of air when it goes up | a gust |
+| III | Breakwater | Standing still with it raised for 0.5 s: nothing pushes any more, and biters fall back 2.5 times as far | feet grow out at the bottom and dig in | a dull ram into the ground |
+| III B | Thunder Block | Every block hits up to 8 ahead, 120 far | a bolt of brass across the front, a front of pressure as wide as it hits | a clap that rolls away |
+| IV | **Lionheart** | It stores what it blocks. Letting go or a broken shield sends a lion of light ahead, 260 far, the fuller the harder. Below 15 % there is none | a golden lion whose eyes fill up, a bow shows how far | a roar |
 
-Arena: the lion does half the damage.
+Arena: thunder and the lion do half the damage, and nobody falls back twice as far.
 
 **spiked**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Barbs | Biters keep a spike: 3 s of damage, up to 3 at once | hooks on the spikes; one sticks in them | a snap |
-| III | Porcupine | Every eighth blocked hit, whatever it was, shoots 7 spikes ahead as a fan. They stick as well | the spikes grow with every hit | a crossbow, many times |
-| IV | **Iron Maiden** | The bash shuts in the closest one it hits: held for 2 s, and whatever is done to it is done to 8 neighbours too, at a third. The shield can be used meanwhile | two halves of black iron with a red glow inside | iron doors |
+| II | Fishhook | Biters keep a hook: 3 s of damage, up to 3 at once | hooks on the spikes; one sticks in them | a snap |
+| II B | Jawbreaker | A blocked bite costs the shield 60 % less. The one that breaks it breaks it | a second plate riveted onto the first, teeth that fly off | something hard on something harder |
+| III | Porcupine | Every sixth block shoots 7 spikes ahead as a fan | the spikes grow with every hit | a crossbow, many times |
+| III B | Pressure Cooker | Raised, the spikes charge for up to 2 s. The next one who strikes the shield takes all of it | one long spike in the middle that fills up with red | a spring that lets go |
+| IV | **Iron Maiden** | A perfect block shuts in whoever bit: held for 2 s, and whatever is done to them is done to 8 neighbours too, at a third. One at a time | two halves of black iron with a red glow inside | iron doors |
 
-Arena: whoever strikes the shield from close by takes the damage of a spike once. The iron maiden needs a crowd.
+Arena: whoever strikes the shield from close by takes the damage of a hook once, or 0.35 of the charge. Jawbreaker saves 30 %. The iron maiden needs a crowd: there a perfect block hurts and stuns for a moment.
 
 **tower**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Loophole | Behind the raised shield the other hand is slowed less, and shots of friends that leave through the slit do 15 % more, once | a slit with light in it, a flash on the shot | a slide of metal |
-| III | Drawbridge | At the end of the bash it falls over ahead of the knight, 118 long: everybody under it lies there for 1.6 s | it falls over like a gate | chains, then a crash |
+| II | Loophole | Behind the raised shield the other hand is not slowed any more | a slit with light in it, a flash when the hand strikes through it | a slide of metal |
+| II B | Plan B | When it breaks, another one with 60 % of the strength is there at once. The next spare one after 20 s | the spare one, folded on the back as long as there is one | one is thrown away, the next one snaps into place |
+| III | Drawbridge | Letting go once it was up for 0.7 s drops it ahead, 118 long: everybody under it lies there for 1 s. It is back after 0.5 s. With nobody under it, it stays on the arm | it falls over like a gate | chains, then a crash |
+| III B | Plough | Walking forward with it raised pushes up to 4 of those ahead along, nobody big and no boss | the blade of a plough, dust to both sides | steel over gravel |
 | IV | **Castle** | Raised for 2 s it grows walls to both sides, two pieces each. They stop zombies, shots of friends pass over them, and they stay up to 6 s after moving on | stones that fill up, then two wings with battlements | stone on stone, a horn |
 
-Arena: the walls of the castle stay for 2 s.
+Arena: the walls of the castle stay for 2 s, and the plough pushes opponents as well, a bit slower.
 
 ### Thrown weapons
 
@@ -262,47 +286,61 @@ Arena: the walls of the castle stay for 2 s.
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Return to Sender | A star that has hit two comes back into the hand, its shot is not used up | a red cord; a curved way back | a small catch |
-| III | Star Chart | Stars that find nobody stay for 5 s where they end, in a wall or on the ground, 8 at most. A throw past them makes up to 4 fly at the same target. Only walls would have meant that it does nothing in the open | they glitter | a chime when they come loose |
+| II | Boomerang | A star that has hit somebody comes back into the hand, its shot is not used up | a red bow; a curved way back | a small catch |
+| II B | Pinball | A star passes on through 2 more | three coloured bumpers; a pink streak | a higher bell with every throw |
+| III | Stragglers | Stars stay for 5 s where they end, 8 at most. A throw past them makes up to 4 fly at the same target, for 60 %. Those that come back to the hand do not stay | a small star beside the big one; they glitter on the ground | a chime when they come loose |
+| III B | Circular Saw | The first one a star hits is cut twice more, 35 % each, while the star flies on | teeth all around; sparks where it saws | a short rasp |
 | IV | **Constellation** | Every fifth throw draws lines between the last 6 places where stars have hit somebody in the last 3 s: whoever stands on a line is cut. It waits until there are two places | thin lines of blue light with the stars at their corners | a string plucked per line |
 
-Arena: the lines do 40 %.
+Arena: the lines do 40 %, the saw 20 % instead of 35 %, and every star of Pinball 20 % more.
 
 **kunai**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Pinned | Two in the same body pin it to the ground for 0.9 s | they stick out of the zombie | a double thud |
-| III | Paper Seals | Every kunai carries a seal, which sticks for 5 s. The third in one body sets them off, 70 around; any blade of the team does so at once and 60 % harder. Without the third one nobody but the ninja would have had anything of it | a small sheet flutters on it for every seal | paper, then a pop |
-| IV | **Flying Thunder** | The ability on the first key sets off all seals within 640, one after the other. Vanishing while looking at a sealed one within 420 also comes out behind it: whoever wants to get away looks away | yellow seals with lightning, a line from place to place | a tear, then a quick row of pops |
+| II | Thumbtack | Every hit pins to the ground for 0.35 s, a boss for much less | the red head of a tack; they stick out of the zombie | a thud |
+| II B | Money Back | A kill with the kunai in the hand puts all of them back at once | a coin on the handle; kunai fly back into the hand | two coins |
+| III | Firecracker | The third one in the same body within 5 s blows up, 80 around | a fuse that burns; scraps of red and white paper | a hiss, then a pop |
+| III B | Coffin Nail | The less health somebody has left, the harder it hits, up to twice | a small coffin on the blade; a violet stroke once it is more than half | a hammer on wood |
+| IV | **Dandelion** | Every fourth throw flies out to all sides, 9 more than usual. Flying Thunder of before needed an ability that not everybody has | yellow seals; a ring of seeds | a gust, then many small whistles |
 
-Arena: two hold for half as long, seals do half, and coming out behind somebody works up to 300 away and not again for 6 s.
+Arena: a hit holds for 0.4 s as often as `daze()` allows, the firecracker does 90 %, Coffin Nail adds 50 % at most, and every hit gives back one kunai, since nobody dies twice.
 
 **axe**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Splitting Axe | It stays in the ground for 7 s where it ends, 6 at most. Walking over it puts it back into the hand | it sticks out of the ground, its handle shakes | wood humming |
-| III | Berserk | Every axe missing in the hand makes the next one 15 % harder. Whoever never runs out goes round in threes | the hands glow | a deeper breath with every throw |
-| IV | **Ragnarok** | The last axe is as big as its owner: it rolls through 4, and at its end all axes fly back into the hand, through everybody on the way | a giant axe of ice and iron, a furrow in the ground | a horn, then many whistles |
+| II | Egg Hunt | It stays in the ground for 7 s where it ends, 6 at most. Walking over it puts it back into the hand | a painted egg on the handle; it sticks out of the ground and shakes | wood humming |
+| II B | Cartwheel | Where its flight ends it rolls 190 further through everybody, for 35 % of the damage. Only walls stop it | two wheels on the handle; a blue ring and dust as long as it rolls | four bumps, each softer |
+| III | Empty Pockets | Every axe missing in the hand makes the next one 25 % harder. Whoever never runs out goes round in threes | a patch on the handle; the axe burns, more the fewer are left | a deeper breath with every throw |
+| III B | Belly Flop | Where it ends everybody within 80 gets 15 % of the damage and is pushed | drops on the blade; a ring of water | a splash |
+| IV | **Ragnarok** | Every third axe is as big as its owner and rolls through everybody | a giant axe of ice and iron, a furrow in the ground | a horn, then many whistles |
+
+Arena: the splash does half.
 
 **fuma**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Hover | It stays at its farthest point for 0.6 s and cuts three times there | a grey disc that stands still | the hum holds its note |
-| III | Dance | It follows the steps of its owner: to the side while it flies, everywhere while it hovers | its trail shows the curve | the hum follows the curve |
-| IV | **Black Moon** | While it is out, a shadow of it circles its owner, 70 away; catching it cuts everybody within 96 | black with a white rim like an eclipse | two hums that beat against each other |
+| II | Blender | It stays at its farthest point for 0.6 s and cuts three times there, 40 % each | the red knob of a blender; a grey disc that stands still | the hum holds its note |
+| II B | Yo-Yo | It comes home 1.3 times as fast, and whoever catches it can throw again at once | a string around the hub; a ring when it is caught | a hand on wood |
+| III | Walkies | It follows the steps of its owner: to the side while it flies out, everywhere while it stands | a leash with a tag; its trail shows the curve | the hum follows the curve |
+| III B | Ferris Wheel | It is 1.6 times as wide | a coloured cabin on every arm, four lights that go around | slow, deep swooshes |
+| IV | **Black Moon** | While it is out, a shadow of it circles its owner, 70 away, and does 28 % to whoever is close | black with a white rim like an eclipse | two hums that beat against each other |
 
-Arena: hovering, the shadow and the catch do half.
+Arena: the cuts on the spot and the shadow do half, the Ferris Wheel does 30 % more.
 
 **molotov**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | House Blend | Pools of fire that touch become one bigger pool, up to 112, that burns 50 % longer | the flames join and grow | a deep "whoomp" |
-| III | Cocktail Hour | The bottles take turns: fire, tar that slows down by 55 % and does not hurt, spirits that explode. Tar that meets fire burns | amber, black and blue bottles; the next one is in the hand | three different kinds of glass |
+| II | Family Size | Every pool of fire is half as wide again: 102 instead of 68 | a measuring stripe on the bottle; the fire spreads further | a deep "whoomp" |
+| II B | Quarterback | It is thrown half as far again, up to 500, and flies faster | the laces of a football on the bottle | a long whistling throw |
+| III | Tar Pit | Every second bottle is tar: 130 wide, for 6 s, slows down by 85 % and does not hurt. Bosses are slowed half as much | tar runs down the neck; a wide black pool | dull glass, something thick |
+| III B | Headache | Whoever is closest to where it breaks, 30 away at most, takes 1.3 times its damage on top | a plaster on the bottle; stars around a head | glass on a skull |
 | IV | **Last Orders** | The third bottle is a whole crate: 6 bottles burst in a row, away from the one who threw it | a crate with a burning rag | a crate of glass, then a run of flames |
+
+Arena: a bottle on the head does 40 %, the crate half.
 
 ### Fire
 
@@ -314,47 +352,61 @@ The longer a zombie burns, the less any fire does to it, no matter whose it is (
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Pitch | A burning drop falls for every 60 walked: a trail of small fires | burning drops | dripping and hissing |
-| III | Fire Eater | Every fifth swing is a breath of fire, 138 far | a stream of fire from the mouth | a sharp breath out |
-| IV | **Phoenix Feather** | Killing five burning ones in 4 s lets a bird of fire rise that flies one circle around the owner, 110 away. After that it rests for 2.5 s | a feather of fire in the hand, the bird | a cry, wings |
+| II | Breadcrumbs | A burning drop falls for every 60 walked: a trail of small fires | burning drops | dripping and hissing |
+| II B | Branding Iron | Whoever burns already takes 1.5 times the damage | a glowing iron; embers where it hits | the iron sizzles |
+| III | Fire Eater | Every fifth swing is a breath of fire, 138 far | a bottle on the grip; a stream of fire from the mouth | a sharp breath out |
+| III B | Fire Wheel | Every swing goes all the way around | a small wheel with spokes; a ring of flames around the owner | the flame goes around once |
+| IV | **Phoenix Feather** | Every eighth swing a bird of fire rises that flies one circle around the owner, 110 away | a feather of fire in the hand, the bird | a cry, wings |
 
-Arena: the breath and the bird do half.
+Arena: the breath and the bird do half. The iron does 20 % more to everybody, burning or not, the drops and the wheel make every swing a little harder.
 
 **flaregun**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Signal | Zombies turn towards the flare for 1.5 s | a flare that stands in the air and flickers | a whistle |
-| III | Illumination | Whoever stands in the light of a flare, 120 wide and for 3 s, takes 15 % more from everybody. Two lights at most, they do not add up | a soft red circle of light on the ground | a fuse burning |
-| IV | **Fire Mission** | Two flares within 80 of each other and within 3 s call in 5 shells from off the field | rings where the shells will land | a radio click, whistling, impacts |
+| II | Like Moths | Zombies turn towards the flare for 1.5 s, bosses do not | a moth on the gun; a flare that stands in the air and flickers | a whistle |
+| II B | Sparkler | The flare sticks to the one closest to where it lands and sprays five times, 18 % of its damage each, in 1.25 s | a sparkler in the barrel; sparks that go along with them | spraying sparks |
+| III | Limelight | Whoever stands in the light of a flare, 120 wide and for 3 s, takes 15 % more from everybody. Two lights at most, they do not add up | a spotlight below the barrel; a soft red circle of light on the ground | a fuse burning |
+| III B | Rapid Fire | A third less between two shots, and a round is in after 0.32 s instead of 0.5 s | rounds in three colours, sparks in the same | a rocket that whistles off |
+| IV | **Fire Mission** | Every third flare calls in 5 shells from off the field | rings where the shells will land | a radio click, whistling, impacts |
 
-Arena: the light changes nothing, the shells do a fifth.
+Arena: nobody runs to a light and the light changes nothing, both make the flare burn 10 % hotter instead. The sparkler does 40 %, the shells a fifth.
 
 **sprayer**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Sticky Mix | It wets for 4 s: whoever is wet burns twice as long, whoever lights them | dark, shining zombies | a gurgle |
-| III | Pressure | Letting go for 1 s builds up pressure: then 16 shots of a jet, twice as far | a gauge on the tank, its needle trembles | a valve |
-| IV | **Hellhound** | Three streams that turn towards zombies by themselves, wet ones first | three nozzles shaped like dog heads | three voices that snarl |
+| II | Slow Burn | It wets for 4 s: whoever is wet burns twice as long, whoever lights them | a candle on the tank; dark, shining zombies | a thick gurgle |
+| II B | Caramel | Every tenth shot is caramel that holds whoever it hits for 0.5 s, bosses for a share of it | golden drops that hang from the nozzle; a puddle of caramel around the feet | a sticky smack |
+| III | Geyser | Letting go for 1 s builds up pressure: then 16 shots of a jet, twice as far and 1.45 times as hard | a gauge on the tank, its needle trembles | a valve |
+| III B | Watering Can | Three streams side by side, each with 45 % of the damage | the rose of a watering can at the nozzle | three hisses, one above the other |
+| IV | **Hellhound** | The flames turn towards zombies by themselves, 95 far | three nozzles shaped like dog heads | three voices that snarl |
+
+Arena: wet clothes do nothing, the flames do 12 % more instead. The three streams do 75 % each.
 
 **flamer**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Backdraft | Whoever dies while burning, with the flamer in the hand of its owner, flares up and lights up to 6 within 66, every 0.25 s at most | a ball of fire where they fell | a gulp of air |
-| III | Blue Flame | Held on the same one for 1 s it turns blue: 30 % further and 60 % harder for as long as it stays on somebody | a blue core that gets longer | the roar becomes a hiss |
-| IV | **Dragon's Lung** | As many shots without a pause as the tank holds end with a wall of fire that walks 250 ahead | a tank with ribs that move; a wall of flames across | a long breath, the roar of the wall |
+| II | Wildfire | Whoever dies while burning, with the flamer in the hand of its owner, flares up and lights up to 6 within 66, every 0.25 s at most | a ball of fire where they fell | a gulp of air |
+| II B | Fire Lance | The flame reaches 210 and strays little | the point of a lance; a long thin flame | a higher, thinner roar |
+| III | Blue Flame | Held on the same one for 1 s it turns blue: 1.7 times the damage for as long as it stays on somebody | a blue core | the roar becomes a hiss |
+| III B | Firewall | The flames push 13 times as hard | a piece of a brick wall; waves that run ahead | a deeper roar with a thump |
+| IV | **Dragon's Lung** | The last shot of the tank is a wall of fire that walks 250 ahead | a tank with ribs that move; a wall of flames across | a long breath, the roar of the wall |
 
-Arena: the flame turns blue after a second of steady fire, whoever it hits. The wall does half.
+Arena: nobody is there to spread to, so the wildfire burns 12 % hotter instead. The flame turns blue after a second of steady fire, whoever it hits. The wall does half.
 
 **dragon**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Young Dragon | Two balls circle around each other: one shot, twice as wide, that hits everybody once on its way | two balls like a double helix | a pair of roars |
-| III | Hoard | Whoever dies in the napalm of its owner gives a shot back, every 0.3 s at most | a coin of fire that flies back | a coin |
+| II | Big Mouth | Two balls circle around each other: one shot, twice as wide, that hits everybody once on its way | big lips; two balls like a double helix | a pair of roars |
+| II B | Heartburn | The first one it hits takes 1.7 times the damage | a heart that glows through the scales; a small, white-hot ball | a dull thud with a hiss |
+| III | Hoard | Every third kill gives a shot back | coins below the belly; one that flies back | a coin |
+| III B | Cold Feet | Whoever stands within 70 of a hit runs away for 1.2 s, bosses do not | two blue footprints; drops of sweat fly off whoever runs | a squeal that gets higher |
 | IV | **Ancient One** | Every sixth shot is the dragon itself: it winds from zombie to zombie for 2 s and leaves napalm behind | a dragon of fire with a body of flames | a deep roar |
+
+Arena: nobody runs away, so Cold Feet pushes 1.8 times as hard instead. Hoard and Heartburn make every shot harder, Big Mouth a little.
 
 ### Magic
 
@@ -374,21 +426,25 @@ Arena: nobody runs away in fear, that bolt hits 1.35 times as hard and throws ba
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Chatterer | The skull bites everybody it passes a second time, for 30 % | a jaw that moves | teeth |
-| III | Company | The skull of a killed zombie joins the flying one, up to 3 per shot, a quarter as strong | a row of skulls | the teeth of all of them |
+| II | Chatterer | The skull bites everybody it passes a second time, for 30 % | brass jaw-clasp on the shaft; a jaw that moves | teeth |
+| II B | Bloodhound | Skulls fly 740 far and turn sharply to hunt targets down | amber collar and fangs; warm gold tracking streak | a higher hunting howl |
+| III | Company | The skull of a killed zombie joins the flying one, up to 3 per shot, a quarter as strong | small side skulls near the grip; a row of skulls | the teeth of all of them |
+| III B | Grasping Hands | Every skull leaves skeletal hands in the ground (3 at most, 3.5 s, radius 78) that slow by 50 % | bone fingers on the collar; a cold grave ring with reaching hands | gravel and clacking bones |
 | IV | **Lich Lord** | The skulls come back instead of being lost: up to 6 keep watch and bite whoever comes close, the next shot sends all of them | a crown of skulls that circles the owner | a low choir that gets fuller |
 
-Arena: nobody joins.
+Arena: nobody joins (Company hits 25 % harder instead), Grasping Hands hits 20 % harder and slows opponents.
 
 **soulstorm**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Undertow | Souls that find nobody come back and wait around the caster, 8 at most. They leave by themselves for whoever comes within 210 | souls going round | a sigh |
-| III | Lament | Four souls in one body make it scream: everybody within 95 is hurt and stops for 0.6 s | rings of sound, a face that is all mouth | a scream, not loud |
+| II | Undertow | Souls that find nobody come back and wait around the caster, 8 at most. They leave by themselves for whoever comes within 210 | teal soul beads on the shaft; souls going round | a sigh |
+| II B | Will-o'-Wisp | Souls stream 820 far in a tight focused jet | lantern prongs on the shaft; long pale cyan streaks | a higher focused choir |
+| III | Lament | Four souls in one body make it scream: everybody within 95 is hurt and stops for 0.6 s | screaming skull medallion; rings of sound, a face that is all mouth | a scream, not loud |
+| III B | Soul Eater | All four souls fuse into one giant soul with 3.4 times the damage and heavy knockback | violet devourer ring; one massive glowing soul | a deep heavy chord |
 | IV | **Eye of the Storm** | Every fifth shot in a row, about 2 s of holding the button, opens an eye: a whirl that moves slowly ahead for 3 s, pulls at everybody and spits a soul every 0.3 s | a green whirl with an eye | wind that keeps growing |
 
-Arena: the scream needs a crowd.
+Arena: Lament hits 25 % harder instead of screaming.
 
 ### Bows
 
@@ -435,22 +491,26 @@ Arena: sparks need a crowd, frost does nothing on top, Shish Kebab flies further
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Spring | The first one on it is thrown onto the thickest crowd within 140 and stuns for 0.5 s where it comes down. It is ready again after 5 s. A boss is only held | a coil under the spikes that is up while it is ready | a spring, then a thud |
-| III | Linked | A wire to the closest own trap within 160 cuts whoever crosses it | a wire between them that trembles | a hum |
-| IV | **Assembly Line** | Every trap sends a saw along its wire and back, one on its own around its rim | a round blade on a rail | a sawmill |
+| II B | Wolf Trap | Steel jaws snap shut on the first one for 19 damage and hold it for 1.5 s, ready again after 4 s | toothed steel jaws around the rim that open and shut | a heavy iron snap |
+| III | Clothesline | A wire between two own traps within 160 cuts whoever crosses it | a wire between them that trembles | a hum |
+| III B | Booby Trap | Every 1.2 s it fires an iron dart at the nearest enemy within 175 for 8 damage | a small brass launcher on the plate; iron darts flying out | a sharp twang |
+| IV | **Assembly Line** | Every trap sends a saw along its wire and back, or around its rim when alone or without a wire | a round blade on a rail | a sawmill |
 
-Arena: nobody is thrown, the coil holds the opponent for a moment. The saw does half.
+Arena: nobody is thrown, Spring holds the opponent for a moment; Wolf Trap, Booby Trap and Assembly Line deal half damage (Wolf Trap holds for 0.4 s).
 
-Wires and saws wear a trap down like its spikes do, and the spikes do less from level II on than they did: 1.05, 1.2 and 1.3 instead of 1.25, 1.7 and 2.3 (`TRAP_POWER`). There is no limit to the number of traps.
+Wires, jaws, darts and saws wear a trap down like its spikes do, and the spikes do less from level II on than they did: 1.05, 1.2 and 1.3 instead of 1.25, 1.7 and 2.3 (`TRAP_POWER`). There is no limit to the number of traps.
 
 **defib**, finished
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
 | II | Live Wire | Whoever was shocked passes it on once, at 0.3, to somebody within 10 who is not stunned, within 1.4 s | small sparks jump along | a crackle that travels |
-| III | Aftershock | Every shock throws back whoever is within 85 of the medic, and a friend who is brought back stands in one of 175 that stuns for 1 s | a white ring | a heartbeat, then the shock |
+| II B | Heartstopper | The first target takes 50 % extra shock damage and is stunned for 0.5 s | a heavy red charge; a bright gold bolt on the target | a deep heavy jolt |
+| III | Clear! | Every shock throws back whoever is within 85 of the medic, and a friend who is brought back stands in one of 175 that stuns for 1 s | a white ring | a heartbeat, then the shock |
+| III B | Pacemaker | Recharges much faster (4 s instead of 5 s) | a blue pulse ring on discharge | a crisp recharge chime |
 | IV | **Lazarus Machine** | The shock leaves a heart for 5 s, one at a time. It beats once a second and shocks 3 close to it. A killing blow against the medic or a friend within 110 of it leaves 1 health instead, once every 30 s | a heart of light on the ground with waves, pale while it cannot hold anybody | a heartbeat that everybody hears |
 
-Arena: the heart only shocks, at half strength.
+Arena: Live Wire chains onto the opponent at 0.25 without stun, Heartstopper adds 40 % without extra stun, and the heart only shocks at half strength.
 
 Level III was only about reviving and did nothing for a medic alone. Without the 30 s the heart would have made immortal: the defibrillator is ready again long before it stops beating.
 
@@ -681,7 +741,7 @@ Tapping loads both guns, and for a moment time runs slower for everything hostil
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| I | Bullet Time | 2.4 s, 190 around; then 2.5, 2.6, 2.8 and 3 s, 210, 230, 255 and 280 around | a dial on the ground whose marks go out one by one, zombies in it turn pale violet | everything drops in pitch, the music sounds as if through a wall |
+| I | Bullet Time | 2.4 s, 190 around; then 2.5, 2.6, 2.8 and 3 s, 210, 230, 255 and 280 around. Time comes back bit by bit across the last 24 of the edge | a dial on the ground whose marks go out one by one, zombies in it turn pale violet | everything drops in pitch, the music sounds as if through a wall |
 | II | Light Feet | neither shooting nor walking sideways slows the gunner down | echoes that lag behind the gunner | a soft double step |
 | III | Cut | the beginning breaks off every charge and drops acid and hostile shots | a wave that runs outwards, a clapperboard | the clap |
 | IV | Freeze Frame | at the end everybody in the circle stands still for 0.7 s | the four corners of a photo | a shutter |
@@ -828,7 +888,7 @@ What several packages need and what is therefore built centrally: numbers per le
 
 ## Two forms to choose from
 
-A weapon may have two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. So far: pistol, smg, shotgun, rifle, launcher, minigun, sword, bow and wand. Every other weapon has one form per level, and nothing about it changes.
+A weapon has two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. Every weapon in the game now has two forms at II and III; none has only one form any more.
 
 ### A choice at a glance
 
@@ -896,7 +956,7 @@ Who stands there follows from the purpose. `preview` in the entry of the form ch
 | `seconds` | how long one round takes, 3.5 at most | 2.4 |
 | `after` | attacks that have gone before, with a shield hits it has blocked. For "every third": 1, so that the third one comes soon | 0 |
 | `rounds` | rounds left in the magazine, for last rounds and reloading. Strength left of a shield: 1, and the first bite breaks it | full |
-| `walks` | they walk away from them the whole time | only with `move` |
+| `walks` | they walk away from them the whole time. Somebody whom nothing slows down leaves them all behind: then `ahead` | only with `move` |
 | `ahead` | they walk towards them instead (`walks` has to be off for that) | off |
 | `guard` | only shields, which a knight holds who strikes back with a sword: `taps` raises it right before a bite, `lowers` holds it and lets go again and again, `up` never lets go | `taps` |
 | `sturdy` | how many hits of this weapon a small one survives | by damage per second |
@@ -916,14 +976,17 @@ To look at all five of a weapon at once: `SHEET=smg OUT=<folder> npx playwright 
 
 | Field | For | Example |
 |---|---|---|
-| `often` | every so many attacks, or the occasion: `kill`, `hit`, `miss`, `reload`, `second` reload, `loaded`, `walking`, `back`wards, `still`, for shields `perfect`, `letgo`, `breaks` | Hornet: 10, Longinus: `still` |
+| `often` | every so many attacks, or the occasion: `kill`, `hit`, `miss`, `reload`, `second` reload, `loaded`, `walking`, `back`wards, `still`, `burning`, for shields `perfect`, `letgo`, `breaks` | Hornet: 10, Longinus: `still` |
+| `kills` | every so many kills | Butcher's Waltz |
 | `after` | attacks in a row before it begins | Sewing Machine |
 | `wait` | seconds of waiting, standing still or holding something up first | Deep Breath |
 | `hit`, `extra`, `deals` | damage of this attack, on top of it, and of what is no share of an attack | Grand Opening, Popcorn |
+| `burns` | fire: damage per second, and for how long. Both, never one alone | Slow Burn |
 | `rate`, `next` | faster meanwhile, and the share of the wait for the next attack that is left | Hot Feet; Next, Please |
 | `push` | factor on how hard it pushes back | Headwind |
 | `walk` | factor on the walking speed as long as the occasion lasts; `move` is the speed while drawing | Reverse Gear |
 | `spread`, `strikes`, `weak` | factor on the spread, hits up to so many times, takes more from everybody | Lawn Sprinkler, Hornet, Open Season |
+| `below` | below this share of health | Reaper's Due |
 | `stun`, `bosses` | seconds, and what is left of it on bosses, `'none'` if nothing | Rug Pull |
 | `guard`, `through`, `friends`, `wears`, `shares`, `rest`, `strength`, `full`, `blocks` | shields only | |
 
@@ -966,24 +1029,14 @@ What travels through the code instead of the level is the rung (`src/sim/rung.ts
 4. **Looks and sounds**, `src/render/levels/<group>.ts`: `gear` for all four forms of II and III, `special` or `forms` for the effect. It has to be seen without sound and without colour. `sounds`, `modes` or `formSounds`, each with a name in both languages (`mode<bit>`, `form<kind>`).
 5. **Texts**, `src/i18n/levels/{en,de}/<group>.ts`: `{ name, line, what, or: { name, line, what } }`. `lineArena` and `arena` if it is something else there.
 6. **Icons**: `weapon-<id>-2b` and `weapon-<id>-3b` in `tools/icons/drawings/levels_<group>.py`, and II and III again if their picture no longer says what they do. Look at them once with `tools/icons/look.py --row`.
-7. **Tests**, `tests/unit/levels/<group>.test.ts`: one per form, one for IV on all four ways. `check.ts`, `clash.ts` and `choice.test.ts` find the weapon by themselves.
+7. **Tests**, `tests/unit/levels/<group>.test.ts`: one per form, one for IV on all four ways. `check.ts`, `clash.ts` and `choice.test.ts` find the weapon by themselves. In `scene.ts` a zombie is found by the rules only after one tick (`run(1)`), and what happens outside of `run()` is not in `events`.
 8. **Balance**: the same measurement without `--today` plays every way. Every way within 10 % of the level as it was in `power`, so that all are close to each other, and `crowd` and `single` apart where the purposes are `many` and `one`. Turn only `power`. What cannot be measured (safety, walking) is paid for as above. Three processes at a time at most.
 9. **Look at it**: the sheet of pictures, then once in the lab.
 10. **The rows in the tables of this file**, `II B` and `III B`, and whatever changed in II and III.
 
 ### Several at the same time
 
-Every group is one name for all of its files, and nobody else writes there:
-
-| Group | Weapons still with one form |
-|---|---|
-| `heavy` | bat, sledge, chainsaw |
-| `shields` | buckler, kite, spiked, tower |
-| `blades` | machete, katana, shuriken, kunai, axe, fuma |
-| `fire` | flamer, torch, flaregun, sprayer, molotov, dragon |
-| `undead` | skullstaff, soulstorm, claws, scythe |
-| `hunt` | crossbow, tribow |
-| `support` | hammer, trap, defib |
+Every group is one name for all of its files, and nobody else writes there. All weapons across all groups now have two forms at levels II and III (none is left with only one form).
 
 - A group owns `src/sim/levels/<group>.ts`, `src/render/levels/<group>.ts`, `src/i18n/levels/en/<group>.ts` and `de/<group>.ts`, `tools/icons/drawings/levels_<group>.py`, its icons, and `tests/unit/levels/<group>.test.ts`. One agent per group, never two.
 - **Shared, one line each, merged by hand if need be:** `tools/levels/oneform.json` (own ids only), the tables of this file (own rows only), `tests/unit/levels/duels.test.ts` (own tests at the end), and `ZONES`, `UNITS` and `src/sim/bot.ts` where a rule needs them.
@@ -1013,7 +1066,7 @@ One level is one entry at the same place of the list in each file of its package
    };
    ```
 
-   `src/sim/levels/types.ts` lists all hooks with what they may do as prediction, `toolbox.ts` has splash, chain, toss, chill, mark, extra shots and `show()` for the `form` event. What happens a moment later goes through `later()` and comes back in `due`; `sever()` cuts along a line, `placeOf()` finds a zombie again. `stride` is how fast one walks with it, `bulk` makes a shot roll through everybody, `meets` is a hit on an opponent. `strikes` tells an ability that its owner has attacked, `dodged` tells a weapon that the ability on the first key was used, `lapses` ends hiding early. `lies` is asked every tick for whatever of it lies on the ground, `gentle` spares own walls, `shocks` and `revives` belong to the defibrillator, `spare` and `spared` to what is healed too much and to a blocked killing blow, `gate` lets friends through a wall and `sturdy` is the health of a single piece.
+   `src/sim/levels/types.ts` lists all hooks with what they may do as prediction, `toolbox.ts` has splash, chain, toss, chill, mark, extra shots and `show()` for the `form` event. What happens a moment later goes through `later()` and comes back in `due`; `sever()` cuts along a line, `placeOf()` finds a zombie again. `stride` is how fast one walks with it, `bulk` makes a shot roll through everybody, `meets` is a hit on an opponent. `strikes` tells an ability that its owner has attacked, `lapses` ends hiding early. `lies` is asked every tick for whatever of it lies on the ground, `gentle` spares own walls, `shocks` and `revives` belong to the defibrillator, `spare` and `spared` to what is healed too much and to a blocked killing blow, `gate` lets friends through a wall and `sturdy` is the health of a single piece.
 2. Looks and sounds, `src/render/levels/guns.ts`: `smg: [{}, { art: (g) => ..., bullet: (r, b) => ..., modes: { 1: { shot: effect(...) } } }]`, see `src/render/levels/types.ts`. Every sound shows up in the sound lab by itself.
 3. Texts, `src/i18n/levels/en/guns.ts` and `de/guns.ts`: `smg: [{}, { name: 'Hail', what: '...', sounds: { mode1: '...' } }]`. `arena` if it is something else there. `line` is what the menus show at a glance, 45 characters at most; without it they show `what`.
 4. Icon: a drawing in `tools/icons/drawings/levels_guns.py`, built as `src/icons/weapon-smg-2.svg`. Without a picture of its own a level shows the one before.

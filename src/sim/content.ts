@@ -2,6 +2,9 @@
 
 import { formAt, formsIn, rungOf, tierIn, wayTo, type Climber, type Forked } from './rung';
 
+/** So many can play together, bots included. Saves, the protocol, the lobby and every page that is shared between players go by it. */
+export const MAX_PLAYERS = 6;
+
 export interface Stats {
   maxHp: number;
   /** Health points per second */
@@ -473,6 +476,10 @@ export const BLINK = { distance: 270, perTier: 45, invuln: 0.25 };
 export const VANISH = { seconds: 3, perTier: 0.6, speed: 1.2 };
 /** Zombies that see nobody. speed: share of their own. seconds until each picks another way. last: how many of them go where somebody was seen last. */
 export const SEARCH = { speed: 0.6, seconds: 1.1, last: 0.4 };
+/** Whoever was blind in the night sees again so far outside of it, not at its very edge: otherwise they go in and out with every step */
+export const DAWNS = 30;
+/** A spitter keeps its distance: closer than `near` it backs off until it has got to `back`, and closer than `far` it stands and spits */
+export const SPITTER = { near: 210, back: 235, far: 300 };
 /** The wall of the builder: one piece per press, snapped to the tiles of the map */
 export const WALL = {
   /** Pieces that can be saved up, and what every level adds */
@@ -493,7 +500,7 @@ export const builtShare = (u: { life: number; state?: number }) => Math.min(1, M
 export const CROWDING = { turret: 0.25, springplate: 0.25, mine: 0.25, wall: 0.05, trap: 0.1 };
 /** What a spike trap does and lasts, compared with ZONES.spikes, by the tier of the weapon */
 export const TRAP_POWER = [0.9, 1.05, 1.2, 1.3];
-export const trapPower = (tier: number) => nth(TRAP_POWER, tier);
+export const trapPower = (tier: number) => nth(TRAP_POWER, tierIn(tier)) * (tierIn(tier) > 1 ? levelPower('trap', tier) : 1);
 /**
  * The hop of the builder: a leap over their own walls and over zombies, not over trucks. extra: it goes this much further
  * where it would otherwise come down on something. least: a shorter one is not worth it and does not begin.
@@ -821,7 +828,7 @@ export interface ZoneDef {
   damage: number;
   /** Zombies in it walk this much slower, 0..1 */
   slow: number;
-  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'shuriken' | 'axe' | 'crossbow' | 'tribow' | 'hammer' | 'defib';
+  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'skullstaff' | 'shuriken' | 'axe' | 'crossbow' | 'tribow' | 'hammer' | 'defib';
   /** It moves with its owner, and every zombie in it goes for them */
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
@@ -849,12 +856,11 @@ export const ZONES = {
   embers: { radius: 46, life: 2.4, damage: 9, slow: 0, source: 'flaregun', burns: true },
   oil: { radius: 68, life: 4, damage: 13, slow: 0.25, source: 'molotov', burns: true },
   napalm: { radius: 38, life: 2, damage: 18, slow: 0, source: 'dragon', burns: true },
-  // What only the levels of fire weapons leave behind, see levels/fire.ts: drops of pitch, the light of a flare, tar that
-  // does not burn yet and tar that does, the smoke of a dash, and the sun over a pyromaniac
+  // What only the levels of fire weapons leave behind, see levels/fire.ts: drops of pitch, the light of a flare, tar,
+  // the smoke of a dash, and the sun over a pyromaniac
   pitch: { radius: 18, life: 2, damage: 7, slow: 0, source: 'torch', burns: true },
   flarelight: { radius: 120, life: 3, damage: 0, slow: 0, source: 'flaregun', exposes: 0.15 },
-  tar: { radius: 72, life: 5, damage: 0, slow: 0.55, source: 'molotov' },
-  burntar: { radius: 72, life: 5, damage: 17, slow: 0.55, source: 'molotov', burns: true },
+  tar: { radius: 130, life: 6, damage: 0, slow: 0.85, source: 'molotov' },
   smoke: { radius: 36, life: 3.2, damage: 0, slow: 0.35, source: 'firedash' },
   sun: { radius: 240, life: 5, damage: 0, slow: 0, source: 'inferno' },
   // The ring of the inferno. damage: once to whatever it passes, per point of ability power
@@ -866,13 +872,14 @@ export const ZONES = {
   caltrops: { radius: 55, life: 5, damage: 8, slow: 0.6, source: 'leap' },
   // Where the great sword of a Dawnbringer came down, see levels/sword.ts
   hallow: { radius: 80, life: 3, damage: 0, slow: 0.35, source: 'sword' },
-  // Where the bolt of a raised spitter burst, and a bolt of the Bone Conductor that waits to be played, see levels/undead.ts
+  // Where the bolt of a raised spitter burst, a bolt of the Bone Conductor, and the grasping hands of a Skull Staff, see levels/undead.ts
   bile: { radius: 40, life: 2, damage: 3, slow: 0.25, source: 'raise' },
   note: { radius: 10, life: 7, damage: 0, slow: 0, source: 'wand' },
+  grave: { radius: 78, life: 3.5, damage: 0, slow: 0.5, source: 'skullstaff' },
   // The pool of a blood nova from level III on, see levels/undead.ts
   redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
   // A star that waits for the next throw, where one has hit somebody, and an axe in the ground, see levels/thrown.ts
-  star: { radius: 9, life: 5, damage: 0, slow: 0, source: 'shuriken' },
+  star: { radius: 130, life: 6, damage: 0, slow: 0, source: 'shuriken' },
   sign: { radius: 8, life: 3, damage: 0, slow: 0, source: 'shuriken' },
   axe: { radius: 12, life: 7, damage: 0, slow: 0, source: 'axe' },
   // Whoever stands in it sees nobody, see levels/shadows.ts
@@ -1050,9 +1057,9 @@ export const packShare = (tier: number): number => nth([1, 0.9, 0.75, 0.55, 1], 
  * next one. The shock has its own.
  */
 export const REVIVE = { seconds: [3.75, 3, 2.3, 1.75], reach: 46, health: [0.2, 0.3, 0.42, 0.55], invuln: 1.5, cooldown: [22, 18, 14, 10.5] };
-export const reviveSeconds = (tier: number) => nth(REVIVE.seconds, tier);
-export const reviveHealth = (tier: number) => nth(REVIVE.health, tier);
-export const reviveCooldown = (tier: number, cdr: number) => nth(REVIVE.cooldown, tier) * cooldownFactor(cdr);
+export const reviveSeconds = (tier: number) => nth(REVIVE.seconds, tierIn(tier));
+export const reviveHealth = (tier: number) => nth(REVIVE.health, tierIn(tier));
+export const reviveCooldown = (tier: number, cdr: number) => nth(REVIVE.cooldown, tierIn(tier)) * cooldownFactor(cdr);
 /**
  * The defibrillator tapped: a bolt at the first one in front (up to angle off the aim) or else at the closest around,
  * which goes on to the closest one within jump, until it has hit as many as targets says. By tier: reach of the first
@@ -1060,8 +1067,11 @@ export const reviveCooldown = (tier: number, cdr: number) => nth(REVIVE.cooldown
  */
 export const DEFIB = { angle: 0.7, jump: 110, reach: [200, 215, 230, 245], targets: [4, 5, 6, 8], damage: [20, 28, 37, 42], stun: [0.45, 0.6, 0.8, 1] };
 /** What it does in a wave, before what makes somebody stronger */
-export const shockDamage = (tier: number, w: number): number => nth(DEFIB.damage, tier) * gearScale(w);
-export const shockOf = (tier: number) => ({ reach: nth(DEFIB.reach, tier), targets: nth(DEFIB.targets, tier), damage: nth(DEFIB.damage, tier), stun: nth(DEFIB.stun, tier) });
+export const shockOf = (tier: number) => ({
+  reach: nth(DEFIB.reach, tierIn(tier)), targets: nth(DEFIB.targets, tierIn(tier)),
+  damage: nth(DEFIB.damage, tierIn(tier)) * (tierIn(tier) > 1 ? levelPower('defib', tier) : 1), stun: nth(DEFIB.stun, tierIn(tier)),
+});
+export const shockDamage = (tier: number, w: number): number => shockOf(tier).damage * gearScale(w);
 /** The tier of the defibrillator somebody has, 0: none, so they cannot bring back the fallen */
 export const rescuer = (p: { weapons: readonly { id: WeaponId; tier: number }[] }): number => p.weapons.find((w) => w.id === 'defib')?.tier ?? 0;
 /**
@@ -1232,7 +1242,7 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 /** No single blow of a boss, no charge of a brute, no bite of what hatches and no explosion takes more than this share of somebody's full health, whatever the wave */
 export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
-/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches: that one for 1, 2, 3 and 4 players, measured so that the goal is about as hard for every team */
+/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches: that one for 1, 2, 3 and 4 players, and for more like for 4, measured so that the goal is about as hard for every team */
 export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [7, 5, 3.2, 3.8] };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {
@@ -1597,8 +1607,8 @@ const wavePay = (w: number) => curve(PURSE, w) + waveBonus(w);
 /** Share of that for the waves somebody has missed */
 const LATECOMER = 0.85;
 
-/** Barrels at the start of a wave: base, one more every so many waves, at most so many more. Shares of them that are cold and electric. */
-export const BARRELS = { base: 4, more: 4, every: 3, ice: 0.25, volt: 0.25 };
+/** Barrels at the start of a wave: base, one more every so many waves, at most so many more. Shares of them that are cold and electric. tries: looking for places for all of them. */
+export const BARRELS = { base: 4, more: 4, every: 3, ice: 0.25, volt: 0.25, tries: 1000 };
 /** The cold one: how far, how long zombies cannot move (the big ones less, see daze) and are slower afterwards. player: as a stun of the arena, with its limit */
 export const ICE = { radius: 150, seconds: 2, after: 1.5, player: 1.2 };
 /** The electric one: how far the first bolt goes and the others, how many it hits, and what is left of the damage every time. player: damage to those, who stand in its way */

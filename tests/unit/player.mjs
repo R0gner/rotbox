@@ -5,6 +5,6 @@ import { runnerImport } from 'vite';
 const { module } = await runnerImport(new URL('play.ts', import.meta.url).pathname, { configFile: false, logLevel: 'error' });
 parentPort.on('message', (game) => {
   if (!game) { parentPort.close(); return; } // none left
-  parentPort.postMessage({ skill: game.skill, wave: module.play(game.skill, game.seed, game.cap) });
+  parentPort.postMessage({ ...game, wave: module.play(game.skill, game.seed, game.cap) });
 });
 parentPort.postMessage(null); // ready for the first one

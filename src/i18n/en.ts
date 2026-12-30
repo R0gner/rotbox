@@ -491,11 +491,11 @@ export const en = {
     Insert: 'Ins', Delete: 'Del', Home: 'Home', End: 'End', PageUp: 'Page up', PageDown: 'Page down',
   },
   /** Read out where a key is drawn instead of written */
-  signNames: { ArrowUp: 'Arrow up', ArrowLeft: 'Arrow left', ArrowDown: 'Arrow down', ArrowRight: 'Arrow right', PsCross: 'Cross', PsSquare: 'Square', PsCircle: 'Circle', PsTriangle: 'Triangle' },
+  signNames: { ArrowUp: 'Arrow up', ArrowLeft: 'Arrow left', ArrowDown: 'Arrow down', ArrowRight: 'Arrow right', PsCross: 'Cross', PsSquare: 'Square', PsCircle: 'Circle', PsTriangle: 'Triangle', L3: 'Press the left stick in', R3: 'Press the right stick in' },
   devices: { pad: 'Controller', keyboard: 'Keyboard', touch: 'Touch', padNumber: (n: number) => `Controller ${n}` },
 
   /** What is written on a phone that is a controller, by the place of the button. The same names stand in public/couchgame.json. */
-  phonePad: { A: 'OK', B: 'Back', Start: 'Menu', X: 'Weapon 2', LB: 'Utility', Y: 'Special', RT: 'Weapon 1', R3: 'Reload', LT: 'Lock' },
+  phonePad: { A: 'OK', B: 'Back', Start: 'Menu', X: 'Weapon 2', LB: 'Utility', Y: 'Special', RT: 'Weapon 1 / New', R3: 'Reload / Info', LT: 'Lock' },
   /** Opened by the lobby of Couchgames */
   lobby: {
     back: 'Back to the lobby', phone: 'Phone', seat: 'Whoever comes into the lobby plays here.',
@@ -554,6 +554,8 @@ export const en = {
       closed: 'The game was closed.',
       taken: 'Somebody else is already playing in this place.',
       moved: 'You are playing on another page now.',
+      refused: 'This game does not let you in.',
+      idle: 'Nobody has done anything for a long time, so the game was closed.',
     },
   },
 
@@ -610,19 +612,21 @@ export const en = {
   facts: {
     otherwise: 'Damage otherwise',
     labels: {
-      often: 'How often', same: 'How often', blocks: 'How often', draws: 'How often', after: 'Begins after', wait: 'Wait first', window: 'Time for it', shots: 'Shots at once', hit: 'Damage then', strikes: 'Hits up to', rate: 'Attack speed then', next: 'Next attack after', spread: 'Spread then', extra: 'Extra damage', deals: 'Damage of it', grows: 'More per hit', most: 'At most', far: 'At full range',
-      weak: 'Takes more from all', passes: 'Flies on', passesLast: 'With the last round', arc: 'Swing angle', range: 'Range then', reach: 'Gets as far as', radius: 'Radius', targets: 'Enemies at most', push: 'Pushes back', stun: 'Stuns for', flees: 'Runs away for', lasts: 'Lasts',
+      burns: 'Burns', often: 'How often', same: 'How often', blocks: 'How often', kills: 'How often', draws: 'How often', after: 'Begins after', wait: 'Wait first', window: 'Time for it', shots: 'Shots at once', hit: 'Damage then', strikes: 'Hits up to', rate: 'Attack speed then', next: 'Next attack after', spread: 'Spread then', extra: 'Extra damage', deals: 'Damage of it', grows: 'More per hit', most: 'At most', far: 'At full range',
+      weak: 'Takes more from all', below: 'Below this health', passes: 'Flies on', passesLast: 'With the last round', arc: 'Swing angle', range: 'Range then', reach: 'Gets as far as', radius: 'Radius', targets: 'Enemies at most', push: 'Pushes back', stun: 'Stuns for', flees: 'Runs away for', lasts: 'Lasts',
       slow: 'Slows by', guard: 'Blocks an angle of', through: 'Gets through to you', friends: 'Gets through to friends', wears: 'A bite costs the shield', shares: 'Passed on to those around', rest: 'Works again after', strength: 'Comes back with', full: 'Full after', mends: 'Mends the shield', move: 'Speed while drawing', walk: 'Walking speed then', bosses: 'Against bosses',
     },
     each: 'Damage of each',
-    when: { last: 'last round', reload: 'every reload', kill: 'every kill', moment: 'at the flash', second: 'every second reload', loaded: 'first shot after a full reload', hit: 'every hit', miss: 'if it hits nobody', full: 'most of a shot hits one', walking: 'while you walk', back: 'while you walk backwards', still: 'while you stand still', perfect: 'every perfect block', letgo: 'when you let go', breaks: 'when it breaks' },
+    when: { burning: 'whoever burns already', last: 'last round', reload: 'every reload', kill: 'every kill', moment: 'at the flash', second: 'every second reload', loaded: 'first shot after a full reload', hit: 'every hit', miss: 'if it hits nobody', full: 'most of a shot hits one', walking: 'while you walk', back: 'while you walk backwards', still: 'while you stand still', perfect: 'every perfect block', letgo: 'when you let go', breaks: 'when it breaks' },
     blocks: (n: number) => (n === 1 ? 'every block' : `every ${nth(n)} block`),
     inARow: (n: number) => `${n} attacks in a row`,
     every: (n: number) => (n === 1 ? 'every attack' : `every ${nth(n)} attack`),
     same: (n: number) => `every ${nth(n)} hit on the same one`,
-    draws: (n: number) => `every ${nth(n)} full draw`,
+    kills: (n: number) => `every ${nth(n)} kill`,
+    draws: (n: number) => (n === 1 ? 'every full draw' : `every ${nth(n)} full draw`),
     times: (n: number) => (n === 1 ? 'once' : `${n} times`),
     perSecond: (v: string) => `${v} per second`,
+    burning: (v: string, long: string) => `${v} per second for ${long}`,
     only: (v: string) => `only ${v}`, none: 'no effect',
   },
   /** What a form of a weapon is for, in one word that is understood at a glance */
@@ -652,6 +656,8 @@ export const en = {
     gear: {
       place: (n: string) => `Weapon ${n}`, goes: 'Would be replaced', level: (n: string) => `Level ${n}`,
       unlocked: (level: string) => `Level ${level} unlocked`,
+      /** Behind the number of coins that somebody does not have yet */
+      lacking: 'missing',
       /** waves: about how many more, if that can be said */
       onTheWay: (percent: string, level: string, waves: number | null) => `${percent} to level ${level}${waves ? `, about ${waves === 1 ? 'one wave' : `${waves} waves`}` : ''}`,
       perfect: 'Highest level', improve: (level: string) => `Upgrade to ${level}`, improveIt: 'Upgrade', locked: 'Use it more first',
@@ -768,7 +774,7 @@ export const en = {
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
     /** What the buttons do in menus */
-    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'Reroll, type a name', extra: 'Hold: ready. Remove a bot', details: 'Details and overview', lock: 'Lock an offer', prev: 'Previous page', next: 'Next page', info: 'Explain', start: 'Open or close the menu', page: 'Turn the page' },
+    menu: { move: 'Move the selection', confirm: 'Confirm', back: 'Back', alt: 'New offers', extra: 'Hold: ready. Type a name, remove a bot', details: 'Details and overview, or explain', lock: 'Lock an offer', prev: 'Previous page', next: 'Next page', start: 'Open or close the menu', page: 'Turn the page' },
     nothing: 'nothing',
     rumble: 'Vibrate', noRumble: 'This browser cannot make this controller vibrate.',
     labels: 'Labels', auto: 'automatic',
@@ -842,7 +848,7 @@ export const en = {
   },
 
   menu: {
-    pause: 'Paused', whose: (who: string) => `Menu of ${who}`, device: 'Play with', resume: 'Resume', shake: 'Screen shake', fps: 'FPS counter', ping: 'Latency', lanHost: 'Local host', transport: { 'lan-host': 'Host (local)', 'lan-peer': 'LAN', relay: 'Relay', server: 'Server' }, fullscreen: 'Fullscreen', noFullscreen: 'The browser only allows this with a click or a key. F11 works, too.', homeScreen: 'To fill the screen, open this page in Safari, tap Share, then "Add to Home Screen", and start the game from there.', toTitle: 'Main menu',
+    pause: 'Paused', whose: (who: string) => `Menu of ${who}`, device: 'Play with', resume: 'Resume', shake: 'Screen shake', fps: 'FPS counter', ping: 'Latency', direct: 'Play directly', computes: { me: 'This device computes', page: 'Another device computes', server: 'The server computes' }, fullscreen: 'Fullscreen', noFullscreen: 'The browser only allows this with a click or a key. F11 works, too.', homeScreen: 'To fill the screen, open this page in Safari, tap Share, then "Add to Home Screen", and start the game from there.', toTitle: 'Main menu',
     on: 'on', off: 'off', again: 'Play again', others: 'Other characters',
   },
 
@@ -850,7 +856,9 @@ export const en = {
   ask: {
     quit: 'Quit Rotbox?', quitText: 'Going back once more quits as well.', saved: 'Your run is saved.',
     last: 'Go back once more to quit.', lastText: 'Your phone or browser does not let the game close itself.',
-    leave: 'Leave the online game?', leaveText: 'The others stay in it.',
+    leave: 'Leave the online game?', leaveText: 'The others stay in it.', leaveAlone: 'Nobody else is in it.',
+    seat: 'Give up your seat?', seatText: 'The others stay where they are.', giveUp: 'Give up the seat',
+    table: 'Back to the title screen?', tableText: 'Everybody gives up their seat.',
     stop: 'End this run?', stopText: 'It could still go on, without an end.',
     others: 'Play with other characters?', othersText: 'This run ends, then you choose again.',
     all: 'Play with other characters?', allText: 'The run ends for everybody, then all of you choose again.',
@@ -1007,7 +1015,7 @@ export const en = {
   osk: { letters: ['qwertyuiop', 'asdfghjklß', 'zxcvbnmäöü'], shift: 'Capital letters', signs: 'Digits and signs', space: 'Space', erase: 'Delete', done: 'Done', cancel: 'Cancel' },
   /** What the buttons of a controller do right now, one or two words each */
   hints: {
-    join: 'Join', select: 'Select', change: 'Change', character: 'Character', name: 'Your name', back: 'Back', cancel: 'Cancel', erase: 'Delete', info: 'Info', close: 'Close', look: 'Look around', type: 'Type',
+    join: 'Join', select: 'Select', change: 'Change', character: 'Character', name: 'Your name', back: 'Back', cancel: 'Cancel', erase: 'Delete', info: 'Info', infoHeld: 'Hold: info', close: 'Close', look: 'Look around', type: 'Type',
     scroll: 'Scroll', section: 'Section', page: 'Page', start: 'Start', resume: 'Resume', menu: 'Menu', panels: 'Use the panels', toGame: 'Back to the game',
     details: 'Details', overview: 'Overview', bots: 'Bots', skill: 'Skill', remove: 'Remove bot', self: 'Back to you',
   },

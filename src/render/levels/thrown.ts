@@ -1,5 +1,7 @@
 /** Shuriken, kunai, axe and fuma from level II on. The rules are in src/sim/levels/thrown.ts. */
-import { AXE, DRAWS, FUMA, GIANT, HOMING, KUNAI, LINES, MOON, SEAL, SHURIKEN, moonAt } from '../../sim/levels/thrown';
+import { AXE, BANG, DANDELION, DRAWS, FERRIS, FLOP, FUMA, GIANT, GONE1, GONE2, KUNAI, LINES, MOON, ROLLING, SAWS, SHURIKEN, WIDE, moonAt } from '../../sim/levels/thrown';
+import { beatOf } from '../../sim/levels/toolbox';
+import { tierIn } from '../../sim/rung';
 import type { FormEvent } from '../../sim/sim';
 import type { Zone } from '../../sim/units';
 import { effect } from '../../voices';
@@ -8,7 +10,10 @@ import { poly, spin, star } from '../looks/ninja';
 import type { Renderer } from '../renderer';
 import { tierOf } from '.';
 import { seam } from './blades';
+import type { Forked } from '../../sim/rung';
 import type { Flying, LevelLook, LevelLooks } from './types';
+
+type Weapon = readonly (LevelLook & Forked<Omit<LevelLook, 'art'>>)[];
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const RED = 0xff5a6a, GOLD = 0xffd35a, BLUE = 0x7cc4ff, YELLOW = 0xffe640, ICE = 0xa8ecff, EMBER = 0xff7a3a, WHITE = 0xffffff;
@@ -75,10 +80,10 @@ const homeward = (name: string, tint: number) => (r: Renderer, e: FormEvent): vo
   r.emit({ tex: r.atlas.extra[name]!, x: e.x, y: e.y, vx: Math.cos(e.a) * 900, vy: Math.sin(e.a) * 900, vr: 30, life, size: 1, drag: 0 });
   for (let i = 1; i < 7; i++) { const k = i / 7, off = Math.sin(k * Math.PI) * far * 0.05 * bend; r.emit({ x: e.x + Math.cos(e.a) * far * k - Math.sin(e.a) * off, y: e.y + Math.sin(e.a) * far * k + Math.cos(e.a) * off, life: 0.1 + k * life, size: 0.3, tint, glow: true, drag: 0 }); }
 };
-const sealBurst = (tint: number, flash: boolean) => (r: Renderer, e: FormEvent): void => {
-  ringOut(r, e.x, e.y, tint, SEAL.r / 57); r.light(e.x, e.y, 200, tint, 0.16);
-  for (let i = 0; i < 4 + e.n; i++) { const a = rnd(0, 6.28), v = rnd(90, 260); r.emit({ tex: r.atlas.extra.sheet!, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: a, vr: rnd(-12, 12), life: rnd(0.25, 0.5), size: rnd(0.5, 0.9), tint: flash ? 0xffe640 : 0xfff0d0, drag: 4 }); }
-  if (flash) for (let i = 0; i < 3; i++) seam(r, e.x, e.y, rnd(0, 6.28), rnd(40, 66), i ? YELLOW : WHITE, 0.12, 0.6);
+const bangs = (tint: number) => (r: Renderer, e: FormEvent): void => {
+  ringOut(r, e.x, e.y, tint, BANG.r / 57); r.light(e.x, e.y, 200, tint, 0.16);
+  for (let i = 0; i < 9; i++) { const a = rnd(0, 6.28), v = rnd(90, 260); r.emit({ tex: r.atlas.extra.sheet!, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: a, vr: rnd(-12, 12), life: rnd(0.25, 0.5), size: rnd(0.5, 0.9), tint: i % 3 ? 0xfff0d0 : 0xff6a5a, drag: 4 }); }
+  sparks(r, e.x, e.y, 8, 340, 0xffd35a);
 };
 const pinned = (tint: number) => (r: Renderer, e: FormEvent): void => { for (const s of [-1, 1]) r.emit({ tex: r.atlas.extra.kunai2!, x: e.x + s * 6, y: e.y - 4, rot: Math.PI / 2 + s * 0.35, life: 0.8, size: 0.85, drag: 0 }); ringOut(r, e.x, e.y, tint, 0.45); };
 const ground = (r: Renderer, z: Zone, name: string, tint: number, tilt: number): void => {
@@ -89,17 +94,34 @@ const ground = (r: Renderer, z: Zone, name: string, tint: number, tilt: number):
 };
 
 const swish = (from: number, to: number, bell: number, trim = -6) => effect('gun', 0.26, (s) => { s.burst(0.13, 0.5, 'bandpass', from, to, 2, 0, 0.03); s.ring(bell, 0.24, 0.09, 0.01, [1, 1.5, 2.76]); }, { trim });
-const shurikens: readonly LevelLook[] = [
+const shurikens: Weapon = [
   {},
   {
     art: inHand(stars[0]!, 9, 1.05), bullet: throws('star2', 30, RED, 1),
+    // A red bow that leads back
+    gear: (g) => { g.beginPath(); g.arc(9, 0, 14.4, 0.7, 3.6); g.lineWidth = 3.2; g.strokeStyle = '#4a0f1c'; g.stroke(); g.lineWidth = 1.8; g.strokeStyle = '#ff5a6a'; g.stroke(); poly(g, [[-9, -5], [-1.4, -9.6], [-0.6, -1.6]], '#ff5a6a', 0.9); },
+    or: {
+      // The bumpers of a pinball machine
+      gear: (g) => { for (const [x, y, c] of [[-3, -10, '#ff5ad0'], [9, -15, '#5ae0ff'], [21, -10, '#ffe04a']] as const) { circle(g, x, y, 3.6, c, 1.1); circle(g, x, y, 1.5, '#ffffff', 0); } },
+      bullet: throws('star2', 34, 0xff8ae0, 1.4),
+      sounds: { shot: swish(2400, 5200, 2349) },
+    },
     forms: { [SHURIKEN.back]: homeward('star2', RED) },
     formSounds: { [SHURIKEN.back]: effect('load', 0.24, (s) => { s.burst(0.1, 0.3, 'bandpass', 3400, 1500, 2, 0, 0.05); s.knock([900, 1500], 0.05, 0.7, 0.1); s.ring(2100, 0.12, 0.08, 0.1); }, { trim: 1, gate: 60 }) },
   },
   {
     art: inHand(stars[1]!, 9, 1.05), bullet: throws('star3', 26, GOLD, 1.2),
     sounds: { shot: swish(2100, 4800, 2790) },
-    forms: { [SHURIKEN.back]: homeward('star3', GOLD), [SHURIKEN.loose](r, e) { ringOut(r, e.x, e.y, GOLD, 0.35, 0.18); sparks(r, e.x, e.y, 4, 160, GOLD); } },
+    // A smaller one comes after it
+    gear: (g) => { g.save(); g.translate(21, 10); star(g, 4, 7.4, 2.8, '#ffcf52', 0); circle(g, 0, 0, 1.4, '#5a3a08', 0); g.restore(); },
+    or: {
+      // Teeth all around
+      gear: (g) => { for (let i = 0; i < 10; i++) { g.save(); g.translate(9, 0); g.rotate(i * 0.628); poly(g, [[7.6, -2.2], [13.8, 1], [7.6, 2.4]], '#e8eef6', 0.7); g.restore(); } circle(g, 9, 0, 3, '#ff8a2e', 0.9); },
+      special: { [SAWS]: { bullet(r, b) { r.glow.put(r.atlas.ring, b.x, b.y, 0, 0.3, 0.3, 0xffb060, 0.7); } } },
+      forms: { [SHURIKEN.saw](r, e) { sparks(r, e.x, e.y, 5, 230, 0xffb060); r.emit({ tex: r.atlas.extra.star3!, x: e.x, y: e.y, vr: 40, life: 0.14, size: 1, drag: 0 }); } },
+      formSounds: { [SHURIKEN.saw]: effect('strike', 0.16, (s) => { s.driven(3, 0.5, (d) => { d.tone('sawtooth', 620, 480, 0.12, 0.4, 0, { attack: 0.005 }); }); s.grains(4, 0.1, 0.3, 2600, 5600, 0.02, 3); }, { trim: -7, gate: 90 }) },
+    },
+    forms: { [SHURIKEN.loose](r, e) { ringOut(r, e.x, e.y, GOLD, 0.35, 0.18); sparks(r, e.x, e.y, 4, 160, GOLD); } },
     formSounds: { [SHURIKEN.loose]: effect('skill', 0.5, (s) => { s.ring(1568, 0.42, 0.2, 0, [1, 2.76]); s.ring(2093, 0.36, 0.12, 0.05, [1, 2.76]); s.burst(0.12, 0.3, 'bandpass', 1600, 4200, 2, 0.02, 0.03); }, { trim: -5, gate: 90 }) },
   },
   {
@@ -107,13 +129,13 @@ const shurikens: readonly LevelLook[] = [
     frame(r, sim, p, v, x, y) {
       // Fits together as soon as there are two places and it is due: stars gather around the hand
       if (!v.weapon.visible) return;
-      for (let i = 0; i < p.beat[p.active]; i++) { const a = p.face - 0.6 + i * 0.3; r.glow.put(r.atlas.glow, x + Math.cos(a) * 32, y + Math.sin(a) * 32, 0, 0.16, 0.16, BLUE, 0.95); }
-      if (p.beat[p.active] < LINES.every - 1 || !r.isOwn(p)) return;
+      const drawn = beatOf(p, p.active, 4);
+      for (let i = 0; i < drawn; i++) { const a = p.face - 0.6 + i * 0.3; r.glow.put(r.atlas.glow, x + Math.cos(a) * 32, y + Math.sin(a) * 32, 0, 0.16, 0.16, BLUE, 0.95); }
+      if (drawn < LINES.every - 1 || !r.isOwn(p)) return;
       const signs = sim.zones.filter((z) => z.kind === 'sign' && z.owner === p.id);
       signs.forEach((z, i) => { const to = signs[i + 1] ?? (signs.length > 2 ? signs[0] : undefined); if (to) r.hud.moveTo(z.x, z.y).lineTo(to.x, to.y).stroke({ width: 1.5, color: BLUE, alpha: 0.3 }); });
     },
     forms: {
-      [SHURIKEN.back]: homeward('star4', BLUE), [SHURIKEN.loose](r, e) { ringOut(r, e.x, e.y, BLUE, 0.35, 0.18); sparks(r, e.x, e.y, 4, 160, BLUE); },
       [SHURIKEN.line](r, e) { seam(r, e.x, e.y, e.a, e.n * 4, WHITE, 0.34); seam(r, e.x, e.y, e.a, e.n * 4, BLUE, 0.5); r.emit({ tex: r.atlas.extra.star4!, x: e.x, y: e.y, vr: 6, life: 0.5, size: 1.3, tint: BLUE, glow: true, drag: 0 }); },
     },
     modes: { [DRAWS]: { shot: swish(2600, 5400, 3136) } },
@@ -121,61 +143,85 @@ const shurikens: readonly LevelLook[] = [
   },
 ];
 
-const kunaiLevels: readonly LevelLook[] = [
+const kunaiLevels: Weapon = [
   {},
   {
     art: inHand(kunais[0]!, 10, 1.1), bullet: throws('kunai2', 0, 0xa8c8ff, 1.1),
+    // The head of a tack
+    gear: (g) => { circle(g, 1, 0, 5.4, '#ff4a4a', 1.2); circle(g, -0.6, -1.8, 1.6, '#ffc0b8', 0); },
+    or: {
+      // A coin, and the hand is full again
+      gear: (g) => { circle(g, 1, 0, 5.6, '#ffcf3c', 1.2); circle(g, 1, 0, 3.6, '#ffe88a', 0.7); rr(g, 0.2, -2.2, 1.6, 4.4, 0.4, '#a86a08', '', 0); },
+      forms: { [KUNAI.refund](r, e) { for (const s of [-1, 0, 1]) { const a = e.a + s * 0.5; r.emit({ tex: r.atlas.extra.kunai2!, x: e.x + Math.cos(a) * 58, y: e.y + Math.sin(a) * 58, vx: -Math.cos(a) * 240, vy: -Math.sin(a) * 240, rot: a, life: 0.18, size: 0.9, drag: 0 }); } ringOut(r, e.x, e.y, GOLD, 0.5, 0.2); } },
+      formSounds: { [KUNAI.refund]: effect('load', 0.34, (s) => { s.ring(1760, 0.24, 0.2, 0, [1, 2.76]); s.ring(2349, 0.28, 0.2, 0.07, [1, 2.76]); s.knock([700, 1200], 0.05, 0.6, 0.02); }, { trim: -2, gate: 120 }) },
+    },
     forms: { [KUNAI.pin]: pinned(0xa8c8ff) },
-    formSounds: { [KUNAI.pin]: effect('strike', 0.3, (s) => { for (const at of [0, 0.07]) { s.thump(190, 80, 0.09, 0.9, at); s.knock([420, 760], 0.05, 0.6, at); } }, { trim: -3, gate: 80 }) },
+    formSounds: { [KUNAI.pin]: effect('strike', 0.3, (s) => { for (const at of [0]) { s.thump(190, 80, 0.09, 0.9, at); s.knock([420, 760], 0.05, 0.6, at); } }, { trim: -3, gate: 80 }) },
   },
   {
     art: inHand(kunais[1]!, 10, 1.1), bullet: throws('kunai3', 0, 0xffb0a0, 1.1),
-    forms: { [KUNAI.pin]: pinned(0xffb0a0), [KUNAI.seal]: sealBurst(0xff8a50, false) },
-    formSounds: { [KUNAI.seal]: effect('strike', 0.42, (s) => { s.grains(6, 0.1, 0.3, 2200, 5200, 0.03, 3); s.driven(2, 0.7, (d) => { d.thump(210, 70, 0.16, 1.1, 0.04); d.burst(0.13, 0.7, 'lowpass', 2600, 300, 0.8, 0.04); }); }, { trim: 1, gate: 60, room: 'near' }) },
+    // A fuse that burns
+    gear: (g) => { g.beginPath(); g.moveTo(14, -3); g.quadraticCurveTo(12, -11, 19, -11.6); g.lineWidth = 2.6; g.strokeStyle = '#3a2412'; g.stroke(); g.lineWidth = 1.2; g.strokeStyle = '#e8d0a0'; g.stroke(); g.save(); g.translate(20.6, -11.6); star(g, 6, 5, 2.2, '#ffd23c', 0); g.restore(); },
+    or: {
+      // A small coffin
+      gear: (g) => { poly(g, [[10, -3], [13.4, -6.4], [23, -3.6], [23, 3.6], [13.4, 6.4], [10, 3]], '#5a3520', 1.1); g.beginPath(); g.moveTo(12.6, 0); g.lineTo(20.6, 0); g.moveTo(15.4, -2.6); g.lineTo(15.4, 2.6); g.lineWidth = 1.4; g.strokeStyle = '#ffe0a0'; g.stroke(); },
+      forms: { [KUNAI.nail](r, e) { seam(r, e.x - Math.cos(e.a) * 34, e.y - Math.sin(e.a) * 34, e.a, 68, 0xd8b0ff, 0.16, 1.2); sparks(r, e.x, e.y, 3, 170, 0xd8b0ff); } },
+      formSounds: { [KUNAI.nail]: effect('strike', 0.24, (s) => { s.knock([320, 560], 0.1, 1); s.thump(150, 64, 0.12, 1); s.crack(0.25, 1800); }, { trim: -4, gate: 90 }) },
+    },
+    forms: { [KUNAI.bang]: bangs(0xff8a50) },
+    formSounds: { [KUNAI.bang]: effect('strike', 0.42, (s) => { s.grains(6, 0.1, 0.3, 2200, 5200, 0.03, 3); s.driven(2, 0.7, (d) => { d.thump(210, 70, 0.16, 1.1, 0.04); d.burst(0.13, 0.7, 'lowpass', 2600, 300, 0.8, 0.04); }); }, { trim: 1, gate: 60, room: 'near' }) },
   },
   {
     art: inHand(kunais[2]!, 10, 1.15), bullet(r, b) { flies(r, b, 'kunai4', b.a, YELLOW, 1.5); if (Math.random() < 0.25) seam(r, b.x, b.y, rnd(0, 6.28), 18, YELLOW, 0.08); },
-    forms: {
-      [KUNAI.pin]: pinned(YELLOW), [KUNAI.seal]: sealBurst(YELLOW, true),
-      // A torn line of lightning from where somebody was to where they are
-      [KUNAI.leap](r, e, sim) {
-        const far = e.n * 2, p = sim.players[e.player];
-        for (let i = 0, x = e.x, y = e.y; i < 5; i++) {
-          const k = (i + 1) / 5, off = i < 4 ? rnd(-16, 16) : 0, tx = e.x + Math.cos(e.a) * far * k - Math.sin(e.a) * off, ty = e.y + Math.sin(e.a) * far * k + Math.cos(e.a) * off;
-          for (const [tint, life] of [[YELLOW, 0.34], [WHITE, 0.2]] as const) seam(r, x, y, Math.atan2(ty - y, tx - x), Math.hypot(tx - x, ty - y) + 8, tint, life);
-          x = tx; y = ty;
-        }
-        r.light(e.x, e.y, 260, YELLOW, 0.2); if (p) r.jump(e, p);
-      },
-    },
-    formSounds: { [KUNAI.leap]: effect('special', 0.55, (s) => { s.burst(0.22, 0.7, 'bandpass', 900, 5200, 1.1, 0, 0.02); s.grains(10, 0.2, 0.5, 1800, 6200, 0.05, 3); s.thump(260, 80, 0.16, 0.8, 0.12); }, { trim: -2, room: 'near' }) },
+    forms: { [KUNAI.seeds](r, e) { ringOut(r, e.x, e.y, YELLOW, 1.1, 0.22); for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.28; r.emit({ x: e.x, y: e.y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, life: 0.4, size: 0.3, tint: WHITE, glow: true, drag: 3 }); } } },
+    modes: { [DANDELION]: { shot: swish(1500, 4600, 1568, -3) } },
+    formSounds: { [KUNAI.seeds]: effect('special', 0.42, (s) => { for (let i = 0; i < 5; i++) s.burst(0.09, 0.45, 'bandpass', 1500 + i * 420, 4200, 1.8, i * 0.022, 0.02); s.ring(2093, 0.3, 0.1, 0.04, [1, 1.5]); }, { trim: -5, room: 'near' }) },
   },
 ];
 
 const heave = (deep: number, trim: number) => effect('gun', 0.55, (s) => { s.burst(0.22, 0.35, 'lowpass', 700, 250, 0.9, 0, 0.09); for (let i = 0; i < 3; i++) s.burst(0.17, 0.6 - i * 0.15, 'bandpass', deep, deep * 3, 1.8, 0.06 + i * 0.13, 0.05); s.thump(deep * 0.45, deep * 0.22, 0.16, 0.6); }, { trim });
-const axeLevels: readonly LevelLook[] = [
+/** The fewer are left, the more it burns */
+const embers = (size: number) => (r: Renderer, b: Flying): void => { r.glow.put(r.atlas.glow, b.x, b.y, 0, size * 1.4, size * 1.4, EMBER, 0.6); if (Math.random() < 0.4) r.emit({ x: b.x, y: b.y, life: 0.25, size, tint: EMBER, glow: true }); };
+const axeLevels: Weapon = [
   {},
   {
     art: inHand(axes[0]!, 13, 1.05), bullet: throws('axe2', 17, 0xffe0a8, 1),
+    // A painted egg
+    gear: (g) => { g.save(); g.translate(5, 0); g.beginPath(); g.moveTo(6, 0); g.bezierCurveTo(6, -6, -6, -6.6, -6.4, 0); g.bezierCurveTo(-6, 6.6, 6, 6, 6, 0); g.closePath(); g.fillStyle = '#ff8ac4'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = '#4a1838'; g.stroke(); for (const x of [-3, 0, 3]) rr(g, x - 0.6, -3.4, 1.2, 6.8, 0.4, '#fff6a0', '', 0); g.restore(); },
+    or: {
+      // Wheels on its handle, and dust behind it as long as it rolls
+      gear: (g) => { for (const s of [-1, 1]) { circle(g, 5, s * 5.6, 4.2, '#2b2f3a', 1); circle(g, 5, s * 5.6, 2, '#6fd0ff', 0.7); } },
+      special: { [ROLLING]: { bullet(r, b) { r.glow.put(r.atlas.ring, b.x, b.y, 0, 0.36, 0.36, 0x9fdcff, 0.6); if (Math.random() < 0.5) r.dust(b.x, b.y); } } },
+      forms: { [AXE.roll](r, e) { for (let i = 0; i < 4; i++) r.dust(e.x, e.y); ringOut(r, e.x, e.y, 0x9fdcff, 0.35, 0.18); } },
+      formSounds: { [AXE.roll]: effect('strike', 0.4, (s) => { for (let i = 0; i < 4; i++) { s.thump(150 - i * 12, 62, 0.07, 0.7 - i * 0.12, i * 0.08); s.knock([260, 420], 0.04, 0.4, i * 0.08); } }, { trim: -3, gate: 80 }) },
+    },
     forms: { [AXE.taken](r, e) { r.emit({ tex: r.atlas.extra.axe2!, x: e.x, y: e.y, vy: -70, vr: 9, life: 0.22, size: 1, drag: 1 }); ringOut(r, e.x, e.y, 0xffe0a8, 0.35, 0.2); for (let i = 0; i < 4; i++) r.dust(e.x, e.y); } },
     formSounds: { [AXE.taken]: effect('load', 0.3, (s) => { s.knock([240, 460, 700], 0.16, 1); s.ring(980, 0.18, 0.1, 0.02); }, { trim: 3 }) },
   },
   {
     art: inHand(axes[1]!, 13, 1.1),
-    bullet(r, b) { flies(r, b, 'axe3', spin(r, b.x, b.y, 18 + b.mode * 4), EMBER, 1 + b.mode * 0.6); if (b.mode && Math.random() < 0.4) r.emit({ x: b.x, y: b.y, life: 0.25, size: 0.25 + b.mode * 0.1, tint: EMBER, glow: true }); },
+    bullet(r, b) { flies(r, b, 'axe3', spin(r, b.x, b.y, 18), EMBER, 1); },
+    special: { [GONE1]: { bullet: embers(0.35) }, [GONE2]: { bullet: embers(0.5) } },
     // The emptier the hand, the more it glows
     frame(r, _sim, p, v, x, y) {
       const gone = Math.max(0, 3 - p.ammo[p.active]);
       if (!gone || !v.weapon.visible) return;
       for (const s of [-1, 1]) { const a = p.face + s * 0.75; r.glow.put(r.atlas.glow, x + Math.cos(a) * 17, y + Math.sin(a) * 17, 0, 0.18 + gone * 0.13, 0.18 + gone * 0.13, EMBER, 0.6 + 0.3 * Math.sin(r.time * 9)); }
     },
-    forms: { [AXE.taken](r, e) { r.emit({ tex: r.atlas.extra.axe3!, x: e.x, y: e.y, vy: -70, vr: 9, life: 0.22, size: 1, drag: 1 }); ringOut(r, e.x, e.y, EMBER, 0.35, 0.2); } },
-    modes: { 1: { shot: heave(290, -3) }, 2: { shot: heave(230, -1) } },
+    // A patch where the pocket has a hole
+    gear: (g) => { rr(g, 13, -11, 9.6, 8.6, 1.6, '#3f6fb0', '#101c30', 1.1); g.setLineDash([1.6, 1.4]); g.strokeStyle = '#ffe08a'; g.lineWidth = 0.9; g.strokeRect(14.4, -9.6, 6.8, 5.8); g.setLineDash([]); },
+    or: {
+      // Drops of water, and a splash of them
+      gear: (g) => { for (const [x, y, k] of [[15, -7, 1], [21, -3.4, 0.8], [20.6, -10.6, 0.7]] as const) { g.beginPath(); g.moveTo(x, y - 5 * k); g.quadraticCurveTo(x + 5 * k, y + 1.6 * k, x, y + 3 * k); g.quadraticCurveTo(x - 5 * k, y + 1.6 * k, x, y - 5 * k); g.closePath(); g.fillStyle = '#6fd8ff'; g.fill(); g.lineWidth = 0.9; g.strokeStyle = '#0f3a58'; g.stroke(); } },
+      forms: { [AXE.flop](r, e) { ringOut(r, e.x, e.y, 0x7adcff, FLOP.r / 57, 0.26); ringOut(r, e.x, e.y, WHITE, FLOP.r / 90, 0.2); for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.28 + rnd(-0.15, 0.15), v = rnd(200, 330); r.emit({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.25, 0.4), size: rnd(0.35, 0.6), tint: 0x8ce4ff, drag: 4 }); } } },
+      formSounds: { [AXE.flop]: effect('strike', 0.42, (s) => { s.thump(130, 48, 0.2, 1.2); s.burst(0.24, 0.8, 'lowpass', 3400, 500, 0.8, 0.01, 0.01); s.grains(8, 0.24, 0.3, 1200, 3600, 0.08, 3); }, { trim: 0, gate: 80, room: 'near' }) },
+    },
+    modes: { [GONE1]: { shot: heave(290, -3) }, [GONE2]: { shot: heave(230, -1) } },
   },
   {
     art: inHand(axes[2]!, 13, 1.15),
     bullet(r, b) {
-      if (b.mode !== GIANT) { flies(r, b, 'axe4', spin(r, b.x, b.y, 18), ICE, b.mode === HOMING ? 1.8 : 1.1); return; }
+      if (!(b.mode & GIANT)) { flies(r, b, 'axe4', spin(r, b.x, b.y, 18), ICE, 1.1); return; }
       const rot = r.time * 15;
       r.shadows.put(r.atlas.shadow, b.x + 10, b.y + 16, 0, 1, 1, WHITE, 0.8);
       r.fxBatch.put(r.atlas.extra.axeGiant!, b.x, b.y, rot, 1, 1, WHITE, 0.92);
@@ -185,38 +231,50 @@ const axeLevels: readonly LevelLook[] = [
       if (Math.random() < 0.5) r.stamp(r.atlas.extra.seam!, b.x, b.y, b.a + rnd(-0.1, 0.1), 0.2, 0x20180f, 0.45);
       r.emit({ x: b.x + rnd(-22, 22), y: b.y + rnd(-22, 22), life: 0.4, size: 0.35, tint: ICE, glow: true, drag: 2 });
     },
-    forms: {
-      [AXE.taken](r, e) { r.emit({ tex: r.atlas.extra.axe4!, x: e.x, y: e.y, vy: -70, vr: 9, life: 0.22, size: 1, drag: 1 }); ringOut(r, e.x, e.y, ICE, 0.35, 0.2); },
-      [AXE.home](r, e) { ringOut(r, e.x, e.y, ICE, 0.5, 0.2); for (let i = 0; i < 5; i++) r.dust(e.x, e.y); },
-    },
     modes: { [GIANT]: { shot: effect('special', 1.1, (s) => { s.tone('sawtooth', 98, 110, 0.95, 0.35, 0, { attack: 0.08, fm: [0.5, 0.4] }); s.tone('sawtooth', 147, 165, 0.9, 0.2, 0.03, { attack: 0.1 }); s.burst(0.7, 0.4, 'bandpass', 260, 620, 1.2, 0, 0.12); s.thump(120, 44, 0.3, 1); }, { room: 'far', trim: -1 }) } },
-    formSounds: { [AXE.home]: effect('skill', 0.42, (s) => { s.burst(0.3, 0.6, 'bandpass', 900, 2800, 3, 0, 0.12); s.tone('sine', 700, 1400, 0.28, 0.12, 0, { attack: 0.1 }); s.knock([300, 560], 0.08, 0.6, 0.3); }, { trim: -4, gate: 40 }) },
   },
 ];
 
 /** The big wheel: turning, and as a thin shine all around */
 const rolls = (name: string, tint: number, turn: number) => (r: Renderer, b: Flying): void => {
-  const rot = spin(r, b.x, b.y, turn), tex = r.atlas.extra[name]!;
-  r.shadows.put(r.atlas.shadow, b.x + 6, b.y + 10, 0, 0.6, 0.6, WHITE, 0.8);
-  r.fxBatch.put(tex, b.x, b.y, rot, 1, 1, WHITE, 0.92);
-  r.glow.put(tex, b.x, b.y, rot - 0.45, 1, 1, tint, 0.3);
-  r.glow.put(r.atlas.ring, b.x, b.y, 0, 0.52, 0.52, tint, 0.4);
+  const rot = spin(r, b.x, b.y, turn), tex = r.atlas.extra[name]!, k = b.mode & WIDE ? FERRIS.girth / 20 : 1;
+  r.shadows.put(r.atlas.shadow, b.x + 6 * k, b.y + 10 * k, 0, 0.6 * k, 0.6 * k, WHITE, 0.8);
+  r.fxBatch.put(tex, b.x, b.y, rot, k, k, WHITE, 0.92);
+  r.glow.put(tex, b.x, b.y, rot - 0.45, k, k, tint, 0.3);
+  r.glow.put(r.atlas.ring, b.x, b.y, 0, 0.52 * k, 0.52 * k, tint, 0.4);
 };
 const hovers = (tint: number) => (r: Renderer, e: FormEvent): void => { ringOut(r, e.x, e.y, tint, 0.9, 0.22); for (let i = 0; i < 3; i++) seam(r, e.x, e.y, rnd(0, 6.28), 44, tint, 0.1); };
 const hum = (low: number) => effect('skill', 0.34, (s) => { s.tone('triangle', low, low * 1.02, 0.3, 0.35, 0, { attack: 0.04, fm: [0.1, 0.5] }); for (let i = 0; i < 3; i++) s.burst(0.08, 0.35, 'bandpass', 900, 2200, 2.2, i * 0.08, 0.03); }, { trim: -6, gate: 120 });
-const fumas: readonly LevelLook[] = [
+const fumas: Weapon = [
   {},
   {
     art: inHand((g) => wheels[0]!(g, 0.6), 14), bullet: rolls('fuma2', 0x8cc4ff, 21),
+    // The knob of a blender
+    gear: (g) => { circle(g, 14, 0, 5.4, '#ff6a4a', 1.2); circle(g, 14, 0, 2.6, '#ffe0d0', 0.7); rr(g, 13.4, -5, 1.4, 4, 0.4, '#ffffff', '', 0); },
+    or: {
+      // A string wound around the middle
+      gear: (g) => { g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(2, 7, 11, 1); g.lineWidth = 2.8; g.strokeStyle = '#4a0f1c'; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = '#ffffff'; g.stroke(); circle(g, 14, 0, 5, '#e8344a', 1.2); circle(g, 14, 0, 2.2, '#ffffff', 0); },
+      forms: { [FUMA.caught](r, e) { ringOut(r, e.x, e.y, 0xff8a9a, 0.45, 0.18); sparks(r, e.x, e.y, 5, 190, WHITE); } },
+      formSounds: { [FUMA.caught]: effect('load', 0.22, (s) => { s.knock([480, 760], 0.08, 1); s.burst(0.06, 0.4, 'bandpass', 2200, 1100, 1.5); s.ring(990, 0.16, 0.12, 0.01); }, { trim: 0, gate: 60 }) },
+    },
     forms: { [FUMA.cut]: hovers(0x8cc4ff) }, formSounds: { [FUMA.cut]: hum(220) },
   },
   {
     art: inHand((g) => wheels[1]!(g, 0.62), 14), bullet(r, b) { rolls('fuma3', 0x6ff0e0, 23)(r, b); r.emit({ x: b.x, y: b.y, life: 0.45, size: 0.4, tint: 0x4fd8cc, glow: true, alpha: 0.6, drag: 0 }); },
-    forms: { [FUMA.cut]: hovers(0x6ff0e0) }, formSounds: { [FUMA.cut]: hum(277) },
+    // A leash with a tag
+    gear: (g) => { g.beginPath(); g.moveTo(-8, 8); g.quadraticCurveTo(-2, 16, 6, 10); g.lineWidth = 3; g.strokeStyle = '#3a1810'; g.stroke(); g.lineWidth = 1.6; g.strokeStyle = '#ff8a3a'; g.stroke(); circle(g, 8, 9.4, 3.4, '#ffd23c', 1); },
+    or: {
+      // A cabin on every arm
+      gear: (g) => { ['#ff5a6a', '#ffd23c', '#5ae08a', '#6fb8ff'].forEach((c, i) => { const a = i * 1.571 + 0.785; circle(g, 14 + Math.cos(a) * 11, Math.sin(a) * 11, 3.4, c, 1.1); }); },
+      special: { [WIDE]: { bullet(r, b) { for (let i = 0; i < 4; i++) { const a = r.time * 9 + i * 1.571, far = FERRIS.girth; r.glow.put(r.atlas.glow, b.x + Math.cos(a) * far, b.y + Math.sin(a) * far, 0, 0.32, 0.32, [0xff5a6a, 0xffd23c, 0x5ae08a, 0x6fb8ff][i]!, 0.8); } } } },
+      sounds: { shot: effect('gun', 0.95, (s) => { for (let i = 0; i < 5; i++) s.burst(0.2, 0.55 - i * 0.06, 'bandpass', 420, 1300, 1.6, i * 0.16, 0.07); s.thump(92, 46, 0.2, 0.6); }, { trim: -3 }) },
+    },
     sounds: { shot: effect('gun', 0.8, (s) => { for (let i = 0; i < 7; i++) s.burst(0.13, 0.5 - i * 0.045, 'bandpass', 800, 2700, 2.2, i * 0.095, 0.05); s.tone('triangle', 247, 370, 0.7, 0.14, 0, { attack: 0.1, fm: [0.04, 0.6] }); }, { trim: -3, room: 'near' }) },
   },
   {
     art: inHand((g) => wheels[2]!(g, 0.64), 14), bullet: rolls('fuma4', 0xffffff, 19),
+    // Two hums that beat against each other
+    sounds: { shot: effect('gun', 0.8, (s) => { for (const f of [165, 171]) s.tone('triangle', f, f - 3, 0.7, 0.3, 0, { attack: 0.03 }); for (let i = 0; i < 5; i++) s.burst(0.13, 0.45 - i * 0.06, 'bandpass', 600, 2200, 2, i * 0.11, 0.05); }, { trim: -2 }) },
     // Its shadow goes around whoever has thrown it
     frame(r, sim, p, _v, x, y) {
       const at = moonAt(sim, p);
@@ -226,8 +284,6 @@ const fumas: readonly LevelLook[] = [
       r.glow.put(r.atlas.ring, mx, my, 0, 0.42, 0.42, 0xd8d8ff, 0.5);
       r.hud.moveTo(x + Math.cos(a - 1) * MOON.away, y + Math.sin(a - 1) * MOON.away).arc(x, y, MOON.away, a - 1, a).stroke({ width: 2, color: 0xd8d8ff, alpha: 0.25 });
     },
-    forms: { [FUMA.cut]: hovers(0xe8e8ff), [FUMA.caught](r, e) { ringOut(r, e.x, e.y, WHITE, MOON.reach / 57, 0.28); ringOut(r, e.x, e.y, 0x9090c0, MOON.reach / 70, 0.36); for (let i = 0; i < 4; i++) seam(r, e.x, e.y, i * 1.571 + 0.4, MOON.reach, WHITE, 0.18); } },
-    formSounds: { [FUMA.cut]: hum(165), [FUMA.caught]: effect('special', 0.7, (s) => { s.tone('triangle', 165, 162, 0.6, 0.3, 0, { attack: 0.01 }); s.tone('triangle', 171, 168, 0.6, 0.3, 0, { attack: 0.01 }); s.burst(0.2, 0.6, 'bandpass', 2600, 600, 1.3); s.ring(740, 0.5, 0.12); s.thump(150, 55, 0.2, 0.8); }, { trim: -3, room: 'near' }) },
   },
 ];
 
@@ -241,8 +297,8 @@ export const thrown: LevelLooks = {
   },
   weapons: { shuriken: shurikens, kunai: kunaiLevels, axe: axeLevels, fuma: fumas },
   zones: {
-    star: (r, z, sim) => ground(r, z, `star${Math.max(3, tierOf(sim.players[z.owner], 'shuriken'))}`, GOLD, z.x),
-    axe: (r, z, sim) => ground(r, z, `axe${Math.max(2, tierOf(sim.players[z.owner], 'axe'))}`, 0xffe0a8, 1.9 + (z.life > 6.6 ? Math.sin(r.time * 60) * 0.12 : 0)),
+    star: (r, z, sim) => ground(r, z, `star${Math.max(3, tierIn(tierOf(sim.players[z.owner], 'shuriken')))}`, GOLD, z.x),
+    axe: (r, z, sim) => ground(r, z, `axe${Math.max(2, tierIn(tierOf(sim.players[z.owner], 'axe')))}`, 0xffe0a8, 1.9 + (z.life > 6.6 ? Math.sin(r.time * 60) * 0.12 : 0)),
     // Where a star has hit: a point of a picture that is not drawn yet
     sign(r, z) { const fade = Math.min(1, z.life); r.glow.put(r.atlas.glow, z.x, z.y, 0, 0.26, 0.26, BLUE, 0.9 * fade); r.glow.put(r.atlas.ring, z.x, z.y, 0, 0.14, 0.14, WHITE, 0.6 * fade); },
   },

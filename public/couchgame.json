@@ -4,17 +4,17 @@
   "name": { "en": "Rotbox", "de": "Rotbox" },
   "about": { "en": "Together against zombies, wave after wave", "de": "Zusammen gegen Zombies, Welle um Welle" },
   "icon": "favicon.svg",
-  "players": { "min": 1, "max": 4 },
+  "players": { "min": 1, "max": 6 },
   "modes": {
     "couch": { "inputs": ["controller", "keyboard"] },
-    "own": { "inputs": ["controller", "keyboard", "touch"], "perDevice": 4 }
+    "own": { "inputs": ["controller", "keyboard", "touch"], "perDevice": 6 }
   },
   "minutes": 15,
   "pad": {
     "look": { "en": "Aim and shoot", "de": "Zielen und schießen" },
     "rows": [
       [{ "button": 2, "name": { "en": "Weapon 2", "de": "Waffe 2" } }, { "button": 4, "name": { "en": "Utility", "de": "Hilfe" } }, { "button": 3, "name": { "en": "Special", "de": "Spezial" } }],
-      [{ "button": 7, "name": { "en": "Weapon 1", "de": "Waffe 1" } }, { "button": 11, "name": { "en": "Reload", "de": "Nachladen" } }, { "button": 6, "name": { "en": "Lock", "de": "Merken" } }]
+      [{ "button": 7, "name": { "en": "Weapon 1 / New", "de": "Waffe 1 / Neu" } }, { "button": 11, "name": { "en": "Reload / Info", "de": "Laden / Info" } }, { "button": 6, "name": { "en": "Lock", "de": "Merken" } }]
     ]
   }
 }

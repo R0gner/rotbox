@@ -43,6 +43,23 @@ def slugger():
     return k
 
 
+def tooth(k, c='bone+'):
+    k.part('M-24,-26C-14,-32 -6,-24 0,-24C6,-24 14,-32 24,-26C32,-18 28,-4 24,6C22,18 20,34 13,34C6,34 8,12 0,12C-8,12 -6,34 -13,34C-20,34 -22,18 -24,6C-28,-4 -32,-18 -24,-26Z', c, lo=6)
+
+
+@icon('weapon-bat-2b')
+def tooth_fairy():
+    k = Icon('weapon-bat-2b')
+    with k.at(-12, 14, -46):
+        bat(k, 'wood', 'glass')
+    # The tooth flies off, on two small wings
+    with k.at(26, -26, 14, 1.0):
+        for s in (-1, 1):
+            k.part(poly([(s * 20, -6, 4), (s * 46, -28, 7), (s * 44, -8, 5), (s * 36, 2, 5), (s * 22, 8, 4)]), 'glass', line=3)
+        tooth(k)
+    return k
+
+
 @icon('weapon-bat-3')
 def home_run():
     k = Icon('weapon-bat-3')
@@ -55,6 +72,22 @@ def home_run():
             k.part(ell(x, y, 4.4), 'steel', line=2.4)
     # The way out of the field
     k.part(sweep(-6, 34, 74, 198, 262, 3, 12, 6), 'glass', line=3)
+    return k
+
+
+@icon('weapon-bat-3b')
+def rush_hour():
+    k = Icon('weapon-bat-3b')
+    # The same bat again and again, each closer to the last
+    with k.at(-10, 22):
+        for a, c in ((-122, 'umber'), (-80, 'rust')):
+            with k.at(rot=a, sx=.92):
+                k.part(BARREL, c, line=3)
+        with k.at(rot=-34):
+            bat(k, 'orange', 'soot')
+    # Hurry
+    for x in (18, 38):
+        k.part(poly([(x, 30, 2), (x + 13, 30, 2), (x + 27, 45, 2), (x + 13, 60, 2), (x, 60, 2), (x + 13, 45, 2)]), 'gold', line=3)
     return k
 
 
@@ -96,17 +129,44 @@ def cracked_ground():
     return k
 
 
+@icon('weapon-sledge-2b')
+def tee_time():
+    k = Icon('weapon-sledge-2b')
+    with k.at(-24, 6, -58, .84):
+        shaft(k, 'wood', 'green', 40)
+        k.part(poly([(14, -36, 4), (48, -36, 4), (48, 36, 4), (14, 36, 4)]), 'steel', lo=8, hi=4)
+    # The rock and how fast it goes
+    for y, l in ((16, 22), (32, 34), (48, 22)):
+        k.part(poly([(2 - l, y, 1), (16, y - 5, 2), (16, y + 5, 2)]), 'bone', line=2.6)
+    k.part(poly([(16, 20, 5), (32, 8, 5), (54, 12, 5), (64, 32, 5), (54, 52, 5), (30, 54, 5), (14, 40, 5)]), 'rust', lo=9, hi=5)
+    return k
+
+
 @icon('weapon-sledge-3')
-def anvil():
+def nutcracker():
     k = Icon('weapon-sledge-3')
-    with k.at(4, 36):
-        k.part(poly([(-58, -18, 3), (40, -18, 3), (40, -6, 3), (20, 4, 5), (18, 14, 4), (34, 26, 4), (-34, 26, 4), (-18, 14, 4), (-20, 4, 5), (-46, -4, 8)]), 'gun', lo=7, hi=4)
-    k.part(star(9, 30, 13, 6, x=10, y=12), 'gold').on(star(9, 17, 8, 6, x=10, y=12), 'gold+')
-    with k.at(4, -20, 40, .84):
+    # The hammer comes down on a nut that breaks in two
+    for s in (-1, 1):
+        with k.at(s * 20, 36, s * 20):
+            k.part(f'M0,-26C{s * 30},-24 {s * 34},20 0,26L{-s * 6},10L{s * 5},0L{-s * 6},-12Z', 'wood', lo=6, hi=3)
+    k.part(star(7, 26, 11, 6, x=0, y=16), 'gold', line=3)
+    with k.at(4, -22, 62, .8):
         shaft(k, 'soot', 'red', 40)
-        k.part(poly([(12, -29, 3), (54, -29, 3), (54, 29, 3), (12, 29, 3)]), 'gun', lo=9)
-        for s in (-1, 1):
-            k.part(poly([(8, s * 24, 4), (58, s * 24, 4), (58, s * 44, 7), (8, s * 44, 7)]), 'orange', lo=6, hi=3)
+        k.part(poly([(10, -38, 4), (50, -38, 4), (50, 38, 4), (10, 38, 4)]), 'gun', lo=9, hi=4)
+        k.part(poly([(42, -38, 3), (54, -38, 3), (54, 38, 3), (42, 38, 3)]), 'orange', line=3)
+    return k
+
+
+@icon('weapon-sledge-3b')
+def watermelon():
+    k = Icon('weapon-sledge-3b')
+    # A slice, and what flies out of it
+    k.part('M-62,-6A62,62 0 0 0 62,-6L50,-12L-50,-12Z', 'green', lo=8)
+    k.part('M-50,-8A50,50 0 0 0 50,-8Z', 'red', lo=7, hi=4)
+    for x, y in ((-26, 6), (0, 4), (26, 6), (-12, 22), (13, 22)):
+        k.on(ell(x, y, 3.6, 5.4), 'ink')
+    for x, y, r in ((-38, -36, 8), (-14, -50, 10), (14, -34, 7), (40, -46, 9), (58, -26, 5), (-58, -24, 5)):
+        k.part(ell(x, y, r), 'red', line=3)
     return k
 
 
@@ -152,6 +212,21 @@ def bite():
     return k
 
 
+@icon('weapon-chainsaw-2b')
+def giraffe():
+    k = Icon('weapon-chainsaw-2b')
+    # A bar that goes on and on, spotted like a neck
+    with k.at(-22, 22, -45, .82):
+        for x in (12, 32, 52, 72, 92):
+            for s in (-1, 1):
+                k.part(poly([(x - 7, s * 10, 1), (x + (3 if s < 0 else -1), s * 25, 1), (x + 8, s * 10, 1)]), 'steel', line=3)
+        k.part('M-8,-14L92,-14A14,14 0 0 1 92,14L-8,14Z', 'gold', lo=5, hi=3)
+        for x, y, r in ((22, -3, 5.5), (38, 5, 6), (55, -4, 5.5), (72, 4, 6), (89, -2, 5)):
+            k.on(ell(x, y, r), 'rust')
+        motor(k, 'orange', 'gun')
+    return k
+
+
 @icon('weapon-chainsaw-3')
 def red_line():
     k = Icon('weapon-chainsaw-3')
@@ -166,6 +241,25 @@ def red_line():
         # The needle is in the red
         k.line(sweep(-24, 4, 9, -70, 50, 5, 5, 4), 'red', 2.6)
         k.line('M-24,4L-14,-2', 'red', 4)
+    return k
+
+
+@icon('weapon-chainsaw-3b')
+def bear_hug():
+    k = Icon('weapon-chainsaw-3b')
+    with k.at(8, -6, -90, .86):
+        saw(k, 'red', 'gun', 'bone', 13)
+    # Two arms around it that let nobody go
+    for s in (-1, 1):
+        k.limb(f'M{s * 62},50C{s * 66},10 {s * 48},-14 {s * 16},-8', 24, 'rust', lo=6, hi=4)
+        for y in (-20, -8, 4):
+            k.part(poly([(s * 16, y - 5, 1), (s * 1, y, 1), (s * 16, y + 5, 1)]), 'bone', line=2.6)
+    # Whose arms they are
+    for s in (-1, 1):
+        k.part(ell(s * 25, 22, 11), 'rust', lo=4)
+    k.part(ell(0, 42, 33, 25), 'rust', lo=9, hi=5)
+    k.part(ell(0, 51, 14, 10), 'bone', line=3)
+    k.on(ell(0, 47, 6, 4), 'ink').on(ell(-14, 36, 4), 'ink').on(ell(14, 36, 4), 'ink')
     return k
 
 

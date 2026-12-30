@@ -1,6 +1,6 @@
 # Rotbox
 
-A top-down zombie roguelike for 1 to 4 players, on one screen, online or both at once. Runs right in the browser. Inspired by Boxhead and Brotato.
+A top-down zombie roguelike for 1 to 6 players, on one screen, online or both at once. Runs right in the browser. Inspired by Boxhead and Brotato.
 
 **Play: https://rotbox.maxkroner.de**
 
@@ -15,8 +15,8 @@ A top-down zombie roguelike for 1 to 4 players, on one screen, online or both at
 - Pick a character under Play or in the online lobby with left and right. Each has its own strengths, weaknesses and start gear, see [Characters](#characters).
 - Free seats can go to bots, right where people join: click "Add a bot", or press up until the cursor is on the button and confirm. On the card of a bot, left and right change its character, confirm its skill, the button for the special removes it, and back returns to your own card. The keys are on the card. People come first: whoever joins when every seat is taken gets that of the last bot. Online, whoever created the game decides about the bots.
 - Between waves you go shopping: health, new weapons and items, which are random every time, and the next levels of what you carry.
-- The card of a player shows what one needs to choose a character: strengths and weaknesses, the weapons, abilities and passive by name, and three values to compare. Its button (R, or the right trigger) turns to the details, which scroll: how everything works, its values and keys, and what the character may carry.
-- The shop has three pages per player: the offers, your own stats explained, and the statistics of the last round and the whole run. New weapons and items stand below headings of their own. Every offer is one calm line that says in words whether a weapon is better than the one it would replace, and how many of an item you have already. Your gear is always in view next to the offers: weapons with the bar of what they have learnt, abilities and items. Right leads there and left back, and that is where the next levels are bought. Pistol, sword, bow and wand have two forms at levels II and III: both are shown next to each other, and the choice stays for the run. A new weapon asks before it replaces an old one: both side by side, what you lose and what you gain. R, or the right trigger, turns to everything about what is selected, with every value before and after.
+- The card of a player shows what one needs to choose a character: strengths and weaknesses, the weapons, abilities and passive by name, and three values to compare. Its button (R, or pressing the right stick in) turns to the details, which scroll: how everything works, its values and keys, and what the character may carry.
+- The shop has three pages per player: the offers, your own stats explained, and the statistics of the last round and the whole run. New weapons and items stand below headings of their own. Every offer is one calm line that says in words whether a weapon is better than the one it would replace, and how many of an item you have already. Your gear is always in view next to the offers: weapons with the bar of what they have learnt, abilities and items. Right leads there and left back, and that is where the next levels are bought. The guns, sword, bow, wand and the shields have two forms at levels II and III: both are shown next to each other, and the choice stays for the run. A new weapon asks before it replaces an old one: both side by side, what you lose and what you gain. R, or pressing the right stick in, turns to everything about what is selected, with every value before and after.
 - Guns run empty, reserve ammunition never does: magazines, single shells, rounds or grenades, a fuel tank, an ammunition belt. Throwing weapons and magic staffs work the same way, with blades, bottles and mana; bows take their time with every arrow, and the giant shuriken has to come back first. An empty gun is reloaded by itself, the reload button does it at any time. Attacking, switching the weapon or using an ability cancels a reload, walking and aiming do not. A magazine, tank or belt then starts over; single rounds that are already in stay, and a new pull of the trigger fires them. The rare and expensive endless supply ends reloading for good.
 - Health does not come back by itself.
 - A weapon gets better by being used. Every zombie it hurts fills the bar below its picture, a shield learns by blocking. A full bar unlocks the next of four levels, which coins buy in the shop after the wave or in any later one. Abilities and tools need no practice, only coins. A new weapon comes at a level that fits the wave, but the one it replaces is gone with everything it had learnt. The arena is too short for all that: there, coins are enough.
@@ -69,33 +69,33 @@ Now and then the shop has a sixth offer: an item with a catch. Some are bets on 
 | | Move | Aim | Primary weapon | Secondary weapon | Utility | Special | Reload | Menu | Shop pages |
 |---|---|---|---|---|---|---|---|---|---|
 | Controller | left stick | right stick | RT / A | LT / X | LB / B | RB / Y | click right stick | Start | Back |
-| Keyboard | WASD | mouse or arrow keys | left mouse button / Space | right mouse button / left Alt / V | Q | E | R | Esc | Tab |
+| Keyboard | WASD | mouse or arrow keys | left mouse button / Space | right mouse button / left Alt / V | left Shift / Q | C / E | R | Esc | Tab |
 | Touch | left thumb, anywhere on the left | drag any button, or the free area on the right | large button | button | button | button | button | top right | tap |
 
 The shop between two waves has these buttons:
 
 | | Buy | Details and back | Back | Pages | Reroll | Ready, hold it | To the gear and back, and which weapon goes |
 |---|---|---|---|---|---|---|---|
-| Keyboard | Enter / Space | R | Q | Tab | left Alt / V | E | A / D |
-| Xbox | A | RT | B | LB / RB | X | Y | left / right |
-| PlayStation | Cross | R2 | Circle | L1 / R1 | Square | Triangle | left / right |
-| Switch | A | ZR | B | L / R | Y | X | left / right |
+| Keyboard | Enter / Space | R | Esc | Q / E, Tab | V | C | A / D |
+| Xbox | A | R3 | X | LB / RB | RT | Y | left / right |
+| PlayStation | Cross | R3 | Square | L1 / R1 | R2 | Triangle | left / right |
+| Switch | B | R3 | Y | L / R | ZR | X | left / right |
 
-A click or a tap on ready is enough. Whoever is ready can still read, and pressing ready again or going back takes it back. On a single left Joy-Con, which has no right trigger, ZL shows the details.
+A click or a tap on ready is enough. Whoever is ready can still read, and pressing ready again takes it back. R3 is the right stick, pressed in. LT, L2, ZL or T locks an offer. On a single Joy-Con the only stick is for details, its one trigger brings new offers and the small button next to it locks. The trigger only counts a moment after the shop has opened, because it was firing just before.
 
-Play on the title screen leads to the cards of the players. Whoever confirms there has the first seat, pressing the same button once more starts the game. Everybody else joins on that screen, with `A` on a controller or `Space` on the keyboard. Keyboard and mouse belong together, so one player per computer can use them, everybody else needs a controller.
+Play on the title screen leads to the cards of the players. Whoever confirms there has the first seat, pressing the same button once more starts the game. Everybody else joins on that screen, with the lower button of a controller or `Space` on the keyboard. Keyboard and mouse belong together, so one player per computer can use them, everybody else needs a controller.
 
 On phones and tablets the thumbs play, best with the phone held sideways. The walking stick appears where the left thumb lands. Every button on the right is a stick as well: pressing it fires or uses the ability, dragging aims at the same time, and grenades and bows fly when the finger is lifted. Whoever holds fire without dragging fires where they walk. The buttons show ammunition and cooldowns. Settings → Controls → Touch controls has an aiming help (off at first; it slowly turns whoever holds fire without dragging towards the nearest zombie in sight, never towards other players), size and visibility of the buttons, a second fire button for the other hand, a left-handed layout, and "Arrange buttons" to drag and resize each of them. In the lab a button at the top opens the panels. One person per touch screen, others can join with a controller. The first game on a phone goes to fullscreen by itself. Whoever has left it finds a button for it in the pause menu.
 
 Mouse and arrow keys both aim all the time, whatever was used last counts. Letting go of the arrow keys gives the aim back to the walking direction, the mouse keeps it. Every run starts with the keys until the mouse is moved or clicked, and a small bump does not count. The labels at the bottom show the mouse buttons while the mouse aims. On a controller they name the shoulder buttons, A, X, B and Y do the same.
 
-The keyboard can also use J, K, L and I. These are the defaults: every key and button except the one for the menu can be changed under Settings → Controls → Change keys, from the title screen and from the pause menu, and is remembered in this browser. A new key leaves the mouse button of the same action alone and the other way round. In menus the mouse clicks and the default keys always work. In the online lobby everybody sees what the others play with.
+Shift and C lie under fingers that do not walk, Q and E do the same. The keyboard can also use J, K, L and I. These are the defaults: every key and button except the one for the menu can be changed under Settings → Controls → Change keys, from the title screen and from the pause menu, and is remembered in this browser. A new key leaves the mouse button of the same action alone and the other way round. In menus the mouse clicks and the default keys always work, and Esc, Enter, Q, E, Tab and T mean the same for everybody. In the online lobby everybody sees what the others play with.
 
 The pause menu and the settings below it belong to the player who opened it, nobody else at the screen can operate it. Its second entry switches to another device in the middle of a game. If a controller is missing, the keyboard and free controllers can step in for it.
 
-Everyone can enter a name in their player slot, before a game or in the online lobby. It is remembered in the browser and online everybody sees it. On a controller X opens a small keyboard in the own card, so several can type at once.
+Everyone can enter a name in their player slot, before a game or in the online lobby. It is remembered in the browser and online everybody sees it. On a controller the upper button opens a small keyboard in the own card, so several can type at once. Going back takes away the last letter there, and closes it when there is none.
 
-All menus work with a controller alone: stick or d-pad select, A confirms, B goes back, the shoulder buttons turn tabs and pages, the right stick scrolls (Page up and Page down on the keyboard), a click on it explains what is selected. In the lab Back hands over the panels at the sides. Every screen shows what works at the moment, with the letters of the controller in use.
+All menus work with a controller alone: stick or d-pad select, the lower button confirms and the left one goes back on every controller, whatever is printed on them. The right one does what people of that controller are used to: it goes back on Xbox and PlayStation and confirms on Nintendo. The upper one is for the one special thing of a page. Going back never leaves the game, a lobby, a run or a seat without a question. The shoulder buttons turn tabs and pages, the right stick scrolls (Page up and Page down on the keyboard), pressing it in tells more: it turns to the details and back, and where there are none it explains what is selected. Where there are both, holding it explains. In the lab Back hands over the panels at the sides. Every screen shows what works at the moment, with the letters of the controller in use.
 
 `M` toggles sound, `F` fullscreen, `F3` shows performance data. In Chrome and Edge `Escape` opens the menu in fullscreen as well, holding it leaves fullscreen. After `F11` and in other browsers it leaves right away. Under Settings → Graphics there are an FPS limit, the resolution and fewer effects, under Settings → Sound the volumes of music and effects. The interface is available in English and German, the flag in the corner of the title screen switches. Dev in the other corner has what helps with building the game: the lab, the sound lab, the catalog and an FPS counter.
 
@@ -113,7 +113,7 @@ The lab under Dev is an open arena for trying every weapon, ability and item aga
 2. Choose "Create online game" and share the four-letter code or the link.
 3. Others join with the code, also with several players at their screen and also while the game is running.
 
-The game lives on the server. If somebody drops out, a bot plays their character for 90 seconds. The browser reconnects by itself, and joining again with the same code brings the character back. The shop closes after 60 seconds so that nobody blocks the others.
+Nobody has to choose where the game runs. Usually that is the server. If you are alone, or all devices are in the same network and find each other, one of the computers takes over without a break, because that answers faster, and the server goes on if it leaves. The online menu can turn that off ("Play directly"), and phones and tablets never compute for others. If somebody drops out, a bot plays their character for 90 seconds. The browser reconnects by itself, a page that is loaded again comes back into its place, and joining again with the same code brings the character back. The shop closes after 60 seconds so that nobody blocks the others.
 
 Opening the menu pauses the game for everybody. The others see who it was and can use their own menu meanwhile, but at first only that player can continue. After a minute anybody else can, too: the overlay counts down to that and then shows the button. Then a countdown from 3 runs for everybody.
 
@@ -123,7 +123,7 @@ Opening the menu pauses the game for everybody. The others see who it was and ca
 
 [Couchgames](https://couchgames.maxkroner.de) shows Rotbox in a frame and sends the people along: everybody in the lobby has a seat with their name, at the keyboard with the mouse, with a controller, or with their phone as a controller. The right stick of a phone aims and attacks at once, because one thumb cannot do both. Whoever comes late joins the run, whoever is away gets a bot until they are back. `npm run lobby` starts a pretended lobby to try that out.
 
-It can also be played by everybody on their own device, one or several people at each, over the server and without a code: the lobby gives every visit a long secret id, and the first device that brings it opens the room (`t: 'visit'` in `src/net/protocol.ts`). Names and colours come from the lobby. A place belongs to a person and the secret key that the lobby has given them, not to a device: loading the page again or going on with the phone brings it back. Whoever leaves the group is out at once, whoever only loses the line has the usual 90 seconds. The host of the lobby is the host of the room, or the next one while they are gone. Such a room has the limits of all others, and counts as playing only once somebody has done something in it. Who gets in is decided by `server/guests.ts`.
+It can also be played by everybody on their own device, one or several people at each, always over the server and without a code: the lobby gives every visit a long secret id, and the first device that brings it opens the room (`Visit` in `src/net/protocol.ts`). Names and colours come from the lobby. A place belongs to a person and the secret key that the lobby has given them, not to a device: loading the page again or going on with the phone brings it back. Whoever leaves the group is out at once, whoever only loses the line has the usual 90 seconds. The host of the lobby is the host of the room, or the next one while they are gone. Such a room has the limits of all others, and counts as playing only once somebody has done something in it. Who gets in is decided by `server/guests.ts`.
 
 After every match that was played to its end the lobby hears the result (`src/result.ts`): in waves everybody has the same points, 50 for each wave, and has won at the goal. In the arena a round is 100 points for whoever wins it, and the others share what makes the average 50.
 
@@ -140,6 +140,7 @@ npm run test:changed # quick, for what is different from origin/main: types, uni
 npm run test:remote  # pushes the branch, tests everything that matters on GitHub and prints what has failed (needs the GitHub CLI)
 npm run measure -- --runs 800 --compare # how far bots get, played on GitHub and compared with origin/main
 npm run test:e2e     # all of them, better on GitHub: real Chrome with simulated controllers and several online players (Playwright)
+npm run effects      # after a change of a sound: makes its file again (needs Chrome and ffmpeg)
 npm run build
 ```
 
@@ -155,14 +156,15 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 | `src/sim/content.ts` | **Balancing:** weapons, abilities, items, zombies, waves and prices |
 | `src/sim/arena.ts`, `src/sim/duel.ts` | The arena: rounds, ring and gold, and what hits do to players of another side. Numbers in `ARENA` and `DUEL` in `content.ts`. |
 | `src/render/` | Drawing with PixiJS 8 (WebGL or WebGPU). All graphics are drawn at startup. |
-| `src/net/` | Wire format and the client side of online games |
-| `server/` | Game server: rooms, codes, bots for disconnected players |
+| `src/net/` | Online games: wire format, the client side, and the game as `couchgames-sdk/net` computes it on the server or in a page |
+| `server/` | Game server, the room with its players, pauses and bots for whoever is away |
 | `src/i18n/` | Texts. To add a language, copy `en.ts`, translate it and register it in `index.ts`. |
 | `src/input.ts` | Controllers, keyboard and mouse |
 | `src/phone.css`, `src/phone.ts` | Menus for fingers: sizes and layouts under `body.touch`, fullscreen, sharing. The PNG icons for home screens come from `node tools/icons/app.mjs`. |
 | `src/focus.ts`, `src/osk.ts`, `src/padmenu.ts` | Menus with a controller: moving the selection, typing, explanations, the panels of the lab |
 | `src/audio.ts`, `src/mixer.ts` | What is heard when, and the volumes |
 | `src/sounds.ts`, `src/synth.ts`, `src/voices.ts` | The effects, all synthesized: what everything sounds like, the building blocks, and the playback with the level plan. Sounds of characters are in `src/render/looks/`. |
+| `src/effectfiles.ts`, `src/effects/`, `src/effectprint.ts`, `tools/effects/` | The same effects as finished files, so that nothing is computed while playing: loading them, what a game needs of them, the files with their list, the fingerprint that ties each to its code, and `npm run effects`, which makes them |
 | `src/music.ts`, `src/music/` | The music: which track plays when, loops and crossfades, and the pieces that take turns in the menu. `tools/music/build.sh` exchanges tracks, authors are in [docs/credits.md](docs/credits.md) |
 | `src/ui.ts`, `src/shop.ts` | Lobby, HUD, menus, and the shop: what an offer says is in `src/offers.ts`, the gear and the question before a weapon is replaced in `src/gear.ts` |
 | `src/statinfo.ts` | Explains stats, weapons and abilities in concrete numbers, with the formulas of the game |
@@ -174,14 +176,31 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 | `src/info.ts`, `src/infobox.ts` | The info box at the mouse: elements are marked with `about(kind, id)`, everything else happens in one place |
 | `src/icons.ts`, `src/icons/` | What every thing looks like in the interface: one SVG each, called `<kind>-<id>.svg`. Something new in `content.ts` needs one, the tests say which is missing. |
 | `tools/icons/` | Draws these SVGs, see [the icon style](docs/icon-style.md) |
+| `tools/check/`, `tests/plays/` | Finds what looks wrong without drawing it, see below, and the games it plays |
 | `src/sim/tally.ts` | Statistics per wave and run, written by the simulation and never read by it |
+
+### What looks wrong
+
+`couchgames-check` plays the games in `tests/plays/` at 60, 75, 144 and 165 pictures per second and follows every player, zombie, bullet, coin, structure and whatever else moves: nothing may go back and forth, jump, flicker, or be suddenly there or gone. The rules themselves are in [docs/check.md](https://github.com/R0gner/couchgames/blob/main/docs/check.md) of Couchgames.
+
+- `src/render/` makes the picture as always, with everything that decides about places, sizes, turns and light. Only Pixi has a stand-in that draws nothing (`tools/check/pixi.ts`). `lens.ts` notices what is put into the picture and for whom, `happens.ts` says what the rules have done, `fine.ts` what looks wrong and is meant or known, `adapter.ts` puts it together.
+- Places are those on a screen of 1920 x 1080, so something that is not blended shakes against the camera. Hands, heads and weapons are where they are on the screen, with all that their body does. Sparks, smoke, blood, shadows, light and the panels of the HUD are not followed, sparks and pictures are only counted. The shaking of the screen is switched off.
+- A game in `tests/plays/` is a seed, who plays, and from which wave. Computer players do everything, so there are no inputs. `skip`: so many steps are over before anybody looks. Another game is another file and a name in `adapter.ts`.
+- **`couchgames-check` in devDependencies is the package `couchgames-sdk` once more, under another name and newer:** the game itself stays with the version of its connection. Only `tools/`, `scripts/` and tests take something from it, never `src/` or `server/`. Once `couchgames-sdk` is at 1.0.0-beta.19 or later the second entry goes away.
 
 ### How online games work
 
-- The server runs the same simulation as the browser at 60 Hz and is the only one to decide about hits, money and health.
-- Clients send their inputs 60 times per second and receive a compact snapshot 20 times per second, about 0.5 Mbit/s with 300 zombies.
-- Own players are predicted immediately with the same code and corrected when the server answers. Everything else is shown about 0.1 s in the past and interpolated.
+- One computes: the server, or one of the pages if all others have a direct line to it. That is decided and done by [couchgames-sdk/net](https://github.com/R0gner/couchgames/blob/main/docs/netcode.md), with the same code in both places (`src/net/rules.ts`). When somebody else takes over, the whole room goes there as one state (`src/net/checkpoint.ts`): right away if a line breaks, otherwise only in the lobby, the shop or a pause.
+- Whoever computes runs the same simulation at 60 Hz and is the only one to decide about hits, money and health. Below it is called the server.
+- Clients send their inputs 60 times per second and receive a compact snapshot 30 to 60 times per second, about 1 Mbit/s at most. It is less often when the server is busy or the line does not keep up.
+- Own players are predicted immediately with the same code and corrected when the server answers. Everything else is interpolated and shown a little in the past: one interval between two snapshots plus what the line needs because it is irregular.
 - Bullets, blood and coins are animated by each client itself, only the actions are sent.
+
+## Recorded sounds
+
+The shots of the pistol, the shotgun and the rifle come from finished recordings in the published game instead of being drawn in code (generated, see [docs/credits.md](docs/credits.md)). These files may be part of the game but not be public, so **they are never committed here**. They are in the folder `rotbox/` of a private repository, and `publish.yml` puts it into `sounds/`, which Git ignores. `tools/effects/packs.mjs` then packs them in place of the drawn ones; loudness, `room` and `gate` stay those of the effect in `src/sounds.ts`.
+
+Everywhere else, in every checkout, pull request and test, they are missing and the drawn ones are heard, and a recorded one that a browser cannot decode is drawn as well. The build says which it was. `publish.yml` needs the secret `SOUNDS_KEY` for them, a key that can only read. If it is set and the files cannot be fetched, or do not fit their list, nothing is published. To hear them on your own machine, with access: `git clone git@github.com:R0gner/couchgames-sounds.git sounds`, then build or start as always. How they are made is in the README over there.
 
 ## Versions
 
@@ -224,10 +243,10 @@ To go back to an older version, open its run and choose "Re-run all jobs" (possi
 | `MAX_ROOMS` | Maximum number of games at once | 20 |
 | `PAUSE_SECONDS` | Age of an online pause from which anybody can end it, at most 255 | 60 |
 
-One address outside the own network may have five rooms open, the one left longest ago makes room for a new one, and may enter thirty different wrong codes in ten minutes (`server/limits.ts`). The server gets the address from the header `X-Forwarded-For`, so the web server has to set it itself. A room is gone once the last one has left it. If everybody has only lost the connection it waits for them, 90 seconds before the first game and three minutes after that.
+One address outside the own network may have five rooms open, the one left longest ago makes room for a new one, and may enter thirty different wrong codes in ten minutes (`couchgames-sdk/net/server`). The server gets the address from the header `X-Forwarded-For`, so the web server has to set it itself. A room is gone once the last one has left it, or once nobody in it has done anything for half an hour, with a run that is not over for two hours: the pages say so then, and that it was closed. This does not apply to a visit from the lobby. If everybody has only lost the connection it waits for them for three minutes, and every place for 90 seconds, in a lobby with others for ten. After a restart of the server everybody meets in the lobby again, under the same code, and where a page computed the game, that page brings it along and it goes on.
 
 `/healthz` reports status and load. `playing` is the number of games that a restart would take away from somebody (see [Versions](#versions)), restart the server only while it is 0.
 
 ## License
 
-MIT
+MIT, except for the music and the recorded sounds, see [docs/credits.md](docs/credits.md)

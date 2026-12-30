@@ -85,6 +85,8 @@ jobs:
       environment: production
       url: https://rotbox.maxkroner.de
       wait: true
+    secrets:
+      SOUNDS_KEY: ${{ secrets.SOUNDS_KEY }}
 
   tag:
     name: Tag and list of changes

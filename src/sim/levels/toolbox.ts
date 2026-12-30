@@ -10,13 +10,10 @@ import { ignite } from '../burn';
 import { SOURCE, type Source } from '../tally';
 import { PLAYER_RADIUS, TICK, visible, type Player, type Sim } from '../sim';
 import { rulesOf } from '.';
-import { MOST, SHAKEN } from './limits';
+import { CHILL, MOST, SHAKEN } from './limits';
 import type { Due } from './types';
 
-/** Chilled zombies are this much slower */
-export const CHILL = 0.35;
-
-export { MOST };
+export { CHILL, MOST };
 
 /** Every tick, before the zombies move */
 export function stepStatus(sim: Sim): void {

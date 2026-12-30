@@ -331,13 +331,13 @@ export const de: Messages = {
     move: 'Laufen', aim: 'Zielen', menu: 'Menü', leftStick: 'Linker Stick', rightStick: 'Rechter Stick', mouse: 'Maus',
   },
   keyNames: {
-    Space: 'Leertaste', MouseLeft: 'Maus L', MouseMiddle: 'Mausrad', MouseRight: 'Maus R', ShiftLeft: 'Umschalt', AltLeft: 'Alt', ShiftRight: 'Umschalt rechts', Tab: 'Tab', CapsLock: 'Feststell', Backspace: 'Rücktaste',
+    Space: 'Leertaste', MouseLeft: 'Maus L', MouseMiddle: 'Mausrad', MouseRight: 'Maus R', ShiftLeft: 'Shift', AltLeft: 'Alt', ShiftRight: 'Shift rechts', Tab: 'Tab', CapsLock: 'Feststell', Backspace: 'Rücktaste',
     Insert: 'Einfg', Delete: 'Entf', Home: 'Pos1', End: 'Ende', PageUp: 'Bild auf', PageDown: 'Bild ab',
   },
-  signNames: { ArrowUp: 'Pfeil hoch', ArrowLeft: 'Pfeil links', ArrowDown: 'Pfeil runter', ArrowRight: 'Pfeil rechts', PsCross: 'Kreuz', PsSquare: 'Quadrat', PsCircle: 'Kreis', PsTriangle: 'Dreieck' },
+  signNames: { ArrowUp: 'Pfeil hoch', ArrowLeft: 'Pfeil links', ArrowDown: 'Pfeil runter', ArrowRight: 'Pfeil rechts', PsCross: 'Kreuz', PsSquare: 'Quadrat', PsCircle: 'Kreis', PsTriangle: 'Dreieck', L3: 'Linken Stick hineindrücken', R3: 'Rechten Stick hineindrücken' },
   devices: { pad: 'Controller', keyboard: 'Tastatur', touch: 'Touch', padNumber: (n) => `Controller ${n}` },
 
-  phonePad: { A: 'OK', B: 'Zurück', Start: 'Menü', X: 'Waffe 2', LB: 'Hilfe', Y: 'Spezial', RT: 'Waffe 1', R3: 'Nachladen', LT: 'Merken' },
+  phonePad: { A: 'OK', B: 'Zurück', Start: 'Menü', X: 'Waffe 2', LB: 'Hilfe', Y: 'Spezial', RT: 'Waffe 1 / Neu', R3: 'Laden / Info', LT: 'Merken' },
   lobby: {
     back: 'Zurück zur Lobby', phone: 'Handy', seat: 'Wer in die Lobby kommt, spielt hier mit.',
     note: 'Alle wählen mit links und rechts. Man kann jederzeit dazukommen oder gehen.',
@@ -395,6 +395,8 @@ export const de: Messages = {
       closed: 'Das Spiel wurde beendet.',
       taken: 'Auf diesem Platz spielt schon jemand anderes.',
       moved: 'Du spielst jetzt auf einer anderen Seite.',
+      refused: 'Dieses Spiel lässt dich nicht mitspielen.',
+      idle: 'Lange hat niemand etwas gemacht, deshalb wurde das Spiel beendet.',
     },
   },
 
@@ -527,19 +529,21 @@ export const de: Messages = {
   facts: {
     otherwise: 'Schaden sonst',
     labels: {
-      often: 'Wie oft', same: 'Wie oft', blocks: 'Wie oft', draws: 'Wie oft', after: 'Beginnt nach', wait: 'Erst warten', window: 'Zeit dafür', shots: 'Schüsse auf einmal', hit: 'Schaden dabei', strikes: 'Trifft bis zu', rate: 'Angriffstempo dabei', next: 'Nächster Angriff nach', spread: 'Streuung dabei', extra: 'Zusatzschaden', deals: 'Schaden davon', grows: 'Mehr pro Treffer', most: 'Höchstens', far: 'Am Ende des Wegs',
-      weak: 'Mehr Schaden von allen', passes: 'Fliegt weiter', passesLast: 'Mit der letzten Kugel', arc: 'Schlagwinkel', range: 'Reichweite dabei', reach: 'Kommt so weit', radius: 'Radius', targets: 'Gegner höchstens', push: 'Stößt zurück', stun: 'Betäubt für', flees: 'Flieht für', lasts: 'Hält an',
+      burns: 'Brennt', often: 'Wie oft', same: 'Wie oft', blocks: 'Wie oft', kills: 'Wie oft', draws: 'Wie oft', after: 'Beginnt nach', wait: 'Erst warten', window: 'Zeit dafür', shots: 'Schüsse auf einmal', hit: 'Schaden dabei', strikes: 'Trifft bis zu', rate: 'Angriffstempo dabei', next: 'Nächster Angriff nach', spread: 'Streuung dabei', extra: 'Zusatzschaden', deals: 'Schaden davon', grows: 'Mehr pro Treffer', most: 'Höchstens', far: 'Am Ende des Wegs',
+      weak: 'Mehr Schaden von allen', below: 'Unter so viel Leben', passes: 'Fliegt weiter', passesLast: 'Mit der letzten Kugel', arc: 'Schlagwinkel', range: 'Reichweite dabei', reach: 'Kommt so weit', radius: 'Radius', targets: 'Gegner höchstens', push: 'Stößt zurück', stun: 'Betäubt für', flees: 'Flieht für', lasts: 'Hält an',
       slow: 'Bremst um', guard: 'Deckt einen Winkel von', through: 'Kommt bei dir an', friends: 'Kommt bei Freunden an', wears: 'Ein Biss kostet den Schild', shares: 'Geht weiter an alle ringsum', rest: 'Hält wieder nach', strength: 'Kommt zurück mit', full: 'Voll nach', mends: 'Heilt den Schild', move: 'Tempo beim Spannen', walk: 'Lauftempo dabei', bosses: 'Gegen Bosse',
     },
     each: 'Schaden je Schuss',
-    when: { last: 'letzte Kugel', reload: 'jedes Nachladen', kill: 'jeder Tote', moment: 'beim Aufblitzen', second: 'jedes zweite Nachladen', loaded: 'erster Schuss nach vollem Laden', hit: 'jeder Treffer', miss: 'wenn sie niemanden trifft', full: 'fast der ganze Schuss trifft einen', walking: 'während du läufst', back: 'während du rückwärts läufst', still: 'während du stillstehst', perfect: 'jeder perfekte Block', letgo: 'beim Loslassen', breaks: 'wenn er zerbricht' },
+    when: { burning: 'wer schon brennt', last: 'letzte Kugel', reload: 'jedes Nachladen', kill: 'jeder Tote', moment: 'beim Aufblitzen', second: 'jedes zweite Nachladen', loaded: 'erster Schuss nach vollem Laden', hit: 'jeder Treffer', miss: 'wenn sie niemanden trifft', full: 'fast der ganze Schuss trifft einen', walking: 'während du läufst', back: 'während du rückwärts läufst', still: 'während du stillstehst', perfect: 'jeder perfekte Block', letgo: 'beim Loslassen', breaks: 'wenn er zerbricht' },
     blocks: (n) => (n === 1 ? 'jeder Block' : `jeder ${n}. Block`),
     inARow: (n) => `${n} Angriffen am Stück`,
     every: (n) => (n === 1 ? 'jeder Angriff' : `jeder ${n}. Angriff`),
     same: (n) => `jeder ${n}. Treffer auf denselben`,
-    draws: (n) => `jeder ${n}. volle Schuss`,
+    kills: (n) => `jeder ${n}. Tote`,
+    draws: (n) => (n === 1 ? 'jeder volle Schuss' : `jeder ${n}. volle Schuss`),
     times: (n) => (n === 1 ? 'einmal' : `${n}-mal`),
     perSecond: (v) => `${v} pro Sekunde`,
+    burning: (v, long) => `${v} pro Sekunde, ${long} lang`,
     only: (v) => `nur ${v}`, none: 'wirkt nicht',
   },
   purposes: { many: 'Viele', one: 'Einer', reach: 'Reichweite', safe: 'Schutz', speed: 'Tempo', moment: 'Timing', move: 'Bewegung' },
@@ -564,6 +568,7 @@ export const de: Messages = {
     gear: {
       place: (n) => `Waffe ${n}`, goes: 'Würde ersetzt', level: (n) => `Stufe ${n}`,
       unlocked: (level) => `Stufe ${level} freigespielt`,
+      lacking: 'fehlen',
       onTheWay: (percent, level, waves) => `${percent} bis Stufe ${level}${waves ? `, etwa ${waves === 1 ? 'eine Welle' : `${waves} Wellen`}` : ''}`,
       perfect: 'Höchste Stufe', improve: (level) => `Auf ${level} verbessern`, improveIt: 'Verbessern', locked: 'Erst mehr benutzen',
       learning: 'Benutz sie, bis der Balken voll ist.',
@@ -670,7 +675,7 @@ export const de: Messages = {
       nintendo: 'Nintendo Switch', bitdo: '8BitDo', phone: 'Handy', unknown: 'Unbekannte Art',
     },
     families: { xbox: 'Xbox', playstation: 'PlayStation', nintendo: 'Nintendo' },
-    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neu würfeln, Namen tippen', extra: 'Halten: bereit. Bot entfernen', details: 'Details und Übersicht', lock: 'Angebot sperren', prev: 'Vorige Seite', next: 'Nächste Seite', info: 'Erklären', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
+    menu: { move: 'Auswahl bewegen', confirm: 'Bestätigen', back: 'Zurück', alt: 'Neue Angebote', extra: 'Halten: bereit. Namen tippen, Bot entfernen', details: 'Details und Übersicht oder erklären', lock: 'Angebot sperren', prev: 'Vorige Seite', next: 'Nächste Seite', start: 'Menü öffnen oder schließen', page: 'Umblättern' },
     nothing: 'nichts',
     rumble: 'Vibrieren', noRumble: 'Dieser Browser kann diesen Controller nicht vibrieren lassen.',
     labels: 'Beschriftung', auto: 'automatisch',
@@ -743,14 +748,16 @@ export const de: Messages = {
   },
 
   menu: {
-    pause: 'Pause', whose: (who) => `Menü von ${who}`, device: 'Spielen mit', resume: 'Weiter', shake: 'Wackeln', fps: 'FPS-Anzeige', ping: 'Latenz', lanHost: 'Lokaler Host', transport: { 'lan-host': 'Host (lokal)', 'lan-peer': 'LAN', relay: 'Relay', server: 'Server' }, fullscreen: 'Vollbild', noFullscreen: 'Das erlaubt der Browser nur mit einem Klick oder einer Taste. F11 geht auch.', homeScreen: 'Für das ganze Display: diese Seite in Safari öffnen, auf Teilen tippen, dann auf „Zum Home-Bildschirm“, und das Spiel von dort starten.', toTitle: 'Hauptmenü',
+    pause: 'Pause', whose: (who) => `Menü von ${who}`, device: 'Spielen mit', resume: 'Weiter', shake: 'Wackeln', fps: 'FPS-Anzeige', ping: 'Latenz', direct: 'Direkt spielen', computes: { me: 'Dieses Gerät rechnet', page: 'Ein anderes Gerät rechnet', server: 'Der Server rechnet' }, fullscreen: 'Vollbild', noFullscreen: 'Das erlaubt der Browser nur mit einem Klick oder einer Taste. F11 geht auch.', homeScreen: 'Für das ganze Display: diese Seite in Safari öffnen, auf Teilen tippen, dann auf „Zum Home-Bildschirm“, und das Spiel von dort starten.', toTitle: 'Hauptmenü',
     on: 'an', off: 'aus', again: 'Nochmal', others: 'Andere Charaktere',
   },
 
   ask: {
     quit: 'Rotbox beenden?', quitText: 'Noch einmal zurück beendet es auch.', saved: 'Dein Lauf ist gespeichert.',
     last: 'Geh noch einmal zurück, um zu beenden.', lastText: 'Dein Handy oder Browser lässt das Spiel sich nicht selbst schließen.',
-    leave: 'Online-Spiel verlassen?', leaveText: 'Die anderen bleiben drin.',
+    leave: 'Online-Spiel verlassen?', leaveText: 'Die anderen bleiben drin.', leaveAlone: 'Sonst ist niemand drin.',
+    seat: 'Platz aufgeben?', seatText: 'Die anderen bleiben, wo sie sind.', giveUp: 'Platz aufgeben',
+    table: 'Zurück zum Titelbild?', tableText: 'Alle geben ihren Platz auf.',
     stop: 'Diesen Lauf beenden?', stopText: 'Er könnte noch weitergehen, ohne Ende.',
     others: 'Mit anderen Charakteren spielen?', othersText: 'Dieser Lauf endet, danach wird neu gewählt.',
     all: 'Mit anderen Charakteren spielen?', allText: 'Der Lauf endet für alle, danach wählen alle neu.',
@@ -902,7 +909,7 @@ export const de: Messages = {
 
   osk: { letters: ['qwertzuiop', 'asdfghjklß', 'yxcvbnmäöü'], shift: 'Großbuchstaben', signs: 'Ziffern und Zeichen', space: 'Leerzeichen', erase: 'Löschen', done: 'Fertig', cancel: 'Abbrechen' },
   hints: {
-    join: 'Mitspielen', select: 'Auswählen', change: 'Ändern', character: 'Figur', name: 'Dein Name', back: 'Zurück', cancel: 'Abbrechen', erase: 'Löschen', info: 'Info', close: 'Schließen', look: 'Umsehen', type: 'Tippen',
+    join: 'Mitspielen', select: 'Auswählen', change: 'Ändern', character: 'Figur', name: 'Dein Name', back: 'Zurück', cancel: 'Abbrechen', erase: 'Löschen', info: 'Info', infoHeld: 'Halten: Info', close: 'Schließen', look: 'Umsehen', type: 'Tippen',
     scroll: 'Blättern', section: 'Abschnitt', page: 'Seite', start: 'Los', resume: 'Weiter', menu: 'Menü', panels: 'Tafeln bedienen', toGame: 'Zurück ins Spiel',
     details: 'Details', overview: 'Übersicht', bots: 'Bots', skill: 'Stärke', remove: 'Bot entfernen', self: 'Zurück zu dir',
   },

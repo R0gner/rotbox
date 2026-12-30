@@ -1,10 +1,10 @@
 /** Bat, sledgehammer, chainsaw, ram, shockwave, dash and grenade. The rules are in src/sim/levels/heavy.ts. */
 import { ZONES } from '../../sim/content';
 import { opposes } from '../../sim/lab';
-import { BAT, COOKED, CRACK, DASHED, FAULT, GRENADE, HOMER, METEORS, RAMMED, SAW, SHOCK, SLEDGE, SMALL, WALTZ, heat, revs, slips, waltzing, windup } from '../../sim/levels/heavy';
+import { BALL, BAT, COOKED, CRACK, DASHED, FAULT, GRENADE, HOMER, HUG, MELON, METEORS, RAMMED, SAW, SHOCK, SLEDGE, SMALL, WALTZ, heat, racing, slips, waltzing, windup } from '../../sim/levels/heavy';
 import type { FormEvent, Grenade, Player, Sim } from '../../sim/sim';
+import type { Forked } from '../../sim/rung';
 import type { Unit } from '../../sim/units';
-import { PLATE } from '../../synth';
 import { effect, type Effect } from '../../voices';
 import { circle, rr, shade, type Ctx } from '../draw';
 import { figure, partAngle, type Part } from '../figure';
@@ -33,6 +33,7 @@ const ring = (r: Renderer, x: number, y: number, to: number, tint: number, life 
 function streak(r: Renderer, x: number, y: number, a: number, long: number, tint: number, life = 0.2, wide = 1): void {
   for (let i = 0; i < 4; i++) r.emit({ tex: r.atlas.cut, x: x + Math.cos(a) * long * ((i + 0.5) / 4), y: y + Math.sin(a) * long * ((i + 0.5) / 4), rot: a, life, size: wide * Math.max(0.5, long / 150), tint, glow: true, alpha: 0.7 });
 }
+type Weapon = readonly (LevelLook & Forked<Omit<LevelLook, 'art'>>)[];
 function path(g: Ctx, points: readonly (readonly [number, number])[], fill: string, line = LINE, width = 1.3): void {
   g.beginPath();
   points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
@@ -46,13 +47,12 @@ function club(g: Ctx, wood: string | CanvasGradient, edge = '#1a1009', thick = 1
   g.beginPath(); g.moveTo(0, -1.9); g.lineTo(18, -2.8 * thick); g.lineTo(42, -4.8 * thick); g.quadraticCurveTo(50, 0, 42, 4.8 * thick); g.lineTo(18, 2.8 * thick); g.lineTo(0, 1.9); g.closePath();
   g.fillStyle = wood; g.fill(); g.lineWidth = 1.5; g.strokeStyle = edge; g.stroke();
 }
-/** Ready for a home run: a glint that runs up the bat */
-function twitch(r: Renderer, p: Player, x: number, y: number, tint: number): void {
-  const k = windup(p.beat[slotOf(p, 'bat')]);
-  if (k < 1) return;
+/** Ready for the special swing of this level: a glint that runs up the bat, and a bow ahead */
+function twitch(r: Renderer, p: Player, x: number, y: number, tint: number, level: 3 | 4): void {
+  if (!windup(p, slotOf(p, 'bat'), level)) return;
   const run = (r.time * 2) % 1, a = p.face + 0.9 + 0.12 * Math.sin(r.time * 30), d = 22 + run * 26;
   r.glow.put(r.atlas.glow, x + Math.cos(a) * d, y + Math.sin(a) * d, 0, 0.26, 0.26, tint, 0.9 * Math.sin(run * Math.PI));
-  r.hud.moveTo(x + Math.cos(p.face - 0.5) * 42, y + Math.sin(p.face - 0.5) * 42).arc(x, y, 42, p.face - 0.5, p.face + 0.5).stroke({ width: 3, color: tint, alpha: 0.75 });
+  r.hud.moveTo(x + Math.cos(p.face - 0.5) * (30 + level * 4), y + Math.sin(p.face - 0.5) * (30 + level * 4)).arc(x, y, 30 + level * 4, p.face - 0.5, p.face + 0.5).stroke({ width: 3, color: tint, alpha: 0.75 });
 }
 /** Wood on bone: a few splinters of light at everybody it met */
 function crack(r: Renderer, p: Player, marks: readonly { x: number; y: number }[], tint: number, big: boolean): void {
@@ -67,24 +67,54 @@ const homer = (loud: number): Effect => effect('heavy', 0.6, (s) => {
   s.crack(0.6, 1500, 0, 0.014); s.knock([310, 640, 1290, 2100], 0.2, 1.3);
   s.driven(3, 0.9, (d) => { d.thump(170, 52, 0.25, 1.2); d.burst(0.09, 0.8, 'lowpass', 2200, 240, 0.8); });
 }, { room: 'far', trim: loud });
-const bat: readonly LevelLook[] = [
+const bat: Weapon = [
   {},
   {
     // White tape on the grip, a dark band and a dent
     art: (g) => { club(g, '#b9773a', '#1a1009', 1.08); rr(g, -2, -2.8, 15, 5.6, 1.5, '#e9e4d6'); for (const x of [2, 6, 10]) rr(g, x, -2.6, 1.2, 5.2, 0, '#9c9484', '', 0); rr(g, 24, -3.7, 3, 7.4, 0.6, '#5d2f18', '', 0); circle(g, 38, 2.2, 2, '#7a4420'); },
+    // The black ball that everybody knows
+    gear: (g) => { circle(g, 19, 0, 4.8, '#1b1d26', 1.1); circle(g, 19, 0, 2.3, '#ffffff', 0); circle(g, 19, -0.8, 0.7, '#1b1d26', 0); circle(g, 19, 0.8, 0.8, '#1b1d26', 0); },
     strike(r, p, marks) { crack(r, p, marks, 0xffe0a0, false); },
     forms: { [BAT.clash](r, e) { sparks(r, e.x, e.y, e.a, 0.9, 5, 260, 0xffe0a0); dust(r, e.x, e.y, 2, 24); } },
     formSounds: { [BAT.clash]: effect('strike', 0.24, (s) => { s.knock([230, 480, 910], 0.1, 0.9); s.thump(150, 70, 0.1, 0.7); s.squelch(0.1, 0.2, 700, 0.02); }, { gate: 60, trim: -3 }) },
+    or: {
+      // Two teeth it has kept
+      gear: (g) => { for (const s of [-1, 1]) path(g, [[15, s * 2], [14.5, s * 7.4], [16.6, s * 9.6], [18.6, s * 8], [20.6, s * 9.6], [22.7, s * 7.4], [22, s * 2]], '#ffffff', '#4a5568', 1.1); },
+      forms: {
+        // A tooth flies off, and two small stars
+        [BAT.tooth](r, e) {
+          for (let i = 0; i < 2; i++) { const a = e.a + rnd(-0.9, 0.9), v = rnd(130, 260); r.emit({ tex: r.atlas.extra.tooth!, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, vr: rnd(-14, 14), life: rnd(0.45, 0.7), size: rnd(0.8, 1.05), drag: 3 }); }
+          sparks(r, e.x, e.y, e.a, 1.2, 4, 220, 0xffffff, 0.3);
+        },
+      },
+      // Something small and hard lands on the ground, twice
+      formSounds: { [BAT.tooth]: effect('strike', 0.4, (s) => { s.crack(0.3, 2600, 0, 0.004); s.knock([1450, 2900], 0.05, 0.6, 0.02); s.knock([1720, 3400], 0.04, 0.35, 0.16); }, { gate: 70, trim: -3 }) },
+    },
   },
   {
     // Nails all around the end
     art: (g) => { for (const [x, s] of [[27, -1], [33, 1], [38, -1], [43, 1], [31, -1], [45, -1], [29, 1], [38, 1]] as const) path(g, [[x - 1.5, s * 3], [x + 0.5, s * 10.5], [x + 1.6, s * 3]], '#dfe6ee', LINE, 1); club(g, '#8f5128', '#1a1009', 1.15); rr(g, -2, -2.8, 14, 5.6, 1.5, '#c8342c'); for (const x of [30, 36, 42]) circle(g, x, (x % 4) - 1, 1.3, '#dfe6ee', 0.7); },
-    frame(r, _sim, p, _v, x, y) { twitch(r, p, x, y, 0xffb060); },
-    strike(r, p, marks, _hits, _x, _y, mode) { crack(r, p, marks, mode === HOMER ? 0xffb060 : 0xffe0a0, mode === HOMER); if (mode === HOMER) r.shake = Math.min(10, r.shake + 4); },
+    // A ball with red stitches that has stayed in it
+    gear: (g) => { circle(g, 45, 0, 5.8, '#fdfaf0', 1.2); g.strokeStyle = '#d8332a'; g.lineWidth = 1.1; for (const s of [-1, 1]) { g.beginPath(); g.arc(45 + s * 6.4, 0, 4.6, s < 0 ? -0.8 : Math.PI - 0.8, s < 0 ? 0.8 : Math.PI + 0.8); g.stroke(); } },
+    frame(r, _sim, p, _v, x, y) { twitch(r, p, x, y, 0xffb060, 3); },
+    special: { [HOMER]: { strike(r, p, marks) { crack(r, p, marks, 0xffb060, true); r.shake = Math.min(10, r.shake + 4); } } },
     forms: { [BAT.fly](r, e) { streak(r, e.x, e.y, e.a, 200, 0xffb060, 0.3); dust(r, e.x, e.y, 5, 40); } },
     // Whoever flies away whistles, higher and higher
     formSounds: { [BAT.fly]: effect('skill', 0.75, (s) => { s.tone('sine', 520, 1900, 0.62, 0.35, 0.05, { attack: 0.08 }); s.tone('sine', 530, 1950, 0.6, 0.12, 0.06, { attack: 0.1, fm: [0.01, 3] }); s.burst(0.5, 0.12, 'bandpass', 900, 2600, 2, 0.05, 0.1); }, { trim: -3, gate: 200 }) },
     modes: { [HOMER]: { swing: effect('swing', 0.36, (s) => { s.burst(0.32, 0.7, 'bandpass', 220, 1300, 1.4, 0, 0.1); }, { trim: 3 }), strike: homer(1) } },
+    or: {
+      // Arrows ahead, one behind the other
+      gear: (g) => { for (const x of [27, 33.5, 40]) path(g, [[x, -5.6], [x + 5, 0], [x, 5.6], [x + 3.4, 5.6], [x + 8.4, 0], [x + 3.4, -5.6]], '#ff9a2e', '#4a1f08', 0.9); },
+      forms: {
+        // The more it has hit, the more lines run around whoever swings
+        [BAT.rush](r, e) {
+          const n = Math.min(5, e.n + 1);
+          for (let i = 0; i < n; i++) { const a = e.a + (i / n) * Math.PI * 2, x = e.x + Math.cos(a) * 25, y = e.y + Math.sin(a) * 25; r.emit({ tex: r.atlas.cut, x, y, vx: -Math.sin(a) * 210, vy: Math.cos(a) * 210, rot: a + Math.PI / 2, life: 0.18, size: 0.42, tint: 0xffa03a, glow: true, drag: 4 }); }
+        },
+      },
+      // The next one is already on its way
+      formSounds: { [BAT.rush]: effect('swing', 0.24, (s) => { s.burst(0.17, 0.4, 'bandpass', 700, 2900, 1.6, 0, 0.06); s.tone('triangle', 420, 880, 0.14, 0.18, 0.01, { attack: 0.03 }); }, { gate: 90, trim: -4 }) },
+    },
   },
   {
     // White and glowing, with wings on its knob
@@ -93,8 +123,9 @@ const bat: readonly LevelLook[] = [
       club(g, shade(g, 60, '#ffffff', '#fff0b4'), '#8a6a1c', 1.2); rr(g, -2, -2.8, 13, 5.6, 1.5, '#ffc83c'); rr(g, 24, -3.8, 2.4, 7.6, 0.6, '#ffc83c', '', 0); rr(g, 28, -4.2, 1.6, 8.4, 0.6, '#ffc83c', '', 0);
     },
     trail: { tint: SUN, alpha: 0.95 },
-    frame(r, _sim, p, _v, x, y) { twitch(r, p, x, y, SUN); },
-    strike(r, p, marks, _hits, _x, _y, mode) { crack(r, p, marks, SUN, mode === HOMER); if (mode === HOMER) r.shake = Math.min(12, r.shake + 6); },
+    frame(r, _sim, p, _v, x, y) { twitch(r, p, x, y, SUN, 4); },
+    strike(r, p, marks) { crack(r, p, marks, SUN, false); },
+    special: { [BALL]: { strike(r, p, marks) { crack(r, p, marks, SUN, true); r.shake = Math.min(12, r.shake + 6); } } },
     forms: Object.fromEntries(NOTES.map((_, i) => [BAT.ball + 1 + i, (r: Renderer, e: FormEvent) => {
       const long = e.n * 2, size = 0.26 + 0.05 * i, tx = e.x + Math.cos(e.a) * long, ty = e.y + Math.sin(e.a) * long;
       r.emit({ tex: r.atlas.glow, x: e.x, y: e.y, vx: Math.cos(e.a) * long * 10, vy: Math.sin(e.a) * long * 10, life: 0.1, size: size * 2, tint: SUN, glow: true, drag: 0 });
@@ -106,7 +137,7 @@ const bat: readonly LevelLook[] = [
     formSounds: Object.fromEntries(NOTES.map((f, i) => [BAT.ball + 1 + i, effect('skill', 0.5, (s) => { s.crack(0.25, 2200); s.knock([f / 2, f, f * 2], 0.12, 0.5); s.ring(f, 0.45, 0.22, 0, [1, 2, 3.01]); }, { trim: -4 + i * 0.6 })])),
     modes: {
       // The horn of a stadium, very short
-      [HOMER]: { strike: effect('heavy', 0.75, (s) => {
+      [BALL]: { strike: effect('heavy', 0.75, (s) => {
         s.crack(0.6, 1700, 0, 0.014); s.knock([310, 640, 1290, 2100], 0.2, 1.1); s.driven(3, 0.8, (d) => d.thump(170, 52, 0.25, 1.2));
         s.driven(2.4, 0.5, (d) => { for (const f of [233, 294, 349]) d.tone('sawtooth', f, f, 0.55, 0.28, 0.08, { attack: 0.03 }); });
       }, { room: 'far', trim: 2 }) },
@@ -128,7 +159,7 @@ function gash(r: Renderer, x: number, y: number, a: number): void {
 }
 let gashes = -1;
 /** Once a frame, however many carry a hammer */
-function drawSplits(r: Renderer, tint: number): void {
+function drawSplits(r: Renderer): void {
   if (gashes === r.time) return;
   gashes = r.time;
   for (const c of splits) {
@@ -136,32 +167,69 @@ function drawSplits(r: Renderer, tint: number): void {
     if (k < 0 || fade <= 0) continue;
     const mid = (CRACK.long / 2) * grow;
     r.shadows.put(r.atlas.extra.groundCrack!, c.x + Math.cos(c.a) * mid, c.y + Math.sin(c.a) * mid, c.a, grow, 1, 0xffffff, fade);
-    if (tint) r.glow.put(r.atlas.extra.groundCrack!, c.x + Math.cos(c.a) * mid, c.y + Math.sin(c.a) * mid, c.a, grow, 0.7, tint, 0.5 * fade);
   }
 }
 const pound = (r: Renderer, p: Player, x: number, y: number, tint: number, n: number) => {
   const m = { x: x + Math.cos(p.face) * 88, y: y + Math.sin(p.face) * 88 };
   dust(r, m.x, m.y, 7, 46); stones(r, m.x, m.y, 7, 240); sparks(r, m.x, m.y, 0, 3.14, n, 300, tint);
 };
-const sledge: readonly LevelLook[] = [
+const sledge: Weapon = [
   {},
   {
     // A head with four edges, made to split stone
     art: (g) => shaft(g, '#6f4526', '#d8a53a'),
     extra: 'headWedge',
+    // The board that stands in front of every hole in the road
+    gear: (g) => { rr(g, 9, -5, 13, 10, 1.4, '#ffc83c', '#2a2006', 1.1); for (const x of [10.6, 14.8, 19]) path(g, [[x, 4.4], [x + 2.6, -4.4], [x + 4.6, -4.4], [x + 2, 4.4]].map(([a, b]) => [Math.min(21.4, a!), b!] as const), '#23252e', '', 0); },
     strike(r, p, _m, hits, x, y) { pound(r, p, x, y, 0xffd9a0, hits ? 5 : 2); },
-    frame(r) { drawSplits(r, 0); },
+    frame(r) { drawSplits(r); },
     forms: { [SLEDGE.crack](r, e) { gash(r, e.x, e.y, e.a); } },
     formSounds: { [SLEDGE.crack]: effect('strike', 0.5, (s) => { s.crack(0.5, 900, 0.03, 0.02); s.grains(12, 0.34, 0.3, 350, 1500, 0.03, 3); s.burst(0.3, 0.3, 'bandpass', 700, 220, 1.4, 0.03, 0.03); }, { trim: -4, gate: 80 }) },
+    or: {
+      // A ball on its tee, and the flag of the hole
+      gear: (g) => { path(g, [[13, 2], [16, 2], [15, 7], [14, 7]], '#ff5a3c', LINE, 0.8); circle(g, 14.5, -5.4, 4.4, '#ffffff', 1.1); for (const [x, y] of [[13.4, -6.6], [15.8, -6.2], [14.4, -4]] as const) circle(g, x, y, 0.7, '#a8b4c4', 0); },
+      bullet(r, b) {
+        // A lump of the road, rolling, with a streak of light and dust behind it
+        r.glow.put(r.atlas.bullet, b.x - Math.cos(b.a) * 18, b.y - Math.sin(b.a) * 18, b.a, 2.6, 2.4, 0xffc070, 0.75 * (1 - b.k * 0.5));
+        r.things.put(r.atlas.extra.rock!, b.x, b.y, b.a + b.k * 14, 1, 1);
+        if (b.i % 2 === 0) r.emit({ tex: r.atlas.smoke, x: b.x - Math.cos(b.a) * 12, y: b.y - Math.sin(b.a) * 12, life: 0.3, size: 0.2, grow: 0.8, tint: DUST, alpha: 0.35 });
+      },
+      // Where it breaks out of the ground
+      forms: { [SLEDGE.tee](r, e) { stones(r, e.x, e.y, 5, 200); dust(r, e.x, e.y, 3, 26); } },
+      // A dry knock, and off it goes
+      sounds: { swing: effect('swing', 0.6, (s) => { s.burst(0.24, 0.6, 'bandpass', 180, 900, 1.2, 0, 0.09); s.knock([620, 1240, 2300], 0.09, 1.1, 0.1); s.burst(0.36, 0.3, 'bandpass', 1500, 500, 1.6, 0.13, 0.03); }, { trim: 1 }) },
+    },
   },
   {
     // Heavier, and hot at both faces
     art: (g) => { shaft(g, '#3d3f4c', '#20222c'); for (const x of [14, 26, 38]) rr(g, x, -2.6, 2.4, 5.2, 0.6, '#8a93a6', '', 0); },
     extra: 'headAnvil',
     trail: { tint: 0xffb070, alpha: 0.7 },
-    forms: { [SLEDGE.anvil](r, e) { sparks(r, e.x, e.y, e.a, 1.5, 9 + e.n * 2, 480, 0xffc060, 0.42); ring(r, e.x, e.y, 34, 0xffa040, 0.16); } },
-    // Bright and long, like in a forge
-    formSounds: { [SLEDGE.anvil]: effect('strike', 0.9, (s) => { s.crack(0.4, 3000); s.ring(1046, 0.85, 0.3, 0, PLATE); s.ring(1567, 0.6, 0.14, 0.004, PLATE); s.knock([520, 1300], 0.08, 0.6); }, { room: 'near', trim: -1, gate: 90 }) },
+    // The jaws of a nutcracker, and the nut
+    gear: (g) => { for (const s of [-1, 1]) path(g, [[24, s * 2.4], [25, s * 8.6], [30, s * 10.4], [36, s * 7.4], [36.5, s * 5], [31, s * 6.4], [28, s * 2.4]], '#dfe6ee', '#1c2632', 1.1); circle(g, 33.4, 0, 4, '#b9773a', 1.1); g.strokeStyle = '#5d2f18'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(30, 0); g.lineTo(37, 0); g.stroke(); },
+    forms: {
+      // Both jaws close on the one it is for, and the shell flies
+      [SLEDGE.nut](r, e) {
+        for (const s of [-1, 1]) r.emit({ tex: r.atlas.slash, x: e.x - Math.sin(e.a) * s * 26, y: e.y + Math.cos(e.a) * s * 26, vx: Math.sin(e.a) * s * 150, vy: -Math.cos(e.a) * s * 150, rot: e.a, life: 0.16, size: 0.42, tint: 0xffe0b0, glow: true, drag: 3 });
+        ring(r, e.x, e.y, 34, 0xffa040, 0.18); stones(r, e.x, e.y, 6, 330, 0xb9773a); sparks(r, e.x, e.y, e.a, 1.5, 8, 420, 0xffc060, 0.42);
+      },
+    },
+    // A shell that gives way
+    formSounds: { [SLEDGE.nut]: effect('strike', 0.45, (s) => { s.crack(0.7, 1900, 0, 0.012); s.knock([420, 980, 1830], 0.07, 1); s.grains(9, 0.2, 0.5, 900, 3200, 0.02, 3); s.thump(150, 60, 0.14, 0.8); }, { room: 'near', trim: 0, gate: 90 }) },
+    or: {
+      // A slice of melon
+      gear: (g) => { g.beginPath(); g.arc(30, 3, 8.6, 0, Math.PI); g.closePath(); g.fillStyle = '#3fae4a'; g.fill(); g.lineWidth = 1.1; g.strokeStyle = '#0f3316'; g.stroke(); g.beginPath(); g.arc(30, 3, 6.4, 0, Math.PI); g.closePath(); g.fillStyle = '#ff4a50'; g.fill(); for (const [x, y] of [[27, 5], [30, 7], [33, 5]] as const) circle(g, x, y, 0.8, '#23252e', 0); },
+      forms: {
+        // Red all around, as far as it reaches
+        [SLEDGE.splat](r, e) {
+          ring(r, e.x, e.y, MELON.r, 0xff5a50, 0.18, 0.22);
+          for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + rnd(-0.2, 0.2), v = rnd(180, 420); r.emit({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(0.25, 0.45), size: rnd(0.5, 1.1), tint: i % 3 ? 0xe23a3a : 0x8f1414, drag: 4.5, stain: i % 4 === 0 }); }
+          r.blood(e.x, e.y, rnd(0, 6.28), 3, 260, 0xa01212);
+        },
+      },
+      // Wet, wide and quite soft
+      formSounds: { [SLEDGE.splat]: effect('strike', 0.5, (s) => { s.thump(120, 46, 0.2, 1); s.squelch(0.3, 0.9, 520, 0.01); s.grains(10, 0.28, 0.4, 300, 1300, 0.05, 2.5); }, { gate: 60, trim: -1 }) },
+    },
   },
   {
     // A lump of glowing rock on a chain
@@ -169,8 +237,7 @@ const sledge: readonly LevelLook[] = [
     extra: 'headMeteor',
     trail: { tint: LAVA, alpha: 1 },
     frame(r, _sim, p, v, x, y) {
-      drawSplits(r, LAVA);
-      const k = heat(p.beat[slotOf(p, 'sledge')]), q = v.extra.position, c = Math.cos(p.face), s = Math.sin(p.face), hx = x + q.x * c - q.y * s, hy = y + q.x * s + q.y * c;
+      const k = heat(p, slotOf(p, 'sledge')), q = v.extra.position, c = Math.cos(p.face), s = Math.sin(p.face), hx = x + q.x * c - q.y * s, hy = y + q.x * s + q.y * c;
       if (!v.extra.visible || !k) return;
       r.glow.put(r.atlas.glow, hx, hy, 0, 0.35 + 0.35 * k, 0.35 + 0.35 * k, LAVA, 0.35 + 0.45 * k);
       if (k >= 1) {
@@ -212,38 +279,68 @@ const motor = (f: number, wet: number): Effect => effect('strike', 0.24, (s) => 
   s.driven(7, 0.7, (d) => { d.tone('sawtooth', f, f * 0.82, 0.22, 0.9, 0, { attack: 0.02, fm: [0.5, 0.8] }); d.burst(0.2, 0.7, 'bandpass', 430, 280, 1, 0, 0.02); });
   s.grains(7, 0.16, 0.5, 450, 1900, 0, 2.5, 0.03); s.squelch(0.16, wet, 700, 0.03);
 }, { gate: 95, trim: -5, variants: 4 });
-/** Pipes that glow the more it is revved up, and smoke */
-function exhaust(r: Renderer, p: Player, x: number, y: number, dt: number, n: number): void {
-  if (!n) return;
+/** Pipes that glow as long as it runs faster, with smoke, and three lights behind whoever holds it */
+function exhaust(r: Renderer, p: Player, x: number, y: number, dt: number): void {
   const a = p.face + 0.75, q = { x: x + Math.cos(a) * 21, y: y + Math.sin(a) * 21 };
-  r.glow.put(r.atlas.glow, q.x, q.y, 0, 0.18 + 0.1 * n, 0.18 + 0.1 * n, n > 2 ? 0xffe080 : 0xff8a30, 0.8);
-  if (Math.random() < dt * 14 * n) r.emit({ tex: r.atlas.smoke, x: q.x, y: q.y, vx: Math.cos(p.face + 2.4) * 90, vy: Math.sin(p.face + 2.4) * 90, life: 0.45, size: 0.16, grow: 0.7, tint: 0x55505a, alpha: 0.45 });
-  for (let i = 0; i < n; i++) { const b = p.face + Math.PI - 0.36 + i * 0.36; r.hud.circle(x + Math.cos(b) * 35, y + Math.sin(b) * 35, 3.2).fill({ color: 0xff8a30, alpha: 0.95 }); }
+  r.glow.put(r.atlas.glow, q.x, q.y, 0, 0.45, 0.45, 0xffb050, 0.8);
+  if (Math.random() < dt * 34) r.emit({ tex: r.atlas.smoke, x: q.x, y: q.y, vx: Math.cos(p.face + 2.4) * 90, vy: Math.sin(p.face + 2.4) * 90, life: 0.45, size: 0.16, grow: 0.7, tint: 0x55505a, alpha: 0.45 });
+  for (let i = 0; i < 3; i++) { const b = p.face + Math.PI - 0.36 + i * 0.36; r.hud.circle(x + Math.cos(b) * 35, y + Math.sin(b) * 35, 3.2).fill({ color: 0xff8a30, alpha: 0.95 }); }
 }
-const chainsaw: readonly LevelLook[] = [
+const chips = (r: Renderer, p: Player, m: { x: number; y: number }) => { r.blood(m.x, m.y, p.face + Math.PI / 2, 2, 200, 0xa01212); sparks(r, m.x, m.y, p.face - 1.6, 0.5, 2, 260, 0xffc060); };
+const chainsaw: Weapon = [
   {},
   {
     // Teeth like those of a shark
     art: (g) => { sawBlade(g, '#9aa4b2', '#f2f4f8', '#c8542a', '#ffb070', 54, 5); path(g, [[30, -4], [40, -4], [37, 1], [33, 0]], '#8d1414', '', 0); },
-    strike(r, p, marks) { for (const m of marks.slice(0, 3)) { r.blood(m.x, m.y, p.face + Math.PI / 2, 2, 200, 0xa01212); sparks(r, m.x, m.y, p.face - 1.6, 0.5, 2, 260, 0xffc060); } },
+    // A collar with studs
+    gear: (g) => { rr(g, 13, -8.6, 4.6, 17.2, 1.4, '#d8332a', '#3a0f0c', 1); for (const y of [-6, -2, 2, 6]) circle(g, 15.3, y, 1.25, '#f4f7fb', 0.6); for (const s of [-1, 1]) path(g, [[13.4, s * 8.4], [15.3, s * 13], [17.2, s * 8.4]], '#f4f7fb', LINE, 0.9); },
+    // It has them by the leg: two rows of teeth around whoever is held
+    strike(r, p, marks) { for (const m of marks.slice(0, 3)) { chips(r, p, m); if (Math.random() < 0.3) for (const s of [-1, 1]) r.emit({ tex: r.atlas.slash, x: m.x, y: m.y + s * 16, rot: s * Math.PI / 2, vy: -s * 60, life: 0.14, size: 0.3, tint: 0xffffff, glow: true, alpha: 0.8 }); } },
     sounds: { strike: motor(82, 0.6) },
+    or: {
+      // The neck: a yellow bar with brown spots that goes on and on
+      gear: (g) => { rr(g, 50, -3.8, 34, 7.6, 3.4, '#ffcf4a', '#5a3a10', 1.2); for (const [x, y, d] of [[56, -1, 1.7], [62, 1.2, 1.9], [68, -1, 1.7], [74, 1, 1.8], [79.5, -0.6, 1.4]] as const) circle(g, x, y, d, '#9a5a20', 0); for (const x of [55, 63, 71, 79]) for (const s of [-1, 1]) path(g, [[x - 1.8, s * 3.6], [x + 0.8, s * 7.4], [x + 2.4, s * 3.6]], '#f2f4f8', LINE, 0.8); },
+      strike(r, p, marks, _hits, x, y) {
+        for (const m of marks.slice(0, 4)) chips(r, p, m);
+        // Light runs out to the tip
+        const d = rnd(60, 108); r.emit({ tex: r.atlas.cut, x: x + Math.cos(p.face) * d, y: y + Math.sin(p.face) * d, rot: p.face, vx: Math.cos(p.face) * 160, vy: Math.sin(p.face) * 160, life: 0.1, size: 0.5, tint: 0xffe08a, glow: true, alpha: 0.7 });
+      },
+      // Longer, so it hums deeper
+      sounds: { strike: motor(64, 0.4) },
+    },
   },
   {
     // Black, with a red line around it and two pipes
     art: (g) => { for (const s of [-1, 1]) { rr(g, -7, s * 9 - 1.6, 17, 3.2, 1.4, '#b9c1cc'); circle(g, -7, s * 9, 2, '#ff8a30', 0.8); } sawBlade(g, '#6d7686', '#e8edf4', '#23252e', '#ff3a2c', 57, 5.5); rr(g, 14, -0.9, 38, 1.8, 0.9, '#ff3a2c', '', 0); },
-    frame(r, _sim, p, _v, x, y, dt) { exhaust(r, p, x, y, dt, revs(p.beat[slotOf(p, 'chainsaw')])); },
-    forms: { [SAW.rev](r, e) { const a = e.a + 0.75; sparks(r, e.x + Math.cos(a) * 21, e.y + Math.sin(a) * 21, e.a + 2.4, 0.5, 6 + e.n * 3, 280, 0xff8a30); } },
+    // A dial with its needle in the red
+    gear: (g) => { circle(g, 5, -12.4, 4.6, '#f4f7fb', 1.2); g.beginPath(); g.moveTo(5, -12.4); g.arc(5, -12.4, 3.9, -0.7, 0.9); g.closePath(); g.fillStyle = '#ff3a2c'; g.fill(); g.beginPath(); g.moveTo(5, -12.4); g.lineTo(8.4, -11.6); g.lineWidth = 1.1; g.strokeStyle = '#1b1d26'; g.stroke(); },
+    frame(r, _sim, p, _v, x, y, dt) { if (racing(p, slotOf(p, 'chainsaw'))) exhaust(r, p, x, y, dt); },
+    forms: { [SAW.rev](r, e) { const a = e.a + 0.75; sparks(r, e.x + Math.cos(a) * 21, e.y + Math.sin(a) * 21, e.a + 2.4, 0.5, 14, 300, 0xff8a30); } },
     // It climbs into the next gear
     formSounds: { [SAW.rev]: effect('skill', 0.5, (s) => { s.driven(5, 0.7, (d) => { d.tone('sawtooth', 110, 260, 0.45, 0.8, 0, { attack: 0.03, fm: [0.5, 0.5] }); d.burst(0.35, 0.3, 'bandpass', 900, 2200, 1.4, 0.04, 0.05); }); }, { trim: -3, gate: 150 }) },
     sounds: { strike: motor(104, 0.45) },
+    or: {
+      // Two paws that pull everybody close
+      gear: (g) => { for (const s of [-1, 1]) { g.save(); g.translate(20, s * 11); rr(g, -8, -4, 13, 8, 3.8, '#8a5528', '#2e1908', 1.1); for (const y of [-2.4, 0.2, 2.8]) path(g, [[4, y - 1.2], [8.4, y], [4, y + 1.2]], '#fff4dc', LINE, 0.7); g.restore(); } },
+      strike(r, p, marks, _hits, x, y) {
+        for (const m of marks.slice(0, 3)) {
+          chips(r, p, m);
+          // The closer, the more flies
+          const k = 1 - (Math.hypot(m.x - x, m.y - y) - HUG.near) / 40;
+          if (k > 0.2) { r.blood(m.x, m.y, p.face + rnd(-1, 1), 3, 300, 0xc01818); r.emit({ tex: r.atlas.ring, x: m.x, y: m.y, life: 0.14, size: 0.55, grow: -2.4, tint: 0xff6a5a, glow: true, alpha: 0.5 * Math.min(1, k) }); }
+        }
+      },
+      // The motor is right up against somebody
+      sounds: { strike: motor(74, 0.95) },
+    },
   },
   {
     // One blade on each side, as red as what they do
     art: (g) => { for (const s of [-1, 1]) { g.save(); g.translate(0, s * 7.2); for (let x = 16; x < 58; x += 6) path(g, [[x - 2.4, s * 2.6], [x + 2, s * 7.4], [x + 3, s * 2.6]], '#ffe0d8', '#4a0a0c', 0.9); path(g, [[54, -3], [64, 0], [54, 3]], '#ffe0d8', '#4a0a0c', 0.9); rr(g, 12, -3, 46, 6, 3, '#d8262c', '#4a0a0c', 1.2); rr(g, 18, -0.8, 34, 1.6, 0.8, '#ffb0a0', '', 0); g.restore(); } rr(g, -8, -2.2, 9, 4.4, 2, '#2a2e35'); rr(g, -4, -11, 21, 22, 4, '#1d1a24'); rr(g, 0, -4, 11, 8, 2, '#ff3a34', '', 0); rr(g, 8, -13, 3.4, 26, 1.7, '#d8c89a'); },
     trail: { tint: RED },
-    frame(r, _sim, p, _v, x, y, dt) {
+    frame(r, _sim, p, _v, x, y) {
       const slot = slotOf(p, 'chainsaw');
-      if (!waltzing(p, slot)) { exhaust(r, p, x, y, dt, revs(p.beat[slot])); return; }
+      if (!waltzing(p, slot)) return;
       // A disc of two blades. One still sees who is in it.
       const a = r.time * 24;
       for (const s of [0, Math.PI]) {
@@ -490,6 +587,8 @@ export const heavy: LevelLooks = {
   abilities: { ram, shockwave, dash, grenade },
   zones: { rubble },
   textures: {
+    tooth: [14, 16, (g) => path(g, [[-5, -5], [0, -3.6], [5, -5], [5.4, 0], [3.4, 6], [1, 1.6], [-1, 1.6], [-3.4, 6], [-5.4, 0]], '#ffffff', '#3a4658', 1.2)],
+    rock: [26, 26, (g) => { path(g, [[-10, -4], [-4, -10], [6, -9], [11, -1], [7, 9], [-3, 10], [-10, 5]], '#8d8478'); path(g, [[-6, -4], [-2, -7], [4, -6], [1, -1]], '#c4bbab', '', 0); }],
     headWedge: [24, 32, (g) => { path(g, [[-7, -14], [7, -14], [9, -8], [4, 0], [9, 8], [7, 14], [-7, 14], [-9, 8], [-4, 0], [-9, -8]], '#7e8a99'); path(g, [[-4, -12], [5, -12], [6, -8], [-5, -8]], '#c9d3de', '', 0); rr(g, -4, -3, 8, 6, 1, '#4a525e', undefined, 0.9); }],
     headAnvil: [26, 36, (g) => { rr(g, -9.5, -15, 19, 30, 3, '#3a3f4d'); for (const s of [-1, 1]) { rr(g, -9.5, s * 12.5 - 3.5, 19, 7, 2.4, '#ff8a30'); rr(g, -7, s * 13 - 1.4, 14, 2.8, 1, '#ffe0a0', '', 0); } rr(g, -5, -7, 6, 14, 1, '#6a7284', '', 0); }],
     headMeteor: [34, 34, (g) => { path(g, [[-13, -5], [-7, -13], [3, -14], [12, -8], [14, 2], [8, 12], [-3, 14], [-12, 8]], '#3a2a30'); g.lineWidth = 2.6; g.strokeStyle = '#ff7a2a'; g.beginPath(); g.moveTo(-8, -7); g.lineTo(-2, -2); g.lineTo(3, -9); g.moveTo(-2, -2); g.lineTo(-4, 8); g.moveTo(-2, -2); g.lineTo(8, 3); g.lineTo(6, 9); g.stroke(); circle(g, -2, -2, 2.8, '#ffe080'); }],

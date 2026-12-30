@@ -9,6 +9,7 @@ import { entryOf, hasForms } from '../../../src/sim/levels';
 import { PURPOSES } from '../../../src/sim/levels/types';
 import { PreviewScene, purposeOf } from '../../../src/sim/preview';
 import { FINAL } from '../../../src/sim/levels/pistol';
+import { SCARECROW } from '../../../src/sim/levels/undead';
 import { Sim } from '../../../src/sim/sim';
 import { climber, tierIn, wayTo } from '../../../src/sim/rung';
 
@@ -88,6 +89,9 @@ describe('The exact values', () => {
     expect(of('sword', 10)).toMatchObject({ [L.range]: ['94', '154'], [L.targets]: ['', '1'] });
     expect(of('wand', 10)[L.bosses]).toEqual(['', 'no effect']);
     expect(of('sword', 2)[L.arc]![1]).toBe('360°');
+    // Base knock 0 shows the plain push value instead of dividing by zero
+    expect(of('scythe', 10)[L.push]).toEqual(['', String(SCARECROW.knock)]);
+    expect(of('scythe', 3)[L.below]).toEqual(['', '15%']);
   });
 });
 

@@ -10,10 +10,10 @@ export const state = (page: Page) => page.evaluate(() => {
   };
 });
 
-/** Four simulated Xbox controllers, driven through window.pads. */
+/** Six simulated Xbox controllers, driven through window.pads. */
 export async function fakePads(page: Page, count = 0): Promise<void> {
   await page.addInitScript((n) => {
-    const pads = [0, 1, 2, 3].map((index) => ({
+    const pads = [0, 1, 2, 3, 4, 5].map((index) => ({
       index, id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0],
       buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
     }));
@@ -25,6 +25,8 @@ export async function fakePads(page: Page, count = 0): Promise<void> {
 
 /** Until the game has drawn a few frames */
 export const frames = (page: Page, n = 4) => page.evaluate((k) => new Promise<void>((done) => { const f = () => (k-- > 0 ? requestAnimationFrame(f) : done()); f(); }), n);
+/** The trigger fired just now, so the shop only takes it for new offers a moment after it has opened, see FIRED in src/shop.ts */
+export const settle = (page: Page) => page.waitForTimeout(700);
 /** Until no list is scrolling any more */
 export const calm = (page: Page) => page.evaluate(async () => {
   const at = () => [...document.querySelectorAll('.list, .slots, .page, .entries, .cards')].map((e) => e.scrollTop).join();
@@ -83,7 +85,7 @@ export const shot = async (page: Page, name: string) => { if (process.env.SHOTS)
 
 const inMode = (page: Page, ...modes: string[]) => expect.poll(async () => modes.includes((await state(page)).mode)).toBe(true);
 /** With a finger where there are only fingers, a click would make it a computer */
-async function hit(page: Page, selector: string): Promise<void> {
+export async function hit(page: Page, selector: string): Promise<void> {
   const e = page.locator(selector);
   if (await page.evaluate(() => document.body.classList.contains('touch'))) await e.tap(); else await e.click();
 }

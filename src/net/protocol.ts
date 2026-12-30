@@ -4,7 +4,7 @@
  */
 import type { BotSkill } from '../sim/bot';
 import type { Arena } from '../sim/arena';
-import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, WEAPONS, Z_BROOD, Z_EGG, Z_DIGGER, Z_LOOTER, isBoss, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
+import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, MAX_PLAYERS, WEAPONS, Z_BROOD, Z_EGG, Z_DIGGER, Z_LOOTER, isBoss, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
 import { rising, type Corpse } from '../sim/corpses';
 import { BARREL_KINDS, type BarrelKind } from '../sim/barrels';
 import { BROOD_DEEDS, furious } from '../sim/bosses/brood';
@@ -20,13 +20,9 @@ import type { HitKind } from '../sim/dealt';
 import type { Coin } from '../sim/coins';
 import { BTN_ALL, MODES, type BlockKind, type GameEvent, type GameSetup, type Mode, type Phase, type Player, type PlayerInput, type Sim } from '../sim/sim';
 
-/** The server sends a snapshot every n simulation ticks: 60 / 3 = 20 per second */
+/** In the shop the server sends a snapshot every n simulation ticks: 60 / 3 = 20 per second. In a fight it is up to every one of them, see Pace. */
 export const SNAPSHOT_TICKS = 3;
-export const MAX_PLAYERS = 4;
-export const CODE_LENGTH = 4;
-/** No letters that are easily mixed up */
-export const CODE_ALPHABET = 'ABCDEFGHJKLMNPRSTUVWXYZ';
-export const normalizeCode = (s: string) => [...s.toUpperCase()].filter((c) => CODE_ALPHABET.includes(c)).join('').slice(0, CODE_LENGTH);
+export { MAX_PLAYERS };
 
 /** A computer player as people have set it up */
 export interface BotChoice { char: CharacterId; skill: BotSkill }
@@ -88,7 +84,10 @@ export function readVisit(v: unknown): Visit | null {
 }
 
 /** Only with the lobby of Couchgames: taken: somebody else has this place, moved: the same people play on another page now */
-export type ErrorCode = 'notFound' | 'full' | 'version' | 'busy' | 'unreachable' | 'lost' | 'closed' | 'taken' | 'moved';
+const ERRORS = ['notFound', 'full', 'version', 'busy', 'unreachable', 'lost', 'closed', 'taken', 'moved', 'refused', 'idle'] as const;
+export type ErrorCode = (typeof ERRORS)[number];
+/** What a game says when it lets nobody in. In words that this page does not know: refused */
+export const reasonOf = (words: unknown): ErrorCode => ERRORS.find((e) => e === words) ?? 'refused';
 
 /** Statistics for the shop. They are finished by then, and only the players at the receiving screen get their own. */
 export type Statistics = Pick<Player, 'last' | 'total'>;
@@ -110,12 +109,14 @@ export type Seat = 'here' | 'remote' | 'away' | 'bot' | 'empty';
 /** A lobby seat that a person can still take */
 export const isOpen = (s: Seat): boolean => s === 'empty' || s === 'bot';
 
+/** What a device says about itself when it comes in, one entry for every player there */
+export interface Party { players: number; chars?: CharacterId[]; profiles?: Profile[] }
+
 export type ClientMessage =
-  | { t: 'create'; players: number; chars?: CharacterId[]; profiles?: Profile[]; build: string; hostScore?: number }
-  | { t: 'join'; code: string; players: number; chars?: CharacterId[]; profiles?: Profile[]; build: string; hostScore?: number }
-  | { t: 'resume'; token: string; build: string; hostScore?: number }
-  /** Out of the lobby of Couchgames: first of all, and whenever something about the group has changed. The browser sends it by itself. */
-  | ({ t: 'visit'; build: string } & Visit)
+  /** Out of the lobby of Couchgames, whenever something about the group has changed. The browser sends it by itself. */
+  | ({ t: 'visit' } & Visit)
+  /** The same, but nobody sits at this screen any more */
+  | { t: 'aside' }
   | { t: 'add'; char?: CharacterId; profile?: Profile }
   | { t: 'profile'; pid: number; profile: Profile }
   | { t: 'drop'; pid: number }
@@ -136,18 +137,18 @@ export type ClientMessage =
   /** This player has opened or closed their menu */
   | { t: 'pause'; pid: number; on: boolean }
   /** This player ends the pause of somebody else, which has to be open for a while */
-  | { t: 'continue'; pid: number }
-  | { t: 'leave' };
+  | { t: 'continue'; pid: number };
 
 /** continued: only for whoever had paused the game, pid is who ended that. others: pid has led everybody back to the lobby, to choose other characters */
 export type NoticeKind = 'joined' | 'left' | 'dropped' | 'returned' | 'continued' | 'others';
 
 export type ServerMessage =
-  | { t: 'room'; code: string; token: string }
+  /** Before everything that a device needs when it has come in, or when somebody else computes the game. asked: see Snapshot. back: it was away until now */
+  | { t: 'here'; asked: number; back: boolean }
   /** seats, chars, profiles and people by player id. people: who it is for the lobby of Couchgames, only in a room of a visit. own lists the player ids that belong to the receiver in the order of its devices */
   | { t: 'seats'; seats: Seat[]; chars: CharacterId[]; profiles: Profile[]; own: number[]; people?: (string | null)[]; running: boolean; settings: MatchSettings; host: boolean }
-  /** match: another one for every run, the same for everybody in it */
-  | { t: 'run'; match: string; seed: number; count: number; mode: Mode; rounds: number; friendlyFire: boolean; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
+  /** match: another one for every run, the same for everybody in it. run: the same in short, see Snapshot */
+  | { t: 'run'; match: string; run: number; seed: number; count: number; mode: Mode; rounds: number; friendlyFire: boolean; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
   | { t: 'player'; pid: number; s: SlowState }
   | { t: 'notice'; kind: NoticeKind; pid: number }
   | { t: 'error'; code: ErrorCode };
@@ -210,7 +211,8 @@ export function quantizeInput(i: PlayerInput): PlayerInput {
   return out;
 }
 
-export function encodeInput(seq: number, inputs: readonly PlayerInput[]): Uint8Array<ArrayBuffer> {
+/** seen: the frame of the newest snapshot here, of which the last eight bits are sent. So the server knows how far behind the line is. */
+export function encodeInput(seq: number, inputs: readonly PlayerInput[], seen = 0): Uint8Array<ArrayBuffer> {
   const w = new Writer();
   w.u32(seq);
   w.u8(inputs.length);
@@ -220,11 +222,12 @@ export function encodeInput(seq: number, inputs: readonly PlayerInput[]): Uint8A
     w.u8((i.buttons & BTN_ALL) | (aim ? AIM : 0));
     if (aim) { w.i8(q(i.ax!)); w.i8(q(i.ay!)); }
   }
+  w.u8(seen & 255);
   return w.bytes();
 }
 
 /** Returns null for malformed data. */
-export function decodeInput(data: Uint8Array): { seq: number; inputs: PlayerInput[] } | null {
+export function decodeInput(data: Uint8Array): { seq: number; inputs: PlayerInput[]; seen: number } | null {
   try {
     const r = new Reader(data), seq = r.u32(), n = r.u8(), inputs: PlayerInput[] = [];
     if (n > MAX_PLAYERS) return null;
@@ -233,7 +236,7 @@ export function decodeInput(data: Uint8Array): { seq: number; inputs: PlayerInpu
       if (b & AIM) { i.ax = r.i8() / 127; i.ay = r.i8() / 127; }
       inputs.push(i);
     }
-    return { seq, inputs };
+    return { seq, inputs, seen: r.u8() };
   } catch {
     return null;
   }
@@ -383,6 +386,8 @@ const RUNNING = 255;
 export interface Snapshot {
   /** Server time in ticks. Keeps running in the shop. */
   frame: number;
+  /** The last run has the number before it, modulo 256. A snapshot may overtake the message about a new run, or come after it. */
+  run: number;
   /** Last own input the server has used */
   ack: number;
   phase: Phase;
@@ -393,7 +398,7 @@ export interface Snapshot {
   /** Seconds left in the shop, or to decide at the goal */
   shopLeft: number;
   pause: Pause | null;
-  /** Pause messages of the receiver that the server has dealt with on this connection, modulo 256 */
+  /** Pause messages of the receiver that have been dealt with, modulo 256 */
   asked: number;
   players: FastState[];
   /** null: a run against zombies */
@@ -433,6 +438,7 @@ export interface Snapshot {
 
 export interface SnapshotInfo {
   frame: number;
+  run?: number;
   ack: number;
   shopLeft: number;
   pause: Pause | null;
@@ -461,7 +467,7 @@ const above = (sim: Sim, i: number): number =>
 export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Array<ArrayBuffer> {
   const { l, r, t, b } = info.area, inside = (x: number, y: number) => x > l && x < r && y > t && y < b;
   w.pos = 0;
-  w.u32(info.frame); w.u32(info.ack);
+  w.u32(info.frame); w.u8(info.run ?? 0); w.u32(info.ack);
   w.u8(PHASES.indexOf(sim.phase)); w.u16(sim.wave); w.u8(sim.endless ? 1 : 0); w.u16(Math.min(65535, sim.remaining)); w.f32(sim.time); w.u8(info.shopLeft);
   w.u8(info.pause ? info.pause.by : RUNNING); w.u8(info.pause ? info.pause.countdown : 0); w.u8(info.pause ? info.pause.wait : 0); w.u8(info.asked);
 
@@ -551,7 +557,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
 
 export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const r = new Reader(data);
-  const frame = r.u32(), ack = r.u32(), phase = PHASES[r.u8()]!, wave = r.u16(), endless = r.u8() === 1, remaining = r.u16(), time = r.f32(), shopLeft = r.u8();
+  const frame = r.u32(), run = r.u8(), ack = r.u32(), phase = PHASES[r.u8()]!, wave = r.u16(), endless = r.u8() === 1, remaining = r.u16(), time = r.f32(), shopLeft = r.u8();
   const by = r.u8(), countdown = r.u8(), wait = r.u8(), asked = r.u8();
   const players: FastState[] = [];
   for (let n = r.u8(); n > 0; n--) {
@@ -572,7 +578,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const arena = rounds ? { rounds, winner: r.i8(), t: r.f32(), x: r.coord(), y: r.coord(), wins: players.map(() => r.u8()) } : null;
   const zn = r.u16();
   const s: Snapshot = {
-    frame, ack, phase, wave, endless, remaining, time, shopLeft, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
+    frame, run, ack, phase, wave, endless, remaining, time, shopLeft, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
     zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zkind: new Uint8Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
     index: new Map(), boss: new Map(), digging: new Map(), elite: new Set(), wet: new Set(), shots: [], barrels: [], crates: [], finds: [], drop: null, generator: null, trophies: [], claim: 0, units: [], zones: [], clods: [], corpses: [], events: [],
   };

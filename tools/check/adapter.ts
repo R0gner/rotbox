@@ -1,0 +1,114 @@
+/**
+ * What `couchgames-check` needs to know about this game: how a recorded one goes on, which things are in the picture, and which limits
+ * they have. src/render/renderer.ts makes the picture as always, only that nobody draws it (pixi.ts). `npm run look`, tests/unit/steady.test.ts
+ */
+import './browser';
+import type { Happened, Limits, Moment, Play, Recording, Start, Subject } from 'couchgames-check/check';
+import { Renderer } from '../../src/render/renderer';
+import { Bots, createBot, type BotSkill } from '../../src/sim/bot';
+import type { CharacterId } from '../../src/sim/content';
+import { saveSim } from '../../src/sim/save';
+import { AIMS as LEAST, Sim, TICK, angleDiff, type GameEvent, type Mode, type PlayerInput } from '../../src/sim/sim';
+import arena from '../../tests/plays/arena.json';
+import boss from '../../tests/plays/boss.json';
+import late from '../../tests/plays/late.json';
+import shop from '../../tests/plays/shop.json';
+import { EXCEPTIONS } from './fine';
+import { Bullets, Happens } from './happens';
+import { Lens } from './lens';
+
+/** Computer players do everything, so there are no inputs: seed and setup are the whole game */
+interface Setup {
+  characters: CharacterId[]; skill: BotSkill; mode: Mode;
+  /** The first one. Later ones begin in the shop, with about as much money as somebody has by then. */
+  wave: number;
+  /** So many steps are over when it begins. Nobody looks at them, that is much quicker. */
+  skip: number;
+}
+/** Steps that somebody stands in the shop */
+const SHOPPING = 30;
+
+async function begin({ seed, setup, pictures }: Start): Promise<Play<never>> {
+  // The first one is somebody at this screen, the others are computer players of the rules
+  const { characters, skill, mode, wave, skip } = setup as Setup, sim = new Sim(seed, characters.length, { characters, mode }), bots = new Bots(seed), first = createBot(0, skill, seed);
+  for (const p of sim.players.slice(1)) p.cpu = skill;
+  if (mode === 'waves' && wave > 1) {
+    sim.wave = wave - 1;
+    for (const p of sim.players) p.money = 260 * wave;
+    sim.openShop();
+  }
+  let open = 0, acc = 0, cut = false, happens: Happens | null = null, events: GameEvent[] = [], happened: Happened[] = [];
+  /** What the first one is going to do in the next step: a hand is on its way there before the rules hear of it */
+  let next: PlayerInput | null = null;
+  const says = (): PlayerInput => (next ??= first.input(sim));
+  const step = (): void => {
+    if (sim.phase !== 'shop') { sim.step(bots.drive(sim, [says()])); next = null; }
+    else {
+      if (open++ < SHOPPING) return;
+      open = 0;
+      first.shop(sim); bots.shop(sim);
+    }
+    if (happens) {
+      cut ||= sim.events.some((e) => e.t === 'shop' || e.t === 'wave');
+      happened.push(...happens.after());
+      events.push(...sim.events);
+    }
+    sim.events = [];
+  };
+  for (let n = 0; n < skip; n++) step();
+  if (!pictures) return { step, state: () => ({ ...saveSim(sim), bots: bots.minds, first: first.mind }) };
+
+  const own = new Set([0]), renderer = await Renderer.create({ appendChild() {} } as unknown as HTMLElement, 'webgl'), bullets = new Bullets(sim), lens = new Lens(renderer, sim, bullets.of), { label } = renderer;
+  renderer.shakeOn = false;                         // an explosion shakes the whole picture, that is meant
+  renderer.focus = own;
+  renderer.reset(sim, seed);
+  // Like somebody with a mouse or a stick, see aimOf() in src/main.ts: it is known in every picture, and not only in every step
+  renderer.aims = (p, part) => {
+    if (p.id !== 0 || sim.phase === 'shop') return null;
+    const { mx, my, ax = mx, ay = my } = says();
+    return Math.hypot(ax, ay) > LEAST ? p.face + angleDiff(Math.atan2(ay, ax), p.face) * part : null;
+  };
+  happens = new Happens(sim, lens, bullets);
+  renderer.label = (...args) => { const before = lens.said(); label.apply(renderer, args); happened.push({ name: 'says', of: lens.said().filter((id) => !before.includes(id)) }); };
+  return {
+    step, state: () => sim,
+    // The same as advance() in src/main.ts
+    picture(seconds): Moment {
+      acc += seconds;
+      while (acc >= TICK - 1e-7) { acc -= TICK; step(); }
+      renderer.handle(events, sim);
+      lens.begin();
+      renderer.render(lens.sim, sim.phase === 'shop' ? 1 : acc / TICK, seconds);
+      const moment: Moment = { things: lens.things(own), events: happened, counts: lens.counts, cut };
+      events = []; happened = []; cut = false;
+      return moment;
+    },
+  };
+}
+
+/** The camera follows whoever sits at this screen, everybody else may leave the picture */
+const LEAVES: Limits = { outside: Infinity };
+/** Of what is so small nobody sees less than a pixel */
+const SMALL: Limits = { ...LEAVES, back: 1 };
+/** None of the plays has to have one */
+const RARE: Limits = { ...LEAVES, rare: true };
+/** Whoever aims looks there at once, with a mouse, a stick and a finger */
+const AIMS: Limits = { jumpTurn: 360 };
+
+const subject: Subject<never> = {
+  name: 'rotbox', step: 1000 * TICK, begin,
+  plays: { late, boss, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
+  kinds: {
+    camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
+    // It sways a little with the body
+    weapon: { ...LEAVES, ...AIMS, backTurn: 2 },
+    zombie: SMALL, boss: LEAVES, egg: LEAVES, spit: LEAVES,
+    // They sway while they walk
+    helper: { ...LEAVES, backTurn: 2 },
+    structure: LEAVES, bullet: SMALL, grenade: SMALL, barrel: LEAVES, crate: LEAVES, find: LEAVES, coin: LEAVES, ground: LEAVES, number: LEAVES,
+    clod: RARE, present: RARE, field: RARE,
+  },
+  counts: { effects: 2200, pieces: 4000 },
+  exceptions: EXCEPTIONS,
+};
+export default subject;

@@ -9,7 +9,7 @@ import {
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
-  cratePower, isPrize, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
+  cratePower, isPrize, BARRELS, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId, DAWNS, SPITTER,
 } from './content';
 import type { BotSkill } from './bot';
 import { labDuel, labHit, labStep, opposes, type Lab } from './lab';
@@ -44,15 +44,16 @@ import { mourn, replayOf, rulesOf, stepCarried } from './levels';
 import { calms, lightFeet, paceAt } from './levels/bullettime';
 import { spotted } from './levels/guns';
 import { glides, sprint } from './levels/hunt';
-import { COOKED, COOKED_FUSE, COOKED_SPEED, pinOf } from './levels/heavy';
+import { COOKED, COOKED_FUSE, COOKED_SPEED, pinOf, toothless } from './levels/heavy';
 import { inTheAir } from './levels/springplate';
 import { rallied, sheltered } from './levels/shields';
 import { LOPPED } from './levels/blades';
-import { prick } from './levels/thrown';
 import { CHILL, stepDue, stepStatus } from './levels/toolbox';
 import { STORMING, type Due, type Strike } from './levels/types';
 
 export const TICK = 1 / 60;
+/** In `zlos`: somebody in the dark, who sees nobody. Otherwise 1 is a clear line to the prey, 0 none. */
+const UNSEEN = 2;
 export const MAX_ZOMBIES = 2600;
 export const MAX_BULLETS = 1600;
 export const PLAYER_RADIUS = 14;
@@ -221,6 +222,7 @@ export interface Player {
   ey: number;
 }
 
+export interface Before { face: number; air: number; roll: number; reload: number; reload2: number; storm: number }
 export interface EnemyShot { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; life: number; damage: number }
 export interface Grenade { x: number; y: number; px: number; py: number; vx: number; vy: number; t: number; power: number; owner: number; mode?: number }
 /** Only for the statistics. by: who set up the powder keg, or hit the barrel last. keg: made by an ability */
@@ -364,6 +366,11 @@ export class Sim {
   lab: Lab | null = null;
   /** Set when players fight each other over a number of rounds, see arena.ts */
   arena: Arena | null = null;
+  /**
+   * What the picture needs of the step before to blend between two of them, one for each player: where they looked, and the seconds a hop,
+   * a roll, loading and a bullet storm had left. No rule reads it, and it is neither sent nor saved. null: there was none, e.g. for somebody else online, who is blended already.
+   */
+  readonly before: (Before | null)[] = [];
   /**
    * Set on online clients. The server decides everything there; the local copy only predicts its own players
    * and animates bullets, grenades and coins. Nothing takes damage and nobody gets paid.
@@ -620,8 +627,8 @@ export class Sim {
       p.buttons = BTN_ALL;
     }
     planGenerator(this);
-    // A few explosive barrels as a tactical element
-    while (this.barrels.length < barrelsBeside(this)) {
+    // A few explosive barrels as a tactical element. On a field without places for them there are fewer
+    for (let tries = 0; tries < BARRELS.tries && this.barrels.length < barrelsBeside(this); tries++) {
       const c = this.rng.int(2, COLS - 3), r = this.rng.int(2, ROWS - 3), x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
       if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => Math.hypot(p.x - x, p.y - y) < 170) || posts(this).some((o) => Math.hypot(o.x - x, o.y - y) < GENERATOR.room)) continue;
       this.barrels.push({ x, y, hp: 12, kind: drawBarrel(this) });
@@ -735,12 +742,14 @@ export class Sim {
     if (p.aside && inp.buttons & BOTH) inp = { ...inp, buttons: (inp.buttons & ~BOTH) | BTN_PRIMARY };
     p.px = p.x;
     p.py = p.y;
+    const was = this.before[p.id] ??= { face: 0, air: 0, roll: 0, reload: 0, reload2: 0, storm: 0 };
+    was.face = p.face; was.air = airTime(p); was.roll = p.roll; was.reload = p.reload; was.reload2 = p.reload2; was.storm = p.storm;
     let { mx, my } = inp;
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
     p.moving = len > 0.05;
     const ax = inp.ax ?? mx, ay = inp.ay ?? my;
-    if (Math.hypot(ax, ay) > 0.2 && (p.dash <= 0 || glides(p) < 1) && p.ram <= 0 && !tumbling(p)) p.face = Math.atan2(ay, ax);
+    if (Math.hypot(ax, ay) > AIMS && turns(p)) p.face = Math.atan2(ay, ax);
     const walk = p.moving ? Math.atan2(my, mx) : p.face;
     if (!moving(p)) p.dashA = walk; // a dash, roll or ram follows the feet, not the eyes
 
@@ -1020,7 +1029,6 @@ export class Sim {
       const target = { x: this.zx[i]!, y: this.zy[i]!, face: this.zrot[i]!, r: ZOMBIES[this.ztype[i]!]!.radius, factor: BACKSTAB.factor };
       const full = dmg * (crit ? 2 : 1) * (KITS[p.char]?.melee?.(this, p, def, target, dmg * (crit ? 2 : 1)) ?? 1) * (cut?.(i) ?? 1);
       this.hurtZombie(i, full, Math.cos(a) * push, Math.sin(a) * push, p.id, crit, false, source);
-      if (def.cat === 'blade') prick(this, p, i);
       hits++;
     });
     if (this.replica) return hits;
@@ -1184,7 +1192,6 @@ export class Sim {
     }
     KITS[p.char]?.used?.(this, p, id, tier);
     rules.used?.(this, p, tier, pow);
-    if (!slot && !this.replica) for (const n of [0, 1] as const) rulesOf(p.weapons[n].id, rungOf(p.weapons[n])).dodged?.(this, p, n);
     // Where it began: a jump ends somewhere else
     this.events.push({ t: 'ability', player: p.id, id, x, y, strength: id === 'grenade' ? windupStrength(p) : 0 });
     return true;
@@ -1304,7 +1311,8 @@ export class Sim {
 
   // ── Zombies ──────────────────────────────────────────────────────
 
-  private buildHash(): void {
+  /** Who is near whom. Every step does it, and whoever has just loaded a game: computer players look around before the first step. */
+  buildHash(): void {
     const { cellStart, cellItems, zcell, zx, zy, zn } = this;
     cellStart.fill(0);
     for (let i = 0; i < zn; i++) {
@@ -1413,7 +1421,8 @@ export class Sim {
     const base = (this.spawnTotal / waveSpawnSeconds(this.wave)) * (1 + this.omen.rush / 100);
     const surge = 1 + 0.7 * Math.sin(this.phaseT * 0.55 - 1);
     this.spawnAcc += TICK * base * surge * (this.zn < 6 * crowdOf(this.omen) ? 2.5 : 1);
-    while (this.spawnAcc >= 1 && this.toSpawn > 0 && this.zn < 2000) {
+    // Never more at once than fit on the field, even if there is no place for any of them
+    for (let tries = 0; tries < MAX_ZOMBIES && this.spawnAcc >= 1 && this.toSpawn > 0 && this.zn < 2000; tries++) {
       this.spawnAcc--;
       const at = this.spawnPoint(300);
       if (!at) continue;
@@ -1449,7 +1458,8 @@ export class Sim {
       if (frozen && !flying) { zkx[i] = zky[i] = 0; if (!below) zstate[i] = 0; continue; }
       const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * bites[type]!;
       let x = zx[i]!, y = zy[i]!;
-      const runs = type === Z_LOOTER, blind = nights.length > 0 && nights.some((n) => Math.hypot(n.x - x, n.y - y) < n.r);
+      const runs = type === Z_LOOTER, was = zlos[i] === UNSEEN && !runs, edge = was ? DAWNS : 0, blind = nights.length > 0 && nights.some((n) => Math.hypot(n.x - x, n.y - y) < n.r + edge);
+      if (!runs && blind !== was) zlos[i] = blind ? UNSEEN : 0;
       let tp: Player | Unit | null = null, td = 1e9;
       for (const p of this.players) {
         if (runs || blind || !visible(p)) continue;
@@ -1504,9 +1514,11 @@ export class Sim {
             if (!zlos[i]) break;
             // The more furious, the closer they come: otherwise the last one could keep away from short weapons forever
             const shy = 1 - fury;
-            const near = td < 210 * shy;
+            // Backs off for a while, not for one step whenever somebody is an inch too close
+            const near = td < (zt[i]! > 0 ? SPITTER.back : SPITTER.near) * shy;
+            zt[i] = near ? 1 : 0;
             if (near) { dx = -dx; dy = -dy; sp *= 0.8; }
-            if (!near && td < 300 * shy) sp = 0;
+            if (!near && td < SPITTER.far * shy) sp = 0;
             if (zcd[i]! <= 0 && td < 460) {
               zcd[i] = this.rng.range(2, 3);
               this.spit(x, y, Math.atan2(tp.y - y, tp.x - x), 255, def.damage * dmgScale);
@@ -1554,7 +1566,7 @@ export class Sim {
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
-        if (td < reach && !afraid && type !== Z_DIGGER && !furious(this, i) && 'char' in tp) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y, -1, { most: mostBlow(type) });
+        if (td < reach && !afraid && type !== Z_DIGGER && !furious(this, i) && 'char' in tp && !toothless(this, i)) this.hurtPlayer(tp, def.damage * dmgScale * pace * (zstate[i] === 2 ? 1.5 : 1) * (this.zlop[i] ? LOPPED : 1), x, y, -1, { most: mostBlow(type) });
         if (td < reach - 3 && !afraid && zstate[i] !== 2) { vx *= 0.1; vy *= 0.1; }
       }
       // Nobody to be seen: they look around for whoever was just there
@@ -1710,7 +1722,7 @@ export class Sim {
       const flame = this.bflame[i] === 1, blast = this.bblast[i]!;
       const def = shotDef(this.bsource[i]!, this.blevel[i]!), rules = rulesOf(SOURCES[this.bsource[i]!]!, this.blevel[i]!);
       const boomerang = !!def?.returns, bulk = rules.bulk?.(this.bmode[i]!) ?? 0, once = boomerang || bulk > 0;
-      const hitR = flame ? 7 + 16 * (1 - this.blife[i]! / this.bmax[i]!) : boomerang ? 20 : bulk || (def?.girth ?? 5);
+      const hitR = flame ? 7 + 16 * (1 - this.blife[i]! / this.bmax[i]!) : boomerang ? def.girth ?? 20 : bulk || (def?.girth ?? 5);
       const back = boomerang && this.bmax[i]! - this.blife[i]! >= wayOut(def);
       const thrower = this.players[this.bowner[i]!];
       if (back && thrower?.alive) {
@@ -1793,6 +1805,12 @@ export class Sim {
   private goOff(i: number, blast: number, def: WeaponDef | undefined): boolean {
     if (def?.burst) return burstShot(this, i, def);
     return !!blast && this.explode(this.bx[i]!, this.by[i]!, blast, this.bdmg[i]!, this.bowner[i]!, false, this.bsource[i]!);
+  }
+
+  /** Whether bullet i does something where its way ends whatever happens on it: it goes off, comes down or sticks in the ground. For the picture: the others are just gone. */
+  lands(i: number): boolean {
+    const def = shotDef(this.bsource[i]!, this.blevel[i]!);
+    return this.bblast[i]! > 0 || !!def && (!!def.burst || !!def.lob || def.cat === 'bow');
   }
 
   private isArrow(i: number): boolean {
@@ -2372,6 +2390,12 @@ export interface Aim { gun?: Held; angle?: number; side?: number; widen?: number
 
 /** In the air part of a dive roll, before getting up */
 export const tumbling = (p: Player): boolean => p.roll > ROLL.recovery;
+/** Whoever pushes a stick less than that aims nowhere */
+export const AIMS = 0.2;
+/** They look where they aim, right away */
+export const turns = (p: Player): boolean => (p.dash <= 0 || glides(p) < 1) && p.ram <= 0 && !tumbling(p);
+/** Seconds that somebody who hops stays in the air */
+export const airTime = (p: Player): number => (hopping(p) ? Math.max(p.fly, p.form) : 0);
 
 export function angleDiff(a: number, b: number): number {
   const d = (a - b) % (Math.PI * 2);

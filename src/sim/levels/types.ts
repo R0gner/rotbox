@@ -109,8 +109,6 @@ export interface WeaponRules extends ShieldRules, RushRules {
   due?: ((sim: Sim, d: Due) => void) | null;
   /** Factor on the walking speed while it is in the hand. Only from the player: also part of the prediction. */
   stride?: ((p: Player, slot: 0 | 1) => number) | null;
-  /** Its owner has just used the ability of the first key. Server and local games only. */
-  dodged?: ((sim: Sim, p: Player, slot: 0 | 1) => void) | null;
   /** A step of reloading is done. full: the last one. had: rounds in it before */
   loaded?: ((sim: Sim, p: Player, slot: 0 | 1, full: boolean, had: number) => void) | null;
   /** How many times as fast it attacks right now. Only from the player: also part of the prediction. */
@@ -261,13 +259,15 @@ export interface Facts {
   /**
    * Every so many attacks, or the occasion: the last round of a magazine, reloading, every second reload, the first shot after a full reload, a kill,
    * a hit, no hit, most of a shot in the same one, letting go at the right moment, walking, walking backwards,
-   * standing still. With a shield: a perfect block, letting go of it, and the moment it breaks
+   * standing still, somebody who burns already. With a shield: a perfect block, letting go of it, and the moment it breaks
    */
-  often?: number | 'last' | 'reload' | 'second' | 'loaded' | 'kill' | 'hit' | 'miss' | 'full' | 'moment' | 'walking' | 'back' | 'still' | 'perfect' | 'letgo' | 'breaks';
+  often?: number | 'last' | 'reload' | 'second' | 'loaded' | 'kill' | 'hit' | 'miss' | 'full' | 'moment' | 'walking' | 'back' | 'still' | 'perfect' | 'letgo' | 'breaks' | 'burning';
   /** Every so many hits on the same one */
   same?: number;
   /** Every so many blocks */
   blocks?: number;
+  /** Every so many kills */
+  kills?: number;
   /** Every so many full draws */
   draws?: number;
   /** It begins after so many attacks in a row */
@@ -292,12 +292,16 @@ export interface Facts {
   extra?: readonly [times: number, share: number];
   /** Damage of something that is no share of an attack, as in WEAPONS: the level, the wave and the strength of whoever holds it come on top */
   deals?: number | readonly [times: number, damage: number];
+  /** Fire: damage per second like that of `deals`, and for how many seconds */
+  burns?: readonly [dps: number, seconds: number];
   /** More with every hit, that is at most, and at the end of the way */
   grows?: number;
   most?: number;
   far?: number;
   /** Whoever it hits takes so much more from everybody */
   weak?: number;
+  /** Below this share of health */
+  below?: number;
   /** How many times it goes on to somebody else, and with the last round */
   passes?: number;
   passesLast?: number;

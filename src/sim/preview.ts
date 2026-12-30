@@ -3,7 +3,7 @@
  * drawn by hand. What a form shows follows from its purpose, `preview` of its entry in src/sim/levels changes that. No DOM and no Pixi in here,
  * the drawing is in src/previews.ts.
  */
-import { BASE_STATS, DEFAULT_CHARACTER, ZOMBIES, Z_BRUTE, Z_WALKER, levelPower, weapon, weaponAt, type CharacterId, type WeaponId } from './content';
+import { BASE_STATS, DEFAULT_CHARACTER, ZOMBIES, ZONES, Z_BRUTE, Z_WALKER, levelPower, shockOf, trapPower, weapon, weaponAt, type CharacterId, type WeaponId } from './content';
 import { shieldOf } from './kits/shield';
 import { clearEnemies, openLab } from './lab';
 import { entryOf } from './levels';
@@ -21,7 +21,7 @@ const USUAL: Record<Purpose, Preview> = {
   many: { who: 'crowd' }, one: { who: 'big' }, reach: { who: 'row' }, safe: { who: 'around' }, speed: { who: 'crowd' }, moment: { who: 'big' }, move: { who: 'crowd', walks: true },
 };
 const sceneOf = (id: WeaponId, rung: number): Required<Preview> => {
-  const purpose = purposeOf(id, rung), near = ({ melee: 62, shield: 44 } as Partial<Record<string, number>>)[weapon(id).kind] ?? 130;
+  const purpose = purposeOf(id, rung), near = ({ melee: 62, shield: 44, tool: id === 'trap' ? 48 : 110 } as Partial<Record<string, number>>)[weapon(id).kind] ?? 130;
   return { who: 'crowd', far: near, seconds: 2.4, after: 0, rounds: 0, walks: false, ahead: false, guard: 'taps', sturdy: 0, ...(purpose && USUAL[purpose]), ...entryOf(id, rung)?.preview };
 };
 
@@ -53,6 +53,7 @@ export class PreviewScene {
   /** Bits of Strike.mode that belong to this level */
   private readonly bits: number;
   private readonly shield: boolean;
+  private readonly tool: boolean;
 
   constructor(readonly id: WeaponId, readonly rung: number, char: CharacterId = DEFAULT_CHARACTER) {
     const { sim } = this, tier = tierIn(rung);
@@ -62,8 +63,9 @@ export class PreviewScene {
     sim.map.solid.fill(0);
     // A shield shows nothing without somebody who bites it, and only a knight can raise one
     this.shield = weapon(id).kind === 'shield';
+    this.tool = weapon(id).kind === 'tool';
     sim.god = !this.shield;
-    sim.players[0]!.char = this.shield ? 'knight' : char;
+    sim.players[0]!.char = this.shield ? 'knight' : id === 'trap' ? 'builder' : id === 'defib' ? 'medic' : char;
     this.begin();
     // It hardly differs from one time to the next, so once is enough to know when to look
     const seen = new Map<string, number>([['any', Math.round(this.steps / 2)]]);
@@ -110,8 +112,8 @@ export class PreviewScene {
   private place(x: number, y: number): void {
     const { sim, scene, id, rung } = this, d = weaponAt(id, rung), big = scene.who === 'big';
     // Behind a shield they have to live until they have bitten a few times, although the sword of the other hand strikes back
-    const hit = d.damage * levelPower(id, rung) * (d.pellets ?? 1);
-    const harm = this.shield ? weapon('sword').damage * GUARD.sturdy : hit / (d.cooldown + (d.draw ?? 0));
+    const hit = this.tool ? (id === 'trap' ? ZONES.spikes.damage * trapPower(rung) * 1.4 : shockOf(rung).damage) : d.damage * levelPower(id, rung) * (d.pellets ?? 1);
+    const harm = this.shield ? weapon('sword').damage * GUARD.sturdy : this.tool ? hit : hit / (d.cooldown + (d.draw ?? 0));
     const hp = big ? harm * scene.seconds * LASTS.big : scene.sturdy ? hit * (scene.sturdy + 0.5) : harm * LASTS.small;
     for (const [dx, dy] of PLACES[scene.who](scene.far)) {
       sim.spawnZombie(big ? Z_BRUTE : Z_WALKER, x + dx, y + dy, 0);
@@ -128,6 +130,8 @@ export class PreviewScene {
   private trigger(): number {
     const { p, id, rung } = this;
     if (this.shield) return (this.at - this.blocked < GUARD.answers ? BTN_PRIMARY : 0) | (this.raises() ? BTN_SECONDARY : 0);
+    // Tools act on a fresh press rather than a held button
+    if (this.tool) return this.at % 12 === 1 ? BTN_PRIMARY : 0;
     if (!weaponAt(id, rung).draw) return BTN_PRIMARY;
     if (p.charge >= 1) this.held++; else this.held = 0;
     return this.held > 5 ? 0 : BTN_PRIMARY;

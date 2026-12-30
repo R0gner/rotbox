@@ -8,7 +8,7 @@ let errors: string[] = [];
 test.beforeEach(() => { errors = []; });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const A = 0, B = 1, DOWN = 13;
+const A = 0, B = 1, X = 2, Y = 3, DOWN = 13;
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
 const tap = async (page: Page, ...keys: string[]) => { for (const k of keys) { await page.keyboard.press(k, { delay: 60 }); await frames(page); } };
 const taken = (page: Page) => page.locator('#slots .slot.on');
@@ -41,18 +41,29 @@ test('pressing the same button twice starts a game, whatever somebody plays with
   }
 });
 
-test('the others join at the cards, back gives up one seat after the other, the last one closes the screen', async ({ page }) => {
+test('the others join at the cards, back asks each of them in their own card, the last one closes the screen', async ({ page }) => {
   await open(page, '/?seed=5', 2);
   await press(page, 0, A);
   await mode(page).toBe('setup');
   await press(page, 1, A);
   await tap(page, 'Space');
   await expect(taken(page)).toHaveCount(3);
+  // Pressing back twice changes nothing, and neither does confirming: staying comes first
+  const question = page.locator('#slots .leaving');
   await tap(page, 'Escape');
+  await expect(question).toHaveText(/^Give up your seat\?.*Space\s*Stay\s*C\s*Give up the seat$/);
+  await press(page, 0, 15); // the others go on meanwhile
+  await expect(taken(page).first().locator('strong')).not.toHaveText('All-Rounder');
+  await tap(page, 'Escape');
+  await expect(question).toHaveCount(0);
+  for (const [back, stay] of [[X, A], [B, B], [X, 9]] as const) { await press(page, 1, back); await expect(question).toHaveCount(1); await press(page, 1, stay); await expect(question).toHaveCount(0); }
+  await expect(taken(page)).toHaveCount(3);
+  await mode(page).toBe('setup');
+  await tap(page, 'Escape', 'KeyC');
   await expect(taken(page)).toHaveCount(2);
   await mode(page).toBe('setup');
   await page.waitForTimeout(2500); // right after somebody has come back does nothing, that might be a mistake
-  await press(page, 0, B);
+  await press(page, 0, X); await press(page, 0, Y);
   await expect(taken(page)).toHaveCount(1);
   await mode(page).toBe('setup');
   await press(page, 1, B);
@@ -63,9 +74,10 @@ test('the others join at the cards, back gives up one seat after the other, the 
   await expect(taken(page)).toHaveCount(1);
 });
 
-test('the entry and the button in the corner go back for everybody, and nobody is left over', async ({ page }) => {
+test('the entry goes back for everybody, the button in the corner asks first, and nobody is left over', async ({ page }) => {
   await open(page, '/?seed=5', 1);
-  for (const leave of [() => page.locator('#close').click(), () => go(page, 'Back')]) {
+  const corner = async () => { await page.locator('#close').click(); await mode(page).toBe('ask'); await expect(page.locator('#askList .cur')).toHaveText('Stay'); await go(page, 'Main menu'); };
+  for (const leave of [corner, () => go(page, 'Back')]) {
     await seats(page);
     await press(page, 0, A);
     await expect(taken(page)).toHaveCount(2);
@@ -117,6 +129,7 @@ test('Escape on the title starts nothing and picks nothing', async ({ page }) =>
 });
 
 test('an invitation: one press joins, whatever somebody plays with', async ({ page, browser }) => {
+  test.setTimeout(120_000); // three browsers one after the other, on a busy machine as well
   await open(page, '/');
   await createOnline(page);
   const { code } = await state(page);
@@ -129,7 +142,8 @@ test('an invitation: one press joins, whatever somebody plays with', async ({ pa
     await mode(guest).toBe('lobby');
     expect((await state(guest)).own, `guest ${n}`).toHaveLength(1);
     await guest.context().close();
-    await expect(page.locator('#lobbySeats .slot.on')).toHaveCount(1);
+    // The place waits for a moment, the page might only be loading again
+    await expect(page.locator('#lobbySeats .slot.on')).toHaveCount(1, { timeout: 20_000 });
   }
 });
 

@@ -58,6 +58,9 @@
 /* Two people at one tablet have to know which bar is whose */
 .touchplay .pl:not(.far) .bar { border-left: 4px solid var(--c); }
 .touchplay #players .pl.far { flex: 0 0 62px; }
+/* Four or five others share the line of three */
+.touchplay #players:has(> .pl:nth-child(5)) { column-gap: 4px; .far { flex-basis: 47px; } .far .bar { flex-basis: 45px; } .far .top b { max-width: 45px; } .far .top:has(.mate > *) b { max-width: 30px; } }
+.touchplay #players:has(> .pl:nth-child(6)) { .far { flex-basis: 36px; } .far .bar { flex-basis: 35px; } .far .top b { max-width: 35px; } .far .top:has(.mate > *) b { max-width: 20px; } }
 .touchplay .pl.far .top { flex-wrap: wrap; gap: 1px 3px; line-height: 13px; }
 .touchplay .pl.far .top b { flex: 0 1 auto; max-width: 46px; }
 .touchplay .pl.far .mate { display: flex; --icon: 12px; color: #fff; }

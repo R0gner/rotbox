@@ -83,11 +83,11 @@ export interface Strike {
   left?: boolean;
 }
 
-/** turn: full turns the weapon has made at the end, so that it can go on round the back instead of returning the way it came. spin: the same for the whole body. */
-export function strike(rest: Readonly<Pose>, s: { end: number; lands: number; trail: readonly [number, number]; turn?: number; spin?: number }, keys: readonly (readonly [t: number, p: Partial<Pose>])[]): Strike {
+/** turn: full turns the weapon has made at the end, so that it can go on round the back instead of returning the way it came. spin: the same for the whole body. from: where it begins if not in the rest pose. */
+export function strike(rest: Readonly<Pose>, s: { end: number; lands: number; trail: readonly [number, number]; turn?: number; spin?: number; from?: Partial<Pose> }, keys: readonly (readonly [t: number, p: Partial<Pose>])[]): Strike {
   const last = { ...rest, a: rest.a + (s.turn ?? 0) * Math.PI * 2, twist: rest.twist + (s.spin ?? 0) * Math.PI * 2 };
   const curves = Object.fromEntries(KEYS.map((k) => [k, curve([
-    [0, rest[k]], ...keys.flatMap(([t, p]) => (p[k] === undefined ? [] : [[t, p[k]] as const])), [s.end, last[k]],
+    [0, s.from?.[k] ?? rest[k]], ...keys.flatMap(([t, p]) => (p[k] === undefined ? [] : [[t, p[k]] as const])), [s.end, last[k]],
   ])])) as Record<keyof Pose, Curve>;
   return { curves, end: s.end, lands: s.lands, trail: s.trail };
 }
@@ -114,6 +114,8 @@ interface Move {
   pace: number;
   /** Taken in turns while attacks follow each other closely */
   strikes: readonly Strike[];
+  /** For attacks less than `under` seconds apart, which flow into each other without going back to the rest pose: from the right, and from the left where the one before may have ended */
+  flow?: { under: number; strikes: readonly [Strike, Strike] };
   trail: TrailStyle;
 }
 
@@ -154,6 +156,16 @@ const RAKE: readonly (readonly [number, Partial<Pose>])[] = [
   [0.12, { x: 13, y: 3, a: -0.9, twist: -0.25, lean: 4, step: 2 }],
 ];
 
+/** The chicken on its way round, and where it is when the next round begins right away */
+const BEHIND: Partial<Pose> = { x: 14, y: -9, a: -1.2, len: 0.95, lift: 0.4, twist: -0.4, lean: 1, step: 1 };
+const ROUND: readonly (readonly [number, Partial<Pose>])[] = [
+  [0.045, { x: 29, y: 1, a: 0, len: 1.04, lift: 0.1, twist: 0, lean: 8, step: 6 }],
+  [0.075, { x: 21, y: 13, a: 1.05, len: 1, lift: 0.3, twist: 0.45, lean: 5 }],
+  [0.13, { x: 9, y: 18, a: 2.3, len: 0.85, lift: 0.8, twist: 0.5, lean: 1 }],
+  [0.22, { x: 5, y: 5, a: 3.9, len: 0.7, lift: 1, twist: 0.05, lean: -2, step: 2 }],
+  [0.33, { ...BEHIND, a: -1.2 + Math.PI * 2 }],
+];
+
 const MOVES: Record<Exclude<MeleeId, 'chainsaw'>, Move> = {
   // Whirled around by its feet, once all the way round
   chicken: {
@@ -165,6 +177,11 @@ const MOVES: Record<Exclude<MeleeId, 'chainsaw'>, Move> = {
       [0.13, { x: 9, y: 18, a: 2.3, len: 0.85, lift: 0.8, twist: 0.5, lean: 1 }],
       [0.22, { x: 5, y: 5, a: 3.9, len: 0.7, lift: 1, twist: 0.05, lean: -2, step: 2 }],
     ])],
+    // Round and round without a stop in between
+    flow: { under: 0.25, strikes: [
+      strike(CHICKEN, { end: 0.52, lands: 0.045, trail: [0.004, 0.082], turn: 1 }, [[0.02, { x: 19, y: -9, a: -0.98, len: 1, lift: 0.3, twist: -0.4, lean: 4 }], ...ROUND]),
+      strike(CHICKEN, { end: 0.52, lands: 0.045, trail: [0.004, 0.082], turn: 1, from: BEHIND }, ROUND),
+    ] },
   },
   bat: {
     rest: BAT, pace: 0.8, trail: { look: 'bat', from: 16, to: 46, keep: 0.08, alpha: 0.6 },
@@ -197,6 +214,18 @@ const MOVES: Record<Exclude<MeleeId, 'chainsaw'>, Move> = {
         [0.105, { x: 15, y: 18, a: 1.5, len: 0.95, twist: 0.5, lean: 3, fx: 9, fy: -13 }],
       ]),
     ],
+    flow: { under: 0.1045, strikes: [
+      strike(MACHETE, { end: 0.5, lands: 0.06, trail: [0.012, 0.15] }, [
+        [0.06, { x: 22, y: 3, a: 0, len: 1.02, lift: 0.2, twist: -0.1, lean: 6, fx: 5, fy: -14, step: 6 }],
+        [0.17, { x: 22, y: -8, a: -1.2, len: 1, twist: -0.5 }],
+        [0.3, { x: 22, y: -8, a: -1.2, len: 1, lift: 0.2, twist: -0.5, lean: 6, fx: 5, fy: -14, step: 6 }],
+      ]),
+      strike(MACHETE, { end: 0.5, lands: 0.06, trail: [0.012, 0.15], from: { x: 22, y: -8, a: -1.2, len: 1, lift: 0.2, twist: -0.5, lean: 6, fx: 5, fy: -14, step: 6 } }, [
+        [0.06, { x: 22, y: 3, a: 0, len: 1.02, lift: 0.2, twist: 0, lean: 6 }],
+        [0.17, { x: 22, y: 14, a: 1.2, len: 1, twist: 0.35 }],
+        [0.3, { x: 22, y: 14, a: 1.2, len: 1, lift: 0.2, twist: 0.35, lean: 6, fx: 5, fy: -14, step: 6 }],
+      ]),
+    ] },
   },
   sledge: {
     rest: SLEDGE, pace: 0.9, trail: { look: 'smear', from: 50, to: 68, keep: 0.05, alpha: 0.5 },
@@ -324,7 +353,7 @@ export interface Motion {
   /** Seconds since the last attack, and how much faster than normal it is played */
   t: number;
   rate: number;
-  /** Which of the strikes, or one that only this level of the weapon has */
+  /** Which of the strikes, or another one: one that only this level of the weapon has, or one that flows into the next */
   turn: number;
   own: Strike | null;
   /** What this level of the weapon changes about the trail */
@@ -404,15 +433,19 @@ function take(m: Motion, id: WeaponId, gun?: Readonly<Pose>): void {
   if (isMelee(before) || !gun) leave(m, CHANGE, gun);
 }
 
+/** Attacks so quick after each other that nobody goes back to the rest pose in between */
+export const flows = (id: WeaponId, interval: number): boolean => isMelee(id) && id !== 'chainsaw' && interval < (MOVES[id].flow?.under ?? 0);
+
 /** The player attacks. interval: seconds until they can do it again. busy: the left hand holds something else, a shield. own: a strike that only this level of the weapon has */
 export function attack(m: Motion, id: WeaponId, interval: number, busy = false, own: Strike | null = null): void {
   if (!isMelee(id)) return;
   if (m.weapon !== id) take(m, id);
   if (id === 'chainsaw') { m.hold = Math.max(0.12, interval * 1.6); return; }
-  const { pace, strikes } = MOVES[id];
+  const { pace, strikes, flow } = MOVES[id];
   m.turn = m.t < interval * SERIES ? (m.turn + 1) % strikes.length : 0;
   if (busy && strikes[m.turn]!.left) m.turn = 0;
-  m.own = own;
+  // Nobody winds up when there is no time for it: from the side where the weapon is by now
+  m.own = own ?? (flow && flows(id, interval) ? flow.strikes[m.pose.y < 0 ? 1 : 0] : null);
   m.rate = Math.min(MAX_RATE, Math.max(1, pace / interval));
   m.t = 0;
   leave(m, CHAIN);

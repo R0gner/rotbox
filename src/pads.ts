@@ -63,7 +63,7 @@ const OWN: Partial<Record<Model, Partial<LabelsOf>>> = {
   dualsense: { Back: 'Create' }, // the one of the PlayStation 5 has another name for the button at the left
   // Held sideways, as Chrome reports them. SL and SR are the shoulder buttons then
   joyconLeft: { A: 'ArrowLeft', B: 'ArrowDown', X: 'ArrowUp', Y: 'ArrowRight', LB: 'SL', RB: 'SR', Back: 'L', Start: '−', Home: 'Capture' },
-  joyconRight: { A: 'A', B: 'X', X: 'B', Y: 'Y', LB: 'SL', RB: 'SR', Back: 'R', Start: '+' },
+  joyconRight: { A: 'A', B: 'X', X: 'B', Y: 'Y', LB: 'SL', RB: 'SR', Back: 'R', Start: '+', L3: 'R3' }, // reported as the left stick, but it is the right one of the pair
 };
 /** What a single Joy-Con does not have */
 const NOT_THERE: Partial<Record<Model, readonly PadButton[]>> = {
@@ -224,9 +224,6 @@ export function profileOf(p: RawPad, pref: PadPref = {}): Profile {
     missing: (same && NOT_THERE[known.model]) || [],
   };
 }
-
-/** On a Nintendo console the right button confirms and the lower one goes back, people press them without looking */
-export const inMenus = (family: Family, k: PadKey): PadKey => (family !== 'nintendo' ? k : k === 'A' ? 'B' : k === 'B' ? 'A' : k);
 
 // ── Reading ────────────────────────────────────────────────────────
 

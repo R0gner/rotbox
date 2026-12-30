@@ -1,17 +1,26 @@
-/** Bat, sledgehammer, chainsaw, ram, shockwave, dash and grenade. See docs/levels.md. */
+/**
+ * Bat, sledgehammer, chainsaw, ram, shockwave, dash and grenade. See docs/levels.md.
+ *
+ * What the weapons count stands in p.beat of their slot, every level with bits of its own (beatOf):
+ *   bat      III swings since the last home run. IV swings since the last ball
+ *   sledge   IV blows since the last meteor
+ *   chainsaw III how much longer it runs faster. IV kills, and from the third one on what is left of the waltz
+ */
 import { halt } from '../bosses/digger';
-import { DUEL, RAM, SHOCKWAVE, THROW, ZONES, Z_BRUTE, Z_EGG, isBig, isBoss, isLoose, abilityPower, byTier, grenadeRadius, type AbilityId, type WeaponId } from '../content';
+import { DUEL, RAM, SHOCKWAVE, THROW, ZONES, Z_BRUTE, Z_EGG, isBoss, isLoose, abilityPower, byTier, grenadeRadius, type AbilityId, type WeaponId } from '../content';
 import { foes } from '../duel';
 import { PLAYER_RADIUS, TICK, angleDiff, type Grenade, type Player, type Sim } from '../sim';
+import { formAt, rungOf } from '../rung';
 import { SOURCE } from '../tally';
 import { addUnit, addZone, nearest } from '../units';
 import { rulesOf } from '.';
-import { MOST, daze, hurl, shoot, show, splash, strip, toss } from './toolbox';
+import { MOST, SHAKEN } from './limits';
+import { beatOf, daze, hurl, setBeat, shoot, show, splash, strip, toss, usual } from './toolbox';
 import type { AbilityLevels, Strike, WeaponLevels } from './types';
 
 /** Kinds of the form events. The jumps of the ball of a grand slam are ball + 1 to 5. */
-export const BAT = { clash: 1, fly: 2, ball: 2 } as const;
-export const SLEDGE = { crack: 1, anvil: 2, shadow: 3, impact: 4 } as const;
+export const BAT = { clash: 1, fly: 2, ball: 2, tooth: 8, rush: 9 } as const;
+export const SLEDGE = { crack: 1, nut: 2, shadow: 3, impact: 4, splat: 5, tee: 6 } as const;
 export const SAW = { rev: 1, waltz: 2 } as const;
 export const RAMMED = { heap: 1, quake: 2, gear: 3, boom: 4 } as const;
 export const SHOCK = { after: 1, fall: 2, fault: 3, broken: 4, step: 5 } as const;
@@ -51,64 +60,108 @@ function next(sim: Sim, p: Player, x: number, y: number, range: number, met: Rea
 }
 /** What a swing does, before luck and whatever cut() says */
 const blow = (s: Strike): number => s.sim.damageOf(s.p, s.def.damage * s.boost * s.power, 'melee');
+/** The same without what a special swing of level III adds */
+const plain = (s: Strike, more: number): number => blow(s) / more;
+/** What levels II and III show counts as theirs on every later level too, otherwise the small picture of IV would wait for it */
+export const own = (rung: number, level: 2 | 3): number => level | (rung & (level === 2 ? 8 : 24));
+
+interface Met { z: number; id: number; x: number; y: number }
+const swings = new WeakMap<Strike, Met[]>();
+/** Whom this swing has hit, in this order. Several levels may ask, everybody is in there once. */
+const metBy = (s: Strike): Met[] => swings.get(s) ?? swings.set(s, []).get(s)!;
+function note(s: Strike, z: number): number {
+  const all = metBy(s), id = s.sim.zid[z]!;
+  if (!s.sim.replica && all.at(-1)?.id !== id) all.push({ z, id, x: s.sim.zx[z]!, y: s.sim.zy[z]! });
+  return 1;
+}
+/** Every so many swings something is special. It is ready while the swing before it is over, see full(). */
+const every = (level: 3 | 4, n: number, bit: number) => (s: Strike): void => {
+  const beat = beatOf(s.p, s.slot, level) + 1;
+  setBeat(s.p, s.slot, level, beat >= n ? 0 : beat);
+  if (beat >= n) s.mode |= bit;
+};
 
 // ── Bat ──────────────────────────────────────────────────────────
 
-/** Mode of a home run */
-export const HOMER = 1;
-/** p.beat of its slot. swing: what every swing adds, rest: every tick without one. Full: the next one is a home run */
-const WINDUP = { full: 240, swing: 60, rest: 4 };
-export const windup = (beat: number): number => Math.min(1, beat / WINDUP.full);
-/** Whoever is knocked away: how many of a swing count, how far they get and how long that takes, share of the damage for whom they hit */
-const SLUG = { most: 4, far: 75, seconds: 0.2, r: 12, damage: 0.5, knock: 200, hits: 1 };
-const HOME = { damage: 2.5, duel: 1.5, far: 400, seconds: 0.45, hits: 6 };
+/** Bits of Strike.mode: a home run, and a swing that sends off the ball */
+export const HOMER = 4, BALL = 16;
+/** Whoever is knocked away: how many of a swing count, how far they get and how long that takes, share of the damage for whom they hit. duel: factor on the push */
+const SLUG = { most: 4, far: 75, seconds: 0.2, r: 12, damage: 0.5, knock: 200, duel: 1.8 };
+/** Tooth Fairy: seconds without a bite. duel: share on top, and how long whoever plays is stopped */
+export const GUMS = { seconds: 0.6, duel: 0.2, stun: 0.4 };
+export const HOME = { every: 5, damage: 2.5, duel: 1.5, far: 400, seconds: 0.45 };
+/** Rush Hour: how much faster the next swing comes for everybody who was hit. duel: for the only one there is */
+export const RUSH = { each: 0.1, most: 0.5, duel: 0.25 };
 /** Every jump of the ball hits harder than the one before */
-const SLAM = { most: 5, first: 260, next: 180, damage: 0.7, more: 1.2, leg: 0.1, knock: 160, duel: 0.4 };
+const SLAM = { every: 5, most: 5, first: 260, next: 180, damage: 1.4, more: 1.2, leg: 0.1, knock: 160, duel: 0.4 };
+/** The next swing is a home run (level 3), or it sends off the ball (level 4) */
+export const windup = (p: Player, slot: 0 | 1, level: 3 | 4): boolean =>
+  p.weapons[slot].tier >= level && (level > 3 || !formAt(rungOf(p.weapons[slot]), 3)) && beatOf(p, slot, level) >= (level > 3 ? SLAM : HOME).every - 1;
 
-/** Somebody on their way through the air. Dead or alive, the others feel it. */
-interface Body { x: number; y: number; vx: number; vy: number; until: number; tick: number; dmg: number; left: number; met: Set<number> }
+/** Somebody on their way through the air. Dead or alive, the next one feels it. */
+interface Body { x: number; y: number; vx: number; vy: number; until: number; tick: number; dmg: number; met: Set<number> }
 const bodies = new WeakMap<Player, Body[]>();
-/** Whom the swing that is going on has hit. Only for the length of one attack(). */
-let struck: { id: number; x: number; y: number }[] = [];
-
-function note(s: Strike, z: number): number {
-  if (s.sim.replica) return 1;
-  // The first one of a home run flies right out of the field, unless it is a boss
-  if (s.mode === HOMER && !struck.length) hurl(s.sim, z, Math.cos(s.p.face) * HOME.far, Math.sin(s.p.face) * HOME.far, HOME.seconds, s.p.id, 0);
-  struck.push({ id: s.sim.zid[z]!, x: s.sim.zx[z]!, y: s.sim.zy[z]! });
-  return 1;
-}
 function send(s: Strike): void {
-  const { sim, p } = s, hit = struck;
-  struck = [];
+  const { sim, p } = s, hit = metBy(s);
   if (sim.replica || !hit.length) return;
-  const met = new Set(hit.map((h) => h.id)), list = bodies.get(p) ?? bodies.set(p, []).get(p)!, dmg = blow(s) * SLUG.damage;
-  hit.slice(0, SLUG.most).forEach((h, n) => {
-    const homer = s.mode === HOMER && !n, a = homer ? p.face : Math.atan2(h.y - p.y, h.x - p.x), { far, seconds, hits } = homer ? HOME : SLUG, v = far / seconds;
-    list.push({ x: h.x, y: h.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, until: sim.tick + Math.round(seconds / TICK), tick: sim.tick, dmg, left: hits, met });
-    if (homer) show(sim, 'bat', s.tier, BAT.fly, { x: h.x, y: h.y, a, player: p.id });
-  });
+  const met = new Set(hit.map((h) => h.id)), list = bodies.get(p) ?? bodies.set(p, []).get(p)!, dmg = blow(s) * SLUG.damage, v = SLUG.far / SLUG.seconds;
+  for (const h of hit.slice(0, SLUG.most)) {
+    const a = Math.atan2(h.y - p.y, h.x - p.x);
+    list.push({ x: h.x, y: h.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, until: sim.tick + Math.round(SLUG.seconds / TICK), tick: sim.tick, dmg, met });
+  }
 }
 function stepBodies(sim: Sim, p: Player, slot: 0 | 1): void {
-  const list = bodies.get(p), { tier } = p.weapons[slot];
+  const list = bodies.get(p);
   if (!list?.length || sim.replica) return;
+  const tier = own(rungOf(p.weapons[slot]), 2);
   bodies.set(p, list.filter((b) => {
     if (b.tick === sim.tick) return true;
     b.tick = sim.tick; b.x += b.vx * TICK; b.y += b.vy * TICK;
     if (sim.map.isSolid(b.x, b.y) || sim.map.isBlocked(b.x, b.y)) return false;
     const a = Math.atan2(b.vy, b.vx);
+    let flies = true;
     sim.forNear(b.x, b.y, SLUG.r, (z) => {
-      if (b.left <= 0 || sim.zhp[z]! <= 0 || b.met.has(sim.zid[z]!)) return;
-      b.left--; b.met.add(sim.zid[z]!);
+      if (!flies || sim.zhp[z]! <= 0 || b.met.has(sim.zid[z]!)) return;
+      flies = false; b.met.add(sim.zid[z]!);
       show(sim, 'bat', tier, BAT.clash, { x: sim.zx[z]!, y: sim.zy[z]!, a, player: p.id });
       sim.hurtZombie(z, b.dmg, Math.cos(a) * SLUG.knock, Math.sin(a) * SLUG.knock, p.id, false, false, SOURCE.bat);
     });
-    return b.left > 0 && sim.tick < b.until;
+    return flies && sim.tick < b.until;
   }));
 }
-function windUp(sim: Sim, p: Player, slot: 0 | 1): void {
-  stepBodies(sim, p, slot);
-  if (p.weaponCd[slot] <= 0 && p.beat[slot] < WINDUP.full) p.beat[slot] = Math.min(WINDUP.full, p.beat[slot] + WINDUP.rest);
+
+/** Who has lost their teeth, by id, and until which tick. For a moment only, so saves do without. */
+const gums = new WeakMap<Sim, Map<number, number>>();
+/** Zombie z cannot bite right now */
+export const toothless = (sim: Sim, z: number): boolean => (gums.get(sim)?.get(sim.zid[z]!) ?? 0) > sim.tick;
+function knockOut(s: Strike, z: number): number {
+  const { sim } = s;
+  if (sim.replica) return 1;
+  const all = gums.get(sim) ?? gums.set(sim, new Map()).get(sim)!, seconds = GUMS.seconds * (isBoss(sim.ztype[z]!) ? SHAKEN.boss : 1);
+  if (!toothless(sim, z)) show(sim, 'bat', own(s.tier, 2), BAT.tooth, { x: sim.zx[z]!, y: sim.zy[z]!, a: s.p.face, player: s.p.id });
+  if (all.size > 300) for (const [id, until] of all) if (until <= sim.tick) all.delete(id);
+  all.set(sim.zid[z]!, sim.tick + Math.round(seconds / TICK));
+  return 1;
+}
+
+/** The opponents a swing has reached in the arena, where cut() is not asked */
+export function rivals(s: Strike, reach: number): Player[] {
+  const { sim, p } = s, half = s.def.arc! / 2;
+  return sim.players.filter((o) => {
+    const d = Math.hypot(o.x - p.x, o.y - p.y);
+    return o.alive && foes(o, p) && d <= reach + PLAYER_RADIUS * 2 && (d <= 34 || Math.abs(angleDiff(Math.atan2(o.y - p.y, o.x - p.x), p.face)) <= half) && !sim.map.walled(p.x, p.y, o.x, o.y);
+  });
+}
+
+/** The first one of a home run flies right out of the field, unless it is a boss */
+const flown = new WeakSet<Strike>();
+function outOfThePark(s: Strike, z: number): number {
+  const { sim, p } = s;
+  if (sim.replica || !(s.mode & HOMER) || flown.has(s)) return 1;
+  flown.add(s);
+  show(sim, 'bat', own(s.tier, 3), BAT.fly, { x: sim.zx[z]!, y: sim.zy[z]!, a: p.face, player: p.id });
+  hurl(sim, z, Math.cos(p.face) * HOME.far, Math.sin(p.face) * HOME.far, HOME.seconds, p.id, 0);
+  return 1;
 }
 /** The ball of light on its way from one to the next */
 function jump(sim: Sim, p: Player, tier: number, x: number, y: number, dmg: number, n: number, met: Set<number>): void {
@@ -127,28 +180,31 @@ function jump(sim: Sim, p: Player, tier: number, x: number, y: number, dmg: numb
 
 // ── Sledgehammer ─────────────────────────────────────────────────
 
-/** Mode of a blow that calls a meteor */
-export const METEOR = 1;
+/** Bit of Strike.mode: a blow that calls a meteor. DRIVEN is the rock of a tee time. */
+export const METEOR = 16, DRIVEN = 2;
 /** Ahead of the blow. every: so many ticks between two looks at who steps on it. damage: share of the blow */
-export const CRACK = { long: 140, half: 20, seconds: 2, most: 3, every: 6, stun: 0.6, damage: 0.12 };
-const ANVIL = { more: 1.6 };
-/** p.beat of its slot: how hot the head is. A blow that hits heats it, one on somebody who is stunned twice as much. */
-const HEAT = 4;
-export const METEORS = { min: 70, far: 220, ahead: 150, cone: 0.7, delay: 0.4, r: 92, damage: 0.9, knock: 260, air: 0.7, duel: 0.5 };
-export const heat = (beat: number): number => Math.min(1, beat / HEAT);
+export const CRACK = { from: 30, long: 140, half: 20, seconds: 2, most: 3, every: 6, stun: 0.6, damage: 0.12 };
+/** The rock starts where the blow ends, so hardly anybody gets both. damage: share of the blow */
+export const TEE = { from: 116, range: 272, speed: 700, damage: 0.4, knock: 120, pierce: 3 };
+/** How much harder the closest one is hit */
+export const NUT = { damage: 1.6, duel: 1.25 };
+/** Who dies to a blow bursts: so many of a blow, how far, share of the blow. duel: how much further it reaches */
+export const MELON = { most: 4, r: 85, damage: 0.35, knock: 90, duel: 1.25 };
+export const METEORS = { every: 5, min: 70, far: 220, ahead: 150, cone: 0.7, delay: 0.4, r: 92, damage: 0.9, knock: 260, air: 0.7, duel: 0.5 };
+/** How hot the head is, 1: the next blow calls the meteor */
+export const heat = (p: Player, slot: 0 | 1): number => (p.weapons[slot].tier < 4 ? 0 : beatOf(p, slot, 4) / (METEORS.every - 1));
 
 interface Crack { x: number; y: number; a: number; until: number; tick: number; dmg: number; met: Set<number> }
 const cracks = new WeakMap<Player, Crack[]>();
 function split(s: Strike): void {
-  const { sim, p } = s, x = p.x + Math.cos(p.face) * 30, y = p.y + Math.sin(p.face) * 30;
-  show(sim, 'sledge', s.tier, SLEDGE.crack, { x, y, a: p.face, player: p.id, seen: true });
+  const { sim, p } = s, x = p.x + Math.cos(p.face) * CRACK.from, y = p.y + Math.sin(p.face) * CRACK.from;
+  show(sim, 'sledge', own(s.tier, 2), SLEDGE.crack, { x, y, a: p.face, player: p.id, seen: true });
   if (sim.replica) return;
   const list = cracks.get(p) ?? cracks.set(p, []).get(p)!;
   if (list.length >= CRACK.most) list.shift();
   list.push({ x, y, a: p.face, until: sim.tick + Math.round(CRACK.seconds / TICK), tick: sim.tick, dmg: blow(s) * CRACK.damage, met: new Set() });
 }
 function trip(sim: Sim, p: Player): void {
-  runDue(sim, p);
   const list = cracks.get(p);
   if (!list?.length || sim.replica || sim.tick % CRACK.every) return;
   cracks.set(p, list.filter((c) => {
@@ -157,20 +213,42 @@ function trip(sim: Sim, p: Player): void {
     return sim.tick < c.until;
   }));
 }
-/** Zombies that lie on the anvil: they stay where they are. Only for the length of one attack(). */
-let held: number[] = [];
-function forge(s: Strike, z: number): number {
-  if (s.sim.zstun[z]! <= 0 && s.sim.zair[z]! <= 0) return 1;
-  held.push(z);
-  return ANVIL.more;
+function drive(s: Strike): void {
+  const { sim, p } = s, cx = Math.cos(p.face), cy = Math.sin(p.face);
+  if (sim.map.walled(p.x, p.y, p.x + cx * TEE.from, p.y + cy * TEE.from)) return;
+  show(sim, 'sledge', own(s.tier, 2), SLEDGE.tee, { x: p.x + cx * TEE.from, y: p.y + cy * TEE.from, a: p.face, player: p.id, seen: true });
+  shoot(sim, { of: 'sledge', tier: s.tier, by: p.id, x: p.x + cx * TEE.from, y: p.y + cy * TEE.from, a: p.face, speed: TEE.speed, range: TEE.range, dmg: blow(s) * TEE.damage, knock: TEE.knock, pierce: TEE.pierce, mode: DRIVEN });
 }
-function keep(s: Strike): number {
-  const { sim, p } = s, n = held.length;
-  if (!sim.replica) for (const z of held) sim.zkx[z] = sim.zky[z] = 0;
-  if (n) show(sim, 'sledge', s.tier, SLEDGE.anvil, { x: p.x + Math.cos(p.face) * 62, y: p.y + Math.sin(p.face) * 62, a: p.face, n, player: p.id });
-  held = [];
-  split(s);
-  return n;
+
+/** Whom the blow is meant for: the closest one it reaches. -1: nobody */
+const nuts = new WeakMap<Strike, number>();
+function crackNut(s: Strike, z: number): number {
+  const { sim, p, def } = s;
+  let first = nuts.get(s);
+  if (first === undefined) {
+    let near = Infinity;
+    first = -1;
+    sim.forNear(p.x, p.y, def.range! + PLAYER_RADIUS, (i, d) => {
+      const off = Math.abs(angleDiff(Math.atan2(sim.zy[i]! - p.y, sim.zx[i]! - p.x), p.face));
+      if (d >= near || sim.zhp[i]! <= 0 || (d > 34 && off > def.arc! / 2) || sim.map.walled(p.x, p.y, sim.zx[i]!, sim.zy[i]!)) return;
+      near = d; first = i;
+    });
+    nuts.set(s, first);
+  }
+  if (first !== z) return 1;
+  show(sim, 'sledge', own(s.tier, 3), SLEDGE.nut, { x: sim.zx[z]!, y: sim.zy[z]!, a: p.face, player: p.id });
+  return NUT.damage;
+}
+/** Whoever the blow has killed. What bursts out of them makes nobody else burst. */
+function spatter(s: Strike): void {
+  const { sim, p } = s;
+  if (sim.replica) return;
+  const dmg = blow(s) * MELON.damage;
+  // hurtZombie leaves the dead at their place until the end of the tick
+  for (const { x, y, id } of metBy(s).filter((m) => sim.zid[m.z] === m.id && sim.zhp[m.z]! <= 0).slice(0, MELON.most)) {
+    show(sim, 'sledge', own(s.tier, 3), SLEDGE.splat, { x, y, a: p.face, player: p.id });
+    splash(sim, { of: 'sledge', by: p.id, x, y, r: MELON.r, dmg, fade: 0.3, knock: MELON.knock, skip: id });
+  }
 }
 /** Where one looks: the closest one there, otherwise the ground ahead */
 function aimed(sim: Sim, p: Player): { x: number; y: number } {
@@ -197,52 +275,40 @@ function meteor(s: Strike): void {
 
 // ── Chainsaw ─────────────────────────────────────────────────────
 
-/** Mode of a turn of the waltz */
-export const WALTZ = 1;
-const BITE = { most: 3, spinning: 5, seconds: 0.18 };
-/**
- * p.beat of its slot: how often it is revved up, times 64, and what is left of that in steps of two ticks. The third gear of
- * level IV is the waltz. saw: so many seconds in somebody big count like a kill. pull: speed for its owner, every bite
- */
-const REVS = { most: 3, seconds: 2, faster: 0.12, pull: 16, saw: 1.2, waltz: 1 };
-const STEP = 64;
-export const revs = (beat: number): number => beat >> 6;
-export const waltzing = (p: Player, slot: 0 | 1): boolean => p.weapons[slot].id === 'chainsaw' && p.weapons[slot].tier >= 4 && revs(p.beat[slot]) >= REVS.most;
+/** Bit of Strike.mode: a turn of the waltz */
+export const WALTZ = 16;
+/** How many it holds, and for how long after every bite of the chain */
+const BITE = { most: 3, seconds: 0.18 };
+/** The long blade */
+const NECK = { range: 104 };
+/** Ticks per step of what is left of it: five bits have to be enough for two seconds */
+const GAS = { seconds: 2, faster: 1.3, step: 4 };
+/** How much harder whoever is right at the body is cut, from there on it gets less up to the tip. duel: share on top of a bite, within so much of the range */
+export const HUG = { more: 0.8, near: 30, duel: 0.4, close: 0.5 };
+/** Kills until it begins, how long it lasts, ticks per step, and how much further it reaches meanwhile */
+const DANCE = { kills: 3, seconds: 1, step: 3, further: 10 };
+export const racing = (p: Player, slot: 0 | 1): boolean => p.weapons[slot].tier >= 3 && !formAt(rungOf(p.weapons[slot]), 3) && beatOf(p, slot, 3) > 0;
+/** beat of level IV: kills up to here, and from DANCE.kills on what is left of the waltz */
+export const waltzing = (p: Player, slot: 0 | 1): boolean => p.weapons[slot].tier >= 4 && beatOf(p, slot, 4) >= DANCE.kills;
 
-let gripped = 0;
+const gripped = new WeakMap<Strike, number>();
 function grip(s: Strike, z: number): number {
-  const { sim } = s, big = isBig(sim.ztype[z]!);
+  const n = gripped.get(s) ?? 0;
   // A boss is too strong to be held
-  if (!isBoss(sim.ztype[z]!) && gripped++ < (s.mode === WALTZ ? BITE.spinning : BITE.most)) daze(sim, z, BITE.seconds);
-  if (big && s.tier >= 3) labour(s);
+  if (isBoss(s.sim.ztype[z]!) || n >= BITE.most) return 1;
+  gripped.set(s, n + 1);
+  daze(s.sim, z, BITE.seconds);
   return 1;
 }
-/** How long it has been in somebody big. Only the server counts. */
-const labours = new WeakMap<Player, number>();
-function labour(s: Strike): void {
-  if (s.sim.replica) return;
-  const t = (labours.get(s.p) ?? 0) + s.def.cooldown;
-  labours.set(s.p, t >= REVS.saw ? 0 : t);
-  if (t >= REVS.saw) rev(s.sim, s.p, s.slot);
-}
 function rev(sim: Sim, p: Player, slot: 0 | 1): void {
-  const { tier } = p.weapons[slot];
-  if (waltzing(p, slot)) return;
-  const n = Math.min(REVS.most, revs(p.beat[slot]) + 1), waltz = tier >= 4 && n === REVS.most, before = revs(p.beat[slot]);
-  p.beat[slot] = n * STEP + Math.round((waltz ? REVS.waltz : REVS.seconds) / TICK / 2);
-  if (n > before) show(sim, 'chainsaw', tier, waltz ? SAW.waltz : SAW.rev, { x: p.x, y: p.y, a: p.face, n, player: p.id });
+  if (!racing(p, slot)) show(sim, 'chainsaw', own(rungOf(p.weapons[slot]), 3), SAW.rev, { x: p.x, y: p.y, a: p.face, player: p.id });
+  setBeat(p, slot, 3, Math.round(GAS.seconds / TICK / GAS.step));
 }
-function coolDown(sim: Sim, p: Player, slot: 0 | 1): void {
-  const beat = p.beat[slot];
-  if (!beat || sim.tick & 1) return;
-  p.beat[slot] = beat % STEP <= 1 ? 0 : beat - 1;
-}
-function throttle(s: Strike): void {
-  const { p, slot } = s, n = revs(p.beat[slot]);
-  if (!n) return;
-  p.weaponCd[slot] *= 1 - REVS.faster * n;
-  p.kx += Math.cos(p.face) * REVS.pull * n;
-  p.ky += Math.sin(p.face) * REVS.pull * n;
+/** Its owner has killed somebody with it, or with something else while sawing */
+const sawing = (p: Player, slot: 0 | 1, by: number): boolean => by === p.id && p.active === slot && p.using > 0;
+function hug(s: Strike, z: number): number {
+  const { sim, p, def } = s, d = Math.hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y);
+  return 1 + HUG.more * Math.min(1, Math.max(0, 1 - (d - HUG.near) / (def.range! + PLAYER_RADIUS - HUG.near)));
 }
 
 // ── Ram ──────────────────────────────────────────────────────────
@@ -560,58 +626,127 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   bat: {
     levels: [
       {},
-      { power: 1.29, cut: note, swung: send, carried: stepBodies },
       {
-        power: 1.33,
-        attack(s) {
-          const beat = s.p.beat[s.slot];
-          s.mode = beat >= WINDUP.full ? HOMER : 0;
-          s.p.beat[s.slot] = s.mode ? 0 : Math.min(WINDUP.full, beat + WINDUP.swing);
+        purpose: 'many', facts: { shares: SLUG.damage, targets: SLUG.most, reach: SLUG.far }, duel: { shares: null, targets: null, reach: null, push: SLUG.duel },
+        power: 1.29, cut: note, swung: send, carried: stepBodies,
+        // Nobody stands behind the only opponent there is
+        shape(s) { if (s.sim.arena) s.def.knock *= SLUG.duel; },
+        or: {
+          purpose: 'safe', facts: { often: 'hit', lasts: GUMS.seconds, bosses: GUMS.seconds * SHAKEN.boss }, duel: { lasts: null, extra: [1, GUMS.duel], stun: GUMS.stun },
+          power: 1.22, cut: knockOut,
+          swung(s) {
+            const { sim, p } = s;
+            if (sim.replica || !sim.arena) return;
+            for (const o of rivals(s, s.def.range!)) {
+              sim.strike(o, p.id, blow(s) * GUMS.duel, p.x, p.y, { source: SOURCE.bat, stun: GUMS.stun });
+              show(sim, 'bat', own(s.tier, 2), BAT.tooth, { x: o.x, y: o.y, a: p.face, player: p.id });
+            }
+          },
         },
-        shape(s) { if (s.mode === HOMER) { s.boost *= s.sim.arena ? HOME.duel : HOME.damage; s.def.knock *= 1.4; } },
-        carried: windUp,
       },
       {
-        power: 1.54,
-        swung(s, hits) {
-          const at = struck[0], met = new Set(struck.map((h) => h.id));
-          send(s);
-          if (s.mode === HOMER && hits && !s.sim.replica) jump(s.sim, s.p, s.tier, at?.x ?? s.p.x, at?.y ?? s.p.y, blow(s) * SLAM.damage, 1, met);
+        purpose: 'one', preview: { after: 3 }, facts: { often: HOME.every, hit: HOME.damage }, duel: { hit: HOME.duel },
+        power: [1.36, 1.29],
+        attack: every(3, HOME.every, HOMER),
+        shape(s) { if (s.mode & HOMER) { s.boost *= s.sim.arena ? HOME.duel : HOME.damage; s.def.knock *= 1.4; } },
+        cut: outOfThePark,
+        or: {
+          purpose: 'speed', facts: { often: 'hit', rate: 1 + RUSH.most, grows: RUSH.each }, duel: { rate: 1 + RUSH.duel, grows: null },
+          power: [1.42, 1.32],
+          swung(s, hits) {
+            if (!hits) return;
+            s.p.weaponCd[s.slot] /= 1 + (s.sim.arena ? RUSH.duel : Math.min(RUSH.most, hits * RUSH.each));
+            if (hits > 1 || s.sim.arena) show(s.sim, 'bat', own(s.tier, 3), BAT.rush, { x: s.p.x, y: s.p.y, a: s.p.face, n: hits, player: s.p.id });
+          },
         },
-        carried(sim, p, slot) { runDue(sim, p); windUp(sim, p, slot); },
+      },
+      {
+        purpose: 'many', preview: { after: 3 }, facts: { often: SLAM.every, extra: [1, SLAM.damage], grows: SLAM.more - 1, targets: SLAM.most }, duel: { extra: [1, SLAM.damage * SLAM.duel], grows: null, targets: null },
+        power: [1.52, 1.52, 1.64, 1.6],
+        attack: every(4, SLAM.every, BALL),
+        cut: note,
+        swung(s) {
+          const { sim, p } = s, [at = p] = metBy(s);
+          if (s.mode & BALL && !sim.replica) jump(sim, p, s.tier, at.x, at.y, plain(s, s.mode & HOMER ? (sim.arena ? HOME.duel : HOME.damage) : 1) * SLAM.damage, 1, new Set(metBy(s).map((h) => h.id)));
+        },
+        carried: runDue,
       },
     ],
   },
   sledge: {
     levels: [
       {},
-      { power: 1.29, swung: split, carried: trip },
-      { power: 1.62, cut: forge, swung: (s) => { keep(s); } },
       {
-        power: 1.75,
-        attack(s) { s.mode = s.p.beat[s.slot] >= HEAT ? METEOR : 0; },
-        swung(s, hits) {
-          const anvil = keep(s);
-          if (s.mode === METEOR) { s.p.beat[s.slot] = 0; meteor(s); return; }
-          if (hits) s.p.beat[s.slot] = Math.min(HEAT, s.p.beat[s.slot] + (anvil ? 2 : 1));
+        purpose: 'safe', facts: { often: 1, stun: CRACK.stun, reach: CRACK.from + CRACK.long, lasts: CRACK.seconds, bosses: CRACK.stun * SHAKEN.boss },
+        power: 1.29, swung: split, carried: trip,
+        or: {
+          purpose: 'reach', facts: { often: 1, extra: [1, TEE.damage], reach: TEE.from + TEE.range, targets: TEE.pierce + 1 },
+          power: 1.08, stats: { girth: 16 }, swung: drive,
         },
+      },
+      {
+        purpose: 'one', facts: { hit: NUT.damage, targets: 1 }, duel: { hit: NUT.duel, targets: null },
+        power: [1.33, 1.13],
+        shape(s) { if (s.sim.arena) s.boost *= NUT.duel; },
+        cut: crackNut,
+        or: {
+          purpose: 'many', facts: { often: 'kill', extra: [1, MELON.damage], radius: MELON.r, targets: MOST }, duel: { often: null, extra: null, radius: null, targets: null, range: MELON.duel },
+          power: [1.38, 1.18],
+          // Nobody dies more than once there, so the splashes reach a little further instead
+          shape(s) { if (s.sim.arena) s.def.range! *= MELON.duel; },
+          cut: note, swung: spatter,
+        },
+      },
+      {
+        purpose: 'many', preview: { after: 3 },
+        facts: { often: METEORS.every, extra: [1, METEORS.damage], reach: METEORS.far, radius: METEORS.r, stun: METEORS.air, bosses: METEORS.air * SHAKEN.boss }, duel: { extra: [1, METEORS.damage * METEORS.duel] },
+        power: [1.42, 1.24, 1.52, 1.28],
+        attack: every(4, METEORS.every, METEOR),
+        swung(s) { if (s.mode & METEOR) meteor(s); },
+        carried: runDue,
       },
     ],
   },
   chainsaw: {
     levels: [
       {},
-      { stats: { knock: 0 }, power: 1.3, attack() { gripped = 0; }, cut: grip },
       {
-        power: 1.32,
-        attack(s) { gripped = 0; throttle(s); },
-        carried: coolDown,
-        reaped(sim, p, slot, _z, by) { if (by === p.id && p.active === slot && p.using > 0) rev(sim, p, slot); },
+        purpose: 'safe', facts: { targets: BITE.most, bosses: 'none' }, duel: { targets: null },
+        stats: { knock: 0 }, power: 1.3, cut: grip,
+        or: { purpose: 'reach', preview: { far: 72 }, facts: { range: 1 }, stats: { range: NECK.range }, power: 1.15 },
       },
       {
-        power: 1.4,
-        attack(s) { gripped = 0; throttle(s); s.mode = waltzing(s.p, s.slot) ? WALTZ : 0; },
-        shape(s) { if (s.mode === WALTZ) { s.def.arc = Math.PI * 2; s.def.range = s.def.range! + 10; } },
+        purpose: 'speed', facts: { often: 'kill', rate: GAS.faster, lasts: GAS.seconds }, duel: { often: 'hit' },
+        power: [1.6, 1.4],
+        rate: (p, slot) => (racing(p, slot) ? GAS.faster : 1),
+        carried(sim, p, slot) { const left = beatOf(p, slot, 3); if (left && sim.tick % GAS.step === 0) setBeat(p, slot, 3, left - 1); },
+        reaped(sim, p, slot, _z, by) { if (sawing(p, slot, by)) rev(sim, p, slot); },
+        swung(s, hits) { if (hits && s.sim.arena && !s.sim.replica) rev(s.sim, s.p, s.slot); },
+        or: {
+          purpose: 'one', preview: { far: 42 }, facts: { most: HUG.more }, duel: { most: HUG.duel },
+          power: [1.5, 1.25], cut: hug,
+          swung(s) {
+            const { sim, p } = s;
+            if (sim.arena && !sim.replica) for (const o of rivals(s, s.def.range! * HUG.close)) sim.strike(o, p.id, blow(s) * HUG.duel, p.x, p.y, { source: SOURCE.chainsaw });
+          },
+        },
+      },
+      {
+        purpose: 'many', preview: { who: 'around' }, facts: { kills: DANCE.kills, arc: Math.PI * 2, lasts: DANCE.seconds }, duel: { kills: null, arc: null, lasts: null },
+        power: [1.6, 1.42, 1.52, 1.25],
+        attack(s) { if (waltzing(s.p, s.slot)) s.mode |= WALTZ; },
+        shape(s) { if (s.mode & WALTZ) { s.def.arc = Math.PI * 2; s.def.range! += DANCE.further; } },
+        carried(sim, p, slot) {
+          if (!waltzing(p, slot) || sim.tick % DANCE.step) return;
+          const left = beatOf(p, slot, 4) - 1;
+          setBeat(p, slot, 4, left < DANCE.kills ? 0 : left);
+        },
+        reaped(sim, p, slot, z, by) {
+          if (!sawing(p, slot, by) || waltzing(p, slot)) return;
+          const n = beatOf(p, slot, 4) + usual(sim, z);
+          setBeat(p, slot, 4, n < DANCE.kills ? n : DANCE.kills - 1 + Math.round(DANCE.seconds / TICK / DANCE.step));
+          if (n >= DANCE.kills) show(sim, 'chainsaw', rungOf(p.weapons[slot]), SAW.waltz, { x: p.x, y: p.y, a: p.face, player: p.id });
+        },
       },
     ],
   },

@@ -23,7 +23,7 @@ describe('Back to the lobby', () => {
   const lobby = (room: Room, m: Member, pid = m.own[0]!) => room.message(m, { t: 'lobby', pid });
   /** The host with two players, a guest with one, and a bot */
   function open(settings = SETTINGS) {
-    const room = new Room('TEST', () => 3), wires = [new Wire(), new Wire()] as const;
+    const room = new Room(() => 3), wires = [new Wire(), new Wire()] as const;
     const a = room.join(wires[0], 'a', 2, ['tank', 'ninja']) as Member, b = room.join(wires[1], 'b', 1, ['hunter']) as Member;
     room.message(a, { t: 'settings', settings });
     room.message(a, { t: 'start' });
@@ -57,12 +57,14 @@ describe('Back to the lobby', () => {
     expect(wires[0].told).toHaveLength(1);
   });
 
-  it('people, characters, bots, settings, code and host stay, and others can join', () => {
+  it('people, characters, bots, settings and host stay, and others can join', () => {
     const { room, a, wires } = open(), before = wires.map((w) => w.seats);
     lobby(room, a);
-    wires.forEach((w, i) => expect(w.seats).toEqual({ ...before[i], running: false }));
-    expect([room.code, wires[0].seats.host, wires[0].seats.settings]).toEqual(['TEST', true, SETTINGS]);
-    expect(wires[0].seats.chars).toEqual(['tank', 'ninja', 'hunter', 'medic']);
+    // Which character an empty seat would have changes, because the bot no longer counts as the one who comes next
+    const taken = (s: Seats) => ({ ...s, chars: s.chars.slice(0, 4) });
+    wires.forEach((w, i) => expect(taken(w.seats)).toEqual(taken({ ...before[i], running: false } as Seats)));
+    expect([wires[0].seats.host, wires[0].seats.settings]).toEqual([true, SETTINGS]);
+    expect(wires[0].seats.chars.slice(0, 4)).toEqual(['tank', 'ninja', 'hunter', 'medic']);
     const seen = wires[0].snapshots;
     wait(room, 1);
     expect(wires[0].snapshots).toBe(seen);
@@ -78,7 +80,7 @@ describe('Back to the lobby', () => {
     wait(room, 0.1);
     lobby(room, a);
     room.input(b, encodeInput(901, [{ mx: 1, my: 0, buttons: 0 }])); // was on its way
-    expect(b.queue).toEqual([]);
+    expect(b.queue).toHaveLength(0);
     room.message(b, { t: 'char', pid: 2, char: 'vampire' });
     room.message(a, { t: 'drop', pid: 0 });
     room.message(a, { t: 'start' });
@@ -92,10 +94,12 @@ describe('Back to the lobby', () => {
   });
 
   it('whoever took the place of a bot keeps the character they have played', () => {
-    const { room, a } = open(), c = new Wire(), m = room.join(c, 'c', 1, ['pyro']) as Member;
-    expect(room.sim!.players[m.own[0]!]!.char).toBe('medic');
+    const { room, a } = open(), c = new Wire(), m = room.join(c, 'c', 3, ['pyro', 'pyro', 'pyro']) as Member;
+    // The free places come first, the last one was that of the bot
+    expect(m.own).toEqual([4, 5, 3]);
+    expect(room.sim!.players[m.own[2]!]!.char).toBe('medic');
     lobby(room, a);
-    expect(c.seats.chars[m.own[0]!]).toBe('medic');
+    expect(c.seats.chars[m.own[2]!]).toBe('medic');
   });
 
   it('whoever has lost the connection is out, as always in a lobby', () => {
@@ -104,7 +108,7 @@ describe('Back to the lobby', () => {
     wires[0].told = [];
     lobby(room, a);
     expect(room.members).toEqual([a]);
-    expect(wires[0].seats.seats).toEqual(['here', 'here', 'bot', 'empty']);
+    expect(wires[0].seats.seats).toEqual(['here', 'here', 'bot', 'empty', 'empty', 'empty']);
     expect(wires[0].told).toEqual(['left 2']);
     expect(room.resume(new Wire(), 'b')).toBeNull();
     expect(room.join(new Wire(), 'b2', 1)).not.toBe('full');

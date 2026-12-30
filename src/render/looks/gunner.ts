@@ -3,9 +3,11 @@ import { rungOf } from '../../sim/rung';
 import { FEEDS, STORM, weapon } from '../../sim/content';
 import { reloadOf } from '../../sim/sim';
 import { ownArms } from '../../sim/crates';
+import { angleDiff } from '../../sim/sim';
 import { stormAngle } from '../../sim/kits/gunner';
 import { S, circle, eyes, face, rr, shade, type Ctx } from '../draw';
 import { LAYER } from '../figure';
+import { kicked } from '../kick';
 import { weaponPicture } from '../levels';
 import type { PlayerView } from '../renderer';
 import type { Look } from './types';
@@ -27,27 +29,29 @@ function hat(g: Ctx): void {
   circle(g, 3.6, 0, 1.6, '#ffe28a', 0.8);
 }
 
+/** How quickly the arms go out to both sides, per second */
+const SPREADS = 25;
 /** A hand on the grip of its gun, wherever that is */
 function hold(v: PlayerView, slot: 0 | 1): void {
   const q = slot ? v.off : v.weapon;
   v.hands[slot * 2] = q.x + Math.cos(q.rotation); v.hands[slot * 2 + 1] = q.y + Math.sin(q.rotation);
 }
 
-/** When a gun has just fired, it kicks back and flashes */
-const fired = (cd: number, full: number) => cd > full * 0.55;
-
 export const gunner: Look = {
   character: { build: [14, 15, 0], head: hat },
   // A gun in each hand, all the time. The first is in the right one.
-  frame(r, _sim, p, v, x, y) {
+  frame(r, _sim, p, v, x, y, dt) {
     const storming = p.storm > 0, spin = storming ? stormAngle(p) : 0, { weapons } = ownArms(p);
     // One out of a crate needs both hands. The storm goes with the own guns all the same.
+    if (storming && !v.spread) v.whirl = angleDiff(v.face, spin);
+    v.spread = storming ? v.spread + (1 - v.spread) * (1 - Math.exp(-dt * SPREADS)) : 0;
     if (p.aside && !storming) return;
     v.off.visible = v.weapon.visible;
     v.off.zIndex = LAYER.weapon;
     v.body.rotation = 0;
     if (storming) {
-      v.root.rotation = spin;
+      // From where they looked into the turn while the arms go out
+      v.root.rotation = spin + v.whirl * (1 - v.spread);
       // A turning halo of smoke and fire marks the ground it holds
       r.glow.put(r.atlas.ring, x, y, 0, 0.8, 0.8, 0xffb030, 0.3 + 0.15 * Math.sin(r.time * 30));
       r.glow.put(r.atlas.glow, x, y, 0, 0.7, 0.7, 0xff9020, 0.2);
@@ -59,11 +63,11 @@ export const gunner: Look = {
       // Held out and drawn large, so that both are seen from far above
       sprite.scale.set(1.3 / S);
       const reload = reloadOf(p, slot);
-      const kick = fired(p.weaponCd[slot], storming ? gun.cooldown * STORM.rate : gun.cooldown) ? 4 : 0;
-      // In a storm the arms are stretched out to both sides of the turn
+      const kick = 4 * kicked(v, slot, p.weaponCd[slot] > (storming ? gun.cooldown * STORM.rate : gun.cooldown) * 0.55, dt);
+      // In a storm the arms are stretched out to both sides of the turn: from where they were, within a tenth of a second
       if (storming) {
-        const way = slot ? -1 : 1;
-        sprite.position.set((15 - kick) * way, 0); sprite.rotation = slot ? Math.PI : 0;
+        const way = slot ? -1 : 1, wide = v.spread, close = 1 - wide;
+        sprite.position.set((15 - kick) * way * wide + (17 - kick) * close, side * 12 * close); sprite.rotation = (slot ? -Math.PI : 0) * wide + side * 0.05 * close;
         hold(v, slot);
         continue;
       }

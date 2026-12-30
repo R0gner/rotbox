@@ -226,14 +226,19 @@ function risen(sim: Sim, u: Unit): void {
   u.x = sim.map.ox; u.y = sim.map.oy;
 }
 
+/** px. For less than that nobody takes a step: it is only what is left of a calculation */
+export const SLACK = 0.01;
+
 /** Goes to the closest zombie around the owner and attacks it, otherwise stays with the owner */
 function hunt(sim: Sim, u: Unit): void {
   const d = unit(u.kind), p = sim.players[u.owner]!, prey = nearest(sim, u, p.x, p.y, d.range!), to = prey ?? p;
   const dist = Math.hypot(to.x - u.x, to.y - u.y), level = unitLevel(sim, u, d.source);
   if (rulesOf(d.source, level).hunts?.(sim, u, prey, dist)) return;
   const gun = d.shoots && weapon(d.shoots), touch = prey ? d.radius + prey.r : 55;
-  if (dist > (prey && gun ? gun.range! * RAISE.aimed : touch)) {
-    const step = Math.min(dist, d.speed! * TICK);
+  const close = prey && gun ? gun.range! * RAISE.aimed : touch;
+  if (dist > close + SLACK) {
+    // As close as it has to be and no closer, or it would take a step and wait for one in turn
+    const step = Math.min(dist - close, d.speed! * TICK);
     sim.map.collide(u.x + ((to.x - u.x) / dist) * step, u.y + ((to.y - u.y) / dist) * step, d.radius);
     u.x = sim.map.ox; u.y = sim.map.oy;
     u.face = Math.atan2(to.y - u.y, to.x - u.x);
@@ -265,7 +270,7 @@ export function nearest(sim: Sim, u: Unit, x: number, y: number, range: number):
   return found;
 }
 
-/** Damage and slowing of everything on the ground. zslow and zlit only live for this tick. */
+/** Damage and slowing of everything on the ground. zslow only lives for this tick, zlit until the players have had their next one. */
 export function stepZones(sim: Sim): void {
   sim.zslow.fill(0, 0, sim.zn);
   sim.zlit.fill(0, 0, sim.zn);

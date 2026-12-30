@@ -2,10 +2,11 @@
 import { t } from './i18n';
 import { num } from './markup';
 import type { Line } from './offers';
-import { DUEL, SHIELD, gearScale, levelPower, weapon, weaponAt, type WeaponId } from './sim/content';
+import { DUEL, SHIELD, ZONES, gearScale, levelPower, shockOf, trapPower, weapon, weaponAt, type WeaponId } from './sim/content';
 import { entryOf } from './sim/levels';
 import type { Change, Facts } from './sim/levels/types';
 import { TICK, type Player, type Sim } from './sim/sim';
+import { toolWait } from './sim/tools';
 import { percent, shareOf, weaponPower } from './statinfo';
 import { changeBy } from './compare';
 import { degrees, rangeOf, seconds } from './values';
@@ -39,6 +40,7 @@ const SHOWN: { [K in keyof Facts]-?: Show<K> } = {
   often: (v) => plain(often(v)),
   same: (v) => plain(t.facts.same(v)),
   blocks: (v) => plain(t.facts.blocks(v)),
+  kills: (v) => plain(t.facts.kills(v)),
   draws: (v) => plain(t.facts.draws(v)),
   after: (v) => plain(t.facts.inARow(v)),
   wait: (v) => plain(seconds(v)),
@@ -51,10 +53,12 @@ const SHOWN: { [K in keyof Facts]-?: Show<K> } = {
   spread: (v, s) => turned(step(s.from && weaponAt(s.id, s.from).spread!, weaponAt(s.id, s.rung).spread! * v, (a) => `±${degrees(a)}`), 'neither'),
   extra: ([n, part], s) => plain(`${n > 1 ? `${num(n)} × ` : ''}${damage(s.hit * part)}`),
   deals: (v, s) => { const [times, base] = typeof v === 'number' ? [1, v] : v; return plain(`${times > 1 ? `${num(times)} × ` : ''}${damage(s.deals(base))}`); },
+  burns: ([dps, long], s) => plain(t.facts.burning(damage(s.deals(dps)), seconds(long))),
   grows: (v) => plus(v),
   most: (v) => plus(v),
   far: (v) => plus(v),
   weak: (v) => plus(v),
+  below: (v) => plain(share(v)),
   passes: (v) => plain(t.facts.times(v)),
   passesLast: (v) => plain(t.facts.times(v)),
   arc: (v, s) => step(s.from && weaponAt(s.id, s.from).arc!, v, degrees),
@@ -62,7 +66,7 @@ const SHOWN: { [K in keyof Facts]-?: Show<K> } = {
   reach: (v) => plain(whole(v)),
   radius: (v) => plain(whole(v)),
   targets: (v) => plain(whole(v)),
-  push: (v, s) => step(s.from && weaponAt(s.id, s.from).knock, weaponAt(s.id, s.rung).knock * v, whole),
+  push: (v, s) => step(s.from && (weaponAt(s.id, s.from).knock || null), weaponAt(s.id, s.rung).knock * v, whole),
   stun: (v, s) => plain(seconds(stunned(v, s.arena))),
   flees: (v) => plain(seconds(v)),
   lasts: (v) => plain(seconds(v)),
@@ -87,9 +91,16 @@ export function factsOf(id: WeaponId, rung: number, arena: boolean): Facts {
 }
 /** from: the level before, to show what changes. null: only what is */
 export function factLines(sim: Sim, p: Player, id: WeaponId, rung: number, from: number | null): Line[] {
-  const { kind } = weapon(id), deals = (base: number) => sim.damageOf(p, base * levelPower(id, rung) * gearScale(sim.wave), 'melee');
+  const { kind } = weapon(id), part = shareOf(sim, p) ?? 1;
+  const deals = (base: number) => sim.damageOf(p, base * (id === 'trap' ? trapPower(rung) : levelPower(id, rung)) * gearScale(sim.wave), kind === 'tool' ? 'other' : 'melee') * part;
+  if (kind === 'tool') {
+    const bolt = (n: number) => sim.damageOf(p, shockOf(n).damage * gearScale(sim.wave), 'other') * part;
+    const hit = id === 'defib' ? bolt(rung) : deals(ZONES.spikes.damage), was = from ? (id === 'defib' ? bolt(from) : sim.damageOf(p, ZONES.spikes.damage * trapPower(from) * gearScale(sim.wave), 'other') * part) : null;
+    const rate = 1 / toolWait(id, rung, p.stats.cooldown), paced = from ? 1 / toolWait(id, from, p.stats.cooldown) : null;
+    return linesOf(factsOf(id, rung, !!sim.arena), { id, rung, from, arena: !!sim.arena, hit, was, rate, paced, deals });
+  }
   if (kind !== 'melee' && kind !== 'ranged') return linesOf(factsOf(id, rung, !!sim.arena), { id, rung, from, arena: !!sim.arena, hit: 0, was: null, rate: 0, paced: null, deals });
-  const power = (n: number) => weaponPower(id, n, p.stats, shareOf(sim, p) ?? 1), now = power(rung), before = from ? power(from) : null;
+  const power = (n: number) => weaponPower(id, n, p.stats, part), now = power(rung), before = from ? power(from) : null;
   return linesOf(factsOf(id, rung, !!sim.arena), { id, rung, from, arena: !!sim.arena, hit: now.hit, was: before && before.hit, rate: now.rate, paced: before && before.rate, deals });
 }
 function linesOf(f: Facts, s: Seen): Line[] {

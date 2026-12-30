@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakePads, frames, go, press, shot, state } from './helpers';
+import { fakePads, frames, go, press, settle, shot, state } from './helpers';
 
 /** Controllers of every kind: what they are called, where their buttons are, and the screen that tests and teaches them */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -45,18 +45,18 @@ async function openTest(page: Page): Promise<void> {
 const card = (page: Page, i = 0) => page.locator('.pad-card').nth(i);
 const lit = (page: Page, i = 0) => card(page, i).locator('.pad-art [data-b].on').evaluateAll((all) => all.map((e) => (e as SVGElement).dataset.b));
 
-/** right, lower: the buttons that confirm and go back. trigger: the right one, by its number. reroll: the number of the left one, and what is printed on it. panel: what the player panel names for both weapons and both abilities */
+/** confirm, back: the lower and the left button. silent: the right one, and what it does. trigger: the right one, by its number. label: what is printed on it, it brings new offers. panel: what the player panel names for both weapons and both abilities */
 const SHOPPERS = [
-  { name: 'Switch Pro Controller', kind: { id: PRO }, confirm: 1, back: 0, start: 9, trigger: 7, reroll: 2, label: 'Y', leave: 'B', panel: ['ZR', 'ZL', 'L', 'R'] },
-  { name: 'Switch Pro Controller in Firefox on Linux without mapping', kind: { id: PRO_LINUX, raw: { buttons: 14, axes: 6 } }, confirm: 1, back: 0, start: 10, trigger: 8, reroll: 3, label: 'Y', leave: 'B', panel: ['ZR', 'ZL', 'L', 'R'] },
-  { name: 'Xbox controller', kind: { id: XBOX }, confirm: 0, back: 1, start: 9, trigger: 7, reroll: 2, label: 'X', leave: 'B', panel: ['RT', 'LT', 'LB', 'RB'] },
-  { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, back: 1, start: 9, trigger: 7, reroll: 2, label: 'Square', leave: 'Circle', panel: ['R2', 'L2', 'L1', 'R1'] },
+  { name: 'Switch Pro Controller', kind: { id: PRO }, confirm: 0, back: 2, silent: [1, 'confirm'], start: 9, trigger: 7, label: 'ZR', leave: 'Y', panel: ['ZR', 'ZL', 'L', 'R'] },
+  { name: 'Switch Pro Controller in Firefox on Linux without mapping', kind: { id: PRO_LINUX, raw: { buttons: 14, axes: 6 } }, confirm: 0, back: 3, silent: [1, 'confirm'], start: 10, trigger: 8, label: 'ZR', leave: 'Y', panel: ['ZR', 'ZL', 'L', 'R'] },
+  { name: 'Xbox controller', kind: { id: XBOX }, confirm: 0, back: 2, silent: [1, 'back'], start: 9, trigger: 7, label: 'RT', leave: 'X', panel: ['RT', 'LT', 'LB', 'RB'] },
+  { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, back: 2, silent: [1, 'back'], start: 9, trigger: 7, label: 'R2', leave: 'Square', panel: ['R2', 'L2', 'L1', 'R1'] },
 ] as const;
-/** press: the number of the right trigger, there and back */
+/** press: the number of the right stick pressed in, there and back */
 const TURNERS = [
-  { name: 'Switch Pro Controller', kind: { id: PRO }, confirm: 1, label: 'ZR', press: [7, 7] },
-  { name: 'Switch Pro Controller in Firefox on Linux without mapping', kind: { id: PRO_LINUX, raw: { buttons: 14, axes: 6 } }, confirm: 1, label: 'ZR', press: [8, 8] },
-  { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, label: 'R2', press: [7, 7] },
+  { name: 'Switch Pro Controller', kind: { id: PRO }, confirm: 0, label: 'R3', press: [11, 11] },
+  { name: 'Switch Pro Controller in Firefox on Linux without mapping', kind: { id: PRO_LINUX, raw: { buttons: 14, axes: 6 } }, confirm: 0, label: 'R3', press: [13, 13] },
+  { name: 'PlayStation controller', kind: { id: PS5 }, confirm: 0, label: 'R3', press: [11, 11] },
 ] as const;
 for (const s of TURNERS)
   test(`the button that turns the page of a card is on it from the start and works: ${s.name}`, async ({ page }) => {
@@ -64,6 +64,7 @@ for (const s of TURNERS)
     await press(page, 0, s.confirm);
     const turn = page.locator('#slots .slot.on .turn'), exact = page.locator('#slots .slot.on .exact');
     await expect(turn.locator('kbd')).toHaveText(s.label);
+    await expect(turn.locator('kbd svg'), 'the picture of a stick that is pressed in').toHaveCount(1);
     // In front of the word, larger than any other key of the card, and all of it inside of the button
     await expect(turn).toHaveText(`${s.label}Details`);
     const [cap, button, other] = await Promise.all([turn.locator('kbd').boundingBox(), turn.boundingBox(), page.locator('#slots .slot.on .naming kbd').boundingBox()]);
@@ -85,6 +86,11 @@ for (const s of SHOPPERS)
     expect(await leave.getAttribute('aria-label') ?? await leave.textContent()).toBe(s.leave);
     await press(page, 0, s.back);
     await mode(page).toBe('title'); // the last one to leave closes the screen
+    // The right button does what people of this controller are used to, and no hint names it
+    const [right, does] = s.silent;
+    if (does === 'confirm') { await press(page, 0, right); await expect(slots).toHaveCount(1); await press(page, 0, s.back); }
+    else { await press(page, 0, s.confirm); await expect(slots).toHaveCount(1); await press(page, 0, right); }
+    await mode(page).toBe('title');
 
     await press(page, 0, s.confirm);
     await press(page, 0, s.confirm);
@@ -101,10 +107,10 @@ for (const s of SHOPPERS)
 
     await page.evaluate(() => { const g = (window as any).__ROTBOX__.sim; g.openShop(); g.players[0].money = 500; });
     await mode(page).toBe('shop');
-    await frames(page);
+    await settle(page);
     const hint = page.locator('.col .foot kbd').first();
     expect(await hint.getAttribute('aria-label') ?? await hint.textContent()).toBe(s.label);
-    await press(page, 0, s.reroll);
+    await press(page, 0, s.trigger);
     await expect.poll(async () => (await state(page)).players[0].money).toBeLessThan(500);
     await press(page, 0, s.start);
     await mode(page).toBe('pause');
@@ -119,6 +125,43 @@ test('a single Joy-Con has one trigger only: the panel names the button for the 
   await expect(page.locator('#players .cell kbd')).toHaveText(['ZR', 'B', 'SL', 'SR']);
 });
 
+test('a single Joy-Con: its stick pressed in turns to the details, held it explains, its trigger brings new offers and its small shoulder button locks', async ({ page }) => {
+  const STICK = 10, TRIGGER = 7, SMALL = 8, box = page.locator('.info:not(#info)');
+  await open(page, [{ id: JOYCON }]);
+  await press(page, 0, 1);
+  const turn = page.locator('#slots .slot.on .turn kbd'), exact = page.locator('#slots .slot.on .exact');
+  await expect(turn).toHaveText('R3');
+  await press(page, 0, STICK); await expect(exact).toHaveCount(1);
+  await press(page, 0, STICK); await expect(exact).toHaveCount(0);
+  await expect(page.locator('.guide')).toContainText('R3 Hold: info');
+  await hold(page, 0, STICK, true); await expect(box).toHaveCount(1); await hold(page, 0, STICK, false);
+  await press(page, 0, STICK); await expect(box).toHaveCount(0);
+  await expect(exact).toHaveCount(0);
+  await press(page, 0, 1);
+  await mode(page).toBe('game');
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.openShop(); });
+  await mode(page).toBe('shop');
+  await frames(page);
+  await expect(page.locator('.deal [data-lock] kbd')).toHaveText('R');
+  await expect(page.locator('.foot kbd').first()).toHaveText('ZR');
+  await press(page, 0, SMALL);
+  await expect(page.locator('.offer.cur .lock')).toHaveClass(/on/);
+  await expect(page.locator('nav .on')).toHaveText('Offers');
+  await settle(page);
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].money = 500; });
+  await press(page, 0, TRIGGER);
+  await expect.poll(async () => (await state(page)).players[0].money).toBeLessThan(500);
+  await expect(box).toHaveCount(0);
+  await press(page, 0, STICK);
+  await expect(page.locator('.col.detail')).toHaveCount(1);
+  await press(page, 0, STICK);
+  // Where nothing has details the stick explains
+  await press(page, 0, 5);
+  await expect(page.locator('.guide')).toContainText('R3 Info');
+  await press(page, 0, STICK);
+  await expect(box).toHaveCount(1);
+});
+
 test('the test screen lights up what is pressed and leaves when back is held', async ({ page }) => {
   await open(page, [{ id: PRO }, { id: PS5 }, { id: XBOX }, { id: JOYCON }]);
   await openTest(page);
@@ -129,7 +172,7 @@ test('the test screen lights up what is pressed and leaves when back is held', a
   await push(page, 0, 0, 1);
   expect([await lit(page, 0), await lit(page, 1), await lit(page, 2)]).toEqual([['Y'], ['RT'], []]);
   await expect(card(page).locator('.does p.on').first()).toContainText('Left stick');
-  await expect(card(page).locator('.does')).toContainText('X Hold: ready. Remove a bot / Special');
+  await expect(card(page).locator('.does')).toContainText('X Hold: ready. Type a name, remove a bot / Special');
   await expect(card(page).locator('.raw')).toContainText(`${PRO} | mapping: standard | buttons: 17 | axes: 1.00 0.00 0.00 0.00 | pressed: 3`);
   expect(await card(page).locator('.pad-art g[data-stick=l]').getAttribute('transform')).toBe('translate(15.0 0.0)');
   await shot(page, 'pads-four');
@@ -139,10 +182,10 @@ test('the test screen lights up what is pressed and leaves when back is held', a
   // Short presses of everything do nothing else
   for (const b of [0, 1, 2, 3, 8, 9, 12, 13]) await press(page, 0, b);
   await mode(page).toBe('pads');
-  await expect(page.locator('#pads .back')).toContainText('hold B');
-  await hold(page, 0, 0, true); // the lower one: B
+  await expect(page.locator('#pads .back')).toContainText('hold Y');
+  await hold(page, 0, 2, true); // the left one: Y
   await mode(page).toBe('steering');
-  await hold(page, 0, 0, false);
+  await hold(page, 0, 2, false);
   await expect(page.locator('#steeringList .cur')).toContainText('Test controllers');
 
   await setting(page, 'Test controllers').click();
@@ -169,17 +212,17 @@ test('labels can be chosen for a controller that pretends to be one for Xbox', a
   await openTest(page);
   const labels = card(page).locator('[data-do=labels]');
   await expect(labels).toContainText('automatic');
-  await hold(page, 0, 2, true); // held, on the controller itself
+  await hold(page, 0, 7, true); // held, on the controller itself
   await expect(labels).toContainText('Xbox');
-  await hold(page, 0, 2, false);
+  await hold(page, 0, 7, false);
   await labels.click(); await labels.click();
   await expect(labels).toContainText('Nintendo');
-  await expect(page.locator('#pads .back')).toContainText('hold B');
+  await expect(page.locator('#pads .back')).toContainText('hold Y');
   await page.reload();
   await expect(page.locator('body')).toHaveClass(/loaded/);
-  await press(page, 0, 1); // the right one confirms now
+  await press(page, 0, 1); // the right one confirms now, too
   await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await press(page, 0, 0);
+  await press(page, 0, 2);
   await mode(page).toBe('title');
 });
 

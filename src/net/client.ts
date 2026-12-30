@@ -3,37 +3,27 @@
  * - own players are predicted immediately and corrected as soon as the server answers
  * - everything else is shown slightly in the past, interpolated between two snapshots
  */
+import { Inputs, Playout, RoundTrip, type Net, type NetError, type OpenOptions, type SessionEvents } from 'couchgames-sdk/net';
 import { type CharacterId } from '../sim/content';
 import { enrage } from '../sim/bosses/brood';
-import { leaps } from '../sim/levels/blades';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { gather } from '../sim/omens';
 import { Sim, TICK, angleDiff, type GameEvent, type PlayerInput } from '../sim/sim';
 import {
-  DEFAULT_SETTINGS, decodeSnapshot, encodeInput, quantizeInput,
-  type ClientMessage, type ErrorCode, type FastState, type MatchSettings, type NoticeKind, type Pause, type Profile, type Seat, type ServerMessage, type Snapshot,
+  DEFAULT_SETTINGS, decodeSnapshot, encodeInput, quantizeInput, reasonOf,
+  type ClientMessage, type ErrorCode, type FastState, type MatchSettings, type NoticeKind, type Party, type Pause, type Profile, type Seat, type ServerMessage, type Snapshot, type Visit,
 } from './protocol';
+import { Parts } from './parts';
 
-export type TransportKind = 'server' | 'lan-host' | 'lan-peer' | 'relay';
-
-export interface Socket {
-  send(data: string | Uint8Array<ArrayBuffer>): void;
-  close(): void;
-  readonly transport?: TransportKind;
-}
-export interface SocketHandlers {
-  open(): void;
-  message(data: string | ArrayBuffer): void;
-  close(): void;
-}
-export type Connect = (h: SocketHandlers) => Socket;
+/** Opens the connection of couchgames-sdk/net. hello: Party or Visit, see protocol.ts */
+export type Connect = (into: OpenOptions['into'], hello: unknown, events: SessionEvents) => Net;
 
 export interface NetCallbacks {
   /** Code and own seats are known, or somebody came or went */
   seats(): void;
   /** A new run starts or we entered a running one */
   run(sim: Sim, seed: number): void;
-  /** The run is over and everybody is back in the lobby. Comes after seats(). lost: the server has begun anew and knows nothing about it any more */
+  /** The run is over and everybody is back in the lobby. Comes after seats(). lost: we were away meanwhile */
   lobby(lost: boolean): void;
   notice(kind: NoticeKind, pid: number): void;
   /** stalled: no snapshots are arriving. full: there is no place or no room yet, it goes on trying. Only in a visit. */
@@ -42,26 +32,31 @@ export interface NetCallbacks {
   end(code: ErrorCode): void;
 }
 
-const RETRY_MS = 1000;
-const MAX_RETRY_MS = 5000;
+/** Between two tries to get a place in a visit, longer and longer */
+const RETRY_MS = 1000, MAX_RETRY_MS = 5000;
 const GIVE_UP_MS = 85_000;
+/** Nobody has answered the first time */
+export const UNREACHABLE_MS = 12_000;
+/** The connection may be gone for so long before anything is said. Somebody else computes by then, if that was the reason. */
+export const AWAY_MS = 1000;
+/** A correction moves an own player on screen by so many units in a step at most, which is a little more than walking does */
+const SETTLE = 5;
 /** Without a snapshot for this long, stop predicting the own player ahead of the server */
 export const PREDICT_MS = 500;
 /** Without a snapshot for this long in a running game, say so and freeze the picture */
 export const STALL_MS = 1500;
-/** Without a snapshot for this long, give up the silent connection and make a new one */
-export const DROP_MS = 6000;
-/** A reconnect attempt that gets no answer within this time is given up and tried again */
-export const CONNECT_MS = 5000;
 /** Combat feedback events shown immediately on snapshot arrival instead of waiting behind the interpolation clock. */
 const EARLY_EVENTS: ReadonlySet<GameEvent['t']> = new Set(['kill', 'explosion', 'dealt', 'hurt', 'down', 'frag']);
 /** In a visit nobody types a code again, so it goes on trying as long as the page is open. After these it would not help. */
 const FINAL: ReadonlySet<ErrorCode> = new Set(['version', 'taken', 'moved']);
+/** What the connection says when it is over, in our words */
+const ENDED: Partial<Record<NetError, ErrorCode>> = { broken: 'closed', away: 'busy' };
+/** The name of the room of a visit, for couchgames-sdk/net */
+export const roomOf = (visit: string): string => `rotbox visit ${visit}`;
 /** What a visit says about itself right now. null: nobody sits at this screen. */
-export type Hello = () => ClientMessage | null;
+export type Hello = () => Visit | null;
 
 export class NetGame {
-  code = '';
   seats: Seat[] = [];
   /** Character per seat */
   chars: CharacterId[] = [];
@@ -81,42 +76,53 @@ export class NetGame {
   shopLeft = 0;
   /** The pause as it is on screen, null while the game runs. by: player id of whoever paused. countdown: 0 while their menu is open, then 3, 2, 1. wait: seconds until others may continue */
   pause: Pause | null = null;
-  /** Round trip time in seconds, smoothed */
-  rtt = 0.05;
   /** Size of the last corrections in world units, for the debug display and tests */
   correction = 0;
   received = 0;
 
-  private token = '';
-  private socket: Socket | null = null;
+  private net: Net | null = null;
+  /** Where this page is or was, for whoever is loaded again */
+  place: { code: string; token: string } | null = null;
+  /** What it said when it came. Not in a visit. */
+  private party: Party | null = null;
   /** Only in a visit */
   private hello: Hello | null = null;
-  private opened = false;
   private openedAt = 0;
-  private trying = false;
-  private retryId = 0;
+  /** When the next try begins, 0: none */
+  private retryAt = 0;
   private attempt = 0;
   private ended = false;
+  /** Whoever computes cannot be reached since then, 0: they can */
   private lostAt = 0;
+  private told = false;
   private heard = 0;
   private stalled = false;
   private hidden = false;
-  private sawOffline = false;
+  /** One for as long as the page is open */
+  private readonly inputs = new Inputs();
+  private readonly parts = new Parts();
+  /** The number of the run, see Snapshot */
+  private run = 0;
+  /** Nothing was heard on this page before */
+  private first = true;
+  /** What is on screen comes from before a gap, or from somebody who does not compute any more. The next snapshot begins anew. */
+  private fresh = false;
   private buffer: Snapshot[] = [];
-  /** Server time that is currently shown, in seconds */
-  private play = 0;
-  private arrived = 0;
-  private late = 0;
-  /** Observed interval between snapshots, in seconds */
-  private step = 3 * TICK;
+  /** Which moment of the server is on screen */
+  private clock = new Playout(3 * TICK);
+  private readonly trip = new RoundTrip();
   /** Zombies whose kill event was already shown before the interpolation clock caught up */
   private deadZids = new Map<number, number>();
   private early = new WeakSet<Snapshot>();
-  private measuredRtt = false;
 
-  get transport(): TransportKind {
-    return this.socket?.transport ?? 'server';
-  }
+  /** From an input until the server's answer to it is here, in seconds, smoothed */
+  get rtt(): number { return this.trip.seconds; }
+  get code(): string { return this.net?.code ?? ''; }
+  /** For this page after it was loaded again */
+  get token(): string { return this.net?.token ?? ''; }
+  /** Who computes the game right now. It changes by itself. */
+  get computes(): Net['computes'] { return this.net?.computes ?? 'server'; }
+  private get mine(): boolean { return this.computes === 'me'; }
   /** Goes on in the next run: inputs of the last one may still be on their way, and the server only takes higher numbers */
   private seq = 0;
   private pending: { seq: number; inputs: PlayerInput[]; at: number }[] = [];
@@ -125,21 +131,40 @@ export class NetGame {
   private ownSet: ReadonlySet<number> = new Set();
   /** Our player with an open menu */
   private menu: number | null = null;
-  /** Pause messages sent on this connection. Every snapshot says how many of them the server has dealt with. */
+  /** Pause messages sent. Every snapshot says how many of them have been dealt with. */
   private asked = 0;
-  /** Connected again, but without a snapshot so far */
+  /** Back again, but without a snapshot so far */
   private back = false;
 
-  constructor(
-    private readonly connect: Connect, private readonly build: string, private readonly cb: NetCallbacks,
-    private readonly now: () => number = () => performance.now(), private readonly later: (fn: () => void, ms: number) => void = (fn, ms) => { setTimeout(fn, ms); },
-  ) {}
+  constructor(private readonly connect: Connect, private readonly cb: NetCallbacks, private readonly now: () => number = () => performance.now()) {}
 
   create(players: number, chars?: CharacterId[], profiles?: Profile[]): void {
-    this.open({ t: 'create', players, chars, profiles, build: this.build });
+    this.open({ create: true }, this.party = { players, chars, profiles });
   }
   join(code: string, players: number, chars?: CharacterId[], profiles?: Profile[]): void {
-    this.open({ t: 'join', code, players, chars, profiles, build: this.build });
+    this.open({ code }, this.party = { players, chars, profiles });
+  }
+  /** Back to the place that this page had before it was loaded again, or at least into the same room */
+  resume(token: string, code: string, players: number, chars?: CharacterId[], profiles?: Profile[]): void {
+    this.party = { players, chars, profiles };
+    this.place = { token, code };
+    this.open({ token }, null);
+  }
+  /**
+   * Its place is gone, most likely because the server has begun anew. Everybody who was in the room meets under the same code again.
+   * One try: false if that was it already, or if there never was a code.
+   */
+  private reopened(): boolean {
+    const { place, party } = this;
+    if (!place?.code || !party) return false;
+    this.place = null;
+    this.net?.leave();
+    this.parts.clear();
+    this.first = this.back = true;
+    this.asked = 0;
+    this.lostAt = 0;
+    this.open({ code: place.code, again: true }, { ...party, players: this.own.length || party.players, ...(this.own.length && { chars: this.own.map((pid) => this.chars[pid]!), profiles: this.own.map((pid) => this.profiles[pid]!) }) });
+    return true;
   }
   /** Out of the lobby of Couchgames. The places come back with what hello says, however long it takes and from whatever page. */
   visit(hello: Hello): void {
@@ -149,73 +174,65 @@ export class NetGame {
   /** Something about the people at this screen or their group has changed */
   tell(): void {
     if (this.ended || !this.hello) return;
-    const message = this.hello();
-    if (!message) { this.cancelRetry(); this.hangUp(); return; }
-    if (!this.socket) { this.open(message); return; }
-    if (this.opened) this.send(message);
+    this.retryAt = 0;
+    const visit = this.hello();
+    if (this.net) { this.send(visit ? { t: 'visit', ...visit } : { t: 'aside' }); return; }
+    if (visit) this.open({ name: roomOf(visit.visit) }, visit);
   }
-  private hangUp(): void {
-    const { socket } = this;
-    this.socket = null;
-    this.opened = false;
-    socket?.close();
-  }
-  private cancelRetry(): void {
-    this.retryId++;
-    this.trying = false;
-  }
-  private nextRetryMs(): number {
-    return Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** Math.min(4, this.attempt++));
-  }
-  /** Another try in a moment. Only one is on its way at a time. */
+  /** Another try in a moment */
   private again(): void {
-    if (this.trying || this.ended) return;
-    this.trying = true;
-    const id = ++this.retryId;
-    this.later(() => {
-      if (this.ended || id !== this.retryId) return;
-      this.trying = false;
-      this.reconnect();
-    }, this.nextRetryMs());
+    this.retryAt = this.now() + Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** Math.min(4, this.attempt++));
   }
-  private reconnect(): void {
-    if (this.ended) return;
-    if (this.hello) { this.tell(); return; }
-    if (!this.token) return;
-    if (this.now() - this.lostAt > GIVE_UP_MS) { this.finish('lost'); return; }
-    this.open({ t: 'resume', token: this.token, build: this.build });
+
+  private open(into: OpenOptions['into'], hello: unknown): void {
+    this.openedAt = this.now();
+    const ours = () => !this.ended && this.net === net;
+    const net: Net = this.net = this.connect(into, hello, {
+      message: (data, quick) => {
+        if (!ours()) return;
+        const whole = quick ? data : this.parts.add(data);
+        if (whole === null) return;
+        if (typeof whole === 'string') this.text(JSON.parse(whole) as ServerMessage); else this.snapshot(whole);
+      },
+      changed: () => { if (ours()) this.follow(net); },
+      anew: () => { if (ours()) this.renew(); },
+      ended: (why, words) => {
+        if (!ours()) return;
+        this.net = null;
+        this.refused(why === 'refused' ? reasonOf(words) : ENDED[why] ?? (why as ErrorCode));
+      },
+    });
   }
-  private lost(): void {
-    this.lostAt ||= this.now();
+  /** Something about the connection has changed */
+  private follow({ status }: Net): void {
+    if (status === 'away') this.lostAt ||= this.now();
+    if (status !== 'on' || !this.lostAt) return;
+    this.lostAt = 0;
+    this.heard = this.now();
+    if (this.told) this.cb.status('connected');
+    this.told = false;
+  }
+  /** Somebody else computes from now on, and says everything again. What is on screen stays there until then. */
+  private renew(): void {
+    this.parts.clear();
     this.pending = [];
-    this.again();
+    this.heard = this.now();
+    this.fresh = true;
   }
-  /** Gives up the current connection and reconnects. immediate: try at once instead of waiting. */
-  private drop(immediate: boolean): void {
-    this.hangUp();
-    this.cancelRetry();
-    this.pending = [];
-    const wasLost = !!this.lostAt;
-    this.stalled = false;
-    this.lostAt ||= this.now();
-    if (!wasLost) this.cb.status('reconnecting');
-    if (!this.hello && this.now() - this.lostAt > GIVE_UP_MS) { this.finish('lost'); return; }
-    if (immediate) { this.attempt = 0; this.reconnect(); return; }
-    this.again();
-  }
-  /** Checks whether snapshots have stopped arriving or a reconnect attempt is stuck */
+  /** Says so if the connection is gone or no snapshots arrive, and gives up some time */
   watch(): void {
-    if (this.ended || this.hidden) return;
+    if (this.ended) return;
     const now = this.now();
+    if (this.retryAt && now >= this.retryAt) this.tell();
+    if (this.net?.status === 'connecting' && !this.hello && now - this.openedAt > UNREACHABLE_MS) { this.finish('unreachable'); return; }
     if (this.lostAt) {
       if (!this.hello && now - this.lostAt > GIVE_UP_MS) { this.finish('lost'); return; }
-      if (this.socket && now - this.openedAt >= CONNECT_MS) this.drop(false);
+      if (!this.told && !this.hidden && now - this.lostAt >= AWAY_MS) { this.told = true; this.stalled = false; this.cb.status('reconnecting'); }
       return;
     }
-    if (!this.sim || !this.online) return;
-    const quiet = now - this.heard;
-    if (quiet >= DROP_MS) { this.drop(true); return; }
-    if (quiet >= STALL_MS && !this.stalled) { this.stalled = true; this.cb.status('stalled'); }
+    if (this.hidden || !this.sim || !this.online || this.stalled || now - this.heard < STALL_MS) return;
+    this.stalled = true;
+    this.cb.status('stalled');
   }
   /** A tab in the background gets no frames or snapshots and must not count as lost */
   setHidden(hidden: boolean): void {
@@ -225,32 +242,21 @@ export class NetGame {
   }
   /** Back from the background or sleep: the first snapshot is always late */
   woke(): void {
-    if (this.ended || this.hidden) return;
-    if (!this.stalled && !this.lostAt) this.heard = this.now();
-    if (this.lostAt && !this.socket && this.trying) this.drop(true);
+    if (this.hidden || this.told) return;
+    if (this.lostAt) this.lostAt = this.now();
+    if (!this.stalled) this.heard = this.now();
   }
-  /** The browser noticed that the network went away or came back */
-  setOnline(on: boolean): void {
-    if (this.ended) return;
-    if (!on) { this.sawOffline = true; return; }
-    const needed = !!this.lostAt || this.stalled || this.sawOffline;
-    this.sawOffline = false;
-    if (!needed) return;
-    if (this.hello && !this.hello()) return;
-    if (!this.hello && !this.token) return;
-    this.drop(true);
-  }
-  /** No fresh state from the server: the picture stands still */
+  /** No fresh state: the picture stands still */
   get frozen(): boolean {
-    return this.stalled || !!this.lostAt;
+    return this.stalled || this.told;
   }
   private refused(code: ErrorCode): void {
+    if (code === 'lost' && this.reopened()) return;
     if (!this.hello || FINAL.has(code)) { this.finish(code); return; }
     const full = code === 'full' || code === 'busy';
+    this.again();
     // Somebody else comes to this screen, but whoever leaves for them is still there. The others here just go on.
-    if (full && this.online) { this.again(); return; }
-    this.hangUp();
-    this.lost();
+    if (full && this.net && this.own.length) return;
     this.cb.status(full ? 'full' : 'reconnecting');
   }
 
@@ -264,8 +270,7 @@ export class NetGame {
     const was = this.menu;
     if (pid === was) return;
     this.menu = pid;
-    // Offline nobody would hear it, snapshot() sorts that out after coming back
-    if (this.online) this.ask(pid ?? was!, pid !== null);
+    this.ask(pid ?? was!, pid !== null);
   }
   private ask(pid: number, on: boolean): void {
     this.asked = (this.asked + 1) & 255;
@@ -277,67 +282,31 @@ export class NetGame {
     return this.menu !== null && !this.pause && this.online && this.started && this.buffer[0]?.asked === this.asked;
   }
   private get online(): boolean {
-    return !!this.socket && !!this.token && !this.lostAt;
+    return !!this.net && !this.first && !this.lostAt;
   }
   send(msg: ClientMessage): void {
-    this.socket?.send(JSON.stringify(msg));
+    this.net?.send(JSON.stringify(msg));
   }
   leave(): void {
     this.ended = true;
-    this.cancelRetry();
-    this.send({ t: 'leave' });
-    this.hangUp();
+    this.net?.leave();
+    this.net = null;
   }
-
-  private open(hello: ClientMessage): void {
-    this.hangUp();
-    this.cancelRetry();
-    let opened = this.opened = false;
-    this.openedAt = this.now();
-    const socket: Socket = this.connect({
-      open: () => {
-        if (this.ended || socket !== this.socket) { socket.close(); return; }
-        this.opened = true;
-        opened = true;
-        const msg = this.hello ? this.hello() : hello;
-        if (msg) socket.send(JSON.stringify(msg)); else this.hangUp();
-      },
-      message: (d) => {
-        if (this.ended || socket !== this.socket) return;
-        if (typeof d === 'string') this.text(JSON.parse(d) as ServerMessage); else this.snapshot(d);
-      },
-      close: () => {
-        if (this.ended || socket !== this.socket) return;
-        this.socket = null;
-        this.opened = false;
-        this.stalled = false;
-        if (this.hello) { if (!this.lostAt) this.cb.status('reconnecting'); this.lost(); return; }
-        if (!this.token) { this.finish(opened ? 'lost' : 'unreachable'); return; }
-        if (!this.lostAt) { this.lostAt = this.now(); this.pending = []; this.cb.status('reconnecting'); }
-        if (this.now() - this.lostAt > GIVE_UP_MS) { this.finish('lost'); return; }
-        this.again();
-      },
-    });
-    this.socket = socket;
-  }
-
   private finish(code: ErrorCode): void {
     if (this.ended) return;
-    this.ended = true;
-    this.cancelRetry();
-    this.hangUp();
+    this.leave();
     this.cb.end(code);
   }
 
   private text(m: ServerMessage): void {
     switch (m.t) {
-      case 'room':
-        this.code = m.code;
-        this.token = m.token;
-        this.attempt = 0;
-        this.heard = this.now();
-        this.sawOffline = false;
-        if (this.lostAt || this.stalled) { this.lostAt = 0; this.stalled = false; this.asked = 0; this.back = true; this.buffer = []; this.pending = []; this.cb.status('connected'); }
+      case 'here':
+        this.attempt = this.retryAt = 0;
+        this.place = { code: this.code, token: this.token };
+        this.renew();
+        this.back ||= m.back;
+        // Another page may have left a menu open
+        if (this.first) this.asked = m.asked;
         break;
       case 'seats':
         // What was sent for other people here says nothing about these
@@ -351,9 +320,19 @@ export class NetGame {
         this.running = m.running;
         this.settings = m.settings;
         this.host = m.host;
+        if (this.first && this.asked && this.own.length) this.ask(this.own[0]!, false);
+        this.first = false;
         if (!m.running && this.sim) { const lost = this.back; this.reopen(); this.cb.seats(); this.cb.lobby(lost); } else this.cb.seats();
         break;
       case 'run': {
+        const coins = m.coins.map((c) => ({ ...c, px: c.x, py: c.y, vx: 0, vy: 0, age: 1, pull: false }));
+        // The same one goes on: whoever looks at it notices nothing
+        if (this.sim && this.match === m.match) {
+          const known = new Map(this.sim.coins.map((c) => [c.id, c]));
+          this.sim.coins = coins.map((c) => known.get(c.id) ?? c);
+          this.fresh = true;
+          break;
+        }
         const sim = new Sim(m.seed, m.count, { mode: m.mode, rounds: m.rounds, friendlyFire: m.friendlyFire });
         sim.replica = true;
         sim.events = [];
@@ -363,18 +342,16 @@ export class NetGame {
         sim.arrivals = [];
         sim.drop = null;
         sim.generator = null;
-        sim.coins = m.coins.map((c) => ({ ...c, px: c.x, py: c.y, vx: 0, vy: 0, age: 1, pull: false }));
+        sim.coins = coins;
         this.sim = sim;
         this.match = m.match;
+        this.run = m.run;
         this.running = true;
         this.buffer = [];
         this.pending = [];
-        this.deadZids.clear();
-        this.step = 3 * TICK;
-        this.measuredRtt = false;
-        this.play = 0;
+        this.fresh = true;
+        this.trip.again();
         this.acc = 0;
-        this.started = false;
         this.heard = this.now();
         this.cb.run(sim, m.seed);
         break;
@@ -396,7 +373,6 @@ export class NetGame {
     this.buffer = [];
     this.pending = [];
     this.deadZids.clear();
-    this.step = 3 * TICK;
     this.events = [];
     this.bots = new Set();
     this.pause = null;
@@ -404,20 +380,29 @@ export class NetGame {
     this.started = this.back = false;
     if (this.stalled) { this.stalled = false; this.cb.status('connected'); }
   }
+  /** Before the first snapshot of whoever computes now */
+  private begin(): void {
+    this.fresh = this.started = false;
+    this.buffer = [];
+    this.deadZids.clear();
+    this.clock = new Playout(3 * TICK);
+  }
 
   private grow(count: number): void {
     const sim = this.sim!;
     while (sim.players.length < count) sim.addPlayer(sim.players.length);
   }
 
-  private snapshot(data: ArrayBuffer): void {
+  private snapshot(data: Uint8Array): void {
     const sim = this.sim;
     if (!sim) return;
     this.received += data.byteLength;
-    const ms = this.now(), now = ms / 1000, s = decodeSnapshot(data), prev = this.buffer.at(-1);
+    const ms = this.now(), now = ms / 1000, s = decodeSnapshot(data);
+    if (s.run !== this.run) return;
+    if (this.fresh) this.begin();
+    const prev = this.buffer.at(-1);
     if (prev && s.frame <= prev.frame) return;
     this.heard = ms;
-    this.sawOffline = false;
     if (this.stalled) { this.stalled = false; this.cb.status('connected'); }
     this.grow(s.players.length);
     if (this.back) {
@@ -426,19 +411,11 @@ export class NetGame {
       // If somebody else has continued instead, the server refuses.
       if (this.menu !== null && s.pause?.countdown && this.own.includes(s.pause.by)) this.ask(this.menu, true);
     }
-    if (!prev) this.play = s.frame * TICK - this.delay;
-    // How irregular do snapshots arrive? The shakier the line, the further we stay in the past.
-    // Not measured in a pause, because the shots on screen would move with it.
-    if (prev && !s.pause && !this.pause) {
-      const span = (s.frame - prev.frame) * TICK;
-      if (span > 0 && span < 0.25) this.step += (span - this.step) * 0.25;
-      const decay = this.transport === 'lan-peer' ? 0.94 : 0.985;
-      this.late = Math.max(this.late * decay, Math.min(0.2, now - this.arrived - span));
-    }
-    this.arrived = now;
+    // The shakier the line, the further we stay in the past. Not measured in a pause, because the shots on screen would move with it.
+    if (prev) this.clock.arrive(s.frame * TICK, now, !s.pause && !this.pause); else this.clock.start(s.frame * TICK, now);
     this.buffer.push(s);
     // Show combat feedback right away instead of holding it behind the interpolation buffer
-    if (this.started && this.transport !== 'lan-host' && this.buffer.length <= 15) {
+    if (this.started && !this.mine && this.buffer.length <= 15) {
       this.early.add(s);
       for (const e of s.events) {
         if (!EARLY_EVENTS.has(e.t)) continue;
@@ -451,23 +428,16 @@ export class NetGame {
     this.reconcile(s, sim);
   }
 
+  /** So far in the past is what others do on screen, in seconds */
   private get delay(): number {
-    if (this.transport === 'lan-host') return 0;
-    if (this.transport === 'lan-peer') return Math.max(0.016, this.step * 1.15) + this.late;
-    return Math.max(0.025, this.step * 1.8) + this.late;
+    return this.mine ? 0 : this.clock.delay;
   }
 
   /** Takes over the server's state for own players and replays the inputs it has not seen yet. */
   private reconcile(s: Snapshot, sim: Sim): void {
-    const done = this.pending.findIndex((p) => p.seq === s.ack);
-    if (done >= 0) {
-      if (!s.pause && !this.pause) {
-        const sample = Math.min(1, this.now() / 1000 - this.pending[done]!.at);
-        this.rtt = this.measuredRtt ? this.rtt + (sample - this.rtt) * 0.15 : sample;
-        this.measuredRtt = true;
-      }
-      this.pending.splice(0, done + 1);
-    } else this.pending = this.pending.filter((p) => p.seq > s.ack);
+    const done = this.pending.find((p) => p.seq === s.ack);
+    if (done && !s.pause && !this.pause) this.trip.add(done.at, this.now() / 1000);
+    this.pending = this.pending.filter((p) => p.seq > s.ack);
     // The screen still shows the pause: update() comes back here as soon as it is over
     if (this.pause && !s.pause) return;
     this.own.forEach((pid, i) => {
@@ -475,7 +445,7 @@ export class NetGame {
       if (!p || !f) return;
       const x = p.x, y = p.y, wasAlive = p.alive, bot = f.bot;
       applyFast(p, f);
-      p.px = p.x; p.py = p.y;
+      p.px = p.x; p.py = p.y; sim.before[pid] = null;
       if (!f.alive) return;
       // In a pause the server drops what it has not used yet
       if (!bot && !s.pause && (s.phase === 'wave' || s.phase === 'cleared')) for (const q of this.pending) sim.predict(pid, q.inputs[i] ?? { mx: 0, my: 0, buttons: 0 }, true);
@@ -492,12 +462,8 @@ export class NetGame {
     const sim = this.sim, newest = this.buffer.at(-1);
     if (!sim || !newest) return 1;
     if (this.frozen) return this.acc / TICK;
-    // Follow the server clock gently, jump only when far off
-    const target = newest.frame * TICK + (this.now() / 1000 - this.arrived) - this.delay;
-    this.play += dt;
-    const off = target - this.play;
-    this.play += Math.abs(off) > 0.3 ? off : off * Math.min(1, dt * 4);
-    const reached = Math.min(this.play, newest.frame * TICK);
+    const latest = newest.frame * TICK, shown = this.clock.advance(dt, this.now() / 1000, !!(this.pause || newest.pause));
+    const reached = this.mine ? latest : shown;
 
     if (!this.started) { this.started = true; this.dispatch(this.buffer[0]!, true); }
     while (this.buffer.length > 1 && this.buffer[1]!.frame * TICK <= reached) { this.buffer.shift(); this.dispatch(this.buffer[0]!, false); }
@@ -520,9 +486,9 @@ export class NetGame {
         // The pause has not reached the screen yet, or snapshots have stopped coming: do not keep running ahead without the server
         const quiet = this.now() - this.heard;
         const inputs = newest.pause || (!this.hidden && quiet >= PREDICT_MS) ? [] : read().map(quantizeInput);
-        if (inputs.length === this.own.length && !this.lostAt) {
+        if (inputs.length === this.own.length && !this.frozen) {
           this.seq++;
-          this.socket?.send(encodeInput(this.seq, inputs));
+          this.net?.send(this.inputs.next(encodeInput(this.seq, inputs, newest.frame)), 'quick');
           this.pending.push({ seq: this.seq, inputs, at: this.now() / 1000 });
           if (this.pending.length > 120) this.pending.shift();
           this.own.forEach((pid, i) => { if (!this.bots.has(pid)) sim.predict(pid, inputs[i]!, false); });
@@ -537,8 +503,12 @@ export class NetGame {
 
   /** Lets the corrections of own players fade away */
   private settle(sim: Sim, steps: number): void {
-    const k = 0.86 ** steps;
-    for (const pid of this.own) { const p = sim.players[pid]; if (p) { p.ex *= k; p.ey *= k; } }
+    for (const pid of this.own) {
+      const p = sim.players[pid], off = p ? Math.hypot(p.ex, p.ey) : 0;
+      if (!p || !off) continue;
+      const k = Math.max(0.86 ** steps, 1 - (SETTLE * steps) / off);
+      p.ex *= k; p.ey *= k;
+    }
   }
 
   private events: GameEvent[] = [];
@@ -611,16 +581,17 @@ export class NetGame {
     sim.zn = out;
     sim.toSpawn = Math.max(0, a.remaining - sim.remaining);
     // A teleport is a jump, however short it was: nobody must be shown sliding there
-    const jumped = new Set(b?.events.flatMap((e) => ((e.t === 'ability' && (e.id === 'blink' || (e.id === 'clone' && e.strength > 0))) || leaps(e) ? [e.player] : [])));
+    const jumped = new Set(b?.events.flatMap((e) => (e.t === 'ability' && (e.id === 'blink' || (e.id === 'clone' && e.strength > 0)) ? [e.player] : [])));
     a.players.forEach((p, i) => {
       if (this.ownSet.has(i) && !p.bot) return;
       const q = sim.players[i]!, n = b?.players[i];      applyFast(q, p);
-      // Keeps the tumble of others smooth between two snapshots
+      // Keeps the tumble of others smooth between two snapshots, and the turning of their bullet storm
       if (n && n.roll <= p.roll) q.roll = mix(p.roll, n.roll);
       if (n && n.form <= p.form) q.form = mix(p.form, n.form);
+      if (n && p.storm > 0 && n.storm <= p.storm) q.storm = mix(p.storm, Math.max(0, n.storm));
       if (n && p.fly > 0 && n.fly <= p.fly) q.fly = mix(p.fly, Math.max(0, n.fly));
       if (n && n.alive && !jumped.has(i) && Math.hypot(n.x - p.x, n.y - p.y) < 200) { q.x = mix(p.x, n.x); q.y = mix(p.y, n.y); q.face = p.face + angleDiff(n.face, p.face) * f; }
-      q.px = q.x; q.py = q.y; q.ex = 0; q.ey = 0;
+      q.px = q.x; q.py = q.y; q.ex = 0; q.ey = 0; sim.before[i] = null;
     });
     // Acid flies in a straight line, so it can be shown where it will be when our own input reaches the server.
     // That makes dodging feel right in spite of the delay.
@@ -652,18 +623,4 @@ function applyFast(p: Sim['players'][number], f: FastState): void {
   p.x = f.x; p.y = f.y; p.kx = f.kx; p.ky = f.ky; p.face = f.face; p.hp = f.hp; p.dash = f.dash; p.dashA = f.dashA; p.roll = f.roll; p.windup = f.windup; p.rage = f.rage; p.ram = f.ram; p.vanish = f.vanish; p.ambush = f.ambush; p.reel = f.reel; p.guard = f.guard; p.form = f.form; p.fly = f.fly; p.flyOf = f.flyOf; p.spotX = f.spotX; p.spotY = f.spotY; p.charge = f.charge; p.souls = f.souls; p.mend = f.mend; p.mendCd = f.mendCd; p.rush = f.rush; p.rushTier = f.rushTier; p.lifeline = f.lifeline; p.dose = f.dose; p.invuln = f.invuln;
   p.using = f.using; p.swap = f.swap; p.reload = f.reload; p.reload2 = f.reload2; p.storm = f.storm; p.slowmo = f.slowmo; p.raise = f.raise; p.worn = f.worn; p.stun = f.stun; p.slow = f.slow; p.follow = f.follow; p.spring = f.spring; p.backX = f.backX; p.backY = f.backY; p.burn = f.burn; p.money = f.money; p.buttons = f.buttons; p.alive = f.alive; p.gone = f.gone; p.moving = f.moving; p.active = f.active;
   p.ammo = [...f.ammo]; p.beat = [...f.beat]; p.stock = [...f.stock]; p.after = [...f.after]; p.weaponCd = [...f.weaponCd]; p.abilityCd = [...f.abilityCd];
-}
-
-/** Real WebSocket connection. lag adds artificial delay in milliseconds for testing. */
-export function webSocketConnect(url: string, lag = 0): Connect {
-  const wait = lag > 0 ? (fn: () => void) => { setTimeout(fn, lag / 2); } : (fn: () => void) => fn();
-  return (h) => {
-    let closed = false;
-    const ws = new WebSocket(url);
-    ws.binaryType = 'arraybuffer';
-    ws.onopen = () => { if (!closed) h.open(); };
-    ws.onmessage = (e) => wait(() => { if (!closed) h.message(e.data as string | ArrayBuffer); });
-    ws.onclose = () => { if (!closed) h.close(); };
-    return { send: (d) => wait(() => { if (!closed && ws.readyState === WebSocket.OPEN) ws.send(d); }), close: () => { closed = true; ws.close(); } };
-  };
 }

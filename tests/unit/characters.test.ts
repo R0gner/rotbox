@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Room, type Link, type Member } from '../../server/room';
-import { NetGame, type SocketHandlers } from '../../src/net/client';
-import { Writer, decodeSnapshot, encodeSnapshot, type ClientMessage, type ServerMessage } from '../../src/net/protocol';
+import { Writer, decodeSnapshot, encodeSnapshot, type ServerMessage } from '../../src/net/protocol';
 import { botInput } from '../../src/sim/bot';
 import {
   ABILITIES, BASE_STATS, CHARACTERS, ITEMS, PASSIVES, ROLL, characterStats, rollTumble, toCharacter, type CharacterId, type ItemId, type Stats,
@@ -9,6 +8,7 @@ import {
 import { addItem, giveAbility, openLab, removeItem, resetLab, setCharacter } from '../../src/sim/lab';
 import { loadSim, saveSim } from '../../src/sim/save';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, Sim, TICK, tumbling, type Player, type PlayerInput } from '../../src/sim/sim';
+import { World } from './world';
 
 const IDS = Object.keys(CHARACTERS) as CharacterId[];
 const idle: PlayerInput = { mx: 0, my: 0, buttons: 0 };
@@ -224,15 +224,15 @@ const join = (room: Room, link: Link, token: string, count: number, chars?: unkn
 
 describe('Characters online', () => {
   it('are validated by the server and shown to everybody', () => {
-    const room = new Room('TEST', () => 1), a = fakeLink(), b = fakeLink();
+    const room = new Room(() => 1), a = fakeLink(), b = fakeLink();
     const host = join(room, a.link, 'a', 2, ['tank', 'nonsense']);
     const guest = join(room, b.link, 'b', 1, 'gunner'); // not a list
-    expect(b.chars()).toEqual(['tank', 'survivor', 'survivor', 'survivor']);
+    expect(b.chars()).toEqual(['tank', ...Array(5).fill('survivor')]);
     room.message(guest, { t: 'char', pid: 2, char: 'engineer' });
     room.message(guest, { t: 'char', pid: 0, char: 'gunner' }); // not their seat
     room.message(host, { t: 'char', pid: 1, char: { evil: true } as unknown as CharacterId });
     room.message(host, { t: 'add', char: 'acrobat' });
-    expect(a.chars()).toEqual(['tank', 'survivor', 'engineer', 'acrobat']);
+    expect(a.chars()).toEqual(['tank', 'survivor', 'engineer', 'acrobat', 'survivor', 'survivor']);
     expect(b.chars()).toEqual(a.chars());
     room.message(host, { t: 'start' });
     expect(room.sim!.players.map((p) => p.char)).toEqual(['tank', 'survivor', 'acrobat', 'engineer']);
@@ -242,7 +242,7 @@ describe('Characters online', () => {
   });
 
   it('stay with their seat when others leave before the start', () => {
-    const room = new Room('TEST', () => 1), a = join(room, fakeLink().link, 'a', 1, ['tank']), b = fakeLink();
+    const room = new Room(() => 1), a = join(room, fakeLink().link, 'a', 1, ['tank']), b = fakeLink();
     const second = join(room, b.link, 'b', 1, ['acrobat']);
     room.leave(a);
     room.message(second, { t: 'start' });
@@ -250,7 +250,7 @@ describe('Characters online', () => {
   });
 
   it('are kept by the bot and by whoever comes back; latecomers bring their own', () => {
-    const room = new Room('TEST', () => 1), a = fakeLink(), b = fakeLink();
+    const room = new Room(() => 1), a = fakeLink(), b = fakeLink();
     const host = join(room, a.link, 'a', 1, ['tank']);
     const guest = join(room, b.link, 'b', 1, ['acrobat']);
     room.message(host, { t: 'start' });
@@ -267,37 +267,11 @@ describe('Characters online', () => {
 
   it.each(['acrobat', 'tank', 'engineer', 'ninja', 'hunter', 'pyro', 'vampire', 'necromancer'] as const)('predict the utility of the %s exactly, with their own stats', (char) => {
     for (const tier of [1, 2, 3, 5]) {
-      let ms = 0, input: PlayerInput = idle, member: Member | null = null, handlers!: SocketHandlers;
-      const room = new Room('TEST', () => 4242), queue: { at: number; fn: () => void }[] = [];
-      const later = (fn: () => void) => queue.push({ at: ms + 80, fn });
-      const link: Link = { backlog: 0, send: (d) => later(() => handlers.message(typeof d === 'string' ? d : d.slice().buffer)) };
-      const net = new NetGame((h) => {
-        handlers = h;
-        later(() => h.open());
-        return {
-          close: () => {},
-          send: (d: string | Uint8Array<ArrayBuffer>) => later(() => {
-            if (typeof d !== 'string') { room.input(member!, d); return; }
-            const m = JSON.parse(d) as ClientMessage;
-            if (m.t === 'create') member = join(room, link, 'a', m.players, m.chars);
-            else room.message(member!, m);
-          }),
-        };
-      }, 'test', { seats: () => {}, lobby: () => {}, run: () => {}, notice: () => {}, status: () => {}, end: () => {} }, () => ms);
-      let worst = 0;
-      const wait = (seconds: number) => {
-        for (let i = 0; i < seconds * 60; i++) {
-          ms += 1000 / 60;
-          while (queue.length && queue[0]!.at <= ms) queue.shift()!.fn();
-          room.tick();
-          net.update(TICK, () => [input]);
-          net.takeEvents();
-          const me = net.sim?.players[0];
-          if (me) worst = Math.max(worst, Math.hypot(me.ex, me.ey));
-        }
-      };
+      let input: PlayerInput = idle, worst = 0;
+      const w = new World(160), { net } = w.client(() => [input]);
+      const wait = (seconds: number) => w.run(seconds, () => { const me = net.sim?.players[0]; if (me) worst = Math.max(worst, Math.hypot(me.ex, me.ey)); });
       net.create(1, [char]); wait(0.5); net.send({ t: 'start' }); wait(1);
-      const server = room.sim!;
+      const server = w.room.sim!;
       server.god = true;
       server.barrels = [];
       server.players[0]!.abilities[0].tier = tier;

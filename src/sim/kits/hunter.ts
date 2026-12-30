@@ -7,7 +7,7 @@ import { SOURCE } from '../tally';
 import { rulesOf } from '../levels';
 import { DOGGY, HEADS, airTime, gather, hamstring, toFetch } from '../levels/hunt';
 import { daze, show, splash } from '../levels/toolbox';
-import { addUnit, addZone, type Unit } from '../units';
+import { SLACK, addUnit, addZone, type Unit } from '../units';
 
 export const hunter: Kit = {
   abilities: {
@@ -105,6 +105,13 @@ function go(sim: Sim, u: Unit, x: number, y: number, speed: number): void {
   u.y = sim.map.oy;
 }
 
+/** Up to its owner and no further: quicker than they are, it would take a step and wait for one in turn. False: it is there already */
+function follow(sim: Sim, u: Unit, p: Player, away: number, heel: number, speed: number): boolean {
+  if (away <= heel + SLACK) return false;
+  go(sim, u, p.x, p.y, Math.min(speed, (away - heel) / TICK));
+  return true;
+}
+
 /** A dog that only came for one whistle leaves again */
 function done(sim: Sim, u: Unit): void {
   u.state = DOG_STATE.run;
@@ -200,7 +207,7 @@ export function actDog(sim: Sim, u: Unit): void {
   if (away > 700) { u.x = u.px = p.x; u.y = u.py = p.y; }
   if (u.hp < u.max * DOG.hurt) u.state = DOG_STATE.hurt;
   if (u.state === DOG_STATE.hurt) {
-    if (away > DOG.heel * 0.6) go(sim, u, p.x, p.y, d.speed);
+    follow(sim, u, p, away, DOG.heel * 0.6, d.speed);
     u.hp = Math.min(u.max, u.hp + u.max * DOG.nurse * TICK);
     if (u.hp >= u.max * DOG.healed) u.state = DOG_STATE.run;
     return;
@@ -214,13 +221,13 @@ export function actDog(sim: Sim, u: Unit): void {
     if (coin) { u.state = DOG_STATE.run; go(sim, u, coin.x, coin.y, d.speed); return; }
     // Never underneath its owner
     if (away < 30) { go(sim, u, u.x * 2 - p.x + 0.5, u.y * 2 - p.y + 0.5, d.speed * 0.5); u.state = DOG_STATE.run; return; }
-    if (away > DOG.heel) { u.state = DOG_STATE.run; go(sim, u, p.x, p.y, away > 140 ? d.speed : d.speed * 0.8); return; }
+    if (follow(sim, u, p, away, DOG.heel, away > 140 ? d.speed : d.speed * 0.8)) { u.state = DOG_STATE.run; return; }
     u.state = p.moving ? DOG_STATE.run : DOG_STATE.sit;
     return;
   }
   if (u.state === DOG_STATE.sit) u.state = DOG_STATE.run;
   const gap = Math.hypot(t.x - u.x, t.y - u.y), reach = d.radius + t.r;
-  if (gap > reach) go(sim, u, t.x, t.y, d.speed);
+  if (gap > reach + SLACK) go(sim, u, t.x, t.y, Math.min(d.speed, (gap - reach) / TICK));
   else u.face = Math.atan2(t.y - u.y, t.x - u.x);
   if (u.cd > 0 || gap > reach + 8) return;
   u.cd = d.cooldown;

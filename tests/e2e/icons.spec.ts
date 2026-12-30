@@ -48,7 +48,9 @@ async function check(page: Page, name: string, least: number): Promise<void> {
     const middle = (r: DOMRect) => r.y + r.height / 2;
     const where = (e: Element) => `${around(e)} in ${box(e).tagName}.${box(e).className}: ${(e as HTMLImageElement).src?.split('/').pop() ?? 'sign'}`;
     const outside = icons.filter((e) => {
-      const r = e.getBoundingClientRect(), b = box(e).getBoundingClientRect();
+      const r = e.getBoundingClientRect(), b = box(e).getBoundingClientRect(), chips = e.closest('.offer p')?.getBoundingClientRect();
+      // Chips of an offer that no longer fit are cut off below, nobody sees their pictures
+      if (chips && r.top >= chips.bottom) return false;
       return r.left < b.left - 0.5 || r.right > b.right + 0.5 || r.top < b.top - 0.5 || r.bottom > b.bottom + 0.5;
     }).map(where);
     const covers = icons.filter((e) => {
@@ -106,7 +108,9 @@ for (const lang of ['en', 'de'] as const) {
     await press(page, 0, 3);
     await expect(page.locator('#slots .bot')).toHaveCount(0);
 
-    await page.locator('#close').click();
+    await page.locator('#close').click(); // with several seats it asks first
+    await mode(page).toBe('ask');
+    await page.locator('#askList button').last().click();
     await mode(page).toBe('title');
     await click(page, '#titleList', 'Online');
     await check(page, 'online', 1);
@@ -173,10 +177,10 @@ for (const lang of ['en', 'de'] as const) {
     await press(page, 0, 0);
     await expect(page.locator('.swap')).toBeVisible();
     await check(page, 'shop-swap', offers);
-    await press(page, 0, 1); await press(page, 0, 15); await press(page, 0, 7);
+    await press(page, 0, 1); await press(page, 0, 15); await press(page, 0, 11);
     await expect(page.locator('.about')).toHaveCount(1);
     await check(page, 'shop-gear', offers);
-    await press(page, 0, 7); await press(page, 0, 1);
+    await press(page, 0, 11); await press(page, 0, 1);
     for (const name of ['stats', 'round']) {
       for (const pad of [0, 1]) await press(page, pad, 8);
       await check(page, `shop-${name}`, 8);
