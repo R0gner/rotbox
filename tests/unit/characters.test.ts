@@ -227,12 +227,12 @@ describe('Characters online', () => {
     const room = new Room(() => 1), a = fakeLink(), b = fakeLink();
     const host = join(room, a.link, 'a', 2, ['tank', 'nonsense']);
     const guest = join(room, b.link, 'b', 1, 'gunner'); // not a list
-    expect(b.chars()).toEqual(['tank', 'survivor', 'survivor', 'survivor']);
+    expect(b.chars()).toEqual(['tank', ...Array(5).fill('survivor')]);
     room.message(guest, { t: 'char', pid: 2, char: 'engineer' });
     room.message(guest, { t: 'char', pid: 0, char: 'gunner' }); // not their seat
     room.message(host, { t: 'char', pid: 1, char: { evil: true } as unknown as CharacterId });
     room.message(host, { t: 'add', char: 'acrobat' });
-    expect(a.chars()).toEqual(['tank', 'survivor', 'engineer', 'acrobat']);
+    expect(a.chars()).toEqual(['tank', 'survivor', 'engineer', 'acrobat', 'survivor', 'survivor']);
     expect(b.chars()).toEqual(a.chars());
     room.message(host, { t: 'start' });
     expect(room.sim!.players.map((p) => p.char)).toEqual(['tank', 'survivor', 'acrobat', 'engineer']);

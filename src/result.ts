@@ -15,7 +15,7 @@ export function resultOf(sim: Sim, match: string, people: readonly (string | nul
   if (!arena) return { match, together: true, rounds: wave, points: Object.fromEntries(here.map(({ id }) => [id, AVERAGE * wave])), winners: sim.phase === 'goal' ? here.map(({ id }) => id) : [] };
   const best = leaders(sim);
   if (wave < arena.rounds || best.length > 1) return null; // the others have gone
-  // Whoever does not win a round shares what is left of the average, so it is the same for two and for four, whatever bots are among them
+  // Whoever does not win a round shares what is left of the average, so it is the same for two and for six, whatever bots are among them
   const all = sim.players.filter((p) => !p.gone).length, other = all > 1 ? (AVERAGE * all - ROUND) / (all - 1) : 0;
   const points = here.map(({ id, pid }): [string, number] => { const won = arena.wins[pid] ?? 0; return [id, Math.round(ROUND * won + other * (wave - won))]; });
   return { match, together: false, rounds: wave, points: Object.fromEntries(points), winners: here.filter(({ pid }) => pid === best[0]!.id).map(({ id }) => id) };

@@ -102,7 +102,9 @@ const problems = (page: Page): Promise<string[]> => page.evaluate(() => {
 
 /** Selected buttons and lines that cannot be seen, because the window or their list ends before them */
 const hidden = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.list .cur, .slots .cur, .col:first-child .cur, .entries .cur, .card.sel')].filter((e) => e.checkVisibility()).flatMap((e) => {
-  const r = e.getBoundingClientRect(), box = e.closest('.list, .slots, .exact, .page, .entries, .cards')?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
+  const r = e.getBoundingClientRect(), card = e.closest('.slot');
+  // The free seat next to four or five people lies in the corner, outside of the list
+  const apart = !!card && getComputedStyle(card).position === 'absolute', box = (apart ? null : e.closest('.list, .slots, .exact, .page, .entries, .cards'))?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
   const top = Math.max(0, box.top), bottom = Math.min(innerHeight, box.bottom), room = Math.min(r.height, bottom - top);
   const seen = Math.min(r.bottom, bottom) - Math.max(r.top, top);
   return room > 12 && seen >= room - 2 ? [] : [`${e.textContent!.slice(0, 30)}: ${Math.round(seen)} of ${Math.round(r.height)}`];

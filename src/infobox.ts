@@ -281,6 +281,7 @@ export class PadInfo {
     if (ref !== this.ref) { this.ref = ref; this.root.innerHTML = this.describe(ref); }
     const at = element.getBoundingClientRect(), panel = element.closest('.slot, .pl, .col, #lab, #showcase')?.getBoundingClientRect(), window = { width: innerWidth, height: innerHeight };
     const inside = narrow && !!panel, left = inside ? panel.left : 0, view = inside ? { width: panel.right - panel.left, height: window.height } : window;
+    this.root.classList.toggle('thin', inside && view.width < 220);
     style.maxHeight = '';
     style.maxWidth = inside ? `${view.width - 2 * EDGE}px` : '';
     const put = place({ left: at.left - left, right: at.right - left, top: at.top, bottom: at.bottom }, this.root.getBoundingClientRect(), view, inside ? undefined : panel);

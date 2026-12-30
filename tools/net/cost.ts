@@ -1,22 +1,22 @@
 /**
  * What online play costs over the server: bytes for one device, and time of the processor for four full rooms in a late wave.
- *   npx vite build --ssr tools/net/cost.ts --outDir dist-lag --logLevel error && node dist-lag/server.mjs --seconds 20
+ *   npx vite build --ssr tools/net/cost.ts --outDir dist-lag --logLevel error && node dist-lag/server.mjs --seconds 20 --people 6
  */
 import { Room, type Link, type Member } from '../../server/room';
 import { encodeInput } from '../../src/net/protocol';
 import { botInput } from '../../src/sim/bot';
 import { arg, simulation } from '../strategies/options';
 
-const HZ = 60, seconds = Number(arg('seconds', '20'));
+const HZ = 60, seconds = Number(arg('seconds', '20')), people = Number(arg('people', '4'));
 interface Full { room: Room; members: Member[]; bytes: number; messages: number; sent: Uint8Array[] }
 
-/** Four devices with one player each, and always so many zombies around them */
+/** Devices with one player each, four without --people, and always so many zombies around them */
 function full(seed: number): Full {
   const all: Full = { room: new Room(() => seed), members: [], bytes: 0, messages: 0, sent: [] };
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < people; i++) {
     // Only the first one is counted
     const link: Link = { backlog: 0, send: (d) => { if (i) return; all.bytes += d.length; all.messages++; } };
-    all.members.push(all.room.join(link, `t${i}`, 1, [['gunner', 'pyro', 'engineer', 'ninja'][i]]) as Member);
+    all.members.push(all.room.join(link, `t${i}`, 1, [['gunner', 'pyro', 'engineer', 'ninja', 'necromancer', 'hunter'][i]]) as Member);
   }
   all.room.message(all.members[0]!, { t: 'start' });
   all.room.sim!.wave = 18;
@@ -26,7 +26,7 @@ function crowd({ room }: Full, zombies: number): void {
   const s = room.sim!;
   s.god = true;
   s.toSpawn = 1;
-  for (let i = s.zn; i < zombies; i++) { const a = i * 2.4, p = s.players[i % 4]!, r = 250 + (i * 37) % 350; s.spawnZombie(i % 5, Math.min(2300, Math.max(60, p.x + Math.cos(a) * r)), Math.min(1500, Math.max(60, p.y + Math.sin(a) * r)), 0); }
+  for (let i = s.zn; i < zombies; i++) { const a = i * 2.4, p = s.players[i % people]!, r = 250 + (i * 37) % 350; s.spawnZombie(i % 5, Math.min(2300, Math.max(60, p.x + Math.cos(a) * r)), Math.min(1500, Math.max(60, p.y + Math.sin(a) * r)), 0); }
 }
 let seq = 0, load = 0;
 /** One step of all rooms. Returns the ms that they took, without what only this tool does. */
@@ -60,5 +60,5 @@ for (const zombies of [150, 300]) {
   for (const r of rooms) r.messages = r.bytes = 0;
   for (let i = 0; i < seconds * HZ; i++) ms += step(rooms, zombies);
   const each = ms / seconds / HZ;
-  console.log(`4 rooms with 4 devices, ${zombies} zombies each: ${each.toFixed(2)} ms per tick, ${(each * HZ / 10).toFixed(0)} % of one core, ${(rooms[0]!.messages / seconds).toFixed(0)} messages per second for each device`);
+  console.log(`4 rooms with ${people} devices, ${zombies} zombies each: ${each.toFixed(2)} ms per tick, ${(each * HZ / 10).toFixed(0)} % of one core, ${(rooms[0]!.messages / seconds).toFixed(0)} messages per second for each device`);
 }

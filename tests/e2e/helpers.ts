@@ -10,10 +10,10 @@ export const state = (page: Page) => page.evaluate(() => {
   };
 });
 
-/** Four simulated Xbox controllers, driven through window.pads. */
+/** Six simulated Xbox controllers, driven through window.pads. */
 export async function fakePads(page: Page, count = 0): Promise<void> {
   await page.addInitScript((n) => {
-    const pads = [0, 1, 2, 3].map((index) => ({
+    const pads = [0, 1, 2, 3, 4, 5].map((index) => ({
       index, id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0],
       buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
     }));

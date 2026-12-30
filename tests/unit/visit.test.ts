@@ -36,7 +36,7 @@ const wait = (room: Room, seconds: number) => { for (let i = 0; i < seconds * 60
 describe('A visit', () => {
   it('opens a room, and everybody has their place, name and colour', () => {
     const room = open(), a = new Device(room).says(hello('ab', 1, 'abc')), c = new Device(room).says(hello('c', 1, 'abc'));
-    expect([a.people, a.seats.own, c.seats.own]).toEqual(['abc-', [0, 1], [2]]);
+    expect([a.people, a.seats.own, c.seats.own]).toEqual(['abc---', [0, 1], [2]]);
     expect(c.seats.profiles[1]).toEqual({ name: 'b', device: 'pad', color: '#2366ff' });
     expect([a.seats.host, c.seats.host]).toEqual([true, false]);
   });
@@ -81,27 +81,27 @@ describe('A visit', () => {
     room.disconnect(b.member!);
     room.disconnect(c.member!);
     a.says(hello('a', 2, 'ac'));
-    expect([a.people, room.sim!.players.map((p) => p.gone)]).toEqual(['a-c-', [false, true, false]]);
+    expect([a.people, room.sim!.players.map((p) => p.gone)]).toEqual(['a-c---', [false, true, false]]);
     wait(room, GRACE_SECONDS - 1);
-    expect(a.people).toBe('a-c-');
+    expect(a.people).toBe('a-c---');
     wait(room, 2);
-    expect(a.people).toBe('a---');
+    expect(a.people).toBe('a-----');
   });
   it('keeps the places of those who are away also before the start and into the run', () => {
     const room = open(), a = new Device(room).says(hello('a', 1, 'ab')), b = new Device(room).says(hello('b', 1, 'ab'));
     room.disconnect(b.member!);
     room.message(a.member!, { t: 'start' });
-    expect([a.people, room.sim!.players.length]).toEqual(['ab--', 2]);
+    expect([a.people, room.sim!.players.length]).toEqual(['ab----', 2]);
     expect(new Device(room).says(hello('b', 1, 'ab')).member!.own).toEqual([1]);
   });
-  it('is full for the fifth, until the news arrives that somebody has left', () => {
-    const room = open(), a = new Device(room).says(hello('ab', 1, 'abcd'));
-    new Device(room).says(hello('cd', 1, 'abcd'));
-    const e = new Device(room).says(hello('e', 3, 'abce'));
-    expect(e.error).toBe('full');
-    a.says(hello('ab', 3, 'abce'));
-    expect(e.says(hello('e', 3, 'abce')).member!.own).toHaveLength(1);
-    expect([...a.people].sort().join('')).toBe('abce');
+  it('is full for the seventh, until the news arrives that somebody has left', () => {
+    const room = open(), a = new Device(room).says(hello('abc', 1, 'abcdef'));
+    new Device(room).says(hello('def', 1, 'abcdef'));
+    const g = new Device(room).says(hello('g', 3, 'abcdeg'));
+    expect(g.error).toBe('full');
+    a.says(hello('abc', 3, 'abcdeg'));
+    expect(g.says(hello('g', 3, 'abcdeg')).member!.own).toHaveLength(1);
+    expect([...a.people].sort().join('')).toBe('abcdeg');
   });
   it('an old list brings nobody back, and a stranger does not throw anybody out', () => {
     const room = open(), a = new Device(room).says(hello('a', 5, 'a'));
@@ -123,7 +123,7 @@ describe('A visit', () => {
   it('nobody gives themselves a second place or another name', () => {
     const room = open(), a = new Device(room).says(hello('a', 1, 'a'));
     for (const m of [{ t: 'add' }, { t: 'drop', pid: 0 }, { t: 'profile', pid: 0, profile: { name: 'x', device: null } }] as ClientMessage[]) room.message(a.member!, m);
-    expect([a.people, a.seats.profiles[0]!.name]).toEqual(['a---', 'a']);
+    expect([a.people, a.seats.profiles[0]!.name]).toEqual(['a-----', 'a']);
   });
   it('takes nothing that no page of ours says', () => {
     const good = hello('a', 1, 'a');
@@ -235,7 +235,8 @@ describe('Colours from the lobby', () => {
     expect(readable('#000000')).toMatch(/^#[\da-f]{6}$/);
   });
   it('bots get one that nobody has', () => {
-    for (const c of LOBBY) { paint([c]); expect(new Set(PLAYER_CSS).size, c).toBe(4); }
+    for (const c of LOBBY) { paint([c]); expect(new Set(PLAYER_CSS).size, c).toBe(6); }
+    for (const a of LOBBY) for (const b of LOBBY) if (a !== b) { paint([a, b]); expect(new Set(PLAYER_CSS).size, `${a} ${b}`).toBe(6); }
     paint([]);
     expect(PLAYER_CSS[0]).toBe('#4aa8ff');
   });

@@ -4,7 +4,7 @@
  * That is for a few runs. Many of them: npm run measure -- --runs 800, with the same options, shares them between machines of GitHub.
  * Options:
  *   --skills normal      only these bots: easy, normal, hard
- *   --team 2             so many bots play together, 1 to 4
+ *   --team 2             so many bots play together, 1 to 6
  *   --runs 100           runs per skill, --first 1000 is the first seed. The characters take turns.
  *   --chars tank,hunter  only these characters take turns
  *   --set LATE.hp=0.02   try out other numbers from content.ts without changing the file

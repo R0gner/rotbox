@@ -1,5 +1,7 @@
 /** The colours of the players, by player id. Everybody reads them from here in the moment they draw. */
-const USUAL = ['#4aa8ff', '#ff6b57', '#5fd66b', '#ffc845'] as const;
+const USUAL = ['#4aa8ff', '#ff6b57', '#5fd66b', '#ffc845', '#ff8fd0', '#a8fff5'] as const;
+/** For whoever finds none of them free, because somebody out of the lobby has one that is close to two of these */
+const MORE = ['#be8c00', '#00e6be'] as const;
 export const PLAYER_CSS: string[] = [...USUAL];
 export const PLAYER_COLORS: number[] = USUAL.map((c) => parseInt(c.slice(1), 16));
 
@@ -28,7 +30,7 @@ const near = (a: string, b: string): boolean => { const [p, q] = [rgb(a), rgb(b)
 export function paint(wanted: readonly (string | undefined)[]): void {
   const people = USUAL.map((_, i) => (wanted[i] ? readable(wanted[i]) : null)), taken = people.filter((c) => c !== null);
   USUAL.forEach((own, i) => {
-    const free = (c: string) => !taken.some((x) => near(x, c)), color = people[i] ?? (free(own) ? own : USUAL.find(free) ?? own);
+    const free = (c: string) => !taken.some((x) => near(x, c)), color = people[i] ?? (free(own) ? own : [...USUAL, ...MORE].find(free) ?? own);
     if (!people[i]) taken.push(color);
     PLAYER_CSS[i] = color;
     PLAYER_COLORS[i] = parseInt(color.slice(1), 16);

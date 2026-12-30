@@ -2,6 +2,9 @@
 
 import { formAt, formsIn, rungOf, tierIn, wayTo, type Climber, type Forked } from './rung';
 
+/** So many can play together, bots included. Saves, the protocol, the lobby and every page that is shared between players go by it. */
+export const MAX_PLAYERS = 6;
+
 export interface Stats {
   maxHp: number;
   /** Health points per second */
@@ -1239,7 +1242,7 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
 /** No single blow of a boss, no charge of a brute, no bite of what hatches and no explosion takes more than this share of somebody's full health, whatever the wave */
 export const MOST_BLOW = { boss: 0.35, brute: 0.4, hatchling: 0.2, blast: 0.4 };
 export const mostBlow = (type: number): number => (isBoss(type) ? MOST_BLOW.boss : ({ [Z_BRUTE]: MOST_BLOW.brute, [Z_HATCHLING]: MOST_BLOW.hatchling }[type] ?? 9));
-/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches: that one for 1, 2, 3 and 4 players, measured so that the goal is about as hard for every team */
+/** A wave with several of them: the health of all together compared with the boss before, their coins together compared with those of one, and times the damage of each and of what hatches: that one for 1, 2, 3 and 4 players, and for more like for 4, measured so that the goal is about as hard for every team */
 export const TOGETHER = { health: 1.35, coins: 1.5, damage: 5, hatchling: [7, 5, 3.2, 3.8] };
 /** The first wave in which this kind comes, whoever brings it along */
 export const firstWave = (type: number): number => {

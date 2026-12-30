@@ -1,7 +1,7 @@
 {
   "name": "Rotbox",
   "short_name": "Rotbox",
-  "description": "Zombie roguelike for 1 to 4 players, on one screen or online.",
+  "description": "Zombie roguelike for 1 to 6 players, on one screen or online.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

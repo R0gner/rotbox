@@ -40,7 +40,9 @@ export async function installTour(page: Page): Promise<void> {
     const looksSelected = (e: HTMLElement, mark: string) => {
       const look = () => { const s = getComputedStyle(e); return [s.borderColor, s.backgroundColor, s.outline].join(); };
       const now = look(); e.classList.remove(mark); const before = look(); e.classList.add(mark);
-      const r = e.getBoundingClientRect(), box = e.closest('.list, .slots, .exact, .page, .entries, .cards, #lab')?.getBoundingClientRect();
+      const r = e.getBoundingClientRect(), card = e.closest('.slot');
+      // The free seat next to five people lies in the corner, outside of the list
+      const box = card && getComputedStyle(card).position === 'absolute' ? undefined : e.closest('.list, .slots, .exact, .page, .entries, .cards, #lab')?.getBoundingClientRect();
       const inView = r.bottom > Math.max(0, box?.top ?? 0) && r.top < Math.min(innerHeight, box?.bottom ?? innerHeight);
       return now === before ? 'does not look selected' : inView ? '' : 'is out of sight';
     };
