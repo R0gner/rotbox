@@ -33,7 +33,7 @@ export const TABLE = [
   [/^src\/render\//, ['draws', 'crates', 'drop', 'field', 'coins', 'spoils', 'bosses', 'lab', 'characters', 'levels']],
   [/^src\/graphics\.ts$/, ['draws', 'local', 'viewport']],
 
-  [/^src\/(audio|mixer|sounds|synth|voices|effectfiles|effectprint|virtual\.d)\.ts$|^src\/effects\/|^src\/music(\.ts|\/)/, ['autoplay', 'effects', 'music', 'soundlab', 'settings']],
+  [/^src\/(audio|mixer|sounds|synth|voices|effectfiles|effectprint|virtual\.d|weaponversions)\.ts$|^src\/effects\/|^src\/music(\.ts|\/)/, ['autoplay', 'effects', 'music', 'soundlab', 'settings']],
   [/^src\/soundlab/, ['soundlab', 'controller', 'phone', 'viewport', 'icons']],
 
   [/^src\/catalogue\./, ['catalogue', 'controller', 'phone', 'viewport', 'icons']],

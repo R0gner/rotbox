@@ -1,7 +1,7 @@
 /** The page in which build.mjs draws the effects and compares the files with them. The game never loads it. */
 import { GAP, LEAD, alwaysHeard, nameOf } from '../../src/effectfiles';
 import { printOf, seeded } from '../../src/effectprint';
-import { noiseOf } from '../../src/synth';
+import { noiseOf, stepsOf } from '../../src/synth';
 import { EFFECTS, RATE, draw, gainOf, loudness, variantsOf, type Effect } from '../../src/voices';
 
 /** What is drawn: the variants one after the other, each as loud as fits, with silence around them */
@@ -32,7 +32,7 @@ async function paint(name: string, kept: Kept[] | null): Promise<string> {
   for (let i = 0; i < variantsOf(e); i++) {
     const c = new OfflineAudioContext(1, Math.ceil(e.len * RATE), RATE);
     // Whatever was drawn before, the noise is the same
-    if (i === 0) seeded(1, () => noiseOf(RATE));
+    if (i === 0) { seeded(1, () => noiseOf(RATE)); seeded(1, () => stepsOf(RATE)); }
     seeded(1000 + i, () => draw(c, e, i));
     const d = (await c.startRendering()).getChannelData(0), m = loudness(d, RATE), up = m.peak ? PEAK / m.peak : 1;
     ends.push(m.end);

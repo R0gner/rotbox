@@ -3,7 +3,7 @@
  * effect still belongs to its code, without a browser and without computing any sound. Loudness, room and gate are not
  * part of it: they only matter while it is played, so they can be changed without making a file again.
  */
-import { noiseOf } from './synth';
+import { noiseOf, stepsOf } from './synth';
 import { draw, variantsOf, type Effect } from './voices';
 
 /** Like Math.random(), but the same row of numbers every time (mulberry32) */
@@ -83,6 +83,7 @@ export function printOf(e: Effect): string {
   d.add(`${round(e.len)} ${variantsOf(e)}\n`);
   // Made before anything else, otherwise the first effect of all would get other numbers than the rest
   seeded(SEED, () => noiseOf(RATE));
+  seeded(SEED, () => stepsOf(RATE));
   seeded(SEED, () => { for (let i = 0; i < variantsOf(e); i++) draw(c, e, i); });
   return d.text;
 }

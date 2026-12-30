@@ -25,6 +25,17 @@ export function noiseOf(rate: number): AudioBuffer {
   return noise;
 }
 
+/** Noise that stays on one value for a few samples. Played faster or slower it gets a pitch of its own, like in the first consoles. */
+const HELD = 12;
+let steps: AudioBuffer | null = null;
+export function stepsOf(rate: number): AudioBuffer {
+  if (steps?.sampleRate === rate) return steps;
+  steps = new AudioBuffer({ length: rate * NOISE_SECONDS, sampleRate: rate });
+  const d = steps.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = i % HELD ? d[i - 1]! : Math.random() * 2 - 1;
+  return steps;
+}
+
 const curves = new Map<number, Float32Array<ArrayBuffer>>();
 function curveOf(drive: number): Float32Array<ArrayBuffer> {
   let c = curves.get(drive);
@@ -84,6 +95,43 @@ export class Synth {
     g.gain.value = vol;
     shaper.connect(g).connect(this.out);
     draw(new Synth(this.c, shaper, this.start));
+  }
+
+  /** Everything drawn inside goes through one filter. Around or inside driven() it decides what gets dirty and what stays of the dirt. */
+  through(type: BiquadFilterType, f: number, q: number, draw: (s: Synth) => void): void {
+    const b = this.c.createBiquadFilter();
+    b.type = type; b.frequency.value = f; b.Q.value = q;
+    b.connect(this.out);
+    draw(new Synth(this.c, b, this.start));
+  }
+
+  /** Everything drawn inside stays as loud as it is for `hold` seconds and is gone at `len`. What only dies away sounds thin, what stands there for a moment has mass. */
+  held(hold: number, len: number, vol: number, draw: (s: Synth) => void, at = 0): void {
+    const g = this.c.createGain(), t = this.start + at;
+    g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + hold); g.gain.exponentialRampToValueAtTime(vol * 0.001, t + len);
+    g.connect(this.out);
+    draw(new Synth(this.c, g, t));
+  }
+
+  /** Everything drawn inside comes back from a few walls as well: seconds until then, how loud, and above which pitch nothing is left */
+  bounced(walls: readonly (readonly [after: number, vol: number, dull: number])[], draw: (s: Synth) => void): void {
+    const all = this.c.createGain();
+    all.connect(this.out);
+    for (const [after, vol, dull] of walls) {
+      const d = this.c.createDelay(1), f = this.c.createBiquadFilter(), g = this.c.createGain();
+      d.delayTime.value = after; f.type = 'lowpass'; f.frequency.value = dull; g.gain.value = vol;
+      all.connect(d).connect(f).connect(g).connect(this.out);
+    }
+    draw(new Synth(this.c, all, this.start));
+  }
+
+  /** Noise in steps, f0 to f1 of them in a second: rough, with a pitch that falls. The explosion of an old console. */
+  grit(f0: number, f1: number, len: number, vol: number, at = 0, attack = 0, drop = len): void {
+    const c = this.c, t = this.start + at, s = c.createBufferSource(), one = c.sampleRate / HELD;
+    s.buffer = stepsOf(c.sampleRate); s.loop = true;
+    s.playbackRate.setValueAtTime(f0 / one, t); s.playbackRate.exponentialRampToValueAtTime(f1 / one, t + drop);
+    s.connect(this.envelope(vol, t, len, attack));
+    s.start(t, Math.random() * NOISE_SECONDS); s.stop(t + len);
   }
 
   /** The very first moment of a bang: a few milliseconds of everything above f */
