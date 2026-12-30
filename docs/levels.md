@@ -741,7 +741,7 @@ Tapping loads both guns, and for a moment time runs slower for everything hostil
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| I | Bullet Time | 2.4 s, 190 around; then 2.5, 2.6, 2.8 and 3 s, 210, 230, 255 and 280 around | a dial on the ground whose marks go out one by one, zombies in it turn pale violet | everything drops in pitch, the music sounds as if through a wall |
+| I | Bullet Time | 2.4 s, 190 around; then 2.5, 2.6, 2.8 and 3 s, 210, 230, 255 and 280 around. Time comes back bit by bit across the last 24 of the edge | a dial on the ground whose marks go out one by one, zombies in it turn pale violet | everything drops in pitch, the music sounds as if through a wall |
 | II | Light Feet | neither shooting nor walking sideways slows the gunner down | echoes that lag behind the gunner | a soft double step |
 | III | Cut | the beginning breaks off every charge and drops acid and hostile shots | a wave that runs outwards, a clapperboard | the clap |
 | IV | Freeze Frame | at the end everybody in the circle stands still for 0.7 s | the four corners of a photo | a shutter |

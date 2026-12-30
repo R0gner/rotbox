@@ -9,7 +9,7 @@ import {
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
-  cratePower, isPrize, BARRELS, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId,
+  cratePower, isPrize, BARRELS, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId, DAWNS, SPITTER,
 } from './content';
 import type { BotSkill } from './bot';
 import { labDuel, labHit, labStep, opposes, type Lab } from './lab';
@@ -52,6 +52,8 @@ import { CHILL, stepDue, stepStatus } from './levels/toolbox';
 import { STORMING, type Due, type Strike } from './levels/types';
 
 export const TICK = 1 / 60;
+/** In `zlos`: somebody in the dark, who sees nobody. Otherwise 1 is a clear line to the prey, 0 none. */
+const UNSEEN = 2;
 export const MAX_ZOMBIES = 2600;
 export const MAX_BULLETS = 1600;
 export const PLAYER_RADIUS = 14;
@@ -1456,7 +1458,8 @@ export class Sim {
       if (frozen && !flying) { zkx[i] = zky[i] = 0; if (!below) zstate[i] = 0; continue; }
       const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * bites[type]!;
       let x = zx[i]!, y = zy[i]!;
-      const runs = type === Z_LOOTER, blind = nights.length > 0 && nights.some((n) => Math.hypot(n.x - x, n.y - y) < n.r);
+      const runs = type === Z_LOOTER, was = zlos[i] === UNSEEN && !runs, edge = was ? DAWNS : 0, blind = nights.length > 0 && nights.some((n) => Math.hypot(n.x - x, n.y - y) < n.r + edge);
+      if (!runs && blind !== was) zlos[i] = blind ? UNSEEN : 0;
       let tp: Player | Unit | null = null, td = 1e9;
       for (const p of this.players) {
         if (runs || blind || !visible(p)) continue;
@@ -1511,9 +1514,11 @@ export class Sim {
             if (!zlos[i]) break;
             // The more furious, the closer they come: otherwise the last one could keep away from short weapons forever
             const shy = 1 - fury;
-            const near = td < 210 * shy;
+            // Backs off for a while, not for one step whenever somebody is an inch too close
+            const near = td < (zt[i]! > 0 ? SPITTER.back : SPITTER.near) * shy;
+            zt[i] = near ? 1 : 0;
             if (near) { dx = -dx; dy = -dy; sp *= 0.8; }
-            if (!near && td < 300 * shy) sp = 0;
+            if (!near && td < SPITTER.far * shy) sp = 0;
             if (zcd[i]! <= 0 && td < 460) {
               zcd[i] = this.rng.range(2, 3);
               this.spit(x, y, Math.atan2(tp.y - y, tp.x - x), 255, def.damage * dmgScale);

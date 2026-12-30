@@ -1,5 +1,5 @@
 /**
- * What looks wrong and is fine, and what is wrong and known. Every row is for one event in tools/check/happens.ts and as narrow as what
+ * What looks wrong and is fine. Every row is for one event in tools/check/happens.ts and as narrow as what
  * is really there: a limit that is wide enough for everything finds nothing. The check says so when a row is not needed any more.
  */
 import type { Exception, Rule } from 'couchgames-check/check';
@@ -30,25 +30,13 @@ const MEANT = [
   ...row('suddenly-gone', 'coin', 'coin', 'somebody has it now', NOW),
   ...row('suddenly-gone', 'find', 'reel', 'somebody has it now', NOW),
   ...row('suddenly-gone', 'crate', 'crate', 'it breaks into boards', NOW),
-  ...row('suddenly-gone', 'structure, helper', 'broken', 'pieces take its place', NOW),
-  ...row('suddenly-gone', 'structure', 'ability', 'whoever has put it there takes its place', NOW),
-  ...row('suddenly-gone', 'ground', 'axe does something', 'whoever has thrown it has it back', NOW),
+  ...row('suddenly-gone', 'structure', 'broken', 'pieces take its place', NOW),
   ...row('suddenly-gone', 'own player, player, limb, weapon', 'down', 'blood takes their place', NOW),
   ...row('suddenly-gone', 'player, limb, weapon', 'hides', 'a puff of smoke, and nobody can be seen, or a flock of bats is there instead', NOW),
   ...row('suddenly-there', 'player, limb, weapon', 'hides', 'out of the smoke again, or a person and no longer bats', NOW),
   ...row('flicker', 'own player, player, limb, weapon', 'is spared', 'whoever cannot be hurt for a moment blinks', CALM),
-  ...row('back-and-forth', 'limb, weapon', 'shot', 'the recoil', { ...CALM, ...upTo(6) }),
   ...row('back-and-forth', 'egg', 'is about to hatch', 'it shakes', { ...CALM, ...degrees(20) }),
   ...row('back-and-forth', 'helper', 'climbs out', 'it shakes itself free of the ground', { ...CALM, ...upTo(8) }),
-  ...row('jump', 'helper', 'climbs out', 'it turns while it shakes itself free', degrees(180)),
 ];
 
-/** Real faults that nobody has repaired yet. Whoever does takes the row out, the check asks for it. */
-const KNOWN = [
-  ...row('back-and-forth', 'zombie', 'spitter turns round', 'known: a spitter that keeps its distance looks at its prey and away from it in turn', { ...CALM, ...degrees(110) }),
-  ...row('back-and-forth', 'zombie', 'other turns round', 'known: in a crowd the way of a zombie changes from step to step', { ...CALM, ...degrees(30) }),
-  ...row('jump', 'helper', 'looks at another', 'known: helpers turn towards somebody else within one step', degrees(185)),
-  ...row('back-and-forth', 'helper', 'starts or stops', 'known: a dog that waits takes a step and goes back again', { ...CALM, ...upTo(4) }),
-];
-
-export const EXCEPTIONS: readonly Exception[] = [...MEANT, ...KNOWN];
+export const EXCEPTIONS: readonly Exception[] = MEANT;

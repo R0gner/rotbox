@@ -323,6 +323,8 @@ export const crates: Look = {
   },
 };
 
+/** Seconds in which a crate appears on the field */
+const LANDS = 0.2;
 /** Crates and what they left, every frame. Their light is there in the darkest wave. */
 export function drawCrates(r: Renderer, sim: Sim): void {
   const A = r.atlas, pulse = 0.5 + 0.5 * Math.sin(r.time * 3.2);
@@ -332,11 +334,16 @@ export function drawCrates(r: Renderer, sim: Sim): void {
     r.glow.put(A.glow, x, y, 0, 0.85, 0.85, tint, 0.22 + 0.1 * pulse);
     r.lights.put(A.glow, x, y, 0, 5, 5, tint, 0.75);
   };
+  const { crates: since } = r, now = new Set(sim.crates.map((c) => `${c.x} ${c.y}`));
+  for (const at of since.keys()) if (!now.has(at)) since.delete(at);
   for (const c of sim.crates) {
-    // Before it goes it blinks
+    const at = `${c.x} ${c.y}`;
+    if (!since.has(at)) since.set(at, r.time);
+    // It grows out of a glow instead of being there all at once. Before it goes it blinks.
+    const up = Math.min(1, (r.time - since.get(at)!) / LANDS), size = 1.2 * up;
     const tint = CRATE_COLORS[c.kind], blink = c.life && c.life < SUPPLY.blink && (r.time * 5) % 1 < 0.4 ? 0.3 : 1;
-    r.shadows.put(A.shadow, c.x + 6, c.y + 8, 0, c.kind === 'supply' ? 1.2 : 0.85);
-    r.things.put(A.extra[TEXTURES[c.kind]]!, c.x, c.y, 0, 1.2, 1.2, 0xffffff, blink);
+    r.shadows.put(A.shadow, c.x + 6, c.y + 8, 0, (c.kind === 'supply' ? 1.2 : 0.85) * up);
+    r.things.put(A.extra[TEXTURES[c.kind]]!, c.x, c.y, 0, size, size, 0xffffff, blink * up);
     const ring = (r.time * 0.6) % 1;
     r.glow.put(A.ring, c.x, c.y, 0, 0.35 + ring * 0.5, 0.35 + ring * 0.5, tint, 0.55 * (1 - ring));
     beam(c.x, c.y, tint, 1);
