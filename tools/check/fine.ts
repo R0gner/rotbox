@@ -38,7 +38,6 @@ const MEANT = [
   ...row('suddenly-there', 'player, limb, weapon', 'hides', 'out of the smoke again, or a person and no longer bats', NOW),
   ...row('flicker', 'own player, player, limb, weapon', 'is spared', 'whoever cannot be hurt for a moment blinks', CALM),
   ...row('back-and-forth', 'limb, weapon', 'shot', 'the recoil', { ...CALM, ...upTo(6) }),
-  ...row('back-and-forth', 'weapon', 'swing', 'a blade looks longer and shorter while it is swung', { ...CALM, ...upTo(68) }),
   ...row('back-and-forth', 'egg', 'is about to hatch', 'it shakes', { ...CALM, ...degrees(20) }),
   ...row('back-and-forth', 'helper', 'climbs out', 'it shakes itself free of the ground', { ...CALM, ...upTo(8) }),
   ...row('jump', 'helper', 'climbs out', 'it turns while it shakes itself free', degrees(180)),
