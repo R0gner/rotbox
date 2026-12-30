@@ -43,8 +43,6 @@ const DOES: Readonly<Record<string, (p: Player) => boolean>> = {
   hops: hopping,
   hides: (p) => p.vanish > 0 || p.form > 0,
 };
-/** The weapon in the hands, and whether the second one is in use as well */
-const inHand = (p: Player): string => `${p.weapons[p.active].id} ${p.storm > 0} ${p.alive}`;
 /** Radians. Further than that within one step is no turning any more. A spitter should never look away from its prey at all. */
 const ROUND = { spitter: 0.05, other: 0.1 };
 /** An event without a number is about whatever has come or gone so close to it */
@@ -53,13 +51,9 @@ const NEAR = 40;
 export class Happens {
   private there = new Map<string, { x: number; y: number }>();
   private faces = new Map<string, number>();
-  private hands: string[];
-  private air = new Set<string>();
   private walks = new Set<object>();
-  private readonly wide = new WeakMap<object, number>();
   private readonly looks = new WeakMap<object, number>();
   constructor(private readonly sim: Sim, private readonly lens: Lens, private readonly bullets: Bullets) {
-    this.hands = sim.players.map(inHand);
     this.after();
   }
 
@@ -101,36 +95,29 @@ export class Happens {
   }
 
   private people(say: (name: string, of: string[]) => void): void {
-    const { players } = this.sim, now = players.map(inHand);
+    const { players } = this.sim;
     for (const [name, does] of Object.entries(DOES)) say(name, players.filter((p) => p.alive && does(p)).flatMap((p) => body(p.id)));
-    say('changes weapon', players.filter((_, i) => now[i] !== this.hands[i]).flatMap((p) => body(p.id)));
-    this.hands = now;
   }
 
   private zombies(say: (name: string, of: string[]) => void): void {
-    const { sim, faces } = this, air = new Set<string>(), said: Record<string, string[]> = { 'spitter turns round': [], 'other turns round': [], 'is about to hatch': [] }, now = new Map<string, number>();
+    const { sim, faces } = this, said: Record<string, string[]> = { 'spitter turns round': [], 'other turns round': [], 'is about to hatch': [] }, now = new Map<string, number>();
     for (let i = 0; i < sim.zn; i++) {
       const id = `zombie ${sim.zid[i]!}`, type = sim.ztype[i]!, what = type === Z_SPITTER ? 'spitter' : 'other', turn = sim.zrot[i]!;
-      if (sim.zair[i]! > 0) air.add(id);
       // The turn of an egg says how ripe it is
       if (type === Z_EGG) { if (ripeness(sim, i) > 0.5) said['is about to hatch']!.push(id); continue; }
       if (turned(faces.get(id), turn, ROUND[what])) said[`${what} turns round`]!.push(id);
       now.set(id, turn);
     }
     for (const name in said) say(name, said[name]!);
-    say('lands', [...this.air].filter((id) => !air.has(id)));
-    this.air = air;
     this.faces = now;
   }
   /** Helpers, structures, and what lies on the ground */
   private others(say: (name: string, of: string[]) => void): void {
-    const { sim, lens, looks, wide } = this, called = (u: Sim['units'][number]): string => lens.idOf('units', u), walks = new Set(sim.units.filter((u) => u.x !== u.px || u.y !== u.py));
+    const { sim, lens, looks } = this, called = (u: Sim['units'][number]): string => lens.idOf('units', u), walks = new Set(sim.units.filter((u) => u.x !== u.px || u.y !== u.py));
     say('climbs out', sim.units.filter((u) => climbing(u)).map(called));
     say('looks at another', sim.units.filter((u) => turned(looks.get(u), u.face, ROUND.other)).map(called));
     say('starts or stops', sim.units.filter((u) => walks.has(u) !== this.walks.has(u)).map(called));
-    say('grows', sim.zones.filter((z) => z.r > (wide.get(z) ?? z.r) * 1.5).map((z) => lens.idOf('zones', z)));
     for (const u of sim.units) looks.set(u, u.face);
-    for (const z of sim.zones) wide.set(z, z.r);
     this.walks = walks;
   }
 }

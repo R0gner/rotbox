@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, restPose, size, trail,
+  PIECES, advance, attack, attackInterval, createMotion, createTrail, flows, gunPose, hands, isMelee, resetMotion, restPose, size, trail,
   type MeleeId, type Motion, type Pose,
 } from '../../src/render/melee';
 import { WEAPONS, weaponAt, type WeaponId } from '../../src/sim/content';
@@ -168,9 +168,31 @@ describe('the strike belongs to the hit', () => {
       for (let tier = 1; tier <= 4; tier++)
         for (const faster of [1, 1.3, 2]) {
           const interval = weaponAt(id, tier).cooldown / faster, m = ready(id), rest = places(m.pose);
-          if (interval < WEAPONS[id].cooldown / 2.2) continue; // too fast for the eye, those flow into each other
+          if (interval < WEAPONS[id].cooldown / 2.2 || flows(id, interval)) continue; // too fast for the eye, those flow into each other
           for (let k = 0; k < 3; k++) { attack(m, id, interval); run(m, id, interval, 1 / 1000); expect(apart(places(m.pose), rest), `${id} ${tier} x${faster}`).toBeLessThan(1.5); }
         }
+  });
+
+  it('does not whip to the other side first when there is no time for the rest pose', () => {
+    // Turnings of the hand to the left and right with each strike: the machete goes there with one and back with the next, the chicken goes round
+    for (const [id, interval, each] of [['machete', 0.099, 1], ['chicken', 0.212, 2]] as const) {
+      const m = ready(id);
+      expect(flows(id, interval)).toBe(true);
+      expect(flows(id, WEAPONS[id].cooldown), 'as fast as usual it does go back').toBe(false);
+      attack(m, id, interval); run(m, id, interval, 1 / 1000);
+      let end = m.pose.y, way = 0, turnings = 0;
+      for (let k = 0; k < 6; k++) {
+        attack(m, id, interval);
+        for (let t = 0; t < interval; t += 0.001) {
+          advance(m, id, 0.001, GUN);
+          const by = m.pose.y - end, back = by * way < 0;
+          if (back && Math.abs(by) < 1) continue;
+          if (back) turnings++;
+          if (by) { end = m.pose.y; way = Math.sign(by); }
+        }
+      }
+      expect(turnings, id).toBeLessThanOrEqual(6 * each);
+    }
   });
 
   it('knows the same time between two attacks as the simulation', () => {

@@ -27,23 +27,40 @@ export const kindle = (): void => taken.clear();
 
 /** So many patches in the picture have all their flames, more of them share as many */
 const PATCHES = 30;
+/** How wide a patch is in the picture, by its place: one that gets wider spreads. Online each snapshot has patches of its own, so not by the object. */
+export interface Spread { r: number; seen: number }
+/** How quickly it spreads, per second: a tenth of a second for nearly all of it */
+const SPREADS = 25;
+const BURNING: readonly ZoneKind[] = ['fire', 'trail', 'embers', 'oil', 'napalm'];
+/** Seconds after which a patch is another one */
+const AWAY = 0.25;
+function spread(r: Renderer, z: Zone): number {
+  const place = (Math.round(z.x) * 4096 + Math.round(z.y)) * BURNING.length + BURNING.indexOf(z.kind), was = r.spreads.get(place);
+  if (!was || r.time - was.seen > AWAY) {
+    if (r.spreads.size > 300) for (const [other, { seen }] of r.spreads) if (r.time - seen > AWAY) r.spreads.delete(other);
+    r.spreads.set(place, { r: z.r, seen: r.time });
+    return z.r;
+  }
+  if (was.seen !== r.time) { was.r += (z.r - was.r) * (1 - Math.exp(-SPREADS * r.passed)); was.seen = r.time; }
+  return was.r;
+}
 /** A patch of burning ground: scorched earth, flames that always stand at the same places, and light */
 export function patch(r: Renderer, z: Zone, sim: Sim): void {
-  const A = r.atlas, fade = Math.min(1, z.life * 1.6), seed = z.x * 0.13 + z.y * 0.07;
-  r.things.put(A.extra.pyroScorch!, z.x, z.y, seed, z.r / 30, z.r / 30, 0xffffff, 0.85 * fade);
+  const A = r.atlas, fade = Math.min(1, z.life * 1.6), seed = z.x * 0.13 + z.y * 0.07, wide = spread(r, z);
+  r.things.put(A.extra.pyroScorch!, z.x, z.y, seed, wide / 30, wide / 30, 0xffffff, 0.85 * fade);
   // A bed of embers under the zombies, and its shine above them
-  r.things.put(A.glow, z.x, z.y, 0, z.r / 40, z.r / 40, 0xff5208, (0.7 + 0.12 * Math.sin(r.time * 9 + seed)) * fade);
-  r.glow.put(A.glow, z.x, z.y, 0, z.r / 48, z.r / 48, 0xff4a08, 0.3 * fade);
-  r.lights.put(A.glow, z.x, z.y, 0, z.r / 17, z.r / 17, 0xff8a30, 0.55 * fade);
+  r.things.put(A.glow, z.x, z.y, 0, wide / 40, wide / 40, 0xff5208, (0.7 + 0.12 * Math.sin(r.time * 9 + seed)) * fade);
+  r.glow.put(A.glow, z.x, z.y, 0, wide / 48, wide / 48, 0xff4a08, 0.3 * fade);
+  r.lights.put(A.glow, z.x, z.y, 0, wide / 17, wide / 17, 0xff8a30, 0.55 * fade);
   const full = Math.max(2, Math.round(Math.min(10, Math.max(z.r < 24 ? 2 : 4, z.r / 7)) * Math.min(1, PATCHES / sim.zones.length))), n = r.lowEffects ? Math.ceil(full / 2) : full;
   for (let i = 0; i < n; i++) {
-    const a = i * 2.4 + seed, d = Math.sqrt((i + 0.35) / n) * z.r * 0.82;
+    const a = i * 2.4 + seed, d = Math.sqrt((i + 0.35) / n) * wide * 0.82;
     const x = z.x + Math.cos(a) * d, y = z.y + Math.sin(a) * d * 0.9 + 6, place = Math.floor(x / PLACE) * 4096 + Math.floor(y / PLACE);
     if (taken.has(place)) continue;
     taken.add(place);
     tongue(r, x, y, (r.lowEffects ? 1 : 0.82) * (0.75 + ((i * 37) % 10) / 22) * (0.4 + 0.6 * fade), i + seed, 0.9 * fade);
   }
-  if (!r.lowEffects && Math.random() < 0.07) r.emit({ x: z.x + rand(-z.r, z.r) * 0.6, y: z.y + rand(-z.r, z.r) * 0.6, vx: rand(-20, 20), vy: rand(-90, -40), life: rand(0.4, 0.8), size: rand(0.2, 0.35), tint: 0xffb040, glow: true, drag: 1 });
+  if (!r.lowEffects && Math.random() < 0.07) r.emit({ x: z.x + rand(-wide, wide) * 0.6, y: z.y + rand(-wide, wide) * 0.6, vx: rand(-20, 20), vy: rand(-90, -40), life: rand(0.4, 0.8), size: rand(0.2, 0.35), tint: 0xffb040, glow: true, drag: 1 });
 }
 
 /** The ring of the inferno: a wall of flames running outwards */

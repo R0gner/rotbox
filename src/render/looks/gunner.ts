@@ -33,13 +33,17 @@ function hold(v: PlayerView, slot: 0 | 1): void {
   v.hands[slot * 2] = q.x + Math.cos(q.rotation); v.hands[slot * 2 + 1] = q.y + Math.sin(q.rotation);
 }
 
-/** When a gun has just fired, it kicks back and flashes */
-const fired = (cd: number, full: number) => cd > full * 0.55;
+/** How far a gun is thrown back that has just fired: at once, and softly to the front again. One that fires all the time stays back instead of trembling. */
+function kicked(v: PlayerView, slot: 0 | 1, fired: boolean, dt: number): number {
+  const was = v.kick[slot], now = was + ((fired ? 1 : 0) - was) * (1 - Math.exp(-dt * (fired ? 90 : 16)));
+  v.kick[slot] = now;
+  return now * 4;
+}
 
 export const gunner: Look = {
   character: { build: [14, 15, 0], head: hat },
   // A gun in each hand, all the time. The first is in the right one.
-  frame(r, _sim, p, v, x, y) {
+  frame(r, _sim, p, v, x, y, dt) {
     const storming = p.storm > 0, spin = storming ? stormAngle(p) : 0, { weapons } = ownArms(p);
     // One out of a crate needs both hands. The storm goes with the own guns all the same.
     if (p.aside && !storming) return;
@@ -59,7 +63,7 @@ export const gunner: Look = {
       // Held out and drawn large, so that both are seen from far above
       sprite.scale.set(1.3 / S);
       const reload = reloadOf(p, slot);
-      const kick = fired(p.weaponCd[slot], storming ? gun.cooldown * STORM.rate : gun.cooldown) ? 4 : 0;
+      const kick = kicked(v, slot, p.weaponCd[slot] > (storming ? gun.cooldown * STORM.rate : gun.cooldown) * 0.55, dt);
       // In a storm the arms are stretched out to both sides of the turn
       if (storming) {
         const way = slot ? -1 : 1;

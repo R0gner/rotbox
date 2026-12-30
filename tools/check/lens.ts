@@ -17,7 +17,7 @@ interface Inside {
   stepFx(dt: number): void;
 }
 /** One thing in the coordinates of the arena */
-interface Put { id: string; kind: string; x: number; y: number; size: number; turn: number; opacity: number; text?: string; /** It is a body and not something around it */ body?: boolean; /** Its place is one on this body */ on?: Container }
+interface Put { id: string; kind: string; x: number; y: number; size: number; turn: number; opacity: number; text?: string; /** It is a body and not something around it */ body?: boolean; }
 /** Lists that are drawn one by one, and what is in them */
 export type Listed = 'units' | 'coins' | 'shots' | 'barrels' | 'crates' | 'finds' | 'grenades' | 'clods' | 'trophies' | 'zones';
 export const KINDS: Readonly<Record<Listed, string>> = { units: 'structure', coins: 'coin', shots: 'spit', barrels: 'barrel', crates: 'crate', finds: 'find', grenades: 'grenade', clods: 'clod', trophies: 'present', zones: 'ground' };
@@ -108,7 +108,7 @@ export class Lens {
 
   /** What is put into this layer is looked at and goes no further: nobody draws it here */
   private listen(batch: Batch, name: Layer): void {
-    batch.put = (tex, x, y, rot = 0, sx = 1, sy = sx, _tint, alpha = 1) => { this.pieces++; if (this.listens) this.put(name, tex, x, y, rot, sx, sy, alpha); };
+    batch.put = (tex, x, y, rot = 0, sx = 1, sy = sx, _tint, alpha = 1) => { this.pieces++; if (this.listens) this.put(name, tex, x, y, rot, sx, sy, Math.min(alpha, batch.most)); };
   }
   /** Everything of one owner is one thing, however many pictures it is made of: where its largest one is, as bright as its brightest */
   private put(batch: Layer, tex: Texture, x: number, y: number, turn: number, sx: number, sy: number, opacity: number): void {
@@ -141,10 +141,10 @@ export class Lens {
     for (const { text } of inside.labels) puts.push({ id: `number ${this.numbers.of(text)}`, kind: 'number', x: text.x, y: text.y, size: text.scale.x * 40, turn: 0, opacity: text.alpha, text: text.text });
     const out: Thing[] = [{ id: 'camera', kind: 'camera', at: [inside.cam.x, inside.cam.y], size: 100 / zoom }];
     for (const p of puts) {
-      const x = below.x + (p.on ?? p).x * zoom, y = below.y + (p.on ?? p).y * zoom, half = (p.size * zoom) / 2;
+      const x = below.x + p.x * zoom, y = below.y + p.y * zoom, half = (p.size * zoom) / 2;
       const near = (v: number, all: number): number => (v < all / 2 ? Math.min(all / 2, v + half) : Math.max(all / 2, v - half)) / all;
       const stays = p.kind === 'player' && own.has(Number(p.id.slice(7)));
-      out.push({ id: p.id, kind: stays ? 'own player' : p.kind, at: p.on ? [p.x * zoom, p.y * zoom] : [x, y], size: p.size * zoom, ...(p.kind !== 'bullet' && { turn: p.turn }), opacity: p.opacity, ...(p.text !== undefined && { text: p.text }), screen: stays ? [x / width, y / height] : [near(x, width), near(y, height)] });
+      out.push({ id: p.id, kind: stays ? 'own player' : p.kind, at: [x, y], size: p.size * zoom, ...(p.kind !== 'bullet' && { turn: p.turn }), opacity: p.opacity, ...(p.text !== undefined && { text: p.text }), screen: stays ? [x / width, y / height] : [near(x, width), near(y, height)] });
     }
     return out;
   }
@@ -152,16 +152,16 @@ export class Lens {
   said(): string[] { return this.inside.labels.map(({ text }) => `number ${this.numbers.of(text)}`); }
   get counts(): Record<string, number> { return { effects: this.inside.fx.length, pieces: this.pieces }; }
 
-  /** Hands, head and weapons are where they are on the body. On the screen they would be a finding of their own: the body turns with the steps, and its place is blended. */
+  /** Hands, head and weapons are where they are on the screen, with all that the body does: it walks, turns, rolls and hops */
   private people(): void {
     this.inside.views.forEach((v, i) => {
       if (!v.root.visible) return;
-      const { root } = v;
+      const { root } = v, cos = Math.cos(root.rotation), sin = Math.sin(root.rotation);
       this.puts.push({ id: `player ${i}`, kind: 'player', x: root.x, y: root.y, size: 30 * Math.max(root.scale.x, root.scale.y), turn: root.rotation, opacity: root.alpha });
       const part = (name: string, kind: string, o: Sprite): void => {
         if (!o.visible) return;
         // A hand is small, and as quick as the rest of the body
-        this.puts.push({ id: `${name} ${i}`, kind, x: o.x, y: o.y, size: kind === 'limb' ? 30 : Math.max(Math.abs(o.scale.x) * o.texture.frame.width, Math.abs(o.scale.y) * o.texture.frame.height), turn: o.rotation, opacity: root.alpha, on: root });
+        this.puts.push({ id: `${name} ${i}`, kind, x: root.x + cos * o.x * root.scale.x - sin * o.y * root.scale.y, y: root.y + sin * o.x * root.scale.x + cos * o.y * root.scale.y, size: kind === 'limb' ? 30 : Math.max(Math.abs(o.scale.x) * o.texture.frame.width, Math.abs(o.scale.y) * o.texture.frame.height), turn: root.rotation + o.rotation, opacity: root.alpha });
       };
       part('head', 'limb', v.head);
       part('weapon', 'weapon', v.weapon);

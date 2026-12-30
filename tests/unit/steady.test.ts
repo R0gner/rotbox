@@ -12,4 +12,5 @@ vi.mock('pixi.js', () => import('../../tools/check/pixi'));
 test('nothing looks wrong at any picture rate', async () => {
   const report = await check(subject);
   expect(report.findings.length, textOf(report, subject)).toBe(0);
-}, 90_000);
+  // Takes 20 s here and 50 s on GitHub, where a machine may be a lot slower. In one piece: only all plays together show which row of fine.ts nobody needs any more.
+}, 300_000);

@@ -8,7 +8,7 @@ import { Renderer } from '../../src/render/renderer';
 import { Bots, createBot, type BotSkill } from '../../src/sim/bot';
 import type { CharacterId } from '../../src/sim/content';
 import { saveSim } from '../../src/sim/save';
-import { Sim, TICK, type GameEvent, type Mode } from '../../src/sim/sim';
+import { AIMS as LEAST, Sim, TICK, angleDiff, type GameEvent, type Mode, type PlayerInput } from '../../src/sim/sim';
 import arena from '../../tests/plays/arena.json';
 import boss from '../../tests/plays/boss.json';
 import late from '../../tests/plays/late.json';
@@ -38,8 +38,11 @@ async function begin({ seed, setup, pictures }: Start): Promise<Play<never>> {
     sim.openShop();
   }
   let open = 0, acc = 0, cut = false, happens: Happens | null = null, events: GameEvent[] = [], happened: Happened[] = [];
+  /** What the first one is going to do in the next step: a hand is on its way there before the rules hear of it */
+  let next: PlayerInput | null = null;
+  const says = (): PlayerInput => (next ??= first.input(sim));
   const step = (): void => {
-    if (sim.phase !== 'shop') sim.step(bots.drive(sim, [first.input(sim)]));
+    if (sim.phase !== 'shop') { sim.step(bots.drive(sim, [says()])); next = null; }
     else {
       if (open++ < SHOPPING) return;
       open = 0;
@@ -59,6 +62,12 @@ async function begin({ seed, setup, pictures }: Start): Promise<Play<never>> {
   renderer.shakeOn = false;                         // an explosion shakes the whole picture, that is meant
   renderer.focus = own;
   renderer.reset(sim, seed);
+  // Like somebody with a mouse or a stick, see aimOf() in src/main.ts: it is known in every picture, and not only in every step
+  renderer.aims = (p, part) => {
+    if (p.id !== 0 || sim.phase === 'shop') return null;
+    const { mx, my, ax = mx, ay = my } = says();
+    return Math.hypot(ax, ay) > LEAST ? p.face + angleDiff(Math.atan2(ay, ax), p.face) * part : null;
+  };
   happens = new Happens(sim, lens, bullets);
   renderer.label = (...args) => { const before = lens.said(); label.apply(renderer, args); happened.push({ name: 'says', of: lens.said().filter((id) => !before.includes(id)) }); };
   return {
@@ -91,7 +100,7 @@ const subject: Subject<never> = {
   plays: { late, boss, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
-    // Its turn is one on the body: where somebody aims is known in every picture, how the body stands is that of the last step
+    // It sways a little with the body
     weapon: { ...LEAVES, ...AIMS, backTurn: 2 },
     zombie: SMALL, boss: LEAVES, egg: LEAVES, spit: LEAVES,
     // They sway while they walk
