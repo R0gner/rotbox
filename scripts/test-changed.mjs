@@ -15,7 +15,7 @@ const files = [...new Set([...git('diff', '--name-only', '--no-renames', base), 
 if (!files.length) { console.log('Nothing is different from origin/main.'); process.exit(0); }
 
 /** These read files from the disk, so nobody can tell from their imports what matters to them. They are quick. */
-const READERS = ['affected', 'atlas', 'i18n', 'icons', 'music', 'style', 'viewport'].map((n) => `tests/unit/${n}.test.ts`);
+const READERS = ['affected', 'atlas', 'effects', 'i18n', 'icons', 'music', 'style', 'viewport'].map((n) => `tests/unit/${n}.test.ts`);
 /** What every unit test depends on */
 const everything = files.filter((f) => /^(package(-lock)?\.json|vite(st)?\.config\.ts|tsconfig\.json)$/.test(f));
 const code = files.filter((f) => /\.(ts|mjs)$/.test(f) && existsSync(join(ROOT, f)));

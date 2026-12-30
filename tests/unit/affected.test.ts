@@ -15,7 +15,7 @@ it('the table for test:changed names every browser test, and none that is gone',
 });
 
 it('no line of it is about files that are gone', () => {
-  const files = ['src', 'server', 'tests', 'docs', '.github'].flatMap((d) => readdirSync(join(ROOT, d), { recursive: true, encoding: 'utf8' }).map((f) => `${d}/${f}`));
+  const files = ['src', 'server', 'tests', 'tools', 'docs', '.github'].flatMap((d) => readdirSync(join(ROOT, d), { recursive: true, encoding: 'utf8' }).map((f) => `${d}/${f}`));
   for (const [what] of table) expect(files.some((f) => what.test(f)), String(what)).toBe(true);
   expect(existsSync(join(ROOT, 'tests/e2e/tour.ts'))).toBe(true);
 });

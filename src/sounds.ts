@@ -2,14 +2,14 @@
  * What everything sounds like. Characters, their weapons, abilities and structures bring their own sounds along, see
  * src/render/looks. The tables here join them, so WEAPON_SOUNDS, ABILITY_SOUNDS and the rest know every sound there is.
  */
-import { ZOMBIES, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, isBoss, classOf, weapon, type AbilityId, type Feed, type PrizeClass, type UnitKind, type WeaponId } from './sim/content';
+import { UNITS, WEAPONS, ZOMBIES, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, isBoss, classOf, weapon, type AbilityId, type Feed, type PrizeClass, type UnitKind, type WeaponId } from './sim/content';
 import type { BroodDeed } from './sim/bosses/brood';
 import type { DiggerDeed } from './sim/bosses/digger';
 import type { CrateKind } from './sim/crates';
 import type { GENERATOR_NEWS } from './sim/generator';
 import type { GameEvent } from './sim/sim';
 import { ALL_LOOKS } from './render/looks';
-import { looksOf, ofMode } from './render/levels';
+import { LEVELS, looksOf, ofMode } from './render/levels';
 import { BLOCK_SOUNDS } from './render/looks/knight';
 import type { Look, WeaponSound } from './render/looks/types';
 import { STEEL, vary, type Synth } from './synth';
@@ -265,6 +265,17 @@ const SHARED_BROKEN: Partial<Record<UnitKind, Effect>> = {
 };
 const BROKEN_SOUNDS = join<UnitKind, Effect>(SHARED_BROKEN, (l) => l.brokenSounds);
 export const brokenSound = (kind: UnitKind): Effect => BROKEN_SOUNDS[kind] ?? (kind.startsWith('risen') || kind === 'colossus' || kind === 'hydra' ? BONES : RUBBLE);
+
+/** Everything a weapon or an ability can sound like: at every level and in every form, and when something of it breaks */
+export function soundsOf(id: string): Effect[] {
+  const looks = LEVELS[id]?.flatMap((l) => [l, l.or]) ?? [], feed = id in WEAPONS ? weapon(id as WeaponId).feed : undefined;
+  const tables: (object | null | undefined)[] = [
+    WEAPON_SOUNDS[id as WeaponId], feed && FEED_SOUNDS[feed], [ABILITY_SOUNDS[id as AbilityId]],
+    ...looks.flatMap((l) => [l?.sounds, l?.formSounds, ...Object.values(l?.modes ?? {})]),
+    (Object.keys(UNITS) as UnitKind[]).filter((kind) => UNITS[kind].source === id).map(brokenSound),
+  ];
+  return tables.flatMap((all) => Object.values(all ?? {}) as (Effect | null | undefined)[]).flatMap((e) => (e ? [e, ...(e.again ? [e.again] : [])] : []));
+}
 
 // ── Hits and kills ─────────────────────────────────────────────────
 
@@ -735,7 +746,7 @@ export const EVENT_SOUNDS: Heard = {
   // Only for whoever sits at this screen, see main.ts
   buy: null, frag: null, bet: null,
 };
-/** Heard first and most often, so they are rendered before all others */
+/** Heard first and most often, so they are decoded before all others */
 export const COMMON: readonly Effect[] = [
   ...Object.values(UI_SOUNDS), HIT, CRIT, KILLS.walker, KILLS.runner, COIN, HURT, BLAST, WAVE, SPIT, DRY, DASH, WEAPON_SOUNDS.pistol!.shot!,
 ];
