@@ -2,6 +2,18 @@
 
 Directions for a look of the menus, for [issue #146](https://github.com/R0gner/rotbox/issues/146). Pictures to choose from: the game does not use any of this.
 
+## Third round: h, j, k
+
+The middle between `a` ("Ink and toy") and `e` ("Today with a character of its own"): straight and easy to survey, and at the same glance clearly this drawn game. Six players next to each other on 1920 x 1080 decide.
+
+`facts3.js` holds the shared content of all six pages (`MENU`, `CHOICE`, `PLAYERS`, `SHOP2`, `ALONE`, `FIGHT6`, `COLORS`, `SHOP`, `SHEET`) without any looks. Each direction brings its own page at `tools/look/<look>/index.html?page=<page>` with its own style sheet and script, and sets `document.body.dataset.ready = '1'` once fonts and images are loaded.
+
+```bash
+node tools/look/shoot.mjs --assets <folder> --out <folder> --look h,j,k --page menu,choice6,shop6,shop2,fight6,phone
+```
+
+The same checks as in the second round run on every page: cut off text, elements outside of the window, rows running into each other, letters below 13 px (12 px on the phone), texts lying on each other, buttons below 44 px on the phone, and contrast below 4.5:1 on flat colours.
+
 ## Second round: d to g
 
 Dense, straight, close to the look of today. The shop with four players at 1920 x 1080 decides. One meaning for each colour: green is better or can be upgraded, red is health, worse or too expensive, yellow is coins and prices only, the colour of a player is what is theirs and what they have selected.
@@ -36,7 +48,7 @@ For the second round it also finds letters below 13 px (12 on the phone) and tex
 
 ## What belongs into the assets folder
 
-Not in the repository: `field.png` (the field in a fight, 1920 x 1080, without HUD), `shot.png` and `push.png` (a frame of the previews `pistol 2` and its second form), and these fonts. All of them have the SIL Open Font License 1.1.
+Not in the repository: `field.png` (the field in a fight with four players, 1920 x 1080, without HUD), `field6.png` (the field in a fight with six players and a boss, 1920 x 1080, without HUD), `shot.png` and `push.png` (a frame of the previews `pistol 2` and its second form), and these fonts. All of them have the SIL Open Font License 1.1.
 
 | File | Font | Source |
 |---|---|---|
