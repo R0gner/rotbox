@@ -196,6 +196,12 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 - Own players are predicted immediately with the same code and corrected when the server answers. Everything else is interpolated and shown a little in the past: one interval between two snapshots plus what the line needs because it is irregular.
 - Bullets, blood and coins are animated by each client itself, only the actions are sent.
 
+## Recorded sounds
+
+The shots of the pistol, the shotgun and the rifle come from finished recordings in the published game instead of being drawn in code (generated, see [docs/credits.md](docs/credits.md)). These files may be part of the game but not be public, so **they are never committed here**. They are in the folder `rotbox/` of a private repository, and `publish.yml` puts it into `sounds/`, which Git ignores. `tools/effects/packs.mjs` then packs them in place of the drawn ones; loudness, `room` and `gate` stay those of the effect in `src/sounds.ts`.
+
+Everywhere else, in every checkout, pull request and test, they are missing and the drawn ones are heard, and a recorded one that a browser cannot decode is drawn as well. The build says which it was. `publish.yml` needs the secret `SOUNDS_KEY` for them, a key that can only read. If it is set and the files cannot be fetched, or do not fit their list, nothing is published. To hear them on your own machine, with access: `git clone git@github.com:R0gner/couchgames-sounds.git sounds`, then build or start as always. How they are made is in the README over there.
+
 ## Versions
 
 | Address | What is there |
@@ -243,4 +249,4 @@ One address outside the own network may have five rooms open, the one left longe
 
 ## License
 
-MIT
+MIT, except for the music and the recorded sounds, see [docs/credits.md](docs/credits.md)

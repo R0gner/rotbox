@@ -16,3 +16,5 @@ measured/
 dist-levels/
 .vite-shot/
 dist-lag/
+# Recorded sounds, from a private repository. They must never be committed here.
+/sounds/
