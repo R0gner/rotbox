@@ -342,9 +342,9 @@ const MAX_RATE = 2.2;
 /** Attacks up to this many intervals apart are a series */
 const SERIES = 1.8;
 /** Seconds for changing the weapon, like the pause before it can attack */
-const CHANGE = 0.1;
+export const CHANGE = 0.1;
 /** Seconds in which a strike leaves the pose behind that it started from */
-const CHAIN = 0.045;
+export const CHAIN = 0.045;
 
 export interface Motion {
   /** What is on the screen now */

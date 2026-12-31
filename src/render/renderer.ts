@@ -3,7 +3,7 @@ import {
   Application, BitmapText, Container, Graphics, Mesh, MeshGeometry, Particle, ParticleContainer, Rectangle, RenderTexture, Sprite, TextStyle, Texture, type RenderOptions,
 } from 'pixi.js';
 import { t } from '../i18n';
-import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, Z_LOOTER, isBoss, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
+import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, Z_LOOTER, isBoss, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
 import { WORLD_H, WORLD_W } from '../sim/map';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { shieldOf } from '../sim/kits/shield';
@@ -29,7 +29,7 @@ import { ARM, WEAPON_ANCHOR } from './draw';
 import { LAYER, elbow, extraAt, extraTexture, gunHands, hasHead, type Extra } from './figure';
 import { BORDER, buildGround, buildProps } from './ground';
 import {
-  PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
+  CHAIN, CHANGE, PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
 import { furious } from '../sim/bosses/brood';
@@ -56,6 +56,10 @@ const UNSEEN_OWN = 0.3, UNSEEN_OTHER = 0.08;
 /** In the arena the others must not find them. With several players at this screen everybody sees the same, so it is something in between. */
 const UNSEEN_FOE = 0.02, UNSEEN_SHARED = 0.12;
 const RING = 0xff3a2a;
+/** From one zombie to the next with a new life each time: what has begun to fade would be bright again */
+const leaps = (source: number): boolean => !!(WEAPONS as Partial<Record<string, WeaponDef>>)[SOURCES[source]!]?.ricochet;
+/** What part of its life a bullet fades in, and the seconds that takes at least: splinters are gone after three or four pictures */
+const FADES = { share: 0.2, least: 0.07 };
 /** Thrown knives are ordinary bullets to the simulation. Only they fly exactly like this: weapons scatter their speed. */
 const isKnife = (sim: Sim, i: number) => sim.bmax[i] === Math.fround(KNIVES.life) && Math.abs(Math.hypot(sim.bvx[i]!, sim.bvy[i]!) - KNIVES.speed) < 1;
 
@@ -130,6 +134,8 @@ export interface PlayerView {
   arms: [right: Arm, left: Arm]; body: Sprite; head: Sprite;
   /** Where the hands are: right x, right y, left x, left y. looks/ may change it, the arms follow. */
   hands: [number, number, number, number];
+  /** What they held in the last picture, other: not what is in their hands now, and where the hands were, how far that is from where they belong, and how long they still take to get there */
+  grip: { of: WeaponId | 'other' | null; at: number[]; gap: number[]; left: number; takes: number };
   /** Where they look in this picture, see looks() */
   face: number;
   walk: number; lastWeapon: WeaponId | ''; lastTier: number; gear: Sprite[]; note: BitmapText; char: CharacterId; tag: BitmapText | null;
@@ -140,8 +146,10 @@ export interface PlayerView {
   kick: [number, number];
   /** How far the arms are stretched out to both sides in a storm of bullets, 0 to 1 */
   spread: number;
-  /** Radians between where they looked and where the storm began */
+  /** Radians between where they looked and where the storm began, or where it ended and where they look then */
   whirl: number;
+  /** There was a storm in the last picture */
+  storms: boolean;
   /** 1 = head down in a ram */
   ram: number;
   /** Seconds a hop had left at its start, 0 = on the ground */
@@ -370,7 +378,7 @@ export class Renderer {
       }
       const v: PlayerView = {
         root, feet, weapon: wp, extra, off, arms, hands: [0, 0, 0, 0], body, head, face: p.face, walk: 0, lastWeapon: '', lastTier: 0, gear: [], note, char: p.char, tag,
-        motion: createMotion(), over: false, kick: [0, 0], spread: 0, whirl: 0, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
+        motion: createMotion(), over: false, grip: { of: null, at: [0, 0, 0, 0], gap: [0, 0, 0, 0], left: 0, takes: CHANGE }, kick: [0, 0], spread: 0, whirl: 0, storms: false, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
       };
       this.layers(v);
       this.views.push(v);
@@ -729,6 +737,20 @@ export class Renderer {
     else gunHands(p.twist, v.hands);
   }
 
+  /** With another weapon the hands go to it, like the weapon itself, see take() in melee.ts. To a melee weapon as quickly as a strike leaves its pose: it may begin right away. */
+  private regrip(v: PlayerView, id: WeaponId, dt: number): void {
+    const { grip, hands: h } = v;
+    if (grip.of !== id) {
+      grip.takes = isMelee(id) ? CHAIN : CHANGE;
+      grip.left = grip.of ? grip.takes : 0;
+      for (let n = 0; n < 4; n++) grip.gap[n] = grip.at[n]! - h[n]!;
+      grip.of = id;
+    }
+    grip.left = Math.max(0, grip.left - dt);
+    const k = grip.left / grip.takes, w = k * k * (3 - 2 * k);
+    for (let n = 0; n < 4; n++) grip.at[n] = h[n]! += grip.gap[n]! * w;
+  }
+
   /** The arms go from the shoulders to wherever the hands are by now. */
   private reach(v: PlayerView): void {
     const { x, y } = v.body.position, c = Math.cos(v.body.rotation), s = Math.sin(v.body.rotation), sh = this.atlas.characters[v.char].shoulder, h = v.hands;
@@ -911,7 +933,7 @@ export class Renderer {
     this.helpers.gone((u, x, y, there) => { this.dim(there); this.drawUnit(sim, u, x, y); });
     this.dim(1);
     for (const g of sim.grenades) {
-      const x = lerp(g.px, g.x), y = lerp(g.py, g.y), hgt = Math.sin(Math.max(0, Math.min(1, g.t / 0.75)) * Math.PI) * 26;
+      const x = lerp(g.px, g.x), y = lerp(g.py, g.y), hgt = Math.sin(Math.max(0, Math.min(1, (g.t + (1 - alpha) * TICK) / 0.75)) * Math.PI) * 26;
       this.shadows.put(A.shadow, x + 2, y + 3, 0, 0.3);
       const thrown = looksOf('grenade', tierOf(sim.players[g.owner], 'grenade')).thrown;
       if (thrown) { thrown(this, g, x, y - hgt); continue; }
@@ -927,8 +949,8 @@ export class Renderer {
     for (let i = 0; i < sim.bn; i++) {
       const x = lerp(sim.bpx[i]!, sim.bx[i]!), y = lerp(sim.bpy[i]!, sim.by[i]!), a = Math.atan2(sim.bvy[i]!, sim.bvx[i]!);
       // Fades at the end of its range instead of vanishing in mid-air. Here for all of them: most levels have a look of their own.
-      const left = (sim.blife[i]! - alpha * TICK + TICK) / sim.bmax[i]!;
-      this.dim(left < 0.2 && !sim.lands(i) ? Math.max(0, left * 5) : 1);
+      const left = (sim.blife[i]! - alpha * TICK + TICK) / Math.max(FADES.least, leaps(sim.bsource[i]!) ? 0 : FADES.share * sim.bmax[i]!);
+      this.dim(left < 1 && !sim.lands(i) ? Math.max(0, left) : 1);
       this.drawBullet(sim, i, x, y, a);
     }
     this.dim(1);
@@ -969,7 +991,8 @@ export class Renderer {
   }
 
   private drawBullet(sim: Sim, i: number, x: number, y: number, a: number): void {
-    const A = this.atlas, age = 1 - sim.blife[i]! / sim.bmax[i]!, look = BULLET_LOOKS[SOURCES[sim.bsource[i]!] as WeaponId];
+    // As old as it is between the last two steps, like its place: arrows fly in an arc
+    const A = this.atlas, age = Math.max(0, 1 - (sim.blife[i]! + (1 - this.part) * TICK) / sim.bmax[i]!), look = BULLET_LOOKS[SOURCES[sim.bsource[i]!] as WeaponId];
     const own = sim.blevel[i]! > 1 ? looksOf(SOURCES[sim.bsource[i]!]!, sim.blevel[i]!).bullet : null;
     if (own) { own(this, { x, y, a, k: age, mode: sim.bmode[i]!, i, blast: sim.bblast[i]! > 0 }); return; }
     if (sim.bflame[i]) { flying(this, x, y, age, i); return; }
@@ -1087,7 +1110,7 @@ export class Renderer {
       v.note.visible = p.alive && !this.root && loading.length > 0 && (own || !hidden);
       // The reload note takes the place of the name
       if (v.tag) v.tag.visible = p.alive && !v.note.visible && !hidden && !(sim.arena && own && this.focus?.size === 1);
-      if (!p.alive) { resetMotion(v.motion); return; }
+      if (!p.alive) { resetMotion(v.motion); v.grip.of = null; return; }
       if (v.char !== p.char) {
         const art = this.atlas.characters[p.char];
         v.body.texture = art.body; v.head.texture = art.head; v.char = p.char;
@@ -1125,6 +1148,7 @@ export class Renderer {
       level.frame?.(this, sim, p, v, x, y, dt);
       for (const a of p.abilities) looksOf(a.id, a.tier).frame?.(this, sim, p, v, x, y, dt);
       for (const every of EVERY_FRAME) every(this, sim, p, v, x, y, dt);
+      this.regrip(v, w.id, dt);
       this.reach(v);
       this.wear(v, p);
       if (gun.kind === 'melee' && v.weapon.visible && v.root.visible) this.weaponShadow(v, air, see);
