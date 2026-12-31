@@ -39,7 +39,8 @@ h2 { font-size: var(--head); }
 .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); padding: 20px; background: var(--ground); overflow: clip; }
 [data-screen=title] #title, [data-screen=setup] #setup, [data-screen=online] #online, [data-screen=dev] #dev, [data-screen=code] #code, [data-screen=connecting] #connecting, [data-screen=lobby] #lobby, [data-screen=shop] #shop, [data-screen=pause] #pause, [data-screen=settings] #settings, [data-screen=graphics] #graphics, [data-screen=sound] #sound, [data-screen=steering] #steering, [data-screen=controls] #controls, [data-screen=touch] #touch, [data-screen=arrange] #arrange, [data-screen=over] #over, [data-screen=ask] #ask { display: flex; }
 #hud { visibility: hidden; }
-[data-screen=game] #hud, [data-screen=pause] #hud, [data-screen=over] #hud { visibility: visible; }
+/* A menu covers what stands at the left, so nothing of the HUD is seen next to one */
+[data-screen=game] #hud { visibility: visible; }
 /* A menu: the column at the left */
 :root { --side: clamp(440px, 34vw, 680px); }
 .screen.side { --inset: clamp(20px, 2.4vw, 46px); right: auto; width: var(--side); align-items: stretch; border-right: var(--heavy) solid var(--ink); }
@@ -178,6 +179,8 @@ body:is([data-screen=title], [data-screen=online], [data-screen=dev], [data-scre
 /* ── Small windows: everything has to fit, the lists in the middle give way first ── */
 .screen > * { flex-shrink: 0; max-width: 100%; }
 .screen.side > * { max-width: none; }
+/* The way out has the corner of the column */
+.closable .side > h2 { max-width: calc(100% - 2 * var(--inset) - 48px); }
 .screen > .list, #overText { flex-shrink: 1; min-height: 0; }
 #overList { flex-shrink: 0 !important; }
 /* Notches and rounded corners of phones */
@@ -189,7 +192,7 @@ body:is([data-screen=title], [data-screen=online], [data-screen=dev], [data-scre
 @media (max-width: 900px) { .keys { display: none; } }
 @media (max-height: 1240px) { #setup .keys { display: none; } }
 /* No room for a field next to the column: it is the whole window */
-@media (max-width: 760px) { :root { --side: 100vw; } .screen.side { border-right: 0; } }
+@media (max-width: 760px) { :root { --side: 100vw; } .screen.side { border-right: 0; } body:not(.touch) .side > :is(.list.menu, #overText) { margin-right: 6px; } }
 @media (max-height: 520px) {
   .screen { gap: 7px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   h2, .screen > h2 { font-size: var(--title); }

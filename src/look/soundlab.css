@@ -2,7 +2,7 @@
 [data-screen=soundlab] #soundlab { display: flex; }
 #soundlab { justify-content: flex-start; gap: 14px; }
 #soundlab > header, #soundlab .both { width: 100%; max-width: 1700px; }
-#soundlab > header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; }
+#soundlab > header { padding-right: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; }
 #soundlab nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
 #soundlab button { position: relative; padding: 8px 12px; border-radius: var(--corner); border: var(--thick) solid var(--ink); background: var(--button); font-weight: 700; line-height: 1.25; }
 :where(body:not(.touch)) #soundlab button:hover { background: var(--raised); }
@@ -28,9 +28,11 @@
 #soundlab small { color: var(--quiet); font-size: var(--small); font-weight: 600; }
 #soundlab .tiles .runs { background: var(--worse-row); }
 
-#soundlab article, #soundlab .changes, #soundlab aside section { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: var(--corner-large); background: var(--surface); border: var(--thick) solid var(--ink); }
+/* Entries of a list: only a line between them */
+#soundlab article, #soundlab .changes, #soundlab aside section { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface); }
+#soundlab .entries > :is(article, .changes) + :is(article, .changes), #soundlab aside section + section { margin-top: -10px; border-top: var(--thin) solid var(--line); }
 #soundlab article header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-#soundlab article header b { font-size: var(--large); }
+#soundlab article header b { font: 700 var(--large)/1.2 var(--display); }
 #soundlab article header small { margin-left: auto; font-size: var(--small); }
 #soundlab .row2, #soundlab .verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 #soundlab .row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }

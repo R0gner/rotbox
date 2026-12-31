@@ -93,7 +93,8 @@
 /* Narrow cards: long names need a whole line each */
 @container (max-width: 262px) {
   .slot .intro { gap: var(--s2); } .slot .portrait { --portrait: 58px; }
-  .slot .compared { display: none; }
+  .slot .things { grid-template-columns: minmax(0, 1fr); } .slot .things > div > span { --icon: 20px; height: 22px; border: 0 !important; }
+  .slot .passive { --icon: 24px; } .slot .compared { display: none; }
 }
 
 /* ── The name, and the question whether somebody leaves ── */
@@ -119,10 +120,10 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
 .osk .acts [data-act=done] { flex-grow: 1.45; }
 .osk .acts kbd { min-width: 0; height: 17px; padding: 0 .25em; font-size: var(--tiny); }
 .osk output { display: block; height: 28px; padding: 3px var(--s2); border-radius: var(--corner); background: var(--well); font-size: var(--normal); white-space: pre; overflow: hidden; }
-#codeKeys { width: min(440px, 100%); } #codeKeys[hidden] { display: none; } #codeKeys > div { display: grid; grid-template-columns: repeat(8, 1fr); } #codeKeys button { height: 38px; font-size: var(--large); }
+#codeKeys { width: auto; } #codeKeys[hidden] { display: none; } #codeKeys > div { display: grid; grid-template-columns: repeat(8, 1fr); } #codeKeys button { height: 38px; font-size: var(--large); }
 
 /* ── The lobby: the code of the room ── */
-#lobbyCode { margin-right: -.1em; color: var(--text); font: 700 clamp(64px, 12vw, 140px)/1 var(--display); letter-spacing: .1em; user-select: text; }
+#lobbyCode { align-self: flex-start; margin-inline: 20px; color: var(--text); font: 700 clamp(64px, 12vw, 140px)/1 var(--display); letter-spacing: .1em; user-select: text; }
 /* Out of the lobby of Couchgames nobody needs a code */
 .visit :is(#lobbyCode, #lobby .share) { display: none; }
 .visit #setup { padding-top: 10vh; }
@@ -149,6 +150,8 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
     .intro { display: block; } .portrait { --portrait: 46px; float: left; margin: 0 6px 0 0; }
     .passive p { font-size: 0; } .passive b { font-size: var(--letters); }
   }
+  /* The hints make way for the free seat in the corner */
+  .slots[data-taken="5"] ~ .guide { align-self: flex-start; margin-left: 20px; }
 }
 
 /* The columns reach from edge to edge, the headline stands at the left like everywhere */

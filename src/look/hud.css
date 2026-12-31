@@ -3,9 +3,8 @@
  * things on their buttons, all divided by lines only. Phones show less of it, because everything else is on the buttons for the thumbs.
  */
 #hud, #banner { visibility: hidden; }
-[data-screen=game] :is(#hud, #banner), [data-screen=pause] #hud, [data-screen=over] #hud { visibility: visible; }
+[data-screen=game] :is(#hud, #banner) { visibility: visible; }
 /* The result says all of it, and its menu stands where the blocks are */
-[data-screen=over] #players { visibility: hidden; }
 /* Words that lie on the field itself stand on an outline of ink instead of a panel */
 #waveBox, #banner, .touchplay #players { --o: 1.5px; text-shadow: var(--o) 0 var(--ink), calc(-1 * var(--o)) 0 var(--ink), 0 var(--o) var(--ink), 0 calc(-1 * var(--o)) var(--ink), var(--o) var(--o) var(--ink), calc(-1 * var(--o)) var(--o) var(--ink), var(--o) calc(-1 * var(--o)) var(--ink), calc(-1 * var(--o)) calc(-1 * var(--o)) var(--ink); }
 

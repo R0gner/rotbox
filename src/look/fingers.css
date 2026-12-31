@@ -50,7 +50,7 @@
 
 /* The code: letters instead of the keyboard of the phone */
 .touch #codeInput { pointer-events: none; }
-.touch #codeKeys { width: min(520px, 100%); gap: 6px; }
+.touch #codeKeys { width: auto; gap: 6px; }
 .touch #codeKeys > div { gap: 6px; }
 .touch #codeKeys button { height: 48px; }
 
@@ -117,7 +117,7 @@
   .touch .slot header { grid-area: 1 / 1 / 2 / 3; }
   .touch .slot header b { max-width: 34%; } .touch .slot .exact header b { max-width: none; }
   .touch .slot :is(.naming, .skills, .status) { grid-area: 1 / 2; margin-right: 80px; }
-  .touch .slot .skills { margin-right: 52px; }
+  .touch .slot .skills { margin-right: 64px; }
   .touch .slot .device { font-size: 0; }
   .touch .slot .device .icon { width: 20px; height: 20px; margin: 0; }
   .touch .slot .who { grid-area: 2 / 1 / 4 / 2; grid-template: auto minmax(0, 1fr) 44px / 1fr 1fr; gap: 6px 8px; }
@@ -140,9 +140,9 @@
   .touch:not([data-screen=title]) .screen.side { border-right: 0; }
   /* Short entries next to each other, in the same order. :not(#none) only makes it count more than the widths by id. The place of the button that closes stays free. */
   .touch .screen > .list.menu:not(#none) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: auto; }
-  .touch[data-screen=code] #code { display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / minmax(0, 230px) minmax(0, 480px); justify-content: center; align-content: center; justify-items: center; gap: 8px 20px; }
-  .touch #code > * { grid-column: 1; }
-  .touch #code #codeKeys { grid-area: 1 / 2 / 6 / 3; align-self: center; }
+  .touch[data-screen=code] #code { display: grid; grid-template: auto auto auto auto minmax(0, 1fr) / minmax(0, 230px) minmax(0, 480px); justify-content: center; align-content: center; justify-items: start; gap: 8px 20px; padding-inline: var(--edge-l) var(--edge-r); }
+  .touch #code > :is(*, .list) { grid-column: 1; margin-inline: 0; }
+  .touch #code #codeKeys { grid-area: 1 / 2 / 6 / 3; align-self: center; width: 100%; margin: 0; }
   .touch #code #codeBoxes { gap: 6px; }
   .touch #code #codeBoxes i { width: 48px; height: 58px; font-size: var(--head); line-height: 52px; }
   .touch #code .list { width: 100%; }
@@ -166,10 +166,10 @@
   .touch .screen > .slots { flex: 0 1 auto; min-height: min(468px, 66dvh); }
   .touch .screen:has(> .slots) > .list { min-height: 20dvh; }
   .touch #lobby .note:not(#lobbySettings) { display: none; }
-  .touch .slots { --pad: 8px; --thing: clamp(24px, 3.2dvh, 27px); --body: clamp(180px, 58dvh - 298px, 300px); }
+  .touch :is(#setup, #lobby) > h2 { align-self: flex-start; font-size: var(--title); }
+  .touch .slots { --pad: 8px; --thing: clamp(24px, 2.9dvh, 27px); --body: clamp(180px, 58dvh - 300px, 300px); }
   .touch #arrange .bar { left: var(--edge-l); transform: none; width: calc(100vw - 80px); }
-  .touch #code { padding-left: 4px; padding-right: 4px; }
-  .touch #codeKeys, .touch #codeKeys > div { gap: 4px; }
+  .touch #codeKeys, .touch #codeKeys > div { gap: 4px; } .touch #code #codeKeys { margin-inline: 6px; }
   .touch.panels #showcase { right: var(--edge-r); bottom: calc(50% - 22px); }
   .touch.panels #lab { left: var(--edge-l); top: calc(50% + 30px); }
 }
@@ -183,6 +183,14 @@
   .touch #controlsList { scroll-padding-bottom: 52px; mask-image: linear-gradient(to top, var(--ink) 44px, transparent 44px, transparent 52px, var(--ink) calc(52px + var(--more))); }
   .touch #controlsList button:last-child { grid-column: 1 / -1; position: sticky; z-index: 1; bottom: 0; background: var(--raised); } .touch #controlsList button.cur:last-child { background: var(--c); color: var(--on-c); }
 }
+/* The name of the game at the left, its menu at the right, the corners below both */
+@media (min-width: 560px) and (max-height: 400px) {
+  .touch[data-screen=title] { --side: clamp(560px, 78vw, 720px); }
+  .touch[data-screen=title] #title { display: grid; grid-template: minmax(0, 1fr) auto auto minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); gap: 6px 0; padding-bottom: calc(var(--edge-b) + 52px); }
+  .touch #title h1 { grid-area: 2 / 1; font-size: calc((var(--side) / 2 - 2 * var(--inset)) * .218); }
+  .touch #title #best { grid-area: 3 / 1; font-size: var(--normal); }
+  .touch #title #titleList { grid-area: 1 / 2 / 5 / 3; align-self: center; margin-left: 0; }
+}
 @media (min-width: 560px) and (max-height: 350px) {
   .touch :is(#title, .screen) { gap: 6px; }
   .touch .screen > h2 { font-size: var(--large); }
@@ -190,11 +198,6 @@
   .touch #hold { padding-top: 12dvh; gap: 8px; } .touch #hold span { font-size: var(--large); } .touch #hold.count { padding-top: 6dvh; }
   .touch #overText h2 { font-size: var(--head); } .touch #overText p { margin: 3px 0; font-size: var(--normal); }
 
-  /* The name of the game at the left, its menu at the right, the corners below both */
-  .touch[data-screen=title] #title { display: grid; grid-template: minmax(0, 1fr) auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 6px 24px; padding-bottom: calc(var(--edge-b) + 52px); }
-  .touch #title h1 { grid-area: 2 / 1; justify-self: end; font-size: clamp(44px, 9vw, 76px); }
-  .touch #title #best { grid-area: 3 / 1; justify-self: end; font-size: var(--normal); text-align: right; }
-  .touch #title #titleList { grid-area: 1 / 2 / 5 / 3; align-self: center; justify-self: start; }
 
   /* Start and back share the first line of the menu */
   .touch .screen:has(> .slots) { gap: 8px 14px; }

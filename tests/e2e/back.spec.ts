@@ -104,7 +104,7 @@ test.describe('by touch', () => {
 
   test('on the title it asks: stay, a second step back, and quit', async ({ page }) => {
     await open(page);
-    await page.touchscreen.tap(400, 380);
+    await page.touchscreen.tap(640, 380);
     await back(page, 'ask');
     await expect(page.locator('#ask')).toContainText('Quit Rotbox?');
     expect(await covered(page)).toEqual([]);
@@ -114,7 +114,7 @@ test.describe('by touch', () => {
     await page.goBack({ waitUntil: 'commit' });
     await leftFor(page);
     await open(page);
-    await page.touchscreen.tap(400, 380);
+    await page.touchscreen.tap(640, 380);
     await back(page, 'ask');
     await entry(page, 'askList', 'Quit').tap();
     await leftFor(page);
@@ -123,7 +123,7 @@ test.describe('by touch', () => {
   test('where the page may not close itself it says how to go on', async ({ page }) => {
     await page.addInitScript(() => { window.close = () => {}; History.prototype.back = () => {}; });
     await open(page);
-    await page.touchscreen.tap(400, 380);
+    await page.touchscreen.tap(640, 380);
     await back(page, 'ask');
     await entry(page, 'askList', 'Quit').tap();
     await expect(page.locator('#ask')).toContainText('Go back once more');

@@ -30,15 +30,15 @@
 #showcase .chips { display: flex; flex-wrap: wrap; gap: 3px; }
 #showcase .chips button { flex: 1 1 auto; padding: 3px 4px; font-size: var(--small); font-weight: 600; }
 #showcase .hint { color: var(--quiet); font-size: var(--small); text-align: center; }
-#showcase .cards { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+#showcase .cards { flex: 1; min-height: 0; margin-inline: -8px; display: flex; flex-direction: column; border-block: var(--thin) solid var(--line); }
 #showcase .cards > * { flex: none; }
 #showcase h3 { margin-top: 6px; font-size: var(--small); color: var(--quiet); }
-#showcase .card { display: flex; flex-direction: column; gap: 7px; padding: 7px 9px; border-radius: var(--corner); border: var(--thick) solid var(--ink); background: var(--surface); cursor: pointer; }
-#showcase .card.sel { border-color: var(--text); background: var(--raised); cursor: default; }
+#showcase .card { display: flex; flex-direction: column; gap: 7px; padding: 8px 16px; border-bottom: var(--thin) solid var(--line); cursor: pointer; }
+#showcase .card.sel { background: var(--raised); outline: var(--thick) solid var(--text); outline-offset: calc(-1 * var(--thick)); cursor: default; }
 #showcase .card.useless:not(.sel) { opacity: .5; filter: grayscale(1); }
 #showcase .top { display: flex; align-items: center; gap: 10px; }
 #showcase .top > div { flex: 1; min-width: 0; }
-#showcase h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--normal); }
+#showcase h4 { font-family: var(--display); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--normal); }
 #showcase .top p { color: var(--text); font-size: var(--small); line-height: 1.35; }
 #showcase .pic { flex: none; width: 76px; height: 76px; border-radius: var(--corner); background: var(--well); }
 #showcase .pic.wide { width: 96px; height: 48px; }
@@ -61,6 +61,7 @@
 #showcase dt { color: var(--quiet); }
 #showcase dd { text-align: right; font-variant-numeric: tabular-nums; }
 #showcase .hands dd { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 8px; }
+#showcase small { font-size: var(--small); }
 #showcase .hands small { flex: 1 0 100%; color: var(--quiet); }
 #showcase .row2 { display: flex; align-items: center; gap: 4px; }
 #showcase .row2 button { flex: 1; }
