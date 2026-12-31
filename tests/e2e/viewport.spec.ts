@@ -318,6 +318,72 @@ for (const players of [1, 4])
     await everySize(page, `over${players}`, seen(page));
   });
 
+/** The blocks of the players: how much of the picture they cover, and what is wrong with where they are */
+const blocks = (page: Page) => page.evaluate(() => {
+  const all = [...document.querySelectorAll('#players .pl')].map((e) => e.getBoundingClientRect()), wrong: string[] = [];
+  all.forEach((a, i) => {
+    if (a.left < 0 || a.right > innerWidth || a.bottom > innerHeight) wrong.push(`${i} leaves the window`);
+    for (const b of all.slice(i + 1)) if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) wrong.push(`${i} is on another one`);
+  });
+  for (const e of document.querySelectorAll<HTMLElement>('#players .pl u, #players .bar > span')) if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') wrong.push(`cut off: ${e.textContent}`);
+  for (const e of document.querySelectorAll('#players .pl u')) if (e.getBoundingClientRect().right > e.closest('.pl')!.getBoundingClientRect().right) wrong.push(`sticks out: ${e.textContent}`);
+  return { many: all.length, share: all.reduce((sum, r) => sum + r.width * r.height, 0) / innerWidth / innerHeight, high: Math.max(...all.map((r) => r.height)), wrong };
+});
+test('the HUD is small with one to six players, also in the first wave with all keys', async ({ page }) => {
+  await open(page);
+  await join(page, 6);
+  await start(page);
+  await page.evaluate(() => { for (const p of (window as any).__ROTBOX__.sim.players) p.money = 12345; });
+  for (let n = 6; n > 0; n--) {
+    await page.evaluate((k) => { (window as any).__ROTBOX__.sim.players.forEach((p: any, i: number) => { p.gone = i >= k; }); }, n);
+    for (const [width, height] of [[1920, 1080], [1280, 720]] as const) for (const wave of [1, 7]) {
+      const at = `${n} at ${width} x ${height} in wave ${wave}`;
+      await page.setViewportSize({ width, height });
+      await page.evaluate((w) => { const s = (window as any).__ROTBOX__.sim; s.wave = w; if (w > 1) s.time += 60; }, wave);
+      await expect(page.locator('#players .cell kbd:visible')).toHaveCount(wave === 1 ? n * 4 : 0);
+      const { many, share, high, wrong } = await blocks(page);
+      expect(many, at).toBe(n);
+      expect.soft(wrong, at).toEqual([]);
+      expect.soft(share, at).toBeLessThan(0.09);
+      expect.soft(high, at).toBeLessThan(height * 0.13);
+    }
+  }
+});
+
+test('whatever has to be seen is seen behind a block of the HUD: it fades, and comes back afterwards', async ({ page }) => {
+  await open(page);
+  await join(page, 2);
+  await start(page);
+  const first = page.locator('#players .pl').first(), seen = () => first.locator('.face').evaluate((e) => Number(getComputedStyle(e).opacity));
+  await page.evaluate(() => {
+    const s = (window as any).__ROTBOX__.sim, [p, o] = s.players;
+    s.step = () => {}; s.zn = 0; s.crates = []; s.finds = []; s.trophies = [];
+    p.x = p.px = 1150; o.x = o.px = 1250; p.y = p.py = o.y = o.py = 700;
+  });
+  await page.waitForTimeout(1500); // until the camera is there
+  await expect(first).not.toHaveClass(/behind/);
+  expect(await seen()).toBe(1);
+  // Something out of a crate lies right behind the first block
+  await page.evaluate(() => {
+    const r = (window as any).__ROTBOX__, a = r.at(0), b = r.at(1), scale = (b.x - a.x) / 100, box = document.querySelector('#players .pl')!.getBoundingClientRect();
+    r.sim.finds.push({ x: 1150 + ((box.left + box.right) / 2 - a.x) / scale, y: 700 + ((box.top + box.bottom) / 2 - a.y) / scale, kind: 'prize', life: 60 });
+  });
+  await expect(first).toHaveClass(/behind/);
+  await expect.poll(seen).toBeCloseTo(0.25);
+  await expect(page.locator('#players .pl').nth(1)).not.toHaveClass(/behind/);
+  // Little health is still said as loudly as before
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].hp = 5; });
+  await expect.poll(() => first.locator('.top').evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+  await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.finds = []; s.players[0].hp = 100; });
+  await expect(first).not.toHaveClass(/behind/);
+  await expect.poll(seen).toBe(1);
+  // In a pause everything can be read and asked about
+  await tap(page, 'Escape');
+  await mode(page).toBe('pause');
+  await expect(first.locator('.who')).toBeVisible();
+  await expect(page.locator('#players .cell kbd:visible')).toHaveCount(8);
+});
+
 for (const players of [1, 4])
   test(`the goal with ${players}, and a defeat after it`, async ({ page }) => {
     await open(page);

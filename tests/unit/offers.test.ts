@@ -69,7 +69,7 @@ describe('An offer in the shop', () => {
         const { sim, p } = shop(carrier(id)), o = weaponOffer(id, 2);
         if (p.weapons.some((w) => w.id === id)) continue;
         for (const w of fightsOf(o, p, null)) weaponFight(...w);
-        const html = offerLine(sim, o, p, 0, false), [goes, better, ...more] = chips(html), old = p.weapons[target(o as Offer & { kind: 'weapon' }, p)];
+        const html = offerLine(sim, o, p, 0, false), [better, ...more] = chips(html), goes = more.pop(), old = p.weapons[target(o as Offer & { kind: 'weapon' }, p)];
         expect(goes, id).toBe(t.shop.instead(`${t.weapons[old.id].name} I`));
         expect(text(html), id).toContain(t.shop.classes[WEAPONS[id].cat]);
         // The numbers are in the details

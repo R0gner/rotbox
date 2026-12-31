@@ -18,13 +18,13 @@ test('supplies: rounds and litres in the player panel, reload by key and by righ
 
   const cell = page.locator('#players .pl').first().locator('.cell').first(), ammo = cell.locator('.ammo');
   const player = (i: number) => page.evaluate((n) => { const p = (window as any).__ROTBOX__.sim.players[n]; return { left: p.ammo[0] as number, reload: p.reload as number }; }, i);
-  await expect(ammo).toContainText('12/12');
+  await expect(ammo).toHaveText('12');
   await page.keyboard.press('KeyJ', { delay: 60 });
-  await expect(ammo).not.toContainText('12/12');
+  await expect(ammo).not.toHaveText('12');
   await page.keyboard.press('KeyR', { delay: 60 });
   await expect(cell.locator('span')).toHaveText('Reloading');
   await shot(page, 'reloading');
-  await expect(ammo).toContainText('12/12');
+  await expect(ammo).toHaveText('12');
   await expect(cell.locator('span')).toHaveText('Pistol');
 
   await press(page, 0, 7); // RT
@@ -34,7 +34,7 @@ test('supplies: rounds and litres in the player panel, reload by key and by righ
   await expect.poll(async () => (await player(1)).left).toBe(12);
 
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim, p = s.players[0]; p.weapons[0] = { id: 'flamer', tier: 1 }; s.fillWeapons(p); p.ammo[0] = 64; });
-  await expect(ammo).toContainText('6.4 / 10 l');
+  await expect(ammo).toHaveText('6.4');
   await page.keyboard.press('KeyR', { delay: 60 });
   await expect(cell.locator('span')).toHaveText('Changing tank');
   await shot(page, 'tank');
@@ -57,17 +57,17 @@ for (const touch of [false, true]) test(`a shield says what is left of it and wh
   }, guard);
   await wear(60);
   const part = touch ? page.locator('#thumbs .weapon2') : page.locator('#players .pl').first().locator('.cell').nth(1), left = part.locator(touch ? '.count' : '.ammo');
-  await expect(left).toHaveText(touch ? '60' : '60/60');
+  await expect(left).toHaveText('60');
   await expect(part).not.toHaveClass(/scarce/);
   await wear(12);
-  await expect(left).toHaveText(touch ? '12' : '12/60');
+  await expect(left).toHaveText('12');
   await expect(part).toHaveClass(/scarce/);
   await shot(page, `shield-low-${touch}`);
   await wear(-4);
-  if (touch) await expect(part.locator('.secs')).toHaveText(/[1-4]/); else await expect(left).toHaveText('0/60');
+  if (touch) await expect(part.locator('.secs')).toHaveText(/[1-4]/); else await expect(left).toHaveText('0');
   await shot(page, `shield-broken-${touch}`);
   await expect.poll(() => page.evaluate(() => (window as any).__ROTBOX__.sim.players[0].guard as number), { timeout: 20000 }).toBeGreaterThan(0);
-  await expect(left).toHaveText(touch ? '21' : '21/60');
+  await expect(left).toHaveText('21');
   await shot(page, `shield-back-${touch}`);
   expect(errors).toEqual([]);
 });

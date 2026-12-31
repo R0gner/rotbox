@@ -256,7 +256,8 @@ describe('Supplies', () => {
     run(s, 97, press(BTN_PRIMARY));
     expect(Number.isInteger(p.ammo[0])).toBe(true);
     expect(supplyAmount(weapon('flamer'), 64)).toBe(6.4);
-    expect(de.feeds.tank.gauge((6.4).toLocaleString('de-DE'), '10')).toBe('6,4 / 10 l');
+    expect((6.4).toLocaleString('de-DE')).toBe('6,4');
+    expect(de.feeds.tank.amount('10')).toBe('10 l');
   });
 });
 

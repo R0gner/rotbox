@@ -44,7 +44,7 @@ import { resultOf } from './result';
 import { Bots, botInput, botShop } from './sim/bot';
 import { DEMO, startDemo as beginDemo, stepDemo } from './sim/demo';
 import { leaders, ringCloses } from './sim/arena';
-import { ARENA, BOT_SKILLS, CHARACTERS, GOAL, arenaShare, toCharacter, type CharacterId } from './sim/content';
+import { ARENA, BOT_SKILLS, CHARACTERS, GOAL, ZOMBIES, arenaShare, isBoss, toCharacter, type CharacterId } from './sim/content';
 import { openLab, opponents } from './sim/lab';
 import { calms, paceAt } from './sim/levels/bullettime';
 import { loadSim, saveSim } from './sim/save';
@@ -56,6 +56,7 @@ import { Arranger, TouchView } from './touchview';
 import { Ui, type LocalPlayer, type Screen, type Team } from './ui';
 import { shareOf } from './statinfo';
 import { bossNames } from './words';
+import { Behind, type Spot } from './behind';
 // The parts of the new look come last. What stands in there has no rules in the sheets above.
 import './look/parts.css';
 import './look/hud.css';
@@ -2025,6 +2026,17 @@ async function boot(): Promise<void> {
     // Somebody has touched the lobby, that is enough. After a while in the background it may need another try.
     if (now - soundAt > SOUND_AGAIN_MS && !document.hidden) { soundAt = now; sound.unlock(); }
   }
+  /** Whoever is played here, bosses, and what somebody wants to fetch must be seen, also behind the displays */
+  const behind = new Behind([document.getElementById('players')!, document.getElementById('bosses')!]);
+  function letThrough(ms: number): void {
+    const spots: Spot[] = [];
+    if (mode === 'game') {
+      for (const { pid } of locals()) { const at = renderer.onScreen(pid); if (at && sim.players[pid]?.alive) spots.push(at); }
+      for (let i = 0; i < sim.zn; i++) if (isBoss(sim.ztype[i]!) && sim.zhp[i]! > 0) spots.push(renderer.spot(sim.zx[i]!, sim.zy[i]!, ZOMBIES[sim.ztype[i]!]!.radius));
+      for (const { x, y } of [...sim.crates, ...sim.finds, ...sim.trophies]) spots.push(renderer.spot(x, y, 20));
+    }
+    behind.update(spots, ms);
+  }
   function frame(now: number): void {
     requestAnimationFrame(frame);
     if (!limiter.ready(now, graphics.fps)) return;
@@ -2056,11 +2068,12 @@ async function boot(): Promise<void> {
     const byTouch = playing() ? locals().find((l) => l.device === touch) : undefined;
     touchView.update(!!byTouch, mode === 'game' ? sim : null, byTouch?.pid ?? 0, !!padMenu.operator);
     renderer.thumbs = touchView.room;
+    renderer.bossBars = document.body.classList.contains('touch');
     const t1 = performance.now();
     previews.update(mode === 'shop' ? document.getElementById('shopCols') : mode === 'parts' ? document.getElementById('parts') : null, now);
     renderer.render(sim, alpha, held() || net?.frozen || (covered && !net) ? 0 : dt);
     drawMs += (performance.now() - t1 - drawMs) * 0.05;
-    if (playing()) ui.hud(sim, locals(), net?.bots ?? new Set());
+    if (playing()) { ui.hud(sim, locals(), net?.bots ?? new Set()); letThrough(elapsed); }
     labPanel.update(playing() && mode === 'game' ? sim : null, locals(), now);
     showcase.update(playing() && mode === 'game' ? sim : null, locals(), now);
     followPads();

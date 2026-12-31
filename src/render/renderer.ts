@@ -226,6 +226,8 @@ export class Renderer {
   readonly spreads = new Map<number, Spread>();
   /** Where the players were drawn in the last frame */
   private drawn: readonly { x: number; y: number }[] = [];
+  /** Name and health above every boss: only where the page has none at its upper edge */
+  bossBars = false;
   shakeOn = true;
   /** Fewer particles and no shadows */
   lowEffects = false;
@@ -991,10 +993,15 @@ export class Renderer {
     this.glow.put(A.bullet, x, y, a, crit ? 1.3 : 1, crit ? 1.7 : 1.1, crit ? 0xffe060 : 0xffe9b8, fade, 0.8);
   }
 
-  /** Position of a player in the window. Without the screen shake, otherwise aiming with the mouse would shake as well. */
-  onScreen(pid: number): { x: number; y: number } | null {
-    const q = this.drawn[pid], { width, height } = this.app.screen, c = this.cam;
-    return q ? { x: width / 2 + (q.x - c.x) * c.zoom, y: height / 2 + (q.y - c.y) * c.zoom } : null;
+  /** Position and size of a player in the window. Without the screen shake, otherwise aiming with the mouse would shake as well. */
+  onScreen(pid: number): { x: number; y: number; r: number } | null {
+    const q = this.drawn[pid];
+    return q ? this.spot(q.x, q.y, 22) : null;
+  }
+  /** Any place of the world in the window, with a radius */
+  spot(x: number, y: number, r: number): { x: number; y: number; r: number } {
+    const { width, height } = this.app.screen, c = this.cam;
+    return { x: width / 2 + (x - c.x) * c.zoom, y: height / 2 + (y - c.y) * c.zoom, r: r * c.zoom };
   }
 
   /** Is this place in the window? */
@@ -1018,7 +1025,7 @@ export class Renderer {
     const zoom = Math.max(Math.min(W / (WORLD_W + 60), H / (WORLD_H + 220)), Math.min(base, W / (r - l + 520 + aside), H / (b - t + 460)));
     const hw = W / 2 / zoom, hh = H / 2 / zoom, m = 40;
     // Leave room at the bottom so the HUD never covers a player, or at the sides for the thumbs: held upright they are at the bottom as well
-    const side = thumbs && !upright ? Math.max(m, thumbs / zoom) : m, below = upright ? thumbs + 30 : 135, end = thumbs && !upright ? m : below / zoom;
+    const side = thumbs && !upright ? Math.max(m, thumbs / zoom) : m, below = upright ? thumbs + 30 : 105, end = thumbs && !upright ? m : below / zoom;
     const up = thumbs && !upright ? 0 : 45;
     const clamp = (v: number, half: number, size: number, start: number, end: number) => (half * 2 > size + start + end ? (size + end - start) / 2 : Math.min(size + end - half, Math.max(half - start, v)));
     const tx = clamp((l + r) / 2, hw, WORLD_W, side, side), ty = clamp((t + b) / 2 + up / zoom, hh, WORLD_H, m, end);
@@ -1185,7 +1192,7 @@ export class Renderer {
     }
     this.damaged = [];
     for (const o of this.bossNames) o.visible = false;
-    drawBossBars(sim, g, (n, text, bx, by) => {
+    if (this.bossBars) drawBossBars(sim, g, (n, text, bx, by) => {
       const o = this.bossNames[n] ??= this.above.addChild(new BitmapText({ text, style: LABEL_STYLE, anchor: 0.5 }));
       if (o.text !== text) o.text = text;
       o.visible = true; o.scale.set(15 / 40); o.tint = 0xffd9c8; o.position.set(bx, by);
@@ -1266,7 +1273,7 @@ export class Renderer {
 
   /** Arrows at the edge of the screen point to teammates out of sight, in the arena only to the middle of the closing ring. */
   private drawPointers(sim: Sim, pos: { x: number; y: number }[], v: { l: number; r: number; t: number; b: number }): void {
-    const m = 34 / this.cam.zoom, bottom = this.thumbs ? m : 150 / this.cam.zoom, cx = (v.l + v.r) / 2, cy = (v.t + v.b) / 2;
+    const m = 34 / this.cam.zoom, bottom = this.thumbs ? m : 125 / this.cam.zoom, cx = (v.l + v.r) / 2, cy = (v.t + v.b) / 2;
     const point = (q: { x: number; y: number }, color: number, sign?: (x: number, y: number) => void) => {
       if (q.x > v.l && q.x < v.r && q.y > v.t && q.y < v.b) return;
       const x = Math.min(v.r - m, Math.max(v.l + m, q.x)), y = Math.min(v.b - bottom, Math.max(v.t + m, q.y)), a = Math.atan2(q.y - cy, q.x - cx);

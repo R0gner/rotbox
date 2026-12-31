@@ -97,12 +97,12 @@ function samples(pid: number): Record<Part, Sample[]> {
 /** What the HUD would write into the block while the game goes on */
 function hudBlock(p: Player, share: number, far: boolean): string {
   const box = document.createElement('div'), max = Math.round(p.stats.maxHp), hp = Math.ceil(max * share);
-  box.innerHTML = playerBlock(p, far ? undefined : CAPS, false, false);
+  box.innerHTML = playerBlock(p, far ? undefined : CAPS, false);
   const block = box.firstElementChild as HTMLElement, put = (what: string, html: string) => { const e = block.querySelector(what); if (e) e.innerHTML = html; };
-  put('.bar > span', hp ? `<b>${hp}</b> / ${max}` : t.hud.down);
+  put('.bar > span', hp ? `<b>${hp}</b>` : t.hud.down);
   put('u i', '148');
   put('.ammo i', '7');
-  for (const [what, by] of [['.track i', `scaleX(${share})`], ['.face i', `scaleY(${share})`]] as const) block.querySelector<HTMLElement>(what)!.style.transform = by;
+  block.querySelector<HTMLElement>('.track i')!.style.transform = `scaleX(${share})`;
   block.classList.toggle('low', share > 0 && share < 0.3);
   block.classList.toggle('dead', !share);
   block.querySelector('.cell')?.classList.add('act');

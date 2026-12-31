@@ -46,7 +46,7 @@ test('two players at one screen, one with a code, one with a link into the runni
   for (const p of [a, b]) await mode(p).toBe('game');
   expect((await state(a)).own).toEqual([0, 1]);
   expect((await state(b)).own).toEqual([2]);
-  await expect(a.locator('#players .pl.far .top > b')).toHaveText('<i>Bo</i>');
+  await expect(a.locator('#players .pl.far .who')).toHaveText('<i>Bo</i>');
 
   // A fourth player joins the running game through the link
   await joinOnline(c);

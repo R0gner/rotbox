@@ -73,6 +73,20 @@ playing again, with others, and going on after the goal. Ready in the shop looks
 
 A new entry of that kind is made with `begins()` in `src/main.ts`, nothing else is needed.
 
+## During a wave
+
+The field comes first. A block of a player says what is needed while running, everything else is in the pause.
+
+- Portrait, health with its number on the bar, coins, four pictures. The pictures are the largest thing there and stay so, what is around them is flat.
+- Nothing is said twice: no name (portrait and colour, and it is above the figure), no maximum, no level, only what is left in the magazine.
+- Keys stand below the pictures only while somebody may not know them (`src/keycaps.ts`): in the first wave, for ten seconds after something new has come to a place, and in the pause.
+- Computer players and people at other devices are a portrait and a bar.
+- The field shines through the ground. As soon as somebody who is played here, a boss, or something to fetch is behind a block or the bar of a boss, all of it fades to a quarter,
+  and it comes back 0.3 seconds after they are out (`src/behind.ts`). Little health and little ammunition do not fade.
+- A boss has one bar: at the upper edge, or above it where the page has none there.
+
+Six blocks cover less than 9 % of the picture, `tests/e2e/viewport.spec.ts` measures it. The camera leaves room for them at the lower edge of the map (`camera()` in `src/render/renderer.ts`).
+
 ## Not here
 
 Coloured stripes on boxes, glows, glass, gradients, tilted things, labels like pills, shadows on what moves.

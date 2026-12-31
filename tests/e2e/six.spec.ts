@@ -30,7 +30,7 @@ const KNOWN: SurfaceException[] = [
   { rule: 'covered', at: '#shop .page.round .line :is(b, strong, .named, dt, dd, p, span, u)', limit: 100, reason: 'the last line of a page that scrolls ends at the buttons, with four as well' },
   { rule: 'cut-off', at: '#shop .offer small span', limit: 10, reason: 'the kind of a weapon next to its name and price, in a sixth of 1920 pixels: the picture says it as well' },
   { rule: 'cut-off', at: '#shop .col header b', limit: 32, reason: 'twelve times W next to five digits of coins, in a sixth of 1280 pixels' },
-  { rule: 'cut-off', at: '#players .top > b', limit: 34, reason: 'twelve times W next to five digits of coins, in a sixth of 1280 pixels' },
+  { rule: 'cut-off', at: '#players .who', limit: 40, reason: 'twelve times W in a sixth of 1280 pixels, in the pause' },
 ];
 
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);

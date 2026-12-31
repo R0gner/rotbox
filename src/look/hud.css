@@ -1,6 +1,7 @@
 /*
- * What is seen during a wave. Every player has one block of their own at the lower edge: portrait, health and coins, below it the four
- * things on their buttons, all divided by lines only. Phones show less of it, because everything else is on the buttons for the thumbs.
+ * What is seen during a wave. Every player has one flat block of their own at the lower edge: the portrait, next to it a line with health
+ * and coins, below that the four things on their buttons. The field shines through its ground, and all of it fades while somebody is
+ * behind it, see behind.ts. Phones show less of it, because everything else is on the buttons for the thumbs.
  */
 #hud, #banner { visibility: hidden; }
 [data-screen=game] :is(#hud, #banner), [data-screen=pause] #hud { visibility: visible; }
@@ -8,7 +9,7 @@
 #players { anchor-name: --blocks; }
 @media (min-width: 761px) {
   [data-screen=pause]:not(.touch) {
-    #pause { bottom: 220px; border-bottom: var(--heavy) solid var(--ink); }
+    #pause { bottom: 170px; border-bottom: var(--heavy) solid var(--ink); }
     #waveBox { left: calc(var(--side) + var(--s4)); } #waveBox.middle { left: calc(50% + var(--side) / 2); }
     #bosses { left: calc(50% + var(--side) / 2); width: min(calc(100vw - var(--side) - 480px), 860px); }
   }
@@ -18,7 +19,7 @@
 @media (min-width: 1280px) { [data-screen=pause]:not(.touch):has(#players > .pl:only-child) #pause:nth-child(n) { bottom: 0; border-bottom: 0; } }
 /* The result says all of it, and its menu stands where the blocks are */
 /* Words that lie on the field itself stand on an outline of ink instead of a panel */
-#waveBox, #banner, .touchplay #players { --o: 1.5px; text-shadow: var(--o) 0 var(--ink), calc(-1 * var(--o)) 0 var(--ink), 0 var(--o) var(--ink), 0 calc(-1 * var(--o)) var(--ink), var(--o) var(--o) var(--ink), calc(-1 * var(--o)) var(--o) var(--ink), var(--o) calc(-1 * var(--o)) var(--ink), calc(-1 * var(--o)) calc(-1 * var(--o)) var(--ink); }
+#waveBox, #banner, #players, #bosses { --o: 1.5px; text-shadow: var(--o) 0 var(--ink), calc(-1 * var(--o)) 0 var(--ink), 0 var(--o) var(--ink), 0 calc(-1 * var(--o)) var(--ink), var(--o) var(--o) var(--ink), calc(-1 * var(--o)) var(--o) var(--ink), var(--o) calc(-1 * var(--o)) var(--ink), calc(-1 * var(--o)) calc(-1 * var(--o)) var(--ink); }
 
 /* ── Wave ── */
 #waveBox { position: absolute; top: 14px; left: 18px; }
@@ -35,106 +36,113 @@
 #score .icon { width: .95em; height: .95em; }
 #score .out { color: var(--quiet); }
 
+/* ── What lies over the field: seven tenths of its ground are there, and a quarter of everything while somebody is behind it ── */
+.pl, .boss { position: relative; }
+.pl::before, .boss::before { content: ''; position: absolute; inset: 0; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); opacity: .7; }
+.pl > *, .boss > * { position: relative; }
+:is(.pl, .boss)::before, .pl > :not(.cells), .cell, .boss > * { transition: opacity .15s; }
+/* A warning stays: little health keeps its bar, little ammunition its number */
+[data-screen=game] {
+  .behind::before, .boss.behind > *, .pl.behind > :not(.cells, .top), .pl.behind:not(.low) > .top, .pl.behind .cell:not(.scarce) { opacity: .25; }
+  .pl.behind.low .face { animation: none; }
+}
+
 /* ── Bosses ── */
-#bosses { position: absolute; top: 14px; left: 50%; display: flex; justify-content: center; gap: var(--s2); width: min(calc(100vw - 480px), 860px); transform: translateX(-50%); }
+#bosses { --o: 1px; position: absolute; top: 14px; left: 50%; display: flex; justify-content: center; gap: var(--s2); width: min(calc(100vw - 480px), 720px); transform: translateX(-50%); }
 #bosses:empty, .touch #bosses, .starting #bosses { display: none; }
-.boss { --icon: 46px; flex: 0 1 560px; min-width: 0; display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; column-gap: var(--s2); align-items: center; overflow: hidden; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); }
-.boss > .icon { grid-row: 1 / 3; }
-.boss b { overflow: hidden; font: 700 var(--large)/26px var(--display); white-space: nowrap; }
-.boss span { padding-right: var(--s2); font-size: var(--normal); font-weight: 800; font-variant-numeric: tabular-nums; }
-.boss .track { grid-column: 2 / -1; height: 14px; margin: 0 var(--s2) var(--s1-5) 0; }
+.boss { --icon: 34px; flex: 0 1 420px; min-width: 0; display: grid; grid-template: 18px 14px / 40px minmax(0, 1fr); padding: var(--s0) var(--s1-5) var(--s0) var(--s0); }
+.boss > .icon { grid-row: 1 / 3; align-self: center; }
+.boss b { overflow: hidden; font: 700 var(--normal)/17px var(--display); white-space: nowrap; }
+.boss .track { height: 10px; align-self: center; }
 
 /* ── Health, for players and bosses ── */
 .track { position: relative; overflow: hidden; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--life-gone); }
 .track i { position: absolute; inset: 0; background: var(--life); transform-origin: left; transition: transform .12s; }
 
 /* ── The block of a player ── */
+:is(#players, #parts) { --o: 1px; --face: 56px; --tile: 44px; --pic: 38px; --bar: 18px; }
 #players { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; justify-content: center; align-items: flex-end; gap: var(--s2-5); }
+/* Whoever sits further away from a large picture */
+@media (min-height: 900px) { :is(#players, #parts) { --face: 68px; --tile: 54px; --pic: 47px; --bar: 22px; } }
 /* The explanations of the lab need the left part */
 body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340px, 31vw, 560px) + 20px); }
-.pl { container: panel / inline-size; position: relative; flex: 0 1 380px; min-width: 0; display: grid; grid-template-columns: 62px minmax(0, 1fr); border: var(--thick) solid var(--ink); border-radius: var(--corner-large); background: var(--surface); }
-/* The colour of the player runs out of the portrait like their health */
-.pl .face { --icon: 54px; position: relative; display: grid; place-items: center; overflow: hidden; border-right: var(--thick) solid var(--ink); border-radius: var(--corner-large) 0 0 0; background: var(--life-gone); }
-.pl .face i { position: absolute; inset: 0; background: var(--c); transform-origin: bottom; transition: transform .12s; }
-.pl .face .icon { position: relative; margin: 0; }
-.pl .top { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s2); padding: var(--s0) var(--s2) var(--s1-5); }
-.pl .top > b { overflow: hidden; color: var(--c); font: 700 var(--normal)/20px var(--display); text-overflow: ellipsis; white-space: nowrap; }
-/* Twelve letters may be as wide as twenty */
-.pl .top > b.long { font: 800 var(--small)/20px var(--plain); letter-spacing: -.01em; }
-.pl u { grid-area: 1 / 2; color: var(--coin); font-size: var(--large); font-weight: 800; line-height: 20px; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pl u i { font-style: normal; } .pl u .icon { width: 1em; height: 1em; margin: -.15em 0 0 .25em; }
-.pl .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s2); }
-.pl .bar > span { min-width: 72px; color: var(--quiet); font-size: var(--small); font-weight: 700; line-height: 28px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pl .bar > span b { color: var(--text); font: 700 var(--title)/28px var(--display); }
-.pl .track { flex: 1; min-width: 0; height: 14px; }
+.pl { container: panel / inline-size; flex: 0 1 calc(var(--face) + 4 * var(--tile) + 4px); min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); padding: var(--thick); }
+.pl .who { display: none; }
+.pl .face { --icon: calc(var(--face) - 4px); grid-row: 2 / 4; display: grid; place-items: center; width: var(--face); height: auto; overflow: hidden; border: 0; border-right: var(--thick) solid var(--ink); border-radius: var(--s0) 0 0 var(--s0); background: color-mix(in srgb, var(--c) 80%, transparent); }
+.pl .face .icon { margin: 0; }
+.pl .top { grid-row: 2; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s1-5); padding: 0 var(--s1); }
+.pl u { color: var(--coin); font-size: var(--normal); font-weight: 800; line-height: var(--bar); text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pl u i { font-style: normal; } .pl u .icon { width: 1em; height: 1em; margin: -.15em 0 0 .15em; }
+.pl .bar { position: relative; min-width: 0; height: var(--bar); }
+.pl .track { height: 100%; }
+/* The number stands on its bar */
+.pl .bar > span { position: absolute; inset: 0; overflow: hidden; font-size: var(--small); font-weight: 700; line-height: var(--bar); text-align: center; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pl .bar > span b { font: 700 var(--normal)/var(--bar) var(--display); }
+@media (min-height: 900px) { .pl:not(.far) .bar > span b { font-size: var(--large); } }
 .pl .mate { display: none; }
-.pl.low .bar > span b { color: var(--worse); }
+.pl.low .track { background: var(--worse-row); }
 .pl.low .face { animation: blink .5s infinite alternate; }
-.pl.dead { .face { filter: grayscale(1); } .top > b, .bar > span { color: var(--quiet); } .track { display: none; } .bar > span { overflow: hidden; text-overflow: ellipsis; } }
+.pl.dead .face { filter: grayscale(1); }
+/* Whoever is down reads what happens next in place of everything else */
+.pl.dead:not(.far) { .cells { visibility: hidden; } u, .track { display: none; } .top { grid-row: 2 / 4; grid-template-columns: minmax(0, 1fr); } .bar { height: auto; } .bar > span { position: static; display: block; line-height: 1.2; white-space: normal; } }
 
 /* The four things on the buttons */
-.cells { container: cells / inline-size; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: var(--thick) solid var(--ink); }
-.cell { position: relative; min-width: 0; display: grid; grid-template-rows: 15px 38px 26px; justify-items: center; overflow: hidden; background: var(--well); font-size: var(--small); text-align: center; }
+.cells { grid-area: 3 / 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: var(--thick) solid var(--ink); }
+.cell { position: relative; min-width: 0; display: grid; grid-template-rows: calc(var(--pic) + 3px); justify-items: center; overflow: hidden; font-size: var(--small); text-align: center; }
 .cell + .cell { border-left: var(--thick) solid var(--ink); }
-.cell:first-child { border-radius: 0 0 0 var(--corner-large); } .cell:last-child { border-radius: 0 0 var(--corner-large) 0; }
-.cell em { --icon: 38px; grid-row: 2; line-height: 0; }
+.cell em { --icon: var(--pic); line-height: 0; }
 .cell em .icon { margin: 0; }
-.cell.act { background: var(--c); color: var(--on-c); }
+.cell.act { background: color-mix(in srgb, var(--c) 80%, transparent); }
 .cell .cd { position: absolute; inset: 0; background: var(--ink); opacity: .74; transform: scaleY(0); transform-origin: bottom; will-change: transform; }
-.cell :is(.level, .ammo, .left, .mend, kbd, .both, .rl) { position: relative; }
-.cell .level { position: absolute; top: 1px; left: 5px; font-weight: 800; line-height: 15px; }
-.cell .ammo { position: absolute; top: 1px; right: 5px; display: flex; align-items: center; font-weight: 800; line-height: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cell :is(kbd, .both) { position: relative; }
+.cell :is(.ammo, .left) { position: absolute; top: 0; right: 2px; font-size: var(--normal); font-weight: 800; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cell .ammo { display: flex; align-items: center; }
 .cell .ammo i { font-style: normal; } .cell .ammo .icon { display: none; }
-.cell.scarce .ammo { padding: 0 var(--s0); margin-right: calc(-1 * var(--s0)); border-radius: var(--corner); background: var(--worse-row); color: var(--worse); animation: blink .4s infinite alternate; }
-.cell .left { position: absolute; top: 1px; right: 5px; font-weight: 800; line-height: 15px; font-variant-numeric: tabular-nums; }
-/* What it is called says the picture. Only something out of a crate is new to them. */
-.cell > span { display: none; }
-.cell > kbd, .cell .both { grid-row: 3; align-self: center; margin-top: calc(-1 * var(--s0)); }
-.cell > kbd { max-width: calc(100% - 6px); }
-.cell .both { display: flex; gap: var(--s1); }
+.cell.scarce .ammo { padding: 0 var(--s0); border-radius: var(--corner); background: var(--worse-row); color: var(--worse); text-shadow: none; animation: blink .4s infinite alternate; }
+/* Their keys, only while somebody may not know them, see keycaps.ts */
+.cell > :is(kbd, .both) { display: none; }
+.pl.keys .cell { grid-template-rows: calc(var(--pic) + 3px) 23px; }
+.cell.key > :is(kbd, .both) { display: flex; align-self: center; justify-content: center; margin-top: calc(-1 * var(--s0)); }
+.cell kbd { text-shadow: none; }
+.cell > kbd { max-width: calc(100% - 4px); padding-inline: .3em; font-size: var(--small); }
+.cell .both { gap: var(--s1); }
 .cells.found .cell:first-child { grid-column: span 2; }
 .cells.found .cell:nth-child(2) { display: none; }
-.cells.found .cell:first-child { grid-template-columns: 46px minmax(0, 1fr); }
-.cells.found .cell:first-child > .both { grid-column: 1 / -1; }
-.cells.found .cell:first-child > span { display: block; grid-area: 2 / 2; place-self: center start; max-width: 100%; padding-right: var(--s1); overflow: hidden; font-weight: 800; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+/* What it is called says the picture. Only something out of a crate is new to them, so its name stands above it for a while. */
+.cell > span { display: none; }
+.cells.found .cell.key:first-child { overflow: visible; }
+.cells.found .cell.key:first-child > span { display: block; position: absolute; left: 0; bottom: calc(100% + var(--bar) + 6px); padding: var(--thin) var(--s1-5); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-weight: 800; text-shadow: none; white-space: nowrap; }
 /* Bringing somebody back with the defibrillator: how long it takes until it can do that again */
-.cell .mend { --icon: 14px; position: absolute; top: 17px; right: 4px; display: flex; align-items: center; gap: var(--s0); padding: var(--thin) var(--s0); border-radius: var(--corner); background: var(--ink); color: var(--text); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cell .mend { --icon: 14px; position: absolute; top: 17px; right: 2px; display: flex; align-items: center; gap: var(--s0); padding: var(--thin) var(--s0); border-radius: var(--corner); background: var(--ink); color: var(--text); line-height: 1.1; text-shadow: none; font-variant-numeric: tabular-nums; }
 .cell .mend[hidden] { display: none; } .cell .mend i { font-style: normal; }
 .cell .mend .icon { opacity: .5; filter: grayscale(1); }
 .cell .mend.ready { background: var(--better-fill); } .cell .mend.ready .icon { opacity: 1; filter: none; }
 /* Experience on the way to the next level, green once it can be bought. Reloading lies on top of it. */
-.cell .xp { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--ink); }
+.cell .xp { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--ink); }
 .cell .xp[hidden] { display: none; }
 .cell .xp::before { content: ''; position: absolute; inset: 0; background: var(--quiet); transform: scaleX(var(--far, 0)); transform-origin: left; } .cell .xp.full::before { background: var(--better); }
 .cell .rl { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--text); transform: scaleX(0); transform-origin: left; }
 
 /* Adrenaline in the blood. The heart: it still blocks a killing blow */
-.pl .rush { --icon: 18px; position: absolute; right: 8px; bottom: calc(100% - 3px); display: flex; align-items: center; gap: var(--s1); padding: var(--thin) var(--s1-5); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-size: var(--small); font-weight: 800; font-variant-numeric: tabular-nums; }
+.pl .rush { --icon: 18px; position: absolute; right: 8px; bottom: calc(100% - 3px); display: flex; align-items: center; gap: var(--s1); padding: var(--thin) var(--s1-5); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-size: var(--small); font-weight: 800; text-shadow: none; font-variant-numeric: tabular-nums; }
 .pl .rush[hidden], .pl .rush:not(.safe) .sign { display: none; }
 .pl .rush .sign { --icon: 13px; color: var(--worse); } .pl .rush i { font-style: normal; }
 
 /* Computer players, and people at other devices: who, and how they are */
-.pl.far { flex: 0 1 200px; grid-template-columns: 46px minmax(0, 1fr); }
-.pl.far .face { --icon: 40px; grid-row: 1 / 3; border-radius: var(--corner-large) 0 0 var(--corner-large); }
-.pl.far .top { grid-template-columns: minmax(0, 1fr); padding: var(--s0) var(--s2) var(--s1); }
-.pl.far .bar > span { display: none; } .pl.far .track { height: 10px; }
-.pl.far small { padding: 0 var(--s2) var(--s0); overflow: hidden; color: var(--quiet); font-size: var(--small); font-weight: 600; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+.pl.far { --face: 38px; flex: 0 1 130px; }
+.pl.far .face { grid-row: 2; height: 36px; }
+.pl.far .top { grid-template-columns: minmax(0, 1fr); }
+.pl.far .bar { height: 14px; } .pl.far .bar > span { display: none; }
 
-@container panel (max-width: 270px) {
-  .pl .face { --icon: 46px; }
-  /* The name has a line of its own, the coins stand next to the health */
-  .pl:not(.far) { .top > b { grid-column: 1 / -1; } u { grid-area: 2 / 2; align-self: start; font-size: var(--normal); line-height: 24px; } .bar { grid-area: 2 / 1 / 3 / -1; flex-wrap: wrap; row-gap: 0; } .bar > span { min-width: 0; line-height: 24px; } .bar > span b { font-size: var(--title); line-height: 24px; } .track { flex-basis: 100%; height: 10px; } }
-  .cell .level, .cell .ammo, .cell .left { font-size: var(--small); } .cell .level { left: 3px; } .cell .ammo, .cell .left { right: 3px; }
-}
-/* Six at 1280 pixels: every number stays, only smaller */
-@container panel (max-width: 215px) { .pl:not(.far) { u { font-size: var(--tiny); } u i { letter-spacing: -.02em; } .bar > span { font-size: var(--tiny); } .bar > span b { font-size: var(--large); } } }
-@container cells (max-width: 250px) { .cell em { --icon: 36px; } .cell kbd { padding: 0 .2em .1em; font-size: var(--small); } }
+/* In a pause there is time to read who is who */
+@media (min-width: 761px) { [data-screen=pause] .pl .who { grid-area: 1 / 1 / 2 / -1; display: block; padding: 0 var(--s1-5); overflow: hidden; border-bottom: var(--thick) solid var(--ink); color: var(--c); font: 700 var(--normal)/20px var(--display); text-overflow: ellipsis; white-space: nowrap; } [data-screen=pause] .pl .who.long { font: 800 var(--small)/20px var(--plain); letter-spacing: -.01em; } }
+
+/* Six next to each other: the pictures stay, the portrait gives way */
+@container panel (max-width: 268px) { .pl:not(.far) .face, .cells { --face: 56px; --pic: 38px; } }
+@container panel (max-width: 215px) { .pl:not(.far) .face, .cells { --face: 42px; --pic: 34px; } .pl .top { column-gap: var(--s1); padding: 0 var(--s0); } .pl u { font-size: var(--small); } }
 /* A low window belongs to the field */
-@media (max-height: 640px) {
-  .cell { grid-template-rows: 14px 26px 21px; } .cell em { --icon: 26px; } .cell:is(.cell) :is(.level, .ammo, .left) { top: 0; line-height: 13px; }
-  .pl .bar > span b { font-size: var(--title); line-height: 22px; } .pl .bar > span { line-height: 22px; } .pl .top { padding-bottom: var(--s0); }
-}
-@media (max-width: 720px) { #players { flex-wrap: wrap; gap: var(--s1-5); } .pl { flex: 1 1 40%; } }
+@media (max-height: 640px) { :is(#players, #parts) { --face: 48px; --tile: 38px; --pic: 30px; --bar: 16px; } .pl.keys .cell { grid-template-rows: calc(var(--pic) + 3px) 20px; } }
+@media (max-width: 1000px) { #players { flex-wrap: wrap; gap: var(--s1-5); } .pl { flex-shrink: 0; max-width: 100%; } }
 
 /* ── What happens: at the right for everybody, in the middle for a moment ── */
 #feed { position: absolute; top: 14px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: var(--s1); }
@@ -152,37 +160,33 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 #banner i { display: block; margin-top: var(--s1); padding: 0 var(--s4); color: var(--worse); font-size: var(--large); font-weight: 700; font-style: normal; } #banner i span { font: inherit; color: inherit; }
 
 /* ── By touch: one slim bar for whoever plays, and below it a short name and a thin bar for everybody else ── */
-.touchplay #players { --o: 1px; top: 8px; bottom: auto; left: 10px; right: auto; flex-flow: row wrap; justify-content: flex-start; align-items: flex-start; gap: var(--s1) var(--s1-5); width: 200px; pointer-events: none; }
-.touchplay #players .pl { display: block; flex: 0 0 100%; min-width: 0; border: 0; border-radius: 0; background: none; container: none; }
+.touchplay #players { --face: 26px; top: 8px; bottom: auto; left: 10px; right: auto; flex-flow: row wrap; justify-content: flex-start; align-items: flex-start; gap: var(--s1) var(--s1-5); width: 200px; pointer-events: none; }
+.touchplay #players .pl { display: block; flex: 0 0 100%; min-width: 0; padding: 0; container: none; }
+.touchplay .pl::before { display: none; }
 .touchplay .pl .face { display: none; }
 .touchplay .pl .top { display: flex; gap: var(--s1); padding: 0; font-size: var(--small); line-height: 17px; }
 .touchplay .pl u { font-size: var(--normal); line-height: 17px; }
 .touchplay .pl .bar { position: relative; flex: 0 1 146px; height: 18px; display: block; }
-.touchplay .pl .bar > span { z-index: 1; position: absolute; inset: 0; overflow: hidden; color: var(--text); font-size: var(--small); line-height: 18px; text-align: center; }
-.touchplay .pl .bar > span b { color: inherit; font: inherit; font-weight: 800; }
+.touchplay .pl .bar > span { font-size: var(--small); line-height: 18px; white-space: nowrap; }
+.touchplay .pl .bar > span b { font: 800 var(--normal)/18px var(--plain); }
 .touchplay .pl .track { height: 100%; }
-.touchplay .pl:not(.far) .top > b { display: none; }
 /* Two people at one tablet have to know which bar is whose */
 .touchplay .pl:not(.far) .track { border-color: var(--c); }
-.touchplay .pl.low .track { background: var(--worse-row); }
 .touchplay #players .pl.far { flex: 0 0 62px; }
+.touchplay .pl.far { .face { display: grid; width: auto; height: 18px; border: var(--thin) solid var(--ink); border-radius: var(--corner); --icon: 18px; } .top { margin-top: var(--thin); } .bar { flex: 1; height: 7px; } .track { border-width: var(--thin); } }
+/* Down, away, in a rush or vanished */
+.touchplay .pl.far .mate { --icon: 13px; position: absolute; top: 2px; right: 3px; display: flex; color: var(--text); } .touchplay .pl.far .mate .icon { margin: 0; }
 /* Four or five others share the line of three */
-.touchplay #players:has(> .pl:nth-child(5)) { column-gap: var(--s1); .far { flex-basis: 47px; } .far .bar { flex-basis: 45px; } .far .top > b { max-width: 45px; } .far .top:has(.mate > *) > b { max-width: 30px; } }
-.touchplay #players:has(> .pl:nth-child(6)) { .far { flex-basis: 36px; } .far .bar { flex-basis: 35px; } .far .top > b { max-width: 35px; } .far .top:has(.mate > *) > b { max-width: 20px; } }
-.touchplay .pl.far .top { flex-wrap: wrap; gap: var(--thin) var(--s0); }
-.touchplay .pl.far .top > b { flex: 0 1 auto; max-width: 46px; font: 800 var(--small)/13px var(--plain); }
-.touchplay .pl.far .mate { --icon: 12px; display: flex; color: var(--text); }
-.touchplay .pl.far .mate .icon { width: 12px; height: 12px; margin: 0; }
-.touchplay .pl.far .bar { flex: 0 0 60px; height: 8px; }
-.touchplay .pl.far .bar > span, .touchplay .pl.far small, .touchplay .pl.touched .cells, .touchplay .cell > kbd, .touchplay .cell .both { display: none; }
-.touchplay .pl.far .track { display: block; }
+.touchplay #players:has(> .pl:nth-child(5)) { column-gap: var(--s1); .far { flex-basis: 47px; } }
+.touchplay #players:has(> .pl:nth-child(6)) .far { flex-basis: 36px; }
+.touchplay .pl.touched .cells, .touchplay .cell > :is(kbd, .both) { display: none; }
 .touchplay .pl.far.dead .track i { visibility: hidden; }
 /* Adrenaline: next to the own bar, as a picture behind the names of the others */
 .touchplay .pl .rush { --icon: 14px; left: 100%; right: auto; top: -1px; bottom: auto; margin-left: var(--s1-5); padding: 0 var(--s1); font-size: var(--small); text-shadow: none; white-space: nowrap; } .touchplay .pl.far .rush { display: none; }
 /* Whoever is down reads there what happens next */
-.touchplay .pl.dead u { display: none; } .touchplay .pl.dead:not(.far) .bar { flex-basis: 100%; }
+.touchplay .pl.dead u { display: none; } .touchplay .pl.dead:not(.far) .bar { flex-basis: 100%; height: 18px; }
 /* Somebody at a controller next to it */
-.touchplay .cells { margin-top: var(--s0); border: var(--thick) solid var(--ink); } .touchplay .cell { grid-template-rows: 12px 18px; } .touchplay .cell em { --icon: 26px; }
+.touchplay .cells { --pic: 26px; margin-top: var(--s0); border: var(--thick) solid var(--ink); } .touchplay .pl.keys .cell { grid-template-rows: calc(var(--pic) + 3px); }
 /* A phone is small, and the player is right below */
 .touchplay #waveBox { top: 8px; left: 50%; max-width: calc(100% - 432px); transform: translateX(-50%); text-align: center; } .touchplay #waveBox b { font-size: var(--title); } .touchplay #waveBox span { font-size: var(--small); }
 .touchplay #waveBox #score { flex-wrap: wrap; gap: var(--s1); margin-top: var(--s1); } .touchplay #waveBox #score span { padding: var(--thin) var(--s1-5); } .touchplay #waveBox #score b { font-size: var(--small); }

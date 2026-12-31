@@ -129,7 +129,8 @@ export const healed = (p: Player): readonly [now: number, next: number] => [Math
 function weaponChips(sim: Sim, o: WeaponOffer, p: Player): Chip[] {
   const d = deal(o, p, null), { old, next } = d, form = formName(next.id, rungOf(next)), goes: Chip = { text: t.shop.instead(levelName(old.id, old.tier)), mood: 'goes' };
   const said = !comparable(old, next) ? shieldWords(old, next) : known(fightsOfDeal(d, p)) ? weaponWords(old, next, other(d, p), p.stats, shareOf(sim, p)) : [{ text: PENDING, mood: '' as const }];
-  return [goes, ...said.map(({ text, mood }): Chip => ({ text, mood: mood || 'dim' })), ...(form ? [{ text: `${form} ${purposeWord(next.id, rungOf(next))}`, mood: 'form' } as const] : [])];
+  // What gets better first: where there is no room for all of it, what makes way is what can be left out
+  return [...said.map(({ text, mood }): Chip => ({ text, mood: mood || 'dim' })), ...(form ? [{ text: `${form} ${purposeWord(next.id, rungOf(next))}`, mood: 'form' } as const] : []), goes];
 }
 /** About as wide as a half is in pixels, in full or in single words. n: with how many of its words */
 const wide = (all: readonly Glimpse[], lead = '', n = all.length, letter = 7.5) => all.reduce((sum, x, i) => sum + (i < n ? x.text.length * letter : 0) + (x.more ? 28 : 21), lead ? (lead.length + 2) * letter : 0);

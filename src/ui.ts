@@ -7,7 +7,7 @@ import { formIcon, nameOf } from './levelwords';
 import { detailPage, overviewPage } from './card';
 import { softEdge } from './focus';
 import { about, type Owner } from './info';
-import { byId, clock, either, fill, key, keys, LONG, name, named, num, playerName, roman, roundName, roundWinner, supply, fullSupply, text } from './markup';
+import { byId, clock, either, fill, key, keys, LONG, name, named, num, playerName, roman, roundName, roundWinner, supply, text } from './markup';
 import { creditLines } from './music';
 import type { Osk } from './osk';
 import { CODE_LENGTH } from 'couchgames-sdk/net';
@@ -21,6 +21,7 @@ import { rungOf, tierIn } from './sim/rung';
 import { toolWait } from './sim/tools';
 import { LOW_GUARD, guardState } from './sim/kits/shield';
 import { XP_BAR, showXp } from './xpbar';
+import { KeyCaps } from './keycaps';
 import { abilityStock, abilityWait, akimbo, reloadOf, type Player, type Sim } from './sim/sim';
 
 const $ = byId;
@@ -129,13 +130,14 @@ function reveal(box: HTMLElement, card: Element, fresh: boolean): void {
 }
 
 const tiered = (name: string, tier: number) => `${name}${tier > 1 ? ` ${roman(tierIn(tier))}` : ''}`;
-/** The block of a player in the HUD, without what changes all the time. l: what the buttons are called, undefined for whoever plays somewhere else. */
-export function playerBlock(p: Player, l: Labels | undefined, touched: boolean, bot: boolean): string {
-  const who = `<b${playerName(p.id, true).length > LONG ? ' class="long"' : ''}${about('character', p.char, p.id)}>${playerName(p.id, true)}</b>`, face = `<em class="face"><i></i>${icon('character', p.char)}</em>`, bar = `<div class="bar"><span></span><div class="track"><i></i></div></div>`, rush = `<div class="rush" hidden>${icon('ability', 'adrenaline')}<i></i>${icon('ui', 'heart')}</div>`;
-  if (!l) return `<div class="pl far" style="--c:${PLAYER_CSS[p.id]}">${rush}${face}<div class="top">${who}<em class="mate"></em>${bar}</div>${bot || p.cpu ? `<small>${p.cpu ? `${t.hud.bot} · ${t.setup.skills[p.cpu]}` : t.hud.bot}</small>` : ''}</div>`;
-  const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><em>${picture}</em><i class="cd"></i>${tier > 1 ? `<b class="level">${roman(tierIn(tier))}</b>` : ''}<span>${tiered(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
+/** The block of a player in the HUD, without what changes all the time. l: what the buttons are called, undefined for whoever plays somewhere else. The name is only seen in a pause. */
+export function playerBlock(p: Player, l: Labels | undefined, touched: boolean): string {
+  const called = playerName(p.id, true), who = `<b class="who${called.length > LONG ? ' long' : ''}">${called}</b>`, face = `<em class="face"${about('character', p.char, p.id)}>${icon('character', p.char)}</em>`;
+  const bar = `<div class="bar"><div class="track"><i></i></div><span></span></div>`, rush = `<div class="rush" hidden>${icon('ability', 'adrenaline')}<i></i>${icon('ui', 'heart')}</div>`;
+  if (!l) return `<div class="pl far" style="--c:${PLAYER_CSS[p.id]}">${rush}${who}${face}<div class="top">${bar}</div><em class="mate"></em></div>`;
+  const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><em>${picture}</em><i class="cd"></i><span>${tiered(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
   // One out of a crate lies in both hands, so it takes both places and both buttons
-  return `<div class="pl${touched ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}${face}<div class="top">${who}${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
+  return `<div class="pl${touched ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}${who}${face}<div class="top">${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
     p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, rungOf(w)), nameOf(w.id), rungOf(w), p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b>${XP_BAR}<i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
     p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, [l[n + 2]!], '<b class="left"></b>')).join('')}</div></div>`;
 }
@@ -143,7 +145,8 @@ export function playerBlock(p: Player, l: Labels | undefined, touched: boolean, 
 /** All menus and displays as HTML above the playing field. Works with every controller, keyboard and mouse. */
 export class Ui {
   private slotHtml = new Map<string, string>();
-  private hudParts = new Map<number, { face: HTMLElement; hp: HTMLElement; hpText: HTMLElement; money: HTMLElement | null; cells: HTMLElement[]; cds: HTMLElement[]; ammo: HTMLElement[]; names: HTMLElement[]; reloads: HTMLElement[]; xps: HTMLElement[]; rush: HTMLElement; root: HTMLElement }>();
+  private readonly keyCaps = new KeyCaps();
+  private hudParts = new Map<number, { hp: HTMLElement; hpText: HTMLElement; money: HTMLElement | null; cells: HTMLElement[]; cds: HTMLElement[]; ammo: HTMLElement[]; names: HTMLElement[]; reloads: HTMLElement[]; xps: HTMLElement[]; rush: HTMLElement; root: HTMLElement }>();
   private hudKey = '';
   private bannerTimer = 0;
   menuIndex = 0;
@@ -425,19 +428,20 @@ export class Ui {
   // ── HUD ──────────────────────────────────────────────────────────
 
   hud(sim: Sim, locals: readonly LocalPlayer[], bots: ReadonlySet<number>): void {
+    const paused = document.body.dataset.screen === 'pause';
     const labels = new Map<number, Labels>(locals.map((l) => [l.pid, l.device.labels]));
     // Whoever plays by touch has all of it on the buttons, see touchview.ts
     const touched = new Set(locals.filter((l) => l.device.kind === 'touch').map((l) => l.pid));
     // Own players first. Opponents of the lab have no panel.
     const list = sim.players.filter((p) => !p.gone && !opposes(p)).sort((a, b) => Number(labels.has(b.id)) - Number(labels.has(a.id)) || a.id - b.id);
-    const k = list.map((p) => (labels.has(p.id) ? `${p.id}${p.char}${labels.get(p.id)}${touched.has(p.id)}${p.weapons.map((w) => w.id + rungOf(w))}${p.abilities.map((a) => a.id + a.tier)}` : `${p.id}${p.char}${bots.has(p.id)}${p.cpu}`) + this.name(p.id)).join(';');
+    const k = list.map((p) => (labels.has(p.id) ? `${p.id}${p.char}${labels.get(p.id)}${touched.has(p.id)}${p.weapons.map((w) => w.id + rungOf(w))}${p.abilities.map((a) => a.id + a.tier)}` : `${p.id}${p.char}`) + this.name(p.id)).join(';');
     if (k !== this.hudKey) {
       this.hudKey = k;
-      $('players').innerHTML = list.map((p) => playerBlock(p, labels.get(p.id), touched.has(p.id), bots.has(p.id))).join('');
+      $('players').innerHTML = list.map((p) => playerBlock(p, labels.get(p.id), touched.has(p.id))).join('');
       this.hudParts = new Map(list.map((p, i) => {
         const r = $('players').children[i] as HTMLElement;
         return [p.id, {
-          root: r, face: r.querySelector<HTMLElement>('.face i')!, rush: r.querySelector<HTMLElement>('.rush')!, hp: r.querySelector<HTMLElement>('.bar i')!, hpText: r.querySelector<HTMLElement>('.bar span')!, money: r.querySelector<HTMLElement>('u i'),
+          root: r, rush: r.querySelector<HTMLElement>('.rush')!, hp: r.querySelector<HTMLElement>('.bar i')!, hpText: r.querySelector<HTMLElement>('.bar span')!, money: r.querySelector<HTMLElement>('u i'),
           cells: [...r.querySelectorAll<HTMLElement>('.cell')], cds: [...r.querySelectorAll<HTMLElement>('.cd')],
           ammo: [...r.querySelectorAll<HTMLElement>('.ammo i')], names: [...r.querySelectorAll<HTMLElement>('.cell span')], reloads: [...r.querySelectorAll<HTMLElement>('.rl')], xps: [...r.querySelectorAll<HTMLElement>('.xp')],
         }];
@@ -449,8 +453,7 @@ export class Ui {
       h.root.classList.toggle('low', p.alive && p.hp < p.stats.maxHp * 0.3);
       const share = Math.min(1, Math.max(0, p.hp / p.stats.maxHp));
       h.hp.style.transform = `scaleX(${share})`;
-      h.face.style.transform = `scaleY(${share})`;
-      fill(h.hpText, p.alive ? `<b>${Math.ceil(p.hp)}</b> / ${Math.round(p.stats.maxHp)}` : h.money ? downText(sim, p) : '');
+      fill(h.hpText, p.alive ? `<b>${Math.ceil(p.hp)}</b>` : h.money ? downText(sim, p) : '');
       if (!h.money) fill(h.root.querySelector('.mate')!, mateState(p, bots.has(p.id), locals.some((l) => sim.players[l.pid]?.team === p.team)));
       // Whoever has adrenaline in their blood, not only the medic. The heart: it still blocks a killing blow
       h.rush.hidden = !p.alive || p.rush <= 0;
@@ -462,14 +465,19 @@ export class Ui {
         h.cds[n + 2]!.style.transform = `scaleY(${abilityShare(p, n as 0 | 1)})`;
         text(h.cells[n + 2]!.querySelector<HTMLElement>('.left')!, abilityNote(sim, p, n as 0 | 1));
       });
-      h.cells.forEach((c, n) => c.classList.toggle('act', n === p.active || (n < 2 && (!!p.aside || akimbo(p)))));
+      h.cells.forEach((c, n) => {
+        c.classList.toggle('act', n === p.active || (n < 2 && (!!p.aside || akimbo(p))));
+        const what = `${n < 2 ? p.weapons[n]!.id : p.abilities[n - 2]!.id}${labels.get(p.id)![n]}`;
+        c.classList.toggle('key', this.keyCaps.shown(`${p.id}.${n}`, what, sim.time, sim.wave === 1 && !sim.lab) || paused);
+      });
+      h.root.classList.toggle('keys', h.cells.some((c) => c.classList.contains('key')));
       p.weapons.forEach((w, n) => {
         showXp(h.xps[n]!, sim, p, n as 0 | 1);
         if (w.id === 'defib') { reviving(sim, p, w.id, h.cells[n]!); text(h.cells[n]!.querySelector<HTMLElement>('.left')!, reviveLeft(p)); }
         const d = weaponOf(w), endless = p.stats.endless > 0 && !p.aside, left = p.ammo[p.aside ? 0 : n]!;
         const reload = reloadOf(p, n as 0 | 1), busy = !!d.feed && reload > 0, tool = d.kind === 'tool', wait = tool ? toolWait(w.id, rungOf(w), p.stats.cooldown) : d.reload ?? 0;
-        const guard = d.kind === 'shield' && !p.aside ? guardState(p) : null, unfed = p.aside ? t.feeds.rounds.gauge(num(left), num(d.capacity!)) : '';
-        text(h.ammo[n]!, guard ? t.feeds.rounds.gauge(num(Math.ceil(guard.left)), num(guard.max)) : !d.feed ? unfed : endless ? '∞' : t.feeds[d.feed].gauge(supply(d, left), fullSupply(d)));
+        const guard = d.kind === 'shield' && !p.aside ? guardState(p) : null, unfed = p.aside ? num(left) : '';
+        text(h.ammo[n]!, guard ? num(Math.ceil(guard.left)) : !d.feed ? unfed : endless ? '∞' : supply(d, left));
         text(h.names[n]!, busy && !tool ? t.feeds[d.feed!].reloading : tiered(nameOf(w.id), w.tier));
         h.cells[n]!.classList.toggle('scarce', guard ? guard.left <= guard.max * LOW_GUARD : (!!d.feed || !!p.aside) && !endless && left <= d.capacity! * LOW_AMMO);
         // Single rounds fill the bar in steps, everything else in one long go. One more for a tool takes so long that it has a bar of its own.
@@ -491,16 +499,14 @@ export class Ui {
     this.bosses(sim);
   }
 
-  /** One bar for each boss at the top: how much is left of it, as a bar and as numbers */
+  /** One bar for each boss at the top: how much is left of it */
   private bosses(sim: Sim): void {
     const all: number[] = [];
     for (let i = 0; i < sim.zn; i++) if (isBoss(sim.ztype[i]!) && sim.zhp[i]! > 0) all.push(i);
     const box = $('bosses');
-    fill(box, all.map((i) => `<div class="boss">${icon('enemy', ENEMIES[sim.ztype[i]!]!)}<b>${t.enemies[sim.ztype[i]!]}</b><span></span><div class="track"><i></i></div></div>`).join(''));
+    fill(box, all.map((i) => `<div class="boss">${icon('enemy', ENEMIES[sim.ztype[i]!]!)}<b>${t.enemies[sim.ztype[i]!]}</b><div class="track"><i></i></div></div>`).join(''));
     all.forEach((i, n) => {
-      const e = box.children[n]!, left = Math.max(0, sim.zhp[i]!), most = sim.zmax[i]!;
-      text(e.querySelector('span')!, `${num(Math.ceil(left))} / ${num(Math.ceil(most))}`);
-      e.querySelector<HTMLElement>('i')!.style.transform = `scaleX(${Math.min(1, left / most)})`;
+      box.children[n]!.querySelector<HTMLElement>('i')!.style.transform = `scaleX(${Math.min(1, Math.max(0, sim.zhp[i]!) / sim.zmax[i]!)})`;
     });
   }
 
