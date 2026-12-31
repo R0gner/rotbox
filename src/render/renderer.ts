@@ -243,6 +243,8 @@ export class Renderer {
   focus: ReadonlySet<number> | null = null;
   /** Somebody plays with their fingers: so many pixels at both sides are covered by their thumbs, and the displays are at the top. 0: nobody does */
   thumbs = 0;
+  /** The game behind the menus: so many pixels at the left are covered by one, and it is looked at from so much closer. null: this is no game behind a menu */
+  stage: { left: number; closer: number } | null = null;
   /** The part of the world in the window */
   private view = { l: 0, r: WORLD_W, t: 0, b: WORLD_H };
 
@@ -1042,16 +1044,16 @@ export class Renderer {
       const q = pos[i]!;
       l = Math.min(l, q.x); r = Math.max(r, q.x); t = Math.min(t, q.y); b = Math.max(b, q.y);
     });
-    const cam = this.cam, base = H / 740, { thumbs } = this, upright = thumbs > 0 && H > W;
+    const cam = this.cam, { thumbs, stage } = this, base = (H / 740) * (stage?.closer ?? 1), covered = stage?.left ?? 0, upright = thumbs > 0 && H > W;
     // Several people at one screen: nobody is left below the thumbs of somebody else
     const aside = thumbs && r > l ? (thumbs * 2) / base : 0;
-    const zoom = Math.max(Math.min(W / (WORLD_W + 60), H / (WORLD_H + 220)), Math.min(base, W / (r - l + 520 + aside), H / (b - t + 460)));
+    const zoom = Math.max(Math.min(W / (WORLD_W + 60), H / (WORLD_H + 220)), Math.min(base, (W - covered) / (r - l + (stage ? 300 : 520) + aside), H / (b - t + 460)));
     const hw = W / 2 / zoom, hh = H / 2 / zoom, m = 40;
     // Leave room at the bottom so the HUD never covers a player, or at the sides for the thumbs: held upright they are at the bottom as well
-    const side = thumbs && !upright ? Math.max(m, thumbs / zoom) : m, below = upright ? thumbs + 30 : 105, end = thumbs && !upright ? m : below / zoom;
-    const up = thumbs && !upright ? 0 : 45;
+    const side = thumbs && !upright ? Math.max(m, thumbs / zoom) : m, below = upright ? thumbs + 30 : stage ? m : 105, end = thumbs && !upright ? m : below / zoom;
+    const up = (thumbs && !upright) || stage ? 0 : 45;
     const clamp = (v: number, half: number, size: number, start: number, end: number) => (half * 2 > size + start + end ? (size + end - start) / 2 : Math.min(size + end - half, Math.max(half - start, v)));
-    const tx = clamp((l + r) / 2, hw, WORLD_W, side, side), ty = clamp((t + b) / 2 + up / zoom, hh, WORLD_H, m, end);
+    const tx = clamp((l + r - covered / zoom) / 2, hw, WORLD_W, side, side), ty = clamp((t + b) / 2 + up / zoom, hh, WORLD_H, m, end);
     const k = cam.init ? 1 - Math.exp(-9 * dt) : 1;
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.zoom += (zoom - cam.zoom) * (cam.init ? 1 - Math.exp(-4 * dt) : 1);
     cam.init = true;

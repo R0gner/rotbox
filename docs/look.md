@@ -21,6 +21,8 @@ or line of its own: `tests/unit/look.test.ts` finds them.
 
 A menu is a column at the left (`.screen.side`, its width is `--side`), the field stays bright and visible next to it, and the HUD is gone as long as a menu is open. Only the pause ends above it, because
 everything in the HUD can be asked about there.
+Behind the menus two people show how it is done (`src/sim/demo/`). They are in the middle of what the column leaves free, a little closer than in a game, and always both in the picture:
+`besideMenu()` in `src/main.ts` measures the column, `Renderer.stage` follows it.
 Its list has the whole width of the column: a line for each entry, thin lines between them, the selected one filled. On phones and in narrow windows
 the column is the whole window. What has a column for everybody (the choice of characters, the shop) uses the whole window everywhere, from edge to edge.
 

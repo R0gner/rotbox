@@ -177,7 +177,7 @@ export class Bots {
     for (const [pid, mind] of minds) this.of(sim, pid).mind = mind;
     return this;
   }
-  /** Plays for somebody who is no computer player: people who are away, and the game behind the menus */
+  /** Plays for somebody who is no computer player: people who are away */
   play(sim: Sim, pid: number): PlayerInput { return this.of(sim, pid).input(sim); }
   /** They are back. What it had in mind is old by the time they leave again. */
   forget(pid: number): void { this.all.delete(pid); }

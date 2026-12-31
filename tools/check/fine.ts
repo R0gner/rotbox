@@ -16,7 +16,6 @@ const degrees = (mostTurn: number): Row => ({ mostTurn });
 
 const MEANT = [
   ...row('suddenly-there', 'bullet, structure, ground, grenade, find, egg', 'is made', 'somebody has fired it, put it there or left it behind', NOW),
-  ...row('suddenly-there', 'barrel', 'is made', 'a new wave puts it there. In a game the shop is in between, behind the menus nothing is.', NOW),
   ...row('suddenly-there', 'number', 'says', 'a number is read, not followed', NOW),
   ...row('suddenly-there', 'coin', 'drop', 'it falls out of whoever has died', NOW),
   ...row('suddenly-there', 'spit', 'spit', 'it comes out of a mouth', NOW),
