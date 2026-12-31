@@ -20,7 +20,7 @@ describe('the coins at the end of a wave', () => {
     }
   });
   it('are all there before the shop opens after 2.2 seconds, however many they are', () => {
-    for (const many of [1, 2, 12, 90]) expect(risesAt(many - 1, many) + GATHER.fly).toBeLessThan(1.8);
+    for (const many of [1, 2, 12, 60]) expect(risesAt(many - 1, many) + GATHER.fly).toBeLessThan(1.8);
     expect(risesAt(3, 4)).toBeLessThan(risesAt(80, 90));
   });
   it('stream from where they turned to where the number stands, within 0.8 seconds', () => {

@@ -23,10 +23,10 @@
 body:is(.shop-in, .shop-out) #shop { isolation: isolate; background: none; pointer-events: none; }
 :is(.shop-in, .shop-out) #shop::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--ground); }
 .shop-in #shop::before { animation: ground .42s both; }
-.shop-in #shop .col { background: var(--ground); animation: panel .42s var(--late, 0ms) cubic-bezier(.2, .7, .25, 1) both; }
+.shop-in #shop .col { animation: panel .42s var(--late, 0ms) cubic-bezier(.2, .7, .25, 1) both; }
 .shop-in #shop > :not(#shopCols) { animation: ground .3s .15s both; }
 .shop-out #shop::before { animation: ground-out .3s both; }
-.shop-out #shop .col { background: var(--ground); animation: panel-out .38s cubic-bezier(.5, 0, .8, .5) both; }
+.shop-out #shop .col { animation: panel-out .38s cubic-bezier(.5, 0, .8, .5) both; }
 .shop-out #shop > :not(#shopCols) { visibility: hidden; }
 @keyframes ground { from { opacity: 0; } }
 @keyframes ground-out { to { opacity: 0; } }

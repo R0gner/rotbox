@@ -56,9 +56,11 @@ test('whoever goes on hammering a button when the shop opens buys nothing', asyn
     key('keyup');
     return { sold: r.sim.players[0].offers.filter((o: any) => o.sold).length, ready: r.sim.players[0].ready };
   });
+  // A weapon would ask first which one goes for it
+  await expect(page.locator('.swap')).toHaveCount(0);
   expect(bought).toEqual({ sold: 0, ready: false });
   // Afterwards it buys as always
-  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].money = 900; });
+  await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.money = 900; p.offers = [{ kind: 'item', id: 'vest', rarity: 1, price: 30, sold: false }]; });
   await page.waitForTimeout(700);
   await frames(page);
   await page.keyboard.press('Space', { delay: 60 });

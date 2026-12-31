@@ -10,7 +10,7 @@ export const GATHER = { wait: 0.22, spread: 0.6, fly: 0.8, turn: 8.5 };
 export const STREAM = { spread: 0.32, fly: 0.46 };
 
 /** More than these are not drawn, they would only be a lump */
-export const MOST = 90;
+export const MOST = 60;
 /** Which place somebody has in the whirl: seed is a number for this coin from 0 to 1 */
 const orbit = (seed: number, many: number, unit: number): number => unit * (14 + (18 + 4.2 * Math.sqrt(many)) * Math.sqrt(seed) * 1.35);
 

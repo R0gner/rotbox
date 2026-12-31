@@ -20,6 +20,11 @@ const NOTE = 0.045;
 
 /** What each of them draws behind it: seconds ago, and how much of it is still seen */
 const TAIL = [[0.1, 0.1], [0.075, 0.18], [0.05, 0.28], [0.025, 0.42]] as const;
+/** The same on the way out, in parts of the way */
+const STREAK = [[0.09, 0.2], [0.045, 0.4]] as const;
+/** So many pictures of coins at once, tails and all: a phone has a millisecond for them. Many coins look full with short tails as well. */
+const PICTURES = 130;
+const tailsFor = (many: number): number => Math.max(1, Math.min(TAIL.length, Math.floor(PICTURES / Math.max(1, many)) - 1));
 
 interface Flying { from: Point; seed: number; rises: number; there: boolean }
 interface Stream { from: Point; to: Point | null; pid: number; starts: number; there: boolean }
@@ -119,7 +124,13 @@ export class WaveEnd {
     this.around.panelSound(1.25);
   }
   /** Every wave is over, and there is no shop: they fly away over the edges */
-  finished(): void { if (this.step === 'gather') this.scatter([]); this.fresh = false; }
+  finished(): void {
+    // The last one may have fallen before the panels were gone
+    if (this.leavesAt) this.left();
+    if (this.step === 'gather') this.scatter([]);
+    this.fresh = false;
+  }
+  private left(): void { this.leavesAt = 0; document.body.classList.remove('shop-out'); }
 
   /** Nothing of it is left */
   stop(): void {
@@ -133,6 +144,7 @@ export class WaveEnd {
     this.openedAt = -Infinity;
     purse.release();
     this.canvas.hidden = true;
+    this.leavesAt = 0;
     document.body.classList.remove('shop-in', 'shop-out');
   }
 
@@ -166,7 +178,7 @@ export class WaveEnd {
 
   /** Once per picture. dt: 0 while everything stands still. shows: neither a menu nor something else lies over it */
   update(sim: Sim, dt: number, now: number, shows: boolean): void {
-    if (this.leavesAt && now >= this.leavesAt) { this.leavesAt = 0; document.body.classList.remove('shop-out'); }
+    if (this.leavesAt && now >= this.leavesAt) this.left();
     if (this.openedAt > 0 && now - this.openedAt > 900) document.body.classList.remove('shop-in');
     if (this.step === 'off') return;
     this.t += dt;
@@ -192,19 +204,19 @@ export class WaveEnd {
   }
 
   private gather(): void {
-    const { flying, middle, t } = this, unit = this.unit(), many = flying.length;
+    const { flying, middle, t } = this, unit = this.unit(), many = flying.length, tail = TAIL.slice(-tailsFor(many));
     let there = 0;
     for (const f of flying) if (t - f.rises >= GATHER.fly * 0.9) { there++; if (!f.there) { f.there = true; this.note(there, many); } }
     if (there) this.shine(middle, unit * (70 + 16 * Math.sqrt(there)) * 1.6, 0.35 + 0.5 * (there / many));
     for (const f of flying) {
       const from = this.now(f.from), at = (late: number) => gathering(from, middle, t - f.rises - late, f.seed, many, unit), up = Math.min(1, Math.max(0, (t - f.rises) / 0.2));
-      if (up === 1) for (const [late, alpha] of TAIL) this.coin(at(late), unit * (1.3 - late * 5), alpha, f.seed);
+      if (up === 1) for (const [late, alpha] of tail) this.coin(at(late), unit * (1.3 - late * 5), alpha, f.seed);
       this.coin(at(0), unit * (1 + 0.45 * up), 1, f.seed);
     }
   }
 
   private stream(): void {
-    const { streams, middle, t } = this, unit = this.unit(), flash = 1 - t / 0.28;
+    const { streams, middle, t } = this, unit = this.unit(), flash = 1 - t / 0.28, behind = streams.length > PICTURES / 3 ? STREAK.slice(1) : STREAK;
     if (flash > 0) this.shine(middle, unit * 260 * (1.5 - flash * 0.5), flash);
     const arrived = new Map<number, number>(), of = new Map<number, number>();
     let left = 0;
@@ -220,7 +232,8 @@ export class WaveEnd {
       }
       left++;
       const to = s.to ?? middle;
-      for (const [late, alpha] of [[0.09, 0.2], [0.045, 0.4], [0, 1]] as const) this.coin(streaming(s.from, middle, to, u - late, unit), unit * 1.45, u - late > 0 || !late ? alpha : 0, s.starts * 3);
+      for (const [late, alpha] of behind) if (u > late) this.coin(streaming(s.from, middle, to, u - late, unit), unit * 1.45, alpha, s.starts * 3);
+      this.coin(streaming(s.from, middle, to, u, unit), unit * 1.45, 1, s.starts * 3);
     }
     for (const [pid, n] of arrived) purse.arrive(pid, n / of.get(pid)!);
     if (left) return;
