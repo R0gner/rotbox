@@ -28,8 +28,12 @@
   --cap: #f4ece0; --cap-edge: #bfb3a0;
   /* A button on the screen */
   --button: #3b3745; --button-edge: #211e28;
-  /* A player: --c is their colour, see colors.ts, and this is written on it */
-  --on-c: var(--ink);
+  /* Over the field: behind what has to be read at once, and towards its edges */
+  --veil: rgba(17, 15, 21, .72); --dusk: rgba(17, 15, 21, .55);
+  /* The stick under a thumb: the field has to be seen through it */
+  --glass: rgba(245, 240, 230, .07); --glass-line: rgba(245, 240, 230, .38);
+  /* A player: --c is their colour, see colors.ts, and --on-c is written on it. Where nobody in particular has selected something it is the colour of the text. */
+  --c: var(--text); --on-c: var(--ink);
 
   /* Letters. small is the smallest there is: 13 px, on a phone and in a low window 12 */
   --tiny: 12px; --small: 13px; --normal: 15px; --large: 18px; --title: 24px; --head: 34px; --huge: 60px;

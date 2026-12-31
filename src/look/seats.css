@@ -1,0 +1,206 @@
+/*
+ * Who plays, before a game: a column for everybody, side by side with only a line between them, like in the shop. Head, name, character, what they are, button, hints.
+ * Every row has a fixed height, so nothing moves with the character, the page or whoever joins, and free seats are just as high. Windows only change
+ * these numbers. The body gets what the window has left, --rest is everything else on the screen. What does not fit into it scrolls (.exact).
+ */
+:is(#setup, #lobby) { gap: var(--s4); }
+.slots { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(4, minmax(0, 1fr)); border: var(--thick) solid var(--ink); border-radius: var(--corner-large); }
+.slots { --pad: 12px; --gap: 8px; --head: 28px; --field: 32px; --who: 40px; --turn: 38px; --keys: 22px; --portrait: 88px; --thing: 44px; --letters: var(--normal); --rest: 600px; --body: clamp(200px, 100dvh - var(--rest), 450px); }
+.slot { position: relative; height: calc(2 * var(--pad) + 4px + var(--head) + var(--field) + var(--who) + var(--body) + var(--turn) + var(--keys) + 5 * var(--gap)); padding: var(--pad); display: flex; flex-direction: column; gap: 6px; background: var(--well); color: var(--quiet); font-size: var(--normal); line-height: 1.7; cursor: pointer; }
+.slot + .slot { border-left: var(--thick) solid var(--ink); }
+.slot > b { color: var(--text); font: 700 var(--large)/1.3 var(--display); }
+.slot:not(.on) { align-items: center; justify-content: center; text-align: center; }
+.slot.on { cursor: default; background: var(--surface); color: var(--text); }
+.slot.on:not(.typing) { display: grid; grid-template: calc(var(--head) + var(--pad)) var(--field) var(--who) var(--body) var(--turn) var(--keys) / minmax(0, 1fr); gap: var(--gap); padding: 0 0 var(--pad); }
+.slot.on > :not(header) { margin-inline: var(--pad); }
+.slot button { cursor: pointer; } .slot button:disabled { cursor: default; }
+/* A second row of cards, in windows for two or three */
+.slots:not([data-taken]) .slot { border-bottom: 0; }
+
+/* The head in the colour of its player, over the whole width */
+.slot > header { grid-row: 1; display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: 0 var(--pad); border-bottom: var(--thick) solid var(--ink); background: var(--c); color: var(--on-c); line-height: 1.3; }
+.slot > header b { flex: 0 1 auto; min-width: 0; margin-right: auto; overflow: hidden; font: 700 var(--large)/1.3 var(--display); text-overflow: ellipsis; white-space: nowrap; }
+.slot .device { flex: none; font-size: var(--small); font-weight: 600; }
+.slot .tag { margin-left: var(--s1); padding: 1px 7px; border-radius: var(--corner); background: var(--ink); color: var(--text); font: 800 var(--small)/1.3 var(--plain); }
+.slot :is(.remove, .leave) { flex: none; width: 26px; height: 26px; padding: 0; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); color: var(--text); line-height: 1; }
+.slot :is(.naming, .skills, .status) { grid-row: 2; }
+.slot .status { align-self: center; color: var(--quiet); }
+/* Buttons on a card */
+.slot :is(.add, .who button), .leaving button { border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); color: var(--text); font-weight: 700; }
+.mouse .slot :is(.add, .who button, .turn, .skills button, .remove):enabled:hover { border-color: var(--text); }
+.slot .add { padding: 8px var(--s3); font-size: var(--normal); line-height: 1.4; }
+.slot .add.cur { background: var(--text); color: var(--ink); }
+.slot .skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.slot .skills button { min-width: 0; padding: 0; border: var(--thick) solid transparent; border-radius: var(--corner); background: none; color: var(--quiet); font-size: var(--small); font-weight: 700; line-height: 1.4; }
+.slot .skills button.on { background: var(--c); color: var(--on-c); }
+/* The cursor is on this bot */
+.slot.bot.cur { outline: var(--heavy) solid var(--text); outline-offset: -3px; }
+
+.slot .who { grid-row: 3; display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; container-type: inline-size; }
+.slot .who button { grid-row: 1; height: 100%; padding: 0; }
+.slot strong { grid-area: 1 / 2; font: 700 clamp(var(--normal), 8cqi, var(--title))/1.35 var(--display); text-align: center; white-space: nowrap; }
+.slot .face { display: none; }
+.slot .why { font-style: normal; }
+.slot .body { grid-row: 4; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; container-type: inline-size; }
+.slot p { color: var(--quiet); font-size: var(--letters); line-height: 1.3; }
+
+/* ── The overview ── */
+.slot .intro { display: flex; align-items: flex-start; gap: var(--s3); }
+.slot .intro > div { flex: 1; min-width: 0; }
+.slot .intro p { color: var(--text); font-weight: 700; }
+/* The portrait stands on their colour, as in the fight */
+.slot :is(.portrait, .face) { --icon: calc(var(--portrait) - 12px); flex: none; width: var(--portrait); height: var(--portrait); place-items: center; border: var(--thick) solid var(--ink); border-radius: var(--corner-large); background: var(--c); }
+.slot .portrait { display: grid; }
+.slot ul { padding: 0; font-size: var(--letters); line-height: 1.25; list-style: none; }
+.slot .things { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s2); border-block: var(--thin) solid var(--line); font-size: var(--small); font-weight: 600; line-height: 1.1; }
+.slot .things > div { display: contents; }
+.slot .things > div > span { --icon: calc(var(--thing) - 6px); display: flex; align-items: center; gap: var(--s2); min-width: 0; height: var(--thing); }
+.slot .things span span { min-width: 0; hyphens: auto; }
+.slot .passive { --icon: calc(var(--thing) - 6px); display: flex; align-items: center; gap: var(--s2); min-height: var(--thing); }
+.slot .passive p { min-width: 0; line-height: 1.2; }
+.slot .passive b { color: var(--text); font-size: inherit; font-weight: 800; }
+.slot .compared { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: space-between; gap: 0 10px; color: var(--quiet); font-size: var(--small); line-height: 1.3; white-space: nowrap; }
+.slot .compared b { color: var(--text); font-size: inherit; font-weight: 800; }
+.slot .compared i { position: relative; display: block; height: 10px; margin-top: 2px; overflow: hidden; border: var(--thick) solid var(--ink); border-radius: 3px; background: var(--life-gone); }
+.slot .compared i::before { content: ''; position: absolute; inset: 0; background: var(--c); transform: scaleX(var(--share)); transform-origin: left; }
+/* With the room each thing has a line of its own, and its picture is as large as that */
+@media (min-height: 1000px) {
+  .slot .things { grid-template-columns: minmax(0, 1fr); font-size: var(--normal); }
+  .slot .things > div > span { height: 50px; --icon: 44px; } .slot .things > div:last-child > span, .slot .things > div > span + span { border-top: var(--thin) solid var(--line); }
+}
+
+/* ── The details: they scroll without a bar, the edge is soft as long as there is more below ── */
+.slot .exact { flex: 1; min-height: 0; padding-right: 2px; font-size: var(--letters); line-height: 1.3; }
+.exact.more { mask-image: linear-gradient(to top, transparent, var(--ink) 34px); }
+.exact section + section { margin-top: 7px; padding-top: 7px; border-top: var(--thin) solid var(--line); }
+.slot .exact header { --icon: 40px; display: flex; align-items: center; gap: var(--s2); line-height: 1.2; }
+.slot .exact header > span { flex: 1; min-width: 0; }
+.slot .exact header b { display: block; color: var(--text); font-size: var(--normal); font-weight: 800; }
+.exact header small { color: var(--quiet); font-size: var(--small); }
+.exact h4 { margin: 0; font-size: var(--normal); }
+.slot .exact p { margin-top: 2px; }
+.slot .values { display: flex; flex-wrap: wrap; gap: 0 var(--s3); margin-top: 2px; color: var(--quiet); }
+.slot .values b { color: var(--text); font-size: inherit; } .slot .values i { font-style: normal; }
+
+/* ── Turns the page of the card, with its key first ── */
+.slot .turn { grid-row: 5; display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; padding: 0 var(--s2) 3px; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); box-shadow: inset 0 -3px 0 var(--button-edge); color: var(--text); font-size: var(--normal); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.slot .turn kbd { min-width: 2.2em; font-size: var(--normal); }
+.slot .hints { grid-row: 6; align-self: center; display: flex; justify-content: center; gap: 10px; overflow: hidden; font-size: var(--small); line-height: 20px; white-space: nowrap; }
+.slot .hints br { display: none; }
+.slot :is(.hints, .naming, .add, .exact) kbd { font-size: var(--small); }
+.slot .scrolls { font-style: normal; }
+.slot:not(:has(.exact.long)) .hints span:has(.scrolls), .slot:has(.exact.long) .hints span:has(.scrolls) ~ span ~ span { display: none; }
+/* Narrow cards: long names need a whole line each */
+@container (max-width: 262px) {
+  .slot .intro { gap: var(--s2); } .slot .portrait { --portrait: 58px; }
+  .slot .compared { display: none; }
+}
+
+/* ── The name, and the question whether somebody leaves ── */
+.naming { display: flex; align-items: center; gap: 6px; }
+.slot .name { height: var(--field); }
+.name { flex: 1; min-width: 0; width: 100%; padding: 2px var(--s2); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--well); color: var(--text); font: 700 var(--normal)/1.35 var(--plain); user-select: text; }
+.name::placeholder { color: var(--quiet); opacity: 1; font-weight: 500; }
+b.name { border-color: transparent; background: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name:focus, .typing .name { outline: var(--thick) solid var(--c); border-color: transparent; }
+.slot .leaving { grid-area: 2 / 1 / -1 / -1; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--s2); text-align: center; } .leaving b { color: var(--text); font: 700 var(--large)/1.2 var(--display); } .leaving p { margin: 0; }
+.leaving button { display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 44px; padding: var(--s1) var(--s2); font-size: var(--normal); line-height: 1.2; } .leaving .stay { outline: var(--heavy) solid var(--c); }
+
+/* ── The keyboard on the screen takes the place of everything else in the card ── */
+.slot.typing { height: auto; padding: 0 0 var(--pad); }
+.slot.typing > header { min-height: calc(var(--head) + var(--pad)); }
+.slot.typing > :not(header, .naming, .osk), .typing .naming kbd { display: none; }
+.osk { display: flex; flex-direction: column; gap: 3px; width: 100%; } .slot .osk { width: auto; }
+.osk > div { display: flex; gap: 3px; }
+.osk button { flex: 1 1 0; min-width: 0; height: 28px; padding: 0; border: 0; border-radius: var(--corner); background: var(--button); color: var(--text); font-size: var(--normal); font-weight: 700; line-height: 1; }
+.osk button.on { background: var(--quiet); color: var(--ink); }
+.osk button.cur { background: var(--c); color: var(--on-c); outline: var(--thick) solid var(--text); outline-offset: -1px; }
+.osk .acts button { height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--small); }
+.osk .acts [data-act=done] { flex-grow: 1.45; }
+.osk .acts kbd { min-width: 0; height: 17px; padding: 0 .25em; font-size: var(--tiny); }
+.osk output { display: block; height: 28px; padding: 3px var(--s2); border-radius: var(--corner); background: var(--well); font-size: var(--normal); white-space: pre; overflow: hidden; }
+#codeKeys { width: min(440px, 100%); } #codeKeys[hidden] { display: none; } #codeKeys > div { display: grid; grid-template-columns: repeat(8, 1fr); } #codeKeys button { height: 38px; font-size: var(--large); }
+
+/* ── The lobby: the code of the room ── */
+#lobbyCode { margin-right: -.1em; color: var(--text); font: 700 clamp(64px, 12vw, 140px)/1 var(--display); letter-spacing: .1em; user-select: text; }
+/* Out of the lobby of Couchgames nobody needs a code */
+.visit :is(#lobbyCode, #lobby .share) { display: none; }
+.visit #setup { padding-top: 10vh; }
+
+/* ── Five and six people: a column for everybody. The next free seat is small and lies in the corner, so nobody's card moves for it. See slots() in ui.ts. ── */
+.slots[data-taken="5"] { --cards: 5; } .slots[data-taken="6"] { --cards: 6; }
+@media (min-width: 1201px) and (min-height: 701px) {
+  .slots:is([data-taken="5"], [data-taken="6"]) { grid-template-columns: repeat(var(--cards), minmax(0, 1fr)); }
+}
+@media (min-width: 901px) and (min-height: 701px) {
+  .slots[data-taken] > .slot:not(.on) { position: absolute; right: 20px; bottom: 48px; width: 250px; height: auto; padding: 8px var(--s3); gap: var(--s1); border: var(--thick) solid var(--ink); border-radius: var(--corner-large); line-height: 1.5; }
+  .slots[data-taken] > .slot:not(.on) .add { padding: 6px var(--s2); }
+}
+/* Narrow cards have room for one hint, and the menu below shows all of them */
+@media (min-width: 901px) and (max-width: 1700px) {
+  .slots:is([data-taken="5"], [data-taken="6"]) {
+    .slot:has(.exact.long) .hints span:has(.scrolls) ~ span { display: none; }
+    .exact header { --icon: 26px; gap: 5px; } .exact header b { font-size: var(--small); }
+  }
+}
+/* And in a low window the overview has only the name of the passive ability, the details have the rest */
+@media (min-width: 901px) and (max-width: 1500px) and (min-height: 701px) and (max-height: 840px) {
+  .slots:is([data-taken="5"], [data-taken="6"]) {
+    .intro { display: block; } .portrait { --portrait: 46px; float: left; margin: 0 6px 0 0; }
+    .passive p { font-size: 0; } .passive b { font-size: var(--letters); }
+  }
+}
+
+/* The columns reach from edge to edge, the headline stands at the left like everywhere */
+@media (min-width: 901px) and (min-height: 701px) {
+  :is(#setup, #lobby) { padding-inline: 0; } :is(#setup, #lobby) > .slots { width: 100%; border-width: var(--thick) 0; border-radius: 0; }
+  :is(#setup, #lobby) > h2 { align-self: flex-start; margin-inline: 20px; } .visit :is(#setup, #lobby) > h2 { margin-left: 76px; }
+}
+
+/* ── Windows: the lower, the smaller the rows, but all of them stay ── */
+@media (max-width: 900px) { .slots { width: 100%; grid-template-columns: repeat(2, minmax(140px, 1fr)); } .slot:nth-child(odd) { border-left: 0; } .slot:nth-child(n + 3) { border-top: var(--thick) solid var(--ink); } .slot .hints { gap: 7px; } }
+@media (max-width: 560px) { .slots { grid-template-columns: minmax(0, 1fr); } .slot { border-left: 0 !important; } .slot + .slot { border-top: var(--thick) solid var(--ink); } }
+@media (max-height: 1240px) { :is(#setup, #lobby) { gap: 10px; } #lobby { padding-block: 8px; } #lobby .list button { min-height: 0; padding-block: 3px; font-size: var(--normal); } #lobbyCode { font-size: 7.4dvh; } }
+@media (max-height: 1020px) { .slots { --pad: 8px; --gap: 5px; --field: 28px; --who: 32px; --turn: 34px; --keys: 20px; --thing: 34px; --letters: var(--small); --rest: 570px; } }
+@media (max-height: 890px) {
+  :is(#setup, #lobby) { gap: 8px; padding-block: 8px; } #setup .list button { min-height: 0; padding-block: 5px; font-size: var(--normal); }
+  .slots { --rest: 500px; } #lobbyCode { font-size: 4.6dvh; } #lobbySeats { --rest: 534px; }
+}
+@media (max-height: 840px) { .slots { --portrait: 72px; --thing: 30px; } }
+/* Four narrow cards: devices are only a picture in the hints */
+@media (min-width: 561px) and (max-width: 1100px) { .slot:has(.exact.long) .hints span:has(.scrolls) ~ span { display: none; } .slot .hints { gap: 5px; } .slot .hints .named { font-size: 0; } .slot .hints .named .icon { width: 14px; height: 14px; margin: 0; } }
+@media (max-height: 760px) { .slots { --pad: 6px; --gap: 4px; --portrait: 64px; --thing: 28px; } #lobby { gap: 6px; } #lobbyCode { font-size: 3.6dvh; } #lobbySeats { --rest: 500px; } }
+/* The buttons are more important than the profiles above them */
+.screen > .slots { flex-shrink: 100; min-height: min(90px, 25dvh); }
+/* Too low for profiles above the buttons: they go next to each other */
+@media (max-height: 700px) and (min-width: 560px) {
+  /* Whichever screen has cards. Only those that are open are shown, so each has to be named here. */
+  [data-screen=setup] #setup, [data-screen=lobby] #lobby { display: grid; gap: 6px var(--s4); }
+  .slots { --body: 260px; }
+  .screen:has(> .slots) { grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(210px, 32vw, 320px); justify-items: center; }
+  .screen > .slots { grid-area: 1 / 1 / 4 / 2; min-height: 0; max-height: 100%; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); align-self: center; }
+  .screen:has(> .slots) > :is(h1, h2) { grid-area: 1 / 2; }
+  .screen:has(> .slots) > #lobbyCode { grid-area: 2 / 2; }
+  .screen:has(> .slots) > .list { grid-area: 3 / 2; max-height: 100%; align-self: start; width: 100%; }
+  .screen:has(> .slots) > .guide { grid-column: 1 / -1; }
+  .screen:has(> .slots) > .note { grid-row: 4; grid-column: 1; }
+  .screen:has(> .slots) > :is(#padinfo, #lobbySettings) { grid-column: 2; }
+  .slot:nth-child(odd) { border-left: 0; } .slot:nth-child(n + 3) { border-top: var(--thick) solid var(--ink); }
+  /* The menu sits at the top right here, so notices go below it */
+  :is([data-screen=setup], [data-screen=lobby]) #toasts { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right)); max-width: calc(100% - 24px); flex-flow: row wrap; justify-content: flex-end; }
+}
+/* Two cards next to each other would be too narrow there */
+@media (max-height: 700px) and (min-width: 560px) and (max-width: 740px) { .screen > .slots:not(:has(.typing ~ .typing)) { grid-template-columns: minmax(0, 1fr); } .slot + .slot { border-left: 0; border-top: var(--thick) solid var(--ink); } }
+/* Several people type at the same time: all of their keys have to be seen */
+.screen > .slots:has(.typing ~ .typing) { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+/* While somebody types the menu below gives way, not the keys */
+.screen > .slots:has(.typing) { flex-shrink: 0; max-height: 62%; }
+@media (max-height: 700px) and (min-width: 560px) { .screen > .slots:has(.typing) { max-height: 100%; } }
+@media (max-height: 700px), (max-width: 560px) {
+  .osk, .osk > div { gap: 2px; }
+  .osk button { height: 20px; font-size: var(--small); border-radius: 3px; }
+  .osk .acts button { height: 32px; gap: 0; } .osk .acts kbd { height: 14px; border-width: 1px; }
+  #codeKeys button { height: 30px; }
+  .slot.typing { padding: 5px 0; } .slot.typing > header { display: none; }
+}
+@media (max-height: 520px) { #padinfo { display: none; } #lobbyCode { font-size: 7dvh; } }

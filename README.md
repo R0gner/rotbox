@@ -160,7 +160,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 | `server/` | Game server, the room with its players, pauses and bots for whoever is away |
 | `src/i18n/` | Texts. To add a language, copy `en.ts`, translate it and register it in `index.ts`. |
 | `src/input.ts` | Controllers, keyboard and mouse |
-| `src/phone.css`, `src/phone.ts` | Menus for fingers: sizes and layouts under `body.touch`, fullscreen, sharing. The PNG icons for home screens come from `node tools/icons/app.mjs`. |
+| `src/look/fingers.css`, `src/phone.ts` | Menus for fingers: sizes and layouts under `body.touch`, fullscreen, sharing. The PNG icons for home screens come from `node tools/icons/app.mjs`. |
 | `src/focus.ts`, `src/osk.ts`, `src/padmenu.ts` | Menus with a controller: moving the selection, typing, explanations, the panels of the lab |
 | `src/audio.ts`, `src/mixer.ts` | What is heard when, and the volumes |
 | `src/sounds.ts`, `src/synth.ts`, `src/voices.ts` | The effects, all synthesized: what everything sounds like, the building blocks, and the playback with the level plan. Sounds of characters are in `src/render/looks/`. |

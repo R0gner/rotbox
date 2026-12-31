@@ -1,0 +1,40 @@
+/* The controller test, see padtest.ts */
+[data-screen=pads] #pads { display: flex; }
+#pads { gap: 12px; }
+#pads .cards { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1840px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 440px)); grid-auto-rows: max-content; justify-content: center; align-content: safe center; gap: 12px; }
+#pads .cards.none { grid-template-columns: minmax(0, 520px); }
+#pads .nobody { --icon: 64px; display: grid; justify-items: center; gap: 10px; padding: 24px; border-radius: var(--corner-large); background: var(--surface); border: var(--thick) solid var(--ink); text-align: center; }
+#pads .nobody .icon { width: 64px; height: 64px; margin: 0; }
+#pads .nobody p { color: var(--quiet); }
+.pad-card { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--corner-large); background: var(--surface); border: var(--thick) solid var(--ink); }
+.pad-card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.pad-card header span:not(.named) { color: var(--text); font-weight: 700; }
+.pad-art { display: block; width: 100%; max-height: 34dvh; color: var(--text); font-family: inherit; font-weight: 800; }
+.pad-art text { fill: var(--text); text-anchor: middle; }
+.pad-art .word { font-size: var(--small); paint-order: stroke; stroke: var(--ink); stroke-width: 3px; stroke-linejoin: round; }
+.pad-art [data-b] > :is(circle, rect, path) { fill: var(--button); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+.pad-art [data-stick] [data-b] > circle { fill: var(--quiet); }
+.pad-art [data-b] > .fill { fill: var(--life); stroke: none; transform: scaleX(0); transform-box: fill-box; transform-origin: left; }
+.pad-art [data-b].on > :is(circle, rect:not(.fill), path), .pad-art [data-stick] [data-b].on > circle { fill: var(--life); stroke: var(--text); }
+.pad-art .dead { fill: none; stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 2 2; }
+.pad-art .spot { fill: var(--text); }
+.pad-art .spot.on { fill: var(--better-fill); }
+.pad-art .ask > :is(circle, rect:not(.fill), path), .pad-art .ask[data-stick] [data-b] > circle { fill: var(--better-fill); stroke: var(--text); animation: ask .5s infinite alternate; }
+@keyframes ask { to { fill: var(--better-edge); } }
+.pad-card .does { min-height: 6.6em; font-size: var(--normal); }
+.pad-card .does p { padding: 2px 6px; border-radius: var(--corner); color: var(--quiet); }
+.pad-card .does p.on { background: var(--c); color: var(--on-c); }
+.pad-card .lesson { min-height: 6.6em; text-align: center; font-size: var(--small); }
+.pad-card .lesson b { display: block; font-size: var(--large); color: var(--text); }
+.pad-card .lesson :is(small, p) { color: var(--quiet); }
+.pad-card .tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.pad-card .tools button, #pads .back { position: relative; overflow: hidden; padding: 6px 10px; border-radius: var(--corner); border: var(--thick) solid var(--ink); background: var(--button); font-size: var(--small); font-weight: 700; }
+.pad-card .tools button { flex: 1 1 auto; }
+#pads .back { flex: none; min-width: min(340px, 90vw); padding: 10px 16px; border: var(--thick) solid var(--ink); background: var(--button); font-size: var(--large); }
+#pads :is(.tools, .raw, .back) i, #pads .back > i { position: absolute; inset: 0; background: var(--line); transform: scaleX(0); transform-origin: left; }
+#pads :is(.tools button, .raw button, .back) > span { position: relative; }
+.pad-card .raw { display: flex; align-items: flex-start; gap: 6px; color: var(--quiet); font: var(--tiny)/1.35 ui-monospace, monospace; }
+.pad-card .raw > span { flex: 1; min-width: 0; min-height: 4.05em; overflow-wrap: anywhere; user-select: text; }
+.pad-card .raw button { position: relative; overflow: hidden; flex: none; padding: 4px 7px; border-radius: var(--corner); border: var(--thick) solid var(--ink); background: var(--button); font-size: var(--small); }
+@media (max-height: 520px) { #pads .note { display: none; } #pads .back { padding: 4px 12px; font-size: var(--normal); } .pad-art { max-height: 44dvh; } }
+@media (prefers-reduced-motion: reduce) { .pad-art .ask > * { animation: none !important; } }

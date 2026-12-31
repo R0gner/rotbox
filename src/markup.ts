@@ -20,7 +20,7 @@ export function key(l: string): string {
   if (STICKS.includes(l)) return `<kbd class="press" aria-label="${(t.signNames as Record<string, string>)[l]}">${icon('ui', 'press-stick')}${l}</kbd>`;
   return sign ? `<kbd aria-label="${(t.signNames as Record<string, string>)[l] ?? l}">${icon('ui', sign)}</kbd>` : `<kbd>${escape(l)}</kbd>`;
 }
-/** The first for keys, mouse and controllers, the second for fingers. style.css shows one of them, so nothing is built again between touching and letting go. */
+/** The first for keys, mouse and controllers, the second for fingers. page.css shows one of them, so nothing is built again between touching and letting go. */
 export const either = (keys: string, finger: string) => (!glass.here ? keys : `<span class="keys-only">${keys}</span><span class="tap-only">${finger}</span>`);
 /** Whether this screen can be touched at all. Set by main.ts */
 export const glass = { here: false };

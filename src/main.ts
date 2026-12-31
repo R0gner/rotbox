@@ -1,7 +1,9 @@
 import './look/basics.css';
-import './style.css';
-import './phone.css';
-import './many.css';
+import './look/page.css';
+import './look/seats.css';
+import './look/over.css';
+import './look/lab.css';
+import './look/fingers.css';
 import 'pixi.js/unsafe-eval'; // allows a strict Content-Security-Policy without eval
 import { Sound, earsOf } from './audio';
 import { Catalogue } from './catalogue';
@@ -452,7 +454,7 @@ async function boot(): Promise<void> {
     input.after(padMenu.type(d, { field: () => input, text, max: NOTE_LENGTH, preview: true, keys: keysFree() && !touch.active, change: write, done: (note) => write(note ?? text) }).root);
   }
   const codeKeys = document.getElementById('codeKeys')!, codeFocus = new Focus(() => [...document.querySelectorAll<HTMLElement>('#code button')].filter(isShown), { wrap: true });
-  const CODE_ROW = 8; // as many columns as in style.css
+  const CODE_ROW = 8; // as many columns as in seats.css
   codeKeys.innerHTML = Array.from({ length: Math.ceil(CODE_ALPHABET.length / CODE_ROW) }, (_, y) => `<div>${[...CODE_ALPHABET.slice(y * CODE_ROW, (y + 1) * CODE_ROW)].map((c) => `<button tabindex="-1" data-c="${c}">${c}</button>`).join('')}</div>`).join('');
 
   /** The buttons that do something else than playing while no menu is open */

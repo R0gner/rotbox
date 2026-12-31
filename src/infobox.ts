@@ -9,7 +9,7 @@ const DELAY = { first: 450, next: 180 };
 /** The box stays this long after the mouse has left, and for so long afterwards the next one opens sooner */
 const GRACE = 90, WARM = 400;
 const GAP = 8, EDGE = 6;
-/** The box becomes this narrow, but no narrower, to fit next to a card or column instead of covering what is in it. most: like in style.css */
+/** The box becomes this narrow, but no narrower, to fit next to a card or column instead of covering what is in it. most: like in page.css */
 const WIDTH = { least: 230, most: 400 };
 /** So long a finger holds a thing, so far it may slip meanwhile, and so long after it the browser may still report a click */
 const PRESS = 400, SLIP = 10, LATE = 700;

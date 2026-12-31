@@ -1,0 +1,27 @@
+/* The moment of a level-up, see levelup.ts: the picture turns over on the colour of its player, and below it stands what is new */
+.levelup { --icon: 96px; position: fixed; z-index: 5; display: grid; place-items: center; overflow: hidden; pointer-events: none; text-align: center; animation: levelup-in 1.5s both; }
+.levelup.last { --icon: 124px; animation-duration: 2.6s; }
+.levelup .burst { position: absolute; inset: 0; background: var(--ground); opacity: .94; }
+/* The last level: rays in the colour of the player behind it all */
+.levelup.last .burst::before { content: ''; position: absolute; left: 50%; top: 42%; width: 1600px; height: 1600px; margin: -800px; background: repeating-conic-gradient(var(--c) 0 9deg, transparent 9deg 24deg); opacity: .22; animation: levelup-rays 2.6s linear both; }
+.levelup .lift { position: relative; max-width: 420px; padding: 0 var(--s4); animation: levelup-lift .3s cubic-bezier(.2, 1.4, .4, 1) both; }
+.levelup .turn { position: relative; width: calc(var(--icon) + 24px); height: calc(var(--icon) + 24px); margin: 0 auto var(--s3); border: var(--heavy) solid var(--ink); border-radius: var(--corner-large); background: var(--c); perspective: 500px; }
+.levelup .turn em { position: absolute; inset: 9px; backface-visibility: hidden; animation: levelup-away .5s .08s cubic-bezier(.5, 0, .3, 1) both; }
+.levelup .turn em + em { animation-name: levelup-here; }
+.levelup b { display: block; font: 700 var(--title)/1.15 var(--display); }
+.levelup.last b { font-size: var(--head); }
+.levelup small { display: block; margin-top: 2px; color: var(--better); font-size: var(--large); font-weight: 800; }
+.levelup p { margin-top: 6px; font-size: var(--normal); font-weight: 600; line-height: 1.3; }
+.levelup.leaves { animation: levelup-leave .16s both; }
+@keyframes levelup-leave { to { opacity: 0; } }
+@keyframes levelup-in { 0% { opacity: 0; } 7% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes levelup-lift { from { transform: scale(.7); } }
+@keyframes levelup-away { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+@keyframes levelup-here { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
+@keyframes levelup-rays { to { transform: rotate(40deg); } }
+@media (max-height: 480px) { .levelup { --icon: 56px; } .levelup.last { --icon: 68px; } }
+/* Without movement: the new picture is simply there, and it fades */
+@media (prefers-reduced-motion: reduce) {
+  .levelup .lift, .levelup.last .burst::before { animation: none; }
+  .levelup .turn em { animation: none; visibility: hidden; } .levelup .turn em + em { visibility: visible; }
+}

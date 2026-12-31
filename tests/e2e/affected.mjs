@@ -1,6 +1,6 @@
 /**
  * Which browser tests matter when a file changes, for `npm run test:changed` and for pull requests on GitHub. The first line that fits counts.
- * What is not in here means all of them: main.ts, ui.ts, input.ts, style.css, index.html and everything new.
+ * What is not in here means all of them: main.ts, ui.ts, input.ts, look/page.css, index.html and everything new.
  */
 const LAYOUT = ['six', 'viewport', 'phone', 'icons', 'characters', 'levels', 'forms'];
 /** Everything that runs over the server */
@@ -24,7 +24,15 @@ export const TABLE = [
   [/^src\/look\/gallery\./, ['controller', 'phone', 'viewport', 'icons']],
   // Everything that is made of the parts
   [/^src\/look\/(parts|basics)\.css$|^src\/look\/fonts\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'pause', 'menus', 'lobby']],
-  [/^src\/many\.css$/, ['six', 'viewport', 'touch', 'shop', 'characters']],
+  // The choice of characters, the end of a round, the pages that are their own
+  [/^src\/look\/seats\.css$/, ['six', 'viewport', 'phone', 'icons', 'characters', 'controller', 'bots', 'pads', 'lobby', 'visit', 'arena', 'local', 'online', 'menus']],
+  [/^src\/look\/over\.css$/, ['six', 'viewport', 'phone', 'icons', 'arena', 'lobby', 'local', 'controller']],
+  [/^src\/look\/lab\.css$/, ['lab', 'controller', 'phone', 'viewport', 'icons']],
+  [/^src\/look\/catalogue\.css$/, ['catalogue', 'controller', 'phone', 'viewport', 'icons']],
+  [/^src\/look\/soundlab\.css$/, ['soundlab', 'controller', 'phone', 'viewport', 'icons']],
+  [/^src\/look\/pads\.css$/, ['pads', 'controller', 'lobby', 'phone', 'viewport', 'icons']],
+  [/^src\/look\/levelup\.css$/, ['shop', 'forms', 'viewport']],
+  [/^src\/look\/(fingers|thumbs)\.css$/, ['touch', 'phone', 'viewport', 'back', 'soundlab', 'icons', 'controller', 'characters', 'menus']],
   [/^src\/colors\.ts$/, ['six', 'visit', 'draws', 'shop', 'local']],
   [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'others', 'pause', 'menus', 'lobby']],
   [/^src\/icons(\.ts|\/)/, ['icons', 'viewport', 'phone']],
@@ -52,7 +60,7 @@ export const TABLE = [
   [/^src\/controls\.ts$/, ['settings', 'local', 'controller', 'info', 'lab', 'bots', 'pads', 'touch', 'characters', 'menus']],
   [/^src\/(sim\/preview|previews)\.ts$/, ['forms', 'pictures', 'shop', 'draws', 'phone']],
   [/^src\/xpbar\.ts$/, ['touch', 'local', 'viewport', 'phone']],
-  [/^src\/touch|^src\/phone\.(ts|css)$/, ['touch', 'phone', 'viewport', 'back', 'soundlab', 'icons', 'controller', 'characters', 'menus']],
+  [/^src\/touch|^src\/phone\.ts$/, ['touch', 'phone', 'viewport', 'back', 'soundlab', 'icons', 'controller', 'characters', 'menus']],
   [/^src\/(back|fullscreen)\.ts$/, ['back', 'phone', 'touch', 'settings', 'viewport', 'menus']],
 
   [/^src\/net\/|^server\//, [...ONLINE, 'levels', 'forms', 'bots', 'back', 'touch', 'controller']],

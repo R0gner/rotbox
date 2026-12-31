@@ -24,6 +24,8 @@ import { XP_BAR, showXp } from './xpbar';
 import { abilityStock, abilityWait, akimbo, reloadOf, type Player, type Sim } from './sim/sim';
 
 const $ = byId;
+/** Who stands in the main menu, one in each colour */
+const CREW: readonly CharacterId[] = ['survivor', 'acrobat', 'tank', 'gunner', 'engineer', 'ninja'];
 /** v0.1.0 for a release, dev and the commit for everything else, see vite.config.ts */
 declare const __VERSION__: string;
 const isPastGoal = (sim: Sim) => sim.endless || sim.wave > GOAL;
@@ -85,7 +87,7 @@ const timeLeft = (s: number) => (s > 0 ? t.hud.seconds(s.toLocaleString(t.locale
 interface Look { arrows: string | null; page: string; turn: string }
 /**
  * The rows of a card from the name down to the button. Each has the same height for every character and both pages, see
- * .slot in style.css. On a phone lying on its side the portrait (.face) stands next to both pages.
+ * .slot in seats.css. On a phone lying on its side the portrait (.face) stands next to both pages.
  */
 function character(id: CharacterId, seat: number, { arrows, page, turn }: Look): string {
   const self = about('character', id, seat);
@@ -186,7 +188,7 @@ export class Ui {
   /** Replaces only the slots that changed, otherwise somebody joining would interrupt others typing their name. */
   private slots(id: string, all: readonly string[]): void {
     const box = $(id), before = box.querySelector('.cur'), taken = all.filter(isTaken).length, list = shownSeats(all, taken);
-    // From four on the layout depends on how many there are, see .slots[data-taken] in many.css
+    // From four on the layout depends on how many there are, see .slots[data-taken] in seats.css
     if (taken < USUAL_SEATS) delete box.dataset.taken; else box.dataset.taken = String(taken);
     while (box.children.length > list.length) { box.lastElementChild!.remove(); this.slotHtml.delete(`${id}${box.children.length}`); }
     list.forEach((html, i) => {
@@ -247,7 +249,7 @@ export class Ui {
   private turn(details: boolean, whose: string, by: Device | null): string {
     return `<button tabindex="-1" class="turn" data-pad="details" data-do="turn" ${whose}>${by ? key(by.sign('details')) : ''}<span>${details ? t.hints.overview : t.hints.details}</span></button>`;
   }
-  /** What moves the text of the details. Only seen while it is longer than its room, see .long in style.css */
+  /** What moves the text of the details. Only seen while it is longer than its room, see .long in seats.css */
   private scrolling(d: Device): string {
     const all = d.kind === 'keyboard' ? Object.values(SCROLL_KEYS).map(keyLabel) : [t.keys.rightStick];
     return `<i class="scrolls">${all.map(key).join(' ')} ${t.hints.scroll}</i>`;
@@ -326,6 +328,7 @@ export class Ui {
   /** made: whether the goal was ever reached. inList: so many entries are in the middle, the others stand apart in the corners */
   title(best: number, made: boolean, entries: readonly string[], inList: number): void {
     fill($('best'), best ? `${t.title.best(best)}${made ? ` <small>· ${t.title.goal(GOAL)}</small>` : ''}` : '');
+    this.set('crew', CREW.map((id, i) => `<span style="--c:${PLAYER_CSS[i]}">${icon('character', id)}</span>`).join(''));
     this.list('titleList', entries.slice(0, inList));
     this.set('titleCorners', `${this.buttons(entries.slice(inList), inList)}<span id="version">${__VERSION__}</span>`);
   }
@@ -613,15 +616,15 @@ export class Ui {
     if (sim.arena) { this.finalStanding(sim, entries); return; }
     // Nobody has decided at the goal: it is still no defeat
     const made = sim.phase === 'goal' || (sim.endless && sim.wave === GOAL), summary = (made ? t.over.allWaves : t.over.summary)(sim.wave, clock(sim.time));
-    this.set('overText', `${made ? `<h2 class="made">${t.over.made}</h2>` : `<h2>${t.over.title}</h2>`}<p>${record ? t.over.record + summary : summary[0]!.toUpperCase() + summary.slice(1)}</p>${!made && isPastGoal(sim) ? `<p class="goal">${icon('ui', 'crown')}${t.over.goal(GOAL)}</p>` : ''}${note ? `<p class="waits">${note}</p>` : ''}<table><tr><th></th><th>${t.over.kills}</th><th>${t.over.damage}</th></tr>${
-      sim.players.filter((p) => !p.gone && !opposes(p)).map((p) => `<tr style="--c:${PLAYER_CSS[p.id]}"><td><b>${name(p)}</b></td><td>${p.kills}</td><td>${num(p.damage, 0)}</td></tr>`).join('')}</table>`);
+    this.set('overText', `${made ? `<h2 class="made">${t.over.made}</h2>` : `<h2>${t.over.title}</h2>`}<p>${record ? t.over.record + summary : summary[0]!.toUpperCase() + summary.slice(1)}</p>${!made && isPastGoal(sim) ? `<p class="goal">${icon('ui', 'crown')}${t.over.goal(GOAL)}</p>` : ''}${note ? `<p class="waits">${note}</p>` : ''}<table><tr><th></th><th></th><th>${t.over.kills}</th><th>${t.over.damage}</th></tr>${
+      sim.players.filter((p) => !p.gone && !opposes(p)).map((p) => `<tr style="--c:${PLAYER_CSS[p.id]}"><td class="who">${icon('character', p.char)}</td><td><b>${name(p)}</b></td><td>${p.kills}</td><td>${num(p.damage, 0)}</td></tr>`).join('')}</table>`);
     this.list('overList', entries);
   }
 
   /** The end of a match in the arena */
   private finalStanding(sim: Sim, entries: readonly string[]): void {
     const { wins } = sim.arena!, [first] = leaders(sim), head = [t.arena.won, t.over.kills, t.over.damage].map((h) => `<th>${h}</th>`).join('');
-    const rows = standing(sim).map((p, i) => `<tr class="${p === first ? 'first' : ''}"><td>${i + 1}</td><td><b style="--c:${PLAYER_CSS[p.id]}">${icon('character', p.char)}${name(p)}</b></td><td>${wins[p.id] ?? 0}</td><td>${p.kills}</td><td>${num(p.damage, 0)}</td></tr>`);
+    const rows = standing(sim).map((p, i) => `<tr class="${p === first ? 'first' : ''}" style="--c:${PLAYER_CSS[p.id]}"><td class="who">${icon('character', p.char)}</td><td>${i + 1} <b>${name(p)}</b></td><td>${wins[p.id] ?? 0}</td><td>${p.kills}</td><td>${num(p.damage, 0)}</td></tr>`);
     this.set('overText', `<h2 class="champion" style="--c:${PLAYER_CSS[first?.id ?? 0]}">${icon('ui', 'crown')}${first ? t.arena.champion(playerName(first.id)) : ''}</h2><p>${t.arena.after(sim.wave, clock(sim.time))}</p><table><tr><th></th><th></th>${head}</tr>${rows.join('')}</table>`);
     this.list('overList', entries);
   }

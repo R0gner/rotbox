@@ -61,13 +61,13 @@ export function step(from: Stop, stops: readonly Stop[], dir: Direction, wrap = 
   return nearest(shift[dir], stops, dir, (s) => s.rect !== r && s.seen)?.index ?? -1;
 }
 
-/** Everything that scrolls inside of a menu, see style.css */
+/** Everything that scrolls inside of a menu, see page.css */
 export const SCROLLERS = '.list, .slots, .page, .entries, .cards, .exact, #lab, #overText';
 export const isShown = (e: Element) => e.checkVisibility({ visibilityProperty: true });
 /** Something is longer than the room it has */
 export const canScroll = (e: Element) => e.scrollHeight > e.clientHeight + 1;
 
-/** Texts that scroll without a bar: only what is longer than its room says so, and has a soft edge until the end is reached. See .exact in style.css */
+/** Texts that scroll without a bar: only what is longer than its room says so, and has a soft edge until the end is reached. See .exact in seats.css */
 export function softEdge(e: Element): void {
   e.classList.toggle('long', canScroll(e));
   e.classList.toggle('more', e.scrollTop + e.clientHeight < e.scrollHeight - 1);

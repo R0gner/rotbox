@@ -1,5 +1,5 @@
 /** The controls for the fingers above the field, and the screen on which they are arranged. */
-import './touch.css';
+import './look/thumbs.css';
 import { Focus, direction } from './focus';
 import { t } from './i18n';
 import { PLAYER_CSS } from './colors';

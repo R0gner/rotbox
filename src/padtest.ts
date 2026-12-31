@@ -2,7 +2,7 @@
  * The controller test: shows what arrives of every button and stick, and puts it right if something is wrong. Every
  * button is being tried out in here, so nothing happens on a short press: holding one for a second does.
  */
-import './padtest.css';
+import './look/pads.css';
 import type { Layouts } from './controls';
 import { t } from './i18n';
 import { icon } from './icons';

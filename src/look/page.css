@@ -1,0 +1,204 @@
+/*
+ * The page itself and everything that looks the same on every screen: pictures, headlines, menus, hints, notices, explanations.
+ * A menu is a column at the left with the whole height, like a column of the shop, and next to it the field stays in sight.
+ */
+* { box-sizing: border-box; margin: 0; }
+/* The page itself never scrolls and never zooms: the game fills the window, see tests/e2e/viewport.spec.ts */
+html, body { position: fixed; inset: 0; overflow: clip; overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; background: var(--ground); color: var(--text); font: 500 var(--normal)/1.35 var(--plain); user-select: none; }
+#stage, #stage canvas { position: fixed; inset: 0; display: block; width: 100%; }
+/* With a fractional device scale the size in pixels is rounded, the canvas has to cover the window all the same */
+#stage { height: 100dvh; } #stage canvas { width: 100% !important; height: 100% !important; }
+.mouse[data-screen=game] #stage { cursor: crosshair; }
+#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, var(--dusk)); }
+button { font: inherit; color: inherit; cursor: pointer; }
+/* For fingers, and for everybody else, see either() in markup.ts and fingers.css */
+body:not(.touch) .tap-only, .touch .keys-only { display: none !important; }
+
+/* Only contents inside of menus scroll, never a whole screen. This is the one look of all scrollbars, always with a gap to what is next to them. */
+.list, .slots, .exact, .page, .entries, .cards, #lab, #overText, #fail pre { overflow: hidden auto; overscroll-behavior: contain; }
+::-webkit-scrollbar { width: 11px; height: 11px; background: none; }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--line) content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--quiet); }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; } }
+/* These say with a soft edge that there is more */
+.slot .exact, .page.about, .page.offers, .stash { scrollbar-width: none; }
+:is(.exact, .page, .stash)::-webkit-scrollbar { display: none; }
+
+/* Pictures of src/icons.ts. The place they are used in sets --icon, 24px is the least that shows all of them well. Signs follow the text. */
+.icon { flex: none; display: inline-block; width: var(--icon, 24px); height: var(--icon, 24px); vertical-align: middle; pointer-events: none; user-select: none; }
+.sign { width: 1em; height: 1em; margin-top: -.15em; }
+em > .icon { display: block; margin: 0 auto; }
+.named { white-space: nowrap; }
+.named .icon { margin-right: .4em; } .named img { margin-bottom: .15em; }
+.choice .sign { width: .8em; height: .8em; margin: -.15em .25em 0; }
+h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1; }
+h2 { font-size: var(--head); }
+
+/* ── Screens ── */
+.screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); padding: 20px; background: var(--ground); overflow: clip; }
+[data-screen=title] #title, [data-screen=setup] #setup, [data-screen=online] #online, [data-screen=dev] #dev, [data-screen=code] #code, [data-screen=connecting] #connecting, [data-screen=lobby] #lobby, [data-screen=shop] #shop, [data-screen=pause] #pause, [data-screen=settings] #settings, [data-screen=graphics] #graphics, [data-screen=sound] #sound, [data-screen=steering] #steering, [data-screen=controls] #controls, [data-screen=touch] #touch, [data-screen=arrange] #arrange, [data-screen=over] #over, [data-screen=ask] #ask { display: flex; }
+#hud { visibility: hidden; }
+[data-screen=game] #hud, [data-screen=pause] #hud, [data-screen=over] #hud { visibility: visible; }
+/* A menu: the column at the left */
+:root { --side: clamp(440px, 34vw, 680px); }
+.screen.side { --inset: clamp(20px, 2.4vw, 46px); right: auto; width: var(--side); align-items: stretch; border-right: var(--heavy) solid var(--ink); }
+.screen.side > :not(.list, #overText, #titleCorners, #crew, #best) { margin-inline: var(--inset); }
+.screen.side > .note { text-align: left; }
+.screen.side > .guide { justify-content: flex-start; }
+
+/* ── A list of buttons: lines over the whole width of the column ── */
+.list { display: flex; flex-direction: column; width: min(340px, 90vw); border: var(--thick) solid var(--ink); border-radius: var(--corner-large); }
+.list button { flex: none; min-height: 44px; padding: 9px var(--s4); border: 0; border-bottom: var(--thin) solid var(--line); background: var(--surface); font-size: var(--large); font-weight: 700; line-height: 1.25; }
+.list button:last-child { border-bottom: 0; }
+.mouse .list button:hover:not(.cur) { background: var(--raised); }
+.list button.cur { background: var(--c); color: var(--on-c); }
+.side > .list { width: auto; border-width: var(--thick) 0; border-radius: 0; }
+.side > .list button { padding-inline: var(--inset); text-align: left; }
+/* What is chosen of two */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); }
+.modes i { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 3px 0; border-radius: var(--corner); color: var(--quiet); font-style: normal; }
+.modes i.on { background: var(--text); color: var(--ink); }
+.cur .modes i { color: var(--on-c); } .cur .modes i.on { background: var(--ink); color: var(--text); }
+
+/* ── Main menu: the name of the game over the whole column, and whom one can be ── */
+#title { gap: clamp(8px, 2.4dvh, 26px); }
+#title h1 { color: var(--text); font-size: calc((var(--side) - 2 * var(--inset)) * .218); letter-spacing: -.01em; white-space: nowrap; }
+#title h1 span { color: var(--life); }
+#title > .list button { font-size: var(--title); font-family: var(--display); padding-block: 14px; }
+#crew { display: grid; grid-template-columns: repeat(6, 1fr); border-block: var(--thick) solid var(--ink); }
+#crew span { --icon: 86%; display: grid; place-items: end center; aspect-ratio: 1; background: var(--c); } #crew span + span { border-left: var(--thick) solid var(--ink); }
+#crew .icon { height: auto; aspect-ratio: 1; }
+#best { margin-inline: var(--inset); color: var(--text); font-size: var(--large); font-weight: 700; }
+#best small { color: var(--quiet); font-size: var(--normal); }
+@media (max-height: 700px) { #crew { display: none; } #title > .list button { font-size: var(--large); padding-block: 9px; } }
+/* Not part of the menu: two small buttons in the lower corners of the column, and between them which version this is */
+#titleCorners { position: absolute; left: var(--inset); right: var(--inset); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; pointer-events: none; }
+#titleCorners button { --icon: 24px; min-height: 38px; padding: var(--s1) var(--s3); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); color: var(--text); font-size: var(--normal); font-weight: 700; pointer-events: auto; }
+#titleCorners .cur { background: var(--c); color: var(--on-c); }
+#titleCorners .sign { --icon: 18px; width: 18px; height: 18px; }
+#version { position: absolute; bottom: 0; left: 50%; translate: -50% 0; color: var(--quiet); font-size: var(--small); pointer-events: none; }
+
+/* ── The other menus ── */
+/* Whose menu it is: their colour is what is selected */
+.whose { font-weight: 700; } .whose b { display: block; color: var(--c); font: 700 var(--title)/1.15 var(--display); }
+.whose:empty { display: none; }
+#soundNote span { display: block; }
+#controls { gap: var(--s3); }
+#controlsList button { display: flex; justify-content: space-between; align-items: center; min-height: 37px; padding-block: 3px; font-size: var(--normal); }
+#controlsList em { font-style: normal; font-weight: 800; } #controlsList button:not(.cur) em { color: var(--better); }
+.note { max-width: 640px; color: var(--quiet); font-size: var(--normal); text-align: center; }
+.note:empty, #best:empty { display: none; }
+.note.urgent { color: var(--worse); font-weight: 700; }
+
+/* ── What the buttons of the controller do right now ── */
+.guide { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px var(--s4); color: var(--text); font-size: var(--normal); font-weight: 600; text-align: center; }
+.guide[hidden] { display: none; }
+/* Whoever sees these knows that the controller works */
+.screen:has(.guide:not([hidden])) #padinfo { display: none; }
+.guide span { white-space: nowrap; }
+[data-screen=game] > .guide { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 34vw; pointer-events: none; }
+/* What a controller has selected where the buttons themselves have no look for it, and what it is asking about */
+#lab .cur, #showcase .cur, #showcaseOpen.cur { outline: var(--heavy) solid var(--text); outline-offset: 0; }
+#lab .cur, #showcase .cards .cur { scroll-margin: 40px; }
+.look { outline: var(--heavy) solid var(--text) !important; outline-offset: 1px; border-radius: var(--corner); }
+
+/* ── The keys of the game, only in windows with a lot of room ── */
+.keys { border-collapse: collapse; background: var(--surface); font-size: var(--small); }
+.keys th { color: var(--quiet); font-weight: 600; }
+.keys th, .keys td { padding: 5px 13px; border-bottom: var(--thin) solid var(--line); text-align: center; }
+.keys td:first-child { text-align: left; font-weight: 700; }
+
+/* ── The code of a room ── */
+#codeField { position: relative; cursor: text; }
+#codeInput { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--large); }
+#codeBoxes { display: flex; gap: var(--s2); }
+#codeBoxes i { width: 84px; height: 104px; border: var(--heavy) solid var(--ink); border-radius: var(--corner-large); background: var(--surface); font: 700 var(--huge)/98px var(--display); text-align: center; }
+#codeBoxes i.cur { border-color: var(--text); }
+#codeErase { padding: var(--s1) var(--s5); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); font-weight: 700; }
+
+/* ── Above everything: somebody has paused, the countdown, the connection, notices ── */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hold { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: 24dvh 20px 0; background: var(--veil); text-align: center; pointer-events: none; }
+#hold[hidden] { display: none; }
+#hold h2 { color: var(--c); }
+#hold h2 .icon { width: .75em; height: .75em; margin: -.12em .3em 0 0; }
+#hold span { font-size: var(--title); font-weight: 700; }
+#hold button { min-height: 44px; padding: var(--s3) var(--s5); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--better-fill); color: var(--ink); font-size: var(--title); font-weight: 800; pointer-events: auto; }
+#hold.count { --o: 2px; padding-top: 6dvh; gap: 0; background: none; }
+/* Next to an open menu, not on top of it */
+:is([data-screen=pause], [data-screen=settings], [data-screen=graphics], [data-screen=sound], [data-screen=steering], [data-screen=controls], [data-screen=pads], [data-screen=touch], [data-screen=arrange], [data-screen=soundlab]) #hold.count { left: 62%; padding-top: 30dvh; }
+#hold.count h2 { color: var(--text); font-size: clamp(30px, 5dvh, 54px); }
+#hold b { color: var(--text); font: 700 clamp(120px, 24dvh, 260px)/1 var(--display); animation: count .9s both; }
+/* Letters over the field have an outline of ink */
+#hold.count :is(b, span, h2), [data-screen=game] > .guide, #thumbs .turn { text-shadow: var(--o, 1px) var(--o, 1px) 0 var(--ink), calc(-1 * var(--o, 1px)) var(--o, 1px) 0 var(--ink), var(--o, 1px) calc(-1 * var(--o, 1px)) 0 var(--ink), calc(-1 * var(--o, 1px)) calc(-1 * var(--o, 1px)) 0 var(--ink); }
+@keyframes count { 0% { opacity: 0; transform: scale(1.6); } 25% { opacity: 1; transform: none; } }
+@keyframes blink { to { opacity: .45; } }
+#netStatus { position: fixed; z-index: 6; top: 84px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 10px 20px; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--worse-row); font-weight: 800; text-align: center; }
+#netStatus[hidden] { display: none; }
+#toasts { position: fixed; z-index: 7; top: var(--toasts, 16px); right: 16px; max-width: calc(100% - 32px); display: flex; flex-direction: column; gap: var(--s2); pointer-events: none; }
+#toasts div { padding: 10px var(--s4); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-weight: 700; animation: toast .25s; }
+#toasts .bad { background: var(--worse-row); }
+@keyframes toast { from { opacity: 0; transform: translateX(30px); } }
+
+/* ── An explanation next to what it is about ── */
+.info { --icon: 20px; position: fixed; z-index: 8; width: max-content; max-width: min(400px, calc(100vw - 12px)); overflow: hidden; padding: 10px 14px; border: var(--heavy) solid var(--ink); outline: var(--thin) solid var(--quiet); outline-offset: -3px; border-radius: var(--corner-large); background: var(--raised); font-size: var(--normal); line-height: 1.4; pointer-events: none; }
+.info[hidden] { display: none; }
+.info header { --icon: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; }
+.info header b { font-size: var(--large); }
+.info header small, .info dt { color: var(--quiet); }
+.info header kbd { margin-left: auto; }
+.info > * + * { margin-top: 5px; }
+.info dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
+.info dd { text-align: right; font-variant-numeric: tabular-nums; }
+.info ul { list-style: none; padding: 0; }
+.info .mods { display: flex; flex-wrap: wrap; gap: 0 var(--s3); }
+/* It is as wide as the panel or column it is about: no room for two columns in it with five or six people */
+body:is(:has(#players > .pl:not(.far):nth-child(5)), :has(#shopCols > .col:nth-child(5))) .info.thin { dl { grid-template-columns: minmax(0, 1fr); } dd { text-align: left; } }
+/* What is new at a level, wherever it is told */
+.news b, .forms b { color: var(--better); }
+.forms { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: var(--s1); }
+.forms li { display: flex; align-items: center; gap: var(--s2); } .forms em { flex: none; --icon: 34px; line-height: 0; } .forms p { margin: 0; font-size: var(--small); line-height: 1.3; } .forms b { display: inline; font-size: inherit; }
+
+/* ── Closes a menu, always in the upper corner of its column or page. By touch it is larger, see fingers.css. ── */
+#close { position: fixed; z-index: 6; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); width: 40px; height: 36px; display: var(--close, none); align-items: center; justify-content: center; padding: 0; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); }
+#close .icon { width: 18px; height: 18px; margin: 0; }
+.mouse #close:hover { border-color: var(--text); }
+body:is([data-screen=title], [data-screen=online], [data-screen=dev], [data-screen=code], [data-screen=connecting], [data-screen=pause], [data-screen=settings], [data-screen=steering], [data-screen=graphics], [data-screen=sound], [data-screen=controls], [data-screen=touch], [data-screen=over], [data-screen=ask]) #close { right: auto; left: calc(var(--side) - 58px); }
+/* The lobby of Couchgames shows its code at the top right, for people who come late */
+.visit:is([data-screen=setup], [data-screen=lobby], [data-screen=shop], [data-screen=pads]) #close { right: auto; left: 16px; }
+.visit { --toasts: max(16px, 10vh); }
+.closable { --close: flex; --toasts: max(60px, env(safe-area-inset-top) + 46px); }
+.closable .screen.side > h2 { padding-right: 34px; }
+#debug { position: fixed; z-index: 5; top: 84px; left: 10px; color: var(--better); font: var(--normal)/1.4 ui-monospace, monospace; pointer-events: none; }
+#fail { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; gap: var(--s3); padding: 12dvh 10vw; background: var(--ground); }
+#fail[hidden] { display: none; }
+#fail pre { min-height: 0; white-space: pre-wrap; user-select: text; }
+
+/* ── Small windows: everything has to fit, the lists in the middle give way first ── */
+.screen > * { flex-shrink: 0; max-width: 100%; }
+.screen.side > * { max-width: none; }
+.screen > .list, #overText { flex-shrink: 1; min-height: 0; }
+#overList { flex-shrink: 0 !important; }
+/* Notches and rounded corners of phones */
+.screen { padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.screen.side { padding-inline: 0; }
+#hud { inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+@media (max-height: 800px) { .list button { padding-block: 7px; } }
+@media (max-height: 760px) { .screen { gap: 11px; } }
+@media (max-width: 900px) { .keys { display: none; } }
+@media (max-height: 1240px) { #setup .keys { display: none; } }
+/* No room for a field next to the column: it is the whole window */
+@media (max-width: 760px) { :root { --side: 100vw; } .screen.side { border-right: 0; } }
+@media (max-height: 520px) {
+  .screen { gap: 7px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  h2, .screen > h2 { font-size: var(--title); }
+  .list button, #controlsList button { min-height: 0; padding-block: 4px; font-size: var(--normal); }
+  .note { font-size: var(--small); line-height: 1.25; }
+  #codeBoxes i { width: 64px; height: 78px; font-size: var(--huge); line-height: 72px; }
+  #toasts { gap: 6px; }
+  #toasts div { padding: 5px var(--s3); font-size: var(--small); }
+}
+@media (max-width: 560px) { #codeBoxes i { width: 19vw; } }
+@media (max-height: 700px), (max-width: 560px) { .guide { font-size: var(--small); gap: 2px 10px; } }
+@media (prefers-reduced-motion: reduce) { #hold b, #toasts div { animation: none; } }

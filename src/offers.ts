@@ -133,13 +133,13 @@ function weaponChips(sim: Sim, o: WeaponOffer, p: Player): Chip[] {
 }
 /** About as wide as a half is in pixels, in full or in single words. n: with how many of its words */
 const wide = (all: readonly Glimpse[], lead = '', n = all.length, letter = 7.5) => all.reduce((sum, x, i) => sum + (i < n ? x.text.length * letter : 0) + (x.more ? 28 : 21), lead ? (lead.length + 2) * letter : 0);
-/** In how narrow a line a half still has all of its words, see .fit in style.css. In a narrower one its first word stays. */
+/** In how narrow a line a half still has all of its words, see .fit in shop.css. In a narrower one its first word stays. */
 const FITS = [155, 175, 200] as const;
 /** One row for both halves, where that is all there is */
 const ROW = 146;
 /**
  * What an item does for me and what it costs, each half in its own colour: nobody must miss the catch. The numbers are in the details.
- * It is there in full and in single words, style.css shows what there is room for, and only the pictures where not even the words fit.
+ * It is there in full and in single words, shop.css shows what there is room for, and only the pictures where not even the words fit.
  */
 function itemHtml(sim: Sim, id: ItemId): string {
   const { brief, ...full } = glanceOf(id, words(!!sim.arena), sim.wave, sim.players.filter((p) => !p.gone).length < 2);
@@ -185,7 +185,7 @@ function lockHtml(o: Offer, p: Player, row: number): string {
   return `<button tabindex="-1" class="${look}" data-lock="${row}" data-pad="lock" aria-label="${o.locked ? t.shop.unlock : t.shop.lock}">${picture}</button>`;
 }
 
-/** One offer in the overview. Whatever it is, it is as high as all others, see .offer in style.css */
+/** One offer in the overview. Whatever it is, it is as high as all others, see .offer in shop.css */
 export function offerLine(sim: Sim, o: Offer, p: Player, row: number, poor: boolean): string {
   const c = cardOf(sim, o, p);
   return `<div class="row entry offer r${c.rarity} ${stateOf(sim, o, p)}" data-row="${row}"><em>${c.picture}</em><div class="what"><b>${c.name}</b><small${o.kind === 'item' && !p.items[o.id] ? ' class="first"' : ''}><span>${c.short}</span><span class="brief">${c.brief}</span></small><strong class="price">${priceOf(sim, o, p, poor)}</strong>${wordsOf(sim, o, p)}</div>${lockHtml(o, p, row)}</div>`;
