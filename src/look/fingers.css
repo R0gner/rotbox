@@ -11,8 +11,8 @@
 
 .touch :is(#lab, #showcase, #hold, .screen) button:not(.osk *) { min-width: 44px; min-height: 44px; }
 .touch button:enabled:active, .touch .row:active { outline: var(--heavy) solid var(--text); }
-.touch .screen > .list { gap: var(--s2); border: 0; border-radius: 0; }
-.touch .screen > .list button { padding: var(--s1) var(--s3); border: var(--thick) solid var(--ink); border-radius: var(--corner); font-size: var(--large); }
+.touch :is(.screen > .list, #parts .list) { gap: var(--s2); border: 0; border-radius: 0; }
+.touch :is(.screen > .list, #parts .list) button { padding: var(--s1) var(--s3); border: var(--thick) solid var(--ink); border-radius: var(--corner); font-size: var(--large); }
 .touch .screen.side > .list { margin-inline: var(--inset); }
 .touch #titleCorners { bottom: var(--edge-b); }
 .touch :is(#title, .screen).side { --inset: 14px; padding-inline: 0; }

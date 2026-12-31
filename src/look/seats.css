@@ -63,10 +63,11 @@
 .slot .compared b { color: var(--text); font-size: inherit; font-weight: 800; }
 .slot .compared i { position: relative; display: block; height: 10px; margin-top: var(--s0); overflow: hidden; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--life-gone); }
 .slot .compared i::before { content: ''; position: absolute; inset: 0; background: var(--c); transform: scaleX(var(--share)); transform-origin: left; }
+/* What is above the lines grows downwards, what is below has a fixed height: so they stand level from card to card */
+body:not(.touch) .slot .body { justify-content: flex-start; } body:not(.touch) .slot .things { margin-top: auto; }
 /* With the room each thing has a line of its own, and its picture is as large as that */
 @media (min-height: 1000px) {
-  /* As high as the longest one, so the lines stand level from card to card */
-  .slot .intro { min-height: 96px; }
+  body:not(.touch) .slot .passive { height: 64px; }
   .slot .things { grid-template-columns: minmax(0, 1fr); font-size: var(--normal); }
   .slot .things > div > span { height: 50px; --icon: 44px; } .slot .things > div:last-child > span, .slot .things > div > span + span { border-top: var(--thin) solid var(--line); }
 }
@@ -95,7 +96,7 @@
 /* Narrow cards: long names need a whole line each */
 @container (max-width: 262px) {
   .slot .intro { gap: var(--s2); } .slot .portrait { --portrait: 58px; }
-  .slot .things { grid-template-columns: minmax(0, 1fr); } .slot .things > div > span { --icon: 20px; height: 22px; border: 0 !important; }
+  .slot .things { grid-template-columns: minmax(0, 1fr); } .slot .things > div > span { --icon: 19px; height: 20px; border: 0 !important; }
   .slot .passive { --icon: 24px; } .slot .compared { display: none; }
 }
 
