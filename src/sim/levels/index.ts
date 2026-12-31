@@ -80,8 +80,11 @@ export function renew(sim: Sim, u: Unit): void {
   u.power = abilityPower(tier) * (rulesOf(source, tier).sturdy ?? 1);
   show(sim, source, tier, BUILT, u);
 }
-/** The level of something at whoever carries it, 0 if they do not. Of a weapon with two forms it is the rung. */
-export const levelIn = (p: Player | undefined, id: Source): number => { const own = p?.weapons.find((w) => w.id === id) ?? p?.abilities.find((a) => a.id === id); return own ? rungOf(own) : 0; };
+/**
+ * The level of something at whoever carries it, 0 if they do not. Of a weapon with two forms it is the rung.
+ * With a gun out of a crate in both hands the own weapons lie aside, and what they have left on the ground keeps its level.
+ */
+export const levelIn = (p: Player | undefined, id: Source): number => { const own = (p?.aside ?? p)?.weapons.find((w) => w.id === id) ?? p?.abilities.find((a) => a.id === id); return own ? rungOf(own) : 0; };
 /** The entries as they are written down, nothing for whatever has no levels of its own */
 export const levelsOf = (id: WeaponId | AbilityId): readonly { or?: object }[] => ((open().weapons[id] ?? open().abilities[id])?.levels ?? []) as readonly { or?: object }[];
 

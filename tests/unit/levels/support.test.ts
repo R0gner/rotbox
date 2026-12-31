@@ -4,6 +4,8 @@ import { HOP, PACK, TRAP_POWER, UNITS, ZONES, abilityPower, hopDistance, packSha
 import { DOSE, GOLDEN, HAMMERED, HOPPED, JACKED, PACKED, PLANK, RUSHED, SHOCKED, TRAPPED, WALLED, canJumpAgain, hasArcher, hearten, holdsOn, isLoose, isOpen, linkOf, sawAt } from '../../../src/sim/levels/support';
 import { WORLD_H, WORLD_W } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
+import { lend } from '../../../src/sim/crates';
+import { levelIn } from '../../../src/sim/levels';
 import { BTN_ABILITY1, BTN_ABILITY2, Sim, type Player, type PlayerInput } from '../../../src/sim/sim';
 import { addUnit, addZone, type Unit } from '../../../src/sim/units';
 import { checkLevels } from './check';
@@ -184,6 +186,15 @@ describe('Trap', () => {
     s.run(60 * 4);
     expect(isLoose(z)).toBe(false);
   });
+  it('keep their level while their owner holds a gun out of a crate', () => {
+    const s = field(2), z = trapAt(s, 1200, 725, 2);
+    lend(s.sim, s.p, 'minigun');
+    expect([s.p.weapons.some((w) => w.id === 'trap'), levelIn(s.p, 'trap')]).toEqual([false, 2]);
+    s.dummy(1200, 725);
+    s.run(2);
+    expect(isLoose(z)).toBe(true);
+  });
+
   it('III: a wire to the closest own trap nearby cuts and wears both', () => {
     const s = field(3), a = trapAt(s, 1200, 725, 3), b = trapAt(s, 1350, 725, 3), far = trapAt(s, 1600, 725, 3), id = s.dummy(1275, 725);
     s.run(60);
