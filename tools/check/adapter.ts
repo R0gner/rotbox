@@ -6,7 +6,7 @@ import './browser';
 import type { Happened, Limits, Moment, Play, Recording, Start, Subject } from 'couchgames-check/check';
 import { Renderer } from '../../src/render/renderer';
 import { Bots, createBot, type BotSkill } from '../../src/sim/bot';
-import type { CharacterId } from '../../src/sim/content';
+import { LEARN, type CharacterId } from '../../src/sim/content';
 import { DEMO, startDemo, stepDemo } from '../../src/sim/demo';
 import { saveSim } from '../../src/sim/save';
 import { AIMS as LEAST, Sim, TICK, angleDiff, type GameEvent, type Mode, type PlayerInput } from '../../src/sim/sim';
@@ -30,7 +30,7 @@ import { Lens } from './lens';
 /** Computer players do everything, so there are no inputs: seed and setup are the whole game */
 interface Setup {
   characters: CharacterId[]; skill: BotSkill; mode: Mode;
-  /** The first one. Later ones begin in the shop, with about as much money as somebody has by then. */
+  /** The first one. Later ones begin in the shop, with about as much money as somebody has by then, and with abilities that can have every level. */
   wave: number;
   /** So many steps are over when it begins. Nobody looks at them, that is much quicker. */
   skip: number;
@@ -67,7 +67,8 @@ function match(seed: number, { characters, skill, mode, wave }: Setup): Game {
   for (const p of sim.players.slice(1)) p.cpu = skill;
   if (mode === 'waves' && wave > 1) {
     sim.wave = wave - 1;
-    for (const p of sim.players) p.money = 260 * wave;
+    // Abilities have the experience for every level, so that the money goes where it went when the games were chosen for what happens in them
+    for (const p of sim.players) { p.money = 260 * wave; for (const a of p.abilities) a.xp = LEARN.abilities.at(-1)!; }
     sim.openShop();
   }
   let open = 0;
