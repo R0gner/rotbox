@@ -62,7 +62,7 @@ test('the counter shows the goal, a held button chooses nothing there, and it go
   await expect(entries(page)).toHaveCount(3);
   await page.waitForTimeout(1000);
   await go(page, 'Main menu');
-  await expect(page.locator('#best')).toHaveText('Personal best: wave 21 · all 20 waves survived');
+  await expect(page.locator('#best')).toHaveText('Personal best: wave 21 · Medium · all 20 waves survived');
 });
 
 test('a reload at the goal comes back to it, and stopping leads to the menu', async ({ page }) => {

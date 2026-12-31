@@ -2,8 +2,9 @@
 import type { Happened } from 'couchgames-check/check';
 import { ripeness } from '../../src/sim/bosses/brood';
 import { Z_EGG, hopping } from '../../src/sim/content';
+import { levelIn } from '../../src/sim/levels';
 import { climbing } from '../../src/sim/levels/undead';
-import { TICK, type GameEvent, type Player, type Sim } from '../../src/sim/sim';
+import { TICK, tumbling, type GameEvent, type Player, type Sim } from '../../src/sim/sim';
 import { SOURCES } from '../../src/sim/tally';
 import { KINDS, type Lens, type Listed } from './lens';
 
@@ -42,6 +43,8 @@ const DOES: Readonly<Record<string, (p: Player) => boolean>> = {
   'is spared': (p) => p.invuln > 0,
   hops: hopping,
   hides: (p) => p.vanish > 0 || p.form > 0,
+  // The last level of the roll
+  'is a ball': (p) => tumbling(p) && levelIn(p, 'roll') >= 5,
 };
 /** An event without a number is about whatever has come or gone so close to it */
 const NEAR = 40;

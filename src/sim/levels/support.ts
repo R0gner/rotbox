@@ -294,7 +294,7 @@ function dartHit(sim: Sim, d: { kind: number; by: number; z: number; x: number; 
 }
 /** Where the saw of a trap is: on its way to the next one and back, or around its own rim if there is none */
 export function sawAt(sim: Sim, z: Zone, more = 0): { x: number; y: number; to: Zone | null } {
-  const ownTrap = sim.players[z.owner]?.weapons.find((w) => w.id === 'trap'), wired = !ownTrap || !formAt(rungOf(ownTrap), 3);
+  const by = sim.players[z.owner], ownTrap = (by?.aside ?? by)?.weapons.find((w) => w.id === 'trap'), wired = !ownTrap || !formAt(rungOf(ownTrap), 3);
   const k = (((z.n ?? 0) >> 1) + more) / WAY, to = wired ? linkOf(sim, z) : null;
   if (!to) return { x: z.x + Math.cos(k * Math.PI * 2) * z.r, y: z.y + Math.sin(k * Math.PI * 2) * z.r, to };
   const there = 0.5 - 0.5 * Math.cos(k * Math.PI * 2);

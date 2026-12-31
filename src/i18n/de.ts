@@ -304,6 +304,11 @@ export const de: Messages = {
     best: (wave) => `Bestleistung: Welle ${wave}`, goal: (waves) => `alle ${waves} Wellen geschafft`,
     language: 'Sprache',
   },
+  difficulty: {
+    title: 'Schwierigkeit',
+    names: { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' },
+    means: { easy: 'Weniger Zombies, mehr Münzen.', medium: 'Für die meisten genau richtig.', hard: 'Mehr Zombies, fiesere Bosse.' },
+  },
   setup: {
     different: 'Anders als normal',
     title: 'Wer spielt mit?',
@@ -325,7 +330,7 @@ export const de: Messages = {
     change: 'diesen Bot ändern',
     back: 'zurück zu dir',
     joinInstead: 'steigt dafür ein',
-    summary: (friendlyFire) => `Eigenbeschuss ${friendlyFire}. Das und die Bots bestimmt, wer das Spiel erstellt hat.`,
+    summary: (difficulty, friendlyFire) => `Schwierigkeit: ${difficulty}. Eigenbeschuss ${friendlyFire}. Das und die Bots bestimmt, wer das Spiel erstellt hat.`,
   },
   keys: {
     move: 'Laufen', aim: 'Zielen', menu: 'Menü', leftStick: 'Linker Stick', rightStick: 'Rechter Stick', mouse: 'Maus',

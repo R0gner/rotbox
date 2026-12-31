@@ -10,7 +10,7 @@ import { resultOf } from '../../src/result';
 import { Sim } from '../../src/sim/sim';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const settings = { mode: 'waves', rounds: 5, friendlyFire: false, bots: [] };
+const settings = { mode: 'waves', rounds: 5, friendlyFire: false, difficulty: 'medium', bots: [] };
 /** What a device says: who sits there, and the group as it knows it */
 const hello = (seats: string, revision: number, people: string, more: object = {}): Visit =>
   readVisit({ visit: 'a-long-secret', seats: [...seats].map((id) => ({ id, key: `key of ${id}`, char: 'medic', profile: { name: id, device: 'pad', color: '#2366ff' } })), group: { revision, host: people[0] ?? '', people: [...people] }, settings, ...more })!;

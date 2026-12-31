@@ -6,7 +6,7 @@ import {
   readSettings, type BotChoice,
 } from '../../src/net/protocol';
 import { botInput } from '../../src/sim/bot';
-import { waveCount, weapon } from '../../src/sim/content';
+import { DIFFICULTIES, RULES, early, waveCount, weapon } from '../../src/sim/content';
 import { DREAD, PLAYS } from '../../src/sim/levels/undead';
 import { rungOf } from '../../src/sim/rung';
 import { blame } from '../../src/sim/omens';
@@ -455,7 +455,7 @@ describe('Online game', () => {
     w.run(0.4);
     for (const c of [a, b]) expect(blame(c.net.sim!)).toEqual([{ what: 'count', n: 50, who: [1] }]);
     a.net.send({ t: 'ready', pid: 0, on: true }); b.net.send({ t: 'ready', pid: 1, on: true }); w.run(0.5);
-    expect([s.phase, s.spawnTotal]).toEqual(['wave', Math.round(waveCount(2, 2) * 1.5)]);
+    expect([s.phase, s.spawnTotal]).toEqual(['wave', Math.round(waveCount(2, 2) * early(RULES.medium, 'count', 2) * 1.5)]);
     // As long as the wave lasts, for the announcement and the light
     for (const c of [a, b]) { expect(c.net.sim!.omen).toEqual(s.omen); expect(c.net.sim!.players.map((p) => p.stats.attackSpeed)).toEqual(s.players.map((p) => p.stats.attackSpeed)); }
     s.openShop();
@@ -509,7 +509,7 @@ describe('Online game', () => {
     const bots: BotChoice[] = [{ char: 'ninja', skill: 'hard' }, { char: 'medic', skill: 'easy' }, { char: 'knight', skill: 'normal' }, { char: 'tank', skill: 'normal' }, { char: 'pyro', skill: 'easy' }];
     b.net.send({ t: 'settings', settings: { ...DEFAULT_SETTINGS, friendlyFire: true, bots } }); w.run(0.2);
     expect(a.net.settings).toEqual(DEFAULT_SETTINGS);
-    a.net.send({ t: 'settings', settings: { friendlyFire: 'yes', bots: [{ char: '__proto__', skill: 'toString' }, null, 7, ...bots] } as never }); w.run(0.2);
+    a.net.send({ t: 'settings', settings: { friendlyFire: 'yes', difficulty: 'toString', bots: [{ char: '__proto__', skill: 'toString' }, null, 7, ...bots] } as never }); w.run(0.2);
     expect(a.net.settings).toEqual({ ...DEFAULT_SETTINGS, bots: [...Array(3).fill({ char: 'survivor', skill: 'normal' }), ...bots.slice(0, 2)] });
     a.net.send({ t: 'settings', settings: { ...DEFAULT_SETTINGS, friendlyFire: true, bots } }); w.run(0.2);
     expect(b.net.settings).toEqual({ ...DEFAULT_SETTINGS, friendlyFire: true, bots });
@@ -525,6 +525,24 @@ describe('Online game', () => {
     expect(s.players.slice(1).map((p) => p.char)).toEqual(['ninja', 'medic', 'knight', 'tank', 'pyro']);
     b.net.send({ t: 'settings', settings: DEFAULT_SETTINGS }); w.run(0.2);
     expect(b.net.settings.bots).toEqual(bots); // not during a run
+  });
+
+  it('the creator chooses the difficulty for everybody, all pages have it, and it stays as it is until the run is over', () => {
+    for (const difficulty of DIFFICULTIES) {
+      const w = new World(40), a = w.client(), b = w.client();
+      a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2);
+      b.net.send({ t: 'settings', settings: { ...DEFAULT_SETTINGS, difficulty: 'hard' } }); w.run(0.2);
+      expect(a.net.settings.difficulty).toBe('medium');
+      a.net.send({ t: 'settings', settings: { ...DEFAULT_SETTINGS, difficulty } }); w.run(0.2);
+      expect(b.net.settings.difficulty).toBe(difficulty);
+      a.net.send({ t: 'start' }); w.run(0.5);
+      a.net.send({ t: 'settings', settings: DEFAULT_SETTINGS }); w.run(0.2);
+      expect([w.room.sim!, a.net.sim!, b.net.sim!].map((s) => s.difficulty)).toEqual([difficulty, difficulty, difficulty]);
+      // Whoever comes later as well, and a room that goes on somewhere else
+      const c = w.client();
+      c.net.join('TEST', 1); w.run(0.5);
+      expect(c.net.sim!.difficulty).toBe(difficulty);
+    }
   });
 
   it('settings of older versions become as many bots of that skill', () => {

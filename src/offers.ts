@@ -198,8 +198,15 @@ export function offerLine(sim: Sim, o: Offer, p: Player, row: number, poor: bool
 const wordy = (s: string) => s.replace(/<[^>]*>|&\w+;/g, '').length > 14;
 /** Of two values the larger one fills its bar */
 const barHtml = (part: number, mood = '') => `<u class="${mood}"><i style="width:${(Math.min(1, part) * 100).toFixed(0)}%"></i></u>`;
-const lineHtml = ({ label, now, next, by, mood, why, ratio, only }: Line, bars: boolean) =>
-  `<div class="pair"><span>${label}</span>${only || (now === next && wordy(next)) ? `<b class="whole">${next}</b>` : `<span>${now}${bars && ratio ? barHtml(1 / ratio) : ''}</span><b class="${mood}">${next}${bars && ratio ? barHtml(ratio, 'next') : ''}</b><b class="${mood}">${by}</b>`}${why ? `<i>${why}</i>` : ''}</div>`;
+/** While its number is worked out a line is as high as with it. Otherwise the buttons below jump away from whoever is about to click one. */
+const barsOf = (ratio: number | undefined, next: string): readonly [string, string] => {
+  if (ratio) return [barHtml(1 / ratio), barHtml(ratio, 'next')];
+  return next === PENDING ? [barHtml(0), barHtml(0, 'next')] : ['', ''];
+};
+function lineHtml({ label, now, next, by, mood, why, ratio, only }: Line, bars: boolean): string {
+  const [had, gets] = bars ? barsOf(ratio, next) : ['', ''];
+  return `<div class="pair"><span>${label}</span>${only || (now === next && wordy(next)) ? `<b class="whole">${next}</b>` : `<span>${now}${had}</span><b class="${mood}">${next}${gets}</b><b class="${mood}">${by}</b>`}${why ? `<i>${why}</i>` : ''}</div>`;
+}
 /** Every table says what its columns are. swap: between two different things instead of before and after, with bars. bare: without a head */
 export function table(all: readonly Line[], look: 'change' | 'swap' | 'bare' = 'change'): string {
   if (!all.length) return '';

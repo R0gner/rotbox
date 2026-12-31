@@ -44,7 +44,7 @@ import { resultOf } from './result';
 import { Bots, botInput, botShop } from './sim/bot';
 import { DEMO, startDemo as beginDemo, stepDemo, type Show } from './sim/demo';
 import { leaders, ringCloses } from './sim/arena';
-import { ARENA, BOT_SKILLS, CHARACTERS, GOAL, ZOMBIES, arenaShare, isBoss, toCharacter, type CharacterId } from './sim/content';
+import { ARENA, BOT_SKILLS, CHARACTERS, DIFFICULTIES, GOAL, ZOMBIES, arenaShare, isBoss, toCharacter, type CharacterId, type Difficulty } from './sim/content';
 import { openLab, opponents } from './sim/lab';
 import { calms, paceAt } from './sim/levels/bullettime';
 import { loadSim, saveSim } from './sim/save';
@@ -144,9 +144,12 @@ async function boot(): Promise<void> {
   let acc = 0, last = performance.now(), savedAt = last;
   /** Seed of the arena on screen, the renderer paints the ground from it */
   let seed = 0;
-  let best = Number(store.get('best')) || 0, record = false, overAt = 0, reopenedAt = -Infinity, ending: 'goal' | 'over' = 'over', shopWave = 0;
+  /** Every difficulty has its own record. The one without a name in the storage is from before there was a choice, and medium. */
+  const keyOf = (what: 'best' | 'goal', d: Difficulty) => (d === 'medium' ? what : `${what}.${d}`);
+  const best = Object.fromEntries(DIFFICULTIES.map((d) => [d, Number(store.get(keyOf('best', d))) || 0])) as Record<Difficulty, number>;
+  let record = false, overAt = 0, reopenedAt = -Infinity, ending: 'goal' | 'over' = 'over', shopWave = 0;
   /** Whether the goal was ever reached. Whoever got further before there was one has made it as well. */
-  let made = store.get('goal') === '1' || best > GOAL;
+  const made = Object.fromEntries(DIFFICULTIES.map((d) => [d, store.get(keyOf('goal', d)) === '1' || best[d] > GOAL])) as Record<Difficulty, boolean>;
   let settings = storedSettings();
   /** Who has moved the cursor of the menu last. On the card of a bot it listens only to them, the others keep their own cards. */
   let cursorOf: Device | null = null;
@@ -648,7 +651,7 @@ async function boot(): Promise<void> {
       mates.forEach((b, i) => { s.players[joined.length + i]!.cpu = b.skill; });
       if (asleep.includes(false)) asleep.forEach((is, i) => { if (is) s.players[i]!.cpu = 'normal'; });
     };
-    newSim(joined.length + mates.length, enlist, { characters: [...choices(), ...mates.map((b) => b.char)], friendlyFire: !plain && settings.friendlyFire, ...(plain ? {} : { mode: settings.mode, rounds: settings.rounds }) });
+    newSim(joined.length + mates.length, enlist, { characters: [...choices(), ...mates.map((b) => b.char)], friendlyFire: !plain && settings.friendlyFire, ...(plain ? {} : { mode: settings.mode, rounds: settings.rounds, difficulty: settings.difficulty }) });
     sim.endless = plain;
     if (stress) {
       sim.god = true;
@@ -1018,6 +1021,20 @@ async function boot(): Promise<void> {
   );
   /** What else there is to choose depends on the mode: in the arena everybody is an enemy anyway */
   const modeOption = (): Entry => (settings.mode === 'arena' ? setting(t.arena.rounds(settings.rounds), () => changeSettings({ ...settings, rounds: next(ARENA.rounds, settings.rounds, 1) })) : friendlyFire());
+  /** One press goes to the next one, a click or a finger takes the one it is on, see pointed() */
+  const chooseDifficulty = (): Entry => setting(
+    `<span class="modes three" data-difficulties>${DIFFICULTIES.map((d) => `<i class="${d === settings.difficulty ? 'on' : ''}">${t.difficulty.names[d]}</i>`).join('')}</span><small class="means">${t.difficulty.means[settings.difficulty]}</small>`,
+    () => changeSettings({ ...settings, difficulty: next(DIFFICULTIES, settings.difficulty, 1) }),
+  );
+  /** Which one of the three lies there. The whole height of the row counts, so that a finger hits it. */
+  function pointed(row: HTMLElement, e: MouseEvent): Difficulty | null {
+    const all = row.querySelector('[data-difficulties]')?.getBoundingClientRect();
+    if (!all || !e.detail) return null;
+    const n = Math.floor(((e.clientX - all.left) / all.width) * DIFFICULTIES.length);
+    return DIFFICULTIES[Math.max(0, Math.min(DIFFICULTIES.length - 1, n))]!;
+  }
+  /** What can be chosen for a run or a match, below what kind it is */
+  const options = (): Entry[] => (settings.mode === 'arena' ? [modeOption()] : [chooseDifficulty(), modeOption()]);
   const friendlyFire = (): Entry => setting(`${t.setup.friendlyFire}: ${onOff(settings.friendlyFire)}`, () => changeSettings({ ...settings, friendlyFire: !settings.friendlyFire }));
 
   // ── Bots on the overview of the players ──────────────────────────
@@ -1279,7 +1296,7 @@ async function boot(): Promise<void> {
       case 'setup': return [
         begins(t.setup.go, withPlayer(startLocal)),
         chooseMode(),
-        modeOption(),
+        ...options(),
         [t.settings.back, closeSetup],
         ...botEntries(),
       ];
@@ -1295,7 +1312,7 @@ async function boot(): Promise<void> {
       ];
       case 'lobby': return [
         begins(t.online.start, startOnline),
-        ...(net?.host ? [chooseMode(), modeOption()] : []),
+        ...(net?.host ? [chooseMode(), ...options()] : []),
         ...(company ? [openSettings, ...toLobby()] : [[canShare() ? either(t.online.copy, t.online.shareLink) : t.online.copy, copyLink], [t.online.leave, leaveOnline]] satisfies Entry[]),
         ...botEntries(),
       ];
@@ -1643,7 +1660,7 @@ async function boot(): Promise<void> {
   function settingsText({ host, settings: chosen }: NetGame): string {
     if (chosen.mode === 'arena' && fighters() < 2) return t.arena.needTwo;
     if (host) return chosen.mode === 'arena' ? t.arena.about : '';
-    return chosen.mode === 'arena' ? t.arena.summary(chosen.rounds) : t.setup.summary(onOff(chosen.friendlyFire));
+    return chosen.mode === 'arena' ? t.arena.summary(chosen.rounds) : t.setup.summary(t.difficulty.names[chosen.difficulty], onOff(chosen.friendlyFire));
   }
 
   function askText(): string {
@@ -1665,7 +1682,7 @@ async function boot(): Promise<void> {
       ui.menuHead(menuOf && locals().length > 1 ? locals()[menuOf.seat]!.pid : null, !net || demo ? '' : ui.pauseNote(net.pause, net.own, net.seats, waitingHere()));
     }
     switch (mode) {
-      case 'title': ui.title(best, made, labels, TITLE_ENTRIES); break;
+      case 'title': ui.title(best[settings.difficulty], made[settings.difficulty], settings.difficulty, labels, TITLE_ENTRIES); break;
       case 'setup': ui.setup(joined, inputs.devices, choices(), shown(), labels, layouts, { text: lonely() ? t.arena.needTwo : settings.mode === 'arena' ? t.arena.about : company ? t.lobby.note : touch.active ? t.setup.hold : t.setup.othersJoin, urgent: lonely() }); break;
       case 'online': ui.list('onlineList', labels); break;
       case 'dev': ui.list('devList', labels); break;
@@ -1709,9 +1726,9 @@ async function boot(): Promise<void> {
         waveEnd.finished();
         // With computer players helping it would not be the same record
         const counts = !stress && !sim.arena && !isLabRun() && !sim.players.some((p) => p.cpu);
-        record = counts && sim.wave > best;
-        if (record) { best = sim.wave; store.set('best', String(best)); }
-        if (counts && sim.phase === 'goal') { made = true; store.set('goal', '1'); }
+        record = counts && sim.wave > best[sim.difficulty];
+        if (record) { best[sim.difficulty] = sim.wave; store.set(keyOf('best', sim.difficulty), String(sim.wave)); }
+        if (counts && sim.phase === 'goal') { made[sim.difficulty] = true; store.set(keyOf('goal', sim.difficulty), '1'); }
         ending = sim.phase;
         overAt = performance.now();
         saveRun(); // at the goal it can still go on
@@ -1890,6 +1907,8 @@ async function boot(): Promise<void> {
       // Whoever was still tapping when the game ended has not chosen anything
       if (mode === 'over' && (touch.active || sim.phase === 'goal') && performance.now() - overAt < TAP_LOCK_MS) return;
       if (justReopened()) return;
+      const wanted = pointed(b, e);
+      if (wanted) { changeSettings({ ...settings, difficulty: wanted }); sound.ui('ok'); return; }
       if (SEATED.has(mode)) { pick(i); return; }
       if (!mayClick()) return;
       ui.menuIndex = i; // go on from there with the keys

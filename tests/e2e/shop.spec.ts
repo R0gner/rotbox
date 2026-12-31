@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../src/i18n/en';
-import { ITEMS, WEAPONS, waveCount, type WeaponId } from '../../src/sim/content';
+import { ITEMS, RULES, WEAPONS, early, waveCount, type WeaponId } from '../../src/sim/content';
 import { nextForms } from '../../src/sim/forms';
 import { begin, beginByKey, calm, fakePads, frames, press, seats, settle, shot, startLocal, state, stick } from './helpers';
 
@@ -582,6 +582,28 @@ test('pointing at an offer selects it without buying it, a click on a weapon ask
   expect((await state(page)).players[0].money).toBe(500);
 });
 
+test('the question which weapon goes does not move while its numbers are worked out', async ({ page }) => {
+  await startLocal(page);
+  await openShop(page);
+  await page.locator('[data-row="0"] b').first().waitFor();
+  const seen = await page.evaluate(async () => {
+    const tops = new Set<number>(), texts = new Set<boolean>();
+    document.querySelector<HTMLElement>('[data-row="0"] b')!.click();
+    for (let more = 20; more > 0;) {
+      await new Promise(requestAnimationFrame);
+      const slot = document.querySelector('.swap [data-slot="0"]');
+      if (!slot) continue;
+      const waits = document.querySelector('.swap')!.textContent!.includes('…');
+      tops.add(Math.round(slot.getBoundingClientRect().top)); texts.add(waits);
+      if (!waits) more--;
+      // Another number of the player, and all of it is worked out once more
+      if (more === 10 && texts.size < 2) { (window as any).__ROTBOX__.sim.players[0].stats.damage += 50; more--; }
+    }
+    return { places: tops.size, waited: texts.has(true) };
+  });
+  expect(seen).toEqual({ places: 1, waited: true });
+});
+
 test('a click counts although the line under the mouse changes before the button is let go', async ({ page }) => {
   await startLocal(page);
   await openShop(page);
@@ -1068,5 +1090,5 @@ test('the dinner bell: everybody reads whose fault it is, and the next wave is b
   await expect.poll(async () => (await state(page)).wave).toBe(usual + 1);
   await expect(page.locator('#banner i')).toHaveText(/^50% more zombies \(.+\)$/);
   await shot(page, 'wave-omen');
-  expect(await page.evaluate(() => (window as any).__ROTBOX__.sim.spawnTotal)).toBe(Math.round(waveCount(usual + 1, 2) * 1.5));
+  expect(await page.evaluate(() => (window as any).__ROTBOX__.sim.spawnTotal)).toBe(Math.round(waveCount(usual + 1, 2) * early(RULES.medium, 'count', usual + 1) * 1.5));
 });

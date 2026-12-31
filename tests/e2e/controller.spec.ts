@@ -665,6 +665,8 @@ for (const kind of Object.keys(KINDS) as Kind[]) for (const [screen, { path, lis
     const number = (label: string) => buttonOf(kind, label), [confirm, back] = [A, X];
     await open(page, '/?seed=5', 1, [kind]);
     const there = async (i: number) => {
+      // What was pressed before may have turned to the arena, which has fewer entries
+      await page.evaluate(() => localStorage.removeItem('rotbox.setup'));
       await page.goto('/?seed=5&lang=en');
       await expect(page.locator('body')).toHaveClass(/loaded/);
       for (const [from, to] of path) await choose(page, 0, entry(from, await find(page, from, to)), confirm);
@@ -726,7 +728,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
     await join0(page, confirm);
     await to('Arena');
     await press('Change');
-    await expect(list.locator('.modes .on')).toHaveText('Arena');
+    await expect(list.locator('.modes:not(.three) .on')).toHaveText('Arena');
     await to('Rounds');
     const rounds = await list.locator('.cur').textContent();
     // Left and right stay with the own character

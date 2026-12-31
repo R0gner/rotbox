@@ -130,7 +130,7 @@ describe('Room.playing', () => {
 
   it('bots alone do not count', () => {
     const [room, m] = open();
-    room.message(m, { t: 'settings', settings: { mode: 'waves', rounds: 3, friendlyFire: false, bots: [{ char: 'medic', skill: 'normal' }] } });
+    room.message(m, { t: 'settings', settings: { mode: 'waves', rounds: 3, friendlyFire: false, difficulty: 'medium', bots: [{ char: 'medic', skill: 'normal' }] } });
     room.message(m, { t: 'start' });
     expect(room.sim!.players).toHaveLength(2);
     forget(m);

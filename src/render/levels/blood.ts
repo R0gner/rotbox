@@ -292,7 +292,7 @@ export const blood: LevelLooks = {
     redtide(r, z) {
       const fade = Math.min(1, z.life * 1.6), size = z.r / 55;
       r.things.put(r.atlas.extra.redPool!, z.x, z.y, z.x, size, size, 0xffffff, 0.62 * fade);
-      for (let i = 0; i < 3; i++) { const k = (r.time * 0.45 + i / 3) % 1; r.things.put(r.atlas.ring, z.x, z.y, 0, (k * z.r) / 50, undefined, 0xff6a80, 0.5 * (1 - k) * fade); }
+      for (let i = 0; i < 3; i++) { const k = (r.time * 0.45 + i / 3) % 1; r.things.put(r.atlas.ring, z.x, z.y, z.x, (k * z.r) / 50, undefined, 0xff6a80, 0.5 * (1 - k) * fade); }
     },
   },
   weapons: {

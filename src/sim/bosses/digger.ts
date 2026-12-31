@@ -9,7 +9,7 @@
  * come up in this round and `zprey` the player it is after below the ground, plus 1. What it has thrown is in sim.clods. Below the
  * ground `zrise` is BURIED: whoever is not out of the ground yet can neither be hit nor aimed at, so everything else leaves it alone by itself.
  */
-import { MOST_BLOW, GRAVE, Z_BRUTE, Z_DIGGER, Z_WALKER, isCommon } from '../content';
+import { MOST_BLOW, GRAVE, TRICKS, Z_BRUTE, Z_DIGGER, Z_WALKER, isCommon } from '../content';
 import { reaching } from '../crates';
 import { PLAYER_RADIUS, TICK, angleDiff, visible, type Player, type Sim } from '../sim';
 import { hurtUnit } from '../units';
@@ -158,6 +158,16 @@ function creep(sim: Sim, i: number, prey: Way | null, pace: number): void {
   if ((sim.tick + sim.zid[i]!) % GRAVE.under.rumble === 0) tell(sim, i, 'rumble');
 }
 
+/** When it is hard, earth flies all around where it breaks out. Whoever has kept away has to look where it comes down. */
+function scatter(sim: Sim, x: number, y: number, damage: number): void {
+  const { loads, away, damage: share } = TRICKS.grave, turn = sim.rng.range(0, Math.PI * 2);
+  for (let n = 0; n < loads; n++) {
+    const a = turn + (n / loads) * Math.PI * 2;
+    sim.map.collide(x + Math.cos(a) * away, y + Math.sin(a) * away, 10);
+    sim.clods.push({ x: sim.map.ox, y: sim.map.oy, fx: x, fy: y, t: GRAVE.toss.seconds, damage: share * damage });
+  }
+}
+
 function comeUp(sim: Sim, i: number, damage: number): void {
   const { radius, push, damage: share, units } = GRAVE.up, x = sim.zx[i]!, y = sim.zy[i]!;
   const { times, chance, hurt, longer, seconds } = GRAVE.again, dives = ++sim.zdives[i]!, more = dives < times && sim.rng.next() < (sim.zhp[i]! < sim.zmax[i]! / 2 ? hurt : chance);
@@ -165,6 +175,7 @@ function comeUp(sim: Sim, i: number, damage: number): void {
   begin(sim, i, more ? DIGS.burst : DIGS.stuck, more ? seconds : GRAVE.stuck.seconds + longer * (dives - 1));
   sim.zrise[i] = 0;
   tell(sim, i, 'up');
+  if (sim.rules.trick) scatter(sim, x, y, damage);
   for (const p of sim.players) if (reaching(p) && Math.hypot(p.x - x, p.y - y) < radius + PLAYER_RADIUS) sim.hurtPlayer(p, share * damage, x, y, -1, { push, most: MOST_BLOW.boss });
   for (const u of sim.units) if (u.hp > 0 && Math.hypot(u.x - x, u.y - y) < radius) hurtUnit(sim, u, u.max * units);
 }

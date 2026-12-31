@@ -2,7 +2,7 @@
 import { levels } from './levels/en';
 import type { BotSkill } from '../sim/bot';
 import type { Action } from '../controls';
-import type { AbilityId, CharacterId, Feat, Feed, ItemId, OmenId, PassiveId, Stats, WeaponId } from '../sim/content';
+import type { AbilityId, CharacterId, Difficulty, Feat, Feed, ItemId, OmenId, PassiveId, Stats, WeaponId } from '../sim/content';
 
 interface Described { name: string; desc: string }
 /** short: one sentence for the card of a character, at most 60 characters */
@@ -458,6 +458,12 @@ export const en = {
     best: (wave: number) => `Personal best: wave ${wave}`, goal: (waves: number) => `all ${waves} waves survived`,
     language: 'Language',
   },
+  /** How hard a run is: its name, and what that means in one short line */
+  difficulty: {
+    title: 'Difficulty',
+    names: { easy: 'Easy', medium: 'Medium', hard: 'Hard' } as Record<Difficulty, string>,
+    means: { easy: 'Fewer zombies, more coins.', medium: 'Just right for most people.', hard: 'More zombies, meaner bosses.' } as Record<Difficulty, string>,
+  },
   setup: {
     different: 'Different from normal',
     title: 'Who is playing?',
@@ -479,7 +485,7 @@ export const en = {
     change: 'change this bot',
     back: 'back to you',
     joinInstead: 'joins instead',
-    summary: (friendlyFire: string) => `Friendly fire ${friendlyFire}. Whoever created the game chooses that and the bots.`,
+    summary: (difficulty: string, friendlyFire: string) => `Difficulty: ${difficulty}. Friendly fire ${friendlyFire}. Whoever created the game chooses that and the bots.`,
   },
   keys: {
     move: 'Move', aim: 'Aim', menu: 'Menu', leftStick: 'Left stick', rightStick: 'Right stick', mouse: 'Mouse',

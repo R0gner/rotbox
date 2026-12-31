@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { quantizeInput } from '../../src/net/protocol';
 import { AutoAim } from '../../src/sim/autoaim';
 import { botInput, botShop } from '../../src/sim/bot';
-import { ITEMS, OFFERS, STRAFE_SLOW, WEAPONS, Z_BOSS, Z_WALKER, coinShare, waveCount, weaponAt, type WeaponDef } from '../../src/sim/content';
+import { ITEMS, OFFERS, STRAFE_SLOW, WEAPONS, Z_BOSS, Z_WALKER, coinShare, RULES, early, waveCount, weaponAt, type WeaponDef } from '../../src/sim/content';
 import { COLS, GameMap, ROWS, TILE } from '../../src/sim/map';
 import { Rng } from '../../src/sim/rng';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, Sim, type PlayerInput } from '../../src/sim/sim';
@@ -63,11 +63,11 @@ describe('Controls and combat', () => {
   });
 
   it('the pistol kills a walker and pays every player', () => {
-    const s = lab(2), p = s.players[0]!;
+    const s = lab(2), p = s.players[0]!, share = coinShare(2, s.wave) / early(RULES.medium, 'count', s.wave);
     s.spawnZombie(Z_WALKER, p.x + 150, p.y, 0);
     for (let i = 0; i < 200; i++) s.step([{ mx: i < 60 ? 0.3 : 1, my: 0, buttons: BTN_PRIMARY }, idle]);
     expect(p.kills).toBe(1);
-    expect(s.players.map((q) => q.money)).toEqual([1.12 * coinShare(2, s.wave), 1.12 * coinShare(2, s.wave)]); // with the passive of the all-rounder
+    expect(s.players.map((q) => q.money)).toEqual([expect.closeTo(1.12 * share), expect.closeTo(1.12 * share)]); // with the passive of the all-rounder
   });
 
   it('melee hits in front, not behind', () => {
