@@ -10,13 +10,15 @@
 #band span { display: block; font-size: var(--large); font-weight: 700; line-height: 1.25; }
 [data-screen=game] #band.go div { animation: band-words 1.55s both; }
 /* After a boss, and after the last wave. Higher up, there is still something to pick up. */
-#band.large { top: 12%; }
-[data-screen=game] #band.large { animation-duration: 2.1s; } [data-screen=game] #band.large div { padding-block: var(--s4) var(--s4-5); animation-duration: 2.1s; }
-#band.large b { font-size: clamp(36px, 7vw, 104px); } #band.large span { font-size: var(--title); }
+#band.large { top: 14%; } #band.large.low { top: auto; bottom: 18%; }
+[data-screen=game] #band.large { animation-duration: 1.8s; } [data-screen=game] #band.large div { padding-block: var(--s2) var(--s3); animation-duration: 1.8s; }
+#band.large b { font-size: clamp(32px, 5.8vw, 88px); }
+/* Whoever is behind it is seen, as with the blocks of the players */
+#band { transition: opacity .12s; } #band.behind { opacity: .25 !important; }
 @keyframes band { 0% { transform: translateX(-100%); } 12% { transform: none; } 88% { transform: none; } 100% { transform: translateX(100%); } }
 /* The words are quicker than the band, slow while they are read, and gone before it */
 @keyframes band-words { 0% { transform: translateX(-60vw); } 16% { transform: translateX(-2.2vw); animation-timing-function: linear; } 80% { transform: translateX(2.2vw); animation-timing-function: ease-in; } 100% { transform: translateX(60vw); } }
-.touchplay #band, .touchplay #band.large { top: 24%; }
+.touchplay #band { top: 24%; } .touchplay #band.large:not(.low) { top: 15%; }
 
 /* ── The panels ── */
 /* The ground fades, so the field is seen between the panels as long as they move */

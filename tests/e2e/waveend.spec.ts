@@ -76,3 +76,23 @@ test('reduced motion: no whirl, the shop is just there', async ({ page }) => {
   await phase(page).toBe('shop');
   await expect(page.locator('body')).not.toHaveClass(/shop-in/);
 });
+
+for (const [where, y] of [['in the middle', 800], ['at the upper edge', 60]] as const) for (const size of [{ width: 1280, height: 720 }, { width: 915, height: 412 }])
+  test(`after a boss nobody is lost behind the large band, ${where} at ${size.width} x ${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await startRun(page);
+    const seen = await page.evaluate(async (top) => {
+      const r = (window as any).__ROTBOX__, s = r.sim, p = s.players[0], frame = () => new Promise(requestAnimationFrame), band = document.getElementById('band')!;
+      s.wave = 5; s.arrivals = []; s.loot = 0; s.barrels = []; s.map.solid.fill(0); s.zn = 0; s.bossPending = 0; s.spawnStep = () => {}; s.toSpawn = 1e6;
+      s.coins.push({ id: 900, x: 1900, y: 1100, px: 1900, py: 1100, vx: 0, vy: 0, value: 2, age: 1, pull: false });
+      const stay = () => { p.x = p.px = 1200; p.y = p.py = top; };
+      // The camera has to get there first
+      for (let from = performance.now(); performance.now() - from < 1500;) { stay(); await frame(); }
+      s.toSpawn = 0;
+      while (!band.classList.contains('large')) { stay(); await frame(); }
+      const gone = () => { const at = r.at(0), t = band.offsetTop; return at.y + at.r > t && at.y - at.r < t + band.offsetHeight; };
+      return { hidden: gone(), low: band.classList.contains('low') };
+    }, y);
+    expect(seen.hidden).toBe(false);
+    if (y < 100) expect(seen.low).toBe(true);
+  });

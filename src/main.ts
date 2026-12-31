@@ -1771,7 +1771,7 @@ async function boot(): Promise<void> {
 
   /** The last wave after which there was time to collect: its end has been announced already */
   let claimed = 0;
-  const waveEnd = new WaveEnd({ spot: (x, y, r) => renderer.spot(x, y, r), coinSound: (rate) => sound.ui('gather', rate), panelSound: (rate) => sound.ui('panels', rate) });
+  const waveEnd = new WaveEnd({ spot: (x, y, r) => renderer.spot(x, y, r), people: ownSpots, coinSound: (rate) => sound.ui('gather', rate), panelSound: (rate) => sound.ui('panels', rate) });
   /** Passes game events on to graphics, sound, rumble and banners. */
   function react(events: readonly GameEvent[]): void {
     if (!events.length) return;
@@ -2042,14 +2042,15 @@ async function boot(): Promise<void> {
   }
   /** Whoever is played here, bosses, and what somebody wants to fetch must be seen, also behind the displays */
   const behind = new Behind([document.getElementById('players')!, document.getElementById('bosses')!]);
+  function ownSpots(): Spot[] { return locals().flatMap(({ pid }) => { const at = renderer.onScreen(pid); return at && sim.players[pid]?.alive ? [at] : []; }); }
   function letThrough(ms: number): void {
-    const spots: Spot[] = [];
+    const spots: Spot[] = mode === 'game' ? ownSpots() : [];
     if (mode === 'game') {
-      for (const { pid } of locals()) { const at = renderer.onScreen(pid); if (at && sim.players[pid]?.alive) spots.push(at); }
       for (let i = 0; i < sim.zn; i++) if (isBoss(sim.ztype[i]!) && sim.zhp[i]! > 0) spots.push(renderer.spot(sim.zx[i]!, sim.zy[i]!, ZOMBIES[sim.ztype[i]!]!.radius));
       for (const { x, y } of [...sim.crates, ...sim.finds, ...sim.trophies]) spots.push(renderer.spot(x, y, 20));
     }
     behind.update(spots, ms);
+    waveEnd.letThrough(spots, ms);
   }
   /** The two behind the menus belong into the middle of what a menu leaves free. One that covers everything leaves nothing: then they are in the middle of it. */
   const beside = { left: 0, closer: CLOSER, at: -1e9 };

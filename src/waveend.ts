@@ -3,6 +3,7 @@
  * whoever they belong to while its panels come in from the edges. Only how it looks: the rules have done all of it already, and nobody
  * waits for it. The ring of light is in render/looks/waveend.ts, where the coins are at which moment in whirl.ts, how the panels move in look/waveend.css.
  */
+import { Fade, type Spot } from './behind';
 import { purse } from './purse';
 import type { Coin } from './sim/coins';
 import type { Sim } from './sim/sim';
@@ -26,12 +27,19 @@ const STREAK = [[0.09, 0.2], [0.045, 0.4]] as const;
 const PICTURES = 130;
 const tailsFor = (many: number): number => Math.max(1, Math.min(TAIL.length, Math.floor(PICTURES / Math.max(1, many)) - 1));
 
+/** Whoever is closer to the band than this, as a part of the window, would soon be behind it */
+const NEAR = 0.035;
+/** Where the low one ends, as a part of the window: above the blocks of the players */
+const LOW = 0.82;
+
 interface Flying { from: Point; seed: number; rises: number; there: boolean }
 interface Stream { from: Point; to: Point | null; pid: number; starts: number; there: boolean }
 /** What it needs of the page */
 export interface Around {
   /** A place of the field in the window, r: how large something of this size is there */
   spot: (x: number, y: number, r: number) => Point & { r: number };
+  /** Whoever is played here, in the window */
+  people: () => readonly Spot[];
   coinSound: (rate: number) => void;
   panelSound: (rate: number) => void;
 }
@@ -69,6 +77,8 @@ export class WaveEnd {
   /** Since when the shop is open, in ms, and whether its columns have been told where to come from */
   private openedAt = -Infinity;
   private leavesAt = 0;
+  private area = { l: 0, t: 0, r: 0, b: 0 };
+  private readonly fade = new Fade();
 
   constructor(private readonly around: Around) {}
 
@@ -81,8 +91,19 @@ export class WaveEnd {
   say(title: string, sub: string, large: boolean): void {
     this.band.className = '';
     this.band.innerHTML = `<div><b>${title}</b>${sub && `<span>${sub}</span>`}</div>`;
-    void this.band.offsetWidth;
     this.band.className = large ? 'go large' : 'go';
+    this.place(large);
+  }
+  /** The large one comes while everybody still walks around: high up, or low if somebody is there and nobody below */
+  private place(large: boolean): void {
+    const { band } = this, h = band.offsetHeight, people = this.around.people();
+    const room = (top: number) => Math.min(...people.map((p) => Math.max(top - p.y, p.y - top - h) - p.r));
+    if (large && room(band.offsetTop) < innerHeight * NEAR && room(innerHeight * LOW - h) > room(band.offsetTop)) band.classList.add('low');
+    this.area = { l: 0, r: innerWidth, t: band.offsetTop, b: band.offsetTop + h };
+  }
+  /** Once per picture: whoever walks behind it is seen through it. ms: since the last one */
+  letThrough(spots: readonly Spot[], ms: number): void {
+    if (this.band.classList.contains('go')) this.band.classList.toggle('behind', this.fade.step(this.area, spots, ms));
   }
 
   /** The band has been, otherwise it would come once more with the field */
