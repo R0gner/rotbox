@@ -1296,9 +1296,13 @@ export const waveCount = (w: number, players: number) =>
  * everybody in it would be much richer than somebody alone. A wave that is small because of a new kind pays like a usual one.
  */
 export const coinShare = (players: number, w: number): number => curve(PURSE, w) / usualCount(w) / (newKind(w) ? DEBUT.size : 1) / teamSize(players);
-/** Coins, see coins.ts. reach: how far they fly to somebody. rest: share of what still lies there at the end of a wave that comes by itself. fade: seconds until the others are out */
+/**
+ * Coins, see coins.ts. reach: how far they fly to somebody. fly: how fast, in units a second, and how much quicker with every second until `most`.
+ * home: the same for those that come by themselves at the end of a wave. arrives: this close somebody has them. rest: share of what still lies there at the end of a wave that comes by itself. fade: seconds until the others are out
+ */
 export const COINS = {
-  reach: 74, rest: 0.5, fade: 0.7,
+  reach: 74, rest: 0.5, fade: 0.7, arrives: 20,
+  fly: { start: 380, gain: 900, most: 1100 }, home: { start: 980, gain: 2400, most: 2600 },
   /** Share of the full health that all coins of a usual wave give back together. Nobody gets all of them. */
   heal: 0.4,
 };

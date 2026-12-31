@@ -15,6 +15,8 @@ import bite from '../../tests/plays/bite.json';
 import boss from '../../tests/plays/boss.json';
 import bounce from '../../tests/plays/bounce.json';
 import buzzsaw from '../../tests/plays/buzzsaw.json';
+import claim from '../../tests/plays/claim.json';
+import coins from '../../tests/plays/coins.json';
 import crate from '../../tests/plays/crate.json';
 import demo from '../../tests/plays/demo.json';
 import grip from '../../tests/plays/grip.json';
@@ -141,7 +143,7 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { menu, demo, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
+  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
     // It sways a little with the body
