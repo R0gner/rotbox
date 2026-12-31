@@ -20,6 +20,7 @@ const KNOWN: SurfaceException[] = [
   // What is like that with four as well. How the menus look is not decided here.
   { rule: 'scrolls', at: '.slot .exact', limit: 760, reason: 'the details of a character are read with the right stick, with four as well' },
   { rule: 'scrolls', at: '#shop .page', limit: 660, reason: 'the pages of the shop are read with the right stick, with four as well' },
+  { rule: 'scrolls', at: '#shop .peek', limit: 660, reason: 'everything about the selected offer is read with the right stick, the same is in the details with four as well' },
   { rule: 'scrolls', at: '.cards', limit: 1120, reason: 'the test of the controllers is as long as there are controllers, at 1280 x 720 with four as well' },
   { rule: 'cut-off', at: '#shop .page.offers .offer', limit: 40, reason: 'the last offer of a list that scrolls' },
   { rule: 'cut-off', at: '#lobby .share', limit: 12, reason: 'the invitation is two lines in the room of one, with four as well' },

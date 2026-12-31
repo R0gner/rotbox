@@ -10,6 +10,7 @@
 #shopSub { color: var(--quiet); }
 #shopOmens { font-weight: 700; } #shopOmens b { color: var(--worse); }
 #shopNews.long { font-size: var(--small); line-height: 16px; } #shopNews.longest { line-height: 14px; }
+#shopTeam:empty { display: none; }
 #shopTeam { align-self: center; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--s3); padding: 0 var(--s4); font-size: var(--normal); font-weight: 700; }
 #shopTeam span { color: var(--c); } #shopTeam i { margin: 0 4px; color: var(--text); font-style: normal; } #shopTeam i .icon { margin-left: 3px; }
 #shop > .guide { grid-area: 3 / 1 / 4 / -1; padding: 3px var(--s4) 5px; border-top: var(--thick) solid var(--ink); }
@@ -31,7 +32,7 @@
 .health .gauge { grid-column: 1 / -1; }
 .health.off { cursor: default; } .health.off .price { color: var(--quiet); font-weight: 600; }
 .mouse button.health:hover { background: var(--raised); }
-.health.cur { background: linear-gradient(var(--c) 0 0) top / 100% 23px no-repeat; color: var(--on-c); } .health.cur :is(small, .icon) { color: inherit; } .health.cur .price { background: var(--ink); }
+.health.cur { --band: 23px; background: linear-gradient(var(--c) var(--band), var(--surface) var(--band)); color: var(--on-c); } .health.cur :is(small, .icon) { color: inherit; } .health.cur .price { background: var(--ink); }
 .health.cur::after { content: ''; position: absolute; inset: 0; border: var(--heavy) solid var(--c); pointer-events: none; }
 .tabs kbd { min-width: 0; }
 
@@ -53,7 +54,6 @@
 .lock { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--quiet); font-size: var(--normal); cursor: pointer; } .lock .icon { margin: 0; }
 .offer > .lock { position: absolute; right: 0; bottom: 0; width: 28px; height: calc(100% - var(--band)); }
 .lock.on { color: var(--text); } .mouse button.lock:hover { color: var(--text); }
-.col.ready .page.offers, .col.ready .hp { opacity: .55; }
 /* What an item does and what it costs, each half in its own colour. In full, in single words, or only as signs, whatever fits */
 .offer p.glance { display: block; max-height: none; white-space: normal; } .offer p.glance.words { display: none; } .offer p.glance > span { display: inline; } .offer p.glance > span > i { display: inline; }
 .glance i + i, .glance > * + span { margin-left: 7px; } .glance .icon { width: 1.15em; height: 1.15em; margin: -.15em .25em 0 0; } .glance i.lead { margin-right: 7px; color: var(--quiet); } .glance i.lead + i { margin-left: 0; } .glance q { quotes: none; } .glance u { margin-right: .25em; text-decoration: none; }
@@ -66,6 +66,7 @@
   .offer .fit :is(.lead, i:not(.lead) ~ i q) { display: none; }
 }
 @container what (max-width: 217px) { .offer .fit200 :is(.lead, i:not(.lead) ~ i q) { display: none; } }
+@container what (max-width: 206px) { .offer small { display: none; } }
 @container what (max-width: 192px) { .offer .fit175 :is(.lead, i:not(.lead) ~ i q) { display: none; } .offer small { display: none; } }
 @container what (max-width: 172px) { .offer [class=fit] q { display: none; } .offer .fit155 :is(.lead, i:not(.lead) ~ i q) { display: none; } }
 @container what (max-width: 157px) { .offer .words :is(q, .lead) { display: none; } .offer .words .icon { margin-right: 1px; } .offer .words i + i { margin-left: 4px; } }
@@ -214,32 +215,40 @@
 /* ── Narrow columns ── */
 @container col (max-width: 480px) { .peek .pair u { display: none; } }
 @container col (max-width: 420px) { .about .pairs:has(.head) { grid-template-columns: minmax(0, 1fr) fit-content(16%) fit-content(17%) fit-content(26%); column-gap: var(--s2); } }
-@container col (max-width: 420px) { .deal { --lock: 52px; --details: 98px; } .deal.worded { --lock: 62px; --details: 106px; } .deal .also { display: none; } .deal [data-lock] span { display: none; } .deal [data-lock] .icon { display: block; } }
+@container col (max-width: 420px) { .deal { --lock: 52px; --details: 108px; } .deal.worded { --lock: 62px; --details: 106px; } .deal .also { display: none; } .deal [data-lock] span { display: none; } .deal [data-lock] .icon { display: block; } }
 /* Half a column is as narrow as a small one */
 @container col (max-width: 900px) { .wide .deal { --lock: 52px; --details: 98px; } .wide .deal.worded { --lock: 78px; --details: 94px; } .wide .deal .also, .wide .deal [data-lock] span { display: none; } .wide .deal [data-lock] .icon { display: block; } .wide .foot .btn { gap: 5px; font-size: var(--small); } }
 @container col (max-width: 330px) {
   .foot { gap: var(--s1); padding-inline: var(--s1); } .foot .btn { gap: 5px; padding-inline: 3px; font-size: var(--small); }
   .deal { padding-inline: var(--s1); } .tabs button { padding: 0 2px; }
 }
-/* Nobody can lock anything of the gear, its words get that room */
-.deal:has(> span:nth-child(2):empty) { --lock: 0px; }
-@container col (max-width: 200px) { .deal { --lock: 42px; --details: 46px; gap: 2px; } .deal [data-details] span { display: none; } .deal > * { gap: 2px; font-size: var(--tiny); } .foot .btn { gap: 3px; font-size: var(--tiny); } }
 @container col (max-width: 300px) { #shopCols:not(.lines) .held { --pic: 21px; column-gap: 1px; padding: 0 1px; .rise { gap: 1px; padding: 0 1px; font-size: var(--small); } .rise .icon { width: 9px; height: 9px; } } #shopCols:not(.lines) .stash { flex-grow: .8; } }
 @container col (max-width: 270px) {
   .foot { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } .foot .btn { gap: 3px; padding-inline: 1px; font-size: var(--tiny); line-height: 1; }
   .lines:not(.wide) .held { grid-template-columns: var(--pic) minmax(0, 1fr) auto; .rise { grid-area: 1 / 3; } .cost { grid-area: 2 / 3; justify-self: end; font-size: var(--small); } .say { grid-area: 2 / 2; } &:not(.open) .say { grid-column: 2 / -1; } }
   .btn.go small, .tabs kbd { display: none; } .tabs button { white-space: normal; } .owner { --face: 34px; gap: 5px; } .owner b { font-size: var(--normal); } .owner > strong { padding: 4px 5px; font-size: var(--normal); }
   .offer { --pic: 38px; } .health { gap: 0 4px; padding-inline: 5px; font-size: var(--small); } .lines .held { --pic: 34px; column-gap: 5px; padding-right: 5px; }
-  .pairs { grid-template-columns: 1fr auto auto; column-gap: 6px; } .pair > :first-child { grid-column: 1 / -1; } .pair > :nth-child(2) { text-align: left; }
-  .line .top { flex-wrap: wrap; gap: 0 6px; } .about { overflow-wrap: anywhere; } .thing > em { --icon: 40px; }
-  .deal { --lock: 42px; --details: 46px; gap: 2px; }
+  .about .pairs, .about .pairs:has(.head) { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 6px; } .pair > :first-child { grid-column: 1 / -1; } .pair.head > :first-child { display: none; } .pair > :nth-child(2) { text-align: left; } .pair > b { white-space: nowrap; } .pair > .whole { white-space: normal; }
+  .line .top { gap: 0 6px; } .line .top b { font-size: var(--small); line-height: 1.1; white-space: normal; } .about { overflow-wrap: break-word; } .thing { gap: var(--s2); } .thing > em { --icon: 36px; } .thing b { font: 800 var(--normal)/1.2 var(--plain); hyphens: auto; } .thing .lock { width: 22px; } .thing .price { float: none; display: block; margin: 0; font-size: var(--normal); }
+  .deal { --lock: 46px; --details: 104px; gap: 2px; } .held .and { display: none; }
+  .offer .what > b, .tabs button { letter-spacing: -.01em; } .tabs button { padding: 0 1px; }
+  .owner b.long { font: 800 var(--small)/1.05 var(--plain); } .owner:has(.long) small { display: none; } .foot .btn > span { white-space: normal; }
+}
+/* Only the key is left of what is said below as well, and nobody can lock anything of the gear */
+@container col (max-width: 230px) {
+  .deal { --lock: 46px; --details: 48px; } .deal:has(> span:nth-child(2):empty) { --lock: 0px; } .deal [data-details] span { display: none; } .deal > * { gap: 2px; font-size: var(--tiny); }
+  .offer .what > b, .tabs button { font-size: var(--small); } .big b { font-size: var(--large); } .pair.head > :last-child { display: none; }
+}
+/* Why nobody can use it stands where it would say what it does */
+@container col (max-width: 420px) {
+  .offer.useless .what > .price { grid-area: 2 / 1 / 3 / -1; justify-self: start; height: auto; margin: 0; padding: 0; background: none; line-height: 1.25; white-space: normal; } .offer.useless p { display: none !important; }
 }
 /* ── Low windows ── */
 @media (max-height: 800px) {
-  [data-screen=shop] #shop { grid-template-rows: 44px minmax(0, 1fr) auto; } #shopNews { font-size: var(--small); line-height: 15px; } #shopNews.longest { font-size: var(--tiny); line-height: 13px; }
+  [data-screen=shop] #shop { grid-template-rows: 44px minmax(0, 1fr) auto; } #shopNews, #shopNews.long { font-size: var(--small); line-height: 14px; } #shopNews.longest { font-size: var(--tiny); line-height: 13px; }
   .col { --line-high: 53px; } .col > header { height: 40px; } .owner { --face: 34px; } .owner b { font-size: var(--normal); }
   .col h4 { height: 18px; line-height: 18px; } .offer { --band: 21px; --pic: 46px; } .offer p { line-height: 15px; max-height: 30px; }
-  .health { grid-template-rows: 18px 9px; padding-block: 1px 3px; } .health.cur { background-size: 100% 19px; } .health .gauge { height: 9px; }
+  .health { grid-template-rows: 18px 9px; padding-block: 1px 3px; } .health.cur { --band: 19px; } .health .gauge { height: 9px; }
   .deal { min-height: 28px; } .foot { height: 40px; padding-bottom: var(--s1); } .tabs { padding-block: 2px; } .tabs button { min-height: 22px; }
   .lines .held { --pic: 36px; --band: 19px; min-height: 36px; grid-template-rows: 18px auto; } .lines .held .what { line-height: 18px; } .lines .held .say { padding-bottom: 4px; line-height: 13px; } .lines .held .rise { height: 16px; font-size: var(--small); } .lines .held .cost { line-height: 16px; } .stash { --icon: 22px; } .stash button { min-width: 28px; height: 28px; }
   .two > div { --icon: 34px; } .swap h3 { margin-bottom: 3px; font-size: var(--normal); } :is(.lose, .gain, .which) { margin-top: var(--s1); }

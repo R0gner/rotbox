@@ -50,6 +50,8 @@ export const changesOf = (mods: Partial<Stats>, said = t) => (Object.entries(mod
 /** of: the chosen name of a player as plain text, empty if there is none. Set by main.ts, which knows who plays. */
 export const names: { of: (pid: number) => string } = { of: () => '' };
 /** What a player is called, as HTML */
+/** From how many letters on a name is written smaller, .long in the sheets */
+export const LONG = 9;
 export const playerName = (pid: number, short = false): string => escape(names.of(pid)) || (short ? t.hud.short(pid + 1) : t.hud.player(pid + 1));
 /** The same, computer players are marked */
 export const name = (p: Player): string => (p.cpu ? `${playerName(p.id)} (${t.hud.bot})` : playerName(p.id));

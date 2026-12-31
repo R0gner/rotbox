@@ -15,6 +15,8 @@
 #parts .col { height: auto; padding-bottom: 3px; max-width: none; display: block; border: 0; background: none; overflow: visible; }
 #parts .col > .btn { min-height: 40px; }
 #parts .col > .pl { max-width: 380px; }
+/* A card with every number needs its room */
+@media (max-width: 1300px) { #parts .entries > section:is([data-part=option], [data-part=table], [data-part=swap]) { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) {
   #parts .entries > section { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2); padding: var(--s2); }
   #parts h3 { grid-column: 1 / -1; }

@@ -47,7 +47,9 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 /* ── Head of a column: who, and how much money ── */
 .owner { --face: 44px; display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: var(--s1) var(--s2) var(--s1) var(--s1); border-bottom: var(--thick) solid var(--ink); background: var(--c); color: var(--on-c); }
 .owner > div { flex: 1; min-width: 0; line-height: 1.1; }
-.owner b { display: block; overflow: hidden; font: 700 var(--large)/1.15 var(--display); overflow-wrap: anywhere; }
+.owner b { display: block; overflow: hidden; font: 700 var(--large)/1.15 var(--display); overflow-wrap: anywhere; hyphens: auto; }
+/* Twelve letters may be as wide as twenty */
+.owner b.long { font-size: var(--normal); line-height: 1.05; }
 .owner small { display: block; font-size: var(--small); font-weight: 600; }
 .owner > strong { flex: none; padding: 5px 8px; border-radius: var(--corner); background: var(--ink); color: var(--coin); font-size: var(--large); line-height: 1; }
 .face { --icon: calc(var(--face) - 6px); flex: none; display: grid; place-items: center; width: var(--face); height: var(--face); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); }
@@ -60,7 +62,8 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .entry small { color: var(--quiet); font-size: var(--small); font-weight: 600; }
 .entry .price { font-size: var(--normal); }
 .mouse .entry:hover { background-color: var(--raised); }
-.entry.cur { background: linear-gradient(var(--c) 0 0) top / 100% var(--band) no-repeat, var(--raised); }
+.entry { --below: var(--raised); }
+.entry.cur { background: linear-gradient(var(--c) var(--band), var(--below) var(--band)); }
 .entry.cur { outline: var(--heavy) solid var(--c); outline-offset: calc(-1 * var(--heavy)); }
 .entry.cur > em { background: var(--c); }
 .entry.cur :is(b, .what small) { color: var(--on-c); }
@@ -71,10 +74,10 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .entry.cur > em { --mark: var(--ink); }
 .r0 { --rare: 1; } .r1 { --rare: 2; } .r2 { --rare: 3; } .r3 { --rare: 4; }
 /* It can be made better now: the whole line says so */
-.entry.open:not(.poor) { background-color: var(--better-row); }
+.entry.open:not(.poor) { --below: var(--better-row); background-color: var(--below); }
 .entry.open:not(.poor) small { color: var(--text); }
-.entry.goes.goes.goes { background-color: var(--worse-row); }
-.entry:is(.sold, .useless) :is(em, p) { opacity: .55; }
+.entry.goes.goes.goes { --below: var(--worse-row); background-color: var(--below); }
+.entry:is(.sold, .useless) em { opacity: .55; } .entry:is(.sold, .useless) p { opacity: .85; }
 
 /* From this level to the next: the sign and the number are only there when it can be had. Filled if there are the coins for it. */
 .rise { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: var(--thick) solid var(--quiet); border-radius: var(--corner); font-weight: 900; line-height: 1.2; }

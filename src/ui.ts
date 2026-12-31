@@ -7,7 +7,7 @@ import { formIcon, nameOf } from './levelwords';
 import { detailPage, overviewPage } from './card';
 import { softEdge } from './focus';
 import { about, type Owner } from './info';
-import { byId, clock, either, fill, key, keys, name, named, num, playerName, roman, roundName, roundWinner, supply, fullSupply, text } from './markup';
+import { byId, clock, either, fill, key, keys, LONG, name, named, num, playerName, roman, roundName, roundWinner, supply, fullSupply, text } from './markup';
 import { creditLines } from './music';
 import type { Osk } from './osk';
 import { CODE_LENGTH } from 'couchgames-sdk/net';
@@ -128,7 +128,7 @@ function reveal(box: HTMLElement, card: Element, fresh: boolean): void {
 const tiered = (name: string, tier: number) => `${name}${tier > 1 ? ` ${roman(tierIn(tier))}` : ''}`;
 /** The block of a player in the HUD, without what changes all the time. l: what the buttons are called, undefined for whoever plays somewhere else. */
 export function playerBlock(p: Player, l: Labels | undefined, touched: boolean, bot: boolean): string {
-  const who = `<b${about('character', p.char, p.id)}>${playerName(p.id, true)}</b>`, face = `<em class="face"><i></i>${icon('character', p.char)}</em>`, bar = `<div class="bar"><span></span><div class="track"><i></i></div></div>`, rush = `<div class="rush" hidden>${icon('ability', 'adrenaline')}<i></i>${icon('ui', 'heart')}</div>`;
+  const who = `<b${playerName(p.id, true).length > LONG ? ' class="long"' : ''}${about('character', p.char, p.id)}>${playerName(p.id, true)}</b>`, face = `<em class="face"><i></i>${icon('character', p.char)}</em>`, bar = `<div class="bar"><span></span><div class="track"><i></i></div></div>`, rush = `<div class="rush" hidden>${icon('ability', 'adrenaline')}<i></i>${icon('ui', 'heart')}</div>`;
   if (!l) return `<div class="pl far" style="--c:${PLAYER_CSS[p.id]}">${rush}${face}<div class="top">${who}<em class="mate"></em>${bar}</div>${bot || p.cpu ? `<small>${p.cpu ? `${t.hud.bot} · ${t.setup.skills[p.cpu]}` : t.hud.bot}</small>` : ''}</div>`;
   const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><em>${picture}</em><i class="cd"></i>${tier > 1 ? `<b class="level">${roman(tierIn(tier))}</b>` : ''}<span>${tiered(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
   // One out of a crate lies in both hands, so it takes both places and both buttons

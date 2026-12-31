@@ -48,6 +48,8 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .pl .face .icon { position: relative; margin: 0; }
 .pl .top { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s2); padding: 3px var(--s2) 6px; }
 .pl .top > b { overflow: hidden; color: var(--c); font: 700 var(--normal)/20px var(--display); text-overflow: ellipsis; white-space: nowrap; }
+/* Twelve letters may be as wide as twenty */
+.pl .top > b.long { font: 800 var(--small)/20px var(--plain); letter-spacing: -.01em; }
 .pl u { grid-area: 1 / 2; color: var(--coin); font-size: var(--large); font-weight: 800; line-height: 20px; text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pl u i { font-style: normal; } .pl u .icon { width: 1em; height: 1em; margin: -.15em 0 0 .25em; }
 .pl .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s2); }
@@ -113,6 +115,8 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
   .pl:not(.far) { .top > b { grid-column: 1 / -1; } u { grid-area: 2 / 2; align-self: start; font-size: var(--normal); line-height: 24px; } .bar { grid-area: 2 / 1 / 3 / -1; flex-wrap: wrap; row-gap: 0; } .bar > span { min-width: 0; line-height: 24px; } .bar > span b { font-size: var(--title); line-height: 24px; } .track { flex-basis: 100%; height: 10px; } }
   .cell .level, .cell .ammo, .cell .left { font-size: var(--small); } .cell .level { left: 3px; } .cell .ammo, .cell .left { right: 3px; }
 }
+/* Six at 1280 pixels: every number stays, only smaller */
+@container panel (max-width: 215px) { .pl:not(.far) { u { font-size: var(--tiny); } u i { letter-spacing: -.02em; } .bar > span { font-size: var(--tiny); } .bar > span b { font-size: var(--large); } } }
 @container cells (max-width: 250px) { .cell em { --icon: 36px; } .cell kbd { padding: 0 .2em .1em; font-size: var(--small); } }
 /* A low window belongs to the field */
 @media (max-height: 640px) {

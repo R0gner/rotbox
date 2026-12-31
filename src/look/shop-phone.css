@@ -56,8 +56,8 @@
   .touch #shop .col.detail:only-child > .tabs { display: none; } .touch #shop .col.detail:only-child > .steps { grid-area: 3 / 2; } .touch #shop .steps button { align-self: stretch; }
   .touch #shop:has(.col:only-child) #shopTitle { position: absolute; z-index: 1; top: var(--edge-t); right: calc(var(--edge-r) + 56px); width: calc(var(--side) - 56px); padding: 0; overflow: hidden; font-size: var(--normal); line-height: calc(var(--row) - 25px); white-space: nowrap; text-overflow: ellipsis; }
   /* The notice and who is ready: below the offers, which never move */
-  .touch #shop:has(.col:only-child) :is(#shopNews, #shopTeam) { position: absolute; z-index: 1; left: var(--edge-l); right: calc(var(--edge-r) + var(--side) + 8px); bottom: calc(var(--edge-b) + var(--row) + 8px); height: 30px; padding: 0; overflow: hidden auto; flex-wrap: nowrap; justify-content: flex-start; }
-  .touch #shop:has(#shopOmens:not(:empty)) { --strip: 32px; } .touch #shop:has(#shopTeam:not(:empty)) { --strip: 17px; } .touch #shop:has(#shopTeam:not(:empty)):has(#shopOmens:not(:empty)) { --strip: 32px; }
+  .touch #shop:has(.col:only-child) :is(#shopNews, #shopTeam) { grid-area: auto; position: absolute; z-index: 1; max-height: none; left: var(--edge-l); right: calc(var(--edge-r) + var(--side) + 8px); bottom: calc(var(--edge-b) + var(--row) + 8px); height: 30px; padding: 0; overflow: hidden auto; flex-wrap: nowrap; justify-content: flex-start; }
+  /* Always there, so that no notice moves anything */ .touch #shop { --strip: 32px; }
   .touch #shop:has(.col:only-child) #shopNews:has(#shopOmens:empty), .touch #shop #shopNews.none { display: none; }
   .touch #shop:has(#shopTeam:not(:empty)) :is(#shopNews, #shopTeam) { height: 15px !important; line-height: 15px; font-size: var(--small); } .touch #shop:has(#shopTeam:not(:empty)) #shopNews { margin-bottom: 16px; }
   .touch #shop:has(.col:only-child):not(:has(.page.offers)) :is(#shopNews, #shopTeam) { display: none; }
@@ -85,3 +85,5 @@
   .two > div { --icon: 30px; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 0 8px; text-align: left; } .two em { grid-row: 1 / 4; } .two > div small:not(.note) { display: none; }
 }
 @media (max-height: 350px) { .touch .forms-two canvas { aspect-ratio: 3.4; } .touch .forms-two.exact .option { gap: 1px; padding: 3px 8px; font-size: var(--tiny); } .touch .forms-two.exact .option > b { font-size: var(--normal); } .touch .forms-two .pairs { line-height: 1.15; row-gap: 0; } }
+/* As large as the line where a phone has the room, and a third row of words */
+@media (min-height: 390px) and (max-height: 520px) and (min-width: 860px) { .touch #shop .col:only-child .offer { --pic: 62px; } .touch #shop .col:only-child .offer p { max-height: 45px; } }

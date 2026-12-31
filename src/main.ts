@@ -1236,8 +1236,8 @@ async function boot(): Promise<void> {
       case 'dev': return [
         [t.dev.lab, withPlayer(() => startLab())],
         openListening,
-        openParts,
         openCatalogue,
+        openParts,
         [`${t.menu.fps}: ${onOff(showFps)}`, toggleFps],
         [`${t.menu.ping}: ${onOff(showPing)}`, togglePing],
         [t.settings.back, closeDev],
