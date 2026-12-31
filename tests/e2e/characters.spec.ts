@@ -344,7 +344,9 @@ test('the details scroll with keyboard, wheel and controller, each on its own ca
   await press(page, 0, 11);
   await expect(card(0).locator('.scrolls')).toHaveText('Page up Page down Scroll');
   await expect(card(1).locator('.scrolls')).toHaveText('Right stick Scroll');
-  await expect(card(1).locator('.scrolls')).toBeVisible();
+  // The line of the page says it as well, so the card with the controller does not say it twice
+  await expect(card(1).locator('.scrolls')).toBeHidden();
+  await expect(page.locator('#setup .guide')).toContainText('Scroll');
 
   const entry = await page.locator('#setupList .cur').textContent();
   // Held until it is far enough: how far a while takes it depends on the machine

@@ -51,6 +51,9 @@
 .offer .what > b { grid-column: 1; } .offer .what > small { grid-column: 2; } .offer .what > strong { grid-column: 3; }
 /* The box of ink is only seen on the colour of the player, but its room is always there: nothing moves while somebody goes through the lines */
 .offer .what > .price { height: 19px; margin-right: calc(-1 * var(--s1)); padding: 0 var(--s1-5); line-height: 19px; }
+/* Next to a long name there may be no room for what is missing: then it wraps out of sight, above the price */
+.offer.poor .what { grid-template-columns: auto minmax(0, 1fr) minmax(min-content, max-content); }
+.offer.poor .what > .price { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: flex-end; column-gap: var(--s1); overflow: hidden; }
 .offer.sold .price, .offer.useless .price { color: var(--quiet); font-size: var(--small); }
 .offer p { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--s2); max-height: 34px; margin-right: var(--s4); overflow: hidden; font-size: var(--small); font-weight: 700; line-height: 17px; }
 .offer p i { font-style: normal; } .offer p > span { max-width: 100%; } .offer p > span > i { display: block; overflow: hidden; text-overflow: ellipsis; }

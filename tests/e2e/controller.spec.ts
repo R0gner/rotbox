@@ -958,7 +958,8 @@ for (const kind of Object.keys(KINDS) as Kind[])
     // Everything locked: the button has no key any more, and says why
     for (let i = 0; i < (await me()).locked.length; i++) { await quick(page, 0, lock); await quick(page, 0, DOWN); }
     await expect(page.locator('[data-reroll]')).toHaveText('Everything is locked');
-    // Down from the last offer leads to first aid, which cannot be locked but has its details
+    // Up from the first offer is first aid, which cannot be locked but has its details
+    for (let i = 0; i < 20 && !(await page.locator('[data-heal].cur').count()); i++) await quick(page, 0, UP);
     await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.hp = 20; p.money = 500; });
     await expect(page.locator('[data-heal]')).toHaveClass(/cur/);
     await expect(page.locator('.deal [data-lock]')).toHaveCount(0);

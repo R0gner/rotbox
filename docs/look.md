@@ -52,7 +52,7 @@ keep their colours for the red and the green player as well. What is pressed goe
 
 Yellow is only a price that can be paid right now. Every other one is red, and never by its colour alone: what is missing stands in front of it ("12 short"),
 the picture is half as strong and the name is grey. So it is with offers, first aid, new offers and the next level in the gear, which says in words what is missing.
-In a narrow column only the price is left, then the line above the buttons says how many coins are missing for what is selected. All of it is `.poor` in
+Where there is no room for it next to a long name only the price is left, and the line above the buttons says how many coins are missing for what is selected. All of it is `.poor` in
 `src/look/parts.css` and `priceFor()` in `src/markup.ts`, and it is worked out again for every picture, so it changes together with the coins.
 
 ## The way through the shop
