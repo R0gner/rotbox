@@ -6,7 +6,7 @@
 
 /* ── A key, as it is on the controller ── */
 kbd {
-  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--s0);
   min-width: 1.75em; height: 1.65em; padding: 0 .35em .12em;
   border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--cap); box-shadow: inset 0 -2px 0 var(--cap-edge); color: var(--ink);
   font: 800 var(--small)/1 var(--plain); white-space: nowrap; vertical-align: middle;
@@ -22,13 +22,13 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 
 /* ── Button ── */
 .btn {
-  position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--s2); overflow: hidden; padding: 0 var(--s2) 3px;
+  position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--s2); overflow: hidden; padding: 0 var(--s2) var(--s0);
   border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); box-shadow: inset 0 -3px 0 var(--button-edge); color: var(--text);
   font: 800 var(--normal)/1.1 var(--plain); cursor: pointer; transition: transform var(--quick);
 }
 .btn > b { white-space: nowrap; }
 .btn.go { background: var(--better-fill); box-shadow: inset 0 -3px 0 var(--better-edge); color: var(--ink); }
-.btn.go .coins { padding: 2px 6px; border-radius: var(--corner); background: var(--ink); }
+.btn.go .coins { padding: var(--s0) var(--s1-5); border-radius: var(--corner); background: var(--ink); }
 .btn.go small { font-size: var(--small); font-weight: 600; }
 .btn.cur { outline: var(--heavy) solid var(--text); outline-offset: 0; }
 .btn:is(:active, .down) { transform: var(--pressed); }
@@ -51,7 +51,7 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 /* Twelve letters may be as wide as twenty */
 .owner b.long { font-size: var(--normal); line-height: 1.05; }
 .owner small { display: block; font-size: var(--small); font-weight: 600; }
-.owner > strong { flex: none; padding: 5px 8px; border-radius: var(--corner); background: var(--ink); color: var(--coin); font-size: var(--large); line-height: 1; }
+.owner > strong { flex: none; padding: var(--s1) var(--s2); border-radius: var(--corner); background: var(--ink); color: var(--coin); font-size: var(--large); line-height: 1; }
 .face { --icon: calc(var(--face) - 6px); flex: none; display: grid; place-items: center; width: var(--face); height: var(--face); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); }
 
 /* ── Line of a list ── */
@@ -80,7 +80,7 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .entry:is(.sold, .useless) em { opacity: .55; } .entry:is(.sold, .useless) p { opacity: .85; }
 
 /* From this level to the next: the sign and the number are only there when it can be had. Filled if there are the coins for it. */
-.rise { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: var(--thick) solid var(--quiet); border-radius: var(--corner); font-weight: 900; line-height: 1.2; }
+.rise { display: inline-flex; align-items: center; gap: var(--s0); padding: 0 var(--s1); border: var(--thick) solid var(--quiet); border-radius: var(--corner); font-weight: 900; line-height: 1.2; }
 .rise .icon { width: max(9px, .7em); height: max(9px, .7em); margin: 0; }
 .open:not(.poor) > .rise { border-color: var(--better-fill); background: var(--better-fill); color: var(--ink); }
 
@@ -90,7 +90,7 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .pos { color: var(--better); } .neg { color: var(--worse); } .dim { color: var(--quiet); }
 
 /* ── Bar with a number: always exact ── */
-.gauge { position: relative; display: block; height: 12px; overflow: hidden; border: var(--thick) solid var(--ink); border-radius: 3px; background: var(--life-gone); }
+.gauge { position: relative; display: block; height: 12px; overflow: hidden; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--life-gone); }
 .gauge i { position: absolute; inset: 0; background: var(--life); transform-origin: left; }
 .gauge i.then { background: var(--heal); }
 .gauge.own i { background: var(--c); }
@@ -127,7 +127,7 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 
 /* ── A table of values: what it is, now, then, and by how much. All lines share the columns. ── */
 .pairs { display: grid; grid-template-columns: minmax(34%, 1fr) auto auto auto; column-gap: var(--s3); font-size: var(--small); font-variant-numeric: tabular-nums; }
-.pair { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 2px 0; border-bottom: var(--thin) solid var(--line); }
+.pair { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: var(--s0) 0; border-bottom: var(--thin) solid var(--line); }
 .pair > :first-child .icon { margin-right: .4em; }
 .pair > :not(:first-child) { text-align: right; } .pair > .whole { grid-column: 2 / -1; }
 /* Long words use the room of the numbers, but never make their columns wider */

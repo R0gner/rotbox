@@ -17,7 +17,7 @@ body:not(.touch) .tap-only, .touch .keys-only { display: none !important; }
 /* Only contents inside of menus scroll, never a whole screen. This is the one look of all scrollbars, always with a gap to what is next to them. */
 .list, .slots, .exact, .page, .entries, .cards, #lab, #overText, #fail pre { overflow: hidden auto; overscroll-behavior: contain; }
 ::-webkit-scrollbar { width: 11px; height: 11px; background: none; }
-::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--line) content-box; }
+::-webkit-scrollbar-thumb { border: var(--heavy) solid transparent; border-radius: var(--corner-large); background: var(--line) content-box; }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--quiet); }
 ::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; } }
@@ -36,10 +36,10 @@ h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1; }
 h2 { font-size: var(--head); }
 
 /* ── Screens ── */
-.screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); padding: 20px; background: var(--ground); overflow: clip; }
+.screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); padding: var(--s4-5); background: var(--ground); overflow: clip; }
 [data-screen=title] #title, [data-screen=setup] #setup, [data-screen=online] #online, [data-screen=dev] #dev, [data-screen=code] #code, [data-screen=connecting] #connecting, [data-screen=lobby] #lobby, [data-screen=shop] #shop, [data-screen=pause] #pause, [data-screen=settings] #settings, [data-screen=graphics] #graphics, [data-screen=sound] #sound, [data-screen=steering] #steering, [data-screen=controls] #controls, [data-screen=touch] #touch, [data-screen=arrange] #arrange, [data-screen=over] #over, [data-screen=ask] #ask { display: flex; }
 #hud { visibility: hidden; }
-/* A menu covers what stands at the left, so nothing of the HUD is seen next to one */
+/* A menu covers what stands at the left, so nothing of the HUD is seen next to one. Only the pause leaves room for it, see hud.css. */
 [data-screen=game] #hud { visibility: visible; }
 /* A menu: the column at the left */
 :root { --side: clamp(440px, 34vw, 680px); }
@@ -50,7 +50,7 @@ h2 { font-size: var(--head); }
 
 /* ── A list of buttons: lines over the whole width of the column ── */
 .list { display: flex; flex-direction: column; width: min(340px, 90vw); border: var(--thick) solid var(--ink); border-radius: var(--corner-large); }
-.list button { flex: none; min-height: 44px; padding: 9px var(--s4); border: 0; border-bottom: var(--thin) solid var(--line); background: var(--surface); font-size: var(--large); font-weight: 700; line-height: 1.25; }
+.list button { flex: none; min-height: 44px; padding: var(--s2) var(--s4); border: 0; border-bottom: var(--thin) solid var(--line); background: var(--surface); font-size: var(--large); font-weight: 700; line-height: 1.25; }
 .list button:last-child { border-bottom: 0; }
 .mouse .list button:hover:not(.cur) { background: var(--raised); }
 .list button.cur { background: var(--c); color: var(--on-c); }
@@ -58,21 +58,21 @@ h2 { font-size: var(--head); }
 .side > .list button { padding-inline: var(--inset); text-align: left; }
 /* What is chosen of two */
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); }
-.modes i { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 3px 0; border-radius: var(--corner); color: var(--quiet); font-style: normal; }
+.modes i { display: flex; align-items: center; justify-content: center; gap: var(--s1-5); padding: var(--s0) 0; border-radius: var(--corner); color: var(--quiet); font-style: normal; }
 .modes i.on { background: var(--text); color: var(--ink); }
 .cur .modes i { color: var(--on-c); } .cur .modes i.on { background: var(--ink); color: var(--text); }
 
 /* ── Main menu: the name of the game over the whole column, and whom one can be ── */
-#title { gap: clamp(8px, 2.4dvh, 26px); }
+#title { gap: clamp(var(--s2), 2.4dvh, 26px); }
 #title h1 { color: var(--text); font-size: calc((var(--side) - 2 * var(--inset)) * .218); letter-spacing: -.01em; white-space: nowrap; }
 #title h1 span { color: var(--life); }
-#title > .list button { font-size: var(--title); font-family: var(--display); padding-block: 14px; }
+#title > .list button { font-size: var(--title); font-family: var(--display); padding-block: var(--s3); }
 #crew { display: grid; grid-template-columns: repeat(6, 1fr); border-block: var(--thick) solid var(--ink); }
 #crew span { --icon: 86%; display: grid; place-items: end center; aspect-ratio: 1; background: var(--c); } #crew span + span { border-left: var(--thick) solid var(--ink); }
 #crew .icon { height: auto; aspect-ratio: 1; }
 #best { margin-inline: var(--inset); color: var(--text); font-size: var(--large); font-weight: 700; }
 #best small { color: var(--quiet); font-size: var(--normal); }
-@media (max-height: 700px) { #crew { display: none; } #title > .list button { font-size: var(--large); padding-block: 9px; } }
+@media (max-height: 700px) { #crew { display: none; } #title > .list button { font-size: var(--large); padding-block: var(--s2); } }
 /* Not part of the menu: two small buttons in the lower corners of the column, and between them which version this is */
 #titleCorners { position: absolute; left: var(--inset); right: var(--inset); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; pointer-events: none; }
 #titleCorners button { --icon: 24px; min-height: 38px; padding: var(--s1) var(--s3); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); color: var(--text); font-size: var(--normal); font-weight: 700; pointer-events: auto; }
@@ -86,14 +86,14 @@ h2 { font-size: var(--head); }
 .whose:empty { display: none; }
 #soundNote span { display: block; }
 #controls { gap: var(--s3); }
-#controlsList button { display: flex; justify-content: space-between; align-items: center; min-height: 37px; padding-block: 3px; font-size: var(--normal); }
+#controlsList button { display: flex; justify-content: space-between; align-items: center; min-height: 37px; padding-block: var(--s0); font-size: var(--normal); }
 #controlsList em { font-style: normal; font-weight: 800; } #controlsList button:not(.cur) em { color: var(--better); }
 .note { max-width: 640px; color: var(--quiet); font-size: var(--normal); text-align: center; }
 .note:empty, #best:empty { display: none; }
 .note.urgent { color: var(--worse); font-weight: 700; }
 
 /* ── What the buttons of the controller do right now ── */
-.guide { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px var(--s4); color: var(--text); font-size: var(--normal); font-weight: 600; text-align: center; }
+.guide { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s1) var(--s4); color: var(--text); font-size: var(--normal); font-weight: 600; text-align: center; }
 .guide[hidden] { display: none; }
 /* Whoever sees these knows that the controller works */
 .screen:has(.guide:not([hidden])) #padinfo { display: none; }
@@ -107,7 +107,7 @@ h2 { font-size: var(--head); }
 /* ── The keys of the game, only in windows with a lot of room ── */
 .keys { border-collapse: collapse; background: var(--surface); font-size: var(--small); }
 .keys th { color: var(--quiet); font-weight: 600; }
-.keys th, .keys td { padding: 5px 13px; border-bottom: var(--thin) solid var(--line); text-align: center; }
+.keys th, .keys td { padding: var(--s1) var(--s3); border-bottom: var(--thin) solid var(--line); text-align: center; }
 .keys td:first-child { text-align: left; font-weight: 700; }
 
 /* ── The code of a room ── */
@@ -120,7 +120,7 @@ h2 { font-size: var(--head); }
 
 /* ── Above everything: somebody has paused, the countdown, the connection, notices ── */
 #hud { position: fixed; inset: 0; pointer-events: none; }
-#hold { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: 24dvh 20px 0; background: var(--veil); text-align: center; pointer-events: none; }
+#hold { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: var(--s4); padding: 24dvh var(--s4-5) 0; background: var(--veil); text-align: center; pointer-events: none; }
 #hold[hidden] { display: none; }
 #hold h2 { color: var(--c); }
 #hold h2 .icon { width: .75em; height: .75em; margin: -.12em .3em 0 0; }
@@ -135,22 +135,22 @@ h2 { font-size: var(--head); }
 #hold.count :is(b, span, h2), [data-screen=game] > .guide, #thumbs .turn { text-shadow: var(--o, 1px) var(--o, 1px) 0 var(--ink), calc(-1 * var(--o, 1px)) var(--o, 1px) 0 var(--ink), var(--o, 1px) calc(-1 * var(--o, 1px)) 0 var(--ink), calc(-1 * var(--o, 1px)) calc(-1 * var(--o, 1px)) 0 var(--ink); }
 @keyframes count { 0% { opacity: 0; transform: scale(1.6); } 25% { opacity: 1; transform: none; } }
 @keyframes blink { to { opacity: .45; } }
-#netStatus { position: fixed; z-index: 6; top: 84px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 10px 20px; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--worse-row); font-weight: 800; text-align: center; }
+#netStatus { position: fixed; z-index: 6; top: 84px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: var(--s2-5) var(--s4-5); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--worse-row); font-weight: 800; text-align: center; }
 #netStatus[hidden] { display: none; }
 #toasts { position: fixed; z-index: 7; top: var(--toasts, 16px); right: 16px; max-width: calc(100% - 32px); display: flex; flex-direction: column; gap: var(--s2); pointer-events: none; }
-#toasts div { padding: 10px var(--s4); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-weight: 700; animation: toast .25s; }
+#toasts div { padding: var(--s2-5) var(--s4); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-weight: 700; animation: toast .25s; }
 #toasts .bad { background: var(--worse-row); }
 @keyframes toast { from { opacity: 0; transform: translateX(30px); } }
 
 /* ── An explanation next to what it is about ── */
-.info { --icon: 20px; position: fixed; z-index: 8; width: max-content; max-width: min(400px, calc(100vw - 12px)); overflow: hidden; padding: 10px 14px; border: var(--heavy) solid var(--ink); outline: var(--thin) solid var(--quiet); outline-offset: -3px; border-radius: var(--corner-large); background: var(--raised); font-size: var(--normal); line-height: 1.4; pointer-events: none; }
+.info { --icon: 20px; position: fixed; z-index: 8; width: max-content; max-width: min(400px, calc(100vw - 12px)); overflow: hidden; padding: var(--s2-5) var(--s3); border: var(--heavy) solid var(--ink); outline: var(--thin) solid var(--quiet); outline-offset: -3px; border-radius: var(--corner-large); background: var(--raised); font-size: var(--normal); line-height: 1.4; pointer-events: none; }
 .info[hidden] { display: none; }
-.info header { --icon: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; }
+.info header { --icon: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s0) var(--s1-5); }
 .info header b { font-size: var(--large); }
 .info header small, .info dt { color: var(--quiet); }
 .info header kbd { margin-left: auto; }
-.info > * + * { margin-top: 5px; }
-.info dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 14px; }
+.info > * + * { margin-top: var(--s1); }
+.info dl { display: grid; grid-template-columns: auto 1fr; gap: var(--thin) var(--s3); }
 .info dd { text-align: right; font-variant-numeric: tabular-nums; }
 .info ul { list-style: none; padding: 0; }
 .info .mods { display: flex; flex-wrap: wrap; gap: 0 var(--s3); }
@@ -184,24 +184,24 @@ body:is([data-screen=title], [data-screen=online], [data-screen=dev], [data-scre
 .screen > .list, #overText { flex-shrink: 1; min-height: 0; }
 #overList { flex-shrink: 0 !important; }
 /* Notches and rounded corners of phones */
-.screen { padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.screen { padding: max(var(--s4-5), env(safe-area-inset-top)) max(var(--s4-5), env(safe-area-inset-right)) max(var(--s4-5), env(safe-area-inset-bottom)) max(var(--s4-5), env(safe-area-inset-left)); }
 .screen.side { padding-inline: 0; }
 #hud { inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-@media (max-height: 800px) { .list button { padding-block: 7px; } }
-@media (max-height: 760px) { .screen { gap: 11px; } }
+@media (max-height: 800px) { .list button { padding-block: var(--s1-5); } }
+@media (max-height: 760px) { .screen { gap: var(--s2-5); } }
 @media (max-width: 900px) { .keys { display: none; } }
 @media (max-height: 1240px) { #setup .keys { display: none; } }
 /* No room for a field next to the column: it is the whole window */
-@media (max-width: 760px) { :root { --side: 100vw; } .screen.side { border-right: 0; } body:not(.touch) .side > :is(.list.menu, #overText) { margin-right: 6px; } }
+@media (max-width: 760px) { :root { --side: 100vw; } .screen.side { border-right: 0; } body:not(.touch) .side > :is(.list.menu, #overText) { margin-right: var(--s1-5); } }
 @media (max-height: 520px) {
-  .screen { gap: 7px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .screen { gap: var(--s1-5); padding-top: max(var(--s2), env(safe-area-inset-top)); padding-bottom: max(var(--s2), env(safe-area-inset-bottom)); }
   h2, .screen > h2 { font-size: var(--title); }
-  .list button, #controlsList button { min-height: 0; padding-block: 4px; font-size: var(--normal); }
+  .list button, #controlsList button { min-height: 0; padding-block: var(--s1); font-size: var(--normal); }
   .note { font-size: var(--small); line-height: 1.25; }
   #codeBoxes i { width: 64px; height: 78px; font-size: var(--huge); line-height: 72px; }
-  #toasts { gap: 6px; }
-  #toasts div { padding: 5px var(--s3); font-size: var(--small); }
+  #toasts { gap: var(--s1-5); }
+  #toasts div { padding: var(--s1) var(--s3); font-size: var(--small); }
 }
 @media (max-width: 560px) { #codeBoxes i { width: 19vw; } }
-@media (max-height: 700px), (max-width: 560px) { .guide { font-size: var(--small); gap: 2px 10px; } }
+@media (max-height: 700px), (max-width: 560px) { .guide { font-size: var(--small); gap: var(--s0) var(--s2-5); } }
 @media (prefers-reduced-motion: reduce) { #hold b, #toasts div { animation: none; } }

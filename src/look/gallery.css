@@ -12,7 +12,7 @@
 #parts figure:is([data-of=option], [data-of=swap], [data-of=table]) { grid-column: 1 / -1; max-width: 560px; }
 #parts figcaption { color: var(--quiet); font: 600 var(--small)/20px var(--plain); }
 /* A piece of a column without the column */
-#parts .col { height: auto; padding-bottom: 3px; max-width: none; display: block; border: 0; background: none; overflow: visible; }
+#parts .col { height: auto; padding-bottom: var(--s0); max-width: none; display: block; border: 0; background: none; overflow: visible; }
 #parts .col > .btn { min-height: 40px; }
 #parts .col > .pl { max-width: 380px; }
 /* A card with every number needs its room */

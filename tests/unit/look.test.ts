@@ -39,8 +39,27 @@ describe('The basics of the look', () => {
     expect([...used].filter((c) => !list.some(([from, to = from]) => c.codePointAt(0)! >= from! && c.codePointAt(0)! <= to!)), 'Add them in tools/fonts/subset.sh').toEqual([]);
   });
 
-  it('is the only place with values: nothing else in src/look has a colour of its own', () => {
-    const own = readdirSync(join(ROOT, 'src/look')).filter((f) => f.endsWith('.css') && f !== 'basics.css');
-    expect(own.flatMap((f) => [...read(`src/look/${f}`).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/#[\da-f]{3,8}\b(?![^{]*\{)|rgba?\([^)]*\)|font-size: ?\d+px/g)].map((m) => `${f}: ${m[0]}`))).toEqual([]);
+  /** Every other style sheet, without its comments */
+  const others = readdirSync(join(ROOT, 'src'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css') && f !== join('look', 'basics.css'))
+    .map((f) => ({ name: f, css: read(`src/${f}`).replace(/\/\*[\s\S]*?\*\//g, '') }));
+  const found = (what: RegExp) => others.flatMap(({ name, css }) => [...css.matchAll(what)].map((m) => `${name}: ${m[0]}`));
+
+  it('is the only place with values: no other style sheet has a colour or a size of letters of its own', () => {
+    expect(others.filter(({ name }) => !name.startsWith('look')), 'style sheets live in src/look').toEqual([]);
+    expect(found(/#[\da-f]{3,8}\b(?![^{]*\{)|\b(?:rgb|hsl|oklch|oklab)a?\([^)]*\)|(?<![\w-])(?:white|black)(?![\w-])/g)).toEqual([]);
+    // clamp() and the like may name their limits, they follow the window
+    expect(found(/font-size: ?[\d.]+(?:px|rem|pt)|font: [^;}(]*?\d+px/g)).toEqual([]);
+  });
+
+  it('is the only place with spaces, lines and corners', () => {
+    // From 26 px on it is room that is kept free for something, no space between two things
+    const spaces = found(/(?<![\w-])(?:padding|margin|gap|row-gap|column-gap)(?:-[a-z]+)*: ?[^;}]+/g);
+    expect(spaces.filter((s) => [...s.matchAll(/(?<![\w.])(\d*\.?\d+)px/g)].some((m) => +m[1]! > 0 && +m[1]! < 26))).toEqual([]);
+    expect(found(/border-radius: ?[^;}]*\dpx/g)).toEqual([]);
+    expect(found(/(?<![\w-])(?:border(?:-(?:top|right|bottom|left|block|inline))?(?:-width)?|outline(?:-width)?): ?[\d.]+px/g)).toEqual([]);
+  });
+
+  it('has no stripes, glows, glass or gradients as decoration', () => {
+    expect(found(/backdrop-filter|filter: ?(?:blur|drop-shadow)|border-(?:left|right)(?:-width)?: ?(?:[4-9]|\d\d)px/g)).toEqual([]);
   });
 });

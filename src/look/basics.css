@@ -37,8 +37,8 @@
 
   /* Letters. small is the smallest there is: 13 px, on a phone and in a low window 12 */
   --tiny: 12px; --small: 13px; --normal: 15px; --large: 18px; --title: 24px; --head: 34px; --huge: 60px;
-  /* Spaces */
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
+  /* Spaces, and what lies between two steps */
+  --s0: 2px; --s1: 4px; --s1-5: 6px; --s2: 8px; --s2-5: 10px; --s3: 12px; --s4: 16px; --s4-5: 20px; --s5: 24px;
   /* Lines: between entries, around what is drawn, around what is selected */
   --thin: 1px; --thick: 2px; --heavy: 3px;
   --corner: 4px; --corner-large: 8px;

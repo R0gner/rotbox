@@ -18,10 +18,10 @@
 :is(#thumbs, #arrange) .thumb .cd { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent calc((1 - var(--left, 0)) * 360deg), var(--veil) 0); }
 :is(#thumbs, #arrange) .thumb:not(.waits) .cd { display: none; }
 :is(#thumbs, #arrange) .thumb .secs { position: absolute; font-size: var(--title); font-weight: 700; text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink); }
-:is(#thumbs, #arrange) .thumb .count { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 0 6px; border-radius: var(--corner); background: var(--ink); font-size: var(--small); line-height: 16px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:is(#thumbs, #arrange) .thumb .count { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 0 var(--s1-5); border-radius: var(--corner); background: var(--ink); font-size: var(--small); line-height: 16px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 :is(#thumbs, #arrange) .thumb .count:empty { display: none; }
 :is(#thumbs, #arrange) .thumb.scarce .count { background: var(--worse-row); color: var(--worse); }
-:is(#thumbs, #arrange) .thumb .mend { --icon: 15px; position: absolute; top: -6px; left: -4px; display: flex; align-items: center; gap: 2px; padding: 1px 4px; border-radius: var(--corner); background: var(--ink); font-size: var(--small); color: var(--text); }
+:is(#thumbs, #arrange) .thumb .mend { --icon: 15px; position: absolute; top: -6px; left: -4px; display: flex; align-items: center; gap: var(--s0); padding: var(--thin) var(--s1); border-radius: var(--corner); background: var(--ink); font-size: var(--small); color: var(--text); }
 :is(#thumbs, #arrange) .thumb .mend i { font-style: normal; }
 :is(#thumbs, #arrange) .thumb .mend:not(.ready) .icon { opacity: .4; filter: grayscale(1); }
 :is(#thumbs, #arrange) .thumb .mend.ready { background: var(--better-fill); }
@@ -31,14 +31,14 @@
 /* Where the finger aims, at the rim of its button */
 :is(#thumbs, #arrange) .thumb .dir { position: absolute; inset: -11px; display: none; transform: rotate(var(--turn, 0rad)); }
 :is(#thumbs, #arrange) .thumb.aims .dir { display: block; }
-:is(#thumbs, #arrange) .thumb .dir::after { content: ""; position: absolute; right: 0; top: 50%; width: 9px; height: 26px; margin-top: -13px; border-radius: var(--corner); background: var(--text); }
+:is(#thumbs, #arrange) .thumb .dir::after { content: ""; position: absolute; right: 0; top: 50%; width: 9px; height: 26px; margin-top: calc(-1 * var(--s3)); border-radius: var(--corner); background: var(--text); }
 
 :is(#thumbs, #arrange) .stick { border: var(--thick) solid var(--glass-line); background: var(--glass); pointer-events: none; }
 :is(#thumbs, #arrange) .stick i { position: absolute; left: 28%; top: 28%; width: 44%; height: 44%; border-radius: 50%; background: var(--glass-line); }
 :is(#thumbs, #arrange) .stick:not(.down) { border-style: dashed; }
 
 /* Above the panels of the lab */
-#thumbs .tools { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px); display: flex; gap: 8px; }
+#thumbs .tools { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px); display: flex; gap: var(--s2); }
 #thumbs .tools button { width: 46px; height: 46px; border: var(--thick) solid var(--ink); border-radius: var(--corner-large); background: var(--surface); font-size: var(--title); pointer-events: auto; touch-action: none; }
 #thumbs .tools button.on { background: var(--c); color: var(--on-c); }
 #thumbs:not(.lab) [data-do=panels] { display: none; }
@@ -55,10 +55,10 @@
 #arrange .field .stick em { display: contents; }
 #arrange .field .on { border-color: var(--text); border-style: solid; background: var(--button); }
 #arrange .cur { outline: var(--heavy) solid var(--text); outline-offset: 3px; }
-#arrange .bar { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(300px, calc(100vw - 16px)); height: auto; overflow: visible; padding: 8px; border-radius: var(--corner-large); background: var(--surface); border: var(--thick) solid var(--ink); text-align: center; font-size: var(--small); }
+#arrange .bar { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--s1-5); width: min(300px, calc(100vw - 16px)); height: auto; overflow: visible; padding: var(--s2); border-radius: var(--corner-large); background: var(--surface); border: var(--thick) solid var(--ink); text-align: center; font-size: var(--small); }
 #arrange .bar.low { top: auto; bottom: max(8px, env(safe-area-inset-bottom)); }
 #arrange .bar b { color: var(--text); }
-#arrange .bar div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
-#arrange .bar button { min-height: 44px; padding: 4px 8px; border-radius: var(--corner); border: var(--thick) solid var(--ink); background: var(--button); font-weight: 700; }
+#arrange .bar div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1-5); width: 100%; }
+#arrange .bar button { min-height: 44px; padding: var(--s1) var(--s2); border-radius: var(--corner); border: var(--thick) solid var(--ink); background: var(--button); font-weight: 700; }
 /* What the buttons of a controller do stands at the bottom, between the thumbs */
 #arrange .guide { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); max-width: 30vw; pointer-events: none; }

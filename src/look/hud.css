@@ -3,7 +3,19 @@
  * things on their buttons, all divided by lines only. Phones show less of it, because everything else is on the buttons for the thumbs.
  */
 #hud, #banner { visibility: hidden; }
-[data-screen=game] :is(#hud, #banner) { visibility: visible; }
+[data-screen=game] :is(#hud, #banner), [data-screen=pause] #hud { visibility: visible; }
+/* In a pause everything here can be asked about, so the menu ends above the blocks and the rest moves next to it */
+#players { anchor-name: --blocks; }
+@media (min-width: 761px) {
+  [data-screen=pause]:not(.touch) {
+    #pause { bottom: 220px; border-bottom: var(--heavy) solid var(--ink); }
+    #waveBox { left: calc(var(--side) + var(--s4)); } #waveBox.middle { left: calc(50% + var(--side) / 2); }
+    #bosses { left: calc(50% + var(--side) / 2); width: min(calc(100vw - var(--side) - 480px), 860px); }
+  }
+  @supports (bottom: anchor(top)) { [data-screen=pause]:not(.touch) #pause { bottom: calc(anchor(--blocks top) + var(--s2)); } }
+}
+/* One block stands in the middle, next to the menu */
+@media (min-width: 1280px) { [data-screen=pause]:not(.touch):has(#players > .pl:only-child) #pause:nth-child(n) { bottom: 0; border-bottom: 0; } }
 /* The result says all of it, and its menu stands where the blocks are */
 /* Words that lie on the field itself stand on an outline of ink instead of a panel */
 #waveBox, #banner, .touchplay #players { --o: 1.5px; text-shadow: var(--o) 0 var(--ink), calc(-1 * var(--o)) 0 var(--ink), 0 var(--o) var(--ink), 0 calc(-1 * var(--o)) var(--ink), var(--o) var(--o) var(--ink), calc(-1 * var(--o)) var(--o) var(--ink), var(--o) calc(-1 * var(--o)) var(--ink), calc(-1 * var(--o)) calc(-1 * var(--o)) var(--ink); }
@@ -14,11 +26,11 @@
 #waveBox span { font-size: var(--large); font-weight: 700; }
 #waveBox.middle, body:has(#showcase:not([hidden])) #waveBox { left: 50%; transform: translateX(-50%); text-align: center; }
 .starting #waveBox { visibility: hidden; }
-#waveBox.claim #left { display: inline-block; margin-top: 4px; padding: 3px 12px; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-size: var(--title); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: none; }
+#waveBox.claim #left { display: inline-block; margin-top: var(--s1); padding: var(--s0) var(--s3); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-size: var(--title); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: none; }
 /* The arena counts the rounds everybody has won */
 #score { display: flex; justify-content: center; gap: var(--s1); margin-top: var(--s2); text-shadow: none; }
 #score:empty { display: none; }
-#score span { display: flex; align-items: center; gap: 5px; padding: 3px 10px; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-size: var(--normal); font-weight: 800; white-space: nowrap; }
+#score span { display: flex; align-items: center; gap: var(--s1); padding: var(--s0) var(--s2-5); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-size: var(--normal); font-weight: 800; white-space: nowrap; }
 #waveBox #score b, #feed b { display: inline; color: var(--c); font: inherit; }
 #score .icon { width: .95em; height: .95em; }
 #score .out { color: var(--quiet); }
@@ -30,22 +42,22 @@
 .boss > .icon { grid-row: 1 / 3; }
 .boss b { overflow: hidden; font: 700 var(--large)/26px var(--display); white-space: nowrap; }
 .boss span { padding-right: var(--s2); font-size: var(--normal); font-weight: 800; font-variant-numeric: tabular-nums; }
-.boss .track { grid-column: 2 / -1; height: 14px; margin: 0 var(--s2) 6px 0; }
+.boss .track { grid-column: 2 / -1; height: 14px; margin: 0 var(--s2) var(--s1-5) 0; }
 
 /* ── Health, for players and bosses ── */
-.track { position: relative; overflow: hidden; border: var(--thick) solid var(--ink); border-radius: 3px; background: var(--life-gone); }
+.track { position: relative; overflow: hidden; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--life-gone); }
 .track i { position: absolute; inset: 0; background: var(--life); transform-origin: left; transition: transform .12s; }
 
 /* ── The block of a player ── */
-#players { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; justify-content: center; align-items: flex-end; gap: 10px; }
+#players { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; justify-content: center; align-items: flex-end; gap: var(--s2-5); }
 /* The explanations of the lab need the left part */
 body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340px, 31vw, 560px) + 20px); }
 .pl { container: panel / inline-size; position: relative; flex: 0 1 380px; min-width: 0; display: grid; grid-template-columns: 62px minmax(0, 1fr); border: var(--thick) solid var(--ink); border-radius: var(--corner-large); background: var(--surface); }
 /* The colour of the player runs out of the portrait like their health */
-.pl .face { --icon: 54px; position: relative; display: grid; place-items: center; overflow: hidden; border-right: var(--thick) solid var(--ink); border-radius: 6px 0 0 0; background: var(--life-gone); }
+.pl .face { --icon: 54px; position: relative; display: grid; place-items: center; overflow: hidden; border-right: var(--thick) solid var(--ink); border-radius: var(--corner-large) 0 0 0; background: var(--life-gone); }
 .pl .face i { position: absolute; inset: 0; background: var(--c); transform-origin: bottom; transition: transform .12s; }
 .pl .face .icon { position: relative; margin: 0; }
-.pl .top { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s2); padding: 3px var(--s2) 6px; }
+.pl .top { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s2); padding: var(--s0) var(--s2) var(--s1-5); }
 .pl .top > b { overflow: hidden; color: var(--c); font: 700 var(--normal)/20px var(--display); text-overflow: ellipsis; white-space: nowrap; }
 /* Twelve letters may be as wide as twenty */
 .pl .top > b.long { font: 800 var(--small)/20px var(--plain); letter-spacing: -.01em; }
@@ -53,7 +65,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .pl u i { font-style: normal; } .pl u .icon { width: 1em; height: 1em; margin: -.15em 0 0 .25em; }
 .pl .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s2); }
 .pl .bar > span { min-width: 72px; color: var(--quiet); font-size: var(--small); font-weight: 700; line-height: 28px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pl .bar > span b { color: var(--text); font: 700 26px/28px var(--display); }
+.pl .bar > span b { color: var(--text); font: 700 var(--title)/28px var(--display); }
 .pl .track { flex: 1; min-width: 0; height: 14px; }
 .pl .mate { display: none; }
 .pl.low .bar > span b { color: var(--worse); }
@@ -64,7 +76,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .cells { container: cells / inline-size; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: var(--thick) solid var(--ink); }
 .cell { position: relative; min-width: 0; display: grid; grid-template-rows: 15px 38px 26px; justify-items: center; overflow: hidden; background: var(--well); font-size: var(--small); text-align: center; }
 .cell + .cell { border-left: var(--thick) solid var(--ink); }
-.cell:first-child { border-radius: 0 0 0 6px; } .cell:last-child { border-radius: 0 0 6px 0; }
+.cell:first-child { border-radius: 0 0 0 var(--corner-large); } .cell:last-child { border-radius: 0 0 var(--corner-large) 0; }
 .cell em { --icon: 38px; grid-row: 2; line-height: 0; }
 .cell em .icon { margin: 0; }
 .cell.act { background: var(--c); color: var(--on-c); }
@@ -73,20 +85,20 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .cell .level { position: absolute; top: 1px; left: 5px; font-weight: 800; line-height: 15px; }
 .cell .ammo { position: absolute; top: 1px; right: 5px; display: flex; align-items: center; font-weight: 800; line-height: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cell .ammo i { font-style: normal; } .cell .ammo .icon { display: none; }
-.cell.scarce .ammo { padding: 0 3px; margin-right: -3px; border-radius: 3px; background: var(--worse-row); color: var(--worse); animation: blink .4s infinite alternate; }
+.cell.scarce .ammo { padding: 0 var(--s0); margin-right: calc(-1 * var(--s0)); border-radius: var(--corner); background: var(--worse-row); color: var(--worse); animation: blink .4s infinite alternate; }
 .cell .left { position: absolute; top: 1px; right: 5px; font-weight: 800; line-height: 15px; font-variant-numeric: tabular-nums; }
 /* What it is called says the picture. Only something out of a crate is new to them. */
 .cell > span { display: none; }
-.cell > kbd, .cell .both { grid-row: 3; align-self: center; margin-top: -3px; }
+.cell > kbd, .cell .both { grid-row: 3; align-self: center; margin-top: calc(-1 * var(--s0)); }
 .cell > kbd { max-width: calc(100% - 6px); }
-.cell .both { display: flex; gap: 5px; }
+.cell .both { display: flex; gap: var(--s1); }
 .cells.found .cell:first-child { grid-column: span 2; }
 .cells.found .cell:nth-child(2) { display: none; }
 .cells.found .cell:first-child { grid-template-columns: 46px minmax(0, 1fr); }
 .cells.found .cell:first-child > .both { grid-column: 1 / -1; }
-.cells.found .cell:first-child > span { display: block; grid-area: 2 / 2; place-self: center start; max-width: 100%; padding-right: 5px; overflow: hidden; font-weight: 800; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.cells.found .cell:first-child > span { display: block; grid-area: 2 / 2; place-self: center start; max-width: 100%; padding-right: var(--s1); overflow: hidden; font-weight: 800; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
 /* Bringing somebody back with the defibrillator: how long it takes until it can do that again */
-.cell .mend { --icon: 14px; position: absolute; top: 17px; right: 4px; display: flex; align-items: center; gap: 2px; padding: 1px 3px; border-radius: 3px; background: var(--ink); color: var(--text); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cell .mend { --icon: 14px; position: absolute; top: 17px; right: 4px; display: flex; align-items: center; gap: var(--s0); padding: var(--thin) var(--s0); border-radius: var(--corner); background: var(--ink); color: var(--text); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .cell .mend[hidden] { display: none; } .cell .mend i { font-style: normal; }
 .cell .mend .icon { opacity: .5; filter: grayscale(1); }
 .cell .mend.ready { background: var(--better-fill); } .cell .mend.ready .icon { opacity: 1; filter: none; }
@@ -97,16 +109,16 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .cell .rl { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--text); transform: scaleX(0); transform-origin: left; }
 
 /* Adrenaline in the blood. The heart: it still blocks a killing blow */
-.pl .rush { --icon: 18px; position: absolute; right: 8px; bottom: calc(100% - 3px); display: flex; align-items: center; gap: 4px; padding: 1px 7px; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-size: var(--small); font-weight: 800; font-variant-numeric: tabular-nums; }
+.pl .rush { --icon: 18px; position: absolute; right: 8px; bottom: calc(100% - 3px); display: flex; align-items: center; gap: var(--s1); padding: var(--thin) var(--s1-5); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-size: var(--small); font-weight: 800; font-variant-numeric: tabular-nums; }
 .pl .rush[hidden], .pl .rush:not(.safe) .sign { display: none; }
 .pl .rush .sign { --icon: 13px; color: var(--worse); } .pl .rush i { font-style: normal; }
 
 /* Computer players, and people at other devices: who, and how they are */
 .pl.far { flex: 0 1 200px; grid-template-columns: 46px minmax(0, 1fr); }
-.pl.far .face { --icon: 40px; grid-row: 1 / 3; border-radius: 6px 0 0 6px; }
-.pl.far .top { grid-template-columns: minmax(0, 1fr); padding: 3px var(--s2) 5px; }
+.pl.far .face { --icon: 40px; grid-row: 1 / 3; border-radius: var(--corner-large) 0 0 var(--corner-large); }
+.pl.far .top { grid-template-columns: minmax(0, 1fr); padding: var(--s0) var(--s2) var(--s1); }
 .pl.far .bar > span { display: none; } .pl.far .track { height: 10px; }
-.pl.far small { padding: 0 var(--s2) 3px; overflow: hidden; color: var(--quiet); font-size: var(--small); font-weight: 600; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+.pl.far small { padding: 0 var(--s2) var(--s0); overflow: hidden; color: var(--quiet); font-size: var(--small); font-weight: 600; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
 
 @container panel (max-width: 270px) {
   .pl .face { --icon: 46px; }
@@ -120,9 +132,9 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 /* A low window belongs to the field */
 @media (max-height: 640px) {
   .cell { grid-template-rows: 14px 26px 21px; } .cell em { --icon: 26px; } .cell:is(.cell) :is(.level, .ammo, .left) { top: 0; line-height: 13px; }
-  .pl .bar > span b { font-size: var(--title); line-height: 22px; } .pl .bar > span { line-height: 22px; } .pl .top { padding-bottom: 3px; }
+  .pl .bar > span b { font-size: var(--title); line-height: 22px; } .pl .bar > span { line-height: 22px; } .pl .top { padding-bottom: var(--s0); }
 }
-@media (max-width: 720px) { #players { flex-wrap: wrap; gap: 6px; } .pl { flex: 1 1 40%; } }
+@media (max-width: 720px) { #players { flex-wrap: wrap; gap: var(--s1-5); } .pl { flex: 1 1 40%; } }
 
 /* ── What happens: at the right for everybody, in the middle for a moment ── */
 #feed { position: absolute; top: 14px; right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: var(--s1); }
@@ -130,20 +142,20 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 #feed div { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s3); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-size: var(--normal); font-weight: 700; animation: toast .25s; }
 #feed .award { --icon: 38px; max-width: max(180px, calc(50vw - 110px)); font-size: var(--large); } #feed .award .icon { flex: none; }
 #feed strong { color: var(--text); font-weight: 900; }
-#feed u { display: flex; align-items: center; gap: 3px; color: var(--coin); text-decoration: none; }
+#feed u { display: flex; align-items: center; gap: var(--s0); color: var(--coin); text-decoration: none; }
 @media (max-width: 1000px) { #feed .award { --icon: 28px; font-size: var(--normal); } }
 #banner { --o: 2px; position: fixed; top: 21%; left: 0; right: 0; text-align: center; pointer-events: none; opacity: 0; }
 #banner b { display: block; font: 700 clamp(44px, 7vw, 96px)/1 var(--display); }
 #banner span { font-size: var(--title); font-weight: 700; }
 #banner.go { animation: banner 2.3s both; }
 #banner.small { top: 15%; } #banner.small b { font-size: clamp(24px, 3.4vw, 46px); }
-#banner i { display: block; margin-top: 4px; padding: 0 16px; color: var(--worse); font-size: var(--large); font-weight: 700; font-style: normal; } #banner i span { font: inherit; color: inherit; }
+#banner i { display: block; margin-top: var(--s1); padding: 0 var(--s4); color: var(--worse); font-size: var(--large); font-weight: 700; font-style: normal; } #banner i span { font: inherit; color: inherit; }
 
 /* ── By touch: one slim bar for whoever plays, and below it a short name and a thin bar for everybody else ── */
-.touchplay #players { --o: 1px; top: 8px; bottom: auto; left: 10px; right: auto; flex-flow: row wrap; justify-content: flex-start; align-items: flex-start; gap: 4px 6px; width: 200px; pointer-events: none; }
+.touchplay #players { --o: 1px; top: 8px; bottom: auto; left: 10px; right: auto; flex-flow: row wrap; justify-content: flex-start; align-items: flex-start; gap: var(--s1) var(--s1-5); width: 200px; pointer-events: none; }
 .touchplay #players .pl { display: block; flex: 0 0 100%; min-width: 0; border: 0; border-radius: 0; background: none; container: none; }
 .touchplay .pl .face { display: none; }
-.touchplay .pl .top { display: flex; gap: 5px; padding: 0; font-size: var(--small); line-height: 17px; }
+.touchplay .pl .top { display: flex; gap: var(--s1); padding: 0; font-size: var(--small); line-height: 17px; }
 .touchplay .pl u { font-size: var(--normal); line-height: 17px; }
 .touchplay .pl .bar { position: relative; flex: 0 1 146px; height: 18px; display: block; }
 .touchplay .pl .bar > span { z-index: 1; position: absolute; inset: 0; overflow: hidden; color: var(--text); font-size: var(--small); line-height: 18px; text-align: center; }
@@ -151,13 +163,13 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .touchplay .pl .track { height: 100%; }
 .touchplay .pl:not(.far) .top > b { display: none; }
 /* Two people at one tablet have to know which bar is whose */
-.touchplay .pl:not(.far) .track { border-left: 6px solid var(--c); }
+.touchplay .pl:not(.far) .track { border-color: var(--c); }
 .touchplay .pl.low .track { background: var(--worse-row); }
 .touchplay #players .pl.far { flex: 0 0 62px; }
 /* Four or five others share the line of three */
-.touchplay #players:has(> .pl:nth-child(5)) { column-gap: 4px; .far { flex-basis: 47px; } .far .bar { flex-basis: 45px; } .far .top > b { max-width: 45px; } .far .top:has(.mate > *) > b { max-width: 30px; } }
+.touchplay #players:has(> .pl:nth-child(5)) { column-gap: var(--s1); .far { flex-basis: 47px; } .far .bar { flex-basis: 45px; } .far .top > b { max-width: 45px; } .far .top:has(.mate > *) > b { max-width: 30px; } }
 .touchplay #players:has(> .pl:nth-child(6)) { .far { flex-basis: 36px; } .far .bar { flex-basis: 35px; } .far .top > b { max-width: 35px; } .far .top:has(.mate > *) > b { max-width: 20px; } }
-.touchplay .pl.far .top { flex-wrap: wrap; gap: 1px 3px; }
+.touchplay .pl.far .top { flex-wrap: wrap; gap: var(--thin) var(--s0); }
 .touchplay .pl.far .top > b { flex: 0 1 auto; max-width: 46px; font: 800 var(--small)/13px var(--plain); }
 .touchplay .pl.far .mate { --icon: 12px; display: flex; color: var(--text); }
 .touchplay .pl.far .mate .icon { width: 12px; height: 12px; margin: 0; }
@@ -166,16 +178,16 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .touchplay .pl.far .track { display: block; }
 .touchplay .pl.far.dead .track i { visibility: hidden; }
 /* Adrenaline: next to the own bar, as a picture behind the names of the others */
-.touchplay .pl .rush { --icon: 14px; left: 100%; right: auto; top: -1px; bottom: auto; margin-left: 6px; padding: 0 5px; font-size: var(--small); text-shadow: none; white-space: nowrap; } .touchplay .pl.far .rush { display: none; }
+.touchplay .pl .rush { --icon: 14px; left: 100%; right: auto; top: -1px; bottom: auto; margin-left: var(--s1-5); padding: 0 var(--s1); font-size: var(--small); text-shadow: none; white-space: nowrap; } .touchplay .pl.far .rush { display: none; }
 /* Whoever is down reads there what happens next */
 .touchplay .pl.dead u { display: none; } .touchplay .pl.dead:not(.far) .bar { flex-basis: 100%; }
 /* Somebody at a controller next to it */
-.touchplay .cells { margin-top: 3px; border: var(--thick) solid var(--ink); } .touchplay .cell { grid-template-rows: 12px 18px; } .touchplay .cell em { --icon: 26px; }
+.touchplay .cells { margin-top: var(--s0); border: var(--thick) solid var(--ink); } .touchplay .cell { grid-template-rows: 12px 18px; } .touchplay .cell em { --icon: 26px; }
 /* A phone is small, and the player is right below */
 .touchplay #waveBox { top: 8px; left: 50%; max-width: calc(100% - 432px); transform: translateX(-50%); text-align: center; } .touchplay #waveBox b { font-size: var(--title); } .touchplay #waveBox span { font-size: var(--small); }
-.touchplay #waveBox #score { flex-wrap: wrap; gap: 4px; margin-top: 4px; } .touchplay #waveBox #score span { padding: 1px 7px; } .touchplay #waveBox #score b { font-size: var(--small); }
-.touchplay #waveBox.claim #left { font-size: var(--large); padding: 2px 10px; }
-.touchplay #feed { top: 62px; right: 10px; } .touchplay #feed div { padding: 3px 9px; font-size: var(--small); } .touchplay #feed .award { --icon: 28px; font-size: var(--normal); }
+.touchplay #waveBox #score { flex-wrap: wrap; gap: var(--s1); margin-top: var(--s1); } .touchplay #waveBox #score span { padding: var(--thin) var(--s1-5); } .touchplay #waveBox #score b { font-size: var(--small); }
+.touchplay #waveBox.claim #left { font-size: var(--large); padding: var(--s0) var(--s2-5); }
+.touchplay #feed { top: 62px; right: 10px; } .touchplay #feed div { padding: var(--s0) var(--s2); font-size: var(--small); } .touchplay #feed .award { --icon: 28px; font-size: var(--normal); }
 .touchplay[data-screen=game] #toasts { top: calc(env(safe-area-inset-top) + 62px); }
 .touchplay[data-screen=game] #debug { top: auto; bottom: 4px; left: 50%; transform: translateX(-50%); }
 .touchplay #banner { top: 17%; } .touchplay #banner b { font-size: clamp(26px, 5vw, 60px); } .touchplay #banner span { font-size: var(--normal); }
