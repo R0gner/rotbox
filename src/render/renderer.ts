@@ -1083,7 +1083,7 @@ export class Renderer {
       v.root.visible = p.alive;
       v.ribbon.visible = false;
       // Somebody with two guns may be reloading both
-      const loading = ([0, 1] as const).filter((n) => reloadOf(p, n) > 0 && !!weapon(p.weapons[n].id).feed && !isTool(p, n));
+      const loading = ([0, 1] as const).filter((n) => reloadOf(p, n) > 0 && !!weapon(p.weapons[n].id).feed && !!weapon(p.weapons[n].id).reload && !isTool(p, n));
       v.note.visible = p.alive && !this.root && loading.length > 0 && (own || !hidden);
       // The reload note takes the place of the name
       if (v.tag) v.tag.visible = p.alive && !v.note.visible && !hidden && !(sim.arena && own && this.focus?.size === 1);
@@ -1105,10 +1105,11 @@ export class Renderer {
         v.motion.style = level.trail ?? null;
       }
       // Progress of the current reload step
-      const gun = def, done = p.reload > 0 && gun.feed ? Math.min(1, Math.max(0, 1 - p.reload / gun.reload!)) : 0, q = this.gun;
-      if (p.reload > 0 && gun.feed) {
+      // One out of a crate cannot be loaded, and may be taken in the middle of loading the own one
+      const gun = def, loads = p.reload > 0 && !!gun.feed && !!gun.reload, done = loads ? Math.min(1, Math.max(0, 1 - p.reload / gun.reload!)) : 0, q = this.gun;
+      if (loads) {
         // Lowered and tilted. Single rounds: one short push each. Otherwise down once and up again at the end.
-        const single = FEEDS[gun.feed].single, push = single ? Math.sin(done * Math.PI) : 0, deep = single ? 1 : Math.min(1, done * 6, (1 - done) * 6);
+        const single = FEEDS[gun.feed!].single, push = single ? Math.sin(done * Math.PI) : 0, deep = single ? 1 : Math.min(1, done * 6, (1 - done) * 6);
         q.a = 0.5 + 0.7 * deep; q.x = 10 - 3 * deep - 4 * push; q.y = 6 + 3 * deep; q.twist = 0.22 * deep + 0.12 * push;
       } else {
         q.a = q.y = q.twist = 0; q.x = 15 - (akimbo(p) ? 0 : 3.5 * kicked(v, 0, p.weaponCd[p.active] > def.cooldown * 0.6, dt));

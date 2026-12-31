@@ -41,6 +41,7 @@ import { Renderer } from './render/renderer';
 import { PLAYER_CSS, paint } from './colors';
 import { resultOf } from './result';
 import { Bots, botInput, botShop } from './sim/bot';
+import { DEMO, startDemo as beginDemo, stepDemo } from './sim/demo';
 import { leaders, ringCloses } from './sim/arena';
 import { ARENA, BOT_SKILLS, CHARACTERS, GOAL, arenaShare, toCharacter, type CharacterId } from './sim/content';
 import { openLab, opponents } from './sim/lab';
@@ -556,9 +557,8 @@ async function boot(): Promise<void> {
   }
   function startDemo(): void {
     demo = true;
-    newSim(2);
-    sim.god = sim.endless = true;
-    for (let i = 0; i < 3; i++) sim.startWave(); // some life in the background
+    newSim(DEMO.players);
+    beginDemo(sim);
   }
   /** Ends whatever is going on, the demo runs behind the menus again */
   function endGame(): void {
@@ -1960,8 +1960,7 @@ async function boot(): Promise<void> {
     acc = Math.min(acc + dt, TICK * 5);
     while (acc >= TICK && (demo || sim.phase === 'wave' || sim.phase === 'cleared')) {
       acc -= TICK;
-      sim.step(demo ? sim.players.map((p) => botInput(sim, p.id)) : bots.drive(sim, readLocal()));
-      if (demo && sim.phase === 'shop') sim.players.forEach((p) => botShop(sim, p.id));
+      if (demo) stepDemo(sim, bots); else sim.step(bots.drive(sim, readLocal()));
     }
     return Math.min(1, acc / TICK);
   }
