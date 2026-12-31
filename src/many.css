@@ -34,24 +34,3 @@
 /* An explanation is as wide as the panel or column it is about: no room for two columns in it */
 
 /* ── The columns of the shop ── */
-body:not(.touch) #shopCols:has(> .col:nth-child(5)) {
-  .col > header { gap: 6px; } .col > header b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* Short words next to the name. Whoever cannot use an offer reads why, and nothing about what it would do. */
-  .offer small > span:first-child { display: none; } .offer small .brief { display: inline; }
-  .offer.useless strong { grid-column: 1 / -1; justify-self: start; } .offer.useless p.useless, .offer.useless p { display: none !important; }
-  .rise { gap: 1px; padding: 0 2px; border-width: 1px; font-size: 15px; } .rise .icon { width: 10px; height: 10px; }
-  .about .pairs { grid-template-columns: minmax(20%, 1fr) auto auto auto; column-gap: 6px; font-size: 12px; }
-  .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1.1fr) 50px minmax(0, 1fr); } .deal button:has(.press) { gap: 3px; padding: 0 1px; font-size: 11px; }
-  .deal [data-lock] span { display: none; } .deal [data-lock] .icon { display: inline-block; }
-}
-body:not(.touch) #shopCols:has(> .col:nth-child(6)) { .col > header { font-size: 16px; } .offer:has(p:not(.glance)):not(.useless) small { display: none; } }
-@media (min-height: 900px) {
-  /* Three lines of labels below a weapon, two are not enough in a narrow column */
-  body:not(.touch) #shopCols:has(> .col:nth-child(5)) .offer:has(p:not(.glance)) { height: calc(var(--high) + var(--chip) + 2px); p { max-height: calc(3 * var(--chip) + 4px); } }
-}
-@media (max-width: 1500px) {
-  body:not(.touch) #shopCols:has(> .col:nth-child(5)) {
-    .col > header { font-size: 13px; } .line .top b { flex: 1 0 min-content; } .foot .btn { font-size: 11.5px; } .offer b { font-size: 12.5px; } .about .pairs { font-size: 11px; }
-    .deal > *, .deal button:has(.press) { gap: 2px; padding: 0 3px 0 0; font-size: 10.5px; } .deal button > span { line-height: 1.4; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 36px max-content; } .deal:not(:has([data-lock])):has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 0 max-content; } .deal kbd { min-width: 0; padding: 0 .25em; font-size: 9.5px; }
-  }
-}

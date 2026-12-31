@@ -188,7 +188,7 @@ function lockHtml(o: Offer, p: Player, row: number): string {
 /** One offer in the overview. Whatever it is, it is as high as all others, see .offer in style.css */
 export function offerLine(sim: Sim, o: Offer, p: Player, row: number, poor: boolean): string {
   const c = cardOf(sim, o, p);
-  return `<div class="row offer r${c.rarity} ${stateOf(sim, o, p)}" data-row="${row}"><em>${c.picture}</em><div class="what"><b>${c.name}</b><small${o.kind === 'item' && !p.items[o.id] ? ' class="first"' : ''}><span>${c.short}</span><span class="brief">${c.brief}</span></small><strong>${priceOf(sim, o, p, poor)}</strong>${wordsOf(sim, o, p)}</div>${lockHtml(o, p, row)}</div>`;
+  return `<div class="row entry offer r${c.rarity} ${stateOf(sim, o, p)}" data-row="${row}"><em>${c.picture}</em><div class="what"><b>${c.name}</b><small${o.kind === 'item' && !p.items[o.id] ? ' class="first"' : ''}><span>${c.short}</span><span class="brief">${c.brief}</span></small><strong class="price">${priceOf(sim, o, p, poor)}</strong>${wordsOf(sim, o, p)}</div>${lockHtml(o, p, row)}</div>`;
 }
 
 // ── The page ───────────────────────────────────────────────────────
@@ -217,7 +217,7 @@ export function newsOf(sim: Sim, id: WeaponId | AbilityId, tier: number, long = 
 }
 /** The first lines of every page: picture, name, what it is and what it costs. more: at its end */
 export const thing = (c: { picture: string; name: string; tag: string; desc: string }, look: string, price: string, more = '') =>
-  `<div class="thing ${look}"><em>${c.picture}</em><div><strong>${price}</strong><b>${c.name}</b><small>${c.tag}</small><p>${c.desc}</p></div>${more}</div>`;
+  `<div class="thing ${look}"><em>${c.picture}</em><div><strong class="price">${price}</strong><b>${c.name}</b><small>${c.tag}</small><p>${c.desc}</p></div>${more}</div>`;
 
 function weaponPage(sim: Sim, o: WeaponOffer, p: Player, slot: Slot | null): string {
   const through = shareOf(sim, p), d = deal(o, p, slot), { id } = o, tier = rungOf(o);
@@ -239,14 +239,20 @@ function itemPage(sim: Sim, o: Offer & { kind: 'item' }, p: Player): string {
   const sum = arena || item(id).next ? '' : known(fightsOf(o, p, 0)) ? itemSummary(id, p) : PENDING;
   return `${section(t.shop.changes, table(itemLines(sim, id, p)))}${sum && section(t.shop.compare.overall, `<p>${sum}</p>`)}${arena ? '' : section(t.shop.waves, notes(catches(id, sim.wave)))}`;
 }
+/** Everything about one offer but its name and price */
+export const exactOffer = (sim: Sim, o: Offer, p: Player, slot: Slot | null): string => (o.kind === 'item' ? itemPage(sim, o, p) : weaponPage(sim, o, p, slot));
 /** Everything about one offer. It scrolls where it is longer than its room. */
 export function offerPage(sim: Sim, o: Offer, p: Player, slot: Slot | null, poor: boolean, row = 0): string {
   const c = cardOf(sim, o, p);
-  return `${thing(c, `r${c.rarity} ${stateOf(sim, o, p)}`, priceOf(sim, o, p, poor), lockHtml(o, p, row))}${o.kind === 'item' ? itemPage(sim, o, p) : weaponPage(sim, o, p, slot)}`;
+  return `${thing(c, `r${c.rarity} ${stateOf(sim, o, p)}`, priceOf(sim, o, p, poor), lockHtml(o, p, row))}${exactOffer(sim, o, p, slot)}`;
+}
+/** What first aid does right now */
+export function exactHeal(p: Player): string {
+  const [now, next] = healed(p);
+  return next > now ? table([{ label: t.shop.medkit.tag, now: num(now, 0), next: num(next, 0), by: `+${num(next - now, 0)}`, mood: 'pos' }]) : `<p>${t.shop.fullHealth}</p>`;
 }
 /** The same for first aid, which is always there */
 export function healPage(sim: Sim, p: Player): string {
   const share = medkitShare(p.char), { name, tag, desc } = t.shop.medkit, [now, next] = healed(p), hurt = next > now;
-  const line: Line = { label: tag, now: num(now, 0), next: num(next, 0), by: hurt ? `+${num(next - now, 0)}` : '', mood: hurt ? 'pos' : '' };
-  return `${thing({ picture: icon('thing', 'medkit'), name, tag, desc: share < MEDKIT_HEAL ? t.shop.medkitWeak(num(share * 100)) : desc }, '', hurt ? coins(sim.medkitPrice(p)) : t.shop.fullHealth)}${hurt ? table([line]) : ''}`;
+  return `${thing({ picture: icon('thing', 'medkit'), name, tag, desc: share < MEDKIT_HEAL ? t.shop.medkitWeak(num(share * 100)) : desc }, '', hurt ? coins(sim.medkitPrice(p)) : t.shop.fullHealth)}${hurt ? exactHeal(p) : ''}`;
 }

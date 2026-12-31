@@ -1,6 +1,4 @@
 import './look/basics.css';
-import './look/parts.css';
-import './look/hud.css';
 import './style.css';
 import './phone.css';
 import './many.css';
@@ -53,6 +51,11 @@ import { Arranger, TouchView } from './touchview';
 import { Ui, type LocalPlayer, type Screen, type Team } from './ui';
 import { shareOf } from './statinfo';
 import { bossNames } from './words';
+// The parts of the new look come last. What stands in there has no rules in the sheets above.
+import './look/parts.css';
+import './look/hud.css';
+import './look/shop.css';
+import './look/shop-phone.css';
 
 declare const __BUILD__: string;
 

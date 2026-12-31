@@ -4,17 +4,16 @@
  * asks before it takes the place of an old one. What an offer says is in offers.ts, what the gear says in gear.ts, in here is what is selected and drawn.
  * Every part of a column has its place and its size, whatever is in it. So nothing moves while somebody goes through the offers.
  */
-import './gear.css';
 import { t } from './i18n';
 import { SCROLL_SPEED, type Device, type MenuInput } from './input';
 import { icon } from './icons';
 import { about, statTotal } from './info';
 import { softEdge, step as nextTo, type Direction, type Stop } from './focus';
-import { choosePage, fightsOfOwn, gearPanel, mustChoose, owned, ownName, ownPage, refuses, stepsOf, swapPage } from './gear';
+import { choosePage, exactOwn, fightsOfOwn, gearPanel, mustChoose, owned, ownName, ownPage, refuses, stepsOf, swapPage } from './gear';
 import { LevelUps } from './levelup';
 import { byId, clock, coins, fill, key, name, named, num, playerName, renew, roundWinner, sign, text } from './markup';
 import { fightsFor, type Wanted } from './measure';
-import { allowed, fightsOf, healPage, healed, lockable, needsSlot, offerLine, offerPage, reason, target } from './offers';
+import { allowed, exactHeal, exactOffer, fightsOf, healPage, healed, lockable, needsSlot, offerLine, offerPage, reason, target } from './offers';
 import { PLAYER_CSS } from './colors';
 import { ABILITIES, STAT_FLAG, WEAPONS, bossesOf, isBossWave, isGood, weapon, type AbilityId, type ItemId, type WeaponId } from './sim/content';
 import { isExtra } from './sim/arena';
@@ -86,6 +85,10 @@ const ownAt = (row: number) => (row <= OWN ? OWN - row : -1);
 const LEVELLED = 4;
 /** The offers next to the gear need this much room, for one and for two players. Otherwise the gear is small, below them. */
 const WIDE = [900, 1180], HIGH = 521;
+/** The exact values of whatever is selected stand below the offers from this height on, or next to them for one player in a window this wide */
+const TALL = 900, SOLO = 1300, NARROWEST = 250;
+/** From this height on the gear is a list of lines, below it is a row of tiles */
+const LINES = 700;
 
 /** So many milliseconds after the shop has opened new offers cannot be bought with a button: it is the one that was firing just now */
 const FIRED = 600;
@@ -143,7 +146,7 @@ export class Shop {
     this.views = new Map(locals.map((l) => [l.pid, { page: 'offers', detail: false, row: 0, last: 0, own: 0, asks: false, slot: null, exact: false, run: false, denied: null, tapped: NOTHING, over: null, held: null }]));
     this.refresh();
     this.shown.clear();
-    byId('shopCols').innerHTML = locals.map((l) => `<section class="col" data-p="${l.pid}" style="--c:${PLAYER_CSS[l.pid]}"><header></header><div class="hp"></div><nav></nav><div class="page"></div><div class="steps"></div><div class="arsenal"></div><div class="deal"></div><div class="foot"></div></section>`).join('');
+    byId('shopCols').innerHTML = locals.map((l) => `<section class="col" data-p="${l.pid}" style="--c:${PLAYER_CSS[l.pid]}"><header class="owner"></header><div class="hp"></div><nav class="tabs"></nav><div class="page"></div><div class="peek"></div><div class="steps"></div><div class="arsenal"></div><div class="deal"></div><div class="foot"></div></section>`).join('');
   }
 
   // ── Input ────────────────────────────────────────────────────────
@@ -153,7 +156,7 @@ export class Shop {
     if (!v) return;
     const { scroll, holding, asking, ...presses } = m;
     if (Object.values(presses).some(Boolean)) this.levelUps.goOn(pid);
-    const page = byId('shopCols').querySelector(`[data-p="${pid}"] .page`);
+    const column = byId('shopCols').querySelector(`[data-p="${pid}"]`), page = column?.querySelector(column.matches('.peeks') ? '.peek' : '.page') ?? null;
     if (scroll) page?.scrollBy(0, scroll * SCROLL_SPEED);
     this.hold(p, v, m.extra, holding, act, ms);
     const turn = m.page || m.next ? 1 : m.prev ? PAGES.length - 1 : 0;
@@ -405,6 +408,8 @@ export class Shop {
     fill(byId('shopTeam'), others.map((p) => `<span class="${p.ready ? 'ok' : ''}" style="--c:${PLAYER_CSS[p.id]}">${name(p)} ${sim.arena ? `<i>${sim.arena.wins[p.id] ?? 0}${icon('ui', 'crown')}</i> ` : ''}${p.ready ? icon('ui', 'check') : '…'}</span>`).join(''));
     const cols = byId('shopCols');
     cols.classList.toggle('wide', isWide());
+    cols.classList.toggle('solo', isSolo());
+    cols.classList.toggle('lines', hasLines());
     this.tryOut(sim, locals);
     locals.forEach((l, i) => {
       const p = sim.players[l.pid], v = this.views.get(l.pid), el = cols.children[i] as HTMLElement | undefined;
@@ -418,9 +423,10 @@ export class Shop {
     for (const { pid } of locals) {
       const p = sim.players[pid], v = this.views.get(pid);
       if (!p || v?.page !== 'offers') continue;
-      if ((v.asks ? v.exact : v.detail) && v.row <= OWN) now.push(...fightsOfOwn(p, ownAt(v.row)));
+      const exact = v.detail || hasPeek();
+      if ((v.asks ? v.exact : exact) && v.row <= OWN) now.push(...fightsOfOwn(p, ownAt(v.row)));
       p.offers.forEach((o, i) => {
-        if (i === v.row) { if (o.kind === 'weapon' || v.detail) now.push(...fightsOf(o, p, v.slot)); }
+        if (i === v.row) { if (o.kind === 'weapon' || exact) now.push(...fightsOf(o, p, v.slot)); }
         if (o.kind === 'weapon' && !v.detail) later.push(...fightsOf(o, p, null));
       });
     }
@@ -444,30 +450,34 @@ export class Shop {
     // Something may be gone since the last picture
     if (v.row <= OWN) v.row = Math.max(v.row, rowOf(owned(p).length - 1));
     if (v.row > last || (v.row === HEAL && sim.arena)) v.row = Math.max(0, Math.min(v.row, last));
-    const [header, hp, nav, page, more, gear, acts, foot] = el.children as unknown as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    const [header, hp, nav, page, peek, more, gear, acts, foot] = el.children as unknown as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
     const o = p.offers[v.row];
     // Sold, or something else came to this place: there is nothing to ask any more
     if (v.asks && !(v.row <= OWN ? mustChoose(sim, gearAt(p, ownAt(v.row) as Place)) : o?.kind === 'weapon' && !o.sold && allowed(sim, p, o))) v.asks = false;
     const shopping = v.page === 'offers', asks = shopping && v.asks, detail = shopping && v.detail && !asks, own = ownAt(v.row);
+    // The question about a new weapon stands there as well, so that the offers stay in sight. The two levels to choose from need more room.
+    const peeks = shopping && hasPeek() && !detail && !(asks && own >= 0), aside = peeks && asks;
     this.levelUps.watch(p, el, !!sim.arena);
 
-    this.put(header, [`<b>${playerName(p.id)}</b>`, `<strong>${coins(p.money)}</strong>`]);
+    this.put(header, [`<em class="face">${icon('character', p.char)}</em>`, `<div><b>${playerName(p.id)}</b><small>${p.ready ? `${icon('ui', 'check')}${t.shop.ready}` : words(!!sim.arena).characters[p.char].name}</small></div>`, `<strong>${coins(p.money)}</strong>`]);
     hp.classList.toggle('heals', !sim.arena);
-    this.put(hp, sim.arena ? [bar(p.hp / p.stats.maxHp), `<span>${t.shop.health(Math.ceil(p.hp), Math.round(p.stats.maxHp))}</span>`] : [healButton(sim, p, v)]);
+    this.put(hp, sim.arena ? [`<div class="health"><b>${t.shop.health(Math.ceil(p.hp), Math.round(p.stats.maxHp))}</b><span class="gauge">${bar(p.hp / p.stats.maxHp)}</span></div>`] : [healButton(sim, p, v)]);
     hp.firstElementChild!.classList.toggle('cur', shopping && v.row === HEAL);
     this.put(nav, [`${key(device.sign('prev'))}${PAGES.map((x) => `<button tabindex="-1" data-page="${x}" class="${x === v.page ? 'on' : ''}">${t.shop.pages[x]}</button>`).join('')}${key(device.sign('next'))}`]);
 
     el.classList.toggle('ready', p.ready);
     el.classList.toggle('detail', detail);
     el.classList.toggle('asks', asks);
-    const kind = asks ? 'about swap' : detail ? 'about exact' : v.page;
+    el.classList.toggle('peeks', peeks);
+    const kind = aside ? v.page : asks ? 'about swap' : detail ? 'about exact' : v.page;
     if (page.dataset.kind !== kind) { page.dataset.kind = kind; page.className = `page ${kind}`; this.html.delete(page); }
-    this.put(page, content(sim, p, v));
+    this.put(page, aside ? overview(sim, p, v) : content(sim, p, v));
+    this.peek(sim, p, v, peek, peeks, aside);
     // Not in the HTML: the pictures would begin again
     if (asks && own >= 0) page.querySelectorAll<HTMLElement>('.forms-two > button').forEach((e) => e.classList.toggle('on', Number(e.dataset.slot) === v.slot));
-    if (shopping && !detail && !asks) page.querySelectorAll<HTMLElement>('.offer').forEach((e) => e.classList.toggle('cur', Number(e.dataset.row) === v.row));
+    if (shopping && !detail && (!asks || aside)) page.querySelectorAll<HTMLElement>('.offer').forEach((e) => e.classList.toggle('cur', Number(e.dataset.row) === v.row));
     this.scrollTo(p.id, v, page);
-    if (detail || asks) softEdge(page);
+    if (detail || (asks && !aside)) softEdge(page);
     const all = detail && device.kind !== 'pad' ? groupOf(p, v, !!sim.arena) : [];
     this.put(more, [all.length > 1 ? steps(all.indexOf(v.row), all.length) : '']);
 
@@ -479,6 +489,15 @@ export class Shop {
     acts.classList.toggle('worded', device.sign('lock').length > 3);
     this.put(foot, asks ? answers(p, own >= 0 ? levelPrice(sim, gearAt(p, own as Place)) : o!.price, v, device) : [rerollButton(sim, p, v, device), readyButton(p, device)]);
     foot.querySelector<HTMLElement>('u')?.style.setProperty('transform', `scaleX(${v.held === null ? 0 : Math.min(1, v.held / HOLD).toFixed(3)})`);
+  }
+
+  /** Next to the offers, where there is room: everything exactly about whatever is selected, or the question about a new weapon */
+  private peek(sim: Sim, p: Player, v: View, e: HTMLElement, on: boolean, asks: boolean): void {
+    const what = on ? `${place(v)} ${p.offers[v.row]?.id}` : '';
+    this.put(e, on ? asks ? shopPage(sim, p, v) : [peekPage(sim, p, v)] : []);
+    e.className = `peek${asks ? ' about swap' : ' about'}`;
+    if (e.dataset.what !== what) { e.dataset.what = what; e.scrollTop = 0; }
+    if (on) softEdge(e);
   }
 
   /** Whatever is new to look at begins at the top. The overview goes only as far as the selected line needs. */
@@ -515,8 +534,17 @@ function shopPage(sim: Sim, p: Player, v: View): string[] {
   if (v.asks && o?.kind === 'weapon') return [swapPage(sim, o, p, v.slot)];
   if (v.detail && own >= 0) return [ownPage(sim, p, own, isDenied(v, v.row))];
   if (v.detail) return [o ? offerPage(sim, o, p, v.slot, isDenied(v, v.row), v.row) : healPage(sim, p)];
-  // What comes first of its kind has a heading above it
+  return overview(sim, p, v);
+}
+/** All offers. What comes first of its kind has a heading above it. */
+function overview(sim: Sim, p: Player, v: View): string[] {
   return p.offers.flatMap((x, i) => [...(p.offers[i - 1]?.kind === x.kind ? [] : [`<h4>${t.shop.groups[x.kind]}</h4>`]), offerLine(sim, x, p, i, isDenied(v, i))]);
+}
+/** The same as in the details, but without what the line of it says already */
+function peekPage(sim: Sim, p: Player, v: View): string {
+  const o = p.offers[v.row], own = ownAt(v.row);
+  if (own >= 0) return exactOwn(sim, p, own);
+  return o ? exactOffer(sim, o, p, v.slot) : exactHeal(p);
 }
 /** Everything that up and down go through: the gear for itself, and first aid with the offers */
 function groupOf(p: Player, v: View, arena: boolean): number[] {
@@ -526,6 +554,10 @@ function groupOf(p: Player, v: View, arena: boolean): number[] {
 /** Which of the two is chosen in the question */
 const chosenAt = (p: Player, v: View): 0 | 1 | null => { const o = p.offers[v.row]; return o?.kind === 'weapon' ? target(o, p, v.slot) : v.slot; };
 const isWide = () => { const n = byId('shopCols').children.length; return n <= WIDE.length && innerWidth >= WIDE[n - 1]! && innerHeight >= HIGH; };
+const byTouch = () => document.body.classList.contains('touch');
+const isSolo = () => !byTouch() && byId('shopCols').children.length === 1 && innerWidth >= SOLO && innerHeight >= HIGH;
+const hasPeek = () => isSolo() || (!byTouch() && innerHeight >= TALL && innerWidth / byId('shopCols').children.length >= NARROWEST);
+const hasLines = () => isWide() || (!byTouch() && innerHeight >= LINES && innerWidth >= WIDE[0]!);
 
 /** One thing further without going back to the overview. A controller has its directions for that. */
 const steps = (row: number, all: number) =>
@@ -536,7 +568,7 @@ const bar = (share: number, look = '') => `<i class="${look}" style="transform:s
 function healButton(sim: Sim, p: Player, v: View): string {
   const max = p.stats.maxHp, [now, next] = healed(p), hurt = p.hp < max, price = sim.medkitPrice(p), poor = hurt && price > p.money;
   const why = !hurt ? t.shop.fullHealth : isDenied(v, HEAL) ? t.shop.poor : '';
-  return `<button tabindex="-1" data-heal class="${poor ? 'poor' : ''}${hurt ? '' : ' off'}">${hurt ? bar(next / max, 'then') : ''}${bar(p.hp / max)}<b>${hurt ? `<small>${t.shop.heal}</small>${now}${icon('ui', 'right')}${next}` : now} / ${Math.round(max)}</b><strong>${why || coins(price)}</strong></button>`;
+  return `<button tabindex="-1" data-heal class="health${poor ? ' poor' : ''}${hurt ? '' : ' off'}"><b>${hurt ? `<small>${t.shop.heal}</small> ${now}${icon('ui', 'right')}${next}` : now} / ${Math.round(max)}</b><strong class="price">${why || coins(price)}</strong><span class="gauge">${hurt ? bar(next / max, 'then') : ''}${bar(p.hp / max)}</span></button>`;
 }
 
 /** What the most important buttons do with whatever is selected. Each has its place, also when there is nothing to do. */

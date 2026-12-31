@@ -1,6 +1,6 @@
 /*
  * Every part of the interface, once. A page only says where its parts stand. All of them in all their states: the gallery, src/look/gallery.ts.
- * What they are called: button .btn, panel .plate, head of a column .owner, line of a list .entry, price .price, card .form, tag .mark, bar .gauge,
+ * What they are called: button .btn, panel .plate, head of a column .owner, line of a list .entry, price .price, card .option, tag .mark, bar .gauge,
  * pages .tabs, question .question, notice .notice, slot of a player .seat, step of a level .rise. Every value comes from basics.css.
  */
 
@@ -55,7 +55,7 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 /* ── Line of a list ── */
 /* --pic: how wide the picture is, as high as the line. --band: how much of the line is filled when it is selected, that is its first row. */
 .entry { --pic: 52px; --band: 25px; position: relative; min-width: 0; display: grid; grid-template-columns: var(--pic) minmax(0, 1fr); overflow: hidden; border: 0; border-bottom: var(--thin) solid var(--line); background: var(--surface); color: var(--text); font: 600 var(--small)/1.25 var(--plain); text-align: left; cursor: pointer; }
-.entry > em { --icon: calc(var(--pic) - 4px); align-self: stretch; display: grid; place-items: center; background: var(--well); }
+.entry > em { --icon: calc(var(--pic) - 4px); align-self: stretch; height: 0; min-height: 100%; display: grid; place-items: center; background: var(--well); }
 .entry b { font-size: var(--normal); font-weight: 800; }
 .entry small { color: var(--quiet); font-size: var(--small); font-weight: 600; }
 .entry .price { font-size: var(--normal); }
@@ -63,7 +63,7 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .entry.cur { background: linear-gradient(var(--c) 0 0) top / 100% var(--band) no-repeat, var(--raised); }
 .entry.cur::after { content: ''; position: absolute; inset: 0; border: var(--heavy) solid var(--c); pointer-events: none; }
 .entry.cur > em { background: var(--c); }
-.entry.cur :is(b, .first-row) { color: var(--on-c); }
+.entry.cur :is(b, .what small) { color: var(--on-c); }
 .entry.cur .price { padding: 0 6px; border-radius: var(--corner); background: var(--ink); }
 /* How rare it is: one to four marks below the picture */
 .entry[class*=" r"] > em { grid-template-rows: minmax(0, 1fr) 3px; padding-bottom: 3px; --icon: calc(var(--pic) - 11px); }
@@ -73,8 +73,8 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 /* It can be made better now: the whole line says so */
 .entry.open:not(.poor) { background-color: var(--better-row); }
 .entry.open:not(.poor) small { color: var(--text); }
-.entry.goes { background-color: var(--worse-row); }
-.entry.sold > *, .entry.useless > * { opacity: .55; }
+.entry.goes.goes.goes { background-color: var(--worse-row); }
+.entry:is(.sold, .useless) :is(em, p) { opacity: .55; }
 
 /* From this level to the next: the sign and the number are only there when it can be had. Filled if there are the coins for it. */
 .rise { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: var(--thick) solid var(--quiet); border-radius: var(--corner); font-weight: 900; line-height: 1.2; }
@@ -100,10 +100,10 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .mouse .tabs button:not(.on):hover { background: var(--raised); color: var(--text); }
 
 /* ── One of two things to choose, with a front and a side with everything ── */
-.form { container: card / inline-size; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: var(--s2); padding: var(--s2); border: var(--heavy) solid var(--ink); border-radius: var(--corner-large); background: var(--raised); color: var(--text); font: 600 var(--normal)/1.3 var(--plain); text-align: center; cursor: pointer; }
-.form > b { display: block; font: 700 min(var(--title), 11cqi)/1.1 var(--display); hyphens: auto; }
-.form canvas { width: 100%; aspect-ratio: 2; border-radius: var(--corner); background: var(--button); }
-.form.on { border-color: var(--c); }
+.option { container: card / inline-size; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: var(--s2); padding: var(--s2); border: var(--heavy) solid var(--ink); border-radius: var(--corner-large); background: var(--raised); color: var(--text); font: 600 var(--normal)/1.3 var(--plain); text-align: center; cursor: pointer; }
+.option > b { display: block; font: 700 min(var(--title), 11cqi)/1.1 var(--display); hyphens: auto; }
+.option canvas { width: 100%; aspect-ratio: 2; border-radius: var(--corner); background: var(--button); }
+.option.on { border-color: var(--c); }
 
 /* ── Question ── */
 .question { max-width: 520px; text-align: center; }
@@ -127,6 +127,8 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .pair { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 2px 0; border-bottom: var(--thin) solid var(--line); }
 .pair > :first-child .icon { margin-right: .4em; }
 .pair > :not(:first-child) { text-align: right; } .pair > .whole { grid-column: 2 / -1; }
+/* Long words use the room of the numbers, but never make their columns wider */
+.pairs:has(.head) :is(.whole, .pair > i) { contain: inline-size; }
 .pair > :nth-child(2):not(.whole) { color: var(--quiet); }
 .pair > i { grid-column: 1 / -1; text-align: left !important; color: var(--quiet); font-style: normal; }
 .pair.head > * { color: var(--quiet) !important; font-weight: 600; }

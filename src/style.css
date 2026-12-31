@@ -25,8 +25,6 @@ em > .icon { display: block; margin: 0 auto; }
 .named { white-space: nowrap; }
 .named .icon { margin-right: .4em; } .named img { margin-bottom: .15em; }
 .choice .sign { width: .8em; height: .8em; margin: -.15em .25em 0; opacity: .75; }
-.press .sign { width: 1.3em; height: 1.3em; min-width: 13px; min-height: 13px; margin: -.2em .15em 0 -.1em; }
-.press { padding-inline: .3em; }
 h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1; }
 h2 { font-size: clamp(26px, 3.4vw, 46px); }
 
@@ -172,9 +170,6 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
 .keys td:first-child { text-align: left; font-weight: 700; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; }
-.hp { position: relative; flex: 1; height: 19px; border-radius: 6px; background: #2a1514; overflow: hidden; }
-.hp i { position: absolute; inset: 0; background: linear-gradient(#f05a45, #b92a1d); transform-origin: left; }
-.hp > span { position: absolute; inset: 0; text-align: center; font-size: 12px; line-height: 19px; font-weight: 800; text-shadow: 0 1px 2px #000; }
 @keyframes pulse { to { box-shadow: 0 0 0 3px #ff3b2a; } }
 /* Experience of a weapon on its way to the next level, gold once it can be bought */
 @keyframes blink { to { opacity: .45; } }
@@ -259,39 +254,17 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
 #showcase footer button { width: 100%; }
 
 /* The arena: rounds won, and who got whom */
-#shopTeam i { margin: 0 4px; color: #fff; font-style: normal; } #shopTeam i .icon { margin-left: 3px; color: #ffcf63; }
 /* Next to the countdown, whatever somebody is called */
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .modes i { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 3px 0; border-radius: 7px; color: var(--quiet); font-style: normal; }
 .modes i.on { background: #ffcf63; color: #14161b; }
 .note.urgent { color: #ffcf63; font-weight: 700; }
 @keyframes banner { 0% { opacity: 0; transform: scale(1.5); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
-
-#shop { justify-content: flex-start; gap: 6px; padding: 16px; }
-#shopSub { color: var(--quiet); }
 /* What items have done to the next wave, and whose fault it is */
-#shopOmens { font-size: 14px; font-weight: 700; color: #ff8a78; }
 /* Always as high as it can get: a line for what comes next, two for the notice. The columns below never move. */
-#shopNews { flex: none; width: 100%; max-width: 1400px; height: 60px; line-height: 20px; text-align: center; overflow: hidden; } #shopNews.none { height: 20px; }
-#shopNews.long #shopOmens { font-size: 12.5px; line-height: 13px; }
-@media (max-width: 1000px) { body:not(.touch) #shopNews.longest #shopOmens { font-size: 10.5px; line-height: 10px; } }
-#shopOmens b { color: #ffcf63; } .when { color: var(--quiet); }
-#shopCols { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; gap: 12px; width: 100%; margin-top: 6px; }
-.col { flex: 0 1 460px; min-width: 0; height: min(100%, 860px); padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--c); display: flex; flex-direction: column; gap: 6px; }
 /* Whoever waits can still read, but not shop */
-.col.ready .page.offers { opacity: .62; }
-.col header { display: flex; justify-content: space-between; font-size: 18px; font-weight: 800; }
-.col header b { color: var(--c); }
-.col strong { color: #ffd763; white-space: nowrap; }
-.hp { flex: none; }
 /* First aid: the bar with the health is its button, and shows how much it would be afterwards */
-.hp.heals { height: 26px; border-radius: 8px; }
-.hp button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 100%; padding: 0 8px; overflow: hidden; border: 2px solid transparent; border-radius: 8px; background: #2a1514; color: #fff; font-size: 13px; line-height: 1; white-space: nowrap; text-shadow: 0 1px 2px #000; cursor: pointer; }
-.hp button i.then { background: #2f7d43; } .hp button :is(b, strong) { position: relative; } .hp button small { margin-right: 6px; font-size: inherit; } .hp button b .icon { width: .8em; height: .8em; margin: -.15em .2em 0; }
-.hp button.cur { border-color: #fff; background: #4a2320; } .mouse .hp button:hover { border-color: rgba(255, 255, 255, .6); }
-.hp .poor strong { color: #ffb3a8; } .hp .off { cursor: default; } .hp .off strong { color: #fff; font-weight: 600; } .col.ready .hp.heals { opacity: .62; }
 /* An offer: --high is the height of a line, whatever it says, --chip that of a label. Two rows of labels always have room. */
-.col { --high: 68px; --chip: 18px; --letters: 13px; }
 .row { --r: #8b93a0; border: 2px solid transparent; border-radius: 10px; background: rgba(255, 255, 255, .05); }
 .r1 { --r: #4a9dff; } .r2 { --r: #b066ff; } .r3 { --r: #ff9d2e; }
 /* Entries of the catalogue. :where() adds no weight, so its own rules still win. */
@@ -302,131 +275,22 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
 :where(#catalogue) .row small { margin-left: 7px; color: var(--r); font-weight: 700; font-size: 11.5px; }
 :where(#catalogue) .row p { --icon: 18px; font-size: 13px; color: #cbd0d8; line-height: 1.35; }
 :where(#catalogue) .row.cur { border-color: var(--c); background: color-mix(in srgb, var(--c) 17%, transparent); }
-.offer { display: flex; gap: 10px; align-items: center; height: var(--high); padding: 0 10px; border-left: 4px solid var(--r); overflow: hidden; cursor: pointer; }
-.offer > em { --icon: 44px; }
-.offer .what { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 1px 8px; line-height: 20px; white-space: nowrap; }
-.offer :is(b, small) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.offer b { font-size: 15px; } .offer small { color: var(--quiet); font-weight: 700; font-size: 12px; }
-.offer p { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 5px; max-height: calc(2 * var(--chip) + 2px); overflow: hidden; }
-.offer p span { display: flex; gap: 5px; max-width: 100%; }
-.offer p i { overflow: hidden; text-overflow: ellipsis; padding: 0 5px; border-radius: 5px; background: rgba(0, 0, 0, .28); font-size: 11.5px; line-height: var(--chip); font-weight: 700; font-style: normal; }
 /* The line of a chip is low, a coin that is lifted there as elsewhere stands too high */
-.offer p .coins .icon { margin-top: 0; }
-.offer p i.form { color: #ffcf63; } .offer p .purpose { display: inline-flex; } .offer p i.goes { background: rgba(255, 170, 40, .2); color: #ffc163; }
 /* An item, see itemHtml(): the good half green, the catch red, each thing with its picture. In full, in single words, or as pictures alone: whatever fits into its width, so that nothing is ever cut off. */
-.offer .what { container: what / inline-size; }
-.offer p.glance { display: block; max-height: none; white-space: normal; font-size: 13px; line-height: var(--chip); font-weight: 700; } .offer p.glance.words { display: none; } .offer .glance > span { display: inline; }
-body .offer.offer.offer.offer .glance i { padding: 0; } .offer .glance i { background: none; font: inherit; } .offer .glance i + i, .offer .glance > * + span { margin-left: 7px; } .offer .glance .icon { width: 1.15em; height: 1.15em; margin: -.15em .25em 0 0; } .offer .glance i.lead { margin-right: 7px; color: #ffcf63; } .offer .glance i.lead + i { margin-left: 0; } .glance .both { color: #ffd763; } .glance q { quotes: none; } .glance u { text-decoration: none; }
 /* With room each half has a row of its own */
-.offer p.rows > span { display: block; margin: 0; }
-@container what (min-width: 330px) { .offer p.glance > span { display: block; margin: 0; } }
-@container what (max-width: 249px) {
-  .offer p.glance.full, .offer small.first { display: none; } .offer p.glance.words { display: block; font-size: 12px; } .offer p.words > span { display: block; margin: 0; } .offer .words i { white-space: nowrap; }
-  .offer .fit :is(.lead, i:not(.lead) ~ i q) { display: none; }
-}
-@container what (max-width: 199px) { .offer .fit200 :is(.lead, i:not(.lead) ~ i q) { display: none; } }
-@container what (max-width: 174px) { .offer .fit175 :is(.lead, i:not(.lead) ~ i q) { display: none; } }
-@container what (max-width: 154px) { .offer [class=fit] q { display: none; } .offer .fit155 :is(.lead, i:not(.lead) ~ i q) { display: none; } }
 /* A single row for both: several players next to each other, see also the lowest phones in phone.css */
-@container col (max-width: 260px) { .offer p.words { white-space: nowrap; } .offer p.words > span { display: inline; } .offer p.words > span + span { margin-left: 6px; } .offer .two > :first-child :is(q, .lead), .offer .crowd q { display: none; } }
-@container what (max-width: 139px) { .offer .words :is(q, .lead) { display: none; } .offer .words .icon { margin-right: 1px; } .offer .words i + i { margin-left: 4px; } }
-@container what (max-width: 99px) { .offer .words u { display: none; } .offer p.more { display: flex !important; flex-wrap: nowrap; flex-direction: row-reverse; justify-content: flex-end; gap: 3px; } .offer p.more > span + span { margin: 0; } .offer .more i + i { margin-left: 2px; } .offer .more .icon { margin-right: 0; } }
 /* Not even all the pictures: the catch comes first */
-@container col (max-width: 260px) { .offer p.most { display: flex !important; flex-wrap: nowrap; flex-direction: row-reverse; justify-content: flex-end; gap: 5px; } .offer p.most > span + span { margin: 0; } .offer .most u { display: none; } .offer .most .icon { margin-right: 1px; } .offer .most i + i { margin-left: 3px; } }
-.offer.cur { border-color: var(--c); background: color-mix(in srgb, var(--c) 17%, transparent); }
-.offer.sold > *, .offer.useless > * { opacity: .4; }
 /* Its room is always there. The words need all of the width, so it stands below the picture. For fingers it is at the end of the line, see phone.css. */
-body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(0, 1fr); align-content: center; row-gap: 1px; } body:not(.touch) .offer > .what { grid-area: 1 / 2 / 3 / 3; align-self: center; } body:not(.touch) .offer > .lock { height: 18px; } body:not(.touch) .offer > em { --icon: 40px; align-self: start; }
-.lock { flex: none; align-self: stretch; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--quiet); font-size: 17px; } .lock .icon { margin: 0; }
-.lock.on { color: #ffcf63; } .offer.locked { background: rgba(255, 207, 99, .1); } .offer.locked.cur { background: color-mix(in srgb, var(--c) 17%, transparent); }
-.mouse button.lock:hover { color: #fff; } .thing .lock { width: 34px; height: 44px; margin: 0; align-self: flex-start; font-size: 20px; }
-.offer.useless { filter: grayscale(1); } .offer.useless strong { font-size: 12.5px; }
-:is(.offer, .thing).poor strong, .row.poor.btn b { color: #ff6d5c; }
-.col nav, .scope { display: flex; gap: 4px; align-items: center; }
-.col nav button, .scope button, .steps button { flex: 1 1 auto; min-width: 0; padding: 4px 5px; border-radius: 7px; border: 1px solid var(--line); background: #1d2129; font-size: 12.5px; font-weight: 700; line-height: 1.3; color: var(--quiet); }
-.col nav button { white-space: nowrap; }
-.col nav button.on, .scope button.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 38%, #101217); color: #fff; }
-.page { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-.page > * { flex: none; }
 /* The gear below them keeps its height. Where the window is low the list scrolls. */
-.page.offers { min-height: var(--high); overflow: hidden auto; }
-.offers h4, .arsenal h4 { height: 17px; font-size: 13px; line-height: 17px; color: #cfd4dc; }
-.steps { flex: none; display: flex; align-items: center; gap: 8px; text-align: center; font-weight: 700; color: var(--quiet); } .steps:empty { display: none; } .steps span { flex: 0 0 4em; }
 /* A value: what it is, now, then, and by how much. All lines share the columns, so the numbers stand below each other. */
-.pairs { display: grid; grid-template-columns: minmax(37%, 1fr) auto auto auto; gap: 1px 12px; font-variant-numeric: tabular-nums; }
-.pair { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
-.pair > :first-child { color: #cbd0d8; } .pair > :first-child .icon { margin-right: .4em; } .pair > :not(:first-child) { text-align: right; } .pair > .whole { grid-column: 2 / -1; } .pair > i { grid-column: 1 / -1; text-align: left !important; font-style: normal; font-size: .94em; color: var(--quiet); }
-.verdict { font-weight: 700; } .verdict.mixed { color: #ffd763; }
 /* Everything about one offer. Sections like on the card of a character, see .exact. */
-.page.about { display: block; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .05); font-size: 13.5px; line-height: 1.4; }
-.thing { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; padding-left: 8px; border-left: 4px solid var(--r, #8b93a0); }
-.thing > em { --icon: 72px; } .thing > div { flex: 1; min-width: 0; }
-.thing strong { float: right; margin-left: 10px; font-size: 15px; } .thing b { display: block; font-size: 18px; line-height: 1.25; } .thing small { display: block; color: var(--r, #8b93a0); font-size: 12.5px; font-weight: 700; } .thing p { margin-top: 2px; color: #cbd0d8; }
-.about h4 { margin-bottom: 3px; color: #cfd4dc; } .about .verdict { margin-bottom: 4px; } .about .verdict.mixed { color: var(--text); } .about section p:not(.verdict, .dim) { color: #cbd0d8; }
-.deal:empty { display: none; }
-.deal:not(:empty) { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; height: 28px; }
-.deal > * { min-width: 0; display: flex; align-items: center; gap: 7px; overflow: hidden; padding: 0 8px; border: 0; border-radius: 8px; background: none; font-size: 14px; font-weight: 700; line-height: 1.1; text-align: left; }
-.deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) var(--lock, 128px) var(--details, 118px); } .deal kbd { flex: none; } .deal button > span:not(.also) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .deal [data-lock] .icon { display: none; }
 /* The cap with the picture of a stick is wider than the others */
-.deal:has(.press) { --details: 122px; } .deal button:has(.press) { gap: 4px; padding: 0 4px; }
-.deal > span { color: var(--quiet); font-size: 13px; }
-.mouse .deal button:hover { background: rgba(255, 255, 255, .09); }
-.line { padding: 4px 8px; border-radius: 8px; border: 2px solid transparent; background: rgba(255, 255, 255, .04); font-size: 14px; }
-.line .top { display: flex; align-items: baseline; gap: 8px; }
-.line .top b { flex: 1; min-width: 0; }
-.line .top strong { color: #7fdc77; }
-.line u { width: 3.2em; text-align: right; text-decoration: none; color: var(--quiet); font-size: 12.5px; }
-.line p { font-size: 12.5px; line-height: 1.35; color: #cbd0d8; }
-.share { height: 7px; margin: 2px 0; border-radius: 4px; background: rgba(255, 255, 255, .08); overflow: hidden; }
-.share i { display: block; height: 100%; border-radius: 4px; background: var(--c); }
-.big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; text-align: center; font-size: 11.5px; color: var(--quiet); }
-.big b { display: block; font-size: 21px; line-height: 1.2; color: var(--text); }
-.line dl { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; font-size: 13px; }
-.line dt { color: #cbd0d8; } .line dd { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.pos { color: #7fdc77; } .neg { color: #ff7a68; } .dim { color: var(--quiet); }
 /* All stats as a table. The lines share the height there is, so that all of them can be seen at once. */
-.page.stats { container: sheet / size; }
-.sheet { --cols: minmax(0, 1fr) 4em 4.9em 5.9em; flex: 1 0 auto; display: flex; flex-direction: column; font-size: 12.5px; line-height: 15px; font-variant-numeric: tabular-nums; }
-.sheet .group { display: contents; }
-.sheet :is(.value, .top) { display: grid; grid-template-columns: var(--cols); gap: 0 5px; align-items: center; padding: 0 6px; }
-.sheet .value { flex: 1 0 15px; max-height: 23px; color: #a9afba; }
-.sheet .value:nth-child(even) { background: rgba(255, 255, 255, .045); }
-.sheet .group + .group .value:first-child, .sheet .top { box-shadow: 0 -1px var(--line); }
-.sheet .top { flex: none; color: var(--quiet); line-height: 14px; } .sheet .top > span { font-size: .88em; }
-.sheet > .top:nth-child(-n + 2) { box-shadow: none; } .sheet > .top:nth-child(2) { display: none; }
-.sheet :is(.value, .top) > :not(:first-child) { text-align: right; white-space: nowrap; font-style: normal; }
-.sheet b { color: #cfd4dc; font-weight: 700; } .sheet .value small { font-size: 10.5px; font-weight: 500; color: #ffd763; }
-.sheet .changed { color: var(--text); } .sheet .changed b { color: #fff; } .sheet .changed i { font-weight: 700; }
-.sheet .none { opacity: .4; }
 /* Ends with the wave */
-.brief { color: #ffcf63; font-style: normal; } .sheet i.brief { text-decoration: underline dotted; text-underline-offset: 2px; } .sheet i.brief.neg { color: #ffa24d; }
-.sheet .look { outline-offset: -2px; }
 /* A low window: every line gives a pixel, so that nothing has to scroll */
-@container sheet (max-height: 500px) {
-  .sheet .value { flex-basis: 14px; line-height: 14px; }
-}
 /* Low and wide, as on a phone lying on its side: two halves next to each other */
-@container sheet (min-width: 420px) and (max-height: 430px) {
-  .sheet { --cols: minmax(0, 1fr) 2.9em 3.6em 4.8em; flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; font-size: 12px; }
-  .sheet .top > span { font-size: 1em; } .sheet .value small { font-size: 11px; }
-  .sheet > .top:nth-child(2) { display: grid; }
-  .sheet .group { display: block; min-width: 0; } .sheet .value { height: clamp(15px, (100cqh - 32px) / 13, 22px); }
-  .sheet .group:nth-child(n + 5) { border-top: 1px solid var(--line); } .sheet .group .value:first-child { box-shadow: none !important; }
-  .sheet :is(.value, .top) { gap: 0 3px; padding: 0 3px; }
-}
 /* Several players next to each other in a small window */
-@container sheet (max-width: 330px) {
-  .sheet { --cols: minmax(0, 1fr) 2.9em 3.9em 4.7em; font-size: 11px; line-height: 13px; }
-  .sheet :is(.value, .top) { gap: 0 3px; padding: 0 3px; } .sheet .value { max-height: none; flex: none; min-height: 17px; }
-}
-@container sheet (min-height: 640px) { .sheet { font-size: 13.5px; } .sheet .top { line-height: 17px; } }
-.foot { flex: none; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 6px; height: 40px; }
-.row.btn { position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; padding: 0 6px; font-weight: 800; font-size: 14px; line-height: 1.1; }
-.row.btn b { white-space: nowrap; color: #ffd763; }
-.row.btn.go { background: #236b32; color: #fff; } .btn.go > :not(u) { position: relative; } .btn.go small { opacity: .75; font-size: 12px; }
 /* Fills up while the key is held */
-.btn.go u { position: absolute; inset: 0; background: #37a24d; transform: scaleX(0); transform-origin: left; }
-.mouse .row.btn:hover { border-color: var(--c); }
 
 .list { display: flex; flex-direction: column; gap: 9px; width: min(340px, 90vw); }
 .list button { flex: none; outline-offset: -2px; padding: 12px; border-radius: 10px; border: 2px solid transparent; background: var(--surface); font-size: 17px; font-weight: 700; }
@@ -462,8 +326,6 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 #codeBoxes i { width: 84px; height: 104px; border-radius: 14px; border: 3px solid rgba(255, 255, 255, .22); background: var(--surface); font: 900 62px/98px var(--display); text-align: center; }
 #codeBoxes i.cur { border-color: var(--life); }
 #lobbyCode { font: 900 clamp(64px, 12vw, 140px)/1 var(--display); letter-spacing: .1em; margin-right: -.1em; color: #ffcf63; user-select: text; }
-#shopTeam { display: flex; gap: 14px; font-weight: 700; font-size: 14px; }
-#shopTeam span { color: var(--c); opacity: .75; } #shopTeam .ok { opacity: 1; }
 #hold { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24dvh 20px 0; background: rgba(8, 9, 12, .6); text-align: center; pointer-events: none; }
 #hold[hidden] { display: none; }
 #hold h2 { color: var(--c); }
@@ -502,8 +364,6 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
 .visit #close { right: auto; left: 16px; }
 .visit { --toasts: max(16px, 10vh); }
 /* The buttons of a phone have whole words on them */
-.deal.worded { --details: clamp(142px, 100% - 262px, 164px); }
-.visit :is(#setup, #shop) { padding-top: 10vh; }
 .closable { --close: flex; --toasts: max(60px, env(safe-area-inset-top) + 46px); }
 #catalogue > header, #soundlab > header { padding-right: 52px; }
 #ask { background: rgba(8, 9, 12, .86); }
@@ -539,16 +399,8 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
   /* The menu reaches down to the players, and what they carry does not matter any more */
   [data-screen=over] #hud { visibility: hidden; }
   #overText h2 { font-size: clamp(40px, 10dvh, 80px); } #overText p { margin: 8px 0; }
-  #shop { gap: 2px; padding: 8px; } #shop h2 { font-size: 22px; } #shopSub, #shopTeam { font-size: 12.5px; }
   /* Little room: the notice goes on where the first line ends */
-  #shopNews { height: 30px; font-size: 12.5px; line-height: 15px; } #shopNews.none { height: 15px; } #shopNews p { display: inline; } #shopSub { margin-right: 10px; } #shopOmens { font-size: 12.5px; }
-  #shopNews.long { font-size: 10px; line-height: 10px; } #shopNews.long p { font-size: 10px; line-height: 10px; }
-  .col { --high: 55px; --chip: 15px; --letters: 12px; padding: 8px; gap: 4px; } .col header { font-size: 15px; line-height: 18px; }
   :where(#catalogue) .row { padding: 4px 8px; }
-  .page { gap: 4px; } body:not(.touch) .offer > em { --icon: 34px; } .touch .offer > em { --icon: 38px; } body:not(.touch) .offer > .lock { height: 15px; font-size: 14px; } .offer .what { line-height: 18px; row-gap: 1px; }
-  .page.about { padding: 7px 9px; font-size: 12.5px; line-height: 1.32; } .thing { margin-bottom: 5px; } .thing > em { --icon: 56px; } .thing b { font-size: 16px; }
-  .hp.heals { height: 19px; } .hp button { font-size: 12px; border-width: 1px; }
-  .deal { height: 22px; } .deal > * { font-size: 13px; } .foot { height: 28px; } .col nav button { padding-block: 3px; } .row.btn { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { #hold b { animation: none; } }
 
@@ -604,21 +456,11 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
   #lobbyCode { font-size: 32px; }
   #codeBoxes i { width: 64px; height: 78px; font-size: 46px; line-height: 72px; }
   #overText h2 { font-size: 40px; } #overText p { margin: 6px 0; font-size: 15px; } #overText table { font-size: 14px; border-spacing: 20px 1px; }
-  #shopNews #shopSub, #shopNews.none { display: none; }
   /* The only column gets wide instead: offers and the box at the left, everything else at the right */
-  .col:only-child { flex-basis: 860px; height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) clamp(190px, 34%, 300px); grid-template-rows: auto auto auto minmax(0, 1fr) 0 auto auto; column-gap: 10px; }
-  .col:only-child > * { grid-column: 2; }
-  .col:only-child > .page { grid-area: 1 / 1 / 8 / 2; } .col:only-child:not(.detail, .asks):has(> .arsenal:not(:empty)) > .page { grid-row: 1 / 7; }
-  .col:only-child > .arsenal { grid-area: 7 / 1; } .col.detail:only-child:has(> .steps:not(:empty)) > .page { grid-row: 1 / 7; }
-  .col:only-child > .steps { grid-area: 7 / 1; }
-  .col:only-child > .deal { grid-row: 6; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); } .deal [data-lock] span, .deal .also { display: none; } .deal [data-lock] .icon { display: inline-block; } .deal > * { gap: 4px; padding: 0 3px; } .deal button:has(.press) { padding: 0 2px; font-size: 11.5px; } .col:only-child > .foot { grid-row: 7; }
-  .col:only-child nav { gap: 3px; } .col:only-child nav button { min-width: min-content; padding: 3px 1px; font-size: 11px; white-space: normal; line-height: 1.1; }
-  .col:not(:only-child) { gap: 2px; } .col:not(:only-child) > .foot { height: 44px; }
   #lab { bottom: 110px; }
   #toasts { gap: 6px; }
   #toasts div { padding: 5px 12px; font-size: 13px; }
 }
-@media (max-width: 760px) and (max-height: 520px) { .col:only-child > .foot { grid-template-columns: minmax(0, 1fr); height: 60px; } }
 @media (max-width: 760px) {
   #showcase { width: 44vw; } #lab { width: 32vw; } #lab .grid { grid-template-columns: 1fr; }
 }
@@ -626,36 +468,10 @@ body:not(.touch) .offer { display: grid; grid-template: auto auto / auto minmax(
   .screen { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
   #codeBoxes { gap: 8px; } #codeBoxes i { width: 19vw; }
   #overText table { border-spacing: 12px 4px; }
-  #shopCols:has(.col:nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 6px; }
   /* The showcase above, the panel below, the player in between */
   #showcase { left: 8px; right: 8px; top: 8px; bottom: auto; width: auto; height: 36dvh; }
   #lab { left: 8px; right: 8px; top: auto; bottom: 142px; width: auto; height: 22dvh; } #lab .grid { grid-template-columns: 1fr 1fr; }
 }
 /* Several players next to each other have little room each */
-.col:not(:only-child) { container: col / inline-size; }
 /* Four next to each other on a TV: two keys that do the same leave no room for the word next to them */
-@container col (max-width: 500px) { .deal .also { display: none; } }
-@container col (max-width: 420px) { .deal { --lock: 109px; --details: 102px; } .deal > * { gap: 5px; padding: 0 3px; } }
-@container col (max-width: 330px) {
-  .col nav button { padding: 4px 2px; font-size: 11px; } nav kbd { flex: none; font-size: 10.5px; }
-  .offer { column-gap: 7px; padding: 0 6px; } body .offer.offer > em { --icon: 32px; } .offer .what { column-gap: 5px; } .offer b { font-size: 13px; } .offer small { font-size: 11px; } .offer p { gap: 2px 3px; } .offer p i { padding: 0 4px; font-size: 11px; } .offer.useless strong { font-size: 11px; }
-  .pairs { column-gap: 7px; }
-  .page.about { padding: 7px 8px; font-size: 12.5px; } .thing { gap: 8px; } .thing > em { --icon: 48px; } .thing b { font-size: 15px; }
-  .deal > * { gap: 5px; padding: 0 3px; font-size: 12.5px; } .deal .also { display: none; } .deal button:has(.press) { padding: 0 2px; font-size: 11.5px; }
-  .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1.1fr) 50px minmax(0, 1fr); } .deal [data-lock] span { display: none; } .deal [data-lock] .icon { display: inline-block; }
-  .lock { font-size: 14px; } .hp button { gap: 4px; padding: 0 5px; font-size: 12px; }
-  .row.btn { gap: 5px; padding: 0 3px; font-size: 12.5px; } .btn.go small { font-size: 11px; }
-  .line .top { gap: 5px; } .line .top b { --icon: 20px; font-size: 12px; } .line .top .icon { margin-right: 4px; } .line u { width: auto; min-width: 2.4em; }
-}
 /* Hardly any room: name, tag and price, one line of labels. Values stand below what they are. */
-@container col (max-width: 260px) {
-  header { font-size: 13px; } header b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .col nav { gap: 2px; } .col nav button { white-space: normal; line-height: 1.1; min-width: min-content; padding: 2px 0; font-size: 10px; } nav kbd, .btn.go small { display: none; }
-  .line .top { flex-wrap: wrap; gap: 0 6px; }
-  body .offer.offer.offer > em { --icon: 26px; } .offer .what { grid-template-columns: minmax(0, 1fr) auto; } .offer b { grid-column: 1 / -1; } .offer p { max-height: var(--chip); } .offer small.first { display: block; }
-  .pairs { grid-template-columns: 1fr auto auto; } .pair > :first-child { grid-column: 1 / -1; } .pair > :nth-child(2) { text-align: left; }
-  .thing { display: block; } .thing > em { float: left; --icon: 34px; margin-right: 6px; } .thing strong { float: none; display: block; margin: 0; } .page.about { overflow-wrap: anywhere; }
-  .hp button { font-size: 11px; padding: 0 3px; } .hp button small { display: none; }
-  .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); gap: 3px; } .deal:has(> :nth-child(3) .press) { grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1.1fr); gap: 1px; } .deal .press { padding-inline: .1em; font-size: 9px; } .deal .press .sign { min-width: 11px; min-height: 11px; margin-inline: 0 .05em; } .deal > *, .deal button:has(.press) { font-size: 11px; gap: 3px; padding: 0; } .foot { grid-template-columns: minmax(0, 1fr); gap: 3px; height: 51px; } .row.btn { font-size: 12px; }
-}
-@container col (max-width: 160px) { .deal kbd { min-width: 0; padding: 0 .2em; font-size: 9px; } .deal > *, .deal button:has(.press) { font-size: 10.5px; } .deal:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); } }
