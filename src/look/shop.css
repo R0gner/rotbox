@@ -118,7 +118,7 @@
 #shopCols:not(.lines) .arsenal h4 { display: none; }
 #shopCols:not(.lines) .held { --pic: 28px; flex: 1 1 0; height: 44px; grid-template: 25px 15px / auto minmax(0, 1fr); align-content: center; align-items: center; justify-items: center; column-gap: 3px; padding: 0 3px; border-bottom: 0; border-right: var(--thin) solid var(--line); text-align: center; }
 #shopCols:not(.lines) .held { > em { --icon: var(--pic); background: none; padding: 0; } .what > :first-child, .say, .word, &.open .what, &.poor .cost { display: none; } .lacks::before { content: '-'; } .lacks, .cost { grid-column: 1 / -1; font-size: var(--small); line-height: 14px; font-weight: 700; white-space: nowrap; } .lacks { color: var(--worse); } .learn { grid-column: 1 / -1; width: 100%; height: 5px; } .rise { padding: 0 3px; border-width: 1px; font-size: var(--normal); line-height: 18px; } &.cur { background: var(--c); color: var(--on-c); } &.cur :is(.lacks, .cost) { padding: 0 4px; border-radius: 3px; background: var(--ink); } &.cur .rise { background: var(--ink); color: var(--better); } &.cur.poor .rise { background: transparent; color: var(--on-c); } }
-.col:is(.detail, .asks) > .arsenal { display: none; }
+.col:is(.detail, .asks) > .arsenal, #shopCols:not(.lines, .wide) .col:is(.detail, .asks) > .arsenal { display: none; }
 
 /* The passive and the items: pictures, whatever is selected says its name in the peek or where the buttons are */
 .stash { --icon: 26px; display: flex; flex-wrap: wrap; align-content: flex-start; max-height: 68px; overflow: hidden auto; }
