@@ -3,10 +3,10 @@
 #pads { gap: 12px; }
 #pads .cards { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1840px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 440px)); grid-auto-rows: max-content; justify-content: center; align-content: safe center; gap: 12px; }
 #pads .cards.none { grid-template-columns: minmax(0, 520px); }
-#pads .nobody { --icon: 64px; display: grid; justify-items: center; gap: 10px; padding: 24px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); text-align: center; }
+#pads .nobody { --icon: 64px; display: grid; justify-items: center; gap: 10px; padding: 24px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); text-align: center; }
 #pads .nobody .icon { width: 64px; height: 64px; margin: 0; }
-#pads .nobody p { color: var(--dim); }
-.pad-card { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+#pads .nobody p { color: var(--quiet); }
+.pad-card { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .pad-card header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
 .pad-card header span:not(.named) { color: #ffcf63; font-weight: 700; }
 .pad-art { display: block; width: 100%; max-height: 34dvh; color: #fff; font-family: inherit; font-weight: 800; }
@@ -22,18 +22,18 @@
 .pad-art .ask > :is(circle, rect:not(.fill), path), .pad-art .ask[data-stick] [data-b] > circle { fill: #f8c03c; stroke: #fff0a6; animation: ask .5s infinite alternate; }
 @keyframes ask { to { fill: #c37a22; } }
 .pad-card .does { min-height: 6.6em; font-size: 14px; }
-.pad-card .does p { padding: 2px 6px; border-radius: 6px; color: var(--dim); }
-.pad-card .does p.on { background: #33191a; color: var(--ink); }
+.pad-card .does p { padding: 2px 6px; border-radius: 6px; color: var(--quiet); }
+.pad-card .does p.on { background: #33191a; color: var(--text); }
 .pad-card .lesson { min-height: 6.6em; text-align: center; font-size: 13px; }
 .pad-card .lesson b { display: block; font-size: 19px; color: #ffcf63; }
-.pad-card .lesson :is(small, p) { color: var(--dim); }
+.pad-card .lesson :is(small, p) { color: var(--quiet); }
 .pad-card .tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .pad-card .tools button, #pads .back { position: relative; overflow: hidden; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #1d2129; font-size: 13px; font-weight: 700; }
 .pad-card .tools button { flex: 1 1 auto; }
-#pads .back { flex: none; min-width: min(340px, 90vw); padding: 10px 16px; border: 2px solid var(--red); background: #33191a; font-size: 16px; }
+#pads .back { flex: none; min-width: min(340px, 90vw); padding: 10px 16px; border: 2px solid var(--life); background: #33191a; font-size: 16px; }
 #pads :is(.tools, .raw, .back) i, #pads .back > i { position: absolute; inset: 0; background: #97233a; transform: scaleX(0); transform-origin: left; }
 #pads :is(.tools button, .raw button, .back) > span { position: relative; }
-.pad-card .raw { display: flex; align-items: flex-start; gap: 6px; color: var(--dim); font: 11px/1.35 ui-monospace, monospace; }
+.pad-card .raw { display: flex; align-items: flex-start; gap: 6px; color: var(--quiet); font: 11px/1.35 ui-monospace, monospace; }
 .pad-card .raw > span { flex: 1; min-width: 0; min-height: 4.05em; overflow-wrap: anywhere; user-select: text; }
 .pad-card .raw button { position: relative; overflow: hidden; flex: none; padding: 4px 7px; border-radius: 6px; border: 1px solid var(--line); background: #1d2129; font-size: 13px; }
 @media (max-height: 520px) { #pads .note { display: none; } #pads .back { padding: 4px 12px; font-size: 14px; } .pad-art { max-height: 44dvh; } }

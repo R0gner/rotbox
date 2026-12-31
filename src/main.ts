@@ -1,3 +1,4 @@
+import './look/basics.css';
 import './style.css';
 import './phone.css';
 import './many.css';
@@ -15,6 +16,7 @@ import { InfoBox } from './infobox';
 import { IDLE, Inputs, NOBODY, Pad, SCROLL_SPEED, type Device, type MenuButton, type MenuInput } from './input';
 import { LabPanel } from './labpanel';
 import { icon, loadIcons } from './icons';
+import { loadFonts } from './look/fonts';
 import { findLobby, type Company, type Member } from './lobby';
 import { choice as chooser, either, glass, named, names, num, roundName, roundWinner, spoken } from './markup';
 import { notice } from './omentext';
@@ -93,7 +95,7 @@ async function boot(): Promise<void> {
   applyStatic();
   const layouts = readLayouts(store.get('keys'));
   const ui = new Ui(), sound = new Sound(), padPrefs = new PadPrefs(store.get('pads'), (all) => store.set('pads', all)), touch = new Touch(), inputs = company ? new Inputs(layouts, padPrefs, touch, company) : new Inputs(layouts, padPrefs, touch);
-  const pictures = loadIcons(); // while the graphics are being drawn
+  const pictures = Promise.all([loadIcons(), loadFonts()]); // while the graphics are being drawn
   const renderer = await Renderer.create(document.getElementById('stage')!, query.get('renderer') === 'webgpu' ? 'webgpu' : 'webgl');
   renderer.shakeOn = store.get('shake') !== '0';
   renderer.aims = aimOf;

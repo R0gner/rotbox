@@ -41,7 +41,7 @@
 /* Above the panels of the lab */
 #thumbs .tools { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px); display: flex; gap: 8px; }
 #thumbs .tools button { width: 46px; height: 46px; border: 2px solid var(--line); border-radius: 12px; background: rgba(12, 14, 18, .74); font-size: 20px; pointer-events: auto; touch-action: none; }
-#thumbs .tools button.on { border-color: var(--red); background: #33191a; }
+#thumbs .tools button.on { border-color: var(--life); background: #33191a; }
 #thumbs:not(.lab) [data-do=panels] { display: none; }
 
 /* Held upright: says so for a while, and never gets in the way */
@@ -96,7 +96,7 @@
 #arrange .field .stick em { display: contents; }
 #arrange .field .on { border-color: #ffcf63; border-style: solid; box-shadow: 0 0 0 4px rgba(255, 207, 99, .35); }
 #arrange .cur { outline: 3px solid #fff; outline-offset: 3px; }
-#arrange .bar { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(300px, calc(100vw - 16px)); height: auto; overflow: visible; padding: 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); text-align: center; font-size: 13px; }
+#arrange .bar { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(300px, calc(100vw - 16px)); height: auto; overflow: visible; padding: 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); text-align: center; font-size: 13px; }
 #arrange .bar.low { top: auto; bottom: max(8px, env(safe-area-inset-bottom)); }
 #arrange .bar b { color: #ffcf63; }
 #arrange .bar div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }

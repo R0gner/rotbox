@@ -1,20 +1,20 @@
 /* The sound lab, see soundlab.ts: what can be heard at the left, how it is played and judged at the right */
 [data-screen=soundlab] #soundlab { display: flex; }
-#soundlab { --c: var(--red); justify-content: flex-start; gap: 14px; background: rgba(8, 9, 12, .93); }
+#soundlab { --c: var(--life); justify-content: flex-start; gap: 14px; background: rgba(8, 9, 12, .93); }
 #soundlab > header, #soundlab .both { width: 100%; max-width: 1700px; }
 #soundlab > header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 20px; }
 #soundlab nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
 #soundlab button { position: relative; padding: 8px 12px; border-radius: 9px; border: 2px solid transparent; background: rgba(255, 255, 255, .09); font-weight: 700; line-height: 1.25; }
 :where(body:not(.touch)) #soundlab button:hover { background: rgba(255, 255, 255, .17); }
-#soundlab button.on { border-color: var(--red); background: #33191a; }
+#soundlab button.on { border-color: var(--life); background: #33191a; }
 #soundlab .cur { outline: 3px solid #fff; outline-offset: 0; }
 #soundlab .both { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 28vw, 420px); gap: 14px; }
 #soundlab .entries, #soundlab .cards { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 4px 8px 8px 4px; }
 #soundlab .entries > *, #soundlab .cards > * { flex: none; }
 #soundlab :is(button, input) { scroll-margin: 6px; }
 #soundlab .entries button { scroll-margin-top: 34px; }
-#soundlab h3 { font-size: 16px; color: var(--dim); }
-#soundlab h4 { font-size: 13px; color: var(--dim); }
+#soundlab h3 { font-size: 16px; color: var(--quiet); }
+#soundlab h4 { font-size: 13px; color: var(--quiet); }
 #soundlab .entries .note { max-width: none; text-align: left; }
 #soundlab .bad { color: #ffcf63; font-weight: 700; font-size: 13.5px; }
 #soundlab .bad:empty, #soundlab [hidden] { display: none; }
@@ -25,10 +25,10 @@
 #soundlab .tiles .sign { width: 26px; height: 26px; margin: 0 6px; }
 #soundlab .tiles .mark .sign, #soundlab article .mark .sign { width: 17px; height: 17px; margin: 0; }
 #soundlab .tiles b { display: block; font-size: 14px; }
-#soundlab small { color: var(--dim); font-size: 12px; font-weight: 600; }
+#soundlab small { color: var(--quiet); font-size: 12px; font-weight: 600; }
 #soundlab .tiles .runs { background: #6d2219; }
 
-#soundlab article, #soundlab .changes, #soundlab aside section { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+#soundlab article, #soundlab .changes, #soundlab aside section { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
 #soundlab article header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
 #soundlab article header b { font-size: 18px; }
 #soundlab article header small { margin-left: auto; font-size: 13px; }
@@ -43,15 +43,15 @@
 #soundlab .slide i { position: absolute; inset: 0; background: #97233a; transform: scaleX(0); transform-origin: left; }
 #soundlab .slide :is(span, b) { position: relative; pointer-events: none; }
 
-#soundlab .picked h3 { --icon: 40px; display: flex; align-items: center; gap: 10px; min-height: 40px; color: var(--ink); font-size: 17px; line-height: 1.2; }
+#soundlab .picked h3 { --icon: 40px; display: flex; align-items: center; gap: 10px; min-height: 40px; color: var(--text); font-size: 17px; line-height: 1.2; }
 #soundlab .picked h3 .dim { font-size: 14px; font-weight: 500; }
 #soundlab .picked h3 .sign { width: 28px; height: 28px; margin: 0; }
-#soundlab input { width: 100%; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: #0f1116; color: var(--ink); font: inherit; font-size: 16px; user-select: text; }
+#soundlab input { width: 100%; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: #0f1116; color: var(--text); font: inherit; font-size: 16px; user-select: text; }
 #soundlab .meter { position: relative; height: 14px; border-radius: 5px; background: #0f1116; overflow: hidden; }
 #soundlab .meter i { position: absolute; inset: 0; background: #35c46d; transform: scaleX(0); transform-origin: left; }
 #soundlab .meter u { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -3px; background: #fff; }
-#soundlab .numbers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
-#soundlab .numbers b { color: var(--ink); }
+#soundlab .numbers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font-size: 13px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+#soundlab .numbers b { color: var(--text); }
 
 .touch #soundlab :is(button, input) { min-height: 44px; }
 @media (max-width: 1500px) {

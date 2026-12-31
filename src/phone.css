@@ -17,7 +17,7 @@
 .touch #titleCorners button { padding: 4px 14px; }
 
 /* Cards of the players */
-.touch .slots { --head: 44px; --field: 44px; --who: 44px; --turn: 44px; --keys: 0px; --gap: 8px; --portrait: 64px; --thing: 30px; --text: 13px; --rest: 610px; }
+.touch .slots { --head: 44px; --field: 44px; --who: 44px; --turn: 44px; --keys: 0px; --gap: 8px; --portrait: 64px; --thing: 30px; --letters: 13px; --rest: 610px; }
 .touch .slot .hints { gap: 7px; }
 .touch #lobbySeats { --rest: 610px; }
 .touch .slots:has([data-device^=pad]) { --keys: 20px; }
@@ -50,10 +50,10 @@
 .touch #codeKeys { width: min(520px, 100%); gap: 6px; }
 .touch #codeKeys > div { gap: 6px; }
 .touch #codeKeys button { height: 48px; }
-#codeErase { padding: 4px 24px; border-radius: 10px; border: 2px solid transparent; background: var(--panel); font-weight: 700; }
+#codeErase { padding: 4px 24px; border-radius: 10px; border: 2px solid transparent; background: var(--surface); font-weight: 700; }
 
 /* Shop */
-#shopMenu { position: absolute; z-index: 6; top: var(--edge-t); right: var(--edge-r); width: 48px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+#shopMenu { position: absolute; z-index: 6; top: var(--edge-t); right: var(--edge-r); width: 48px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 #shopMenu .icon { width: 20px; height: 20px; margin: 0; }
 .touch #shop h2 { display: flex; align-items: center; min-height: 44px; padding: 0 56px; text-align: center; }
 .touch :is(.col nav, .scope, .foot, .deal) { gap: 8px; }
@@ -296,7 +296,7 @@
 @media (min-width: 560px) and (max-height: 290px) {
   .touch #shop, .touch #shop .col { --high: 46px; } .touch #shop .offer p { max-height: var(--chip); } .touch #shop .offer p.words { white-space: nowrap; } .touch #shop .offer p.words > span { display: inline; } .touch #shop .offer p.words > span + span { margin-left: 6px; } .touch #shop .offer .two > :first-child :is(q, .lead), .touch #shop .offer .crowd q { display: none; } .touch #shop .offer .most i + i { margin-left: 3px; }
   .touch #shop .col:not(:only-child) .offer .what { line-height: 14px; row-gap: 0; } .touch #shop .col:not(:only-child) .offer strong { height: 14px; font-size: 12.5px; }
-  .touch .slots { --thing: 21px; --text: 11.5px; }
+  .touch .slots { --thing: 21px; --letters: 11.5px; }
   .touch #touch > .note { display: none; }
 }
 /* Too narrow for the names of what somebody starts with: pictures, holding a finger on them explains */

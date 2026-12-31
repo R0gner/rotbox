@@ -1,18 +1,18 @@
 [data-screen=catalogue] #catalogue { display: flex; }
 /* A lot to read, so there is less to see of the fight behind it */
-#catalogue { --c: var(--red); justify-content: flex-start; gap: 16px; padding: 22px 28px 14px; background: rgba(8, 9, 12, .93); }
+#catalogue { --c: var(--life); justify-content: flex-start; gap: 16px; padding: 22px 28px 14px; background: rgba(8, 9, 12, .93); }
 #catalogue > header, #catalogue .entries > * { width: 100%; max-width: 1500px; }
 #catalogue > header { width: calc(100% - 16px); }
 #catalogue > header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px 24px; }
 #catalogue nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-#catalogue button { padding: 9px 18px; border-radius: 10px; border: 2px solid transparent; background: var(--panel); font-size: 17px; font-weight: 700; }
-#catalogue button.cur { border-color: var(--red); background: #33191a; }
+#catalogue button { padding: 9px 18px; border-radius: 10px; border: 2px solid transparent; background: var(--surface); font-size: 17px; font-weight: 700; }
+#catalogue button.cur { border-color: var(--life); background: #33191a; }
 #catalogue .note { max-width: none; }
 
 #catalogue .entries { position: relative; flex: 1; width: 100%; min-height: 0; scrollbar-gutter: stable both-edges; outline: none; display: flex; flex-direction: column; align-items: center; gap: 30px; padding: 6px 8px 24px; user-select: text; }
 #catalogue section { display: flex; flex-direction: column; gap: 10px; }
-#catalogue h3 { font: 900 26px/1 "Arial Black", Impact, system-ui, sans-serif; letter-spacing: -.02em; }
-#catalogue h4 { margin-top: 10px; font-size: 19px; color: var(--dim); }
+#catalogue h3 { font: 900 26px/1 var(--display); letter-spacing: -.02em; }
+#catalogue h4 { margin-top: 10px; font-size: 19px; color: var(--quiet); }
 #catalogue section .note { text-align: left; margin-bottom: 2px; }
 
 /* The rows of the shop, larger and with a column of their own for the values */
@@ -30,7 +30,7 @@
 /* Without a table next to it, the list is one */
 #catalogue .row > div > dl:first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.3fr); margin: 0; gap: 6px 16px; }
 #catalogue dl div { display: flex; gap: 7px; }
-#catalogue dt, #catalogue th, #catalogue td:first-child { color: var(--dim); }
+#catalogue dt, #catalogue th, #catalogue td:first-child { color: var(--quiet); }
 #catalogue dt { white-space: nowrap; }
 #catalogue dd { font-weight: 700; }
 #catalogue table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 17px; font-variant-numeric: tabular-nums; }
