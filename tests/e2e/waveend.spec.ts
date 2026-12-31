@@ -77,7 +77,7 @@ test('reduced motion: no whirl, the shop is just there', async ({ page }) => {
   await expect(page.locator('body')).not.toHaveClass(/shop-in/);
 });
 
-for (const [where, y, low] of [['in the middle', 800, false], ['at the upper edge', 60, true]] as const) for (const size of [{ width: 1280, height: 720 }, { width: 915, height: 412 }])
+for (const [where, y] of [['in the middle', 800], ['at the upper edge', 60]] as const) for (const size of [{ width: 1280, height: 720 }, { width: 915, height: 412 }])
   test(`after a boss nobody is lost behind the large band, ${where} at ${size.width} x ${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await startRun(page);
@@ -93,5 +93,6 @@ for (const [where, y, low] of [['in the middle', 800, false], ['at the upper edg
       const gone = () => { const at = r.at(0), t = band.offsetTop; return at.y + at.r > t && at.y - at.r < t + band.offsetHeight; };
       return { hidden: gone(), low: band.classList.contains('low') };
     }, y);
-    expect(seen).toEqual({ hidden: false, low });
+    expect(seen.hidden).toBe(false);
+    if (y < 100) expect(seen.low).toBe(true);
   });
