@@ -1,0 +1,59 @@
+/** The game behind the menus: every scene ends, nobody walks against a wall or on the spot, and it is the same game with the same row of chance */
+import { expect, test } from 'vitest';
+import { LONGEST, startDemo, stepDemo } from '../../src/sim/demo';
+import { far } from '../../src/sim/demo/actor';
+import { SCENES, type SceneId } from '../../src/sim/demo/scenes';
+import { Sim } from '../../src/sim/sim';
+
+const SEEDS = 20, MINUTES = 4, STEPS = MINUTES * 3600;
+/** Whoever walks has come this far, in px, after so many steps */
+const GETS = { px: 20, steps: 90 };
+/** Seconds: longer than that no zombie may hang on somebody, and no scene may take */
+const HANGS = 4, SCENE = 32;
+const BIG: readonly SceneId[] = (Object.keys(SCENES) as SceneId[]).filter((id) => 'big' in SCENES[id]);
+
+test(`${SEEDS} rows of chance for ${MINUTES} minutes: every scene ends, and the two are never stuck`, () => {
+  const seen = new Set<SceneId>(), pairs = new Set<string>(), wrong: string[] = [];
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    const sim = new Sim(seed, 2), show = startDemo(sim), says = (what: string) => wrong.push(`seed ${seed}, ${show.scene}, ${sim.time.toFixed(1)} s: ${what}`);
+    const from = show.duo.map(({ p }) => ({ x: p.x, y: p.y, k: 0 })), hangs = [0, 0];
+    let played = 0, began = 0, big = -1e9, apart = 0, coins = 0;
+    pairs.add(sim.players.map((p) => p.char).join());
+    for (let k = 1; k <= STEPS; k++) {
+      stepDemo(sim, show);
+      // The end of a wave has a band and whirling coins, and nothing of that belongs behind a menu
+      if (sim.events.some((e) => e.t === 'cleared' || e.t === 'claim' || e.t === 'shop')) says('a wave has ended');
+      coins = Math.max(coins, sim.coins.length);
+      sim.events = [];
+      seen.add(show.scene);
+      if (show.played !== played) {
+        if (sim.time - began > SCENE) says(`the scene before took ${(sim.time - began).toFixed(0)} s`);
+        played = show.played; began = sim.time;
+        if (BIG.includes(show.scene)) { if (sim.time - big < 60) says('something big again already'); big = sim.time; }
+      }
+      show.duo.forEach((o, n) => {
+        const { p } = o, last = from[n]!;
+        if (k - last.k === GETS.steps) says(`${p.char} walks and gets nowhere at ${p.x.toFixed(0)}, ${p.y.toFixed(0)}`);
+        if (!o.walking || far(p, last) > GETS.px) from[n] = { x: p.x, y: p.y, k };
+        let close = false;
+        for (let i = 0; i < sim.zn && !close; i++) close = Math.hypot(sim.zx[i]! - p.x, sim.zy[i]! - p.y) < 34;
+        hangs[n] = close ? hangs[n]! + 1 : 0;
+        if (hangs[n] === HANGS * 60) says(`a zombie hangs on ${p.char}`);
+      });
+      apart = Math.max(apart, far(show.duo[0].p, show.duo[1].p));
+    }
+    if (played < 9) says(`only ${played} scenes`);
+    if (apart > 500) says(`${apart.toFixed(0)} px apart`);
+    if (coins > 60) says(`${coins} coins at once`);
+    if (sim.phase !== 'wave' || sim.players.some((p) => !p.alive)) says('it is over');
+  }
+  expect(wrong).toEqual([]);
+  expect([...seen].sort()).toEqual(Object.keys(SCENES).sort());
+  expect(pairs.size).toBeGreaterThan(4);
+  expect(LONGEST).toBeGreaterThan(SCENE);
+}, 120_000);
+
+test('the same row of chance is the same game', () => {
+  const end = () => { const sim = new Sim(5, 2), show = startDemo(sim); for (let k = 0; k < 3600; k++) stepDemo(sim, show); return sim.players.map(({ x, y, face }) => [x, y, face]); };
+  expect(end()).toEqual(end());
+});

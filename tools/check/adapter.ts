@@ -19,7 +19,6 @@ import crate from '../../tests/plays/crate.json';
 import demo from '../../tests/plays/demo.json';
 import grip from '../../tests/plays/grip.json';
 import late from '../../tests/plays/late.json';
-import lying from '../../tests/plays/lying.json';
 import menu from '../../tests/plays/menu.json';
 import shop from '../../tests/plays/shop.json';
 import storm from '../../tests/plays/storm.json';
@@ -36,7 +35,7 @@ interface Setup {
   /** So many steps are over when it begins. Nobody looks at them, that is much quicker. */
   skip: number;
 }
-/** The game behind the menus: who plays and how it begins says src/sim/demo.ts */
+/** The game behind the menus: who plays and how it begins says src/sim/demo/ */
 interface Behind { demo: true; skip: number }
 /** Without anybody at the screen the camera follows all of them, so all of them have to be in the picture */
 const EVERYBODY: ReadonlySet<number> = new Set(Array.from({ length: DEMO.players }, (_, i) => i));
@@ -56,11 +55,10 @@ interface Game {
   shops: boolean;
 }
 
-/** Nobody sits there, and the shop is over before anybody sees it */
+/** Nobody sits there, and there is no shop */
 function behind(seed: number): Game {
-  const sim = new Sim(seed, DEMO.players), bots = new Bots(seed);
-  startDemo(sim);
-  return { sim, goes: () => stepDemo(sim, bots), minds: () => ({ bots: bots.minds }), own: null, aims: () => null, shops: false };
+  const sim = new Sim(seed, DEMO.players), show = startDemo(sim);
+  return { sim, goes: () => stepDemo(sim, show), minds: () => ({}), own: null, aims: () => null, shops: false };
 }
 
 function match(seed: number, { characters, skill, mode, wave }: Setup): Game {
@@ -142,7 +140,7 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { menu, demo, crate, bite, grip, storm, bounce, buzzsaw, tower, lying, late, boss, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
+  plays: { menu, demo, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
     // It sways a little with the body

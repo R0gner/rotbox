@@ -1,2 +1,2 @@
-{"game":"rotbox","version":"c3142c1","seed":4,"steps":80,"setup":{"demo":true,"skip":900},"inputs":[
+{"game":"rotbox","version":"8b49241","seed":3,"steps":70,"setup":{"characters":["ninja","acrobat"],"skill":"hard","mode":"waves","wave":5,"skip":610},"inputs":[
 ]}

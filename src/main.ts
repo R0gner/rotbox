@@ -42,7 +42,7 @@ import { Renderer } from './render/renderer';
 import { PLAYER_CSS, paint } from './colors';
 import { resultOf } from './result';
 import { Bots, botInput, botShop } from './sim/bot';
-import { DEMO, startDemo as beginDemo, stepDemo } from './sim/demo';
+import { DEMO, startDemo as beginDemo, stepDemo, type Show } from './sim/demo';
 import { leaders, ringCloses } from './sim/arena';
 import { ARENA, BOT_SKILLS, CHARACTERS, GOAL, ZOMBIES, arenaShare, isBoss, toCharacter, type CharacterId } from './sim/content';
 import { openLab, opponents } from './sim/lab';
@@ -86,6 +86,8 @@ const QUIT_MS = 500;
 const TAP_LOCK_MS = 600;
 /** In the lobby: seconds somebody can be away until a bot takes over. In the shop it would spend their money. */
 const AWAY = { fight: 2, shop: 20 };
+/** The game behind the menus is looked at from this much closer than one that is played */
+const CLOSER = 1.2;
 /** In the lobby: milliseconds between two attempts to get the sound going, nobody has to touch this page */
 const SOUND_AGAIN_MS = 1000;
 const NEUTRAL: PlayerInput = { mx: 0, my: 0, buttons: 0 };
@@ -132,6 +134,8 @@ async function boot(): Promise<void> {
   /** The simulation on screen: the demo behind the menus, a local game or the replica of an online game */
   let sim: Sim;
   let demo = true;
+  /** What the two behind the menus are doing */
+  let show: Show | null = null;
   let net: NetGame | null = null;
   /** Everybody on their own device, out of the lobby of Couchgames: always online, and only the people of this device are here */
   const away = company?.own ? company : null;
@@ -569,7 +573,7 @@ async function boot(): Promise<void> {
     waveEnd.stop();
     demo = true;
     newSim(DEMO.players);
-    beginDemo(sim);
+    show = beginDemo(sim);
   }
   /** Ends whatever is going on, the demo runs behind the menus again */
   function endGame(): void {
@@ -2020,7 +2024,7 @@ async function boot(): Promise<void> {
     acc = Math.min(acc + dt, TICK * 5);
     while (acc >= TICK && (demo || sim.phase === 'wave' || sim.phase === 'cleared')) {
       acc -= TICK;
-      if (demo) stepDemo(sim, bots); else sim.step(bots.drive(sim, readLocal()));
+      if (demo) stepDemo(sim, show!); else sim.step(bots.drive(sim, readLocal()));
     }
     return Math.min(1, acc / TICK);
   }
@@ -2046,6 +2050,16 @@ async function boot(): Promise<void> {
       for (const { x, y } of [...sim.crates, ...sim.finds, ...sim.trophies]) spots.push(renderer.spot(x, y, 20));
     }
     behind.update(spots, ms);
+  }
+  /** The two behind the menus belong into the middle of what a menu leaves free. One that covers everything leaves nothing: then they are in the middle of it. */
+  const beside = { left: 0, closer: CLOSER, at: -1e9 };
+  function besideMenu(now: number): typeof beside {
+    // Asking for a width makes the browser work the page out, so not in every picture
+    if (now - beside.at > 250) {
+      const wide = document.querySelector<HTMLElement>(`.screen.side#${mode}`)?.offsetWidth ?? 0;
+      Object.assign(beside, { left: wide < innerWidth * 0.85 ? wide : 0, at: now });
+    }
+    return beside;
   }
   function frame(now: number): void {
     requestAnimationFrame(frame);
@@ -2078,6 +2092,7 @@ async function boot(): Promise<void> {
     const byTouch = playing() ? locals().find((l) => l.device === touch) : undefined;
     touchView.update(!!byTouch, mode === 'game' ? sim : null, byTouch?.pid ?? 0, !!padMenu.operator);
     renderer.thumbs = touchView.room;
+    renderer.stage = demo ? besideMenu(now) : null;
     renderer.coinsElsewhere = waveEnd.gathers;
     renderer.bossBars = document.body.classList.contains('touch');
     const t1 = performance.now();

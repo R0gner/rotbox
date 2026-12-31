@@ -56,6 +56,8 @@ const UNSEEN_OWN = 0.3, UNSEEN_OTHER = 0.08;
 /** In the arena the others must not find them. With several players at this screen everybody sees the same, so it is something in between. */
 const UNSEEN_FOE = 0.02, UNSEEN_SHARED = 0.12;
 const RING = 0xff3a2a;
+/** Behind the menus the blood goes away little by little: so many seconds apart, and so much of it. Half of it is gone after 11 seconds. */
+const CLEANS = { every: 0.8, share: 0.05 };
 /** From one zombie to the next with a new life each time: what has begun to fade would be bright again */
 const leaps = (source: number): boolean => !!(WEAPONS as Partial<Record<string, WeaponDef>>)[SOURCES[source]!]?.ricochet;
 /** What part of its life a bullet fades in, and the seconds that takes at least: splinters are gone after three or four pictures */
@@ -247,6 +249,9 @@ export class Renderer {
   focus: ReadonlySet<number> | null = null;
   /** Somebody plays with their fingers: so many pixels at both sides are covered by their thumbs, and the displays are at the top. 0: nobody does */
   thumbs = 0;
+  /** The game behind the menus: so many pixels at the left are covered by one, and it is looked at from so much closer. null: this is no game behind a menu */
+  stage: { left: number; closer: number } | null = null;
+  private cleansAt = 0;
   /** The part of the world in the window */
   private view = { l: 0, r: WORLD_W, t: 0, b: WORLD_H };
 
@@ -613,7 +618,7 @@ export class Renderer {
           for (let i = 0; i < 4 * busy; i++) this.emit({ tex: A.smoke, x: e.x + rand(-12, 12), y: e.y + rand(-12, 12), vy: rand(-20, 6), life: rand(0.5, 0.9), size: rand(0.4, 0.8), grow: 0.5, tint: 0x5a4a3a, alpha: 0.7 });
           this.stamp(A.crater, e.x, e.y, 0, 0.45, 0x1a120c, 0.6);
           break;
-        case 'wave': this.fadeDecals(); break;
+        case 'wave': this.cracks = []; this.fadeDecals(0.4); break;
         case 'drawn': {
           const p = sim.players[e.player]!, x = p.x + Math.cos(p.face) * 20, y = p.y + Math.sin(p.face) * 20;
           this.emit({ tex: A.glow, x, y, life: 0.16, size: 0.55, tint: 0xfff0a0, glow: true });
@@ -858,12 +863,12 @@ export class Renderer {
     this.emit({ tex: this.atlas.bullet, x: x - cx * back - cy * side, y: y - cy * back + cx * side, rot: a, life: 0.18, size: rand(1, 1.7), alpha: 0.7, tint: 0xe8eefc, glow: true });
   }
 
-  private fadeDecals(): void {
-    this.cracks = [];
+  /** So much of the blood on the ground goes away */
+  private fadeDecals(share: number): void {
     const s = new Sprite(Texture.WHITE);
     s.setSize(WORLD_W, WORLD_H);
     s.blendMode = 'erase';
-    s.alpha = 0.4;
+    s.alpha = share;
     const c = new Container();
     c.addChild(s);
     if (!this.root) this.paint({ container: c, target: this.decalTex, clear: false });
@@ -876,6 +881,8 @@ export class Renderer {
   render(sim: Sim, alpha: number, dt: number, paints = true): void {
     this.time += dt;
     this.passed = dt;
+    // Without waves nothing else ever clears the ground there
+    if (this.stage && this.time > this.cleansAt) { this.cleansAt = this.time + CLEANS.every; this.fadeDecals(CLEANS.share); }
     this.part = alpha;
     this.turns.begin(dt); this.helperTurns.begin(dt); this.helpers.begin(dt); this.places.begin();
     const A = this.atlas, lerp = (a: number, b: number) => a + (b - a) * alpha;
@@ -1046,16 +1053,16 @@ export class Renderer {
       const q = pos[i]!;
       l = Math.min(l, q.x); r = Math.max(r, q.x); t = Math.min(t, q.y); b = Math.max(b, q.y);
     });
-    const cam = this.cam, base = H / 740, { thumbs } = this, upright = thumbs > 0 && H > W;
+    const cam = this.cam, { thumbs, stage } = this, base = (H / 740) * (stage?.closer ?? 1), covered = stage?.left ?? 0, upright = thumbs > 0 && H > W;
     // Several people at one screen: nobody is left below the thumbs of somebody else
     const aside = thumbs && r > l ? (thumbs * 2) / base : 0;
-    const zoom = Math.max(Math.min(W / (WORLD_W + 60), H / (WORLD_H + 220)), Math.min(base, W / (r - l + 520 + aside), H / (b - t + 460)));
+    const zoom = Math.max(Math.min(W / (WORLD_W + 60), H / (WORLD_H + 220)), Math.min(base, (W - covered) / (r - l + (stage ? 300 : 520) + aside), H / (b - t + 460)));
     const hw = W / 2 / zoom, hh = H / 2 / zoom, m = 40;
     // Leave room at the bottom so the HUD never covers a player, or at the sides for the thumbs: held upright they are at the bottom as well
-    const side = thumbs && !upright ? Math.max(m, thumbs / zoom) : m, below = upright ? thumbs + 30 : 105, end = thumbs && !upright ? m : below / zoom;
-    const up = thumbs && !upright ? 0 : 45;
+    const side = thumbs && !upright ? Math.max(m, thumbs / zoom) : m, below = upright ? thumbs + 30 : stage ? m : 105, end = thumbs && !upright ? m : below / zoom;
+    const up = (thumbs && !upright) || stage ? 0 : 45;
     const clamp = (v: number, half: number, size: number, start: number, end: number) => (half * 2 > size + start + end ? (size + end - start) / 2 : Math.min(size + end - half, Math.max(half - start, v)));
-    const tx = clamp((l + r) / 2, hw, WORLD_W, side, side), ty = clamp((t + b) / 2 + up / zoom, hh, WORLD_H, m, end);
+    const tx = clamp((l + r - covered / zoom) / 2, hw, WORLD_W, side, side), ty = clamp((t + b) / 2 + up / zoom, hh, WORLD_H, m, end);
     const k = cam.init ? 1 - Math.exp(-9 * dt) : 1;
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.zoom += (zoom - cam.zoom) * (cam.init ? 1 - Math.exp(-4 * dt) : 1);
     cam.init = true;
