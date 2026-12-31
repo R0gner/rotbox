@@ -6,9 +6,14 @@ import { describe, expect, it } from 'vitest';
 import { SILENT, type Room } from '../../server/room';
 import { decodeCheckpoint, encodeCheckpoint } from '../../src/net/checkpoint';
 import { saveSim } from '../../src/sim/save';
+import { angleDiff } from '../../src/sim/sim';
 import { go, room, seed } from './rooms';
 
 const twin = (r: Room) => { const other = decodeCheckpoint(encodeCheckpoint(r), seed)!; for (const m of [...other.members]) other.resume(SILENT, m.token); return other; };
+/** The first one loses the line. Without anybody else the room would wait. */
+const away = (r: Room) => { r.join(SILENT, 'b', 1, [], []); r.disconnect(r.members[0]!); };
+/** The game, and what whoever plays has in mind */
+const played = (r: Room) => JSON.parse(JSON.stringify([saveSim(r.sim!), r.saveHeader(true).bots])) as unknown;
 const words = (r: Room) => JSON.parse(JSON.stringify([saveSim(r.sim!), r.saveHeader(true)])) as unknown;
 /** What everybody sees of it */
 const seen = (r: Room) => r.sim!.players.map((p) => [p.x, p.y, p.face, p.hp, p.money]);
@@ -25,4 +30,34 @@ describe('computer players go on as they were', () => {
     }
     expect(words(other)).toEqual(words(r));
   });
+  for (let s = 0; s < 4; s++) it(`and so does whoever plays for somebody who is away, room ${s}`, () => {
+    const r = room(s, 4, 'waves', true);
+    away(r);
+    go(r, 300 + s * 37);
+    const other = decodeCheckpoint(encodeCheckpoint(r), seed)!;
+    go(r, 180); go(other, 180);
+    expect(played(other)).toEqual(played(r));
+  });
+});
+
+/** Somebody has turned: at least so far in one direction, in radians */
+const TURN = 1;
+it('whoever plays for somebody who is away looks where they shoot, and does not turn around all the time', () => {
+  for (let s = 0; s < 4; s++) {
+    const r = room(s, 3, 'waves', true), p = r.sim!.players[0]!;
+    away(r);
+    let { face } = p, run = 0, turns = 0;
+    const seconds = 20, from = { x: p.x, y: p.y };
+    let far = 0;
+    for (let k = 0; k < seconds * 60; k++) {
+      go(r, 1);
+      const d = angleDiff(p.face, face), before = Math.abs(run);
+      ({ face } = p);
+      run = Math.sign(d) === -Math.sign(run) ? d : run + d;
+      if (before < TURN && Math.abs(run) >= TURN) turns++;
+      far = Math.max(far, Math.hypot(p.x - from.x, p.y - from.y));
+    }
+    expect(turns / seconds, `room ${s}`).toBeLessThan(1.6);
+    expect(far, `room ${s}: it walks`).toBeGreaterThan(100);
+  }
 });

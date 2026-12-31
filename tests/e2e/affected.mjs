@@ -54,6 +54,8 @@ export const TABLE = [
   [/^src\/sim\/lab\.ts$|^src\/sim\/scenes\.ts$/, ['lab', 'controller', 'soundlab', 'draws']],
   [/^src\/sim\/save\.ts$/, ['six', 'local', 'goal', 'others', 'back', 'characters']],
   [/^src\/sim\/(arena|duel)\.ts$/, ['arena', 'online', 'music', 'draws']],
+  // The game behind the menus
+  [/^src\/sim\/demo\.ts$/, ['menus', 'draws']],
   [/^src\/sim\/bot\.ts$/, ['bots', 'arena', 'lab', 'local']],
   // Rules are the matter of the unit tests. Here: the abilities, prices and texts that the browser shows, and the prediction.
   [/^src\/sim\/kits\//, ['characters', 'medic', 'builder', 'lab', 'draws', 'info', 'catalogue', 'online', 'levels']],

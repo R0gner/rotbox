@@ -331,7 +331,7 @@ function read(data: unknown, skipArrays: boolean): Sim {
   return sim;
 }
 
-/** What the computer players of a game have in mind, for one that goes on somewhere else. null: none of them thinks like that */
+/** What the computer players of a game have in mind, and whoever plays for people who are away, for one that goes on somewhere else. null: none of them thinks like that */
 export function loadMinds(data: unknown, sim: Sim): Minds | null {
   // Nothing they wait for is far away
   const until = range(-LARGEST, sim.time + 60), slot = (v: unknown) => int(0, 1)(v) as 0 | 1, point = { x: num, y: num };
@@ -345,8 +345,7 @@ export function loadMinds(data: unknown, sim: Sim): Minds | null {
     clue: (v) => (v === null ? null : shape({ ...point, until })(v)), side: shape({ sign: int(-1, 1), until }), felt: num,
   });
   try {
-    const minds = list((v) => { const [pid, own] = list((x) => x, 2, 2)(v); return [int(0, sim.players.length - 1)(pid), mind(own)] as Minds[number]; }, 0, sim.players.length)(data);
-    return minds.filter(([pid]) => sim.players[pid]!.cpu);
+    return list((v) => { const [pid, own] = list((x) => x, 2, 2)(v); return [int(0, sim.players.length - 1)(pid), mind(own)] as Minds[number]; }, 0, sim.players.length)(data);
   } catch { return null; }
 }
 

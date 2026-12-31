@@ -29,7 +29,7 @@ import { limbs } from './levels/undead';
 import { opens, reaches } from './units';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, TICK, abilityWait, akimbo, angleDiff, reloadOf, visible, type Offer, type Player, type PlayerInput, type Sim } from './sim';
 
-/** Simple computer player for tests, balancing, the menu background demo and disconnected online players. */
+/** Simple computer player for tests and balancing. Nobody should have to look at it: it can only shoot where it walks, so it turns around several times a second. */
 export function botInput(sim: Sim, pid: number): PlayerInput {
   const p = sim.players[pid]!;
   if (!p.alive) return { mx: 0, my: 0, buttons: 0 };
@@ -177,6 +177,10 @@ export class Bots {
     for (const [pid, mind] of minds) this.of(sim, pid).mind = mind;
     return this;
   }
+  /** Plays for somebody who is no computer player: people who are away, and the game behind the menus */
+  play(sim: Sim, pid: number): PlayerInput { return this.of(sim, pid).input(sim); }
+  /** They are back. What it had in mind is old by the time they leave again. */
+  forget(pid: number): void { this.all.delete(pid); }
   /** Fills in the inputs of all computer players */
   drive(sim: Sim, inputs: PlayerInput[]): PlayerInput[] {
     // The switch of the lab that freezes enemies stops them too

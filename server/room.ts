@@ -1,7 +1,7 @@
 /** One online session, wherever it is computed: on the server or in a page, see src/net/rules.ts. The run goes on no matter who disconnects. */
 import { InputQueue, NONE_KNOWN, Pace, newInputs, type InputKind, type Known, type PaceLimits } from 'couchgames-sdk/net';
 import { forfeit } from '../src/sim/arena';
-import { Bots, botInput, botShop, type Minds } from '../src/sim/bot';
+import { Bots, botShop, type Minds } from '../src/sim/bot';
 import { ARENA, toCharacter, type CharacterId } from '../src/sim/content';
 import { WORLD_H, WORLD_W } from '../src/sim/map';
 import { BTN_ALL, Sim, type GameEvent, type PlayerInput } from '../src/sim/sim';
@@ -150,7 +150,7 @@ export class Room {
   private settings: MatchSettings = DEFAULT_SETTINGS;
   /** Those of the host, or somebody has changed them. Before that they are only what the first device brought along. */
   private settled = false;
-  /** Plays the seats that are bots. Not to be confused with botInput, which takes over for people. */
+  /** Plays the seats that are bots, and for people who are away */
   private bots = new Bots(0);
 
   /** guests: the room belongs to a visit from the lobby of Couchgames, and only people of the visit come in. */
@@ -594,7 +594,11 @@ export class Room {
     // Disconnected, or the browser tab is in the background: a bot keeps the character alive
     const bot = this.isBot(m);
     if (sim.arena && Math.max(m.silent, m.awayFor) > FORFEIT_SECONDS * HZ) for (const pid of m.own) forfeit(sim, sim.players[pid]!);
-    m.own.forEach((pid, i) => { inputs[pid] = bot ? botInput(sim, pid) : m.silent > 20 ? NEUTRAL : now?.[i] ?? NEUTRAL; });
+    m.own.forEach((pid, i) => {
+      if (bot) { inputs[pid] = this.bots.play(sim, pid); return; }
+      this.bots.forget(pid);
+      inputs[pid] = m.silent > 20 ? NEUTRAL : now?.[i] ?? NEUTRAL;
+    });
   }
 
   /** In the arena nobody plays for somebody else */
