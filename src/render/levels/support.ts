@@ -55,7 +55,7 @@ function trap(r: Renderer, z: Zone, sim: Sim): void {
   spikes(r, z);
   if (tier > 2 && formAt(rung, 3)) r.things.put(A.extra.trapDart!, z.x, z.y, r.time * 2.2, 0.9, 0.9, WHITE, fade);
   if (tier < 4) return;
-  const at = sawAt(sim, z);
+  const at = sawAt(sim, z, r.part - 1);
   if (!at.to) r.hud.circle(z.x, z.y, z.r).stroke({ width: 3, color: 0x59627b, alpha: 0.7 * fade });
   r.shadows.put(A.shadow, at.x + 3, at.y + 5, 0, 1.1);
   r.things.put(A.extra.trapSaw!, at.x, at.y, r.time * 16, 1, 1, WHITE, fade);
