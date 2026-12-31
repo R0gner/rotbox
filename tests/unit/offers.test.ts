@@ -177,6 +177,22 @@ describe('An offer in the shop', () => {
   });
 });
 
+describe('What cannot be paid', () => {
+  it('says how many coins are missing, in front of the price', () => {
+    const { sim, p } = shop(), o = itemOffer('vest'), line = () => offerLine(sim, o, p, 0, false);
+    for (const [money, missing] of [[10, 0], [9.9, 1], [3, 7], [0, 10]] as const) {
+      p.money = money;
+      expect(line().includes(' poor'), `${money} coins`).toBe(missing > 0);
+      expect(text(line()).includes(t.shop.short(String(missing))), `${money} coins`).toBe(missing > 0);
+    }
+  });
+  it('is not said of what is sold', () => {
+    const { sim, p } = shop();
+    p.money = 0;
+    expect(offerLine(sim, { ...itemOffer('vest'), sold: true }, p, 0, false)).not.toContain('poor');
+  });
+});
+
 describe('What stands next to the offers', () => {
   it('first aid says what it does, or that nothing is missing', () => {
     const { sim, p } = shop();

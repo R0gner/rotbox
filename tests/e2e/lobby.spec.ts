@@ -175,7 +175,8 @@ test('a real controller and a phone as a controller: pushing the right stick of 
   await expect(game.locator('#slots .slot.on b.name')).toHaveText(['Ben', 'Cem']);
   await expect(game.locator('#slots .device')).toHaveText(['Controller', 'Handy']);
   // Hints call the buttons of a phone by what stands on the phone
-  await expect(game.locator('#setup .guide')).toContainText('OK');
+  await expect(game.locator('#setupList .cur .holds')).toHaveText(/OK\s*halten/);
+  await expect(game.locator('#setup .guide')).toContainText('Info');
   await begin(at, frame, 'Cem');
   await calm(frame);
   await walks(at, frame, 'Ben', 0);

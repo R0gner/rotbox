@@ -644,7 +644,7 @@ export const en = {
     ready: 'Ready',
     waiting: 'Waiting for the others …',
     sold: 'Sold',
-    buy: 'Buy', poor: 'Not enough coins',
+    buy: 'Buy', poor: 'Not enough coins', short: (coins: string) => `${coins} short`,
     useless: 'No use to you',
     /** Next to the button that has to be held */
     hold: 'hold',

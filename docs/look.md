@@ -48,6 +48,18 @@ Colour is never the only sign: better and worse have an arrow, what can be made 
 What is selected has its first line filled with the colour of the player and a frame of the same. Everything below stays dark, so better and worse
 keep their colours for the red and the green player as well. What is pressed goes down by two pixels, and nothing moves for people who do not want that.
 
+## Too expensive
+
+Yellow is only a price that can be paid right now. Every other one is red, and never by its colour alone: what is missing stands in front of it ("12 short"),
+the picture is half as strong and the name is grey. So it is with offers, first aid, new offers and the next level in the gear, which says in words what is missing.
+In a narrow column only the price is left, then the line above the buttons says how many coins are missing for what is selected. All of it is `.poor` in
+`src/look/parts.css` and `priceFor()` in `src/markup.ts`, and it is worked out again for every picture, so it changes together with the coins.
+
+## The way through the shop
+
+Down goes one round through everything, as it stands there from top to bottom: first aid, new weapons, items, the own gear, and from its end to first aid again.
+Up is the same way back. Right and left are only a short cut to the gear and back. The line before and after the selected one stay in sight.
+
 ## Held
 
 What begins or goes on for everybody is held, 0.6 seconds everywhere, all of it in `src/hold.ts`: beginning from the choice of characters, here and online,

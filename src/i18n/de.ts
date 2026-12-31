@@ -559,7 +559,7 @@ export const de: Messages = {
     ready: 'Bereit',
     waiting: 'Warte auf die anderen …',
     sold: 'Gekauft',
-    buy: 'Kaufen', poor: 'Zu wenig Münzen',
+    buy: 'Kaufen', poor: 'Zu wenig Münzen', short: (coins) => `${coins} fehlen`,
     useless: 'Bringt dir nichts',
     hold: 'halten',
     groups: { weapon: 'Neue Waffe', item: 'Items', gear: 'Deine Ausrüstung' },

@@ -77,19 +77,44 @@ test('Enter buys, the selection stays, and up and down go round through the offe
   await expect(current(page)).toHaveAttribute('data-row', '1');
   await expect(current(page).locator('strong')).toHaveText('Sold');
   const seen: (string | null)[] = [];
-  for (let i = 0; i < 6; i++) { await tap(page, 'KeyS'); seen.push(await current(page).getAttribute('data-row')); }
-  expect(seen).toEqual(['2', '3', '4', null, '0', '1']);
+  // One round: the offers, the gear with everything in it, first aid, and the offers again
+  const gear = await page.locator('.arsenal [data-gear]').count(), marked = page.locator('.col .cur');
+  for (let i = 0; i < 6 + gear; i++) { await tap(page, 'KeyS'); seen.push(await marked.evaluate((e: HTMLElement) => e.dataset.row ?? (e.dataset.gear ? `gear ${e.dataset.gear}` : 'heal'))); }
+  expect(seen).toEqual(['2', '3', '4', ...Array.from({ length: gear }, (_, i) => `gear ${i}`), 'heal', '0', '1']);
   await tap(page, 'KeyW'); await tap(page, 'KeyW');
   await expect(page.locator('[data-heal]')).toHaveClass(/cur/);
   await tap(page, 'KeyW');
-  await expect(current(page)).toHaveAttribute('data-row', '4');
+  await expect(page.locator('.arsenal [data-gear].cur')).toHaveAttribute('data-gear', String(gear - 1));
+});
+
+test('yellow is only what can be paid right now, and everything else says what is missing', async ({ page }) => {
+  await startWithKeyboard(page);
+  await openShop(page);
+  const paid = (coins: number) => page.evaluate(async (n) => {
+    const p = (window as any).__ROTBOX__.sim.players[0];
+    p.hp = 20; p.money = n; p.weapons[0].xp = 1e4;
+    p.offers = [30, 50].map((price, i) => ({ kind: 'item', id: i ? 'energy' : 'vest', rarity: 1, price, sold: false }));
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    const look = (what: string) => { const e = document.querySelector<HTMLElement>(what)!, coin = e.querySelector('.coins') ?? e, line = e.closest<HTMLElement>('.entry, .health, .btn')!; return { color: getComputedStyle(coin).color, missing: /\d+ (coins missing|short)/.test(line.textContent!) }; };
+    return { cheap: look('[data-row="0"] .price'), dear: look('[data-row="1"] .price'), heal: look('[data-heal] .price'), reroll: look('[data-reroll] b'), level: look('[data-gear="0"] .price') };
+  }, coins);
+  const rich = await paid(500), yellow = rich.cheap;
+  expect(yellow.missing).toBe(false);
+  for (const it of Object.values(rich)) expect(it).toEqual(yellow);
+  // It changes with the coins, one offer after the other
+  const some = await paid(30);
+  expect(some.cheap).toEqual(yellow);
+  expect(some.dear.color).not.toBe(yellow.color);
+  expect(some.dear.missing).toBe(true);
+  for (const it of Object.values(await paid(1))) { expect(it.color).toBe(some.dear.color); expect(it.missing).toBe(true); }
+  expect(await paid(500)).toEqual(rich);
 });
 
 test('ready has to be held: too short does nothing, the button fills up, pressing it again takes it back, going back does not', async ({ page }) => {
   await startWithKeyboard(page);
   await openShop(page);
   await stay(page);
-  await expect(page.locator('.foot .go')).toHaveText(/C\s*Ready\s*hold/);
+  await expect(page.locator('.foot .go')).toHaveText(/C\s*hold\s*Ready/);
   await hold(page, 'KeyC', 120);
   await page.waitForTimeout(500);
   expect(await ready(page)).toEqual([false]);
@@ -382,7 +407,7 @@ test('a new weapon asks before it takes the place of an old one: which one goes,
   // Too poor: it can be looked at, and says why not
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].money = 20; });
   await tap(page, 'Enter');
-  await expect(page.locator('[data-swap]')).toContainText('Not enough coins');
+  await expect(page.locator('[data-swap]')).toContainText('coins missing');
   await tap(page, 'Enter');
   await expect(question).toHaveCount(1);
   expect(await arms(page)).toEqual(['pistol', 'bat']);

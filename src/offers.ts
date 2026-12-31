@@ -9,7 +9,7 @@ import { icon } from './icons';
 import { statTotal } from './info';
 import { factLines } from './facts';
 import { chosenForms, formIcon, formName, levelName, lineOf, purposeWord, whatIsNew } from './levelwords';
-import { coins, num, roman, sign } from './markup';
+import { coins, num, priceFor, roman, sign } from './markup';
 import { fightKnown, type Wanted } from './measure';
 import { catches, coloured, effectsOf, glanceOf, statSign, type Glimpse } from './omentext';
 import { helps } from './sim/benefit';
@@ -172,10 +172,10 @@ function cardOf(sim: Sim, o: Offer, p: Player): Card {
 function priceOf(sim: Sim, o: Offer, p: Player, poor: boolean): string {
   if (o.sold) return t.shop.sold;
   if (!allowed(sim, p, o)) return reason(p, o);
-  return poor ? t.shop.poor : coins(o.price);
+  return poor ? t.shop.poor : priceFor(o.price, p.money);
 }
 /** Its state as classes */
-const stateOf = (sim: Sim, o: Offer, p: Player) => [o.sold && 'sold', !o.sold && !allowed(sim, p, o) && 'useless', !o.sold && o.price > p.money && 'poor', o.locked && 'locked'].filter(Boolean).join(' ');
+const stateOf = (sim: Sim, o: Offer, p: Player) => [o.sold && 'sold', !o.sold && !allowed(sim, p, o) && 'useless', !o.sold && allowed(sim, p, o) && o.price > p.money && 'poor', o.locked && 'locked'].filter(Boolean).join(' ');
 const chipHtml = ({ text, mood }: Chip) => `<span><i class="${mood}">${text}</i></span>`;
 
 /** At the end of the line, for the mouse and for fingers. Its room is always there. Whoever waits only sees what is locked. */

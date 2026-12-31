@@ -375,7 +375,7 @@ test('defeat shows the result and allows a restart', async ({ page }) => {
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.hurtPlayer(s.players[0], 999, 0, 0); });
   await expect(page.locator('#overText')).toContainText('Overrun');
   await page.waitForTimeout(1000);
-  await page.keyboard.press('KeyJ', { delay: 60 });
+  await beginByKey(page, 'KeyJ');
   await mode(page).toBe('game');
   expect((await state(page)).players[0].hp).toBe(100);
 });

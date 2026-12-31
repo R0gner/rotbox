@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakePads, frames, go, press, settle, shot, state } from './helpers';
+import { begin, fakePads, frames, go, press, settle, shot, state } from './helpers';
 
 /** Controllers of every kind: what they are called, where their buttons are, and the screen that tests and teaches them */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -93,7 +93,7 @@ for (const s of SHOPPERS)
     await mode(page).toBe('title');
 
     await press(page, 0, s.confirm);
-    await press(page, 0, s.confirm);
+    await begin(page, 0, s.confirm);
     await mode(page).toBe('game');
     await expect(page.locator('#players .cell kbd')).toHaveText([...s.panel]);
     // By position: the right trigger fires the primary weapon on all of them, and so does the lower button
@@ -120,7 +120,7 @@ test('a single Joy-Con has one trigger only: the panel names the button for the 
   await open(page, [{ id: JOYCON }]);
   await press(page, 0, 1);
   await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await press(page, 0, 1);
+  await begin(page, 0, 1);
   await mode(page).toBe('game');
   await expect(page.locator('#players .cell kbd')).toHaveText(['ZR', 'B', 'SL', 'SR']);
 });
@@ -137,7 +137,7 @@ test('a single Joy-Con: its stick pressed in turns to the details, held it expla
   await hold(page, 0, STICK, true); await expect(box).toHaveCount(1); await hold(page, 0, STICK, false);
   await press(page, 0, STICK); await expect(box).toHaveCount(0);
   await expect(exact).toHaveCount(0);
-  await press(page, 0, 1);
+  await begin(page, 0, 1);
   await mode(page).toBe('game');
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.openShop(); });
   await mode(page).toBe('shop');

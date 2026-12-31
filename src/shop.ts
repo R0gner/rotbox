@@ -12,7 +12,7 @@ import { fillUp, Hold, HOLD, HOLD_BAR, holdKey, nudge } from './hold';
 import { softEdge, step as nextTo, type Direction, type Stop } from './focus';
 import { choosePage, exactOwn, fightsOfOwn, gearPanel, mustChoose, owned, ownName, ownPage, refuses, stepsOf, swapPage } from './gear';
 import { LevelUps } from './levelup';
-import { byId, clock, coins, fill, key, LONG, name, named, num, playerName, renew, roundWinner, sign, text } from './markup';
+import { byId, clock, coins, fill, key, LONG, name, named, num, playerName, priceFor, renew, roundWinner, sign, text } from './markup';
 import { fightsFor, type Wanted } from './measure';
 import { allowed, exactHeal, exactOffer, fightsOf, healPage, healed, lockable, needsSlot, offerLine, offerPage, reason, target } from './offers';
 import { PLAYER_CSS } from './colors';
@@ -177,21 +177,22 @@ export class Shop {
     if (way) { this.go(p, v, way, !!sim.arena); return; }
     if (m.confirm || m.enter) this.buy(sim, p, v, act);
   }
-  /** Left and right lead to the gear and back, up and down go through whatever is selected */
+  /** Down and up go once round through everything, see step(). Left and right are a short cut to the gear and back, and to what stands side by side in there. */
   private go(p: Player, v: View, way: Direction, arena: boolean): void {
-    const sideways = way === 'left' || way === 'right', at = ownAt(v.row);
+    if (way === 'up' || way === 'down') { this.step(p, v, way === 'down' ? 1 : -1, arena); return; }
+    const at = ownAt(v.row), all = v.detail ? [] : this.tiles(p);
     if (at < 0) {
-      if (way === 'right') this.choose(v, rowOf(Math.min(v.own, owned(p).length - 1)));
-      if (!sideways) this.step(p, v, way === 'down' ? 1 : -1, arena);
+      const last = Math.min(v.own, owned(p).length - 1), there = v.detail || all.some((e) => gearOf(e) === last) ? last : all[0] && gearOf(all[0]);
+      if (way === 'right' && there !== undefined) this.choose(v, rowOf(there));
       return;
     }
-    if (v.detail) { if (sideways) { if (way === 'left') this.toOffers(v); } else this.step(p, v, way === 'down' ? 1 : -1, arena); return; }
-    const all = [...byId('shopCols').querySelectorAll<HTMLElement>(`[data-p="${p.id}"] .arsenal [data-gear]`)].filter((e) => e.checkVisibility()), stops = all.map((e): Stop => ({ rect: e.getBoundingClientRect(), scroller: -1, seen: true }));
-    // Where there is no room for the items only the details lead to them
-    const from = stops[all.findIndex((e) => Number(e.dataset.gear) === at)] ?? stops[0], next = from ? nextTo(from, stops, way) : -1;
-    if (next >= 0) { this.choose(v, rowOf(Number(all[next]!.dataset.gear))); return; }
-    // The way back: to the side, and up from the small panel below the offers
-    if (way === 'left' || (way === 'up' && !isWide())) this.toOffers(v);
+    const stops = all.map((e): Stop => ({ rect: e.getBoundingClientRect(), scroller: -1, seen: true })), from = stops[all.findIndex((e) => gearOf(e) === at)], next = from ? nextTo(from, stops, way) : -1;
+    if (next >= 0) { this.choose(v, rowOf(gearOf(all[next]!))); return; }
+    if (way === 'left') this.toOffers(v);
+  }
+  /** What of the gear is on the screen. Where there is no room for the items only the details show them. */
+  private tiles(p: Player): HTMLElement[] {
+    return [...byId('shopCols').querySelectorAll<HTMLElement>(`[data-p="${p.id}"] .arsenal [data-gear]`)].filter((e) => e.checkVisibility());
   }
   private choose(v: View, row: number): void {
     this.select(v, row);
@@ -285,9 +286,9 @@ export class Shop {
     else v.own = ownAt(row);
     v.row = row;
   }
-  /** Round through the button that heals and the offers, in the details also through the gear */
+  /** One round from top to bottom, as everything stands there: first aid, the offers, the gear, and from its end to first aid again */
   private step(p: Player, v: View, by: number, arena: boolean): void {
-    const all = groupOf(p, v, arena), n = all.length;
+    const seen = v.detail ? null : new Set(this.tiles(p).map(gearOf)), all = roundOf(p, arena).filter((row) => ownAt(row) < 0 || !seen || seen.has(ownAt(row))), n = all.length;
     if (n < 2) return;
     this.choose(v, all[(all.indexOf(v.row) + by + n) % n]!);
   }
@@ -479,7 +480,7 @@ export class Shop {
     if (shopping && !detail && (!asks || aside)) page.querySelectorAll<HTMLElement>('.offer').forEach((e) => e.classList.toggle('cur', Number(e.dataset.row) === v.row));
     this.scrollTo(p.id, v, page);
     if (detail || (asks && !aside)) softEdge(page);
-    const all = detail && device.kind !== 'pad' ? groupOf(p, v, !!sim.arena) : [];
+    const all = detail && device.kind !== 'pad' ? roundOf(p, !!sim.arena) : [];
     this.put(more, [all.length > 1 ? steps(all.indexOf(v.row), all.length) : '']);
 
     this.put(gear, shopping || isWide() ? gearPanel(sim, p, shopping && o?.kind === 'weapon' && !o.sold && allowed(sim, p, o) ? target(o, p, v.slot) : null, isDenied(v, v.row) && own >= 0 ? own : null) : []);
@@ -506,8 +507,10 @@ export class Shop {
     const at = place(v);
     if (this.shown.get(pid) === at) return;
     this.shown.set(pid, at);
-    if (v.page === 'offers' && !v.detail && !v.asks) page.parentElement!.querySelector(v.row <= OWN ? `[data-gear="${ownAt(v.row)}"]` : `[data-row="${v.row}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    else page.scrollTop = 0;
+    if (v.page !== 'offers' || v.detail || v.asks) { page.scrollTop = 0; return; }
+    // The neighbours first, so that everybody sees where it goes on, and then the line itself: it has the last word
+    const all = [...page.parentElement!.querySelectorAll<HTMLElement>('.page [data-row], .arsenal [data-gear]')], here = all.findIndex((e) => (v.row <= OWN ? gearOf(e) === ownAt(v.row) : e.dataset.row === String(v.row)));
+    if (here >= 0) for (const e of [all[here + 1], all[here - 1], all[here]]) e?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 }
 
@@ -547,11 +550,9 @@ function peekPage(sim: Sim, p: Player, v: View): string {
   if (own >= 0) return exactOwn(sim, p, own);
   return o ? exactOffer(sim, o, p, v.slot) : exactHeal(p);
 }
-/** Everything that up and down go through: the gear for itself, and first aid with the offers */
-function groupOf(p: Player, v: View, arena: boolean): number[] {
-  if (v.row <= OWN) return owned(p).map((_, i) => rowOf(i));
-  return [...(arena ? [] : [HEAL]), ...p.offers.keys()];
-}
+/** Everything that up and down go through */
+const roundOf = (p: Player, arena: boolean): number[] => [...(arena ? [] : [HEAL]), ...p.offers.keys(), ...owned(p).map((_, i) => rowOf(i))];
+const gearOf = (e: HTMLElement) => Number(e.dataset.gear);
 /** Which of the two is chosen in the question */
 const chosenAt = (p: Player, v: View): 0 | 1 | null => { const o = p.offers[v.row]; return o?.kind === 'weapon' ? target(o, p, v.slot) : v.slot; };
 const isWide = () => { const n = byId('shopCols').children.length; return n <= WIDE.length && innerWidth >= WIDE[n - 1]! && innerHeight >= HIGH; };
@@ -573,7 +574,7 @@ export const ownerHead = (sim: Sim, p: Player): string[] => [
 export function healButton(sim: Sim, p: Player, denied: string): string {
   const max = p.stats.maxHp, [now, next] = healed(p), hurt = p.hp < max, price = sim.medkitPrice(p), poor = hurt && price > p.money;
   const why = hurt ? denied : t.shop.fullHealth;
-  return `<button tabindex="-1" data-heal class="health${poor ? ' poor' : ''}${hurt ? '' : ' off'}"><b>${hurt ? `<small>${t.shop.heal}</small> ${now}${icon('ui', 'right')}${next}` : now} / ${Math.round(max)}</b><strong class="price">${why || coins(price)}</strong><span class="gauge">${hurt ? bar(next / max, 'then') : ''}${bar(p.hp / max)}</span></button>`;
+  return `<button tabindex="-1" data-heal class="health${poor ? ' poor' : ''}${hurt ? '' : ' off'}"><b>${hurt ? `<small>${t.shop.heal}</small> ${now}${icon('ui', 'right')}${next}` : now} / ${Math.round(max)}</b><strong class="price">${why || priceFor(price, p.money)}</strong><span class="gauge">${hurt ? bar(next / max, 'then') : ''}${bar(p.hp / max)}</span></button>`;
 }
 
 /** What the most important buttons do with whatever is selected. Each has its place, also when there is nothing to do. */
@@ -582,12 +583,13 @@ function actions(sim: Sim, p: Player, v: View, device: Device): string[] {
   // The stats need the room, and the question has buttons of its own
   if (v.page !== 'offers' || (v.asks && v.row > OWN)) return [];
   if (v.asks) return [button('details', 'details', v.exact ? t.shop.swap.glance : t.shop.swap.exact)];
+  const lacks = (price: number) => (price > p.money ? t.shop.swap.missing(num(price - Math.floor(p.money))) : '');
   const o = p.offers[v.row], own = ownAt(v.row), enter = device.enterLabel ? `<span class="also">${key(device.enterLabel)}</span>` : '';
   const buy = (label: string, not: string) => (not || p.ready ? `<span>${p.ready ? '' : not}</span>` : button('buy', 'confirm', label, enter));
   const first = own >= LEVELLED ? `<span>${ownName(p, own)}</span>` : own >= 0 ? buy(t.shop.gear.improveIt, mustChoose(sim, gearAt(p, own as Place)) ? '' : refuses(sim, p, gearAt(p, own as Place)))
-    : v.row === HEAL ? buy(t.shop.heal, p.hp >= p.stats.maxHp ? t.shop.fullHealth : sim.medkitPrice(p) > p.money ? t.shop.poor : '')
+    : v.row === HEAL ? buy(t.shop.heal, p.hp >= p.stats.maxHp ? t.shop.fullHealth : lacks(sim.medkitPrice(p)))
       // A weapon can be looked at next to the old one without the coins for it
-      : buy(t.shop.buy, !o ? ' ' : o.sold ? t.shop.sold : !allowed(sim, p, o) ? reason(p, o) : o.price > p.money && o.kind !== 'weapon' ? t.shop.poor : '');
+      : buy(t.shop.buy, !o ? ' ' : o.sold ? t.shop.sold : !allowed(sim, p, o) ? reason(p, o) : o.kind !== 'weapon' ? lacks(o.price) : '');
   const lock = lockable(p, o) ? button(`lock="${v.row}"`, 'lock', o!.locked ? t.shop.unlock : t.shop.lock, icon('ui', o!.locked ? 'locked' : 'unlocked')) : '<span></span>';
   // Fingers lock on the line itself
   return [first, ...(device.kind === 'touch' ? [] : [lock]), button('details', 'details', v.detail ? t.hints.overview : t.hints.details)];
@@ -595,7 +597,7 @@ function actions(sim: Sim, p: Player, v: View, device: Device): string[] {
 /** In place of the buttons below while the question is open. Without the coins it can still be looked at, and says so. */
 function answers(p: Player, price: number, v: View, device: Device): string[] {
   const S = t.shop.swap, own = v.row <= OWN, poor = price > p.money, open = own && v.slot === null, pay = isDenied(v, v.row) ? '' : coins(price);
-  const go = poor ? (own ? S.missing(num(price - p.money)) : t.shop.poor) : open ? S.first : own ? t.shop.gear.improveIt : S.go;
+  const go = poor ? `<i class="short">${S.missing(num(price - Math.floor(p.money)))}</i>` : open ? S.first : own ? t.shop.gear.improveIt : S.go;
   return [
     `<button tabindex="-1" class="row btn" data-keep data-pad="back">${key(device.sign('back'))}<span>${own ? t.hints.back : S.keep}</span></button>`,
     `<button tabindex="-1" class="row btn go ${poor ? 'poor off' : open ? 'off' : ''}" data-swap data-pad="confirm">${poor || open ? '' : key(device.sign('confirm'))}<span>${go}</span><b>${pay}</b></button>`,
@@ -605,8 +607,8 @@ function answers(p: Player, price: number, v: View, device: Device): string[] {
 /** Whoever waits cannot use it, so its key is gone then */
 function rerollButton(sim: Sim, p: Player, v: View, device: Device): string {
   if (sim.allLocked(p)) return `<button tabindex="-1" class="row btn off" data-reroll data-pad="alt"><span>${t.shop.allLocked}</span></button>`;
-  const price = sim.rerollPrice(p), label = isDenied(v, REROLL) ? `<b>${t.shop.poor}</b>` : `${t.shop.reroll} <b>${coins(price)}</b>`;
-  return `<button tabindex="-1" class="row btn ${price > p.money ? 'poor' : ''}" data-reroll data-pad="alt">${p.ready ? '' : key(device.sign('alt'))}<span>${label}</span></button>`;
+  const price = sim.rerollPrice(p), label = isDenied(v, REROLL) ? `<b>${t.shop.poor}</b>` : `${t.shop.reroll} <b>${priceFor(price, p.money)}</b>`;
+  return `<button tabindex="-1" class="row btn ${price > p.money ? 'poor off' : ''}" data-reroll data-pad="alt">${p.ready ? '' : key(device.sign('alt'))}<span>${label}</span></button>`;
 }
 /** It fills up while its key is held. A click or a tap is enough. */
 function readyButton(p: Player, device: Device): string {

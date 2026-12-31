@@ -18,7 +18,11 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .coins .icon { width: 1.2em; height: 1.2em; margin: 0; }
 /* On the colour of a player it lies in ink */
 .price { flex: none; color: var(--coin); font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.poor > .price, .poor > .price .coins { color: var(--worse); }
+/* Yellow is only what can be bought right now. Everything else has its price in red, what is missing in front of it, and the line around it is quieter. */
+.poor .price, .poor .price .coins { color: var(--worse); }
+.poor .price .coins .icon { opacity: .55; }
+.short { margin-right: var(--s0); font-size: var(--small); font-style: normal; font-weight: 700; }
+.entry.poor > em { opacity: .55; } .entry.poor:not(.cur) b { color: var(--quiet); }
 
 /* ── Button ── */
 .btn {
@@ -35,7 +39,7 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .mouse .btn:hover { border-color: var(--text); }
 /* What it would do is not possible now: flat, and it says why */
 .btn.off { background: var(--well); box-shadow: none; color: var(--quiet); cursor: default; }
-.btn.poor .coins, .btn.poor > span { color: var(--worse); }
+.btn.poor :is(.coins, .short) { color: var(--worse); }
 /* ── Held: a bar fills the button while its key is down. Behind the key stands the word for it, only where it works right now ── */
 :is(.btn, .list button) > u { position: absolute; inset: 0; background: currentColor; opacity: .35; transform: scaleX(0); transform-origin: left; }
 :is(.btn, .list button) > :not(u) { position: relative; }

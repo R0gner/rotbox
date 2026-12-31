@@ -115,7 +115,7 @@ test('online the host decides, the others see what they are waiting for and are 
   s.zn = s.toSpawn = s.guests = 0;
   s.internals = { ...s.internals, bossPending: 0 };
   for (const p of [a, b]) await mode(p).toBe('over');
-  await expect(entries(a)).toHaveText(['Keep going without an end', 'Play again', 'Other characters', 'Leave game']);
+  await expect(entries(a)).toHaveText([/^Keep going without an end/, /^Play again/, 'Other characters', 'Leave game']);
   await expect(entries(b)).toHaveText(['Leave game']);
   await expect(a.locator('#overText .waits')).toHaveText(/^Does it go on\? \d+ s left$/);
   await expect(b.locator('#overText .waits')).toHaveText(/^The host decides whether it goes on\. \d+ s left$/);

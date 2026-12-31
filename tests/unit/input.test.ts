@@ -141,7 +141,7 @@ describe('The buttons of the menus', () => {
     ['Joy-Con (R) (STANDARD GAMEPAD Vendor: 057e Product: 2007)', [0, 2, 1], ['A', 'B'], 'confirm', 7, 'ZR'],
   ] as const;
   it.each(PLACED)('by place: the lower button confirms, the left one goes back, the right one does what people are used to: %s', (id, [lower, left, right], signs, silent, trigger, offers) => {
-    const d = controller(id), does = (n: number) => { const m = press(d, n); press(d, n, false); return Object.entries(m).filter(([k, v]) => v === true && !['join', 'asking', 'holding'].includes(k)).map(([k]) => k); };
+    const d = controller(id), does = (n: number) => { const m = press(d, n); press(d, n, false); return Object.entries(m).filter(([k, v]) => v === true && !['join', 'asking', 'holding', 'confirming'].includes(k)).map(([k]) => k); };
     expect([d.sign('confirm'), d.sign('back')]).toEqual(signs);
     expect([lower, left, right].map(does)).toEqual([['confirm'], ['back'], [silent]]);
     // New offers cost something, so they are far away from both
@@ -169,7 +169,7 @@ describe('The buttons of the menus', () => {
       return { m, f };
     };
     expect(Object.fromEntries(['Escape', 'Enter', 'Space', 'KeyQ', 'KeyE', 'Tab', 'KeyR', 'KeyT', 'KeyC', 'KeyV', 'ShiftLeft', 'AltLeft'].map((k) => [k, tap(k).m]))).toEqual({
-      Escape: ['back', 'start'], Enter: ['enter', 'start'], Space: ['confirm', 'join'], KeyQ: ['prev'], KeyE: ['next'], Tab: ['page'], KeyR: ['asking', 'details'], KeyT: ['lock'], KeyC: ['extra', 'holding'], KeyV: ['alt'], ShiftLeft: [], AltLeft: [],
+      Escape: ['back', 'confirming', 'start'], Enter: ['confirming', 'enter', 'start'], Space: ['confirm', 'confirming', 'join'], KeyQ: ['prev'], KeyE: ['next'], Tab: ['page'], KeyR: ['asking', 'details'], KeyT: ['lock'], KeyC: ['extra', 'holding'], KeyV: ['alt'], ShiftLeft: [], AltLeft: [],
     });
     expect((['confirm', 'back', 'prev', 'next', 'details', 'lock', 'extra', 'alt', 'start'] as const).map((b) => keyboard.sign(b))).toEqual(['Space', 'Esc', 'Q', 'E', 'R', 'T', 'C', 'V', 'Esc']);
     // In the fight Shift and C are the first keys, Q and E do the same, and letters work while Shift is held

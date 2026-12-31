@@ -187,12 +187,12 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   }
   await expect(page.locator('.foot [data-pad=back] kbd, .foot [data-pad=confirm] kbd')).toHaveCount(2);
   await quick(page, 0, B); await quick(page, 0, LEFT);
-  // The details, one after the other: all offers and first aid, and to the right everything of the gear
+  // The details, one after the other: all offers, everything of the gear, first aid, and the first offer again
   await quick(page, 0, R3);
   const through = async (n: number) => { const names: (string | null)[] = []; for (let i = 0; i < n; i++) { names.push(await page.locator('.thing b').first().textContent()); await quick(page, 0, DOWN); } return names; };
-  expect(await through(4)).toEqual(['Katana I', 'Body Armor', 'Energy Drink', 'First Aid Kit']);
-  await quick(page, 0, RIGHT);
-  expect(new Set(await through(7)).size).toBe(7);
+  const names = await through(12);
+  expect([...names.slice(0, 3), names[10], names[11]]).toEqual(['Katana I', 'Body Armor', 'Energy Drink', 'First Aid Kit', 'Katana I']);
+  expect(new Set(names).size).toBe(11);
   await quick(page, 0, B);
   await quick(page, 0, START); await mode(page).toBe('pause'); await quick(page, 0, START);
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.startWave(); s.god = false; });
@@ -830,6 +830,45 @@ for (const kind of Object.keys(KINDS) as Kind[])
     await expect(people).toHaveCount(1);
   });
 
+for (const people of [1, 6]) for (const [width, height] of people > 1 ? [[1280, 720], [1920, 1080]] as const : [[1280, 720], [700, 420]] as const)
+  test(`shop: down goes once round through everything, and up the same way back (${people} at ${width} x ${height})`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    await open(page, '/?seed=5', people);
+    await join(page, people);
+    await play(page);
+    await openShop(page);
+    // Everybody the same way, the last one is looked at
+    const pad = people - 1, col = page.locator('.col').nth(pad);
+    const all = await col.evaluate((c) => [...c.querySelectorAll<HTMLElement>('[data-heal], .page [data-row], .arsenal [data-gear]')].filter((e) => e.checkVisibility()).length);
+    expect(all).toBeGreaterThan(7);
+    /** What is selected, and what of it and its neighbours cannot be seen */
+    const here = () => col.evaluate((c) => {
+      const lines = [...c.querySelectorAll<HTMLElement>('[data-heal], .page [data-row], .arsenal [data-gear]')].filter((e) => e.checkVisibility()), at = lines.findIndex((e) => e.classList.contains('cur'));
+      const seen = (e: HTMLElement) => { const r = e.getBoundingClientRect(), box = (e.closest('.page, .stash, .arsenal') ?? c).getBoundingClientRect(); return r.top >= box.top - 2 && r.bottom <= box.bottom + 2 && r.left >= box.left - 2 && r.right <= box.right + 2; };
+      return { at, hidden: [at - 1, at, at + 1].filter((i) => lines[i] && !seen(lines[i]!)) };
+    });
+    // Where the page is lower than three lines, the neighbours cannot all be seen
+    const roomy = await col.evaluate((c) => c.querySelector('.page')!.clientHeight >= 3 * c.querySelector<HTMLElement>('.offer')!.offsetHeight + 40), walked: number[] = [], back: number[] = [];
+    const first = (await here()).at;
+    for (const [button, way] of [[DOWN, walked], [UP, back]] as const) for (let i = 0; i < all; i++) {
+      await quick(page, pad, button);
+      const { at, hidden } = await here();
+      way.push(at);
+      expect.soft(hidden.filter((n) => roomy || n === at), `at ${at}`).toEqual([]);
+    }
+    const round = Array.from({ length: all }, (_, i) => (first + 1 + i) % all);
+    expect(walked).toEqual(round);
+    expect(back).toEqual([...round.slice(0, -1).reverse(), first]);
+    // The short cut to the gear leads back to where one was
+    await quick(page, pad, DOWN);
+    const was = (await here()).at;
+    await quick(page, pad, RIGHT);
+    expect((await here()).at).toBeGreaterThan(was);
+    await quick(page, pad, LEFT);
+    expect((await here()).at).toBe(was);
+  });
+
 for (const kind of Object.keys(KINDS) as Kind[])
   test(`shop: the button for reroll works on every page and from every line, or says why not (${kind})`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -862,7 +901,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
     await openShop(page, 2);
     await settle(page);
     await quick(page, 0, DOWN);
-    await expect(page.locator('.deal')).toContainText('Not enough coins');
+    await expect(page.locator('.deal')).toContainText('coins missing');
     await expect(page.locator('.deal [data-buy]')).toHaveCount(0);
     await quick(page, 0, button);
     await expect(reroll).toContainText('Not enough coins');

@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { Hold, HOLD, SETTLE, Settling } from '../../src/hold';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.stubGlobal('location', { search: '' });
+vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
+vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [] });
+const { Hold, HOLD, SETTLE, Settling } = await import('../../src/hold');
 
 /** Holds a button for so many pictures of this length. Says after how many it was enough. */
-function heldFor(hold: Hold, frames: number, ms: number): number | null {
+function heldFor(hold: InstanceType<typeof Hold>, frames: number, ms: number): number | null {
   for (let n = 1; n <= frames; n++) if (hold.step(true, ms) === 'done') return n;
   return null;
 }

@@ -26,6 +26,8 @@ export const either = (keys: string, finger: string) => (!glass.here ? keys : `<
 export const glass = { here: false };
 /** An amount of money */
 export const coins = (n: number) => `<span class="coins">${Math.floor(n)}${icon('thing', 'coin')}</span>`;
+/** A price. What is missing for it stands in front: not only the colour says that it is too much, see .poor in look/parts.css */
+export const priceFor = (price: number, money: number) => (price > money ? `<i class="short">${t.shop.short(number(t, price - Math.floor(money)))}</i> ${coins(price)}` : coins(price));
 /** A picture and its name, never torn apart by a line break. info: what about() says, if it is explained at the mouse */
 export const named = (picture: string, name: string, info = '') => `<span class="named"${info}>${picture}${name}</span>`;
 /** A short sign with what it stands for in full, for screen readers */
