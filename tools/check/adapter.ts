@@ -7,11 +7,15 @@ import type { Happened, Limits, Moment, Play, Recording, Start, Subject } from '
 import { Renderer } from '../../src/render/renderer';
 import { Bots, createBot, type BotSkill } from '../../src/sim/bot';
 import type { CharacterId } from '../../src/sim/content';
+import { DEMO, startDemo, stepDemo } from '../../src/sim/demo';
 import { saveSim } from '../../src/sim/save';
 import { AIMS as LEAST, Sim, TICK, angleDiff, type GameEvent, type Mode, type PlayerInput } from '../../src/sim/sim';
 import arena from '../../tests/plays/arena.json';
 import boss from '../../tests/plays/boss.json';
+import crate from '../../tests/plays/crate.json';
+import demo from '../../tests/plays/demo.json';
 import late from '../../tests/plays/late.json';
+import menu from '../../tests/plays/menu.json';
 import shop from '../../tests/plays/shop.json';
 import { EXCEPTIONS } from './fine';
 import { Bullets, Happens } from './happens';
@@ -25,49 +29,83 @@ interface Setup {
   /** So many steps are over when it begins. Nobody looks at them, that is much quicker. */
   skip: number;
 }
+/** The game behind the menus: who plays and how it begins says src/sim/demo.ts */
+interface Behind { demo: true; skip: number }
+/** Without anybody at the screen the camera follows all of them, so all of them have to be in the picture */
+const EVERYBODY: ReadonlySet<number> = new Set(Array.from({ length: DEMO.players }, (_, i) => i));
 /** Steps that somebody stands in the shop */
 const SHOPPING = 30;
 
-async function begin({ seed, setup, pictures }: Start): Promise<Play<never>> {
+/** What a game does by itself */
+interface Game {
+  sim: Sim;
+  /** One step, without whatever happens outside of the rules */
+  goes(): void;
+  minds(): object;
+  /** Who sits at this screen, null: the camera follows everybody */
+  own: Set<number> | null;
+  aims: Renderer['aims'];
+  /** Between two waves there is a shop in the way, so nobody sees what changes there */
+  shops: boolean;
+}
+
+/** Nobody sits there, and the shop is over before anybody sees it */
+function behind(seed: number): Game {
+  const sim = new Sim(seed, DEMO.players), bots = new Bots(seed);
+  startDemo(sim);
+  return { sim, goes: () => stepDemo(sim, bots), minds: () => ({ bots: bots.minds }), own: null, aims: () => null, shops: false };
+}
+
+function match(seed: number, { characters, skill, mode, wave }: Setup): Game {
   // The first one is somebody at this screen, the others are computer players of the rules
-  const { characters, skill, mode, wave, skip } = setup as Setup, sim = new Sim(seed, characters.length, { characters, mode }), bots = new Bots(seed), first = createBot(0, skill, seed);
+  const sim = new Sim(seed, characters.length, { characters, mode }), bots = new Bots(seed), first = createBot(0, skill, seed);
   for (const p of sim.players.slice(1)) p.cpu = skill;
   if (mode === 'waves' && wave > 1) {
     sim.wave = wave - 1;
     for (const p of sim.players) p.money = 260 * wave;
     sim.openShop();
   }
-  let open = 0, acc = 0, cut = false, happens: Happens | null = null, events: GameEvent[] = [], happened: Happened[] = [];
+  let open = 0;
   /** What the first one is going to do in the next step: a hand is on its way there before the rules hear of it */
   let next: PlayerInput | null = null;
   const says = (): PlayerInput => (next ??= first.input(sim));
+  const goes = (): void => {
+    if (sim.phase !== 'shop') { sim.step(bots.drive(sim, [says()])); next = null; return; }
+    if (open++ < SHOPPING) return;
+    open = 0;
+    first.shop(sim); bots.shop(sim);
+  };
+  return {
+    sim, goes, minds: () => ({ bots: bots.minds, first: first.mind }), own: new Set([0]), shops: true,
+    // Like somebody with a mouse or a stick, see aimOf() in src/main.ts: it is known in every picture, and not only in every step
+    aims: (p, part) => {
+      if (p.id !== 0 || sim.phase === 'shop') return null;
+      const { mx, my, ax = mx, ay = my } = says();
+      return Math.hypot(ax, ay) > LEAST ? p.face + angleDiff(Math.atan2(ay, ax), p.face) * part : null;
+    },
+  };
+}
+
+async function begin({ seed, setup, pictures }: Start): Promise<Play<never>> {
+  const how = setup as Setup | Behind, { skip } = how, { sim, goes, minds, own, aims, shops } = 'demo' in how ? behind(seed) : match(seed, how);
+  let acc = 0, cut = false, happens: Happens | null = null, events: GameEvent[] = [], happened: Happened[] = [];
   const step = (): void => {
-    if (sim.phase !== 'shop') { sim.step(bots.drive(sim, [says()])); next = null; }
-    else {
-      if (open++ < SHOPPING) return;
-      open = 0;
-      first.shop(sim); bots.shop(sim);
-    }
+    goes();
     if (happens) {
-      cut ||= sim.events.some((e) => e.t === 'shop' || e.t === 'wave');
+      cut ||= shops && sim.events.some((e) => e.t === 'shop' || e.t === 'wave');
       happened.push(...happens.after());
       events.push(...sim.events);
     }
     sim.events = [];
   };
   for (let n = 0; n < skip; n++) step();
-  if (!pictures) return { step, state: () => ({ ...saveSim(sim), bots: bots.minds, first: first.mind }) };
+  if (!pictures) return { step, state: () => ({ ...saveSim(sim), ...minds() }) };
 
-  const own = new Set([0]), renderer = await Renderer.create({ appendChild() {} } as unknown as HTMLElement, 'webgl'), bullets = new Bullets(sim), lens = new Lens(renderer, sim, bullets.of), { label } = renderer;
+  const renderer = await Renderer.create({ appendChild() {} } as unknown as HTMLElement, 'webgl'), bullets = new Bullets(sim), lens = new Lens(renderer, sim, bullets.of), { label } = renderer;
   renderer.shakeOn = false;                         // an explosion shakes the whole picture, that is meant
   renderer.focus = own;
   renderer.reset(sim, seed);
-  // Like somebody with a mouse or a stick, see aimOf() in src/main.ts: it is known in every picture, and not only in every step
-  renderer.aims = (p, part) => {
-    if (p.id !== 0 || sim.phase === 'shop') return null;
-    const { mx, my, ax = mx, ay = my } = says();
-    return Math.hypot(ax, ay) > LEAST ? p.face + angleDiff(Math.atan2(ay, ax), p.face) * part : null;
-  };
+  renderer.aims = aims;
   happens = new Happens(sim, lens, bullets);
   renderer.label = (...args) => { const before = lens.said(); label.apply(renderer, args); happened.push({ name: 'says', of: lens.said().filter((id) => !before.includes(id)) }); };
   return {
@@ -78,8 +116,8 @@ async function begin({ seed, setup, pictures }: Start): Promise<Play<never>> {
       while (acc >= TICK - 1e-7) { acc -= TICK; step(); }
       renderer.handle(events, sim);
       lens.begin();
-      renderer.render(lens.sim, sim.phase === 'shop' ? 1 : acc / TICK, seconds);
-      const moment: Moment = { things: lens.things(own), events: happened, counts: lens.counts, cut };
+      renderer.render(lens.sim, shops && sim.phase === 'shop' ? 1 : acc / TICK, seconds);
+      const moment: Moment = { things: lens.things(own ?? EVERYBODY), events: happened, counts: lens.counts, cut };
       events = []; happened = []; cut = false;
       return moment;
     },
@@ -97,7 +135,7 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { late, boss, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
+  plays: { menu, demo, crate, late, boss, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
     // It sways a little with the body
