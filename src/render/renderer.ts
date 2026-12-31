@@ -29,7 +29,7 @@ import { ARM, WEAPON_ANCHOR } from './draw';
 import { LAYER, elbow, extraAt, extraTexture, gunHands, hasHead, type Extra } from './figure';
 import { BORDER, buildGround, buildProps } from './ground';
 import {
-  PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
+  CHAIN, CHANGE, PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
 import { furious } from '../sim/bosses/brood';
@@ -130,6 +130,8 @@ export interface PlayerView {
   arms: [right: Arm, left: Arm]; body: Sprite; head: Sprite;
   /** Where the hands are: right x, right y, left x, left y. looks/ may change it, the arms follow. */
   hands: [number, number, number, number];
+  /** What they held in the last picture, other: not what is in their hands now, and where the hands were, how far that is from where they belong, and how long they still take to get there */
+  grip: { of: WeaponId | 'other' | null; at: number[]; gap: number[]; left: number; takes: number };
   /** Where they look in this picture, see looks() */
   face: number;
   walk: number; lastWeapon: WeaponId | ''; lastTier: number; gear: Sprite[]; note: BitmapText; char: CharacterId; tag: BitmapText | null;
@@ -140,8 +142,10 @@ export interface PlayerView {
   kick: [number, number];
   /** How far the arms are stretched out to both sides in a storm of bullets, 0 to 1 */
   spread: number;
-  /** Radians between where they looked and where the storm began */
+  /** Radians between where they looked and where the storm began, or where it ended and where they look then */
   whirl: number;
+  /** There was a storm in the last picture */
+  storms: boolean;
   /** 1 = head down in a ram */
   ram: number;
   /** Seconds a hop had left at its start, 0 = on the ground */
@@ -370,7 +374,7 @@ export class Renderer {
       }
       const v: PlayerView = {
         root, feet, weapon: wp, extra, off, arms, hands: [0, 0, 0, 0], body, head, face: p.face, walk: 0, lastWeapon: '', lastTier: 0, gear: [], note, char: p.char, tag,
-        motion: createMotion(), over: false, kick: [0, 0], spread: 0, whirl: 0, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
+        motion: createMotion(), over: false, grip: { of: null, at: [0, 0, 0, 0], gap: [0, 0, 0, 0], left: 0, takes: CHANGE }, kick: [0, 0], spread: 0, whirl: 0, storms: false, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
       };
       this.layers(v);
       this.views.push(v);
@@ -727,6 +731,20 @@ export class Renderer {
     }
     if (melee) hands(p, v.hands);
     else gunHands(p.twist, v.hands);
+  }
+
+  /** With another weapon the hands go to it, like the weapon itself, see take() in melee.ts. To a melee weapon as quickly as a strike leaves its pose: it may begin right away. */
+  private regrip(v: PlayerView, id: WeaponId, dt: number): void {
+    const { grip, hands: h } = v;
+    if (grip.of !== id) {
+      grip.takes = isMelee(id) ? CHAIN : CHANGE;
+      grip.left = grip.of ? grip.takes : 0;
+      for (let n = 0; n < 4; n++) grip.gap[n] = grip.at[n]! - h[n]!;
+      grip.of = id;
+    }
+    grip.left = Math.max(0, grip.left - dt);
+    const k = grip.left / grip.takes, w = k * k * (3 - 2 * k);
+    for (let n = 0; n < 4; n++) grip.at[n] = h[n]! += grip.gap[n]! * w;
   }
 
   /** The arms go from the shoulders to wherever the hands are by now. */
@@ -1087,7 +1105,7 @@ export class Renderer {
       v.note.visible = p.alive && !this.root && loading.length > 0 && (own || !hidden);
       // The reload note takes the place of the name
       if (v.tag) v.tag.visible = p.alive && !v.note.visible && !hidden && !(sim.arena && own && this.focus?.size === 1);
-      if (!p.alive) { resetMotion(v.motion); return; }
+      if (!p.alive) { resetMotion(v.motion); v.grip.of = null; return; }
       if (v.char !== p.char) {
         const art = this.atlas.characters[p.char];
         v.body.texture = art.body; v.head.texture = art.head; v.char = p.char;
@@ -1125,6 +1143,7 @@ export class Renderer {
       level.frame?.(this, sim, p, v, x, y, dt);
       for (const a of p.abilities) looksOf(a.id, a.tier).frame?.(this, sim, p, v, x, y, dt);
       for (const every of EVERY_FRAME) every(this, sim, p, v, x, y, dt);
+      this.regrip(v, w.id, dt);
       this.reach(v);
       this.wear(v, p);
       if (gun.kind === 'melee' && v.weapon.visible && v.root.visible) this.weaponShadow(v, air, see);
