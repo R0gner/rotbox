@@ -118,6 +118,8 @@
   .touch .slot header b { max-width: 34%; } .touch .slot .exact header b { max-width: none; }
   .touch .slot :is(.naming, .skills, .status) { grid-area: 1 / 2; margin-right: 80px; }
   .touch .slot .skills { margin-right: 64px; }
+  /* They stand in the head there, on the colour of the player */
+  .touch .slot .skills button { color: var(--on-c); } .touch .slot .skills button.on { background: var(--ink); color: var(--text); }
   .touch .slot .device { font-size: 0; }
   .touch .slot .device .icon { width: 20px; height: 20px; margin: 0; }
   .touch .slot .who { grid-area: 2 / 1 / 4 / 2; grid-template: auto minmax(0, 1fr) 44px / repeat(2, minmax(0, 1fr)); gap: var(--s1-5) var(--s2); }

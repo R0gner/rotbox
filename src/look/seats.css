@@ -187,6 +187,8 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
   .screen:has(> .slots) { grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(210px, 32vw, 320px); justify-items: center; }
   .screen > .slots { grid-area: 1 / 1 / 4 / 2; min-height: 0; max-height: 100%; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); align-self: center; }
   .screen:has(> .slots) > :is(h1, h2) { grid-area: 1 / 2; }
+  /* Next to the button that closes */
+  body:not(.touch) .screen:has(> .slots) > h2 { justify-self: start; min-height: 46px; max-width: calc(100% - 56px); }
   .screen:has(> .slots) > #lobbyCode { grid-area: 2 / 2; }
   .screen:has(> .slots) > .list { grid-area: 3 / 2; max-height: 100%; align-self: start; width: 100%; }
   .screen:has(> .slots) > .guide { grid-column: 1 / -1; }
