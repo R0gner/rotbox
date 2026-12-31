@@ -23,7 +23,8 @@ const defeat = (page: Page) => page.evaluate(() => { const s = (window as any)._
 const UP = 12, DOWN = 13, A = 0;
 
 test('mouse: takes the one it is on, says what that means, the run has it, the end shows it, and it is remembered', async ({ page }) => {
-  await open(page);
+  // With a seed in the address nothing is saved
+  await open(page, '/');
   await seats(page);
   await chosen(page).toHaveText('Medium');
   const said = new Set<string>();
