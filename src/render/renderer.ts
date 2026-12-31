@@ -236,6 +236,10 @@ export class Renderer {
   private drawn: readonly { x: number; y: number }[] = [];
   /** Name and health above every boss: only where the page has none at its upper edge */
   bossBars = false;
+  /** So many seconds longer whatever flies around hangs in the air, see looks/waveend.ts */
+  breath = 0;
+  /** The coins of the end of a wave are drawn above everything, see src/waveend.ts */
+  coinsElsewhere = false;
   shakeOn = true;
   /** Fewer particles and no shadows */
   lowEffects = false;
@@ -535,7 +539,7 @@ export class Renderer {
           this.stamp(A.blood[0]!, p.x, p.y, 0, 2, 0xa01212, 0.9);
           break;
         }
-        case 'coin': this.emit({ tex: A.glow, x: e.x, y: e.y, life: 0.14, size: 0.3, tint: 0xffdf6a, glow: true }); break;
+        case 'coin': if (sim.phase !== 'cleared' || sim.claim > 0) this.emit({ tex: A.glow, x: e.x, y: e.y, life: 0.14, size: 0.3, tint: 0xffdf6a, glow: true }); break;
         case 'dash': {
           const p = sim.players[e.player]!;
           for (let i = 0; i < 8; i++) this.emit({ tex: A.smoke, x: p.x + rand(-8, 8), y: p.y + rand(-8, 8), life: 0.45, size: 0.5, grow: 1, alpha: 0.45, tint: 0xd8dde6 });
@@ -1077,9 +1081,13 @@ export class Renderer {
     return { l, r: l + w / zoom, t, b: t + h / zoom };
   }
 
-  private stepFx(dt: number): void {
+  private stepFx(time: number): void {
+    // Only what gets slower by itself: a ring of light runs on meanwhile
+    const slow = this.breath > 0 ? time * 0.12 : time;
+    this.breath = Math.max(0, this.breath - time);
     let n = 0;
     for (const f of this.fx) {
+      const dt = f.drag ? slow : time;
       f.life -= dt;
       const d = Math.exp(-f.drag * dt);
       f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= d; f.vy *= d; f.rot += f.vr * dt; f.size = Math.max(0.01, f.size + f.grow * dt);
@@ -1094,9 +1102,9 @@ export class Renderer {
     this.fx.length = n;
     n = 0;
     for (const l of this.labels) {
-      l.life -= dt;
+      l.life -= time;
       if (l.life <= 0) { this.above.removeChild(l.text); this.spareLabels.push(l.text); continue; }
-      if (l.life <= 1) l.text.y -= 46 * dt;
+      if (l.life <= 1) l.text.y -= 46 * time;
       if (l.pop) l.text.scale.set(l.scale * (1 + l.pop * Math.max(0, 1 - (1 - l.life) / POP_SECONDS)));
       l.text.alpha = Math.min(1, l.life * 3);
       this.labels[n++] = l;

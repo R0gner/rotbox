@@ -1,0 +1,39 @@
+/* The end of a wave: a band with words comes by, and the panels of the shop come in from the edges and leave the same way. What flies in between is in src/waveend.ts. */
+#whirl { position: fixed; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
+#whirl[hidden] { display: none; }
+
+/* ── The band ── */
+#band { position: fixed; z-index: 5; top: 20%; left: 0; right: 0; display: none; overflow: hidden; border-block: var(--heavy) solid var(--ink); background: var(--text); color: var(--ink); text-align: center; pointer-events: none; }
+[data-screen=game] #band.go { display: block; animation: band 1.55s both; }
+#band div { padding: var(--s1-5) var(--s4) var(--s2); }
+#band b { display: block; font: 700 clamp(26px, 4.4vw, 64px)/1.15 var(--display); }
+#band span { display: block; font-size: var(--large); font-weight: 700; line-height: 1.25; }
+[data-screen=game] #band.go div { animation: band-words 1.55s both; }
+/* After a boss, and after the last wave. Higher up, there is still something to pick up. */
+#band.large { top: 12%; }
+[data-screen=game] #band.large { animation-duration: 2.1s; } [data-screen=game] #band.large div { padding-block: var(--s4) var(--s4-5); animation-duration: 2.1s; }
+#band.large b { font-size: clamp(36px, 7vw, 104px); } #band.large span { font-size: var(--title); }
+@keyframes band { 0% { transform: translateX(-100%); } 12% { transform: none; } 88% { transform: none; } 100% { transform: translateX(100%); } }
+/* The words are quicker than the band, slow while they are read, and gone before it */
+@keyframes band-words { 0% { transform: translateX(-60vw); } 16% { transform: translateX(-2.2vw); animation-timing-function: linear; } 80% { transform: translateX(2.2vw); animation-timing-function: ease-in; } 100% { transform: translateX(60vw); } }
+.touchplay #band, .touchplay #band.large { top: 24%; }
+
+/* ── The panels ── */
+/* The ground fades, so the field is seen between the panels as long as they move */
+body:is(.shop-in, .shop-out) #shop { isolation: isolate; background: none; pointer-events: none; }
+:is(.shop-in, .shop-out) #shop::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--ground); }
+.shop-in #shop::before { animation: ground .42s both; }
+.shop-in #shop .col { background: var(--ground); animation: panel .42s var(--late, 0ms) cubic-bezier(.2, .7, .25, 1) both; }
+.shop-in #shop > :not(#shopCols) { animation: ground .3s .15s both; }
+.shop-out #shop::before { animation: ground-out .3s both; }
+.shop-out #shop .col { background: var(--ground); animation: panel-out .38s cubic-bezier(.5, 0, .8, .5) both; }
+.shop-out #shop > :not(#shopCols) { visibility: hidden; }
+@keyframes ground { from { opacity: 0; } }
+@keyframes ground-out { to { opacity: 0; } }
+@keyframes panel { from { transform: translateX(var(--from, -100vw)); } }
+@keyframes panel-out { to { transform: translateX(var(--from, -100vw)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-screen=game] #band.go { animation: band-calm 1.55s both; } [data-screen=game] #band.go div { animation: none; }
+  @keyframes band-calm { 0%, 100% { opacity: 0; } 12%, 88% { opacity: 1; } }
+}

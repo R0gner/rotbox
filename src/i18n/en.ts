@@ -844,7 +844,7 @@ export const en = {
       freeze: 'Ice barrel', discharge: 'Electric barrel', looterComes: 'A loot runner shows up', looterGone: 'A loot runner gets away', crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', plane: 'A plane brings a supply drop', supply: 'A supply drop lands', supplyGone: 'A supply drop is gone', generatorStarts: 'A generator starts', generatorStopped: 'Starting it is interrupted', generatorOut: 'A generator burns out', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
     },
     ui: {
-      move: 'Selection moves', ok: 'Confirmed', no: 'Refused', buy: 'Bought', level: 'Level up', lastLevel: 'Last level', start: 'Game starts', count: 'Countdown', fight: 'Round begins', ring: 'The ring closes', frag: 'Opponent beaten',
+      move: 'Selection moves', ok: 'Confirmed', no: 'Refused', buy: 'Bought', gather: 'A coin reaches the others', panels: 'The shop opens or closes', level: 'Level up', lastLevel: 'Last level', start: 'Game starts', count: 'Countdown', fight: 'Round begins', ring: 'The ring closes', frag: 'Opponent beaten',
       won: 'Round won', lost: 'Round lost', champion: 'Match won', beaten: 'Match lost',
     },
     nothing: 'Play something, then you can judge it here.',

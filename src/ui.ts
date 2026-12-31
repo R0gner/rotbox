@@ -22,6 +22,7 @@ import { toolWait } from './sim/tools';
 import { LOW_GUARD, guardState } from './sim/kits/shield';
 import { XP_BAR, showXp } from './xpbar';
 import { KeyCaps } from './keycaps';
+import { purse } from './purse';
 import { abilityStock, abilityWait, akimbo, reloadOf, type Player, type Sim } from './sim/sim';
 
 const $ = byId;
@@ -462,7 +463,7 @@ export class Ui {
       h.rush.classList.toggle('safe', p.lifeline > 0);
       text(h.rush.querySelector('i')!, timeLeft(p.rush));
       if (!h.money) continue;
-      text(h.money, String(Math.floor(p.money)));
+      text(h.money, String(Math.floor(purse.shown(p))));
       p.abilities.forEach((_, n) => {
         h.cds[n + 2]!.style.transform = `scaleY(${abilityShare(p, n as 0 | 1)})`;
         text(h.cells[n + 2]!.querySelector<HTMLElement>('.left')!, abilityNote(sim, p, n as 0 | 1));

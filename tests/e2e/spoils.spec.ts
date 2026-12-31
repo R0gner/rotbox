@@ -24,10 +24,10 @@ test('the time to collect is counted down, then the shop opens as always', async
   await startRun(page);
   await afterBoss(page, 600);
   await expect(left(page)).toHaveText(/^Collect: \d+ s$/);
-  await expect(page.locator('#banner')).toContainText('Pick up what is left!');
+  await expect(page.locator('#band')).toContainText('Pick up what is left!');
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.claim = 1; });
   await expect(left(page)).toHaveText('Cleared!');
-  await expect(page.locator('#banner i')).toHaveText('4 coins left lying and lost');
+  await expect(page.locator('#band span')).toHaveText('4 coins left lying and lost');
   await expect.poll(async () => (await state(page)).phase).toBe('shop');
 });
 
