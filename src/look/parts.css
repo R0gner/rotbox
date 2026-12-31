@@ -61,13 +61,13 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .entry .price { font-size: var(--normal); }
 .mouse .entry:hover { background-color: var(--raised); }
 .entry.cur { background: linear-gradient(var(--c) 0 0) top / 100% var(--band) no-repeat, var(--raised); }
-.entry.cur::after { content: ''; position: absolute; inset: 0; border: var(--heavy) solid var(--c); pointer-events: none; }
+.entry.cur { outline: var(--heavy) solid var(--c); outline-offset: calc(-1 * var(--heavy)); }
 .entry.cur > em { background: var(--c); }
 .entry.cur :is(b, .what small) { color: var(--on-c); }
 .entry.cur .price { border-radius: var(--corner); background: var(--ink); }
 /* How rare it is: one to four marks below the picture */
-.entry[class*=" r"] > em { grid-template-rows: minmax(0, 1fr) 3px; padding-bottom: 3px; --icon: calc(var(--pic) - 11px); }
-.entry[class*=" r"] > em::after { content: ''; width: calc(var(--rare) * 8px - 3px); height: 3px; background: repeating-linear-gradient(90deg, var(--mark, var(--text)) 0 5px, transparent 5px 8px); }
+.entry[class*=" r"] > em { position: relative; --icon: calc(var(--pic) - 11px); }
+.entry[class*=" r"] > em::after { content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: calc(var(--rare) * 8px - 3px); height: 3px; background: repeating-linear-gradient(90deg, var(--mark, var(--text)) 0 5px, transparent 5px 8px); }
 .entry.cur > em { --mark: var(--ink); }
 .r0 { --rare: 1; } .r1 { --rare: 2; } .r2 { --rare: 3; } .r3 { --rare: 4; }
 /* It can be made better now: the whole line says so */
@@ -78,7 +78,7 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 
 /* From this level to the next: the sign and the number are only there when it can be had. Filled if there are the coins for it. */
 .rise { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: var(--thick) solid var(--quiet); border-radius: var(--corner); font-weight: 900; line-height: 1.2; }
-.rise .icon { width: .7em; height: .7em; margin: 0; }
+.rise .icon { width: max(9px, .7em); height: max(9px, .7em); margin: 0; }
 .open:not(.poor) > .rise { border-color: var(--better-fill); background: var(--better-fill); color: var(--ink); }
 
 /* ── Tag: a word that says what something is, without a box ── */

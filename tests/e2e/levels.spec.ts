@@ -71,7 +71,8 @@ test('shop: the gear says what the next level is, and buying it shows the new fo
   await mode(page).toBe('shop');
   await frames(page);
   const turret = page.locator('[data-gear="3"]'), details = page.locator('.about');
-  await expect(turret).toContainText('Upgrade to II');
+  await expect(turret).toHaveClass(/open/);
+  await expect(turret.locator('.rise')).toHaveText('II');
   await turret.hover();
   await expect(turret).toHaveClass(/cur/);
   await tap(page, 'KeyR');
@@ -93,7 +94,7 @@ test('shop: the gear says what the next level is, and buying it shows the new fo
   await expect(moment).toHaveCount(0, { timeout: 100 });
   // The last level is the bigger moment
   await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.abilities[1].tier = 4; p.money = 2000; });
-  await expect(turret).toContainText('Upgrade to V');
+  await expect(turret).toContainText('V');
   await turret.click();
   await expect(page.locator('.levelup.last')).toContainText('Bastion');
   await page.waitForTimeout(700);

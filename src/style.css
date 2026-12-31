@@ -363,6 +363,7 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
 /* The lobby of Couchgames shows its code at the top right, for people who come late */
 .visit #close { right: auto; left: 16px; }
 .visit { --toasts: max(16px, 10vh); }
+.visit #setup { padding-top: 10vh; }
 /* The buttons of a phone have whole words on them */
 .closable { --close: flex; --toasts: max(60px, env(safe-area-inset-top) + 46px); }
 #catalogue > header, #soundlab > header { padding-right: 52px; }

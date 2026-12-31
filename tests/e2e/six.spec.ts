@@ -27,7 +27,7 @@ const KNOWN: SurfaceException[] = [
   { rule: 'cut-off', at: '.offer p i', limit: 120, reason: 'at 1280 x 720 two lines of labels are all there is room for, with four as well: the details have all of them' },
   // What is only like that with five or six, and why
   { rule: 'cut-off', at: '#shop .col header b', limit: 32, reason: 'twelve times W next to five digits of coins, in a sixth of 1280 pixels' },
-  { rule: 'cut-off', at: '#players .top b', limit: 34, reason: 'twelve times W next to five digits of coins, in a sixth of 1280 pixels' },
+  { rule: 'cut-off', at: '#players .top > b', limit: 34, reason: 'twelve times W next to five digits of coins, in a sixth of 1280 pixels' },
 ];
 
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);

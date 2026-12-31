@@ -4,6 +4,8 @@
  */
 #hud, #banner { visibility: hidden; }
 [data-screen=game] :is(#hud, #banner), [data-screen=pause] #hud, [data-screen=over] #hud { visibility: visible; }
+/* The result says all of it, and its menu stands where the blocks are */
+[data-screen=over] #players { visibility: hidden; }
 /* Words that lie on the field itself stand on an outline of ink instead of a panel */
 #waveBox, #banner, .touchplay #players { --o: 1.5px; text-shadow: var(--o) 0 var(--ink), calc(-1 * var(--o)) 0 var(--ink), 0 var(--o) var(--ink), 0 calc(-1 * var(--o)) var(--ink), var(--o) var(--o) var(--ink), calc(-1 * var(--o)) var(--o) var(--ink), var(--o) calc(-1 * var(--o)) var(--ink), calc(-1 * var(--o)) calc(-1 * var(--o)) var(--ink); }
 
@@ -114,7 +116,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 @container cells (max-width: 250px) { .cell em { --icon: 36px; } .cell kbd { padding: 0 .2em .1em; font-size: var(--small); } }
 /* A low window belongs to the field */
 @media (max-height: 640px) {
-  .cell { grid-template-rows: 12px 26px 22px; } .cell em { --icon: 26px; }
+  .cell { grid-template-rows: 14px 26px 21px; } .cell em { --icon: 26px; } .cell:is(.cell) :is(.level, .ammo, .left) { top: 0; line-height: 13px; }
   .pl .bar > span b { font-size: var(--title); line-height: 22px; } .pl .bar > span { line-height: 22px; } .pl .top { padding-bottom: 3px; }
 }
 @media (max-width: 720px) { #players { flex-wrap: wrap; gap: 6px; } .pl { flex: 1 1 40%; } }

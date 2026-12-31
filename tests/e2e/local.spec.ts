@@ -236,7 +236,7 @@ test('names can be typed in the slot, are shown in the game and remembered', asy
   await page.keyboard.type('Q <b>x');
   await press(page, 0, 0);
   await mode(page).toBe('game'); // starting from the controller keeps what was typed
-  await expect(page.locator('#players .top b')).toHaveText('Q <b>x');
+  await expect(page.locator('#players .top > b')).toHaveText('Q <b>x');
   await openShop(page, 100);
   await expect(page.locator('#shopCols header b')).toHaveText('Q <b>x');
   await page.reload();

@@ -178,7 +178,7 @@ for (const lang of ['en', 'de'] as const) {
     await expect(page.locator('.swap')).toBeVisible();
     await check(page, 'shop-swap', offers);
     await press(page, 0, 1); await press(page, 0, 15); await press(page, 0, 11);
-    await expect(page.locator('.about')).toHaveCount(1);
+    await expect(page.locator('.col').first().locator('.about')).toHaveCount(1);
     await check(page, 'shop-gear', offers);
     await press(page, 0, 11); await press(page, 0, 1);
     for (const name of ['stats', 'round']) {
@@ -189,7 +189,7 @@ for (const lang of ['en', 'de'] as const) {
     await mode(page).toBe('game');
     await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; for (const p of s.players) s.hurtPlayer(p, 9999, 0, 0); });
     await mode(page).toBe('over');
-    await check(page, 'over', 8);
+    await check(page, 'over', 2); // the blocks of the players make room for the result
   });
 
   test(`no emojis in the catalogue, the lab and online, all pictures load (${lang})`, async ({ page }) => {
