@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../src/i18n/en';
-import { ITEMS, WEAPONS, waveCount, type WeaponId } from '../../src/sim/content';
+import { ITEMS, RULES, WEAPONS, early, waveCount, type WeaponId } from '../../src/sim/content';
 import { nextForms } from '../../src/sim/forms';
 import { begin, beginByKey, calm, fakePads, frames, press, seats, settle, shot, startLocal, state, stick } from './helpers';
 
@@ -1090,5 +1090,5 @@ test('the dinner bell: everybody reads whose fault it is, and the next wave is b
   await expect.poll(async () => (await state(page)).wave).toBe(usual + 1);
   await expect(page.locator('#banner i')).toHaveText(/^50% more zombies \(.+\)$/);
   await shot(page, 'wave-omen');
-  expect(await page.evaluate(() => (window as any).__ROTBOX__.sim.spawnTotal)).toBe(Math.round(waveCount(usual + 1, 2) * 1.5));
+  expect(await page.evaluate(() => (window as any).__ROTBOX__.sim.spawnTotal)).toBe(Math.round(waveCount(usual + 1, 2) * early(RULES.medium, 'count', usual + 1) * 1.5));
 });

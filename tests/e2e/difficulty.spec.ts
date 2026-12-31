@@ -20,7 +20,7 @@ const row = (page: Page, list = 'setupList') => page.locator(`#${list} button`, 
 const chosen = (page: Page, list = 'setupList') => expect(row(page, list).locator('.on'));
 const played = (page: Page) => page.evaluate(() => (window as any).__ROTBOX__.sim.difficulty as string);
 const defeat = (page: Page) => page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.god = false; for (const p of s.players) { p.invuln = 0; s.hurtPlayer(p, 9999, 0, 0); } });
-const DOWN = 13, A = 0;
+const UP = 12, DOWN = 13, A = 0;
 
 test('mouse: takes the one it is on, says what that means, the run has it, the end shows it, and it is remembered', async ({ page }) => {
   await open(page);
@@ -43,9 +43,10 @@ test('mouse: takes the one it is on, says what that means, the run has it, the e
   expect(await played(page)).toBe('hard');
   await page.reload();
   await expect(page.locator('body')).toHaveClass(/loaded/);
-  await page.locator('#titleList button', { hasText: 'Continue' }).click();
-  await mode(page).toBe('game');
+  await mode(page).toBe('pause');
   expect(await played(page)).toBe('hard');
+  await hit(page, '#pauseList [data-i="0"]');
+  await mode(page).toBe('game');
   await defeat(page);
   await mode(page).toBe('over');
   await expect(page.locator('#overText .difficulty')).toHaveText('Difficulty: Hard');
@@ -59,7 +60,11 @@ test('a controller alone: one press takes the next one, nothing begins by it, an
   for (let i = 0; i < 4 && !(await page.locator('#setupList .cur [data-difficulties]').count()); i++) await press(page, 0, DOWN);
   for (const name of ['Hard', 'Easy', 'Medium', 'Hard']) { await press(page, 0, A); await chosen(page).toHaveText(name); }
   await mode(page).toBe('setup');
-  await begin(page);
+  for (let i = 0; i < 4 && !(await page.locator('#setupList [data-i="0"].cur').count()); i++) await press(page, 0, UP);
+  // Pressed only for a moment it begins nothing
+  await press(page, 0, A);
+  await mode(page).toBe('setup');
+  await begin(page, 0, A);
   await mode(page).toBe('game');
   expect(await played(page)).toBe('hard');
 });

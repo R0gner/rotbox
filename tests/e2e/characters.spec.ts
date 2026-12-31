@@ -153,7 +153,7 @@ const everyCharacter = (page: Page) => page.evaluate(async () => {
 async function inArena(page: Page, at: string, finger = false): Promise<void> {
   const arena = page.locator('#setupList .modes').getByText('Arena');
   await (finger ? arena.tap() : arena.click());
-  await expect(page.locator('#setupList .modes .on')).toHaveText('Arena');
+  await expect(page.locator('#setupList .modes:not(.three) .on')).toHaveText('Arena');
   await frames(page);
   const { places, wrong } = await everyCharacter(page);
   expect.soft(wrong, `${at}, arena`).toEqual([]);

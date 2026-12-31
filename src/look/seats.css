@@ -5,7 +5,7 @@
  */
 :is(#setup, #lobby) { gap: var(--s4); }
 .slots { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(4, minmax(0, 1fr)); border: var(--thick) solid var(--ink); border-radius: var(--corner-large); }
-.slots { --pad: var(--s3); --gap: var(--s2); --head: 28px; --field: 32px; --who: 40px; --turn: 38px; --keys: 22px; --portrait: 88px; --thing: 44px; --letters: var(--normal); --rest: 600px; --body: clamp(200px, 100dvh - var(--rest), 450px); }
+.slots { --pad: var(--s3); --gap: var(--s2); --head: 28px; --field: 32px; --who: 40px; --turn: 38px; --keys: 22px; --portrait: 88px; --thing: 44px; --letters: var(--normal); --rest: 600px; --body: clamp(200px, 100dvh - var(--rest) - var(--above, 0px), 450px); }
 .slot { position: relative; height: calc(2 * var(--pad) + 4px + var(--head) + var(--field) + var(--who) + var(--body) + var(--turn) + var(--keys) + 5 * var(--gap)); padding: var(--pad); display: flex; flex-direction: column; gap: var(--s1-5); background: var(--well); color: var(--quiet); font-size: var(--normal); line-height: 1.7; cursor: pointer; }
 .slot + .slot { border-left: var(--thick) solid var(--ink); }
 .slot > b { color: var(--text); font: 700 var(--large)/1.3 var(--display); }
@@ -132,7 +132,8 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
 #lobbyCode { align-self: flex-start; margin-inline: var(--s4-5); color: var(--text); font: 700 clamp(64px, 12vw, 140px)/1 var(--display); letter-spacing: .1em; user-select: text; }
 /* Out of the lobby of Couchgames nobody needs a code */
 .visit :is(#lobbyCode, #lobby .share) { display: none; }
-.visit #setup { padding-top: 10vh; }
+/* What is above is missing below, so the pages of the cards are lower */
+.visit #setup { --above: calc(10vh - 24px); padding-top: 10vh; }
 
 /* ── Five and six people: a column for everybody. The next free seat is small and lies in the corner, so nobody's card moves for it. See slots() in ui.ts. ── */
 .slots[data-taken="5"] { --cards: 5; } .slots[data-taken="6"] { --cards: 6; }
