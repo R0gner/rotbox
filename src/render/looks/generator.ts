@@ -1,10 +1,11 @@
 /** The generator and its floodlight tower. Rules in src/sim/generator.ts. */
 import { t } from '../../i18n';
 import { GENERATOR } from '../../sim/content';
-import { towerOf } from '../../sim/generator';
+import { towerOf, type Generator } from '../../sim/generator';
 import type { Sim } from '../../sim/sim';
 import { circle, rr, shade, type Ctx } from '../draw';
 import { rand, type Renderer } from '../renderer';
+import { turnOn } from '../turns';
 import type { Look } from './types';
 
 export const POWER = 0x8fe04a;
@@ -59,21 +60,29 @@ export const generator: Look = {
   },
 };
 
+/** Where the head of the tower looks in the picture. It aims at its next prey at once, but a head needs a moment to get there. */
+const heads = new WeakMap<Renderer, { x: number; y: number; face: number }>();
+function headOf(r: Renderer, { x, y, face }: Generator): number {
+  const was = heads.get(r), now = was && was.x === x && was.y === y ? turnOn(was.face, face, r.passed) : face;
+  heads.set(r, { x, y, face: now });
+  return now;
+}
+
 /** Every frame */
 export function drawGenerator(r: Renderer, sim: Sim): void {
   const g = sim.generator, A = r.atlas;
   if (!g) return;
-  const { x, y } = g, tower = towerOf(g), on = g.state === 'on', out = g.state === 'out', shiver = on ? rand(-0.9, 0.9) * Math.min(1, r.passed * 60) : 0, tint = out ? 0x77716c : 0xffffff;
+  const { x, y } = g, tower = towerOf(g), on = g.state === 'on', out = g.state === 'out', face = headOf(r, g), shiver = on ? rand(-0.9, 0.9) * Math.min(1, r.passed * 60) : 0, tint = out ? 0x77716c : 0xffffff;
   for (const o of [g, tower]) r.shadows.put(A.shadow, o.x + 6, o.y + 9, 0, 1.1);
   r.things.put(A.extra.generator!, x + shiver, y, 0, 1.05, 1.05, tint);
   r.things.put(A.extra.towerFoot!, tower.x, tower.y, 0, 1, 1, tint);
-  r.things.put(A.extra.towerHead!, tower.x, tower.y, g.face, 1, 1, tint);
+  r.things.put(A.extra.towerHead!, tower.x, tower.y, face, 1, 1, tint);
   if (out) {
     if (Math.random() < r.passed * 3) r.emit({ tex: A.smoke, x: x - 22, y: y - 17, vx: rand(4, 16), vy: rand(-40, -18), life: rand(0.9, 1.6), size: 0.25, grow: 0.5, tint: 0x4a4a50, alpha: 0.4 });
     return;
   }
   if (on) {
-    const k = g.t < FAILING && Math.sin(r.time * 40) * Math.sin(r.time * 17) > 0.1 ? 0.35 : 1, ahead = (d: number) => [tower.x + Math.cos(g.face) * d, tower.y + Math.sin(g.face) * d] as const;
+    const k = g.t < FAILING && Math.sin(r.time * 40) * Math.sin(r.time * 17) > 0.1 ? 0.35 : 1, ahead = (d: number) => [tower.x + Math.cos(face) * d, tower.y + Math.sin(face) * d] as const;
     r.lights.put(A.glow, tower.x, tower.y, 0, 15, 15, WARM, 0.85 * k);
     r.lights.put(A.glow, ...ahead(190), 0, 7, 7, WARM, 0.7 * k);
     r.glow.put(A.glow, ...ahead(16), 0, 1, 1, WARM, 0.75 * k);
