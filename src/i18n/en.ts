@@ -814,7 +814,7 @@ export const en = {
   gallery: {
     title: 'Parts of the look',
     parts: {
-      button: 'Button', key: 'Key', panel: 'Panel', owner: 'Head of a column', health: 'Health', offer: 'Line of a list', gear: 'Line of the gear', option: 'Card to choose', tag: 'Tag',
+      button: 'Button', menu: 'Menu', key: 'Key', panel: 'Panel', owner: 'Head of a column', health: 'Health', offer: 'Line of a list', gear: 'Line of the gear', option: 'Card to choose', tag: 'Tag',
       gauge: 'Bar', tabs: 'Pages', question: 'Question', notice: 'Notice', seat: 'Slot of a player', hud: 'Player in the HUD', table: 'Table of values', swap: 'Comparison',
     },
     states: {

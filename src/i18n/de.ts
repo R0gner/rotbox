@@ -714,7 +714,7 @@ export const de: Messages = {
   gallery: {
     title: 'Bausteine',
     parts: {
-      button: 'Knopf', key: 'Taste', panel: 'Tafel', owner: 'Kopf einer Spalte', health: 'Leben', offer: 'Zeile einer Liste', gear: 'Zeile der Ausrüstung', option: 'Karte zur Wahl', tag: 'Merkwort',
+      button: 'Knopf', menu: 'Menü', key: 'Taste', panel: 'Tafel', owner: 'Kopf einer Spalte', health: 'Leben', offer: 'Zeile einer Liste', gear: 'Zeile der Ausrüstung', option: 'Karte zur Wahl', tag: 'Merkwort',
       gauge: 'Balken', tabs: 'Seiten', question: 'Frage', notice: 'Hinweis', seat: 'Platz eines Spielers', hud: 'Spieler im HUD', table: 'Tabelle mit Werten', swap: 'Vergleich',
     },
     states: {

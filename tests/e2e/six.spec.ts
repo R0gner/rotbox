@@ -27,7 +27,7 @@ const KNOWN: SurfaceException[] = [
   { rule: 'contrast', at: '.forms-two span', limit: 4.2, reason: 'the word for what a form is good against, on the colour of the chosen one, with four as well' },
   { rule: 'cut-off', at: '.offer p i', limit: 120, reason: 'at 1280 x 720 two lines of labels are all there is room for, with four as well: the details have all of them' },
   // What is only like that with five or six, and why
-  { rule: 'covered', at: '#shop .page.round .line :is(b, strong, .named, dt, dd, p, span)', limit: 100, reason: 'the last line of a page that scrolls ends at the buttons, with four as well' },
+  { rule: 'covered', at: '#shop .page.round .line :is(b, strong, .named, dt, dd, p, span, u)', limit: 100, reason: 'the last line of a page that scrolls ends at the buttons, with four as well' },
   { rule: 'cut-off', at: '#shop .offer small span', limit: 10, reason: 'the kind of a weapon next to its name and price, in a sixth of 1920 pixels: the picture says it as well' },
   { rule: 'cut-off', at: '#shop .col header b', limit: 32, reason: 'twelve times W next to five digits of coins, in a sixth of 1280 pixels' },
   { rule: 'cut-off', at: '#players .top > b', limit: 34, reason: 'twelve times W next to five digits of coins, in a sixth of 1280 pixels' },

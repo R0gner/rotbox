@@ -64,6 +64,7 @@ function samples(pid: number): Record<Part, Sample[]> {
       ['normal', button(t.hints.details)], ['selected', button(t.hints.details, 'cur')], ['pressed', button(t.hints.details, 'down')], ['go', button(S.swap.go, 'go', 'A', coins(38))],
       ['off', button(S.allLocked, 'off', '')], ['poor', button(S.poor, 'poor off', '', coins(38))],
     ],
+    menu: [['normal', `<div class="side"><p class="whose"><b>${t.menu.pause}</b></p><div class="list">${[t.steering.title, t.sound.title, t.graphics.title].map((x, i) => `<button tabindex="-1" class="${i ? '' : 'cur'}">${x}</button>`).join('')}</div></div>`]],
     key: [['normal', ['A', 'ZR', 'R3', 'ArrowLeft', 'Esc'].map(key).join(' ')]],
     panel: [['normal', `<div class="plate"><div class="part-head">${S.groups.gear}</div><p>${t.gallery.title}</p></div>`]],
     owner: [['normal', head(false)], ['ready', head(true)]],

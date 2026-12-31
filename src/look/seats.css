@@ -65,6 +65,8 @@
 .slot .compared i::before { content: ''; position: absolute; inset: 0; background: var(--c); transform: scaleX(var(--share)); transform-origin: left; }
 /* With the room each thing has a line of its own, and its picture is as large as that */
 @media (min-height: 1000px) {
+  /* As high as the longest one, so the lines stand level from card to card */
+  .slot .intro { min-height: 96px; }
   .slot .things { grid-template-columns: minmax(0, 1fr); font-size: var(--normal); }
   .slot .things > div > span { height: 50px; --icon: 44px; } .slot .things > div:last-child > span, .slot .things > div > span + span { border-top: var(--thin) solid var(--line); }
 }
@@ -120,8 +122,8 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
 .osk .acts [data-act=done] { flex-grow: 1.45; }
 .osk .acts kbd { min-width: 0; height: 17px; padding: 0 .25em; font-size: var(--tiny); }
 .osk output { display: block; height: 28px; padding: var(--s0) var(--s2); border-radius: var(--corner); background: var(--well); font-size: var(--normal); white-space: pre; overflow: hidden; }
-/* A little less than the column: from the entries below, up leads to the left one of the two letters in the middle */
-.screen.side > #codeKeys { width: auto; margin-right: calc(var(--inset) + var(--s2)); } #codeKeys[hidden] { display: none; } #codeKeys > div { display: grid; grid-template-columns: repeat(8, 1fr); } #codeKeys button { height: 38px; font-size: var(--large); }
+/* A little further to the right than the entries below: up from those leads to the left one of the two letters in the middle */
+.screen.side > #codeKeys { width: auto; margin-right: calc(var(--inset) - var(--s2)); } #codeKeys[hidden] { display: none; } #codeKeys > div { display: grid; grid-template-columns: repeat(8, 1fr); } #codeKeys button { height: 38px; font-size: var(--large); }
 
 /* ── The lobby: the code of the room ── */
 #lobbyCode { align-self: flex-start; margin-inline: var(--s4-5); color: var(--text); font: 700 clamp(64px, 12vw, 140px)/1 var(--display); letter-spacing: .1em; user-select: text; }
@@ -135,7 +137,7 @@ b.name { border-color: transparent; background: none; overflow: hidden; text-ove
   .slots:is([data-taken="5"], [data-taken="6"]) { grid-template-columns: repeat(var(--cards), minmax(0, 1fr)); }
 }
 @media (min-width: 901px) and (min-height: 701px) {
-  .slots[data-taken] > .slot:not(.on) { position: absolute; right: 20px; bottom: 48px; width: 250px; height: auto; padding: var(--s2) var(--s3); gap: var(--s1); border: var(--thick) solid var(--ink); border-radius: var(--corner-large); line-height: 1.5; }
+  .slots[data-taken] > .slot:not(.on) { position: absolute; right: 20px; bottom: 20px; width: 250px; height: auto; padding: var(--s2) var(--s3); gap: var(--s1); border: var(--thick) solid var(--ink); border-radius: var(--corner-large); line-height: 1.5; }
   .slots[data-taken] > .slot:not(.on) .add { padding: var(--s1-5) var(--s2); }
 }
 /* Narrow cards have room for one hint, and the menu below shows all of them */
