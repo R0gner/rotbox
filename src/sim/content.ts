@@ -1050,8 +1050,8 @@ export type CharacterId = keyof typeof CHARACTERS;
 /** Share of the maximum health that the first aid kit of the shop restores for this character */
 export const medkitShare = (char: CharacterId): number => MEDKIT_HEAL * ((CHARACTERS[char] as CharacterDef).medkit ?? 1);
 
-/** First aid packs land this far in front. self: share that whoever dropped it gets. full: with more of their health than this, nobody picks one up. */
-export const PACK = { throw: 60, self: 0.5, full: 0.95 };
+/** First aid packs land this far in front. self: share that whoever dropped it gets. full: with more of their health than this, nobody picks one up. worth: with less, computer players use one, which costs nothing and is ready again soon. */
+export const PACK = { throw: 60, self: 0.5, full: 0.95, worth: 0.88 };
 /** From level II on it finds whoever needs it, so none is wasted any more and there is less in it. The tent of level V is shared by everybody in it. */
 export const packShare = (tier: number): number => nth([1, 0.9, 0.75, 0.55, 1], tier);
 /**
