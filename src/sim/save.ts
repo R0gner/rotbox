@@ -16,7 +16,7 @@ import type { Clod, Trail } from './bosses/digger';
 import { BTN_ALL, MAX_BULLETS, MAX_ZOMBIES, Sim, type Barrel, type EnemyShot, type Fuse, type Grenade, type Offer, type Phase, type Player } from './sim';
 import { sideOf, type Arena } from './arena';
 import type { Corpse } from './corpses';
-import { usualXp, type Arm } from './learning';
+import { usualXp, type Arm, type Skill } from './learning';
 import { CRATE_KINDS, FIND_KINDS, ownArms, type Arrival, type Aside, type Crate, type Find } from './crates';
 import { GENERATOR_STATES, type Generator } from './generator';
 import type { Drop } from './supply';
@@ -88,7 +88,7 @@ export function loadSimHeader(data: unknown): Sim | null {
  * What a game can work with in ordinary time. All of it is well above what happens in late waves with a full game, so it only
  * has to be touched when there is something new that comes in larger numbers.
  */
-const MOST = { waves: 1000, spawn: 1e7, offers: 20, items: 9999, stat: 1e6, radius: 2000, speed: 1e5, coinSpeed: 1e7, outside: 1000 };
+const MOST = { waves: 1000, spawn: 1e7, offers: 20, items: 9999, stat: 1e6, radius: 2000, speed: 1e5, coinSpeed: 1e7, outside: 1000, xp: 1e6 };
 /** How long each list can be. A bloater leaves a fuse, and nearly every zombie of a wave a coin */
 const LONGEST = {
   fuses: MAX_ZOMBIES, shots: 4000, grenades: 200, units: COLS * ROWS, clods: 200, trails: 200, zones: 600, due: 400, corpses: 1000, barrels: 400, crates: 50, finds: 200, arrivals: 50, coins: 20_000,
@@ -137,9 +137,15 @@ const held: Check<Held> = (v) => {
   const w = gear(WEAPONS, MAX_WEAPON_TIER)(v), rung = rungOf({ tier: w.tier, forms: int(0)(obj(v).forms ?? 0) });
   return formsOf(w.id, w.tier).includes(rung) ? takeForm<Held>(w, rung) : w;
 };
+/** Experience, and what somebody has done in a wave */
+const learnt = range(0, MOST.xp);
 const arm: Check<Arm> = (v) => {
   const { xp } = obj(v);
-  return { ...held(v), ...(xp !== undefined && { xp: num(xp) }) };
+  return { ...held(v), ...(xp !== undefined && { xp: learnt(xp) }) };
+};
+const skill: Check<Skill> = (v) => {
+  const { xp } = obj(v);
+  return { ...gear(ABILITIES, MAX_ABILITY_TIER)(v), ...(xp !== undefined && { xp: learnt(xp) }) };
 };
 
 /** Older saves say at which level it was locked */
@@ -197,7 +203,9 @@ function player(v: unknown, fresh: Player, more: number, waves: number, players:
     flyOf: int(0, players * 8 - 1), burnBy: int(-1, players - 1), burnSource: int(0, SOURCES.length - 1), buttons: int(0, BTN_ALL),
     round: tally, last: tally, total: tally,
     id: int(fresh.id, fresh.id), char: id(CHARACTERS),
-    weapons: pair(arm), used: pair(num), abilities: pair(gear(ABILITIES, MAX_ABILITY_TIER)),
+    weapons: pair(arm), abilities: pair(skill),
+    // Older saves only have it for the weapons
+    used: (all) => { const [a, b, c = 0, d = 0] = list(learnt, 2, 4)(all); return [a!, b!, c, d]; },
     weaponCd: pair(num), abilityCd: pair(num), ammo: pair(int(0)), beat: pair(int(0, 65535)), stock: pair(int(0, 255)), after: pair(num),
     active: (a) => int(0, 1)(a) as 0 | 1,
     aside: (a) => (a === null ? null : shape<Aside>({ weapons: pair(arm), ammo: pair(int(0)), reload: num, reload2: num, weaponCd: pair(num), beat: pair(int(0, 65535)), active: (n) => int(0, 1)(n) as 0 | 1 })(a)),
@@ -228,6 +236,8 @@ function player(v: unknown, fresh: Player, more: number, waves: number, players:
     const arms = p.offers.filter((x) => x.kind === 'weapon' && (x.sold || !p.weapons.some((w) => w.id === x.id)));
     p.offers = [...arms, ...p.offers.filter((x) => x.kind === 'item')];
   }
+  // The same from before abilities had any
+  if (!Array.isArray(o.used) || o.used.length < 4) for (const a of p.abilities) a.xp = usualXp(waves);
   // Saves from before weapons could run empty: full ones for the weapons that were saved
   if (o.ammo === undefined) p.ammo = [capacity(p.weapons[0].id, p.weapons[0].tier), capacity(p.weapons[1].id, p.weapons[1].tier)];
   return p;

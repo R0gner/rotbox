@@ -142,7 +142,7 @@ export function playerBlock(p: Player, l: Labels | undefined, touched: boolean):
   // One out of a crate lies in both hands, so it takes both places and both buttons
   return `<div class="pl${touched ? ' touched' : ''}${words ? ' words' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}${who}${face}<div class="top">${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
     p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, rungOf(w)), nameOf(w.id), rungOf(w), p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b>${XP_BAR}<i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
-    p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, [l[n + 2]!], '<b class="left"></b>')).join('')}</div></div>`;
+    p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, [l[n + 2]!], `<b class="left"></b>${XP_BAR}`)).join('')}</div></div>`;
 }
 
 /** All menus and displays as HTML above the playing field. Works with every controller, keyboard and mouse. */
@@ -467,6 +467,7 @@ export class Ui {
       p.abilities.forEach((_, n) => {
         h.cds[n + 2]!.style.transform = `scaleY(${abilityShare(p, n as 0 | 1)})`;
         text(h.cells[n + 2]!.querySelector<HTMLElement>('.left')!, abilityNote(sim, p, n as 0 | 1));
+        showXp(h.xps[n + 2]!, sim, p, (n + 2) as 2 | 3);
       });
       h.cells.forEach((c, n) => {
         c.classList.toggle('act', n === p.active || (n < 2 && (!!p.aside || akimbo(p))));

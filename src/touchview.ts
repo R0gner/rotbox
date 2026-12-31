@@ -200,6 +200,7 @@ export class TouchView {
   }
   private ability(e: HTMLElement, sim: Sim, p: Player, n: 0 | 1): void {
     const a = p.abilities[n], wait = abilityWait(p, n);
+    showXp(e.querySelector('.xp')!, sim, p, (n + 2) as 2 | 3);
     fill(e.querySelector('em')!, formIcon(a.id, a.tier));
     this.state(e, abilityShare(p, n), wait > 0 ? String(Math.ceil(wait * crowding(sim, p, a.id))) : '', abilityNote(sim, p, n));
   }

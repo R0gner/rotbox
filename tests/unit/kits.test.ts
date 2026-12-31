@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../src/net/protocol';
 import {
-  ABILITIES, AMBUSH_SECONDS, BLINK, CHARACTERS, ITEMS, LEVELS, priceScale, MAX_ABILITY_TIER, MAX_WEAPON_TIER, SECOND_WIND, VANISH, Z_BRUTE, Z_RUNNER, Z_WALKER, abilityCooldown, abilitySlot, isGood, weapon, type AbilityId, type CharacterId, type Stats,
+  ABILITIES, AMBUSH_SECONDS, BLINK, CHARACTERS, ITEMS, LEARN, LEVELS, priceScale, MAX_ABILITY_TIER, MAX_WEAPON_TIER, SECOND_WIND, VANISH, Z_BRUTE, Z_RUNNER, Z_WALKER, abilityCooldown, abilitySlot, isGood, weapon, type AbilityId, type CharacterId, type Stats,
 } from '../../src/sim/content';
 import { addItem, addOpponent, giveAbility, openLab } from '../../src/sim/lab';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, Sim, TICK, type GameEvent, type PlayerInput } from '../../src/sim/sim';
@@ -50,10 +50,12 @@ describe('Utility and special', () => {
     return { s, p };
   };
 
-  it('both get better up to the last level in any shop, without any experience, and so does a tool', () => {
+  it('both get better up to the last level in any shop with the experience for it, a tool without any', () => {
     for (const char of Object.keys(CHARACTERS) as CharacterId[]) {
       const { s, p } = shop(char, 1);
       for (const place of [2, 3] as const) {
+        expect(s.levelUp(0, place), char).toBe(false);
+        p.abilities[place - 2]!.xp = LEARN.abilities.at(-1)!;
         for (let tier = 2; tier <= MAX_ABILITY_TIER; tier++) {
           const { money } = p, price = levelPrice(s, gearAt(p, place));
           expect(s.levelUp(0, place), char).toBe(true);

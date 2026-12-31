@@ -402,9 +402,10 @@ describe('Online game', () => {
     a.net.create(1); w.run(0.2); b.net.join('TEST', 1); w.run(0.2); a.net.send({ t: 'start' }); w.run(1);
     const s = w.room.sim!, [p, q] = s.players as [Player, Player];
     s.openShop();
-    for (const x of [p, q]) { x.money = 1000; x.weapons[0].xp = 30; }
+    for (const x of [p, q]) { x.money = 1000; x.weapons[0].xp = x.abilities[0].xp = 30; }
     w.run(0.5);
     expect(a.me.weapons[0]).toMatchObject({ tier: 1, xp: 30 });
+    expect(a.me.abilities[0]).toMatchObject({ tier: 1, xp: 30 });
     for (const rung of [undefined, 3, 18, 'x', null, {}]) a.net.send({ t: 'level', pid: 0, place: 0, rung: rung as number }); // which of the two has to be said
     w.run(0.4);
     expect([p.weapons[0].tier, p.money]).toEqual([1, 1000]);

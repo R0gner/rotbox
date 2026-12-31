@@ -13,9 +13,9 @@ import {
   PENDING, classOfWeapon, changed, deal, dealLines, fightLines, fightsOfDeal, itemValues, needsSlot, newsOf, section, single, table, target, thing, valueLines,
   type Deal, type Line, type Slot, type WeaponOffer,
 } from './offers';
-import { CHARACTERS, abilityCooldown, item, learnPay, type ItemId, type PassiveId } from './sim/content';
+import { CHARACTERS, abilityCooldown, item, type ItemId, type PassiveId } from './sim/content';
 import { nextForms } from './sim/forms';
-import { gearAt, hasNext, lesson, levelPrice, needOf, progress, standing, xpOf, type Gear, type Place } from './sim/learning';
+import { earns, gearAt, hasNext, lesson, levelPrice, needOf, progress, standing, xpOf, type Gear, type Place } from './sim/learning';
 import { climber, rungOf } from './sim/rung';
 import type { Player, Sim } from './sim/sim';
 import { percent, shareOf } from './statinfo';
@@ -32,12 +32,12 @@ export function owned(p: Player): Own[] {
 // ── The panel ──────────────────────────────────────────────────────
 
 /** In about how many more waves the next level is unlocked, if it goes on as in the last one. null if that cannot be said. */
-export function wavesLeft(sim: Sim, p: Player, slot: Slot): number | null {
-  const w = p.weapons[slot], gain = learnPay(sim.wave + 1) * lesson(p.used[slot]!), left = needOf(w.tier + 1) - xpOf(w), waves = Math.ceil(left / gain);
+export function wavesLeft(sim: Sim, p: Player, place: Place): number | null {
+  const w = gearAt(p, place), gain = earns(w, sim.wave + 1, lesson(p.used[place])), left = needOf(w.id, w.tier + 1) - xpOf(w), waves = Math.ceil(left / gain);
   return gain > 0 && waves < 10 ? Math.max(1, waves) : null;
 }
 /** Whether there is a bar at all: not in the arena, and not for what can always be made better */
-const learns = (sim: Sim, g: Gear): boolean => g.kind === 'weapon' && !sim.arena && hasNext(g);
+const learns = (sim: Sim, g: Gear): boolean => !sim.arena && hasNext(g);
 
 /** Why the next level cannot be bought right now, '' if it can */
 export function refuses(sim: Sim, p: Player, g: Gear): string {
@@ -55,9 +55,9 @@ function sayOf(sim: Sim, p: Player, place: Place, g: Gear): string {
   const G = t.shop.gear, next = roman(g.tier + 1);
   if (standing(sim, g) === 'perfect') return G.perfect;
   const lacks = short(sim, p, g), missing = lacks ? t.shop.swap.missing(num(lacks)) : '';
-  if (g.kind !== 'weapon' || !learns(sim, g)) return missing;
+  if (!learns(sim, g)) return missing;
   if (progress(g) >= 1) return lacks ? `<span class="got">${G.unlocked(next)}, </span>${missing}` : G.unlocked(next);
-  return G.onTheWay(percent(t, Math.floor(progress(g) * 100)), next, wavesLeft(sim, p, place as Slot));
+  return G.onTheWay(percent(t, Math.floor(progress(g) * 100)), next, wavesLeft(sim, p, place));
 }
 /** One thing the next level can be. Whoever takes it has bought it. */
 export interface Step { rung: number; picture: string; name: string; line: string; price: number }
@@ -78,7 +78,7 @@ const priceTag = (sim: Sim, g: Gear, poor: boolean) => (poor ? t.shop.poor : coi
  */
 export function tile(sim: Sim, p: Player, place: Place, goes: boolean, poor: boolean, steps = stepsOf(sim, gearAt(p, place))): string {
   const g = gearAt(p, place), G = t.shop.gear, state = standing(sim, g), next = roman(g.tier + 1), lacks = short(sim, p, g), open = state === 'open';
-  const rung = rungOf(g), bar = learns(sim, g), far = g.kind === 'weapon' ? progress(g) : 1, kind = g.kind === 'weapon' ? chosenForms(g.id, rung).join(' · ') || classOfWeapon(g.id) : seconds(abilityCooldown(g.id, g.tier, p.stats.cooldown));
+  const rung = rungOf(g), bar = learns(sim, g), far = progress(g), kind = g.kind === 'weapon' ? chosenForms(g.id, rung).join(' · ') || classOfWeapon(g.id) : seconds(abilityCooldown(g.id, g.tier, p.stats.cooldown));
   const say = goes ? `${G.goes}${open || !bar ? '' : `<span class="and"> · ${sayOf(sim, p, place, g)}</span>`}` : sayOf(sim, p, place, g), look = ['entry held', g.kind, state, steps.length > 1 && 'fork', lacks && 'poor', poor && 'tried', goes && 'goes'].filter(Boolean).join(' ');
   return `<button tabindex="-1" class="${look}" data-gear="${place}"><em>${formIcon(g.id, rung)}</em><span class="what"><b>${nameOf(g.id)}</b> <b class="tier">${roman(g.tier)}</b></span>`
     + `${open ? `<span class="rise">${icon('ui', 'up')}${next}</span><strong class="price cost">${priceTag(sim, g, poor)}</strong>` : ''}<span class="say">${say ? `<span class="kind">${kind} · </span>${say}` : kind}</span>`

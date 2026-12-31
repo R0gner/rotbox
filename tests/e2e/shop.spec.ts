@@ -442,7 +442,12 @@ test('the gear is next to the offers: levels are bought there, what is not unloc
   await expect(page.locator('.deal')).toContainText('Use it more first');
   await tap(page, 'Enter');
   expect(await now()).toEqual({ money, tiers: [4, 1, 1, 1] });
-  // Abilities do not learn, theirs can always be bought. One click is enough.
+  // It is the same with an ability: it says what is missing, and one click is enough once it has been used
+  await expect(own(2)).toContainText('0% to level II');
+  await own(2).click();
+  expect(await now()).toEqual({ money, tiers: [4, 1, 1, 1] });
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].abilities[0].xp = 30; });
+  await expect(own(2)).toContainText('Level II unlocked');
   await own(2).click();
   await expect.poll(async () => (await now()).tiers).toEqual([4, 1, 2, 1]);
   await shot(page, 'shop-gear');
@@ -872,22 +877,22 @@ for (const lang of ['en', 'de']) test(`the notice about the next wave never move
 });
 
 /**
- * The next level of the first weapon can be paid, that of the second one still has to be learnt, and the coins are short for the first ability.
+ * The next level of the first weapon can be paid, that of the second one still has to be learnt, the coins are short for the first ability, and the second one still has to be used.
  * Then what every place says without its colours, and whatever is cut off or sticks out.
  */
 async function raises(page: Page, weapon = 'hammer'): Promise<void> {
   await page.evaluate((id) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.weapons = [{ id, tier: 1, xp: 99999 }, { id: 'bat', tier: 1, xp: 5 }]; p.offers[0].sold = true; } }, weapon);
   await frames(page);
   const price = await page.locator('.arsenal [data-gear="0"] strong').first().textContent();
-  await page.evaluate((n) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = n; p.abilities[0].tier = 4; } }, Number(price));
+  await page.evaluate((n) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = n; Object.assign(p.abilities[0], { tier: 4, xp: 1e4 }); p.abilities[1].xp = 5; } }, Number(price));
   await frames(page);
 }
-const signs = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.arsenal')].map((all) => [...all.querySelectorAll<HTMLElement>('.held')].slice(0, 3).map((e) => {
+const signs = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.arsenal')].map((all) => [...all.querySelectorAll<HTMLElement>('.held')].slice(0, 4).map((e) => {
   const seen = (what: string) => [...e.querySelectorAll<HTMLElement>(what)].filter((x) => x.checkVisibility()), cut = (x: HTMLElement) => getComputedStyle(x).display !== 'inline' && x.scrollWidth > x.clientWidth + 1;
   const { right, bottom } = e.getBoundingClientRect(), out = (x: HTMLElement) => x.getBoundingClientRect().right > right + 1 || x.getBoundingClientRect().bottom > bottom + 1;
   return { rise: seen('.rise').map((x) => x.textContent).join(), filled: seen('.rise').some((x) => getComputedStyle(x).backgroundColor !== 'rgba(0, 0, 0, 0)'), lacks: seen('.lacks, .say').some((x) => /missing|fehlen/.test(x.textContent!) && x.textContent!.match(/[1-9]/) !== null), bar: seen('.learn:not(.full)').length, wrong: seen(':scope > *, .up > *').filter((x) => cut(x) || out(x)).map((x) => `${x.className}: ${x.textContent}`) };
 })));
-const AT_ONCE = [{ rise: 'II', filled: true, lacks: false, bar: 0, wrong: [] }, { rise: '', filled: false, lacks: false, bar: 1, wrong: [] }, { rise: 'V', filled: false, lacks: true, bar: 0, wrong: [] }];
+const AT_ONCE = [{ rise: 'II', filled: true, lacks: false, bar: 0, wrong: [] }, { rise: '', filled: false, lacks: false, bar: 1, wrong: [] }, { rise: 'V', filled: false, lacks: true, bar: 0, wrong: [] }, { rise: '', filled: false, lacks: false, bar: 1, wrong: [] }];
 for (const lang of ['en', 'de']) for (const n of [1, 2, 4]) test(`what can have its next level is seen at once, and not by its colour alone: ${n} (${lang})`, async ({ page }) => {
   await page.goto(`/?seed=5&lang=${lang}`);
   await expect(page.locator('body')).toHaveClass(/loaded/);
@@ -913,7 +918,7 @@ for (const lang of ['en', 'de']) for (const n of [1, 2, 4]) test(`what can have 
 
 /** Everything can have its next level: two weapons, each with a choice of two, and both abilities. rich: with the coins for it */
 async function forks(page: Page, ids: readonly string[], rich: boolean): Promise<void> {
-  await page.evaluate(([pair, much]) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = much ? 900 : 1; p.items = { plaster: 1, clover: 2, steak: 2, boots: 1, scope: 1 }; p.weapons = pair.map((id: string) => ({ id, tier: 1, xp: 99999 })); } }, [ids, rich] as const);
+  await page.evaluate(([pair, much]) => { for (const p of (window as any).__ROTBOX__.sim.players) { p.money = much ? 900 : 1; p.items = { plaster: 1, clover: 2, steak: 2, boots: 1, scope: 1 }; p.weapons = pair.map((id: string) => ({ id, tier: 1, xp: 99999 })); for (const a of p.abilities) a.xp = 99999; } }, [ids, rich] as const);
   await frames(page);
 }
 /** What is cut off in the gear, sticks out of its row or lies on something else, and every row that does not say its price or what is missing */

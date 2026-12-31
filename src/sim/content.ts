@@ -408,11 +408,13 @@ export const stockOf = (id: AbilityId, tier: number) => (id === 'wall' ? Math.ro
 export const UPGRADE = [1.15, 1.5, 1.85];
 export const upgradePrice = (tier: number) => nth(UPGRADE, tier);
 /**
- * Experience of weapons, see learning.ts. wave: what one brings at most, base + perWave * w. enough: the share of what falls to one player
- * that has to be done with a weapon for that. needs: experience for the levels I to IV, counted from the first wave on. usual: share of all
- * that usual use brings. block: what a hit that a shield has stopped counts for, as a share of the wave, and as much again for the damage of a bite.
+ * Experience of weapons and abilities, see learning.ts. wave: what one brings at most, base + perWave * w. enough: the share that is needed for
+ * that, for a weapon of what falls to one player, for an ability of the wave, which it has to spend recharging. needs: experience for the levels
+ * I to IV of a weapon, abilities: for I to V of an ability, both counted from the first wave on. More lies between two of them than a wave
+ * brings, so nobody gets two levels out of one. usual: share of all that usual use brings. block: what a hit that a shield has stopped counts
+ * for, as a share of the wave, and as much again for the damage of a bite.
  */
-export const LEARN = { wave: { base: 10, perWave: 0.15 }, enough: 0.3, needs: [0, 24, 68, 135], usual: 0.9, block: 0.05, bite: 5 };
+export const LEARN = { wave: { base: 10, perWave: 0.15 }, enough: 0.3, needs: [0, 24, 68, 135], abilities: [0, 19, 50, 90, 140], usual: 0.9, block: 0.05, bite: 5 };
 /** Experience in a wave for all of the work of one player */
 export const learnPay = (w: number) => LEARN.wave.base + LEARN.wave.perWave * w;
 /** After which waves new weapons come at the levels I, II and III, and what they cost then compared with the price in WEAPONS */

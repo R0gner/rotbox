@@ -123,8 +123,9 @@ interface Mate {
   /** Levels of both abilities and of both weapons, and which weapons */
   abilities: number[];
   tiers: number[];
-  /** The level that the experience of each weapon is enough for */
+  /** The level that the experience of each weapon is enough for, and that of each ability */
   learnt?: number[];
+  skills?: number[];
   weapons: string[];
   /** The rung of each weapon, see src/sim/rung.ts: its level, and which of two forms it has */
   rungs?: number[];
@@ -154,7 +155,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   const KINDS = ENEMIES as readonly string[], LOOTER = KINDS.indexOf('looter'), BROOD = KINDS.indexOf('brood'), DIGGER = KINDS.indexOf('digger'), EGG = KINDS.indexOf('egg');
   const lives = (type: number) => { for (let i = 0; i < sim.zn; i++) if (sim.ztype[i] === type && sim.zhp[i]! > 0) return true; return false; };
   const motherly = () => lives(BROOD), deed = (what: Deed) => ((now.deeds ??= {})[what] ??= [0, 0]);
-  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0, each: sim.players.map((p) => ({ abilities: p.abilities.map((a) => a.tier), tiers: p.weapons.map((x) => x.tier), learnt: p.weapons.map(learntTier), weapons: p.weapons.map((x) => x.id), rungs: p.weapons.map(rungOf), maxHp: Math.round(p.stats.maxHp), armor: Math.round(p.stats.armor), dealt: {} })) }; landed.clear(); still = 0; rounds.push(now); };
+  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0, each: sim.players.map((p) => ({ abilities: p.abilities.map((a) => a.tier), tiers: p.weapons.map((x) => x.tier), learnt: p.weapons.map(learntTier), skills: p.abilities.map(learntTier), weapons: p.weapons.map((x) => x.id), rungs: p.weapons.map(rungOf), maxHp: Math.round(p.stats.maxHp), armor: Math.round(p.stats.armor), dealt: {} })) }; landed.clear(); still = 0; rounds.push(now); };
   const hurt = sim.hurtPlayer.bind(sim);
   const unhurt = chars.map(() => 0);
   sim.hurtPlayer = (p: Player, dmg, x, y, by, how) => {
@@ -338,7 +339,7 @@ function levels(runs: Run[]): void {
     const all = mates(wave);
     if (!all.length) continue;
     const of = (f: (m: Mate) => number) => mean(all.map(f)).toFixed(1), high = (l: number[] = [0]) => Math.max(...l), low = (l: number[] = [0]) => Math.min(...l);
-    console.log(`  levels before wave ${String(wave).padStart(2)}: better weapon ${of((m) => high(m.tiers))} (${of((m) => high(m.learnt))}), other ${of((m) => low(m.tiers))} (${of((m) => low(m.learnt))}), abilities ${of((m) => mean(m.abilities))}`);
+    console.log(`  levels before wave ${String(wave).padStart(2)}: better weapon ${of((m) => high(m.tiers))} (${of((m) => high(m.learnt))}), other ${of((m) => low(m.tiers))} (${of((m) => low(m.learnt))}), abilities ${of((m) => mean(m.abilities))}${all[0]!.skills ? ` (${of((m) => mean(m.skills!))})` : ''}`);
   }
 }
 
