@@ -51,10 +51,12 @@ export function stepCoins(sim: Sim): void {
     }
     if (c.age > 0.25 && td < COINS.reach * (1 + tp.stats.pickup / 100)) c.pull = true;
     if (c.pull) {
-      const s = 380 + c.age * 90 + (over ? 600 : 0);
-      c.vx = ((tp.x - c.x) / td) * s;
-      c.vy = ((tp.y - c.y) / td) * s;
-      if (td < 20) {
+      // It gets quicker from what it had, and never from how long it has lain there
+      const { start, gain, most } = over ? COINS.home : COINS.fly, v = Math.min(most, Math.max(start, Math.hypot(c.vx, c.vy)) + gain * TICK);
+      // Whoever runs away takes it along, so it comes closer with every step
+      const step = v * TICK + Math.max(0, td - Math.hypot(tp.px - c.x, tp.py - c.y));
+      // Its next step would reach them: never past them and back
+      if (td < COINS.arrives + step) {
         if (!sim.replica) {
           pay(sim, c.value);
           if (!over) healed.set(tp, (healed.get(tp) ?? 0) + c.value);
@@ -62,10 +64,14 @@ export function stepCoins(sim: Sim): void {
         sim.events.push({ t: 'coin', id: c.id, x: c.x, y: c.y, value: c.value });
         return false;
       }
-    } else { c.vx *= 0.92; c.vy *= 0.92; }
-    c.x += c.vx * TICK;
-    c.y += c.vy * TICK;
-    if (!c.pull) { sim.map.collide(c.x, c.y, 6); c.x = sim.map.ox; c.y = sim.map.oy; }
+      const dx = (tp.x - c.x) / td, dy = (tp.y - c.y) / td;
+      c.vx = dx * v; c.vy = dy * v;
+      c.x += dx * step; c.y += dy * step;
+      return true;
+    }
+    c.vx *= 0.92; c.vy *= 0.92;
+    sim.map.collide(c.x + c.vx * TICK, c.y + c.vy * TICK, 6);
+    c.x = sim.map.ox; c.y = sim.map.oy;
     return true;
   });
   for (const [p, value] of healed) heal(sim, p, value);

@@ -9,23 +9,14 @@ const HEAL = 0x7dff9a;
 /** A number comes when nothing was added for so many seconds, or after so many at the latest */
 const HANDFUL = { pause: 0.35, most: 1.4 };
 
-/** Since when those that come by themselves at the end of a wave are on their way */
-const leaving = new WeakMap<Coin, { at: number; x: number; y: number }>();
-const LEAVES = 0.25;
 /** The wave is over, and whatever still comes flies to somebody */
 export const comesAlong = (sim: Sim, c: Coin): boolean => sim.phase === 'cleared' && sim.claim <= 0 && c.out === undefined;
 
 export function drawCoins(r: Renderer, sim: Sim, lerp: (a: number, b: number) => number): void {
   const A = r.atlas;
   for (const c of sim.coins) {
-    // They are so quick that they would only go back and forth. src/waveend.ts has them now, behind the menus they rise and go out.
-    if (comesAlong(sim, c)) {
-      if (r.coinsElsewhere) continue;
-      if (!leaving.has(c)) leaving.set(c, { at: r.time, x: c.px, y: c.py });
-      const { at, x, y } = leaving.get(c)!, q = Math.max(0, 1 - (r.time - at) / LEAVES);
-      r.things.put(A.coin, x, y - (1 - q) * 16, 0, 1, 1, 0xffffff, q);
-      continue;
-    }
+    // src/waveend.ts has them now
+    if (r.coinsElsewhere && comesAlong(sim, c)) continue;
     const x = lerp(c.px, c.x), y = lerp(c.py, c.y), left = c.out === undefined ? 1 : Math.max(0, c.out / COINS.fade), turn = c.out === undefined ? Math.abs(Math.cos(r.time * 4 + c.x)) * 0.7 + 0.3 : 1;
     r.shadows.put(A.shadow, x + 2, y + 4, 0, 0.2 * left);
     // Those that nobody gets any more turn grey, sink and go out

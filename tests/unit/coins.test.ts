@@ -1,10 +1,10 @@
 /** Coins: what they heal and whom, what is left of them at the end of a wave, and that clients only watch. */
 import { describe, expect, it } from 'vitest';
 import { COINS, coinHeal, zombieDamageScale, type CharacterId } from '../../src/sim/content';
-import { divide, onTheWay } from '../../src/sim/coins';
+import { divide, onTheWay, stepCoins } from '../../src/sim/coins';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../src/net/protocol';
 import { loadSim, saveSim } from '../../src/sim/save';
-import { Sim, type GameEvent } from '../../src/sim/sim';
+import { Sim, TICK, type GameEvent } from '../../src/sim/sim';
 
 const still = { mx: 0, my: 0, buttons: 0 };
 /** A wave in which nobody comes, everybody hurt, and nobody close to anybody */
@@ -76,7 +76,68 @@ describe('Coins heal', () => {
   });
 });
 
+describe('On its way to somebody', () => {
+  /** How far a coin is from somebody who runs away or towards it, step by step until it is there. speed: units a second */
+  function way(age: number, speed: number, set: (s: Sim) => void = () => {}): number[] {
+    const s = calm(), p = s.players[0]!, all: number[] = [];
+    p.x = p.px = 900; p.py = p.y;
+    put(s, 1, p.x - 70, p.y);
+    Object.assign(s.coins[0]!, { age, pull: true });
+    set(s);
+    for (let n = 0; n < 200 && s.coins.length; n++) {
+      p.px = p.x; p.x += speed * TICK;
+      stepCoins(s);
+      const c = s.coins[0];
+      if (c) all.push(Math.hypot(p.x - c.x, p.y - c.y));
+    }
+    expect(s.coins, `age ${age}, speed ${speed}`).toEqual([]);
+    return all;
+  }
+
+  it('comes closer with every step and never flies past, however old it is and however quick they are', () => {
+    // Somebody who only walks, a quick one, and in a dash
+    for (const age of [1, 10, 60, 300]) for (const speed of [0, 150, 300, 900, -150, -300, -900]) {
+      const d = way(age, speed);
+      for (let n = 1; n < d.length; n++) expect(d[n]!, `age ${age}, speed ${speed}, step ${n}`).toBeLessThan(d[n - 1]!);
+      expect(d.length * TICK, `age ${age}, speed ${speed}`).toBeLessThan(0.4);
+    }
+  });
+
+  it('old and new ones fly alike, slowly enough to be seen', () => {
+    expect(way(300, 0)).toEqual(way(1, 0));
+    expect(way(300, 0).length * TICK).toBeGreaterThan(0.07);
+  });
+
+  it('on the page of a guest and out of an old save as well', () => {
+    for (const age of [1, 60]) {
+      const guest = way(age, 300, (s) => { s.replica = true; });
+      for (let n = 1; n < guest.length; n++) expect(guest[n]!).toBeLessThan(guest[n - 1]!);
+      // It was saved while it flew past
+      const old = way(age, 0, (s) => { Object.assign(s.coins[0]!, { pull: true, vx: -5780, vy: 0 }); });
+      for (let n = 1; n < old.length; n++) expect(old[n]!).toBeLessThan(old[n - 1]!);
+    }
+  });
+});
+
 describe('The end of a wave', () => {
+  it('whatever comes by itself comes straight, from the other end of the map in time for the shop', () => {
+    for (const age of [1, 60]) {
+      const s = calm(), p = s.players[0]!;
+      far(s, 6);
+      for (const c of s.coins) c.age = age;
+      finish(s);
+      const away = () => new Map(s.coins.filter((c) => c.out === undefined).map((c) => [c.id, Math.hypot(p.x - c.x, p.y - c.y)]));
+      let before = away(), n = 0;
+      for (; before.size && n < 200; n++) {
+        step(s, 1);
+        const now = away();
+        for (const [id, d] of now) expect(d).toBeLessThan(before.get(id)!);
+        before = now;
+      }
+      expect(n * TICK).toBeLessThan(1.5);
+    }
+  });
+
   it('half of the value comes, half is gone, and nobody is healed by it', () => {
     const s = calm(), p = s.players[0]!, money = p.money;
     far(s, 9);

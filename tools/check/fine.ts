@@ -40,6 +40,7 @@ const MEANT = [
   ...row('suddenly-there', 'player, limb, weapon', 'is a ball', 'out of the cannonball again', NOW),
   ...row('flicker', 'own player, player, limb, weapon', 'is spared', 'whoever cannot be hurt for a moment blinks', CALM),
   ...row('back-and-forth', 'weapon', 'swing', 'claws strike left and right in quick turns, and each blow pulls the other hand along', { ...CALM, ...degrees(17) }),
+  ...row('back-and-forth', 'limb', 'swing', 'the head goes along a little with every blow', { ...CALM, ...degrees(6) }),
   ...row('back-and-forth', 'egg', 'is about to hatch', 'it shakes', { ...CALM, ...degrees(20) }),
   ...row('back-and-forth', 'field', 'runs', 'the engine of the generator shakes it', { ...CALM, ...upTo(2.5) }),
   ...row('back-and-forth', 'helper', 'climbs out', 'it shakes itself free of the ground', { ...CALM, ...upTo(8) }),
