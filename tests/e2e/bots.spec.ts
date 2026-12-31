@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, joinOnline, press, seats, shot, startLocal, state } from './helpers';
+import { begin, beginByKey, createOnline, fakePads, frames, joinOnline, press, seats, shot, startLocal, state } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -85,19 +85,20 @@ test('only the keyboard: up to the bots, change one, back to the own card, remov
   await tap(page, 'ArrowDown', 'Enter', 'Enter'); // another one, one step up in skill
   await shown(page).toEqual(['Bulldozer hard', 'Acrobat easy']);
   await tap(page, 'ArrowDown', 'ArrowDown'); // past the button into the menu
-  await expect(page.locator('#setupList .cur')).toHaveText('Go');
+  await expect(page.locator('#setupList .cur')).toContainText('Go');
   await expect(page.locator('#slots .cur')).toHaveCount(0);
   await tap(page, 'KeyD');
   await expect(cards(page).first().locator('strong')).toHaveText('Acrobat');
   await shown(page).toEqual(['Bulldozer hard', 'Acrobat easy']);
 
   await tap(page, 'ArrowUp', 'Escape', 'Escape'); // back to the own card, also when pressed twice
-  await expect(page.locator('#setupList .cur')).toHaveText('Go');
+  await expect(page.locator('#setupList .cur')).toContainText('Go');
   await expect(cards(page).first()).toHaveClass(/on/);
   await tap(page, 'ArrowUp', 'ArrowUp', 'KeyC');
   await shown(page).toEqual(['Bulldozer hard']);
   await expect(cards(page).first()).toHaveClass(/on/);
-  await tap(page, 'ArrowDown', 'Enter');
+  await tap(page, 'ArrowDown');
+  await beginByKey(page);
   await mode(page).toBe('game');
   expect(await team(page)).toEqual(['acrobat', 'tank hard']);
 });
@@ -133,7 +134,7 @@ test('only controllers: change a bot while the other one changes their own chara
   for (const n of [3, 2, 1]) { if (n < 3) await press(page, 0, UP); await press(page, 0, 3); await expect(bots(page)).toHaveCount(n); }
 
   for (let i = 0; i < 10 && !(await page.locator('#setupList [data-i="0"].cur').count()); i++) await press(page, 0, DOWN);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   expect(await team(page)).toEqual(['survivor', 'tank hard']);
 });

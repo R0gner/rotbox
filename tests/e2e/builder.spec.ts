@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, joinOnline, press, shot, startLocal, state, stick } from './helpers';
+import { begin, createOnline, fakePads, frames, joinOnline, press, shot, startLocal, state, stick } from './helpers';
 
 /** The builder as it is played: build a wall, hop over it, lay a trap. With the keyboard, with a controller, and online. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -49,7 +49,7 @@ test('controller: calling off with the attack button does not attack, B hops ove
   await page.goto('/?seed=5');
   await expect(page.locator('body')).toHaveClass(/loaded/);
   await press(page, 0, 0);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   await calm(page);
   await page.evaluate(() => { const w = window as any; w.swings = 0; w.pads[0].axes[2] = 1; const f = () => { if (w.__ROTBOX__.sim.players[0].weaponCd[0] > 0) w.swings++; requestAnimationFrame(f); }; f(); });

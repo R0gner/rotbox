@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, go, joinOnline, press, shot, startLocal, startRun, state } from './helpers';
+import { beginByKey, createOnline, fakePads, frames, go, joinOnline, press, shot, startLocal, startRun, state } from './helpers';
 import { host } from './host';
 
 /** The screen after the last wave of the usual run: going on without an end, or stopping. The rules are in tests/unit/goal.test.ts. */
@@ -44,11 +44,11 @@ test('the counter shows the goal, a held button chooses nothing there, and it go
   expect(phase).toBe('goal');
   await page.keyboard.up('KeyJ');
   await expect(page.locator('#overText h2')).toHaveText('You made it');
-  await expect(entries(page)).toHaveText(['Keep going without an end', 'Play again', 'Other characters', 'Main menu']);
+  await expect(entries(page)).toHaveText([/^Keep going without an end/, /^Play again/, 'Other characters', 'Main menu']);
   await expect(page.locator('#overText .waits')).toHaveCount(0);
 
   await page.waitForTimeout(1000);
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await mode(page).toBe('shop');
   await expect(page.locator('#shop .col')).toHaveCount(1);
   await page.evaluate(() => (window as any).__ROTBOX__.sim.setReady(0, true));

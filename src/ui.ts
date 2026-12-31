@@ -118,7 +118,8 @@ const deviceTag = (kind: Device['kind'], name: string) => named(DEVICE_ICONS[kin
 export interface Team { bots: readonly BotChoice[]; change: boolean; at: number; by: Device | null }
 
 const leftRight = () => `${key('ArrowLeft')} ${key('ArrowRight')}`, upDown = () => `${key('ArrowUp')} ${key('ArrowDown')}`;
-const hints = (...all: string[]) => `<small class="hints">${all.map((s) => `<span>${s}</span>`).join('')}</small>`;
+/** Below a card. With a controller in use the line of the page says the same, then this one stays empty, see .guided in seats.css */
+const hints = (by: Device | null | undefined, ...all: string[]) => `<small class="hints${by?.kind === 'pad' ? ' guided' : ''}">${all.map((s) => `<span>${s}</span>`).join('')}</small>`;
 
 /** Scrolls a card into sight. One that is higher than its box stays where it is as long as most of what is seen belongs to it, otherwise it would jump with every tap. */
 function reveal(box: HTMLElement, card: Element, fresh: boolean): void {
@@ -359,7 +360,7 @@ export class Ui {
     const top = `<b>${t.hud.player(seat + 1)}</b><span class="device">${this.visit?.(seat) || deviceTag(d.kind, d.name)}</span>`;
     if (this.leaving(d)) return `<div class="slot on" style="--c:${PLAYER_CSS[seat]}"><header>${top}</header>${this.leaveQuestion(d, seat)}</div>`;
     const look = { arrows: `data-do="seat" data-seat="${seat}"`, page: this.page(char, seat, details), turn: this.turn(details, `data-seat="${seat}"`, away ? null : d) };
-    return `<div class="slot on" style="--c:${PLAYER_CSS[seat]}"><header>${top}${leave}</header>${this.nameInput(d, seat, away)}${character(char, seat, look)}${d.kind === 'touch' ? '' : hints(...keys)}</div>`;
+    return `<div class="slot on" style="--c:${PLAYER_CSS[seat]}"><header>${top}${leave}</header>${this.nameInput(d, seat, away)}${character(char, seat, look)}${d.kind === 'touch' ? '' : hints(d, ...keys)}</div>`;
   }
 
   /** A seat without a person, the nth of all: a bot has it, or nobody. n below 0: kept for a person */
@@ -381,7 +382,7 @@ export class Ui {
     const look = { arrows: change ? `data-do="char" data-bot="${n}"` : null, page: this.page(char, seat, details), turn: change ? this.turn(details, `data-bot="${n}"`, here || null) : '' };
     const remove = change ? `<button tabindex="-1" class="remove" data-pad="extra" data-do="remove" data-bot="${n}" aria-label="${t.setup.remove}">${icon('ui', 'cross')}</button>` : '';
     return `<div class="slot on bot${here ? ' cur' : ''}" style="--c:${PLAYER_CSS[seat]}"><header><b>${t.hud.player(seat + 1)} <i class="tag">${t.hud.bot}</i></b>${remove}</header>
-      <div class="skills">${skills.join('')}</div>${character(char, seat, look)}${hints(...keys)}</div>`;
+      <div class="skills">${skills.join('')}</div>${character(char, seat, look)}${hints(here || null, ...keys)}</div>`;
   }
 
   private keysTable(layouts: Layouts): void {

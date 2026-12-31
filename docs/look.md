@@ -48,6 +48,19 @@ Colour is never the only sign: better and worse have an arrow, what can be made 
 What is selected has its first line filled with the colour of the player and a frame of the same. Everything below stays dark, so better and worse
 keep their colours for the red and the green player as well. What is pressed goes down by two pixels, and nothing moves for people who do not want that.
 
+## Held
+
+What begins or goes on for everybody is held, 0.6 seconds everywhere, all of it in `src/hold.ts`: beginning from the choice of characters, here and online,
+playing again, with others, and going on after the goal. Ready in the shop looks the same but is quicker (0.4), it concerns one person and can be taken back.
+
+- The key stands on the button itself with the word "hold" behind it, only while the button is selected. The line of hints does not say it once more.
+- A bar in the colour of the letters, at a third of their strength, fills the button from the left, so it is seen on light and dark buttons. Letting go empties it.
+- A short press begins nothing: the bar falls back and the key with its word shakes once, so everybody sees what is wanted.
+- Only a new press counts. Whoever still holds the button from the page before has to let go first.
+- The mouse and a finger only click, but not within half a second after the page or the button has appeared or moved.
+
+A new entry of that kind is made with `begins()` in `src/main.ts`, nothing else is needed.
+
 ## Not here
 
 Coloured stripes on boxes, glows, glass, gradients, tilted things, labels like pills, shadows on what moves.

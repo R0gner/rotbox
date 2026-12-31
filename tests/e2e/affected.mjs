@@ -54,6 +54,8 @@ export const TABLE = [
   [/^src\/(shop|offers|gear|compare|omentext|levelwords)\.ts$/, ['six', 'shop', 'forms', 'ammo', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
   [/^src\/(info|infobox|statinfo|values|measure|words)\.ts$/, ['info', 'shop', 'catalogue', 'lab', 'controller', 'phone', 'viewport', 'icons', 'characters']],
 
+  // Holding begins every game, and the shop has it as well
+  [/^src\/hold\.ts$/, ['controller', 'menus', 'shop', 'others', 'goal', 'arena', 'lobby', 'visit', 'phone', 'six', 'local', 'online']],
   [/^src\/card\.ts$/, ['six', 'characters', 'controller', 'info', 'bots', 'phone', 'viewport', 'icons']],
   [/^src\/pad(art|teach|test)\.|^src\/pads\.ts$/, ['pads', 'controller', 'lobby', 'phone', 'viewport', 'icons']],
   [/^src\/(padmenu|focus|osk)\.ts$/, ['controller', 'pads', 'bots', 'shop', 'lab', 'soundlab', 'catalogue', 'info', 'local', 'online', 'viewport', 'characters', 'menus']],

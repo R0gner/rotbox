@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, joinOnline, press, seats, shot, startLocal, state } from './helpers';
+import { begin, createOnline, fakePads, frames, joinOnline, press, seats, shot, startLocal, state } from './helpers';
 
 /** "Other characters": out of a run back to the choice of characters. What the server allows is in tests/unit/others.test.ts. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -28,7 +28,8 @@ const defeat = (page: Page) => page.evaluate(() => { const s = (window as any)._
 async function pick(page: Page, list: string, text: string): Promise<void> {
   await expect(entry(page, list, text)).toBeVisible();
   for (let i = 0; i < 9 && !(await page.locator(`#${list} .cur`, { hasText: text }).count()); i++) await press(page, 0, DOWN);
-  await press(page, 0, A);
+  // Going on for everybody has to be held, a question before it is only pressed
+  if (await page.locator(`#${list} .cur > u`).count()) await begin(page, 0, A); else await press(page, 0, A);
 }
 
 test('from the pause menu it asks first, then everybody is still there with their character, and the run is gone', async ({ page }) => {
@@ -77,7 +78,7 @@ test('after a defeat it needs no question, but it does at the goal, all of it wi
   await open(page, '/', 1);
   await press(page, 0, A);
   await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await press(page, 0, START);
+  await begin(page);
   await mode(page).toBe('game');
   const [first] = await chars(page);
   await defeat(page);
@@ -89,7 +90,7 @@ test('after a defeat it needs no question, but it does at the goal, all of it wi
   await pick(page, 'overList', 'Other characters');
   await mode(page).toBe('setup');
   await press(page, 0, RIGHT);
-  await press(page, 0, START);
+  await begin(page);
   await mode(page).toBe('game');
   expect((await chars(page))[0]).not.toBe(first);
 

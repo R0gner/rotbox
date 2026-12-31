@@ -33,7 +33,7 @@ test('pressing the same button twice starts a game, whatever somebody plays with
     await confirm(page);
     await mode(page).toBe('setup');
     await expect(taken(page), name).toHaveCount(1);
-    await expect(page.locator('#setupList .cur')).toHaveText('Go');
+    await expect(page.locator('#setupList .cur')).toContainText('Go');
     await confirm(page);
     await mode(page).toBe('game');
     expect((await state(page)).players, name).toHaveLength(1);

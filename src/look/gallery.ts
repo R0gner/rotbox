@@ -8,6 +8,7 @@ import { LANGUAGES, saidIn, t, type Lang } from '../i18n';
 import { icon } from '../icons';
 import { SCROLL_SPEED, type Labels, type MenuInput } from '../input';
 import { choosePage, swapPage, tile } from '../gear';
+import { holdLabel } from '../hold';
 import { purposeWord } from '../levelwords';
 import { coins, key, playerName } from '../markup';
 import { weaponFight } from '../measure';
@@ -50,6 +51,7 @@ function samples(pid: number): Record<Part, Sample[]> {
   const S = t.shop, char = longest(keysOf(CHARACTERS), (c) => t.characters[c].name), { sim, p } = shop(DEFAULT_CHARACTER);
   p.id = pid;
   const button = (label: string, look = '', cap = 'A', more = '') => `<button tabindex="-1" class="btn ${look}">${cap && key(cap)}<b>${label}</b>${more}</button>`;
+  const held = (share: number) => `<button tabindex="-1" class="btn go">${holdLabel(t.setup.go, 'A').replace('<u>', `<u style="transform:scaleX(${share})">`)}</button>`;
   const long = itemOffer(longest(keysOf(ITEMS), (id) => t.items[id])), gun = weaponOffer(longest(keysOf(WEAPONS).filter((id) => WEAPONS[id].kind === 'ranged' && WEAPONS[id].cat === WEAPONS[p.weapons[0].id].cat), (id) => t.weapons[id].name));
   for (const w of fightsOfDeal(deal(gun, p, 0), p)) weaponFight(...w);
   const line = (o: Offer, more: Partial<Offer> = {}, money = 500) => { p.money = money; const html = offerLine(sim, { ...o, ...more } as Offer, p, 0, false); p.money = 500; return html; };
@@ -62,7 +64,7 @@ function samples(pid: number): Record<Part, Sample[]> {
   const rows = {
     button: [
       ['normal', button(t.hints.details)], ['selected', button(t.hints.details, 'cur')], ['pressed', button(t.hints.details, 'down')], ['go', button(S.swap.go, 'go', 'A', coins(38))],
-      ['off', button(S.allLocked, 'off', '')], ['poor', button(S.poor, 'poor off', '', coins(38))],
+      ['held', held(0.6)], ['off', button(S.allLocked, 'off', '')], ['poor', button(S.poor, 'poor off', '', coins(38))],
     ],
     menu: [['normal', `<div class="side"><p class="whose"><b>${t.menu.pause}</b></p><div class="list">${[t.steering.title, t.sound.title, t.graphics.title].map((x, i) => `<button tabindex="-1" class="${i ? '' : 'cur'}">${x}</button>`).join('')}</div></div>`]],
     key: [['normal', ['A', 'ZR', 'R3', 'ArrowLeft', 'Esc'].map(key).join(' ')]],

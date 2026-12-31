@@ -818,7 +818,7 @@ export const en = {
       gauge: 'Bar', tabs: 'Pages', question: 'Question', notice: 'Notice', seat: 'Slot of a player', hud: 'Player in the HUD', table: 'Table of values', swap: 'Comparison',
     },
     states: {
-      normal: 'normal', selected: 'selected', pressed: 'pressed', go: 'goes on', off: 'not possible', poor: 'too expensive', locked: 'locked', open: 'can be upgraded', kept: 'kept for later', sold: 'sold', useless: 'no use',
+      normal: 'normal', selected: 'selected', pressed: 'pressed', held: 'held', go: 'goes on', off: 'not possible', poor: 'too expensive', locked: 'locked', open: 'can be upgraded', kept: 'kept for later', sold: 'sold', useless: 'no use',
       goes: 'would make way', perfect: 'as good as it gets', full: 'full', ready: 'ready', front: 'front', details: 'details', taken: 'taken', free: 'free', bad: 'bad news', low: 'hardly any health', dead: 'down', far: 'somewhere else', better: 'better', worse: 'worse',
     },
   },

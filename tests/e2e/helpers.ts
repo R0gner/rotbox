@@ -44,6 +44,26 @@ export const press = (page: Page, pad: number, button: number): Promise<void> =>
   it.pressed = false;
   await frames();
 }, [pad, button]);
+/** Until another page is there, or it is clear that none comes: what begins for everybody has to be held, see src/hold.ts */
+const untilBegun = (page: Page): Promise<void> => page.evaluate(async () => {
+  const r = (window as any).__ROTBOX__, was = r.mode, from = performance.now();
+  for (let n = 0; r.mode === was && (n < 40 || performance.now() - from < 1500); n++) await new Promise(requestAnimationFrame);
+});
+/** Holds a button of a controller until the game has begun or goes on */
+export async function begin(page: Page, pad = 0, button = 9): Promise<void> {
+  const put = (down: boolean) => page.evaluate(([p, b, d]) => { (window as any).pads[p as number].buttons[b as number].pressed = d; }, [pad, button, down]);
+  await put(true);
+  await untilBegun(page);
+  await put(false);
+  await frames(page);
+}
+/** The same with a key */
+export async function beginByKey(page: Page, code = 'Enter'): Promise<void> {
+  await page.keyboard.down(code);
+  await untilBegun(page);
+  await page.keyboard.up(code);
+  await frames(page);
+}
 /** Pulls the plug. The others keep their numbers. */
 export async function unplug(page: Page, pad: number): Promise<void> {
   await page.evaluate((i) => {
@@ -120,7 +140,7 @@ export async function startRun(page: Page, path = '/?seed=5'): Promise<void> {
   await expect(page.locator('body')).toHaveClass(/loaded/, { timeout });
   await page.keyboard.press('Space', { delay: 60 });
   await expect(page.locator('#slots .slot.on')).toHaveCount(1, { timeout });
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await expect.poll(async () => (await state(page)).mode, { timeout }).toBe('game');
 }
 /** From the title screen into a new lobby: with the mouse, or with so many controllers */

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fakePads, frames, press, shot, startLocal, state } from './helpers';
+import { beginByKey, fakePads, frames, press, shot, startLocal, state } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 test('supplies: rounds and litres in the player panel, reload by key and by right stick', async ({ page }) => {
@@ -12,7 +12,7 @@ test('supplies: rounds and litres in the player panel, reload by key and by righ
   await page.evaluate(() => { (window as any).padCount = 1; });
   await press(page, 0, 0);
   await expect(page.locator('#slots .slot.on')).toHaveCount(2);
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await expect.poll(async () => (await state(page)).mode).toBe('game');
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.god = true; });
 

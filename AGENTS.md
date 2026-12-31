@@ -2,6 +2,7 @@
 
 - Everything on GitHub is in English, whatever language people write to their agents in: code, comments, docs, README, tests, commit messages, issues and pull requests. Only `src/i18n/de.ts` and `src/i18n/levels/de/` contain German. Every text exists in English and German from the start; the language of the device decides, English if the game does not have it.
 - No visible text outside `src/i18n/`. New texts go into `en.ts` and every other language.
+- How everything looks and why stands in `docs/look.md`: read it before you change a menu, the shop or the HUD. The styles are in `src/look/`, `tests/unit/look.test.ts` finds what keeps off its scale. What begins or goes on for everybody has to be held: `begins()` in `src/main.ts`, `src/hold.ts`.
 - No emojis and no symbol characters (arrows, check marks, shapes) anywhere, a test looks for them. Pictures come only from `icon()` in `src/icons.ts`. Whatever is added to `content.ts` needs an SVG of its own in `src/icons/`, drawn after `docs/icon-style.md`.
 - `src/sim/` stays free of DOM, Pixi, `Math.random()` and the clock. Randomness only through `sim.rng`, otherwise determinism and the online mode break.
 - Effects, sound and menus react to `sim.events`. The simulation does not know them.

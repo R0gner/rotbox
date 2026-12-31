@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../src/i18n/en';
 import { ITEMS, WEAPONS, waveCount, type WeaponId } from '../../src/sim/content';
 import { nextForms } from '../../src/sim/forms';
-import { calm, fakePads, frames, press, seats, settle, shot, startLocal, state, stick } from './helpers';
+import { begin, beginByKey, calm, fakePads, frames, press, seats, settle, shot, startLocal, state, stick } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -47,7 +47,7 @@ async function openShop(page: Page): Promise<void> {
 }
 async function startWithKeyboard(page: Page): Promise<void> {
   await tap(page, 'Space');
-  await tap(page, 'Enter');
+  await beginByKey(page);
   await mode(page).toBe('game');
 }
 const current = (page: Page) => page.locator('#shopCols .cur');
@@ -151,7 +151,7 @@ test('several players hold ready each for themselves, the last one starts the wa
 test('what is still held from the fight makes nobody ready and turns nothing', async ({ page }) => {
   await page.evaluate(() => { (window as any).padCount = 1; });
   await press(page, 0, 0);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   // Both triggers, the stick for reloading, the ability on the shoulder and the upper button
   for (const b of [RT, R3, 6, Y]) await button(page, 0, b, true);
@@ -172,7 +172,7 @@ test('what is still held from the fight makes nobody ready and turns nothing', a
 test('whoever is still pulling the trigger when the shop opens buys no new offers, a moment later the trigger does', async ({ page }) => {
   await page.evaluate(() => { (window as any).padCount = 1; });
   await press(page, 0, 0);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   // All of it inside of the page, so that a busy machine is not too late
   const spent = await page.evaluate(async (rt) => {
@@ -191,7 +191,7 @@ test('whoever is still pulling the trigger when the shop opens buys no new offer
 test('details: one button there and back, up and down go on in there, the shoulder buttons only turn pages', async ({ page }) => {
   await page.evaluate(() => { (window as any).padCount = 1; });
   await press(page, 0, 0);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   await openShop(page);
   const col = page.locator('.col'), name = page.locator('.thing b');
@@ -594,7 +594,7 @@ test('controllers and the keyboard turn pages for themselves, also while waiting
   await press(page, 0, 0);
   await tap(page, 'Space');
   await expect(page.locator('#slots .slot.on')).toHaveCount(2);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   await openShop(page);
   const on = (i: number) => page.locator('.col').nth(i).locator('nav .on');
@@ -739,7 +739,7 @@ test('the page with the stats scrolls by keyboard and controller where it is too
   await press(page, 0, 0);
   await tap(page, 'Space');
   await expect(page.locator('#slots .slot.on')).toHaveCount(2);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   await dress(page);
   await page.setViewportSize({ width: 700, height: 420 });
@@ -775,7 +775,7 @@ test('reroll on the page with the stats shows the new offers', async ({ page }) 
 test('the info button of a controller explains the stats row by row', async ({ page }) => {
   await page.evaluate(() => { (window as any).padCount = 1; });
   await press(page, 0, 0);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   await dress(page);
   await press(page, 0, 8);

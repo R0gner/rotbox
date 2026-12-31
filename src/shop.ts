@@ -8,6 +8,7 @@ import { t } from './i18n';
 import { SCROLL_SPEED, type Device, type MenuInput } from './input';
 import { icon } from './icons';
 import { about, statTotal } from './info';
+import { fillUp, Hold, HOLD, HOLD_BAR, holdKey, nudge } from './hold';
 import { softEdge, step as nextTo, type Direction, type Stop } from './focus';
 import { choosePage, exactOwn, fightsOfOwn, gearPanel, mustChoose, owned, ownName, ownPage, refuses, stepsOf, swapPage } from './gear';
 import { LevelUps } from './levelup';
@@ -64,8 +65,8 @@ interface View {
   tapped: number;
   /** The offer that the mouse rests on, and since when */
   over: { row: number; since: number } | null;
-  /** Milliseconds that the button for ready has been held, null if it is not */
-  held: number | null;
+  /** The button for ready, as long as it is held */
+  held: Hold | null;
 }
 /** Milliseconds that it says so */
 const DENIED = 1600;
@@ -92,10 +93,6 @@ const LINES = 700;
 
 /** So many milliseconds after the shop has opened new offers cannot be bought with a button: it is the one that was firing just now */
 const FIRED = 600;
-/** Milliseconds that the button for ready has to be held */
-const HOLD = 400;
-/** One frame counts at most this many of them, so a picture that hangs makes nobody ready */
-const HOLD_FRAME = 50;
 /** Milliseconds that the mouse rests on an offer before it is selected. On its way across the list it changes nothing. */
 const REST = 120;
 /** Milliseconds per frame for trying out weapons */
@@ -154,7 +151,7 @@ export class Shop {
   input(sim: Sim, pid: number, m: MenuInput, act: ShopActions, ms: number): void {
     const p = sim.players[pid]!, v = this.views.get(pid);
     if (!v) return;
-    const { scroll, holding, asking, ...presses } = m;
+    const { scroll, holding, confirming, asking, ...presses } = m;
     if (Object.values(presses).some(Boolean)) this.levelUps.goOn(pid);
     const column = byId('shopCols').querySelector(`[data-p="${pid}"]`), page = column?.querySelector(column.matches('.peeks') ? '.peek' : '.page') ?? null;
     if (scroll) page?.scrollBy(0, scroll * SCROLL_SPEED);
@@ -237,13 +234,17 @@ export class Shop {
   private hold(p: Player, v: View, pressed: boolean, holding: boolean, act: ShopActions, ms: number): void {
     if (pressed) {
       if (p.ready) this.setReady(p, v, false, act);
-      else v.held = 0;
+      else v.held = new Hold(HOLD.own);
       return;
     }
     if (v.held === null) return;
-    if (!holding || p.ready) { v.held = null; return; }
-    v.held += Math.min(HOLD_FRAME, ms);
-    if (v.held >= HOLD) this.setReady(p, v, true, act);
+    if (p.ready) { v.held = null; return; }
+    switch (v.held.step(holding, ms)) {
+      case 'done': this.setReady(p, v, true, act); break;
+      case 'short':
+        v.held = null;
+        nudge(byId('shopCols').querySelector(`[data-p="${p.id}"] [data-ready]`));
+    }
   }
   private setReady(p: Player, v: View, on: boolean, act: ShopActions): void {
     v.held = null;
@@ -488,7 +489,7 @@ export class Shop {
     // A phone as a controller has whole words on its keys
     acts.classList.toggle('worded', device.sign('lock').length > 3);
     this.put(foot, asks ? answers(p, own >= 0 ? levelPrice(sim, gearAt(p, own as Place)) : o!.price, v, device) : [rerollButton(sim, p, v, device), readyButton(p, device)]);
-    foot.querySelector<HTMLElement>('u')?.style.setProperty('transform', `scaleX(${v.held === null ? 0 : Math.min(1, v.held / HOLD).toFixed(3)})`);
+    fillUp(foot, v.held?.share ?? 0);
   }
 
   /** Next to the offers, where there is room: everything exactly about whatever is selected, or the question about a new weapon */
@@ -609,8 +610,8 @@ function rerollButton(sim: Sim, p: Player, v: View, device: Device): string {
 }
 /** It fills up while its key is held. A click or a tap is enough. */
 function readyButton(p: Player, device: Device): string {
-  const cap = key(device.sign('extra'));
-  return `<button tabindex="-1" class="row btn go" data-ready data-pad="extra"><u></u>${cap}<span>${p.ready ? t.shop.waiting : t.shop.ready}</span>${cap && !p.ready ? `<small>${t.shop.hold}</small>` : ''}</button>`;
+  const sign = device.sign('extra');
+  return `<button tabindex="-1" class="row btn go" data-ready data-pad="extra">${HOLD_BAR}${p.ready ? key(sign) : holdKey(sign)}<span>${p.ready ? t.shop.waiting : t.shop.ready}</span></button>`;
 }
 
 // ── Own stats ──────────────────────────────────────────────────────

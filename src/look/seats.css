@@ -90,6 +90,8 @@ body:not(.touch) .slot .body { justify-content: flex-start; } body:not(.touch) .
 .slot .turn kbd { min-width: 2.2em; font-size: var(--normal); }
 .slot .hints { grid-row: 6; align-self: center; display: flex; justify-content: center; gap: var(--s2-5); overflow: hidden; font-size: var(--small); line-height: 20px; white-space: nowrap; }
 .slot .hints br { display: none; }
+/* The line of the page below says it already. The room stays, so no card changes its size. */
+.screen:has(> .guide:not([hidden])) .hints.guided { visibility: hidden; }
 .slot :is(.hints, .naming, .add, .exact) kbd { font-size: var(--small); }
 .slot .scrolls { font-style: normal; }
 .slot:not(:has(.exact.long)) .hints span:has(.scrolls), .slot:has(.exact.long) .hints span:has(.scrolls) ~ span ~ span { display: none; }

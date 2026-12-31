@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, joinOnline, press, seats, shot, state } from './helpers';
+import { beginByKey, createOnline, fakePads, frames, joinOnline, press, seats, shot, state } from './helpers';
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -26,7 +26,7 @@ test('the ninja vanishes and shows up again', async ({ page }) => {
   }
   await expect(name).toHaveText('Ninja');
   await frames(page);
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await expect.poll(async () => (await state(page)).mode).toBe('game');
   await frames(page);
   const left = page.locator('.cell .left').nth(0), vanished = () => page.evaluate(() => (window as unknown as { __ROTBOX__: { sim: { players: { vanish: number }[] } } }).__ROTBOX__.sim.players[0]!.vanish > 0);
@@ -53,7 +53,7 @@ test('adrenaline shows on the panel of everybody it reaches, a friend played by 
   await page.keyboard.press('KeyA', { delay: 60 });
   await expect(name).toHaveText('Medic');
   await frames(page);
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await expect.poll(async () => (await state(page)).mode).toBe('game');
   const chips = page.locator('#players .pl .rush');
   await expect(chips).toHaveCount(2);
@@ -84,7 +84,7 @@ test('choose a character with keys and mouse, play it, and find it again after a
   await expect(name).toHaveText('Acrobat');
   await shot(page, 'characters');
 
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await expect.poll(async () => (await state(page)).mode).toBe('game');
   await frames(page);
   expect((await state(page)).players[0]).toMatchObject({ char: 'acrobat' });

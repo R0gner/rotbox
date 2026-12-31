@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakePads, frames, go, press, shot, startLocal, state } from './helpers';
+import { begin, fakePads, frames, go, press, shot, startLocal, state } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -131,7 +131,8 @@ test('mouse buttons can be used, the click does nothing else', async ({ page }) 
 
 test('change a button with the controller alone', async ({ page }) => {
   await page.evaluate(() => { (window as any).padCount = 1; });
-  for (let i = 0; i < 2; i++) await press(page, 0, 0); // join, start
+  await press(page, 0, 0); // join
+  await begin(page, 0, 0);
   await mode(page).toBe('game');
   // The press that opens the question is not the answer
   await press(page, 0, 9); await mode(page).toBe('pause');
