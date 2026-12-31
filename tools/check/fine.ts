@@ -33,10 +33,12 @@ const MEANT = [
   ...row('suddenly-gone', 'crate', 'crate', 'it breaks into boards', NOW),
   ...row('suddenly-gone', 'structure', 'broken', 'pieces take its place', NOW),
   ...row('suddenly-gone', 'own player, player, limb, weapon', 'down', 'blood takes their place', NOW),
+  ...row('suddenly-gone', 'weapon', 'prize', 'a gun out of a crate needs both hands', NOW),
   ...row('suddenly-gone', 'player, limb, weapon', 'hides', 'a puff of smoke, and nobody can be seen, or a flock of bats is there instead', NOW),
   ...row('suddenly-there', 'player, limb, weapon', 'hides', 'out of the smoke again, or a person and no longer bats', NOW),
   ...row('flicker', 'own player, player, limb, weapon', 'is spared', 'whoever cannot be hurt for a moment blinks', CALM),
   ...row('back-and-forth', 'egg', 'is about to hatch', 'it shakes', { ...CALM, ...degrees(20) }),
+  ...row('back-and-forth', 'field', 'runs', 'the engine of the generator shakes it', { ...CALM, ...upTo(2.5) }),
   ...row('back-and-forth', 'helper', 'climbs out', 'it shakes itself free of the ground', { ...CALM, ...upTo(8) }),
 ];
 

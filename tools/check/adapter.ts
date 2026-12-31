@@ -11,12 +11,19 @@ import { DEMO, startDemo, stepDemo } from '../../src/sim/demo';
 import { saveSim } from '../../src/sim/save';
 import { AIMS as LEAST, Sim, TICK, angleDiff, type GameEvent, type Mode, type PlayerInput } from '../../src/sim/sim';
 import arena from '../../tests/plays/arena.json';
+import bite from '../../tests/plays/bite.json';
 import boss from '../../tests/plays/boss.json';
+import bounce from '../../tests/plays/bounce.json';
+import buzzsaw from '../../tests/plays/buzzsaw.json';
 import crate from '../../tests/plays/crate.json';
 import demo from '../../tests/plays/demo.json';
+import grip from '../../tests/plays/grip.json';
 import late from '../../tests/plays/late.json';
+import lying from '../../tests/plays/lying.json';
 import menu from '../../tests/plays/menu.json';
 import shop from '../../tests/plays/shop.json';
+import storm from '../../tests/plays/storm.json';
+import tower from '../../tests/plays/tower.json';
 import { EXCEPTIONS } from './fine';
 import { Bullets, Happens } from './happens';
 import { Lens } from './lens';
@@ -135,7 +142,7 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { menu, demo, crate, late, boss, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
+  plays: { menu, demo, crate, bite, grip, storm, bounce, buzzsaw, tower, lying, late, boss, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
     // It sways a little with the body
