@@ -85,7 +85,7 @@ The field comes first. A block of a player says what is needed while running, ev
   and it comes back 0.3 seconds after they are out (`src/behind.ts`). Little health and little ammunition do not fade.
 - A boss has one bar: at the upper edge, or above it where the page has none there.
 
-Six blocks cover less than 9 % of the picture, `tests/e2e/viewport.spec.ts` measures it. The camera leaves room for them at the lower edge of the map (`camera()` in `src/render/renderer.ts`).
+Six blocks cover less than 9 % of the picture (at 1280 x 720 in the first wave, with all keys, 11 %), `tests/e2e/viewport.spec.ts` measures it. The camera leaves room for them at the lower edge of the map (`camera()` in `src/render/renderer.ts`).
 
 ## Not here
 
