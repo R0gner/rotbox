@@ -21,6 +21,7 @@
 
 <div id="hud">
   <div id="waveBox"><b id="wave"></b><span id="left"></span><div id="score"></div></div>
+  <div id="bosses"></div>
   <div id="feed"></div>
   <div id="players"></div>
 </div>
@@ -28,9 +29,10 @@
 <div id="thumbs" hidden></div>
 <aside id="lab" hidden></aside>
 
-<main id="title" class="screen">
+<main id="title" class="screen side">
   <h1>ROT<span>BOX</span></h1>
   <p id="best"></p>
+  <div id="crew"></div>
   <div id="titleList" class="list"></div>
   <div id="titleCorners"></div>
 </main>
@@ -44,10 +46,10 @@
   <p id="padinfo" class="note"></p>
 </main>
 
-<main id="online" class="screen"><h2 data-t="online.title"></h2><div id="onlineList" class="list menu"></div></main>
-<main id="dev" class="screen"><h2 data-t="dev.title"></h2><div id="devList" class="list menu"></div></main>
+<main id="online" class="screen side"><h2 data-t="online.title"></h2><div id="onlineList" class="list menu"></div></main>
+<main id="dev" class="screen side"><h2 data-t="dev.title"></h2><div id="devList" class="list menu"></div></main>
 
-<main id="code" class="screen">
+<main id="code" class="screen side">
   <h2 data-t="online.enterCode"></h2>
   <label id="codeField"><span id="codeBoxes"></span><input id="codeInput" data-pad="confirm" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
   <div id="codeKeys" class="osk" hidden></div>
@@ -57,7 +59,7 @@
   <div class="list"><button id="codeJoin" data-t="online.join"></button><button id="codeBack" data-t="online.back"></button></div>
 </main>
 
-<main id="connecting" class="screen"><h2 data-t="online.connecting"></h2><div class="list tap-only"><button id="connectingBack" tabindex="-1" data-pad="back" data-t="online.back"></button></div></main>
+<main id="connecting" class="screen side"><h2 data-t="online.connecting"></h2><div class="list tap-only"><button id="connectingBack" tabindex="-1" data-pad="back" data-t="online.back"></button></div></main>
 
 <main id="lobby" class="screen">
   <h2 data-t="online.lobby"></h2>
@@ -74,20 +76,21 @@
   <div id="shopCols"></div>
 </main>
 
-<main id="pause" class="screen"><h2 data-t="menu.pause"></h2><div class="whose"></div><div id="pauseList" class="list menu"></div></main>
-<main id="settings" class="screen"><h2 data-t="settings.title"></h2><div class="whose"></div><div id="settingsList" class="list menu"></div></main>
-<main id="steering" class="screen"><h2 data-t="steering.title"></h2><div class="whose"></div><div id="steeringList" class="list menu"></div><p id="steeringNote" class="note"></p></main>
-<main id="graphics" class="screen"><h2 data-t="graphics.title"></h2><div class="whose"></div><div id="graphicsList" class="list menu"></div><p class="note" data-t="graphics.hint"></p></main>
-<main id="sound" class="screen"><h2 data-t="sound.title"></h2><div class="whose"></div><div id="soundList" class="list menu"></div><p id="soundNote" class="note"></p></main>
-<main id="controls" class="screen"><h2 data-t="settings.keysTitle"></h2><div class="whose"></div><p class="note" data-t="settings.hint"></p><div id="controlsList" class="list menu"></div><p id="menuKey" class="note"></p></main>
-<main id="touch" class="screen"><h2 data-t="touch.title"></h2><div class="whose"></div><div id="touchList" class="list menu"></div><p class="note" data-t="touch.hint"></p></main>
+<main id="pause" class="screen side"><h2 data-t="menu.pause"></h2><div class="whose"></div><div id="pauseList" class="list menu"></div></main>
+<main id="settings" class="screen side"><h2 data-t="settings.title"></h2><div class="whose"></div><div id="settingsList" class="list menu"></div></main>
+<main id="steering" class="screen side"><h2 data-t="steering.title"></h2><div class="whose"></div><div id="steeringList" class="list menu"></div><p id="steeringNote" class="note"></p></main>
+<main id="graphics" class="screen side"><h2 data-t="graphics.title"></h2><div class="whose"></div><div id="graphicsList" class="list menu"></div><p class="note" data-t="graphics.hint"></p></main>
+<main id="sound" class="screen side"><h2 data-t="sound.title"></h2><div class="whose"></div><div id="soundList" class="list menu"></div><p id="soundNote" class="note"></p></main>
+<main id="controls" class="screen side"><h2 data-t="settings.keysTitle"></h2><div class="whose"></div><p class="note" data-t="settings.hint"></p><div id="controlsList" class="list menu"></div><p id="menuKey" class="note"></p></main>
+<main id="touch" class="screen side"><h2 data-t="touch.title"></h2><div class="whose"></div><div id="touchList" class="list menu"></div><p class="note" data-t="touch.hint"></p></main>
 <main id="arrange" class="screen"></main>
 <main id="pads" class="screen"><h2 data-t="pads.title"></h2><p class="note" data-t="pads.hint"></p><div class="cards"></div><button tabindex="-1" class="back"></button></main>
 <main id="soundlab" class="screen"></main>
+<main id="parts" class="screen"></main>
 <main id="catalogue" class="screen"></main>
-<main id="over" class="screen"><div id="overText"></div><div id="overList" class="list menu"></div></main>
+<main id="over" class="screen side"><div id="overText"></div><div id="overList" class="list menu"></div></main>
 
-<main id="ask" class="screen"><h2 id="askTitle"></h2><p id="askText" class="note"></p><div id="askList" class="list menu"></div></main>
+<main id="ask" class="screen side"><h2 id="askTitle"></h2><p id="askText" class="note"></p><div id="askList" class="list menu"></div></main>
 
 <button id="close" tabindex="-1" data-pad="back"></button>
 <div id="hold" hidden></div>

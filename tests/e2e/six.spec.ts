@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openLobby } from 'couchgames-sdk/playwright';
 import { Surfaces, surfaceText, type SurfaceException } from 'couchgames-check/playwright';
-import { createOnline, fakePads, frames, go, joinOnline, press, settle, shot, state } from './helpers';
+import { begin, beginByKey, createOnline, fakePads, frames, go, joinOnline, press, settle, shot, state } from './helpers';
 import { installTour, tour } from './tour';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -20,14 +20,17 @@ const KNOWN: SurfaceException[] = [
   // What is like that with four as well. How the menus look is not decided here.
   { rule: 'scrolls', at: '.slot .exact', limit: 760, reason: 'the details of a character are read with the right stick, with four as well' },
   { rule: 'scrolls', at: '#shop .page', limit: 660, reason: 'the pages of the shop are read with the right stick, with four as well' },
+  { rule: 'scrolls', at: '#shop .peek', limit: 660, reason: 'everything about the selected offer is read with the right stick, the same is in the details with four as well' },
   { rule: 'scrolls', at: '.cards', limit: 1120, reason: 'the test of the controllers is as long as there are controllers, at 1280 x 720 with four as well' },
   { rule: 'cut-off', at: '#shop .page.offers .offer', limit: 40, reason: 'the last offer of a list that scrolls' },
   { rule: 'cut-off', at: '#lobby .share', limit: 12, reason: 'the invitation is two lines in the room of one, with four as well' },
   { rule: 'contrast', at: '.forms-two span', limit: 4.2, reason: 'the word for what a form is good against, on the colour of the chosen one, with four as well' },
   { rule: 'cut-off', at: '.offer p i', limit: 120, reason: 'at 1280 x 720 two lines of labels are all there is room for, with four as well: the details have all of them' },
   // What is only like that with five or six, and why
+  { rule: 'covered', at: '#shop .page.round .line :is(b, strong, .named, dt, dd, p, span, u)', limit: 100, reason: 'the last line of a page that scrolls ends at the buttons, with four as well' },
+  { rule: 'cut-off', at: '#shop .offer small span', limit: 10, reason: 'the kind of a weapon next to its name and price, in a sixth of 1920 pixels: the picture says it as well' },
   { rule: 'cut-off', at: '#shop .col header b', limit: 32, reason: 'twelve times W next to five digits of coins, in a sixth of 1280 pixels' },
-  { rule: 'cut-off', at: '#players .top b', limit: 34, reason: 'twelve times W next to five digits of coins, in a sixth of 1280 pixels' },
+  { rule: 'cut-off', at: '#players .who', limit: 40, reason: 'twelve times W in a sixth of 1280 pixels, in the pause' },
 ];
 
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
@@ -137,7 +140,7 @@ for (const lang of ['en', 'de']) for (const n of PLAYERS) {
     await sit(page, n);
     await named(page, n);
     for (let i = 0; i < n; i++) for (let k = 0; k < i; k++) await press(page, i, RIGHT);
-    await press(page, 0, START);
+    await begin(page);
     await mode(page).toBe('game');
     await dress(page);
     await page.waitForTimeout(2500); // the name of the wave
@@ -163,7 +166,7 @@ for (const lang of ['en', 'de']) for (const n of PLAYERS) {
     await sit(page, n);
     await named(page, n);
     for (let i = 0; i < n; i++) for (let k = 0; k < i; k++) await press(page, i, RIGHT);
-    await press(page, 0, START);
+    await begin(page);
     await mode(page).toBe('game');
     await dress(page);
     await page.evaluate(() => (window as any).__ROTBOX__.sim.openShop());
@@ -197,7 +200,7 @@ for (const lang of ['en', 'de']) for (const n of PLAYERS) {
     await open(page, 6, lang);
     await sit(page, n);
     await named(page, n);
-    await press(page, 0, START);
+    await begin(page);
     await mode(page).toBe('game');
     await dress(page);
     await page.evaluate(() => { const { sim } = (window as any).__ROTBOX__; sim.wave = 20; sim.time = 2345; sim.openShop(); });
@@ -209,7 +212,7 @@ for (const lang of ['en', 'de']) for (const n of PLAYERS) {
     await page.reload();
     await expect(page.locator('body')).toHaveClass(/loaded/);
     if ((await state(page)).mode === 'title') await sit(page, n);
-    await press(page, 0, START);
+    await begin(page);
     await mode(page).toBe('game');
     await dress(page);
     await look('arena-hud');
@@ -253,7 +256,7 @@ test('five controllers: from the choice of characters through a wave into the sh
   for (let i = 0; i < 5; i++) for (let k = 0; k < i; k++) await press(page, i, RIGHT);
   const chosen = await page.locator('#slots .slot.on strong').allTextContents();
   expect(new Set(chosen).size).toBe(5);
-  await press(page, 4, START);
+  await begin(page, 4);
   await mode(page).toBe('game');
   const from = await state(page);
   expect(from.players).toHaveLength(5);
@@ -308,7 +311,7 @@ test('six at one screen, with the keyboard: the fifth and the sixth lead everywh
   await press(page, 4, A);
   await expect(page.locator('#slots .slot.bot')).toHaveCount(0);
   await expect(page.locator('#slots .slot.on')).toHaveCount(6);
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await mode(page).toBe('game');
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.god = true; s.openShop(); });
   await mode(page).toBe('shop');
@@ -342,7 +345,7 @@ test('six on two devices: five at one, one at the other, and a seventh finds no 
   await joinOnline(b);
   await mode(b).toBe('lobby');
   for (const p of [a, b]) await expect(p.locator('#lobbySeats .slot.on')).toHaveCount(6);
-  await press(a, 0, START);
+  await begin(a);
   for (const p of [a, b]) { await mode(p).toBe('game'); await expect(p.locator('#players .pl')).toHaveCount(6); }
   await shot(a, 'online-five'); await shot(b, 'online-one');
   // Nothing of the panels lies outside of the window or on each other, whether they are own ones or those of the others

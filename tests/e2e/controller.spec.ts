@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakePads, frames, press, settle, shot, state } from './helpers';
+import { begin, fakePads, frames, press, settle, shot, state } from './helpers';
 import { DOWN, KINDS, LEFT, RIGHT, UP, buttonOf, choose, hintsOf, installTour, lookAround, lookOf, quick, tour, write, type Kind, type Tour } from './tour';
 
 /**
@@ -38,7 +38,8 @@ async function find(page: Page, list: string, what: number | string): Promise<nu
 async function pick(page: Page, list: string, what: number | string): Promise<void> {
   const i = await find(page, list, what);
   for (let n = 0; n < 20 && !(await page.locator(`${entry(list, i)}.cur`).count()); n++) await quick(page, 0, DOWN);
-  await quick(page, 0, A);
+  // What begins or goes on for everybody has to be held
+  if (await page.locator(`${entry(list, i)} > u`).count()) await begin(page, 0, A); else await quick(page, 0, A);
 }
 /** Through several menus */
 const way = async (page: Page, ...steps: [list: string, what: number | string][]) => { for (const [list, what] of steps) await pick(page, list, what); };
@@ -46,7 +47,7 @@ const way = async (page: Page, ...steps: [list: string, what: number | string][]
 const join = async (page: Page, n = 1) => { for (let i = 0; i < n; i++) await quick(page, i, A); await expect(page.locator('#slots .slot.on')).toHaveCount(n); };
 const join0 = async (page: Page, confirm: number) => { await quick(page, 0, confirm); await expect(page.locator('#slots .slot.on')).toHaveCount(1); };
 async function play(page: Page): Promise<void> {
-  await quick(page, 0, START); await mode(page).toBe('game');
+  await begin(page); await mode(page).toBe('game');
   await page.evaluate(() => { (window as any).__ROTBOX__.sim.god = true; });
 }
 async function openShop(page: Page, money = 500): Promise<void> {
@@ -186,12 +187,12 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   }
   await expect(page.locator('.foot [data-pad=back] kbd, .foot [data-pad=confirm] kbd')).toHaveCount(2);
   await quick(page, 0, B); await quick(page, 0, LEFT);
-  // The details, one after the other: all offers and first aid, and to the right everything of the gear
+  // The details, one after the other: all offers, everything of the gear, first aid, and the first offer again
   await quick(page, 0, R3);
   const through = async (n: number) => { const names: (string | null)[] = []; for (let i = 0; i < n; i++) { names.push(await page.locator('.thing b').first().textContent()); await quick(page, 0, DOWN); } return names; };
-  expect(await through(4)).toEqual(['Katana I', 'Body Armor', 'Energy Drink', 'First Aid Kit']);
-  await quick(page, 0, RIGHT);
-  expect(new Set(await through(7)).size).toBe(7);
+  const names = await through(12);
+  expect([...names.slice(0, 3), names[10], names[11]]).toEqual(['Katana I', 'Body Armor', 'Energy Drink', 'First Aid Kit', 'Katana I']);
+  expect(new Set(names).size).toBe(11);
   await quick(page, 0, B);
   await quick(page, 0, START); await mode(page).toBe('pause'); await quick(page, 0, START);
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.startWave(); s.god = false; });
@@ -244,6 +245,28 @@ test('touch controls: every setting and every button that can be arranged is rea
   await expect(page.locator('#touchList .cur')).toHaveText('Arrange buttons');
   await quick(page, 0, B);
   await expect(page.locator('#steeringList .cur')).toHaveText('Touch controls');
+});
+
+test('gallery: every part in both languages and every state, a controller changes the colour, scrolls and goes back', async ({ page }) => {
+  await open(page);
+  await way(page, ['titleCorners', 'Dev'], ['devList', 'Parts of the look']);
+  await mode(page).toBe('parts');
+  const parts = page.locator('#parts .entries > section'), on = page.locator('#parts > header .on'), list = page.locator('#parts .entries');
+  expect(await parts.count()).toBeGreaterThan(15);
+  for (const lang of ['en', 'de']) await expect(page.locator(`#parts .entries > section > [lang=${lang}]:not(:empty)`)).toHaveCount(await parts.count());
+  await expect(on).toHaveText('P1');
+  await quick(page, 0, RIGHT);
+  await expect(on).toHaveText('P2');
+  await quick(page, 0, LEFT); await quick(page, 0, LEFT);
+  await expect(on).toHaveText('P6');
+  await quick(page, 0, DOWN);
+  await expect.poll(() => list.evaluate((e) => e.scrollTop)).toBeGreaterThan(100);
+  await quick(page, 0, B);
+  await mode(page).toBe('dev');
+  await expect(page.locator('#devList .cur')).toHaveText('Parts of the look');
+  // Behind the address as well
+  await page.goto('/#parts'); await page.reload(); await expect(page.locator('body')).toHaveClass(/loaded/);
+  await mode(page).toBe('parts');
 });
 
 /** The tabs of the sound lab in their order, how much there is to reach in each of them at least, and in how many tests: every press costs a lot on a page this long */
@@ -566,6 +589,59 @@ test('online with controllers only: the code from the keys on the screen, the lo
   await Promise.all([host, guest].map((p) => p.context().close()));
 });
 
+for (const kind of Object.keys(KINDS) as Kind[])
+  test(`a game begins for everybody only when a button is held, and the button says so (${kind})`, async ({ page }) => {
+    await open(page, '/?seed=5', 2, [kind, kind]);
+    const go = page.locator('#setupList [data-i="0"]'), bar = () => go.locator('u').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
+    // The press that took the seat goes on, and nothing begins
+    await join0(page, A);
+    await page.evaluate((b) => { (window as any).pads[0].buttons[b].pressed = true; }, A);
+    await expect(page.locator('#titleList')).toBeHidden();
+    await page.evaluate((b) => { (window as any).pads[0].buttons[b].pressed = false; }, A);
+    await frames(page);
+    // Its key with the word, and the line below does not say it again
+    await expect(go.locator('.holds')).toContainText('hold');
+    expect(buttonOf(kind, await go.locator('kbd').evaluate((e) => e.getAttribute('aria-label') ?? e.textContent!))).toBe(A);
+    expect((await hintsOf(page)).map((h) => h.what)).not.toContain('Select');
+    await expect(page.locator('#slots .slot.on .hints').first()).toBeHidden();
+    // Quick presses, one after the other, by two people and with both buttons
+    for (const button of [A, A, START, START, A, A]) { await quick(page, 0, button); await quick(page, 1, button); }
+    await mode(page).toBe('setup');
+    await expect.poll(bar).toBe(0);
+    // It fills while it is held, and letting go empties it
+    const filled = await page.evaluate(async (b) => {
+      const u = document.querySelector<HTMLElement>('#setupList [data-i="0"] u')!, button = (window as any).pads[1].buttons[b], from = performance.now();
+      const at = () => Number(/[\d.]+/.exec(u.style.transform)?.[0] ?? 0);
+      let most = 0;
+      button.pressed = true;
+      while (most < 0.3 && performance.now() - from < 10_000) { await new Promise(requestAnimationFrame); most = Math.max(most, at()); }
+      button.pressed = false;
+      return most;
+    }, A);
+    expect(filled).toBeGreaterThanOrEqual(0.3);
+    await expect.poll(bar).toBe(0);
+    await mode(page).toBe('setup');
+    // Anybody may begin
+    await begin(page, 1, A);
+    await mode(page).toBe('game');
+  });
+
+test('a click that comes too early begins nothing, a later one is enough', async ({ page }) => {
+  await open(page);
+  // Inside of the page: on a busy machine the moment would be over before the next command arrives
+  const hasty = await page.evaluate(async () => {
+    const r = (window as any).__ROTBOX__, frame = () => new Promise(requestAnimationFrame), go = () => document.querySelector<HTMLElement>('#setupList [data-i="0"]');
+    document.querySelector<HTMLElement>('#titleList [data-i="0"]')!.click();
+    while (r.mode !== 'setup' || !go()) await frame();
+    go()!.click();
+    await frame();
+    return r.mode as string;
+  });
+  expect(hasty).toBe('setup');
+  await page.locator('#setupList [data-i="0"]').click();
+  await mode(page).toBe('game');
+});
+
 /** Presses every button that a hint shows, from every selected entry, and looks whether something happens */
 const SCREENS: Record<string, { path: [list: string, what: string][]; list: string }> = {
   title: { path: [], list: 'title' }, // with the corners
@@ -663,19 +739,19 @@ for (const kind of Object.keys(KINDS) as Kind[])
     complete(await tour(page, [DOWN]), 'setup for the arena', 5, SEATS);
     // Alone it does not start, neither from the menu nor with the start button
     await to('Go');
-    await press('Select');
+    await begin(page, 0, confirm);
     await mode(page).toBe('setup');
     await expect(page.locator('#setupNote')).toHaveClass(/urgent/);
     await expect(page.locator('#setupNote')).toContainText('at least two');
     // The cursor is at the button that helps, start leads back from there and is refused as well
     await expect(page.locator('#slots .add.cur')).toHaveCount(1);
-    await quick(page, 0, START); await expect(list.locator('.cur')).toHaveText('Go');
-    await quick(page, 0, START); await expect(page.locator('#slots .add.cur')).toHaveCount(1);
+    await quick(page, 0, START); await expect(list.locator('.cur')).toContainText('Go');
+    await begin(page); await expect(page.locator('#slots .add.cur')).toHaveCount(1);
     await mode(page).toBe('setup');
     await press('Add a bot');
     await expect(page.locator('#setupNote')).not.toHaveClass(/urgent/);
     await press('Back to you');
-    await press('Select');
+    await begin(page, 0, confirm);
     await mode(page).toBe('game');
     await expect(page.locator('#hold')).toContainText('Round 1 of');
     // The menu holds the countdown
@@ -725,7 +801,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
     await expect(card).toHaveCount(1);
     // Back, also twice in a row: to the menu, everybody stays
     await quick(page, 0, back); await quick(page, 0, back);
-    await expect(page.locator('#setupList .cur')).toHaveText('Go');
+    await expect(page.locator('#setupList .cur')).toContainText('Go');
     await expect(bots).toHaveCount(1); await expect(people).toHaveCount(1);
 
     // Somebody else takes the cursor away in the moment in which back is pressed
@@ -752,6 +828,45 @@ for (const kind of Object.keys(KINDS) as Kind[])
     await expect(page.locator('.leaving')).toHaveCount(0);
     await press('leave'); await press('Give up the seat');
     await expect(people).toHaveCount(1);
+  });
+
+for (const people of [1, 6]) for (const [width, height] of people > 1 ? [[1280, 720], [1920, 1080]] as const : [[1280, 720], [700, 420]] as const)
+  test(`shop: down goes once round through everything, and up the same way back (${people} at ${width} x ${height})`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    await open(page, '/?seed=5', people);
+    await join(page, people);
+    await play(page);
+    await openShop(page);
+    // Everybody the same way, the last one is looked at
+    const pad = people - 1, col = page.locator('.col').nth(pad);
+    const all = await col.evaluate((c) => [...c.querySelectorAll<HTMLElement>('[data-heal], .page [data-row], .arsenal [data-gear]')].filter((e) => e.checkVisibility()).length);
+    expect(all).toBeGreaterThan(7);
+    /** What is selected, and what of it and its neighbours cannot be seen */
+    const here = () => col.evaluate((c) => {
+      const lines = [...c.querySelectorAll<HTMLElement>('[data-heal], .page [data-row], .arsenal [data-gear]')].filter((e) => e.checkVisibility()), at = lines.findIndex((e) => e.classList.contains('cur'));
+      const seen = (e: HTMLElement) => { const r = e.getBoundingClientRect(), box = (e.closest('.page, .stash, .arsenal') ?? c).getBoundingClientRect(); return r.top >= box.top - 2 && r.bottom <= box.bottom + 2 && r.left >= box.left - 2 && r.right <= box.right + 2; };
+      return { at, hidden: [at - 1, at, at + 1].filter((i) => lines[i] && !seen(lines[i]!)) };
+    });
+    // Where the page is lower than three lines, the neighbours cannot all be seen
+    const roomy = await col.evaluate((c) => c.querySelector('.page')!.clientHeight >= 3 * c.querySelector<HTMLElement>('.offer')!.offsetHeight + 40), walked: number[] = [], back: number[] = [];
+    const first = (await here()).at;
+    for (const [button, way] of [[DOWN, walked], [UP, back]] as const) for (let i = 0; i < all; i++) {
+      await quick(page, pad, button);
+      const { at, hidden } = await here();
+      way.push(at);
+      expect.soft(hidden.filter((n) => roomy || n === at), `at ${at}`).toEqual([]);
+    }
+    const round = Array.from({ length: all }, (_, i) => (first + 1 + i) % all);
+    expect(walked).toEqual(round);
+    expect(back).toEqual([...round.slice(0, -1).reverse(), first]);
+    // The short cut to the gear leads back to where one was
+    await quick(page, pad, DOWN);
+    const was = (await here()).at;
+    await quick(page, pad, RIGHT);
+    expect((await here()).at).toBeGreaterThan(was);
+    await quick(page, pad, LEFT);
+    expect((await here()).at).toBe(was);
   });
 
 for (const kind of Object.keys(KINDS) as Kind[])
@@ -786,7 +901,7 @@ for (const kind of Object.keys(KINDS) as Kind[])
     await openShop(page, 2);
     await settle(page);
     await quick(page, 0, DOWN);
-    await expect(page.locator('.deal')).toContainText('Not enough coins');
+    await expect(page.locator('.deal')).toContainText('coins missing');
     await expect(page.locator('.deal [data-buy]')).toHaveCount(0);
     await quick(page, 0, button);
     await expect(reroll).toContainText('Not enough coins');
@@ -843,7 +958,8 @@ for (const kind of Object.keys(KINDS) as Kind[])
     // Everything locked: the button has no key any more, and says why
     for (let i = 0; i < (await me()).locked.length; i++) { await quick(page, 0, lock); await quick(page, 0, DOWN); }
     await expect(page.locator('[data-reroll]')).toHaveText('Everything is locked');
-    // Down from the last offer leads to first aid, which cannot be locked but has its details
+    // Up from the first offer is first aid, which cannot be locked but has its details
+    for (let i = 0; i < 20 && !(await page.locator('[data-heal].cur').count()); i++) await quick(page, 0, UP);
     await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.hp = 20; p.money = 500; });
     await expect(page.locator('[data-heal]')).toHaveClass(/cur/);
     await expect(page.locator('.deal [data-lock]')).toHaveCount(0);

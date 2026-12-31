@@ -289,6 +289,13 @@ test('from the title through all menus and back, everything is large enough', as
   await measure(page, 'soundlab');
   await page.locator('#close').tap();
   await mode(page).toBe('dev');
+  await go(page, 'Parts of the look');
+  await mode(page).toBe('parts');
+  await measure(page, 'parts');
+  await page.locator('#parts > header nav button').nth(2).tap();
+  await expect(page.locator('#parts > header .on')).toHaveText('P3');
+  await page.locator('#close').tap();
+  await mode(page).toBe('dev');
   await go(page, 'Catalog');
   await mode(page).toBe('catalogue');
   await measure(page, 'catalogue');
@@ -319,7 +326,7 @@ const atAGlance = (page: Page, scrolls: boolean): Promise<string[]> => page.eval
     const r = e.getBoundingClientRect(), size = parseFloat(getComputedStyle(e).fontSize), what = e.textContent!.trim().slice(0, 25);
     if (size < 11.99) found.push(`"${what}" is only ${size} px high`);
     if (!e.closest('.list, .entries, .cards') && r.right > close.left + 1 && r.top < close.bottom - 1) found.push(`"${what}" is below the button that closes`);
-    if (e.matches('kbd') && !e.closest('#controls')) found.push(`a key cap: ${what}`);
+    if (e.matches('kbd') && !e.closest('#controls, [inert]')) found.push(`a key cap: ${what}`);
   }
   for (const e of screen.querySelectorAll<HTMLElement>('.list, .entries, .cards')) {
     if (e.scrollHeight <= e.clientHeight + 1) continue;
@@ -354,6 +361,7 @@ test('menus at a glance: short lists do not scroll, long ones say so, everything
   for (let i = 0; i < 4; i++) await close();
   await visit('titleCorners', 'Dev', 'dev');
   await visit('devList', 'Sound lab', 'soundlab', true); await close();
+  await visit('devList', 'Parts of the look', 'parts', true); await close();
   await visit('devList', 'Catalog', 'catalogue', true); await close(); await close();
   await visit('titleList', 'Online', 'online');
   await visit('onlineList', 'Join with a code', 'code'); await close(); await close();

@@ -20,12 +20,14 @@ export function key(l: string): string {
   if (STICKS.includes(l)) return `<kbd class="press" aria-label="${(t.signNames as Record<string, string>)[l]}">${icon('ui', 'press-stick')}${l}</kbd>`;
   return sign ? `<kbd aria-label="${(t.signNames as Record<string, string>)[l] ?? l}">${icon('ui', sign)}</kbd>` : `<kbd>${escape(l)}</kbd>`;
 }
-/** The first for keys, mouse and controllers, the second for fingers. style.css shows one of them, so nothing is built again between touching and letting go. */
+/** The first for keys, mouse and controllers, the second for fingers. page.css shows one of them, so nothing is built again between touching and letting go. */
 export const either = (keys: string, finger: string) => (!glass.here ? keys : `<span class="keys-only">${keys}</span><span class="tap-only">${finger}</span>`);
 /** Whether this screen can be touched at all. Set by main.ts */
 export const glass = { here: false };
 /** An amount of money */
 export const coins = (n: number) => `<span class="coins">${Math.floor(n)}${icon('thing', 'coin')}</span>`;
+/** A price. What is missing for it stands in front: not only the colour says that it is too much, see .poor in look/parts.css */
+export const priceFor = (price: number, money: number) => (price > money ? `<i class="short">${t.shop.short(number(t, price - Math.floor(money)))}</i> ${coins(price)}` : coins(price));
 /** A picture and its name, never torn apart by a line break. info: what about() says, if it is explained at the mouse */
 export const named = (picture: string, name: string, info = '') => `<span class="named"${info}>${picture}${name}</span>`;
 /** A short sign with what it stands for in full, for screen readers */
@@ -50,6 +52,8 @@ export const changesOf = (mods: Partial<Stats>, said = t) => (Object.entries(mod
 /** of: the chosen name of a player as plain text, empty if there is none. Set by main.ts, which knows who plays. */
 export const names: { of: (pid: number) => string } = { of: () => '' };
 /** What a player is called, as HTML */
+/** From how many letters on a name is written smaller, .long in the sheets */
+export const LONG = 9;
 export const playerName = (pid: number, short = false): string => escape(names.of(pid)) || (short ? t.hud.short(pid + 1) : t.hud.player(pid + 1));
 /** The same, computer players are marked */
 export const name = (p: Player): string => (p.cpu ? `${playerName(p.id)} (${t.hud.bot})` : playerName(p.id));

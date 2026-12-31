@@ -19,7 +19,8 @@ async function open(page: Page, path = '/'): Promise<string[]> {
   return errors;
 }
 const mode = (page: Page) => expect.poll(async () => (await state(page)).mode, slow);
-const click = (page: Page, list: string, i: number) => page.locator(`#${list} [data-i="${i}"]`).evaluate((b) => (b as HTMLElement).click());
+/** What begins for everybody takes no click right after it has come, see src/hold.ts */
+const click = (page: Page, list: string, i: number) => page.locator(`#${list} [data-i="${i}"]:not([aria-disabled=true])`).evaluate((b) => (b as HTMLElement).click());
 
 test('a local game starts and runs', async ({ page }) => {
   const errors = await open(page, '/?seed=5');

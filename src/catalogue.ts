@@ -2,7 +2,7 @@
  * The catalogue: every character, weapon, ability, item and enemy in one long list with icon, texts and values.
  * It is built from content.ts and the values of values.ts, so anything new shows up by itself.
  */
-import './catalogue.css';
+import './look/catalogue.css';
 import { t } from './i18n';
 import { icon, type IconKind } from './icons';
 import { formIcon, formName, whatIsNew } from './levelwords';

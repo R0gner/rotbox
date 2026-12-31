@@ -1,0 +1,22 @@
+/* The end of a run or of a match: what became of it, and what everybody has done */
+#over { --side: clamp(520px, 40vw, 800px); }
+#overText { padding-inline: var(--inset); }
+#overText h2 { padding-top: .15em; color: var(--life); font-size: calc((var(--side) - 2 * var(--inset)) * .17); overflow-wrap: anywhere; }
+#overText .made { color: var(--better); }
+#overText p { margin: var(--s4) 0; font-size: var(--title); font-weight: 600; }
+#overText .goal { font-weight: 800; } #overText .goal .icon { margin-right: .4em; }
+#overText .waits { color: var(--quiet); font-size: var(--normal); }
+/* Everybody in a line, over the whole width of the column */
+#overText table { width: calc(100% + 2 * var(--inset)); margin-inline: calc(-1 * var(--inset)); border-collapse: separate; border-spacing: 0; border-block: var(--thick) solid var(--ink); background: var(--surface); font-size: var(--large); font-variant-numeric: tabular-nums; }
+#overText :is(td, th) { padding: var(--s1) var(--s3); text-align: right; font-weight: 700; } #overText :is(td, th):last-child { padding-right: var(--inset); }
+#overText tr > :first-child { width: 1px; padding: 0; } #overText tr > :nth-child(2) { text-align: left; }
+#overText td { border-top: var(--thin) solid var(--line); }
+#overText th { color: var(--quiet); font-size: var(--small); font-weight: 600; }
+#overText td b { display: inline-block; color: var(--c); font: 700 var(--large)/1.1 var(--display); overflow-wrap: anywhere; }
+/* The portrait on the colour of the player, as large as the line */
+#overText .who { --icon: 48px; background: var(--c); border-right: var(--thick) solid var(--ink); } #overText .who .icon { display: block; margin: var(--thin) var(--s1-5); }
+#overText .champion { color: var(--c); font-size: calc((var(--side) - 2 * var(--inset)) * .125); } #overText .champion .icon { width: .8em; height: .8em; margin-right: .2em; }
+#overText .first td { padding-block: var(--s3); font-size: var(--title); } #overText .first b { font-size: var(--title); } #overText .first .who { padding-block: 0; --icon: 68px; }
+@media (max-width: 760px) { #over { --side: 100vw; } }
+@media (max-height: 800px) { #overText h2 { font-size: min(calc((var(--side) - 2 * var(--inset)) * .17), 11dvh); } #overText .champion { font-size: min(calc((var(--side) - 2 * var(--inset)) * .125), 7dvh); } #overText td { white-space: nowrap; } #overText td b { font-size: var(--normal); } #overText :is(td, th) { padding-inline: var(--s1-5); } #overText p { margin: var(--s2) 0; font-size: var(--large); } #overText .who { --icon: 36px; } #overText .first .who { --icon: 48px; } }
+@media (max-height: 640px) { #over { gap: var(--s2); } #overList button { min-height: 0; } #overText .who, #overText .first .who { --icon: 26px; } #overText .first td { padding-block: var(--s1); } #overText .first .who { padding: 0; } #overText :is(td, th) { padding-block: var(--s0); } #overText p { margin: var(--s1) 0; font-size: var(--normal); } }

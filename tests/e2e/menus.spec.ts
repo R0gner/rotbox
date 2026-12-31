@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, go, press, seats, startLocal, state } from './helpers';
+import { begin, beginByKey, createOnline, fakePads, frames, go, press, seats, startLocal, state } from './helpers';
 
 /** How the menus hang together: who gets a seat when, where back leads, and what one press is enough for */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -20,12 +20,12 @@ async function open(page: Page, path = '/?seed=5', pads = 0): Promise<void> {
   await frames(page);
 }
 
-test('pressing the same button twice starts a game, whatever somebody plays with', async ({ browser }) => {
-  const ways: [string, (page: Page) => Promise<void>][] = [
-    ['Space', (p) => tap(p, 'Space')], ['Enter', (p) => tap(p, 'Enter')], ['a controller', (p) => press(p, 0, A)],
+test('the same button takes a seat and starts a game when it is held, whatever somebody plays with', async ({ browser }) => {
+  const ways: [string, (page: Page) => Promise<void>, ((page: Page) => Promise<void>)?][] = [
+    ['Space', (p) => tap(p, 'Space'), (p) => beginByKey(p, 'Space')], ['Enter', (p) => tap(p, 'Enter'), (p) => beginByKey(p)], ['a controller', (p) => press(p, 0, A), (p) => begin(p, 0, A)],
     ['the mouse', async (p) => { await p.locator('.list button:visible').first().click(); await frames(p); }],
   ];
-  for (const [name, confirm] of ways) {
+  for (const [name, confirm, hold = confirm] of ways) {
     const page = await (await browser.newContext()).newPage();
     await open(page, '/?seed=5', 1);
     await expect(page.locator('#titleList .cur')).toHaveText('Play');
@@ -33,8 +33,8 @@ test('pressing the same button twice starts a game, whatever somebody plays with
     await confirm(page);
     await mode(page).toBe('setup');
     await expect(taken(page), name).toHaveCount(1);
-    await expect(page.locator('#setupList .cur')).toHaveText('Go');
-    await confirm(page);
+    await expect(page.locator('#setupList .cur')).toContainText('Go');
+    await hold(page);
     await mode(page).toBe('game');
     expect((await state(page)).players, name).toHaveLength(1);
     await page.context().close();

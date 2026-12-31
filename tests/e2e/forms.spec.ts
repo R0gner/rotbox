@@ -1,6 +1,6 @@
 /** Which of two forms a weapon gets: chosen in the shop with a controller alone, with fingers alone, by four at one screen and online. */
 import { expect, test, type Page } from '@playwright/test';
-import { createOnline, draws, fakePads, frames, joinOnline, press, shot, startLocal, state, stick } from './helpers';
+import { beginByKey, createOnline, draws, fakePads, frames, joinOnline, press, shot, startLocal, state, stick } from './helpers';
 import { host } from './host';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -127,7 +127,7 @@ test('without the coins both can be looked at, and it says how many are missing'
   await expect(page.locator('body')).toHaveClass(/loaded/);
   await page.keyboard.press('Space', { delay: 60 });
   await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await mode(page).toBe('game');
   await openShop(page, 3);
   await page.locator('[data-gear="0"]').click();
@@ -270,7 +270,7 @@ test('the small pictures play the weapon, and only the one that is chosen moves'
   await expect(page.locator('body')).toHaveClass(/loaded/);
   await page.keyboard.press('Space', { delay: 60 });
   await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await mode(page).toBe('game');
   await openShop(page);
   await page.locator('[data-gear="0"]').click();

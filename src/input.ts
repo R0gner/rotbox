@@ -27,6 +27,8 @@ export interface MenuInput {
   lock: boolean;
   /** The button for extra is down. Whatever has to be held begins with a new press of it. */
   holding: boolean;
+  /** A button that confirms is down, Enter and Start as well. What begins for everybody is held, see hold.ts. */
+  confirming: boolean;
   /** Right stick or its keys, -1 to 1: moves long contents */
   scroll: number;
   /** Asks for a seat at the cards of the players, before a game and in the lobby */
@@ -41,7 +43,7 @@ export type MenuButton = 'confirm' | 'alt' | 'back' | 'extra' | 'prev' | 'next' 
 
 /** Nothing is pressed */
 export const IDLE: Readonly<MenuInput> = {
-  up: false, down: false, left: false, right: false, confirm: false, alt: false, back: false, extra: false, start: false, enter: false, page: false, prev: false, next: false, details: false, asking: false, lock: false, holding: false, scroll: 0, join: false,
+  up: false, down: false, left: false, right: false, confirm: false, alt: false, back: false, extra: false, start: false, enter: false, page: false, prev: false, next: false, details: false, asking: false, lock: false, holding: false, confirming: false, scroll: 0, join: false,
 };
 
 /** Only for menus, above the buttons of the simulation. SEAT is the press that joins: Space or A, whatever the keys have been changed to. */
@@ -137,7 +139,7 @@ export abstract class Device {
     return {
       up: fire === 'u', down: fire === 'd', left: fire === 'l', right: fire === 'r',
       confirm: !!(hit & BTN_PRIMARY), alt: !!(hit & BTN_SECONDARY), back: !!(hit & BTN_ABILITY1), extra: !!(hit & BTN_ABILITY2), start: !!(hit & START), enter: !!(hit & ENTER), page: !!(hit & PAGE), join: !!(hit & SEAT),
-      prev: !!(hit & PREV), next: !!(hit & NEXT), details: !!(hit & DETAILS), asking: !!(this.menuButtons & DETAILS), lock: !!(hit & LOCK), holding: !!(this.menuButtons & BTN_ABILITY2), scroll: this.menuScroll,
+      prev: !!(hit & PREV), next: !!(hit & NEXT), details: !!(hit & DETAILS), asking: !!(this.menuButtons & DETAILS), lock: !!(hit & LOCK), holding: !!(this.menuButtons & BTN_ABILITY2), confirming: !!(this.menuButtons & (BTN_PRIMARY | START)), scroll: this.menuScroll,
     };
   }
 

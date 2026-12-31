@@ -1,6 +1,6 @@
 /** The turret goes up a level: in the lab, in the shop, and online, where the other player has to see it as well. */
 import { expect, test, type Page } from '@playwright/test';
-import { createOnline, frames, joinOnline, shot, state } from './helpers';
+import { beginByKey, createOnline, frames, joinOnline, shot, state } from './helpers';
 import { host } from './host';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -60,7 +60,7 @@ test('lab: of a weapon with two forms one can choose, and what was chosen stays 
 test('shop: the gear says what the next level is, and buying it shows the new form without holding anybody up', async ({ page }) => {
   await page.goto('/?seed=5');
   await expect(page.locator('body')).toHaveClass(/loaded/);
-  await tap(page, 'Space'); await tap(page, 'Enter');
+  await tap(page, 'Space'); await beginByKey(page);
   await mode(page).toBe('game');
   await page.evaluate(() => {
     const s = (window as any).__ROTBOX__.sim, p = s.players[0];
@@ -71,7 +71,8 @@ test('shop: the gear says what the next level is, and buying it shows the new fo
   await mode(page).toBe('shop');
   await frames(page);
   const turret = page.locator('[data-gear="3"]'), details = page.locator('.about');
-  await expect(turret).toContainText('Upgrade to II');
+  await expect(turret).toHaveClass(/open/);
+  await expect(turret.locator('.rise')).toHaveText('II');
   await turret.hover();
   await expect(turret).toHaveClass(/cur/);
   await tap(page, 'KeyR');
@@ -93,7 +94,7 @@ test('shop: the gear says what the next level is, and buying it shows the new fo
   await expect(moment).toHaveCount(0, { timeout: 100 });
   // The last level is the bigger moment
   await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; p.abilities[1].tier = 4; p.money = 2000; });
-  await expect(turret).toContainText('Upgrade to V');
+  await expect(turret).toContainText('V');
   await turret.click();
   await expect(page.locator('.levelup.last')).toContainText('Bastion');
   await page.waitForTimeout(700);

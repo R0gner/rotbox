@@ -1,0 +1,82 @@
+/* The sound lab, see soundlab.ts: what can be heard at the left, how it is played and judged at the right */
+[data-screen=soundlab] #soundlab { display: flex; }
+#soundlab { justify-content: flex-start; gap: var(--s3); }
+#soundlab > header, #soundlab .both { width: 100%; max-width: 1700px; }
+#soundlab > header { padding-right: 56px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s4-5); }
+#soundlab nav { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s1); }
+#soundlab button { position: relative; padding: var(--s2) var(--s3); border-radius: var(--corner); border: var(--thick) solid var(--ink); background: var(--button); font-weight: 700; line-height: 1.25; }
+:where(body:not(.touch)) #soundlab button:hover { background: var(--raised); }
+#soundlab button.on { background: var(--c); color: var(--on-c); } #soundlab button.on small { color: inherit; }
+#soundlab .cur { outline: var(--heavy) solid var(--text); outline-offset: 0; }
+#soundlab .both { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(270px, 28vw, 420px); gap: var(--s3); }
+#soundlab .entries, #soundlab .cards { min-height: 0; display: flex; flex-direction: column; gap: var(--s2-5); padding: var(--s1) var(--s2) var(--s2) var(--s1); }
+#soundlab .entries > *, #soundlab .cards > * { flex: none; }
+#soundlab :is(button, input) { scroll-margin: 6px; }
+#soundlab .entries button { scroll-margin-top: 34px; }
+#soundlab h3 { font-size: var(--large); color: var(--quiet); }
+#soundlab h4 { font-size: var(--small); color: var(--quiet); }
+#soundlab .entries .note { max-width: none; text-align: left; }
+#soundlab .bad { color: var(--worse); font-weight: 700; font-size: var(--normal); }
+#soundlab .bad:empty, #soundlab [hidden] { display: none; }
+
+#soundlab .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: var(--s1-5); }
+#soundlab .tiles button { --icon: 38px; display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: var(--s1) var(--s2); text-align: left; }
+#soundlab .tiles button > span:not(.mark) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#soundlab .tiles .sign { width: 26px; height: 26px; margin: 0 var(--s1-5); }
+#soundlab .tiles .mark .sign, #soundlab article .mark .sign { width: 17px; height: 17px; margin: 0; }
+#soundlab .tiles b { display: block; font-size: var(--normal); }
+#soundlab small { color: var(--quiet); font-size: var(--small); font-weight: 600; }
+#soundlab .tiles .runs { background: var(--worse-row); }
+
+/* Entries of a list: only a line between them */
+#soundlab article, #soundlab .changes, #soundlab aside section { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); background: var(--surface); }
+#soundlab .entries > :is(article, .changes) + :is(article, .changes), #soundlab aside section + section { margin-top: calc(-1 * var(--s2-5)); border-top: var(--thin) solid var(--line); }
+#soundlab article header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s0) var(--s2-5); }
+#soundlab article header b { font: 700 var(--large)/1.2 var(--display); }
+#soundlab article header small { margin-left: auto; font-size: var(--small); }
+#soundlab .row2, #soundlab .verdict { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1-5); }
+#soundlab .row4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s1); }
+#soundlab .row2 > :only-child { grid-column: 1 / -1; }
+#soundlab aside .row2 .named { white-space: normal; }
+#soundlab .row4 button { padding-inline: var(--s0); }
+
+/* Its filling shows the value, sideways it belongs to the finger */
+#soundlab .slide { display: flex; align-items: center; justify-content: space-between; gap: var(--s2-5); width: 100%; overflow: hidden; background: var(--well); touch-action: pan-y; cursor: pointer; font-variant-numeric: tabular-nums; }
+#soundlab .slide i { position: absolute; inset: 0; background: var(--line); transform: scaleX(0); transform-origin: left; }
+#soundlab .slide :is(span, b) { position: relative; pointer-events: none; }
+
+#soundlab .picked h3 { --icon: 40px; display: flex; align-items: center; gap: var(--s2-5); min-height: 40px; color: var(--text); font-size: var(--large); line-height: 1.2; }
+#soundlab .picked h3 .dim { font-size: var(--normal); font-weight: 500; }
+#soundlab .picked h3 .sign { width: 28px; height: 28px; margin: 0; }
+#soundlab input { width: 100%; min-width: 0; padding: var(--s1-5) var(--s2-5); border-radius: var(--corner); border: var(--thick) solid var(--ink); background: var(--well); color: var(--text); font: inherit; font-size: var(--large); user-select: text; }
+#soundlab .meter { position: relative; height: 14px; border-radius: var(--corner); background: var(--well); overflow: hidden; }
+#soundlab .meter i { position: absolute; inset: 0; background: var(--heal); transform: scaleX(0); transform-origin: left; }
+#soundlab .meter u { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: calc(-1 * var(--s0)); background: var(--text); }
+#soundlab .numbers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s2-5); font-size: var(--small); color: var(--quiet); font-variant-numeric: tabular-nums; }
+#soundlab .numbers b { color: var(--text); }
+
+.touch #soundlab :is(button, input) { min-height: 44px; }
+@media (max-width: 1500px) {
+  #soundlab > header { grid-template-columns: minmax(0, 1fr) auto; }
+  #soundlab nav { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+}
+/* Low: the headline goes, the way back stands next to the sections */
+@media (max-height: 520px) {
+  #soundlab { gap: var(--s1-5); }
+  #soundlab h2 { display: none; }
+  #soundlab > header { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--s1-5); }
+  #soundlab nav { grid-column: 1; grid-row: 1; gap: var(--s0); }
+  #soundlab > header button { padding: var(--s1) var(--s2); font-size: var(--small); }
+}
+/* Narrow: below each other, both scroll */
+@media (max-width: 620px) {
+  #soundlab { gap: var(--s2); }
+  #soundlab nav { gap: var(--s1); }
+  #soundlab nav button { flex: 1 1 auto; padding: var(--s1) var(--s1-5); font-size: var(--small); }
+  #soundlab .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
+  #soundlab .tiles button { --icon: 32px; gap: var(--s1-5); padding: var(--s1) var(--s1-5); }
+  #soundlab .tiles b { font-size: var(--small); }
+  #soundlab .both { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s2); }
+}
+/* The keyboard of a phone covers half of the window, see the names in fingers.css */
+.touch #soundlab input:focus { position: fixed; z-index: 9; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(420px, 100vw - 32px); height: 48px; background: var(--raised); }

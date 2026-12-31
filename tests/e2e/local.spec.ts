@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakePads, frames, go, press, shot, startLocal, state, stick } from './helpers';
+import { begin, beginByKey, fakePads, frames, go, press, shot, startLocal, state, stick } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -23,7 +23,7 @@ const mode = (page: Page) => expect.poll(async () => (await state(page)).mode);
 async function startWithKeyboard(page: Page): Promise<void> {
   await page.keyboard.press('Space', { delay: 60 });
   await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await mode(page).toBe('game');
   await frames(page); // the game has to see Enter released before the next key
 }
@@ -55,7 +55,7 @@ test('keyboard: join, start, move, shoot, strike, ability, pause', async ({ page
 test('walk backwards: WASD moves, arrows aim, space and V attack; nobody aims for the player', async ({ page }) => {
   await page.keyboard.press('Space', { delay: 60 });
   await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await mode(page).toBe('game');
   const before = (await state(page)).players[0];
   await page.keyboard.down('KeyA'); await page.keyboard.down('ArrowRight'); await page.keyboard.down('Space');
@@ -200,7 +200,7 @@ test('keyboard: the menu opens while a controller is missing', async ({ page }) 
   await press(page, 0, 0);
   await page.locator('#slots .slot').nth(1).click({ position: { x: 20, y: 20 } });
   await expect(page.locator('#slots .slot.on')).toHaveCount(2);
-  await page.keyboard.press('Enter', { delay: 60 });
+  await beginByKey(page);
   await mode(page).toBe('game');
   await page.evaluate(() => { (window as any).padCount = 0; });
   await frames(page);
@@ -234,9 +234,9 @@ test('names can be typed in the slot, are shown in the game and remembered', asy
   await name.click();
   await expect(page.locator('#slots .slot.on')).toHaveCount(1); // a click into the field is no request to join
   await page.keyboard.type('Q <b>x');
-  await press(page, 0, 0);
+  await begin(page, 0, 0);
   await mode(page).toBe('game'); // starting from the controller keeps what was typed
-  await expect(page.locator('#players .top b')).toHaveText('Q <b>x');
+  await expect(page.locator('#players .who')).toHaveText('Q <b>x');
   await openShop(page, 100);
   await expect(page.locator('#shopCols header b')).toHaveText('Q <b>x');
   await page.reload();
@@ -261,7 +261,7 @@ test('controller: the right stick aims, RT shoots', async ({ page }) => {
   await page.evaluate(() => { (window as any).padCount = 1; });
   await press(page, 0, 0);
   await expect(page.locator('#slots .slot.on')).toHaveCount(1);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   const before = (await state(page)).players[0];
   await page.evaluate(() => { const g = (window as any).pads[0]; g.axes = [-1, 0, 1, 0]; g.buttons[7].pressed = true; });
@@ -274,7 +274,7 @@ test('four controllers play at once and shop separately', async ({ page }) => {
   await page.evaluate(() => { (window as any).padCount = 4; });
   for (let i = 0; i < 4; i++) await press(page, i, 0);
   await expect(page.locator('#slots .slot.on')).toHaveCount(4);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   const a = await state(page);
   expect(a.players).toHaveLength(4);
@@ -375,7 +375,7 @@ test('defeat shows the result and allows a restart', async ({ page }) => {
   await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.hurtPlayer(s.players[0], 999, 0, 0); });
   await expect(page.locator('#overText')).toContainText('Overrun');
   await page.waitForTimeout(1000);
-  await page.keyboard.press('KeyJ', { delay: 60 });
+  await beginByKey(page, 'KeyJ');
   await mode(page).toBe('game');
   expect((await state(page)).players[0].hp).toBe(100);
 });
@@ -522,7 +522,7 @@ test('a controller that is not reported after a reload keeps its seat, the keybo
   await open(page);
   await page.evaluate(() => { (window as any).padCount = 1; });
   await press(page, 0, 0);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   await reload(page); // the fake starts without controllers again
   await mode(page).toBe('pause');

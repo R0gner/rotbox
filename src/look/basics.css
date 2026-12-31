@@ -1,0 +1,49 @@
+/*
+ * The basics of the look: every colour, size, space and line of the interface has its name here, and nothing else says a value of its own.
+ * What they are for is in docs/look.md, tests/unit/look.test.ts works out whether everything can be read.
+ */
+@font-face { font-family: Rowdies; src: url('./fonts/rowdies.woff2') format('woff2'); font-weight: 700; font-display: block; }
+@font-face { font-family: Gabarito; src: url('./fonts/gabarito.woff2') format('woff2'); font-weight: 400 900; font-display: block; }
+
+:root {
+  color-scheme: dark;
+  --display: Rowdies, "Arial Black", system-ui, sans-serif;
+  --plain: Gabarito, system-ui, "Segoe UI", Roboto, sans-serif;
+
+  /* Grounds, from the back to the front */
+  --ground: #17151c; --surface: #24212a; --raised: #322e3b; --well: #19171f;
+  /* ink: the outline of whatever is drawn, and what is written on a colour. line: between two entries. */
+  --ink: #110f15; --line: #45404f;
+  --text: #f5f0e6; --quiet: #bcb4aa;
+
+  /* Each of them means one thing. Coins and prices: */
+  --coin: #ffd043;
+  /* Better, or can be made better now: as text, as the ground of a row, as a button */
+  --better: #7ce994; --better-row: #1b4b2d; --better-fill: #58cc71; --better-edge: #2a7d43;
+  /* Worse, too expensive, given up */
+  --worse: #ff978c; --worse-row: #451e25;
+  /* Health, what is missing of it, and how much healing would bring */
+  --life: #e5443a; --life-gone: #141218; --heal: #55cf70;
+  /* A key or a button as it is on the controller */
+  --cap: #f4ece0; --cap-edge: #bfb3a0;
+  /* A button on the screen */
+  --button: #3b3745; --button-edge: #211e28;
+  /* Over the field: behind what has to be read at once, and towards its edges */
+  --veil: rgba(17, 15, 21, .72); --dusk: rgba(17, 15, 21, .55);
+  /* The stick under a thumb: the field has to be seen through it */
+  --glass: rgba(245, 240, 230, .07); --glass-line: rgba(245, 240, 230, .38);
+  /* A player: --c is their colour, see colors.ts, and --on-c is written on it. Where nobody in particular has selected something it is the colour of the text. */
+  --c: var(--text); --on-c: var(--ink);
+
+  /* Letters. small is the smallest there is: 13 px, on a phone and in a low window 12 */
+  --tiny: 12px; --small: 13px; --normal: 15px; --large: 18px; --title: 24px; --head: 34px; --huge: 60px;
+  /* Spaces, and what lies between two steps */
+  --s0: 2px; --s1: 4px; --s1-5: 6px; --s2: 8px; --s2-5: 10px; --s3: 12px; --s4: 16px; --s4-5: 20px; --s5: 24px;
+  /* Lines: between entries, around what is drawn, around what is selected */
+  --thin: 1px; --thick: 2px; --heavy: 3px;
+  --corner: 4px; --corner-large: 8px;
+  /* How somebody sees that a button is pressed */
+  --quick: 90ms; --pressed: translateY(2px);
+}
+@media (max-height: 800px) { :root { --small: 12px; --normal: 14px; --large: 16px; --title: 20px; --head: 26px; --huge: 44px; } }
+@media (prefers-reduced-motion: reduce) { :root { --quick: 0ms; --pressed: none; } }

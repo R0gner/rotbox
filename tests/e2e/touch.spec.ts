@@ -293,7 +293,7 @@ test('with four players the displays show who is weak, down or vanished', async 
   const { page } = await phone(browser, '/?seed=5', { width: 832, height: 384 });
   await team(page, {});
   const mate = (n: number) => page.locator('#players .far').nth(n), scale = (n: number) => mate(n).locator('.bar i').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).a);
-  await expect(page.locator('#players .pl:not(.far) .bar span')).toHaveText(/^\d+ \/ \d+$/);
+  await expect(page.locator('#players .pl:not(.far) .bar span')).toHaveText(/^\d+$/);
   await page.evaluate(() => {
     const s = (window as any).__ROTBOX__.sim, [, weak, down, gone] = s.players;
     s.step = () => {}; // nobody heals or acts meanwhile

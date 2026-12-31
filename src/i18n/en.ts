@@ -8,21 +8,20 @@ interface Described { name: string; desc: string }
 /** short: one sentence for the card of a character, at most 60 characters */
 interface Trait extends Described { short: string }
 interface Profile extends Described { plus: string[]; minus: string[] }
-/** reloading: shown while it happens, gauge: what is left, amount: what a full weapon holds */
-interface FeedText { reloading: string; gauge: (left: string, full: string) => string; amount: (full: string) => string }
+/** reloading: shown while it happens, amount: what a full weapon holds */
+interface FeedText { reloading: string; amount: (full: string) => string }
 
-const gauge = (left: string, full: string) => `${left}/${full}`;
 const feeds: Record<Feed, FeedText> = {
-  magazine: { reloading: 'Reloading', gauge, amount: (n) => `${n} rounds` },
-  shells: { reloading: 'Loading shells', gauge, amount: (n) => `${n} shells` },
-  rounds: { reloading: 'Loading rounds', gauge, amount: (n) => `${n} rounds` },
-  grenades: { reloading: 'Loading grenades', gauge, amount: (n) => `${n} grenades` },
-  tank: { reloading: 'Changing tank', gauge: (left, full) => `${left} / ${full} l`, amount: (n) => `${n} l` },
-  belt: { reloading: 'New belt', gauge, amount: (n) => `${n}-round belt` },
-  blades: { reloading: 'Drawing blades', gauge, amount: (n) => `${n} throws` },
-  bottles: { reloading: 'Getting bottles', gauge, amount: (n) => `${n} bottles` },
-  mana: { reloading: 'Gathering magic', gauge, amount: (n) => `${n} spells` },
-  traps: { reloading: 'Making a trap', gauge, amount: (n) => `${n} traps` },
+  magazine: { reloading: 'Reloading', amount: (n) => `${n} rounds` },
+  shells: { reloading: 'Loading shells', amount: (n) => `${n} shells` },
+  rounds: { reloading: 'Loading rounds', amount: (n) => `${n} rounds` },
+  grenades: { reloading: 'Loading grenades', amount: (n) => `${n} grenades` },
+  tank: { reloading: 'Changing tank', amount: (n) => `${n} l` },
+  belt: { reloading: 'New belt', amount: (n) => `${n}-round belt` },
+  blades: { reloading: 'Drawing blades', amount: (n) => `${n} throws` },
+  bottles: { reloading: 'Getting bottles', amount: (n) => `${n} bottles` },
+  mana: { reloading: 'Gathering magic', amount: (n) => `${n} spells` },
+  traps: { reloading: 'Making a trap', amount: (n) => `${n} traps` },
 };
 
 const nth = (n: number) => `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n] ?? 'th'}`;
@@ -644,7 +643,7 @@ export const en = {
     ready: 'Ready',
     waiting: 'Waiting for the others …',
     sold: 'Sold',
-    buy: 'Buy', poor: 'Not enough coins',
+    buy: 'Buy', poor: 'Not enough coins', short: (coins: string) => `${coins} short`,
     useless: 'No use to you',
     /** Next to the button that has to be held */
     hold: 'hold',
@@ -808,6 +807,19 @@ export const en = {
     title: 'Sound',
     music: 'Music', effects: 'Effects', all: 'Sound',
     credits: 'Music:',
+  },
+
+  /** The gallery: every part of the menus in every state, in all languages next to each other */
+  gallery: {
+    title: 'Parts of the look',
+    parts: {
+      button: 'Button', menu: 'Menu', key: 'Key', panel: 'Panel', owner: 'Head of a column', health: 'Health', offer: 'Line of a list', gear: 'Line of the gear', option: 'Card to choose', tag: 'Tag',
+      gauge: 'Bar', tabs: 'Pages', question: 'Question', notice: 'Notice', seat: 'Slot of a player', hud: 'Player in the HUD', table: 'Table of values', swap: 'Comparison',
+    },
+    states: {
+      normal: 'normal', selected: 'selected', pressed: 'pressed', held: 'held', go: 'goes on', off: 'not possible', poor: 'too expensive', locked: 'locked', open: 'can be upgraded', kept: 'kept for later', sold: 'sold', useless: 'no use',
+      goes: 'would make way', perfect: 'as good as it gets', full: 'full', ready: 'ready', front: 'front', details: 'details', taken: 'taken', free: 'free', bad: 'bad news', low: 'hardly any health', dead: 'down', far: 'somewhere else', better: 'better', worse: 'worse',
+    },
   },
 
   /** The sound lab: listening to the music and every effect, and judging them */

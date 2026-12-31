@@ -281,16 +281,16 @@ export const de: Messages = {
     },
   },
   feeds: {
-    magazine: { reloading: 'Lädt nach', gauge: (left, full) => `${left}/${full}`, amount: (n) => `${n} Schuss` },
-    shells: { reloading: 'Patronen laden', gauge: (left, full) => `${left}/${full}`, amount: (n) => `${n} Patronen` },
-    rounds: { reloading: 'Patronen einlegen', gauge: (left, full) => `${left}/${full}`, amount: (n) => `${n} Schuss` },
-    grenades: { reloading: 'Granaten laden', gauge: (left, full) => `${left}/${full}`, amount: (n) => `${n} Granaten` },
-    tank: { reloading: 'Tank wechseln', gauge: (left, full) => `${left} / ${full} l`, amount: (n) => `${n} l` },
-    belt: { reloading: 'Neuer Gurt', gauge: (left, full) => `${left}/${full}`, amount: (n) => `${n}er-Gurt` },
-    blades: { reloading: 'Klingen ziehen', gauge: (left, full) => `${left}/${full}`, amount: (n) => `${n} Würfe` },
-    bottles: { reloading: 'Flaschen holen', gauge: (left, full) => `${left}/${full}`, amount: (n) => `${n} Flaschen` },
-    mana: { reloading: 'Magie sammeln', gauge: (left, full) => `${left}/${full}`, amount: (n) => `${n} Zauber` },
-    traps: { reloading: 'Falle basteln', gauge: (left, full) => `${left}/${full}`, amount: (n) => `${n} Fallen` },
+    magazine: { reloading: 'Lädt nach', amount: (n) => `${n} Schuss` },
+    shells: { reloading: 'Patronen laden', amount: (n) => `${n} Patronen` },
+    rounds: { reloading: 'Patronen einlegen', amount: (n) => `${n} Schuss` },
+    grenades: { reloading: 'Granaten laden', amount: (n) => `${n} Granaten` },
+    tank: { reloading: 'Tank wechseln', amount: (n) => `${n} l` },
+    belt: { reloading: 'Neuer Gurt', amount: (n) => `${n}er-Gurt` },
+    blades: { reloading: 'Klingen ziehen', amount: (n) => `${n} Würfe` },
+    bottles: { reloading: 'Flaschen holen', amount: (n) => `${n} Flaschen` },
+    mana: { reloading: 'Magie sammeln', amount: (n) => `${n} Zauber` },
+    traps: { reloading: 'Falle basteln', amount: (n) => `${n} Fallen` },
   },
   actions: {
     up: 'Nach oben laufen', left: 'Nach links laufen', down: 'Nach unten laufen', right: 'Nach rechts laufen', aimUp: 'Nach oben zielen', aimLeft: 'Nach links zielen', aimDown: 'Nach unten zielen', aimRight: 'Nach rechts zielen',
@@ -559,7 +559,7 @@ export const de: Messages = {
     ready: 'Bereit',
     waiting: 'Warte auf die anderen …',
     sold: 'Gekauft',
-    buy: 'Kaufen', poor: 'Zu wenig Münzen',
+    buy: 'Kaufen', poor: 'Zu wenig Münzen', short: (coins) => `${coins} fehlen`,
     useless: 'Bringt dir nichts',
     hold: 'halten',
     groups: { weapon: 'Neue Waffe', item: 'Items', gear: 'Deine Ausrüstung' },
@@ -709,6 +709,18 @@ export const de: Messages = {
     title: 'Ton',
     music: 'Musik', effects: 'Effekte', all: 'Ton',
     credits: 'Musik:',
+  },
+
+  gallery: {
+    title: 'Bausteine',
+    parts: {
+      button: 'Knopf', menu: 'Menü', key: 'Taste', panel: 'Tafel', owner: 'Kopf einer Spalte', health: 'Leben', offer: 'Zeile einer Liste', gear: 'Zeile der Ausrüstung', option: 'Karte zur Wahl', tag: 'Merkwort',
+      gauge: 'Balken', tabs: 'Seiten', question: 'Frage', notice: 'Hinweis', seat: 'Platz eines Spielers', hud: 'Spieler im HUD', table: 'Tabelle mit Werten', swap: 'Vergleich',
+    },
+    states: {
+      normal: 'normal', selected: 'ausgewählt', pressed: 'gedrückt', held: 'gehalten', go: 'geht weiter', off: 'nicht möglich', poor: 'zu teuer', locked: 'gesperrt', open: 'kann besser werden', kept: 'für später behalten', sold: 'verkauft', useless: 'nutzlos',
+      goes: 'würde Platz machen', perfect: 'besser geht es nicht', full: 'voll', ready: 'bereit', front: 'Vorderseite', details: 'Details', taken: 'besetzt', free: 'frei', bad: 'schlechte Nachricht', low: 'kaum noch Leben', dead: 'am Boden', far: 'woanders', better: 'besser', worse: 'schlechter',
+    },
   },
 
   soundlab: {

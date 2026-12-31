@@ -94,7 +94,7 @@ test('switch the device in the menu and back, the name goes along', async ({ pag
   await tap(page, 'ArrowRight');
   await expect(cursor(page)).toHaveText('Play with: Controller 1');
   await expect(page.locator('#players .cell kbd')).toHaveText(['RT', 'LT', 'LB', 'RB']);
-  await expect(page.locator('#players .top b')).toHaveText('Max');
+  await expect(page.locator('#players .who')).toHaveText('Max');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rotbox.run')!).devices)).toEqual(['pad0']);
   // Until the menu is closed both devices work
   await press(page, 0, RIGHT);

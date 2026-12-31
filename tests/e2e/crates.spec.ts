@@ -31,7 +31,7 @@ test('a weapon out of a crate: in the panel with what is left, fired by both but
   // One that is known, and nearly used up
   await page.evaluate(() => { const p = (window as any).__ROTBOX__.sim.players[0]; for (const w of p.weapons) w.id = 'chicken'; p.ammo[0] = 2; });
   await expect(name).toHaveText('Rubber Chicken');
-  await expect(left).toHaveText('2/14');
+  await expect(left).toHaveText('2');
   await expect(first).toHaveClass(/scarce/);
   await shot(page, 'crate-weapon');
   // The key of the second weapon does the same
@@ -39,7 +39,7 @@ test('a weapon out of a crate: in the panel with what is left, fired by both but
   await expect(cells).not.toHaveClass(/found/);
   await page.keyboard.up('KeyK');
   await expect(name).toHaveText('Pistol');
-  await expect(left).toHaveText('9/12');
+  await expect(left).toHaveText('9');
   await expect(cells.locator('.cell:visible')).toHaveCount(4);
 });
 

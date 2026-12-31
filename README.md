@@ -160,13 +160,13 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 | `server/` | Game server, the room with its players, pauses and bots for whoever is away |
 | `src/i18n/` | Texts. To add a language, copy `en.ts`, translate it and register it in `index.ts`. |
 | `src/input.ts` | Controllers, keyboard and mouse |
-| `src/phone.css`, `src/phone.ts` | Menus for fingers: sizes and layouts under `body.touch`, fullscreen, sharing. The PNG icons for home screens come from `node tools/icons/app.mjs`. |
+| `src/look/fingers.css`, `src/phone.ts` | Menus for fingers: sizes and layouts under `body.touch`, fullscreen, sharing. The PNG icons for home screens come from `node tools/icons/app.mjs`. |
 | `src/focus.ts`, `src/osk.ts`, `src/padmenu.ts` | Menus with a controller: moving the selection, typing, explanations, the panels of the lab |
 | `src/audio.ts`, `src/mixer.ts` | What is heard when, and the volumes |
 | `src/sounds.ts`, `src/synth.ts`, `src/voices.ts` | The effects, all synthesized: what everything sounds like, the building blocks, and the playback with the level plan. Sounds of characters are in `src/render/looks/`. |
 | `src/effectfiles.ts`, `src/effects/`, `src/effectprint.ts`, `tools/effects/` | The same effects as finished files, so that nothing is computed while playing: loading them, what a game needs of them, the files with their list, the fingerprint that ties each to its code, and `npm run effects`, which makes them |
 | `src/music.ts`, `src/music/` | The music: which track plays when, loops and crossfades, and the pieces that take turns in the menu. `tools/music/build.sh` exchanges tracks, authors are in [docs/credits.md](docs/credits.md) |
-| `src/ui.ts`, `src/shop.ts` | Lobby, HUD, menus, and the shop: what an offer says is in `src/offers.ts`, the gear and the question before a weapon is replaced in `src/gear.ts` |
+| `src/ui.ts`, `src/shop.ts` | Lobby, HUD, menus, and the shop: what an offer says is in `src/offers.ts`, the gear and the question before a weapon is replaced in `src/gear.ts`. `src/behind.ts` lets the HUD fade, `src/keycaps.ts` says when it shows keys |
 | `src/statinfo.ts` | Explains stats, weapons and abilities in concrete numbers, with the formulas of the game |
 | `src/catalogue.ts` | The catalog: everything in `content.ts` as one long list |
 | `src/values.ts`, `src/measure.ts` | The values of weapons and abilities for shop, showcase and catalog. What is not written down in `content.ts` is tried out in a small simulation. |

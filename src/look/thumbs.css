@@ -1,0 +1,64 @@
+/* Playing with the fingers: the controls on the field, small displays at the top, and the screen that arranges the controls. Places and sizes come from src/touchlayout.ts. */
+#thumbs { position: fixed; inset: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#thumbs[hidden], #thumbs [hidden] { display: none !important; }
+/* The panels of the lab are open: only the two buttons at the top are left */
+.panels #thumbs { pointer-events: none; }
+.panels #thumbs > :not(.tools) { display: none; }
+
+:is(#thumbs, #arrange) .thumb, :is(#thumbs, #arrange) .stick { position: absolute; border-radius: 50%; padding: 0; color: var(--text); }
+:is(#thumbs, #arrange) .thumb { display: flex; align-items: center; justify-content: center; border: var(--thick) solid var(--ink); background: var(--surface); }
+:is(#thumbs, #arrange) .thumb em { display: flex; align-items: center; justify-content: center; width: 62%; height: 62%; --icon: 100%; pointer-events: none; }
+:is(#thumbs, #arrange) .thumb .sign { width: 74%; height: 74%; margin: 0; }
+#thumbs .thumb, #thumbs .stick { opacity: var(--see, .8); }
+#thumbs .thumb.down { opacity: 1; border-color: var(--text); }
+#thumbs .thumb.act { background: var(--c); }
+#thumbs .thumb.idle { opacity: calc(var(--see, .8) * .5); }
+#thumbs .thumb > * { pointer-events: none; }
+/* Dark for as long as it recharges or reloads, running out clockwise */
+:is(#thumbs, #arrange) .thumb .cd { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent calc((1 - var(--left, 0)) * 360deg), var(--veil) 0); }
+:is(#thumbs, #arrange) .thumb:not(.waits) .cd { display: none; }
+:is(#thumbs, #arrange) .thumb .secs { position: absolute; font-size: var(--title); font-weight: 700; text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink); }
+:is(#thumbs, #arrange) .thumb .count { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 0 var(--s1-5); border-radius: var(--corner); background: var(--ink); font-size: var(--small); line-height: 16px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:is(#thumbs, #arrange) .thumb .count:empty { display: none; }
+:is(#thumbs, #arrange) .thumb.scarce .count { background: var(--worse-row); color: var(--worse); }
+:is(#thumbs, #arrange) .thumb .mend { --icon: 15px; position: absolute; top: -6px; left: -4px; display: flex; align-items: center; gap: var(--s0); padding: var(--thin) var(--s1); border-radius: var(--corner); background: var(--ink); font-size: var(--small); color: var(--text); }
+:is(#thumbs, #arrange) .thumb .mend i { font-style: normal; }
+:is(#thumbs, #arrange) .thumb .mend:not(.ready) .icon { opacity: .4; filter: grayscale(1); }
+:is(#thumbs, #arrange) .thumb .mend.ready { background: var(--better-fill); }
+/* Experience, just above the number of shots */
+#thumbs .thumb .xp { position: absolute; left: 27%; right: 27%; bottom: 15px; height: 4px; border-radius: var(--corner); background: var(--ink); overflow: hidden; }
+#thumbs .thumb .xp::before { content: ''; position: absolute; inset: 0; background: var(--quiet); transform: scaleX(var(--far, 0)); transform-origin: left; } #thumbs .thumb .xp.full::before { background: var(--better); }
+/* Where the finger aims, at the rim of its button */
+:is(#thumbs, #arrange) .thumb .dir { position: absolute; inset: -11px; display: none; transform: rotate(var(--turn, 0rad)); }
+:is(#thumbs, #arrange) .thumb.aims .dir { display: block; }
+:is(#thumbs, #arrange) .thumb .dir::after { content: ""; position: absolute; right: 0; top: 50%; width: 9px; height: 26px; margin-top: calc(-1 * var(--s3)); border-radius: var(--corner); background: var(--text); }
+
+:is(#thumbs, #arrange) .stick { border: var(--thick) solid var(--glass-line); background: var(--glass); pointer-events: none; }
+:is(#thumbs, #arrange) .stick i { position: absolute; left: 28%; top: 28%; width: 44%; height: 44%; border-radius: 50%; background: var(--glass-line); }
+:is(#thumbs, #arrange) .stick:not(.down) { border-style: dashed; }
+
+/* Above the panels of the lab */
+#thumbs .tools { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px); display: flex; gap: var(--s2); }
+#thumbs .tools button { width: 46px; height: 46px; border: var(--thick) solid var(--ink); border-radius: var(--corner-large); background: var(--surface); font-size: var(--title); pointer-events: auto; touch-action: none; }
+#thumbs .tools button.on { background: var(--c); color: var(--on-c); }
+#thumbs:not(.lab) [data-do=panels] { display: none; }
+
+/* Held upright: says so for a while, and never gets in the way */
+#thumbs .turn { display: none; position: absolute; top: calc(env(safe-area-inset-top) + 128px); left: 12px; right: 12px; text-align: center; font-size: var(--normal); font-weight: 700; color: var(--text); pointer-events: none; animation: turn 9s forwards; }
+@media (orientation: portrait) and (max-width: 700px) { #thumbs .turn { display: block; } }
+@keyframes turn { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── The screen that arranges them ── */
+#arrange .field { position: absolute; inset: 0; max-width: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); touch-action: none; }
+#arrange .field button { touch-action: none; cursor: grab; pointer-events: auto; }
+#arrange .field em { pointer-events: none; }
+#arrange .field .stick em { display: contents; }
+#arrange .field .on { border-color: var(--text); border-style: solid; background: var(--button); }
+#arrange .cur { outline: var(--heavy) solid var(--text); outline-offset: 3px; }
+#arrange .bar { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--s1-5); width: min(300px, calc(100vw - 16px)); height: auto; overflow: visible; padding: var(--s2); border-radius: var(--corner-large); background: var(--surface); border: var(--thick) solid var(--ink); text-align: center; font-size: var(--small); }
+#arrange .bar.low { top: auto; bottom: max(8px, env(safe-area-inset-bottom)); }
+#arrange .bar b { color: var(--text); }
+#arrange .bar div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1-5); width: 100%; }
+#arrange .bar button { min-height: 44px; padding: var(--s1) var(--s2); border-radius: var(--corner); border: var(--thick) solid var(--ink); background: var(--button); font-weight: 700; }
+/* What the buttons of a controller do stands at the bottom, between the thumbs */
+#arrange .guide { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); max-width: 30vw; pointer-events: none; }

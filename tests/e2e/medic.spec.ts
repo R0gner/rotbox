@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, joinOnline, press, shot, state } from './helpers';
+import { begin, createOnline, fakePads, frames, joinOnline, press, shot, state } from './helpers';
 
 /** The defibrillator as it is played: pressed it shocks, held next to somebody who is down it revives. Both recharge separately. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -32,7 +32,7 @@ test('controller: X shocks, held next to a friend who is down it revives, and th
   await page.goto('/?seed=5');
   await expect(page.locator('body')).toHaveClass(/loaded/);
   await press(page, 0, 0);
-  await press(page, 0, 9);
+  await begin(page);
   await mode(page).toBe('game');
   await calm(page);
   await page.evaluate(() => { (window as any).pads[0].axes[2] = 1; });

@@ -52,7 +52,7 @@ const made = new Map<string, string>();
 
 /**
  * The icon of a thing as HTML, because all menus are built from strings. The style decides about the size: --icon, see
- * style.css. tier: the level of a weapon or an ability, or its rung. It is decoration for screen readers, so its name has to stand next to it.
+ * page.css. tier: the level of a weapon or an ability, or its rung. It is decoration for screen readers, so its name has to stand next to it.
  */
 export function icon<K extends IconKind>(kind: K, id: Ids[K], tier = 1): string {
   const name = `${kind}-${id}`, asked = `${name} ${tier}`;

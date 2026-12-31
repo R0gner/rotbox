@@ -9,7 +9,7 @@ import { icon } from './icons';
 import { statTotal } from './info';
 import { factLines } from './facts';
 import { chosenForms, formIcon, formName, levelName, lineOf, purposeWord, whatIsNew } from './levelwords';
-import { coins, num, roman, sign } from './markup';
+import { coins, num, priceFor, roman, sign } from './markup';
 import { fightKnown, type Wanted } from './measure';
 import { catches, coloured, effectsOf, glanceOf, statSign, type Glimpse } from './omentext';
 import { helps } from './sim/benefit';
@@ -129,17 +129,18 @@ export const healed = (p: Player): readonly [now: number, next: number] => [Math
 function weaponChips(sim: Sim, o: WeaponOffer, p: Player): Chip[] {
   const d = deal(o, p, null), { old, next } = d, form = formName(next.id, rungOf(next)), goes: Chip = { text: t.shop.instead(levelName(old.id, old.tier)), mood: 'goes' };
   const said = !comparable(old, next) ? shieldWords(old, next) : known(fightsOfDeal(d, p)) ? weaponWords(old, next, other(d, p), p.stats, shareOf(sim, p)) : [{ text: PENDING, mood: '' as const }];
-  return [goes, ...said.map(({ text, mood }): Chip => ({ text, mood: mood || 'dim' })), ...(form ? [{ text: `${form} ${purposeWord(next.id, rungOf(next))}`, mood: 'form' } as const] : [])];
+  // What gets better first: where there is no room for all of it, what makes way is what can be left out
+  return [...said.map(({ text, mood }): Chip => ({ text, mood: mood || 'dim' })), ...(form ? [{ text: `${form} ${purposeWord(next.id, rungOf(next))}`, mood: 'form' } as const] : []), goes];
 }
 /** About as wide as a half is in pixels, in full or in single words. n: with how many of its words */
 const wide = (all: readonly Glimpse[], lead = '', n = all.length, letter = 7.5) => all.reduce((sum, x, i) => sum + (i < n ? x.text.length * letter : 0) + (x.more ? 28 : 21), lead ? (lead.length + 2) * letter : 0);
-/** In how narrow a line a half still has all of its words, see .fit in style.css. In a narrower one its first word stays. */
+/** In how narrow a line a half still has all of its words, see .fit in shop.css. In a narrower one its first word stays. */
 const FITS = [155, 175, 200] as const;
 /** One row for both halves, where that is all there is */
 const ROW = 146;
 /**
  * What an item does for me and what it costs, each half in its own colour: nobody must miss the catch. The numbers are in the details.
- * It is there in full and in single words, style.css shows what there is room for, and only the pictures where not even the words fit.
+ * It is there in full and in single words, shop.css shows what there is room for, and only the pictures where not even the words fit.
  */
 function itemHtml(sim: Sim, id: ItemId): string {
   const { brief, ...full } = glanceOf(id, words(!!sim.arena), sim.wave, sim.players.filter((p) => !p.gone).length < 2);
@@ -172,10 +173,10 @@ function cardOf(sim: Sim, o: Offer, p: Player): Card {
 function priceOf(sim: Sim, o: Offer, p: Player, poor: boolean): string {
   if (o.sold) return t.shop.sold;
   if (!allowed(sim, p, o)) return reason(p, o);
-  return poor ? t.shop.poor : coins(o.price);
+  return poor ? t.shop.poor : priceFor(o.price, p.money);
 }
 /** Its state as classes */
-const stateOf = (sim: Sim, o: Offer, p: Player) => [o.sold && 'sold', !o.sold && !allowed(sim, p, o) && 'useless', !o.sold && o.price > p.money && 'poor', o.locked && 'locked'].filter(Boolean).join(' ');
+const stateOf = (sim: Sim, o: Offer, p: Player) => [o.sold && 'sold', !o.sold && !allowed(sim, p, o) && 'useless', !o.sold && allowed(sim, p, o) && o.price > p.money && 'poor', o.locked && 'locked'].filter(Boolean).join(' ');
 const chipHtml = ({ text, mood }: Chip) => `<span><i class="${mood}">${text}</i></span>`;
 
 /** At the end of the line, for the mouse and for fingers. Its room is always there. Whoever waits only sees what is locked. */
@@ -185,10 +186,10 @@ function lockHtml(o: Offer, p: Player, row: number): string {
   return `<button tabindex="-1" class="${look}" data-lock="${row}" data-pad="lock" aria-label="${o.locked ? t.shop.unlock : t.shop.lock}">${picture}</button>`;
 }
 
-/** One offer in the overview. Whatever it is, it is as high as all others, see .offer in style.css */
+/** One offer in the overview. Whatever it is, it is as high as all others, see .offer in shop.css */
 export function offerLine(sim: Sim, o: Offer, p: Player, row: number, poor: boolean): string {
   const c = cardOf(sim, o, p);
-  return `<div class="row offer r${c.rarity} ${stateOf(sim, o, p)}" data-row="${row}"><em>${c.picture}</em><div class="what"><b>${c.name}</b><small${o.kind === 'item' && !p.items[o.id] ? ' class="first"' : ''}><span>${c.short}</span><span class="brief">${c.brief}</span></small><strong>${priceOf(sim, o, p, poor)}</strong>${wordsOf(sim, o, p)}</div>${lockHtml(o, p, row)}</div>`;
+  return `<div class="row entry offer r${c.rarity} ${stateOf(sim, o, p)}" data-row="${row}"><em>${c.picture}</em><div class="what"><b>${c.name}</b><small${o.kind === 'item' && !p.items[o.id] ? ' class="first"' : ''}><span>${c.short}</span><span class="brief">${c.brief}</span></small><strong class="price">${priceOf(sim, o, p, poor)}</strong>${wordsOf(sim, o, p)}</div>${lockHtml(o, p, row)}</div>`;
 }
 
 // ── The page ───────────────────────────────────────────────────────
@@ -217,7 +218,7 @@ export function newsOf(sim: Sim, id: WeaponId | AbilityId, tier: number, long = 
 }
 /** The first lines of every page: picture, name, what it is and what it costs. more: at its end */
 export const thing = (c: { picture: string; name: string; tag: string; desc: string }, look: string, price: string, more = '') =>
-  `<div class="thing ${look}"><em>${c.picture}</em><div><strong>${price}</strong><b>${c.name}</b><small>${c.tag}</small><p>${c.desc}</p></div>${more}</div>`;
+  `<div class="thing ${look}"><em>${c.picture}</em><div><strong class="price">${price}</strong><b>${c.name}</b><small>${c.tag}</small><p>${c.desc}</p></div>${more}</div>`;
 
 function weaponPage(sim: Sim, o: WeaponOffer, p: Player, slot: Slot | null): string {
   const through = shareOf(sim, p), d = deal(o, p, slot), { id } = o, tier = rungOf(o);
@@ -239,14 +240,20 @@ function itemPage(sim: Sim, o: Offer & { kind: 'item' }, p: Player): string {
   const sum = arena || item(id).next ? '' : known(fightsOf(o, p, 0)) ? itemSummary(id, p) : PENDING;
   return `${section(t.shop.changes, table(itemLines(sim, id, p)))}${sum && section(t.shop.compare.overall, `<p>${sum}</p>`)}${arena ? '' : section(t.shop.waves, notes(catches(id, sim.wave)))}`;
 }
+/** Everything about one offer but its name and price */
+export const exactOffer = (sim: Sim, o: Offer, p: Player, slot: Slot | null): string => (o.kind === 'item' ? itemPage(sim, o, p) : weaponPage(sim, o, p, slot));
 /** Everything about one offer. It scrolls where it is longer than its room. */
 export function offerPage(sim: Sim, o: Offer, p: Player, slot: Slot | null, poor: boolean, row = 0): string {
   const c = cardOf(sim, o, p);
-  return `${thing(c, `r${c.rarity} ${stateOf(sim, o, p)}`, priceOf(sim, o, p, poor), lockHtml(o, p, row))}${o.kind === 'item' ? itemPage(sim, o, p) : weaponPage(sim, o, p, slot)}`;
+  return `${thing(c, `r${c.rarity} ${stateOf(sim, o, p)}`, priceOf(sim, o, p, poor), lockHtml(o, p, row))}${exactOffer(sim, o, p, slot)}`;
+}
+/** What first aid does right now */
+export function exactHeal(p: Player): string {
+  const [now, next] = healed(p);
+  return next > now ? table([{ label: t.shop.medkit.tag, now: num(now, 0), next: num(next, 0), by: `+${num(next - now, 0)}`, mood: 'pos' }]) : `<p>${t.shop.fullHealth}</p>`;
 }
 /** The same for first aid, which is always there */
 export function healPage(sim: Sim, p: Player): string {
   const share = medkitShare(p.char), { name, tag, desc } = t.shop.medkit, [now, next] = healed(p), hurt = next > now;
-  const line: Line = { label: tag, now: num(now, 0), next: num(next, 0), by: hurt ? `+${num(next - now, 0)}` : '', mood: hurt ? 'pos' : '' };
-  return `${thing({ picture: icon('thing', 'medkit'), name, tag, desc: share < MEDKIT_HEAL ? t.shop.medkitWeak(num(share * 100)) : desc }, '', hurt ? coins(sim.medkitPrice(p)) : t.shop.fullHealth)}${hurt ? table([line]) : ''}`;
+  return `${thing({ picture: icon('thing', 'medkit'), name, tag, desc: share < MEDKIT_HEAL ? t.shop.medkitWeak(num(share * 100)) : desc }, '', hurt ? coins(sim.medkitPrice(p)) : t.shop.fullHealth)}${hurt ? exactHeal(p) : ''}`;
 }

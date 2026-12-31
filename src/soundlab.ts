@@ -2,7 +2,7 @@
  * The sound lab: listening to every track and every effect the way the game plays them, and judging them. While it is
  * open the game is silent. Which effects there are is worked out in soundlablist.ts, the fight comes from soundlabfight.ts.
  */
-import './soundlab.css';
+import './look/soundlab.css';
 import type { Sound } from './audio';
 import { Focus, SCROLLERS, direction, isShown } from './focus';
 import { t } from './i18n';

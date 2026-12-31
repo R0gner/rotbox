@@ -37,8 +37,8 @@ async function check(page: Page, name: string, least: number): Promise<void> {
       const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out: DOMRect[] = [];
       while (walk.nextNode()) {
         const parent = walk.currentNode.parentElement!, range = document.createRange();
-        // The time left and the stock of an ability are meant to lie on its picture
-        if (!walk.currentNode.textContent!.trim() || parent.matches('.left') || !parent.checkVisibility({ visibilityProperty: true })) continue;
+        // The time left, the stock of an ability and the ammunition are meant to lie on its picture
+        if (!walk.currentNode.textContent!.trim() || parent.closest('.left, .ammo') || !parent.checkVisibility({ visibilityProperty: true })) continue;
         range.selectNodeContents(walk.currentNode);
         const clip = getComputedStyle(parent).overflowX === 'visible' ? null : parent.getBoundingClientRect();
         for (const r of range.getClientRects()) out.push(clip ? new DOMRect(r.x, r.y, Math.min(r.right, clip.right) - r.x, r.height) : r);
@@ -99,7 +99,7 @@ for (const lang of ['en', 'de'] as const) {
     await check(page, 'setup', 12);
     // Every character once
     for (let i = 0; i < 13; i++) { await page.locator('#slots .slot').first().locator('[data-step="1"]').click(); await check(page, `character-${i}`, 12); }
-    await expect(page.locator('#slots .slot').nth(1).locator('kbd svg').last()).toBeVisible();
+    await expect(page.locator('#setup .guide kbd svg').first()).toBeVisible();
 
     await page.locator('#slots .add').first().click();
     await press(page, 0, 12); await press(page, 0, 12);
@@ -178,7 +178,7 @@ for (const lang of ['en', 'de'] as const) {
     await expect(page.locator('.swap')).toBeVisible();
     await check(page, 'shop-swap', offers);
     await press(page, 0, 1); await press(page, 0, 15); await press(page, 0, 11);
-    await expect(page.locator('.about')).toHaveCount(1);
+    await expect(page.locator('.col').first().locator('.about')).toHaveCount(1);
     await check(page, 'shop-gear', offers);
     await press(page, 0, 11); await press(page, 0, 1);
     for (const name of ['stats', 'round']) {
@@ -189,7 +189,7 @@ for (const lang of ['en', 'de'] as const) {
     await mode(page).toBe('game');
     await page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; for (const p of s.players) s.hurtPlayer(p, 9999, 0, 0); });
     await mode(page).toBe('over');
-    await check(page, 'over', 8);
+    await check(page, 'over', 2); // the blocks of the players make room for the result
   });
 
   test(`no emojis in the catalogue, the lab and online, all pictures load (${lang})`, async ({ page }) => {
