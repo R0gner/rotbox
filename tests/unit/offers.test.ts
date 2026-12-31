@@ -102,9 +102,9 @@ describe('An offer in the shop', () => {
     const check = (sim: InstanceType<typeof Sim>, p: Player, o: Offer, what: string) => {
       for (const w of fightsOf(o, p, 0)) weaponFight(...w);
       const before = offerPage(sim, o, p, 0, false), next = new Map(values(before.split('</section>')[0]!).map((v) => [v.label, v.next]));
-      const title = before.match(/<div><strong>.*?<\/strong><b>(.*?)<\/b>/)![1];
+      const title = before.match(/<div><strong class="price">.*?<\/strong><b>(.*?)<\/b>/)![1];
       const after = offerPage(sim, buy(sim, p, o), p, 0, false);
-      expect(after.match(/<div><strong>.*?<\/strong><b>(.*?)<\/b>/)![1], what).toBe(title);
+      expect(after.match(/<div><strong class="price">.*?<\/strong><b>(.*?)<\/b>/)![1], what).toBe(title);
       expect(after, what).toContain(t.shop.sold);
       const own = values(after.split('</section>')[0]!);
       expect(own.length, what).toBeGreaterThan(0);
@@ -191,7 +191,7 @@ describe('What stands next to the offers', () => {
     expect(line()).toContain(`data-lock="3" data-pad="lock" aria-label="${t.shop.lock}"`);
     o.locked = true;
     expect(line()).toContain(t.shop.unlock);
-    expect(line()).toMatch(/class="row offer r\d [^"]*locked"/);
+    expect(line()).toMatch(/class="row entry offer r\d [^"]*locked"/);
     p.ready = true;
     expect(lockable(p, o)).toBe(false);
     expect(line()).toContain('<span class="lock on"><svg');
@@ -218,8 +218,9 @@ describe('The own gear', () => {
       expect(first()).toContain(`${G.level('II')}: ${form.name} * ${t.purposes.one} ${form.line} ${G.level('II')}: ${other.name} * ${t.purposes.safe} ${other.line}`);
       expect(refuses(sim, p, gearAt(p, 0))).toBe(G.locked);
       p.weapons[0].xp = LEARN.needs[1]!;
-      // The price of both once more by itself, for a panel that has no room for it in the buttons
-      expect(first()).toContain(`${G.unlocked('II')} ${levelPrice(sim, gearAt(p, 0))}* ${form.name} * ${t.purposes.one} ${form.line} ${other.name} * ${t.purposes.safe} ${other.line} * ${form.name} ${levelPrice(sim, gearAt(p, 0))}* * ${other.name} ${levelPrice(sim, gearAt(p, 0))}*`);
+      // One price for both, next to the level it is for
+      expect(first()).toContain(`II ${levelPrice(sim, gearAt(p, 0))}*`);
+      expect(first()).toContain(`${G.unlocked('II')} ${form.name} * ${t.purposes.one} ${form.line} ${other.name} * ${t.purposes.safe} ${other.line}`);
       expect(refuses(sim, p, gearAt(p, 0))).toBe('');
       p.money = 1;
       expect(refuses(sim, p, gearAt(p, 0))).toBe(t.shop.poor);
@@ -232,7 +233,7 @@ describe('The own gear', () => {
 
   it('marks the weapon that would make way, and only that one', () => {
     const { sim, p } = shop(), panel = gearPanel(sim, p, 1, null);
-    expect(panel.map((x) => /class="held[^"]* goes"/.test(x))).toEqual([false, false, true, false, false, false]);
+    expect(panel.map((x) => /class="entry held[^"]* goes"/.test(x))).toEqual([false, false, true, false, false, false]);
     expect(text(panel[2]!)).toContain(t.shop.gear.goes);
   });
 
@@ -266,7 +267,8 @@ describe('The own gear', () => {
   it('has room for two things that the next level can be, at the same price', () => {
     const { sim } = shop(), p = learnt(sim, LEARN.needs[1]!), step = (name: string) => ({ rung: 2, picture: '<img>', name, line: `${name} does this.`, price: 20 }), two = [step('One'), step('Two')];
     const small = tile(sim, p, 0, false, false, two);
-    expect(small.match(/class="up"/g)).toHaveLength(2);
+    expect(small.match(/class="new"/g)).toHaveLength(2);
+    expect(small.match(/class="price cost"/g)).toHaveLength(1);
     expect(text(small)).toContain('One does this.');
   });
 

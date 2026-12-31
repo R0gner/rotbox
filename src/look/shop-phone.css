@@ -50,8 +50,8 @@
   .touch #shop .col:only-child > .page { grid-area: 1 / 1 / 6 / 2; }
   .touch #shop .col:only-child > .arsenal { grid-area: 5 / 1; align-items: stretch; flex-wrap: nowrap; }
   .touch #shop .col:only-child .arsenal :is(.held, .stash, .stash button) { height: auto; } .touch #shop .col:only-child .held { flex: 0 1 76px; } .touch #shop .col:only-child .stash { flex: 1 1 0; min-width: 44px; }
-  .touch #shop .col:only-child > .page.offers { grid-row: 1 / 5; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(44px, 72px); align-content: start; margin-bottom: var(--strip); } .touch #shop .offers h4 { display: none; }
-  .touch #shop .col:only-child .offer { --pic: 44px; height: auto; } .touch #shop .col:only-child .offer small:not(:has(.brief)), .touch #shop .offer small > span:first-child { display: none; }
+  .touch #shop .col:only-child > .page.offers { grid-row: 1 / 5; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(52px, 72px); align-content: start; margin-bottom: var(--strip); } .touch #shop .offers h4 { display: none; }
+  .touch #shop .col { --line-high: 52px; } .touch #shop .offer { --band: 20px; } .touch #shop .offer p { line-height: 15px; } .touch #shop .col:only-child .offer { --pic: 44px; height: auto; } .touch #shop .col:only-child .offer small:not(:has(.brief)), .touch #shop .offer small > span:first-child { display: none; }
   /* In the details one offer further is where the pages were */
   .touch #shop .col.detail:only-child > .tabs { display: none; } .touch #shop .col.detail:only-child > .steps { grid-area: 3 / 2; } .touch #shop .steps button { align-self: stretch; }
   .touch #shop:has(.col:only-child) #shopTitle { position: absolute; z-index: 1; top: var(--edge-t); right: calc(var(--edge-r) + 56px); width: calc(var(--side) - 56px); padding: 0; overflow: hidden; font-size: var(--normal); line-height: calc(var(--row) - 25px); white-space: nowrap; text-overflow: ellipsis; }
@@ -84,4 +84,4 @@
   .option { gap: 3px; padding: 5px 8px; line-height: 1.2; } .option > b { font-size: min(20px, 11cqi); } .which { order: -1; display: flex; align-items: center; gap: 10px; margin: 0 0 6px; } .which > div { flex: 1; margin: 0; }
   .two > div { --icon: 30px; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 0 8px; text-align: left; } .two em { grid-row: 1 / 4; } .two > div small:not(.note) { display: none; }
 }
-@media (max-height: 350px) { .touch .forms-two canvas { aspect-ratio: 3.4; } .touch .forms-two.exact .option { gap: 1px; padding: 3px 8px; font-size: 12px; } .touch .forms-two.exact .option > b { font-size: 15px; } .touch .forms-two .pairs { line-height: 1.15; row-gap: 0; } }
+@media (max-height: 350px) { .touch .forms-two canvas { aspect-ratio: 3.4; } .touch .forms-two.exact .option { gap: 1px; padding: 3px 8px; font-size: var(--tiny); } .touch .forms-two.exact .option > b { font-size: var(--normal); } .touch .forms-two .pairs { line-height: 1.15; row-gap: 0; } }

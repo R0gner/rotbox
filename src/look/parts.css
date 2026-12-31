@@ -64,7 +64,7 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .entry.cur::after { content: ''; position: absolute; inset: 0; border: var(--heavy) solid var(--c); pointer-events: none; }
 .entry.cur > em { background: var(--c); }
 .entry.cur :is(b, .what small) { color: var(--on-c); }
-.entry.cur .price { padding: 0 6px; border-radius: var(--corner); background: var(--ink); }
+.entry.cur .price { border-radius: var(--corner); background: var(--ink); }
 /* How rare it is: one to four marks below the picture */
 .entry[class*=" r"] > em { grid-template-rows: minmax(0, 1fr) 3px; padding-bottom: 3px; --icon: calc(var(--pic) - 11px); }
 .entry[class*=" r"] > em::after { content: ''; width: calc(var(--rare) * 8px - 3px); height: 3px; background: repeating-linear-gradient(90deg, var(--mark, var(--text)) 0 5px, transparent 5px 8px); }

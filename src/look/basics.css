@@ -32,7 +32,7 @@
   --on-c: var(--ink);
 
   /* Letters. small is the smallest there is: 13 px, on a phone and in a low window 12 */
-  --small: 13px; --normal: 15px; --large: 18px; --title: 24px; --head: 34px; --huge: 60px;
+  --tiny: 12px; --small: 13px; --normal: 15px; --large: 18px; --title: 24px; --head: 34px; --huge: 60px;
   /* Spaces */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
   /* Lines: between entries, around what is drawn, around what is selected */

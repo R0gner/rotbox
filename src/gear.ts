@@ -78,12 +78,12 @@ const priceTag = (sim: Sim, g: Gear, poor: boolean) => (poor ? t.shop.poor : coi
  */
 export function tile(sim: Sim, p: Player, place: Place, goes: boolean, poor: boolean, steps = stepsOf(sim, gearAt(p, place))): string {
   const g = gearAt(p, place), G = t.shop.gear, state = standing(sim, g), next = roman(g.tier + 1), lacks = short(sim, p, g), open = state === 'open';
-  const rung = rungOf(g), far = g.kind === 'weapon' ? progress(g) : 1, kind = g.kind === 'weapon' ? chosenForms(g.id, rung).join(' · ') || classOfWeapon(g.id) : seconds(abilityCooldown(g.id, g.tier, p.stats.cooldown));
-  const say = goes ? G.goes : sayOf(sim, p, place, g), look = ['entry held', g.kind, state, steps.length > 1 && 'fork', lacks && 'poor', poor && 'tried', goes && 'goes'].filter(Boolean).join(' ');
+  const rung = rungOf(g), bar = learns(sim, g), far = g.kind === 'weapon' ? progress(g) : 1, kind = g.kind === 'weapon' ? chosenForms(g.id, rung).join(' · ') || classOfWeapon(g.id) : seconds(abilityCooldown(g.id, g.tier, p.stats.cooldown));
+  const say = goes ? `${G.goes}${open || !bar ? '' : ` · ${sayOf(sim, p, place, g)}`}` : sayOf(sim, p, place, g), look = ['entry held', g.kind, state, steps.length > 1 && 'fork', lacks && 'poor', poor && 'tried', goes && 'goes'].filter(Boolean).join(' ');
   return `<button tabindex="-1" class="${look}" data-gear="${place}"><em>${formIcon(g.id, rung)}</em><span class="what"><b>${nameOf(g.id)}</b> <b class="tier">${roman(g.tier)}</b></span>`
     + `${open ? `<span class="rise">${icon('ui', 'up')}${next}</span><strong class="price cost">${priceTag(sim, g, poor)}</strong>` : ''}<span class="say">${say ? `<span class="kind">${kind} · </span>${say}` : kind}</span>`
-    + `${lacks ? `<span class="lacks">${coins(lacks)}<span class="word"> ${G.lacking}</span></span>` : ''}${learns(sim, g) && far < 1 ? `<span class="learn"><i style="width:${(far * 100).toFixed(0)}%"></i></span>` : ''}`
-    + `${g.kind === 'weapon' ? steps.map(({ rung: to, name, line }) => (line ? `<span class="new">${name ? `<b>${name}</b> ` : ''}${purposeWord(g.id, to)} ${line}</span>` : '')).join('') : ''}</button>`;
+    + `${lacks ? `<span class="lacks">${coins(lacks)}<span class="word"> ${G.lacking}</span></span>` : ''}${bar && far < 1 ? `<span class="learn"><i style="width:${(far * 100).toFixed(0)}%"></i></span>` : ''}`
+    + `${g.kind === 'weapon' ? steps.map(({ rung: to, name, line }) => (line ? `<span class="new">${name ? `<b>${open ? name : `${G.level(next)}: ${name}`}</b> ` : ''}${purposeWord(g.id, to)} ${line}</span>` : '')).join('') : ''}</button>`;
 }
 
 /** The passive and the items as pictures. Whatever is selected says its name where the buttons are, and everything in the details. */

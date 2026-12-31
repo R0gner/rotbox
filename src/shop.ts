@@ -495,7 +495,7 @@ export class Shop {
   private peek(sim: Sim, p: Player, v: View, e: HTMLElement, on: boolean, asks: boolean): void {
     const what = on ? `${place(v)} ${p.offers[v.row]?.id}` : '';
     this.put(e, on ? asks ? shopPage(sim, p, v) : [peekPage(sim, p, v)] : []);
-    e.className = `peek${asks ? ' about swap' : ' about'}`;
+    e.className = `peek${on ? asks ? ' about swap' : ' about' : ''}`;
     if (e.dataset.what !== what) { e.dataset.what = what; e.scrollTop = 0; }
     if (on) softEdge(e);
   }

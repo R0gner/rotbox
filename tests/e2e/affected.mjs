@@ -20,7 +20,9 @@ export const TABLE = [
   [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'visit', 'six', 'pads', 'autoplay']],
   [/^src\/result\.ts$/, ['lobby', 'visit']],
   [/^src\/look\/hud\.css$/, ['six', 'viewport', 'touch', 'icons', 'ammo', 'crates', 'medic', 'spoils', 'bosses', 'local', 'online', 'pads', 'pause', 'bots', 'levels']],
-  [/^src\/look\/shop\.css$/, ['six', 'shop', 'forms', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
+  [/^src\/look\/shop(-phone)?\.css$/, ['six', 'shop', 'forms', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
+  // Everything that is made of the parts
+  [/^src\/look\/(parts|basics)\.css$|^src\/look\/fonts\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'pause', 'menus', 'lobby']],
   [/^src\/many\.css$/, ['six', 'viewport', 'touch', 'shop', 'characters']],
   [/^src\/colors\.ts$/, ['six', 'visit', 'draws', 'shop', 'local']],
   [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'others', 'pause', 'menus', 'lobby']],
@@ -40,7 +42,7 @@ export const TABLE = [
 
   [/^src\/catalogue\./, ['catalogue', 'controller', 'phone', 'viewport', 'icons']],
   [/^src\/(showcase\/|labpanel\.ts$)/, ['lab', 'controller', 'phone', 'viewport', 'icons']],
-  [/^src\/(shop|offers|gear|compare|omentext|levelwords)\.ts$|^src\/gear\.css$/, ['six', 'shop', 'forms', 'ammo', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
+  [/^src\/(shop|offers|gear|compare|omentext|levelwords)\.ts$/, ['six', 'shop', 'forms', 'ammo', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
   [/^src\/(info|infobox|statinfo|values|measure|words)\.ts$/, ['info', 'shop', 'catalogue', 'lab', 'controller', 'phone', 'viewport', 'icons', 'characters']],
 
   [/^src\/card\.ts$/, ['six', 'characters', 'controller', 'info', 'bots', 'phone', 'viewport', 'icons']],

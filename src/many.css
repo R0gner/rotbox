@@ -28,9 +28,5 @@
   }
 }
 
-/* ── The panels during a wave ── */
-/* The pictures say it where the names would only be beginnings of names */
-
 /* An explanation is as wide as the panel or column it is about: no room for two columns in it */
-
-/* ── The columns of the shop ── */
+body:is(:has(#players > .pl:not(.far):nth-child(5)), :has(#shopCols > .col:nth-child(5))) .info.thin { dl { grid-template-columns: minmax(0, 1fr); } dd { text-align: left; } }
