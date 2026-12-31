@@ -6,6 +6,8 @@ const QUICK = 20;
 const SOFT = 30;
 /** Radians and px that nobody sees: whoever is torn to and fro by less than that, by two preys as close as each other or by a crowd, holds still */
 const PLAY = 0.026, ROOM = 1.2;
+/** So much of the rest of a turn is made up in dt seconds */
+export const turnOn = (from: number, to: number, dt: number): number => from + Math.max(-QUICK * dt, Math.min(QUICK * dt, angleDiff(to, from) * (1 - Math.exp(-SOFT * dt))));
 /** More than are ever there at once. Numbers are given one after the other, so two of them in the same place are a rare thing, and look as the rules say. */
 const SLOTS = 4096;
 

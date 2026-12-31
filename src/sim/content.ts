@@ -474,6 +474,8 @@ export const RAM = { speed: 560, seconds: 0.4, perTier: 0.06, damage: 26, knock:
 export const BLINK = { distance: 270, perTier: 45, invuln: 0.25 };
 /** Invisible: zombies lose track of the player, who cannot attack meanwhile. Pressing the key again ends it early. */
 export const VANISH = { seconds: 3, perTier: 0.6, speed: 1.2 };
+/** Zombies within reach of the one they bite. From so much closer than their reach on they slow down, over so many pixels, to this share of their own speed. */
+export const HEEL = { from: 3, over: 8, least: 0.1 };
 /** Zombies that see nobody. speed: share of their own. seconds until each picks another way. last: how many of them go where somebody was seen last. */
 export const SEARCH = { speed: 0.6, seconds: 1.1, last: 0.4 };
 /** Whoever was blind in the night sees again so far outside of it, not at its very edge: otherwise they go in and out with every step */
