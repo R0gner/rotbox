@@ -4,7 +4,7 @@
  */
 #shopMenu { position: absolute; z-index: 6; top: var(--edge-t); right: var(--edge-r); width: 48px; height: 44px; border: var(--thick) solid var(--ink); border-radius: var(--corner-large); background: var(--button); }
 #shopMenu .icon { width: 20px; height: 20px; margin: 0; }
-.touch[data-screen=shop] #shop { grid-template: 44px auto minmax(0, 1fr) / minmax(0, 1fr) auto; padding: var(--edge-t) var(--edge-r) var(--edge-b) var(--edge-l); }
+.touch[data-screen=shop] #shop { grid-template: minmax(44px, auto) auto minmax(0, 1fr) / minmax(0, 1fr) auto; padding: var(--edge-t) var(--edge-r) var(--edge-b) var(--edge-l); }
 .touch[data-screen=shop] #shop { --top: var(--edge-t); } .touch.visit[data-screen=shop] #shop { --top: max(min(10vh, 100dvh - 252px - var(--edge-b)), var(--edge-t)); padding-top: var(--top); }
 .touch #shopTitle { padding: 0 56px 0 0; font-size: var(--title); line-height: 22px; white-space: normal; }
 .touch #shopTeam { padding: 0 56px 0 0; }
