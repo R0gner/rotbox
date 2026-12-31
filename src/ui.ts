@@ -14,7 +14,7 @@ import { CODE_LENGTH } from 'couchgames-sdk/net';
 import { MAX_PLAYERS, NAME_LENGTH, isOpen, type BotChoice, type Pause, type Profile, type Seat } from './net/protocol';
 import { PLAYER_CSS } from './colors';
 import { Shop } from './shop';
-import { ARENA, BOT_SKILLS, ENEMIES, FEEDS, GOAL, LOW_AMMO, abilityCooldown, isBoss, rescuer, reviveSeconds, stockOf, weapon, weaponOf, type AbilityId, type CharacterId, type WeaponId, type ItemId } from './sim/content';
+import { ARENA, BOT_SKILLS, ENEMIES, FEEDS, GOAL, LOW_AMMO, abilityCooldown, isBoss, rescuer, reviveSeconds, stockOf, weapon, weaponOf, type AbilityId, type CharacterId, type Difficulty, type WeaponId, type ItemId } from './sim/content';
 import { rising } from './sim/corpses';
 import { opposes } from './sim/lab';
 import { rungOf, tierIn } from './sim/rung';
@@ -332,9 +332,9 @@ export class Ui {
 
   // ── Title, players and lobby ──────────────────────────────────────────────
 
-  /** made: whether the goal was ever reached. inList: so many entries are in the middle, the others stand apart in the corners */
-  title(best: number, made: boolean, entries: readonly string[], inList: number): void {
-    fill($('best'), best ? `${t.title.best(best)}${made ? ` <small>· ${t.title.goal(GOAL)}</small>` : ''}` : '');
+  /** best, made: of this difficulty, made: whether the goal was ever reached. inList: so many entries are in the middle, the others stand apart in the corners */
+  title(best: number, made: boolean, difficulty: Difficulty, entries: readonly string[], inList: number): void {
+    fill($('best'), best ? `${t.title.best(best)} <small>· ${t.difficulty.names[difficulty]}</small>${made ? ` <small>· ${t.title.goal(GOAL)}</small>` : ''}` : '');
     this.set('crew', CREW.map((id, i) => `<span style="--c:${PLAYER_CSS[i]}">${icon('character', id)}</span>`).join(''));
     this.list('titleList', entries.slice(0, inList));
     this.set('titleCorners', `${this.buttons(entries.slice(inList), inList)}<span id="version">${__VERSION__}</span>`);
@@ -626,7 +626,7 @@ export class Ui {
     if (sim.arena) { this.finalStanding(sim, entries); return; }
     // Nobody has decided at the goal: it is still no defeat
     const made = sim.phase === 'goal' || (sim.endless && sim.wave === GOAL), summary = (made ? t.over.allWaves : t.over.summary)(sim.wave, clock(sim.time));
-    this.set('overText', `${made ? `<h2 class="made">${t.over.made}</h2>` : `<h2>${t.over.title}</h2>`}<p>${record ? t.over.record + summary : summary[0]!.toUpperCase() + summary.slice(1)}</p>${!made && isPastGoal(sim) ? `<p class="goal">${icon('ui', 'crown')}${t.over.goal(GOAL)}</p>` : ''}${note ? `<p class="waits">${note}</p>` : ''}<table><tr><th></th><th></th><th>${t.over.kills}</th><th>${t.over.damage}</th></tr>${
+    this.set('overText', `${made ? `<h2 class="made">${t.over.made}</h2>` : `<h2>${t.over.title}</h2>`}<p>${record ? t.over.record + summary : summary[0]!.toUpperCase() + summary.slice(1)}</p><p class="difficulty">${t.difficulty.title}: <b>${t.difficulty.names[sim.difficulty]}</b></p>${!made && isPastGoal(sim) ? `<p class="goal">${icon('ui', 'crown')}${t.over.goal(GOAL)}</p>` : ''}${note ? `<p class="waits">${note}</p>` : ''}<table><tr><th></th><th></th><th>${t.over.kills}</th><th>${t.over.damage}</th></tr>${
       sim.players.filter((p) => !p.gone && !opposes(p)).map((p) => `<tr style="--c:${PLAYER_CSS[p.id]}"><td class="who">${icon('character', p.char)}</td><td><b>${name(p)}</b></td><td>${p.kills}</td><td>${num(p.damage, 0)}</td></tr>`).join('')}</table>`);
     this.list('overList', entries);
   }

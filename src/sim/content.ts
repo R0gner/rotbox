@@ -1479,6 +1479,43 @@ export const GROWTH = { hp: 0.18, damage: 0.05, duel: 0.01, price: 0.065 };
 export const KEEPS = { gear: 0.5, boss: 0.8 };
 /** Coins for surviving a wave: base + perWave * w */
 export const BONUS = { base: 24, perWave: 3 };
+/** How hard a run is. Chosen for the whole group before it, and the same until it is over. In the arena there is none. */
+export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
+export type Difficulty = (typeof DIFFICULTIES)[number];
+export interface Rules {
+  /** Times the zombies of a wave, how quickly they appear, what they endure and how hard they bite */
+  count: number; pace: number; health: number; damage: number;
+  /** The same on top for the first wave, less and less until it is over with wave `until` */
+  early: { until: number; count: number; pace: number; damage: number };
+  /** Percent of the usual zombies that are elite whatever anybody carries: from this wave on, so many more with every wave, at most */
+  elites: { from: number; base: number; perWave: number; most: number };
+  /** Times what a wave is worth in coins, and share of what still lies there at its end that comes by itself, see COINS */
+  coins: number; rest: number;
+  /** Online: seconds until the shop closes by itself */
+  shop: number;
+  /** Every boss can do one more thing, see TRICKS */
+  trick: boolean;
+}
+const NOTHING_EARLY = { until: 1, count: 1, pace: 1, damage: 1 }, NO_ELITES = { from: Infinity, base: 0, perWave: 0, most: 0 };
+/** What nobody has chosen anything for: the arena and the laboratory */
+export const PLAIN: Rules = { count: 1, pace: 1, health: 1, damage: 1, early: NOTHING_EARLY, elites: NO_ELITES, coins: 1, rest: COINS.rest, shop: 60, trick: false };
+/** easy: time to understand the shop. medium: the numbers above, with a beginning that is a little harder. hard: more at once, elites by themselves, bosses with a trick, fewer coins. */
+export const RULES: Readonly<Record<Difficulty, Rules>> = {
+  easy: { ...PLAIN, count: 0.85, pace: 0.85, health: 0.8, damage: 0.7, coins: 1.15, rest: 0.75, shop: 120 },
+  medium: { ...PLAIN, early: { until: 8, count: 1.2, pace: 1.25, damage: 1.25 } },
+  hard: { ...PLAIN, count: 1.2, pace: 1.15, health: 1.1, damage: 1.1, early: { until: 8, count: 1.2, pace: 1.25, damage: 1.25 }, elites: { from: 4, base: 6, perWave: 1, most: 20 }, coins: 0.9, rest: 0.25, trick: true },
+};
+/** What is left of the harder beginning in this wave: 1 in the first one, 0 from `until` on */
+const beginning = ({ until }: Rules['early'], w: number): number => Math.max(0, Math.min(1, (until - w) / Math.max(1, until - 1)));
+export const early = (r: Rules, what: 'count' | 'pace' | 'damage', w: number): number => r[what] * (1 + (r.early[what] - 1) * beginning(r.early, w));
+export const elitesOf = ({ elites: { from, base, perWave, most } }: Rules, w: number): number => (w < from ? 0 : Math.min(most, base + perWave * (w - from)));
+/**
+ * What the bosses can do on top when it is hard. All of it is announced like the rest of what they do.
+ * box: charges a second time at once, after so many seconds. brood: jumps a second time when she has lain there for so long.
+ * grave: where it breaks out it throws earth all around, so many loads, so far, damage as a share of its own.
+ */
+export const TRICKS = { box: { windup: 0.5 }, brood: { rest: 0.35 }, grave: { loads: 5, away: 215, damage: 0.6 } };
+
 const late = (w: number) => Math.max(0, w - LATE.from) ** 2;
 export const zombieHpScale = (w: number) => 1 + GROWTH.hp * (w - 1) + LATE.hp * late(w);
 /** Share of lifesteal that a wave leaves: the damage of the players grows with the health of the zombies, so without this it would soon heal more than any wave can bite away */

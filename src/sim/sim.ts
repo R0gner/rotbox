@@ -5,7 +5,7 @@
 import { Rng } from './rng';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
-  byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
+  PLAIN, RULES, TRICKS, early, elitesOf, type Difficulty, type Rules, byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, HEEL, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
@@ -82,6 +82,7 @@ export interface GameSetup {
   mode: Mode;
   /** How many the arena has */
   rounds: number;
+  difficulty: Difficulty;
 }
 
 /** locked: stays when the others are rerolled, and for the next shop */
@@ -360,6 +361,7 @@ export class Sim {
   /** Only for the stress test and the demo */
   god = false;
   friendlyFire: boolean;
+  difficulty: Difficulty;
   /** The goal is behind them, or there never was one: nothing stops the run any more */
   endless = false;
   /** Set in the lab: no waves, shop or game over, see lab.ts */
@@ -517,6 +519,7 @@ export class Sim {
 
   constructor(seed: number, playerCount: number, setup: Partial<GameSetup> = {}) {
     this.friendlyFire = setup.friendlyFire ?? false;
+    this.difficulty = setup.difficulty ?? 'medium';
     this.rng = new Rng(seed);
     this.map = new GameMap(this.rng);
     for (let i = 0; i < playerCount; i++) {
@@ -598,7 +601,7 @@ export class Sim {
     this.wave++;
     this.phase = 'wave';
     this.omen = gather(this);
-    this.toSpawn = this.spawnTotal = this.arena ? 0 : Math.round(waveCount(this.wave, this.headcount) * (1 + this.omen.count / 100) * crowdOf(this.omen));
+    this.toSpawn = this.spawnTotal = this.arena ? 0 : Math.round(waveCount(this.wave, this.headcount) * early(this.rules, 'count', this.wave) * (1 + this.omen.count / 100) * crowdOf(this.omen));
     this.guests = this.omen.bosses;
     this.spawnAcc = 0;
     this.phaseT = 0;
@@ -643,6 +646,9 @@ export class Sim {
     own.ammo = [capacity(a.id, rungOf(a)), capacity(b.id, rungOf(b))];
     own.reload = own.reload2 = 0;
   }
+
+  /** What the chosen difficulty means */
+  get rules(): Rules { return this.arena || this.lab ? PLAIN : RULES[this.difficulty]; }
 
   /** How furious the zombies have become because the wave takes too long, 0..1 */
   get fury(): number {
@@ -1359,9 +1365,9 @@ export class Sim {
     const d = ZOMBIES[type]!, i = this.zn++;
     this.zx[i] = this.zpx[i] = x; this.zy[i] = this.zpy[i] = y;
     this.zkx[i] = this.zky[i] = 0;
-    const { omen } = this, elite = isCommon(type) && omen.elites > 0 && this.rng.next() * 100 < omen.elites;
+    const { omen, rules } = this, elites = omen.elites + elitesOf(rules, this.wave), elite = isCommon(type) && elites > 0 && this.rng.next() * 100 < elites;
     this.zelite[i] = elite ? 1 : 0;
-    const hp = d.hp * health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * shareOf(omen, type) * toughness(type, this.wave) * (isBoss(type) ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
+    const hp = d.hp * health * rules.health * (elite ? ELITE.health : 1) * (1 + omen.health / 100) * shareOf(omen, type) * toughness(type, this.wave) * (isBoss(type) ? 1 + WAVE.bossPerPlayer * (this.headcount - 1) : 1);
     this.zhp[i] = this.zmax[i] = hp;
     this.zspd[i] = d.speed * this.rng.range(1 - d.vary, 1 + d.vary) * (1 + Math.min(d.haste, this.wave * 0.01)) * (1 + (type === Z_LOOTER ? 0 : omen.speed) / 100);
     const facing = this.rng.range(-3, 3);
@@ -1418,7 +1424,7 @@ export class Sim {
     }
     if (this.toSpawn <= 0) return;
     // Waves ebb and flow; an empty field gets reinforcements faster
-    const base = (this.spawnTotal / waveSpawnSeconds(this.wave)) * (1 + this.omen.rush / 100);
+    const base = (this.spawnTotal / waveSpawnSeconds(this.wave)) * early(this.rules, 'pace', this.wave) * (1 + this.omen.rush / 100);
     const surge = 1 + 0.7 * Math.sin(this.phaseT * 0.55 - 1);
     this.spawnAcc += TICK * base * surge * (this.zn < 6 * crowdOf(this.omen) ? 2.5 : 1);
     // Never more at once than fit on the field, even if there is no place for any of them
@@ -1445,7 +1451,7 @@ export class Sim {
 
   private stepZombies(): void {
     const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map, cellStart, cellItems } = this;
-    const usualDamage = zombieDamageScale(this.wave) * (1 + this.omen.damage / 100) * (this.arena || this.lab ? 1 : waveWrath(this.wave, this.phaseT - this.patience));
+    const usualDamage = zombieDamageScale(this.wave) * early(this.rules, 'damage', this.wave) * (1 + this.omen.damage / 100) * (this.arena || this.lab ? 1 : waveWrath(this.wave, this.phaseT - this.patience));
     const kf = Math.exp(-7 * TICK), bites = ZOMBIES.map((_, type) => biteOf(this.omen, type) * bossDamage(this.wave, type, this.headcount));
     const nights = this.arena ? [] : this.zones.filter((z) => z.kind === 'night');
     const lures = baits(this), dares = challenges(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
@@ -1546,9 +1552,18 @@ export class Sim {
               if (zt[i]! <= 0) {
                 if (zstate[i] === 1) { zstate[i] = 2; zt[i] = type === Z_BOSS ? 0.7 : 0.5; }
                 else {
+                  // Its trick: once more at once, at whoever is there now
+                  if (type === Z_BOSS && this.rules.trick && !this.zblows[i]) {
+                    this.zblows[i] = 1;
+                    zstate[i] = 1; zt[i] = TRICKS.box.windup;
+                    zrot[i] = Math.atan2(tp.y - y, tp.x - x);
+                    this.events.push({ t: 'windup', x, y, r: def.radius });
+                    break;
+                  }
                   zstate[i] = 0;
                   zcd[i] = this.rng.range(2.5, 4);
                   if (type === Z_BOSS) {
+                    this.zblows[i] = 0;
                     // The boss ends every charge with a ring of acid that leaves gaps
                     const off = this.rng.next() * 6;
                     for (let n = 0; n < BOSS_RING.shots; n++) this.spit(x, y, off + (n / BOSS_RING.shots) * Math.PI * 2, BOSS_RING.speed, BOSS_RING.damage * dmgScale);
@@ -1681,7 +1696,7 @@ export class Sim {
   /** What a zombie is worth in coins, 0 for those that somebody has called */
   private coinsOf(i: number): number {
     const type = this.ztype[i]!;
-    return this.zraised[i] ? 0 : ZOMBIES[type]!.coins * coinShare(this.headcount, this.wave) * (this.zelite[i] ? ELITE.coins : 1) * shareOf(this.omen, type) * (isBoss(type) ? bossCoins(this.wave) : 1);
+    return this.zraised[i] ? 0 : ZOMBIES[type]!.coins * coinShare(this.headcount, this.wave) * (this.rules.coins / early(this.rules, 'count', this.wave)) * (this.zelite[i] ? ELITE.coins : 1) * shareOf(this.omen, type) * (isBoss(type) ? bossCoins(this.wave) : 1);
   }
 
   /** Passive effects of a kill. worth: of how many zombies */

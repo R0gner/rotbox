@@ -2,7 +2,7 @@
 import { InputQueue, NONE_KNOWN, Pace, newInputs, type InputKind, type Known, type PaceLimits } from 'couchgames-sdk/net';
 import { forfeit } from '../src/sim/arena';
 import { Bots, botShop, type Minds } from '../src/sim/bot';
-import { ARENA, toCharacter, type CharacterId } from '../src/sim/content';
+import { ARENA, PLAIN, toCharacter, type CharacterId } from '../src/sim/content';
 import { WORLD_H, WORLD_W } from '../src/sim/map';
 import { BTN_ALL, Sim, type GameEvent, type PlayerInput } from '../src/sim/sim';
 import {
@@ -19,7 +19,8 @@ export const LOBBY_SECONDS = 10;
 export const IDLE_SECONDS = 15 * 60;
 /** So many events wait for a connection that does not keep up. After that it gets the whole state once it is free again. */
 export const MOST_EVENTS = 2000;
-export const SHOP_SECONDS = 60;
+/** The shop closes by itself after so many seconds, when it is easy later, see RULES */
+export const SHOP_SECONDS = PLAIN.shop;
 /** The host has so long to decide at the goal, then the run ends there */
 export const GOAL_SECONDS = 60;
 /** Computer players buy this long after the shop has opened */
@@ -509,8 +510,8 @@ export class Room {
     this.seed = this.makeSeed();
     this.match = makeUuid();
     this.run = (this.run + 1) & 255;
-    const { mode, rounds, friendlyFire } = this.settings, bots = this.settings.bots.slice(0, MAX_PLAYERS - next);
-    this.sim = new Sim(this.seed, next + bots.length, { characters: [...chars, ...bots.map((b) => b.char)], mode, rounds, friendlyFire });
+    const { mode, rounds, difficulty, friendlyFire } = this.settings, bots = this.settings.bots.slice(0, MAX_PLAYERS - next);
+    this.sim = new Sim(this.seed, next + bots.length, { characters: [...chars, ...bots.map((b) => b.char)], mode, rounds, difficulty, friendlyFire });
     bots.forEach((b, i) => { this.sim!.players[next + i]!.cpu = b.skill; });
     this.bots = new Bots(this.seed);
     this.shopTicks = 0;
@@ -618,7 +619,7 @@ export class Room {
     this.shopTicks++;
     for (const m of this.members) if (!m.link && this.shopTicks > HZ * 2) m.own.forEach((pid) => { if (sim.phase === 'shop' && !sim.players[pid]!.ready) this.standIn(sim, pid); });
     if (this.shopTicks > BOT_SHOP_SECONDS * HZ) this.bots.shop(sim);
-    if (this.shopTicks > SHOP_SECONDS * HZ) for (const p of sim.players) if (sim.phase === 'shop') sim.setReady(p.id, true);
+    if (this.shopTicks > sim.rules.shop * HZ) for (const p of sim.players) if (sim.phase === 'shop') sim.setReady(p.id, true);
   }
 
   /** Waits for the host, but not forever */
@@ -629,7 +630,7 @@ export class Room {
   }
   /** Seconds left in the shop or at the goal */
   private get left(): number {
-    const most = this.sim?.phase === 'shop' ? SHOP_SECONDS : this.sim?.phase === 'goal' ? GOAL_SECONDS : 0;
+    const most = this.sim?.phase === 'shop' ? this.sim.rules.shop : this.sim?.phase === 'goal' ? GOAL_SECONDS : 0;
     return Math.max(0, Math.ceil(most - this.shopTicks / HZ));
   }
 
@@ -663,7 +664,7 @@ export class Room {
     const sim = this.sim!;
     m.sentSlow = [];
     m.slowKey = '';
-    this.send(m, { t: 'run', match: this.match, run: this.run, seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, friendlyFire: sim.friendlyFire, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
+    this.send(m, { t: 'run', match: this.match, run: this.run, seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, difficulty: sim.difficulty, friendlyFire: sim.friendlyFire, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
     this.sendSlow(m, sim);
   }
 

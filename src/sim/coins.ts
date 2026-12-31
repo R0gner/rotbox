@@ -16,17 +16,17 @@ export interface Coin {
 }
 
 /**
- * The wave is over. Every second coin goes out, and those that fly over are worth exactly half of everything together.
+ * The wave is over. Every second coin goes out, and those that fly over are worth the share of everything together that the difficulty leaves.
  * Which ones depends only on their numbers, so that clients see the same. Returns what is lost.
  */
 export function divide(sim: Sim): number {
   const lying = sim.coins.filter((c) => !c.pull && c.out === undefined), sum = (list: readonly Coin[]) => list.reduce((n, c) => n + c.value, 0);
   if (!lying.length) return 0;
-  const even = lying.filter((c) => c.id % 2 === 0), comes = even.length ? even : lying.slice(0, 1), all = sum(lying), share = (all * COINS.rest) / sum(comes);
+  const even = lying.filter((c) => c.id % 2 === 0), comes = even.length ? even : lying.slice(0, 1), all = sum(lying), share = (all * sim.rules.rest) / sum(comes);
   for (const c of comes) { c.pull = true; c.value *= share; }
   // Never set and deleted again: that would make every coin slow for the rest of the run
   for (const c of lying) if (!c.pull) c.out = COINS.fade;
-  return all * (1 - COINS.rest);
+  return all * (1 - sim.rules.rest);
 }
 
 /** What is still on its way when the shop opens */

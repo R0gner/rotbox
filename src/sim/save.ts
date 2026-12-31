@@ -3,7 +3,7 @@
  * balancing comes from content.ts of whatever version loads the save.
  */
 import {
-  ABILITIES, BOT_SKILLS, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_PLAYERS, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, bossesOf, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId, type ZoneKind, type Held,
+  ABILITIES, BOT_SKILLS, DIFFICULTIES, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_PLAYERS, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, bossesOf, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId, type ZoneKind, type Held,
 } from './content';
 import { formsOf, takeForm } from './forms';
 import { BREACH, COLS, ROWS, WORLD_H, WORLD_W, type Prop } from './map';
@@ -37,13 +37,13 @@ export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', '
 
 /** Everything in saveSim() except the large flat typed arrays (which binary checkpoints copy raw). */
 export function saveSimHeader(sim: Sim) {
-  const { phase, wave, tick, time, god, friendlyFire, endless, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due } = sim;
+  const { phase, wave, tick, time, god, friendlyFire, difficulty, endless, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due } = sim;
   const { props, lamps } = sim.map;
   return {
     version: SAVE_VERSION,
     levels: MAX_ABILITY_TIER,
     rng: sim.rng.state,
-    phase, wave, tick, time, god, friendlyFire, endless, toSpawn, arena, omen, guests,
+    phase, wave, tick, time, god, friendlyFire, difficulty, endless, toSpawn, arena, omen, guests,
     ...sim.internals,
     map: { props, lamps },
     players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due,
@@ -263,6 +263,8 @@ function read(data: unknown, skipArrays: boolean): Sim {
   sim.god = bool(o.god);
   // Older saves do not have it
   sim.friendlyFire = o.friendlyFire === undefined ? false : bool(o.friendlyFire);
+  // Older saves are from before there was a choice
+  sim.difficulty = o.difficulty === undefined ? 'medium' : oneOf(DIFFICULTIES)(o.difficulty);
   sim.arena = arena(saved.length)(o.arena);
   // Older saves are from before there was a goal: whoever is past it goes on
   sim.endless = o.endless === undefined ? !sim.arena && (sim.wave > GOAL || (sim.wave === GOAL && sim.phase === 'shop')) : bool(o.endless);

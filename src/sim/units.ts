@@ -1,6 +1,6 @@
 /** Allies, structures and effects on the ground. Only the server and local games run this, clients get the result. */
 import {
-  BURN, CROWDING, FIRE, GNAW, RAISE, UNITS, ZOMBIES, ZONES, isBoss, biteOf, flight, unit, weapon, zombieDamageScale, gearScale,
+  BURN, CROWDING, FIRE, GNAW, RAISE, UNITS, ZOMBIES, ZONES, isBoss, biteOf, flight, unit, weapon, zombieDamageScale, gearScale, early,
   type AbilityId, type UnitKind, type WeaponId, type ZoneDef, type ZoneKind,
 } from './content';
 import { SOURCE } from './tally';
@@ -172,7 +172,7 @@ export const barring = (sim: Sim, p: Player): readonly Unit[] => (sim.units.some
 export const opens = (sim: Sim, u: Unit, p: Player): boolean => u.kind === 'wall' && sim.players[u.owner]?.team === p.team && !!rulesOf('wall', unitLevel(sim, u, 'wall')).gate;
 
 export function stepUnits(sim: Sim): void {
-  const scale = zombieDamageScale(sim.wave) * (1 + sim.omen.damage / 100) * (1 + FURY_BITE * sim.fury);
+  const scale = zombieDamageScale(sim.wave) * early(sim.rules, 'damage', sim.wave) * (1 + sim.omen.damage / 100) * (1 + FURY_BITE * sim.fury);
   for (const u of sim.units) {
     const d = unit(u.kind), rules = rulesOf(d.source, unitLevel(sim, u, d.source)), bite = scale * (d.source === 'wall' ? GNAW : 1) * (rules.bears?.(sim, u) ?? 1);
     u.px = u.x; u.py = u.y;

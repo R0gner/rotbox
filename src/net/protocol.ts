@@ -4,7 +4,7 @@
  */
 import type { BotSkill } from '../sim/bot';
 import type { Arena } from '../sim/arena';
-import { ABILITIES, ARENA, BOT_SKILLS, ITEMS, MAX_PLAYERS, WEAPONS, Z_BROOD, Z_EGG, Z_DIGGER, Z_LOOTER, isBoss, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
+import { ABILITIES, ARENA, BOT_SKILLS, DIFFICULTIES, type Difficulty, ITEMS, MAX_PLAYERS, WEAPONS, Z_BROOD, Z_EGG, Z_DIGGER, Z_LOOTER, isBoss, type ItemId, toCharacter, weapon, type AbilityId, type CharacterId, type WeaponId } from '../sim/content';
 import { rising, type Corpse } from '../sim/corpses';
 import { BARREL_KINDS, type BarrelKind } from '../sim/barrels';
 import { BROOD_DEEDS, furious } from '../sim/bosses/brood';
@@ -27,11 +27,11 @@ export { MAX_PLAYERS };
 /** A computer player as people have set it up */
 export interface BotChoice { char: CharacterId; skill: BotSkill }
 /** What can be chosen before a game, on one screen and in the online lobby */
-export interface MatchSettings extends Pick<GameSetup, 'friendlyFire' | 'mode' | 'rounds'> {
+export interface MatchSettings extends Pick<GameSetup, 'friendlyFire' | 'mode' | 'rounds' | 'difficulty'> {
   /** In the order of their seats, after the people. Whoever finds no seat waits until people leave: the last ones first. */
   bots: BotChoice[];
 }
-export const DEFAULT_SETTINGS: MatchSettings = { mode: 'waves', rounds: ARENA.usual, friendlyFire: false, bots: [] };
+export const DEFAULT_SETTINGS: MatchSettings = { mode: 'waves', rounds: ARENA.usual, difficulty: 'medium', friendlyFire: false, bots: [] };
 
 const record = (v: unknown) => (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
 function readBot(v: unknown): BotChoice {
@@ -40,11 +40,11 @@ function readBot(v: unknown): BotChoice {
 }
 /** Settings from outside, a client or the browser storage: whatever is not valid gets its default. */
 export function readSettings(v: unknown): MatchSettings {
-  const { mode, rounds, friendlyFire, bots, skill } = record(v);
+  const { mode, rounds, friendlyFire, difficulty, bots, skill } = record(v);
   // Older versions only stored how many bots there are, with one skill for all of them
   const count = typeof bots === 'number' && bots < MAX_PLAYERS ? bots : 0;
   const all: unknown[] = Array.isArray(bots) ? bots.slice(0, MAX_PLAYERS - 1) : Array.from({ length: count }, () => ({ skill }));
-  return { mode: MODES.find((m) => m === mode) ?? 'waves', rounds: ARENA.rounds.find((n) => n === rounds) ?? ARENA.usual, friendlyFire: friendlyFire === true, bots: all.map(readBot) };
+  return { mode: MODES.find((m) => m === mode) ?? 'waves', rounds: ARENA.rounds.find((n) => n === rounds) ?? ARENA.usual, difficulty: DIFFICULTIES.find((d) => d === difficulty) ?? 'medium', friendlyFire: friendlyFire === true, bots: all.map(readBot) };
 }
 
 export const NAME_LENGTH = 12;
@@ -148,7 +148,7 @@ export type ServerMessage =
   /** seats, chars, profiles and people by player id. people: who it is for the lobby of Couchgames, only in a room of a visit. own lists the player ids that belong to the receiver in the order of its devices */
   | { t: 'seats'; seats: Seat[]; chars: CharacterId[]; profiles: Profile[]; own: number[]; people?: (string | null)[]; running: boolean; settings: MatchSettings; host: boolean }
   /** match: another one for every run, the same for everybody in it. run: the same in short, see Snapshot */
-  | { t: 'run'; match: string; run: number; seed: number; count: number; mode: Mode; rounds: number; friendlyFire: boolean; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
+  | { t: 'run'; match: string; run: number; seed: number; count: number; mode: Mode; rounds: number; difficulty: Difficulty; friendlyFire: boolean; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
   | { t: 'player'; pid: number; s: SlowState }
   | { t: 'notice'; kind: NoticeKind; pid: number }
   | { t: 'error'; code: ErrorCode };

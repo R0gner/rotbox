@@ -2,15 +2,15 @@
  * The Brood Mother: slow, keeps away and lays a fixed number of eggs all over the map when she comes, and none after that. An egg stays
  * and sends out one brood after the other until somebody destroys it, which takes a while, or until she dies. She cannot be cornered,
  * so everybody gets to her, and whoever does is thrown back by a scream now and then. Without any eggs left she gets furious: she comes
- * after everybody herself and jumps at them. Every blow is announced, and she no longer bites whoever only stands next to her.
+ * after everybody herself and jumps at them, twice in a row when it is hard. Every blow is announced, and she no longer bites whoever only stands next to her.
  * Numbers in BROOD in content.ts.
  *
  * In the flat arrays of the zombies, for her: `zstate` what she does, see MOODS, and `zt` how long that still takes,
  * `zcd` the rest after one, `znext` the time until the next egg, `zblows` how many she has laid. Once she is furious
- * `zblows` is MAD, and `znext` how far it still is to where she comes down, in the direction of `zrot`. For an egg: `zt` the time until the next
+ * `zblows` is MAD, `zdives` 1 between two jumps in a row, and `znext` how far it still is to where she comes down, in the direction of `zrot`. For an egg: `zt` the time until the next
  * brood, and `zrot` how far it is, because that is what clients get to see of it, see ripeness().
  */
-import { MOST_BLOW, BROOD, Z_BROOD, Z_EGG, Z_HATCHLING, ZOMBIES } from '../content';
+import { MOST_BLOW, BROOD, TRICKS, Z_BROOD, Z_EGG, Z_HATCHLING, ZOMBIES } from '../content';
 import { reaching, standing } from '../crates';
 import { COLS, TILE, WORLD_H, WORLD_W } from '../map';
 import { PLAYER_RADIUS, TICK, angleDiff, visible, type Sim } from '../sim';
@@ -150,7 +150,8 @@ export function rampage(sim: Sim, i: number, pace: number, damage: number): bool
   if (sim.zt[i]! > 0) return true;
   if (state === MOODS.leap) { land(sim, i, damage); return true; }
   begin(sim, i, MOODS.roam, 0);
-  sim.zcd[i] = wait;
+  // Between two jumps in a row she does not wait
+  sim.zcd[i] = sim.zdives[i] ? 0 : wait;
   return true;
 }
 const begin = (sim: Sim, i: number, state: number, seconds: number): void => { sim.zstate[i] = state; sim.zt[i] = seconds; };
@@ -170,7 +171,8 @@ function crouch(sim: Sim, i: number, foe: Way): boolean {
 
 function land(sim: Sim, i: number, damage: number): void {
   const { radius, damage: share, push, units, rest } = BROOD.pounce, x = sim.zx[i]!, y = sim.zy[i]!;
-  begin(sim, i, MOODS.rest, rest);
+  sim.zdives[i] = sim.rules.trick && !sim.zdives[i] ? 1 : 0;
+  begin(sim, i, MOODS.rest, sim.zdives[i] ? TRICKS.brood.rest : rest);
   sim.znext[i] = 0;
   sim.events.push({ t: 'brood', what: 'land', x, y });
   for (const p of sim.players) if (reaching(p) && Math.hypot(p.x - x, p.y - y) < radius + PLAYER_RADIUS) sim.hurtPlayer(p, share * damage, x, y, -1, { push, most: MOST_BLOW.boss });
