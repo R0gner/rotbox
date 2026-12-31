@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { decodeSnapshot, encodeSnapshot, Writer } from '../../src/net/protocol';
 import {
   BOSS_EVERY, DEBUT, FURY, GROWTH, LATE, LULL, ZOMBIES, Z_SPITTER, Z_WALKER, COINS, GOAL, TOGETHER, BROOD, Z_BROOD, Z_HATCHLING, Z_DIGGER, bossDamage, bossHealth, bossesOf, coinHeal, coinShare, toughness, latecomerPurse, waveBonus, furyStart, isBossWave, newKind, newcomer, priceScale, spawnWeight, waveCount, waveFury, waveWrath, zombieDamageScale, zombieHpScale,
+  RULES, early,
 } from '../../src/sim/content';
 import { openLab } from '../../src/sim/lab';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -102,7 +103,7 @@ describe('New kinds', () => {
 
   it('come in small numbers, spread over the whole wave', () => {
     for (const { kind, from } of debuts) for (const players of [1, 4]) {
-      const { kinds } = appear(from, players), total = waveCount(from, players), at = kinds.flatMap((k, n) => (k === kind ? [n] : []));
+      const { kinds } = appear(from, players), total = Math.round(waveCount(from, players) * early(RULES.medium, 'count', from)), at = kinds.flatMap((k, n) => (k === kind ? [n] : []));
       expect(kinds).toHaveLength(total);
       expect(at.length).toBeGreaterThanOrEqual(DEBUT.least);
       expect(at.length).toBeLessThanOrEqual(Math.max(DEBUT.least, Math.ceil(total * DEBUT.share)));

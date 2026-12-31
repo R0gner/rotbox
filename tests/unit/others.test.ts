@@ -18,7 +18,7 @@ describe('Back to the lobby', () => {
       if (m.t === 'notice') this.told.push(`${m.kind} ${m.pid}`);
     }
   }
-  const SETTINGS: MatchSettings = { mode: 'waves', rounds: 5, friendlyFire: true, bots: [{ char: 'medic', skill: 'hard' }] };
+  const SETTINGS: MatchSettings = { mode: 'waves', rounds: 5, friendlyFire: true, difficulty: 'hard', bots: [{ char: 'medic', skill: 'hard' }] };
   const wait = (room: Room, seconds: number) => { for (let i = 0; i < seconds * 60; i++) room.tick(); };
   const lobby = (room: Room, m: Member, pid = m.own[0]!) => room.message(m, { t: 'lobby', pid });
   /** The host with two players, a guest with one, and a bot */
@@ -87,7 +87,7 @@ describe('Back to the lobby', () => {
     const sim = room.sim!;
     expect(sim.players.map((p) => p.char)).toEqual(['ninja', 'vampire', 'medic']);
     expect(sim.players.map((p) => !!p.cpu)).toEqual([false, false, true]);
-    expect([sim.wave, sim.friendlyFire]).toEqual([1, true]);
+    expect([sim.wave, sim.friendlyFire, sim.difficulty]).toEqual([1, true, 'hard']);
     const { tick } = sim;
     wait(room, 1);
     expect(sim.tick).toBeGreaterThan(tick + 50); // nobody has paused

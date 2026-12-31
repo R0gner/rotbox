@@ -462,7 +462,7 @@ export const en = {
   difficulty: {
     title: 'Difficulty',
     names: { easy: 'Easy', medium: 'Medium', hard: 'Hard' } as Record<Difficulty, string>,
-    means: { easy: 'Fewer, weaker zombies and more coins.', medium: 'Just right for most people.', hard: 'More at once, elites, bosses with a new trick.' } as Record<Difficulty, string>,
+    means: { easy: 'Fewer zombies, more coins.', medium: 'Just right for most people.', hard: 'More zombies, meaner bosses.' } as Record<Difficulty, string>,
   },
   setup: {
     different: 'Different from normal',

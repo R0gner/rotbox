@@ -4,7 +4,7 @@ import { helps } from '../../src/sim/benefit';
 import { botInput, botShop } from '../../src/sim/bot';
 import {
   ARENA, BASE_STATS, CHARACTERS, DEFAULT_CHARACTER, ELITE, FEATS, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, SHIFT, SOULS, REROLL_LEAST, Z_BLOATER, Z_BOSS, Z_LOOTER, Z_RUNNER, Z_WALKER, abilityCooldown, addMods, biteOf, characterStats, crowdOf, fastLimit, isGood, item, payout, rerollFactor, shareOf,
-  unit, waveCount, waveSpawnSeconds, type CharacterId, type ItemId, type Stats,
+  RULES, early, unit, waveCount, waveSpawnSeconds, type CharacterId, type ItemId, type Stats,
 } from '../../src/sim/content';
 import { KITS } from '../../src/sim/kits';
 import { addItem, openLab, removeItem, spawnGroup } from '../../src/sim/lab';
@@ -14,6 +14,8 @@ import { Sim, TICK, type GameEvent, type PlayerInput } from '../../src/sim/sim';
 import { extra } from './usual';
 
 const idle: PlayerInput = { mx: 0, my: 0, buttons: 0 };
+/** Before the omens: medium has a few more in the first waves */
+const many = (wave: number, players: number): number => waveCount(wave, players) * early(RULES.medium, 'count', wave);
 const ODD = (Object.keys(ITEMS) as ItemId[]).filter(isOdd);
 
 /** In the shop after this wave, everybody with plenty of coins */
@@ -88,11 +90,11 @@ describe('What they do to a wave', () => {
     expect(p.stats.attackSpeed).toBe(BASE_STATS.attackSpeed + item('bell').next!.attackSpeed!);
     expect(blame(s)).toEqual([{ what: 'count', n: 50, who: [0] }]);
     next(s);
-    expect(s.spawnTotal).toBe(Math.round(waveCount(4, 1) * 1.5));
+    expect(s.spawnTotal).toBe(Math.round(many(4, 1) * 1.5));
     finish(s);
     expect([p.stats.attackSpeed, p.items, p.fresh, blame(s)]).toEqual([BASE_STATS.attackSpeed, {}, {}, []]);
     next(s);
-    expect([s.spawnTotal, s.omen]).toEqual([waveCount(5, 1), NO_OMEN]);
+    expect([s.spawnTotal, s.omen]).toEqual([Math.round(many(5, 1)), NO_OMEN]);
   });
 
   it('the megaphone: more of them in every wave from now on', () => {
@@ -100,7 +102,7 @@ describe('What they do to a wave', () => {
     buy(s, 'megaphone');
     for (const wave of [4, 5, 6]) {
       next(s);
-      expect(s.spawnTotal).toBe(Math.round(waveCount(wave, 1) * 1.15));
+      expect(s.spawnTotal).toBe(Math.round(many(wave, 1) * 1.15));
       finish(s);
     }
     expect(s.players[0]!.stats.greed).toBe(greed + item('megaphone').mods.greed!);
@@ -299,7 +301,7 @@ describe('Several players', () => {
     expect(blame(s)).toEqual([{ what: 'count', n: 65, who: [0, 2] }]);
     expect(s.players.map((p) => p.stats.attackSpeed - BASE_STATS.attackSpeed)).toEqual([item('bell').next!.attackSpeed, 0, 0]);
     next(s);
-    expect(s.spawnTotal).toBe(Math.round(waveCount(4, 3) * 1.65));
+    expect(s.spawnTotal).toBe(Math.round(many(4, 3) * 1.65));
   });
 
   it('there is a limit, and what would go beyond it is neither offered nor sold', () => {

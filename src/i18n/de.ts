@@ -307,7 +307,7 @@ export const de: Messages = {
   difficulty: {
     title: 'Schwierigkeit',
     names: { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' },
-    means: { easy: 'Weniger, schwächere Zombies, mehr Münzen.', medium: 'Für die meisten genau richtig.', hard: 'Mehr auf einmal, Elite, Bosse mit neuem Trick.' },
+    means: { easy: 'Weniger Zombies, mehr Münzen.', medium: 'Für die meisten genau richtig.', hard: 'Mehr Zombies, fiesere Bosse.' },
   },
   setup: {
     different: 'Anders als normal',

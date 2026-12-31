@@ -4,7 +4,7 @@
  */
 const LAYOUT = ['six', 'viewport', 'phone', 'icons', 'characters', 'levels', 'forms'];
 /** Everything that runs over the server */
-const ONLINE = ['online', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena', 'idle', 'six'];
+const ONLINE = ['online', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena', 'idle', 'six', 'difficulty'];
 /** [files, specs without .spec.ts] */
 export const TABLE = [
   // Before the line for all other tools: the page is built with it
@@ -35,7 +35,7 @@ export const TABLE = [
   [/^src\/look\/levelup\.css$/, ['shop', 'forms', 'viewport']],
   [/^src\/look\/(fingers|thumbs)\.css$/, ['touch', 'phone', 'viewport', 'back', 'soundlab', 'icons', 'controller', 'characters', 'menus']],
   [/^src\/colors\.ts$/, ['six', 'visit', 'draws', 'shop', 'local']],
-  [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'others', 'pause', 'menus', 'lobby']],
+  [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'others', 'pause', 'menus', 'lobby', 'difficulty']],
   [/^src\/icons(\.ts|\/)/, ['icons', 'viewport', 'phone']],
 
   [/^src\/render\/looks\/coins\.ts$|^src\/sim\/coins\.ts$/, ['coins', 'draws', 'lab', 'local', 'online']],
@@ -70,7 +70,7 @@ export const TABLE = [
 
   [/^src\/net\/|^server\//, [...ONLINE, 'levels', 'forms', 'bots', 'back', 'touch', 'controller']],
   [/^src\/sim\/lab\.ts$|^src\/sim\/scenes\.ts$/, ['lab', 'controller', 'soundlab', 'draws']],
-  [/^src\/sim\/save\.ts$/, ['six', 'local', 'goal', 'others', 'back', 'characters']],
+  [/^src\/sim\/save\.ts$/, ['six', 'difficulty', 'local', 'goal', 'others', 'back', 'characters']],
   [/^src\/sim\/(arena|duel)\.ts$/, ['arena', 'online', 'music', 'draws']],
   // The game behind the menus
   [/^src\/sim\/demo\//, ['menus', 'draws']],

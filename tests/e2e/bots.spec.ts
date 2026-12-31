@@ -144,7 +144,7 @@ test('settings of older versions keep their bots', async ({ page }) => {
   await open(page);
   await seats(page);
   await shown(page).toEqual(['All-Rounder hard', 'All-Rounder hard']);
-  await expect(page.locator('#setupList [data-i="2"]')).toHaveText('Friendly fire: on');
+  await expect(page.locator('#setupList button', { hasText: 'Friendly fire' })).toHaveText('Friendly fire: on');
 });
 
 test('online: the host sets up the bots, guests see them and take their seats', async ({ browser }) => {
