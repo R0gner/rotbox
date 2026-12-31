@@ -64,7 +64,8 @@ Up is the same way back. Right and left are only a short cut to the gear and bac
 ## The end of a wave
 
 One movement of about three seconds, `src/waveend.ts`. What flies hangs in the air for 0.28 seconds and a ring of light runs out from the last zombie. A light
-band comes by with "Wave 7 survived", 1.55 seconds, after a boss and after the last wave a larger one, 2.1 seconds. The coins that come along fly
+band comes by with "Wave 7 survived", 1.55 seconds, after a boss and after the last wave a larger one, 1.8 seconds: people still walk around then, so it
+comes low if somebody is high up, and whoever gets behind it is seen through it. The coins that come along fly
 into the middle and turn there (`src/whirl.ts`), and when the shop opens they stream to the numbers of everybody, which count up as they
 arrive (`src/purse.ts`). Meanwhile the panels come in from the edges in 0.42 seconds, and leave in 0.38. The shop listens once they stand, after
 half a second, and only to what is pressed after that. Nothing of it is a rule: the simulation goes on as if it was not there. With
