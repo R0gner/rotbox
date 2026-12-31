@@ -744,7 +744,7 @@ export const de: Messages = {
       freeze: 'Eisfass', discharge: 'Stromfass', looterComes: 'Ein Beutedieb taucht auf', looterGone: 'Ein Beutedieb entkommt', crate: 'Eine Waffenkiste kommt', medical: 'Eine Arzneikiste kommt', crateOpen: 'Eine Kiste bricht auf', plane: 'Ein Flugzeug bringt einen Versorgungsabwurf', supply: 'Ein Versorgungsabwurf landet', supplyGone: 'Ein Versorgungsabwurf ist weg', generatorStarts: 'Ein Generator springt an', generatorStopped: 'Das Starten wird unterbrochen', generatorOut: 'Ein Generator brennt aus', reel: 'Nimmt das Fragezeichen', prizeGreat: 'Glücksfund', prizeFine: 'Brauchbarer Fund', prizeRubbish: 'Pech gehabt', spent: 'Die gefundene Waffe ist leer',
     },
     ui: {
-      move: 'Auswahl bewegt sich', ok: 'Bestätigt', no: 'Abgelehnt', buy: 'Gekauft', level: 'Stufe steigt', lastLevel: 'Letzte Stufe', start: 'Spiel beginnt', count: 'Countdown', fight: 'Runde beginnt', ring: 'Der Ring schließt sich', frag: 'Gegner besiegt',
+      move: 'Auswahl bewegt sich', ok: 'Bestätigt', no: 'Abgelehnt', buy: 'Gekauft', gather: 'Eine Münze kommt bei den anderen an', panels: 'Der Shop öffnet oder schließt sich', level: 'Stufe steigt', lastLevel: 'Letzte Stufe', start: 'Spiel beginnt', count: 'Countdown', fight: 'Runde beginnt', ring: 'Der Ring schließt sich', frag: 'Gegner besiegt',
       won: 'Runde gewonnen', lost: 'Runde verloren', champion: 'Match gewonnen', beaten: 'Match verloren',
     },
     nothing: 'Spiel etwas ab, dann kannst du es hier beurteilen.',

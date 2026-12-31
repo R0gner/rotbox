@@ -26,6 +26,7 @@ import { notice } from './omentext';
 import { percent, statLevel, statTable, type StatRow } from './statinfo';
 import type { LocalPlayer } from './ui';
 import { bossNames, words } from './words';
+import { purse } from './purse';
 
 /** Where shop actions go: straight into the local simulation or to the server */
 export interface ShopActions {
@@ -568,7 +569,7 @@ const steps = (row: number, all: number) =>
 const bar = (share: number, look = '') => `<i class="${look}" style="transform:scaleX(${share})"></i>`;
 /** Who it is, and how much money there is */
 export const ownerHead = (sim: Sim, p: Player): string[] => [
-  `<em class="face">${icon('character', p.char)}</em>`, `<div><b${playerName(p.id).length > LONG ? ' class="long"' : ''}>${playerName(p.id)}</b><small>${p.ready ? `${icon('ui', 'check')}${t.shop.ready}` : words(!!sim.arena).characters[p.char].name}</small></div>`, `<strong>${coins(p.money)}</strong>`,
+  `<em class="face">${icon('character', p.char)}</em>`, `<div><b${playerName(p.id).length > LONG ? ' class="long"' : ''}>${playerName(p.id)}</b><small>${p.ready ? `${icon('ui', 'check')}${t.shop.ready}` : words(!!sim.arena).characters[p.char].name}</small></div>`, `<strong>${coins(purse.shown(p))}</strong>`,
 ];
 /** First aid is no offer: it is always there, always at this place, and says why it cannot be bought */
 export function healButton(sim: Sim, p: Player, denied: string): string {

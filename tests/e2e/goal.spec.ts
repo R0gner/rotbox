@@ -27,7 +27,7 @@ test('the counter shows the goal, a held button chooses nothing there, and it go
   await expect(page.locator('#wave')).toHaveText('Wave 1 / 20');
   await clear(page, 20);
   await expect(page.locator('#wave')).toHaveText('Wave 20 / 20');
-  await expect(page.locator('#banner')).not.toContainText('shop');
+  await expect(page.locator('#band')).not.toContainText('shop');
   // Still shooting when the screen comes, and then tapping on in a hurry
   await page.keyboard.down('KeyJ');
   // Inside of the page: on a busy machine the lock would be over before the next command arrives

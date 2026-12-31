@@ -488,11 +488,16 @@ const FURY = effect('alarm', 1.6, (s) => {
   s.driven(3, 0.55, (d) => { d.growl(88, 150, 1.4, 0.7, [420, 950, 1900], 0, 0.5); d.growl(121, 196, 1.3, 0.5, [500, 1100], 0.1, 0.5); });
   for (let i = 0; i < 6; i++) drum(s, 0.35 + i * 0.08, i * 0.17);
 }, { room: 'far', variants: 1 });
-const CLEARED = effect('alarm', 1.7, (s) => {
-  for (const [i, f] of [392, 523.3, 659.3, 784].entries()) { bar(s, f, 0.7, 0.4, i * 0.1); horn(s, f / 2, f / 2, i < 3 ? 0.3 : 1.2, 0.12, i * 0.1, 0.03); }
-  horn(s, 261.6, 261.6, 1.2, 0.09, 0.3, 0.05); horn(s, 164.8, 164.8, 1.2, 0.09, 0.3, 0.05);
-  s.thump(120, 66, 0.3, 0.6, 0.3);
-}, { room: 'far', variants: 1, trim: -2 });
+/** The last one falls: something heavy comes to rest */
+const rests = (s: Synth): void => {
+  s.thump(104, 41, 0.7, 1.25, 0, 0.09); s.thump(208, 82, 0.3, 0.4, 0, 0.05);
+  s.burst(0.5, 0.16, 'lowpass', 700, 90, 0.8, 0, 0.004);
+};
+const CLEARED = effect('alarm', 1.9, (s) => {
+  rests(s);
+  for (const [i, f] of [392, 523.3, 659.3, 784].entries()) { bar(s, f, 0.7, 0.3, 0.18 + i * 0.09); horn(s, f / 2, f / 2, i < 3 ? 0.3 : 1.1, 0.1, 0.18 + i * 0.09, 0.03); }
+  horn(s, 130.8, 130.8, 1.3, 0.14, 0.2, 0.08); horn(s, 164.8, 164.8, 1.2, 0.08, 0.42, 0.05);
+}, { room: 'far', variants: 1, deep: true });
 /** Every wave survived: the sun comes up. A chord that opens slowly, with bells far above it */
 const GOAL_REACHED = effect('alarm', 4, (s) => {
   s.burst(1.2, 0.12, 'bandpass', 400, 2600, 0.8, 0, 0.7);
@@ -539,6 +544,10 @@ export const UI_SOUNDS = {
     s.ring(2093, 0.55, 0.3, 0.07, [1, 1.5, 2.76]); s.ring(1568, 0.4, 0.2, 0.07, [1, 2.76]);
     for (let i = 0; i < 4; i++) s.ring(1760 * (1 + i * 0.125), 0.1, 0.09, 0.15 + i * 0.045, [1, 2.41]);
   }, { trim: 3, room: 'near' }),
+  // At the end of a wave: a coin that reaches the others, played higher and higher
+  gather: effect('menu', 0.4, (s) => { bar(s, 523.3, 0.22, 0.5); s.ring(2093, 0.16, 0.16, 0.004, [1, 1.5, 2.41]); s.burst(0.006, 0.2, 'bandpass', 4200, 4200, 1); }, { trim: -2, variants: 2 }),
+  // Soft panels slide over a table and come to rest
+  panels: effect('menu', 0.7, (s) => { s.burst(0.42, 0.4, 'bandpass', 380, 1500, 0.8, 0, 0.2); s.thump(150, 82, 0.16, 0.5, 0.38); s.knock([240, 510], 0.07, 0.3, 0.39); }, { trim: 2, variants: 1, room: 'near' }),
   start: effect('menu', 1, (s) => {
     s.burst(0.34, 0.35, 'bandpass', 300, 2200, 0.9, 0, 0.28);
     drum(s, 1, 0.3); horn(s, 146.8, 146.8, 0.6, 0.3, 0.3, 0.03); horn(s, 220, 220, 0.6, 0.24, 0.3, 0.03);
@@ -673,7 +682,7 @@ const AWARD = effect('alarm', 1.7, (s) => {
   bar(s, 1047, 0.8, 0.4, 0.6); s.ring(3136, 0.8, 0.08, 0.62);
 }, { room: 'far', trim: 1 });
 /** Nobody is left, now it is about the prize: light and quick, so that it does not sound like the end of the wave */
-const CLAIM = effect('alarm', 1, (s) => { [659, 784, 988, 784, 988, 1319].forEach((f, i) => bar(s, f, i === 5 ? 0.5 : 0.18, 0.45, i * 0.085)); s.thump(120, 70, 0.2, 0.5); }, { variants: 1 });
+const CLAIM = effect('alarm', 1.4, (s) => { rests(s); [659, 784, 988, 784, 988, 1319].forEach((f, i) => bar(s, f, i === 5 ? 0.5 : 0.18, 0.4, 0.3 + i * 0.085)); }, { variants: 1, deep: true });
 const SPENT = effect('load', 0.4, (s) => { s.click(1500, 0.6); s.click(1200, 0.5, 0.07); s.knock([260, 590], 0.14, 0.6, 0.15); }, { trim: 3 });
 
 /** null: can be seen but not heard, or is heard elsewhere */

@@ -55,6 +55,8 @@ export const TABLE = [
   [/^src\/(shop|offers|gear|compare|omentext|levelwords)\.ts$/, ['six', 'shop', 'forms', 'ammo', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
   [/^src\/(info|infobox|statinfo|values|measure|words)\.ts$/, ['info', 'shop', 'catalogue', 'lab', 'controller', 'phone', 'viewport', 'icons', 'characters']],
 
+  // The end of a wave: the way into every shop, and out of it
+  [/^src\/(waveend|whirl|purse)\.ts$|^src\/look\/waveend\.css$|^src\/render\/looks\/waveend\.ts$/, ['waveend', 'coins', 'spoils', 'goal', 'shop', 'arena', 'six', 'phone', 'touch', 'local', 'online', 'lobby', 'draws']],
   // Holding begins every game, and the shop has it as well
   [/^src\/hold\.ts$/, ['controller', 'menus', 'shop', 'others', 'goal', 'arena', 'lobby', 'visit', 'phone', 'six', 'local', 'online']],
   [/^src\/card\.ts$/, ['six', 'characters', 'controller', 'info', 'bots', 'phone', 'viewport', 'icons']],

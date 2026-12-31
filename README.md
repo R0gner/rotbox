@@ -167,6 +167,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 | `src/effectfiles.ts`, `src/effects/`, `src/effectprint.ts`, `tools/effects/` | The same effects as finished files, so that nothing is computed while playing: loading them, what a game needs of them, the files with their list, the fingerprint that ties each to its code, and `npm run effects`, which makes them |
 | `src/music.ts`, `src/music/` | The music: which track plays when, loops and crossfades, and the pieces that take turns in the menu. `tools/music/build.sh` exchanges tracks, authors are in [docs/credits.md](docs/credits.md) |
 | `src/ui.ts`, `src/shop.ts` | Lobby, HUD, menus, and the shop: what an offer says is in `src/offers.ts`, the gear and the question before a weapon is replaced in `src/gear.ts`. `src/behind.ts` lets the HUD fade, `src/keycaps.ts` says when it shows keys |
+| `src/waveend.ts`, `src/whirl.ts`, `src/purse.ts` | The end of a wave: the band, the coins on their way into the shop, and the numbers that count up meanwhile |
 | `src/statinfo.ts` | Explains stats, weapons and abilities in concrete numbers, with the formulas of the game |
 | `src/catalogue.ts` | The catalog: everything in `content.ts` as one long list |
 | `src/values.ts`, `src/measure.ts` | The values of weapons and abilities for shop, showcase and catalog. What is not written down in `content.ts` is tried out in a small simulation. |
