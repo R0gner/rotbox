@@ -100,7 +100,7 @@ function ammo(id: WeaponId): string {
   return `${feed ? icon('ammo', feed) : ''}<i></i>`;
 }
 
-export type Screen = 'title' | 'setup' | 'online' | 'dev' | 'code' | 'connecting' | 'lobby' | 'game' | 'shop' | 'pause' | 'settings' | 'graphics' | 'sound' | 'steering' | 'controls' | 'touch' | 'arrange' | 'pads' | 'soundlab' | 'catalogue' | 'over' | 'ask';
+export type Screen = 'title' | 'setup' | 'online' | 'dev' | 'code' | 'connecting' | 'lobby' | 'game' | 'shop' | 'pause' | 'settings' | 'graphics' | 'sound' | 'steering' | 'controls' | 'touch' | 'arrange' | 'pads' | 'soundlab' | 'parts' | 'catalogue' | 'over' | 'ask';
 
 /** A player at this screen and the device that controls it */
 export interface LocalPlayer { pid: number; device: Device }
@@ -123,6 +123,18 @@ function reveal(box: HTMLElement, card: Element, fresh: boolean): void {
   const r = card.getBoundingClientRect(), b = box.getBoundingClientRect(), tall = r.height > b.height;
   if (tall && !fresh && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > b.height / 2) return;
   card.scrollIntoView({ block: tall ? 'start' : 'nearest' });
+}
+
+const tiered = (name: string, tier: number) => `${name}${tier > 1 ? ` ${roman(tierIn(tier))}` : ''}`;
+/** The block of a player in the HUD, without what changes all the time. l: what the buttons are called, undefined for whoever plays somewhere else. */
+export function playerBlock(p: Player, l: Labels | undefined, touched: boolean, bot: boolean): string {
+  const who = `<b${about('character', p.char, p.id)}>${playerName(p.id, true)}</b>`, face = `<em class="face"><i></i>${icon('character', p.char)}</em>`, bar = `<div class="bar"><span></span><div class="track"><i></i></div></div>`, rush = `<div class="rush" hidden>${icon('ability', 'adrenaline')}<i></i>${icon('ui', 'heart')}</div>`;
+  if (!l) return `<div class="pl far" style="--c:${PLAYER_CSS[p.id]}">${rush}${face}<div class="top">${who}<em class="mate"></em>${bar}</div>${bot || p.cpu ? `<small>${p.cpu ? `${t.hud.bot} · ${t.setup.skills[p.cpu]}` : t.hud.bot}</small>` : ''}</div>`;
+  const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><em>${picture}</em><i class="cd"></i>${tier > 1 ? `<b class="level">${roman(tierIn(tier))}</b>` : ''}<span>${tiered(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
+  // One out of a crate lies in both hands, so it takes both places and both buttons
+  return `<div class="pl${touched ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}${face}<div class="top">${who}${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
+    p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, rungOf(w)), nameOf(w.id), rungOf(w), p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b>${XP_BAR}<i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
+    p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, [l[n + 2]!], '<b class="left"></b>')).join('')}</div></div>`;
 }
 
 /** All menus and displays as HTML above the playing field. Works with every controller, keyboard and mouse. */
@@ -403,13 +415,12 @@ export class Ui {
 
   /** Coins have healed somebody: their bar lights up */
   fed(pid: number): void {
-    this.hudParts.get(pid)?.hp.parentElement!.animate([{ boxShadow: '0 0 0 3px #7fdc77', filter: 'brightness(1.5)' }, { boxShadow: '0 0 0 0 #7fdc7700', filter: 'none' }], 350);
+    this.hudParts.get(pid)?.hp.parentElement!.animate([{ transform: 'scale(1.06)' }, { transform: 'none' }], 250);
   }
 
   // ── HUD ──────────────────────────────────────────────────────────
 
   hud(sim: Sim, locals: readonly LocalPlayer[], bots: ReadonlySet<number>): void {
-    const title = (name: string, tier: number) => `${name}${tier > 1 ? ` ${roman(tierIn(tier))}` : ''}`;
     const labels = new Map<number, Labels>(locals.map((l) => [l.pid, l.device.labels]));
     // Whoever plays by touch has all of it on the buttons, see touchview.ts
     const touched = new Set(locals.filter((l) => l.device.kind === 'touch').map((l) => l.pid));
@@ -418,15 +429,7 @@ export class Ui {
     const k = list.map((p) => (labels.has(p.id) ? `${p.id}${p.char}${labels.get(p.id)}${touched.has(p.id)}${p.weapons.map((w) => w.id + rungOf(w))}${p.abilities.map((a) => a.id + a.tier)}` : `${p.id}${p.char}${bots.has(p.id)}${p.cpu}`) + this.name(p.id)).join(';');
     if (k !== this.hudKey) {
       this.hudKey = k;
-      $('players').innerHTML = list.map((p) => {
-        const l = labels.get(p.id), who = `<b${about('character', p.char, p.id)}>${playerName(p.id, true)}</b>`, face = `<em class="face"><i></i>${icon('character', p.char)}</em>`, bar = `<div class="bar"><span></span><div class="track"><i></i></div></div>`, rush = `<div class="rush" hidden>${icon('ability', 'adrenaline')}<i></i>${icon('ui', 'heart')}</div>`;
-        if (!l) return `<div class="pl far" style="--c:${PLAYER_CSS[p.id]}">${rush}${face}<div class="top">${who}<em class="mate"></em>${bar}</div>${bots.has(p.id) || p.cpu ? `<small>${p.cpu ? `${t.hud.bot} · ${t.setup.skills[p.cpu]}` : t.hud.bot}</small>` : ''}</div>`;
-        const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><em>${picture}</em><i class="cd"></i>${tier > 1 ? `<b class="level">${roman(tierIn(tier))}</b>` : ''}<span>${title(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
-        // One out of a crate lies in both hands, so it takes both places and both buttons
-        return `<div class="pl${touched.has(p.id) ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}${face}<div class="top">${who}${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
-          p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, rungOf(w)), nameOf(w.id), rungOf(w), p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b>${XP_BAR}<i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
-          p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, [l[n + 2]!], '<b class="left"></b>')).join('')}</div></div>`;
-      }).join('');
+      $('players').innerHTML = list.map((p) => playerBlock(p, labels.get(p.id), touched.has(p.id), bots.has(p.id))).join('');
       this.hudParts = new Map(list.map((p, i) => {
         const r = $('players').children[i] as HTMLElement;
         return [p.id, {
@@ -463,7 +466,7 @@ export class Ui {
         const reload = reloadOf(p, n as 0 | 1), busy = !!d.feed && reload > 0, tool = d.kind === 'tool', wait = tool ? toolWait(w.id, rungOf(w), p.stats.cooldown) : d.reload ?? 0;
         const guard = d.kind === 'shield' && !p.aside ? guardState(p) : null, unfed = p.aside ? t.feeds.rounds.gauge(num(left), num(d.capacity!)) : '';
         text(h.ammo[n]!, guard ? t.feeds.rounds.gauge(num(Math.ceil(guard.left)), num(guard.max)) : !d.feed ? unfed : endless ? '∞' : t.feeds[d.feed].gauge(supply(d, left), fullSupply(d)));
-        text(h.names[n]!, busy && !tool ? t.feeds[d.feed!].reloading : title(nameOf(w.id), w.tier));
+        text(h.names[n]!, busy && !tool ? t.feeds[d.feed!].reloading : tiered(nameOf(w.id), w.tier));
         h.cells[n]!.classList.toggle('scarce', guard ? guard.left <= guard.max * LOW_GUARD : (!!d.feed || !!p.aside) && !endless && left <= d.capacity! * LOW_AMMO);
         // Single rounds fill the bar in steps, everything else in one long go. One more for a tool takes so long that it has a bar of its own.
         const loaded = !busy ? 0 : FEEDS[d.feed!].single && !tool ? left / d.capacity! : 1 - reload / wait;

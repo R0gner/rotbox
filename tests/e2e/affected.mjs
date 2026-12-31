@@ -21,6 +21,7 @@ export const TABLE = [
   [/^src\/result\.ts$/, ['lobby', 'visit']],
   [/^src\/look\/hud\.css$/, ['six', 'viewport', 'touch', 'icons', 'ammo', 'crates', 'medic', 'spoils', 'bosses', 'local', 'online', 'pads', 'pause', 'bots', 'levels']],
   [/^src\/look\/shop(-phone)?\.css$/, ['six', 'shop', 'forms', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
+  [/^src\/look\/gallery\./, ['controller', 'phone', 'viewport', 'icons']],
   // Everything that is made of the parts
   [/^src\/look\/(parts|basics)\.css$|^src\/look\/fonts\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'pause', 'menus', 'lobby']],
   [/^src\/many\.css$/, ['six', 'viewport', 'touch', 'shop', 'characters']],

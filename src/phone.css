@@ -37,7 +37,7 @@
 @property --more { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @keyframes more { 0%, 92% { --more: 40px; } 100% { --more: 0px; } }
 @supports (animation-timeline: scroll()) {
-  .touch .list.menu, .touch :is(#catalogue .entries, #soundlab .entries, #soundlab .cards, #pads .cards, #overText) { mask-image: linear-gradient(to top, transparent, #000 var(--more)); animation: more linear both; animation-timeline: scroll(self); }
+  .touch .list.menu, .touch :is(#catalogue .entries, #soundlab .entries, #soundlab .cards, #parts .entries, #pads .cards, #overText) { mask-image: linear-gradient(to top, transparent, #000 var(--more)); animation: more linear both; animation-timeline: scroll(self); }
 }
 .closable.touch .screen > h2 { max-width: calc(100% - 120px); text-align: center; }
 /* Which key opens the menu is of no use to fingers */

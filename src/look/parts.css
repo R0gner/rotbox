@@ -31,7 +31,7 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 .btn.go .coins { padding: 2px 6px; border-radius: var(--corner); background: var(--ink); }
 .btn.go small { font-size: var(--small); font-weight: 600; }
 .btn.cur { outline: var(--heavy) solid var(--text); outline-offset: 0; }
-.btn:active { transform: var(--pressed); }
+.btn:is(:active, .down) { transform: var(--pressed); }
 .mouse .btn:hover { border-color: var(--text); }
 /* What it would do is not possible now: flat, and it says why */
 .btn.off { background: var(--well); box-shadow: none; color: var(--quiet); cursor: default; }

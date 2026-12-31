@@ -101,7 +101,7 @@
 /* As a list */
 .lines .held { --pic: 42px; --band: 22px; min-height: 42px; width: 100%; grid-template: 21px auto / var(--pic) minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--s2); padding: 0 var(--s2) 0 0; }
 .lines .held > em { grid-row: 1 / 9; }
-.lines .held .what { min-width: 0; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lines .held .tier { color: var(--quiet); } .lines .held.cur .tier { color: inherit; }
+.lines .held .what { min-width: 0; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lines .held .tier { color: var(--quiet); } .lines .held.cur .tier { color: var(--on-c); }
 .lines .held .say { grid-column: 2 / -1; align-self: start; padding-bottom: 5px; overflow: hidden; color: var(--quiet); font-size: var(--small); line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
 .lines .held.open:not(.poor) .say { color: var(--text); } .lines:not(.solo) .held :is(.kind, .got) { display: none; } .lines .held.goes .say { color: var(--worse); }
 .lines .held .rise { margin: 1px 0; height: 19px; border-width: 1px; font-size: var(--normal); } .lines .held .cost { margin-right: calc(-1 * var(--s1)); padding: 0 5px; font-size: var(--normal); line-height: 19px; }
@@ -151,7 +151,7 @@
 .forms-two .pair > .whole { grid-column: 1 / -1; text-align: left; }
 @media (min-height: 700px) { .forms-two canvas { aspect-ratio: 1.3; } }
 @container card (min-width: 185px) {
-  .forms-two .pairs { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, auto); column-gap: 6px; } .forms-two .pair > :first-child { grid-column: auto; } .forms-two .pair > .whole { grid-column: 2 / -1; text-align: right; } .forms-two .pair > :nth-child(4) { display: none; }
+  .forms-two .pairs { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, auto); column-gap: 6px; } .forms-two .pair > :first-child { grid-column: auto; } .forms-two .pair > .whole { text-align: right; } .forms-two .pair:has(.whole) { display: flex; justify-content: space-between; gap: 6px; } .forms-two .pair > .whole { contain: none; } .forms-two .pair > :nth-child(4) { display: none; }
 }
 
 /* ── Own stats ── */

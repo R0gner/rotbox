@@ -459,9 +459,9 @@ export class Shop {
     const peeks = shopping && hasPeek() && !detail && !(asks && own >= 0), aside = peeks && asks;
     this.levelUps.watch(p, el, !!sim.arena);
 
-    this.put(header, [`<em class="face">${icon('character', p.char)}</em>`, `<div><b>${playerName(p.id)}</b><small>${p.ready ? `${icon('ui', 'check')}${t.shop.ready}` : words(!!sim.arena).characters[p.char].name}</small></div>`, `<strong>${coins(p.money)}</strong>`]);
+    this.put(header, ownerHead(sim, p));
     hp.classList.toggle('heals', !sim.arena);
-    this.put(hp, sim.arena ? [`<div class="health"><b>${t.shop.health(Math.ceil(p.hp), Math.round(p.stats.maxHp))}</b><span class="gauge">${bar(p.hp / p.stats.maxHp)}</span></div>`] : [healButton(sim, p, v)]);
+    this.put(hp, sim.arena ? [`<div class="health"><b>${t.shop.health(Math.ceil(p.hp), Math.round(p.stats.maxHp))}</b><span class="gauge">${bar(p.hp / p.stats.maxHp)}</span></div>`] : [healButton(sim, p, isDenied(v, HEAL) ? t.shop.poor : '')]);
     hp.firstElementChild!.classList.toggle('cur', shopping && v.row === HEAL);
     this.put(nav, [`${key(device.sign('prev'))}${PAGES.map((x) => `<button tabindex="-1" data-page="${x}" class="${x === v.page ? 'on' : ''}">${t.shop.pages[x]}</button>`).join('')}${key(device.sign('next'))}`]);
 
@@ -564,10 +564,14 @@ const steps = (row: number, all: number) =>
   `<button tabindex="-1" data-step="-1" aria-label="${t.shop.lastOffer}">${icon('ui', 'up')}</button><span>${row + 1} / ${all}</span><button tabindex="-1" data-step="1" aria-label="${t.shop.nextOffer}">${icon('ui', 'down')}</button>`;
 
 const bar = (share: number, look = '') => `<i class="${look}" style="transform:scaleX(${share})"></i>`;
+/** Who it is, and how much money there is */
+export const ownerHead = (sim: Sim, p: Player): string[] => [
+  `<em class="face">${icon('character', p.char)}</em>`, `<div><b>${playerName(p.id)}</b><small>${p.ready ? `${icon('ui', 'check')}${t.shop.ready}` : words(!!sim.arena).characters[p.char].name}</small></div>`, `<strong>${coins(p.money)}</strong>`,
+];
 /** First aid is no offer: it is always there, always at this place, and says why it cannot be bought */
-function healButton(sim: Sim, p: Player, v: View): string {
+export function healButton(sim: Sim, p: Player, denied: string): string {
   const max = p.stats.maxHp, [now, next] = healed(p), hurt = p.hp < max, price = sim.medkitPrice(p), poor = hurt && price > p.money;
-  const why = !hurt ? t.shop.fullHealth : isDenied(v, HEAL) ? t.shop.poor : '';
+  const why = hurt ? denied : t.shop.fullHealth;
   return `<button tabindex="-1" data-heal class="health${poor ? ' poor' : ''}${hurt ? '' : ' off'}"><b>${hurt ? `<small>${t.shop.heal}</small> ${now}${icon('ui', 'right')}${next}` : now} / ${Math.round(max)}</b><strong class="price">${why || coins(price)}</strong><span class="gauge">${hurt ? bar(next / max, 'then') : ''}${bar(p.hp / max)}</span></button>`;
 }
 

@@ -810,6 +810,19 @@ export const en = {
     credits: 'Music:',
   },
 
+  /** The gallery: every part of the menus in every state, in all languages next to each other */
+  gallery: {
+    title: 'Parts of the look',
+    parts: {
+      button: 'Button', key: 'Key', panel: 'Panel', owner: 'Head of a column', health: 'Health', offer: 'Line of a list', gear: 'Line of the gear', option: 'Card to choose', tag: 'Tag',
+      gauge: 'Bar', tabs: 'Pages', question: 'Question', notice: 'Notice', seat: 'Slot of a player', hud: 'Player in the HUD', table: 'Table of values', swap: 'Comparison',
+    },
+    states: {
+      normal: 'normal', selected: 'selected', pressed: 'pressed', go: 'goes on', off: 'not possible', poor: 'too expensive', locked: 'locked', open: 'can be upgraded', kept: 'kept for later', sold: 'sold', useless: 'no use',
+      goes: 'would make way', perfect: 'as good as it gets', full: 'full', ready: 'ready', front: 'front', details: 'details', taken: 'taken', free: 'free', bad: 'bad news', low: 'hardly any health', dead: 'down', far: 'somewhere else', better: 'better', worse: 'worse',
+    },
+  },
+
   /** The sound lab: listening to the music and every effect, and judging them */
   soundlab: {
     title: 'Sound lab',

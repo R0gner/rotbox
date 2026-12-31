@@ -1,0 +1,23 @@
+/* The gallery, see gallery.ts: only where the parts stand. How they look is said by parts.css, hud.css and shop.css, and by nothing in here. */
+[data-screen=parts] #parts { display: flex; }
+#parts { align-items: stretch; justify-content: flex-start; gap: 0; padding: 0 var(--s2) 0 0; background: var(--ground); font-family: var(--plain); }
+#parts > header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 56px; padding: 0 60px 0 var(--s4); border-bottom: var(--thick) solid var(--ink); }
+#parts h2 { font: 700 var(--title)/1.1 var(--display); }
+#parts > header .tabs { flex: 0 1 420px; border: 0; background: none; }
+#parts .entries { flex: 1 1 0; min-height: 0; }
+#parts .entries > section { display: grid; grid-template-columns: 170px repeat(2, minmax(0, 1fr)); gap: var(--s4); padding: var(--s4); border-bottom: var(--thin) solid var(--line); }
+#parts h3 { font: 700 var(--large)/1.2 var(--display); }
+#parts .lines { min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--s4); align-items: start; align-content: start; }
+#parts figure { min-width: 0; margin: 0; }
+#parts figure:is([data-of=option], [data-of=swap], [data-of=table]) { grid-column: 1 / -1; max-width: 560px; }
+#parts figcaption { color: var(--quiet); font: 600 var(--small)/20px var(--plain); }
+/* A piece of a column without the column */
+#parts .col { height: auto; padding-bottom: 3px; max-width: none; display: block; border: 0; background: none; overflow: visible; }
+#parts .col > .btn { min-height: 40px; }
+#parts .col > .pl { max-width: 380px; }
+@media (max-width: 900px) {
+  #parts .entries > section { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2); padding: var(--s2); }
+  #parts h3 { grid-column: 1 / -1; }
+}
+@media (max-width: 620px) { #parts .entries > section { grid-template-columns: minmax(0, 1fr); } #parts > header { flex-wrap: wrap; } }
+@media (max-height: 520px) { #parts > header { min-height: 46px; } }

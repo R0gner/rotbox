@@ -101,7 +101,8 @@ const problems = (page: Page): Promise<string[]> => page.evaluate(() => {
 });
 
 /** Selected buttons and lines that cannot be seen, because the window or their list ends before them */
-const hidden = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.list .cur, .slots .cur, .col:first-child .cur, .entries .cur, .card.sel')].filter((e) => e.checkVisibility()).flatMap((e) => {
+// What is inert is only a picture of something selected, in the gallery
+const hidden = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.list .cur, .slots .cur, .col:first-child .cur, .entries .cur, .card.sel')].filter((e) => e.checkVisibility() && !e.closest('[inert]')).flatMap((e) => {
   const r = e.getBoundingClientRect(), card = e.closest('.slot');
   // The free seat next to four or five people lies in the corner, outside of the list
   const apart = !!card && getComputedStyle(card).position === 'absolute', box = (apart ? null : e.closest('.list, .slots, .exact, .page, .entries, .cards'))?.getBoundingClientRect() ?? { top: 0, bottom: innerHeight };
@@ -244,6 +245,13 @@ test('all sections of the sound lab, with something picked', async ({ page }) =>
     await page.locator('#soundlab .entries button').nth(1).click();
     await everySize(page, `soundlab${i}`, () => walk(page, 'ArrowDown', 2));
   }
+});
+
+test('the gallery of all parts', async ({ page }) => {
+  await open(page);
+  await go(page, 'Dev', 'Parts of the look');
+  await mode(page).toBe('parts');
+  await everySize(page, 'parts', () => walk(page, 'ArrowDown', 2));
 });
 
 test('all sections of the catalogue', async ({ page }) => {

@@ -1,7 +1,9 @@
 # The look of the interface
 
 The drawn game goes on in its menus: dark ink around flat colours, everything straight, on one grid. `src/look/basics.css` has every
-value, `src/look/parts.css` every part once. The gallery (`#parts` behind the address, only in development builds and on dev) shows all of them in all their states.
+value, `src/look/parts.css` every part once. The gallery (Dev menu, or `#parts` behind the address) shows all of them in
+all their states and both languages next to each other, made by the functions the game itself uses: `src/look/gallery.ts`. A new part or state gets its line there.
+`hud.css`, `shop.css` and `shop-phone.css` say where the parts stand and hold what only exists there.
 
 ## Colours mean one thing each
 

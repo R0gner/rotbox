@@ -246,6 +246,28 @@ test('touch controls: every setting and every button that can be arranged is rea
   await expect(page.locator('#steeringList .cur')).toHaveText('Touch controls');
 });
 
+test('gallery: every part in both languages and every state, a controller changes the colour, scrolls and goes back', async ({ page }) => {
+  await open(page);
+  await way(page, ['titleCorners', 'Dev'], ['devList', 'Parts of the look']);
+  await mode(page).toBe('parts');
+  const parts = page.locator('#parts .entries > section'), on = page.locator('#parts > header .on'), list = page.locator('#parts .entries');
+  expect(await parts.count()).toBeGreaterThan(15);
+  for (const lang of ['en', 'de']) await expect(page.locator(`#parts .entries > section > [lang=${lang}]:not(:empty)`)).toHaveCount(await parts.count());
+  await expect(on).toHaveText('P1');
+  await quick(page, 0, RIGHT);
+  await expect(on).toHaveText('P2');
+  await quick(page, 0, LEFT); await quick(page, 0, LEFT);
+  await expect(on).toHaveText('P6');
+  await quick(page, 0, DOWN);
+  await expect.poll(() => list.evaluate((e) => e.scrollTop)).toBeGreaterThan(100);
+  await quick(page, 0, B);
+  await mode(page).toBe('dev');
+  await expect(page.locator('#devList .cur')).toHaveText('Parts of the look');
+  // Behind the address as well
+  await page.goto('/#parts'); await page.reload(); await expect(page.locator('body')).toHaveClass(/loaded/);
+  await mode(page).toBe('parts');
+});
+
 /** The tabs of the sound lab in their order, how much there is to reach in each of them at least, and in how many tests: every press costs a lot on a page this long */
 const SOUND_TABS: readonly (readonly [name: string, least: number, parts?: number])[] = [
   ['Music', 25], ['Fight', 18], ['Weapons', 60, 2], ['Abilities', 50, 2], ['Enemies', 20], ['Players', 25], ['Waves and arena', 25], ['Menus', 20],

@@ -38,6 +38,13 @@ export function speak(wanted: string): void {
   t = LANGUAGES[lang];
 }
 
+/** Something in another language than the one that is spoken, for the gallery */
+export function saidIn<T>(other: Lang, make: () => T): T {
+  const before = t;
+  t = LANGUAGES[other];
+  try { return make(); } finally { t = before; }
+}
+
 export function nextLang(): void {
   const all = Object.keys(LANGUAGES) as Lang[];
   setLang(all[(all.indexOf(lang) + 1) % all.length]!);

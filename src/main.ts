@@ -25,6 +25,7 @@ import { PadPrefs } from './pads';
 import { PadTest } from './padtest';
 import { Previews } from './previews';
 import { SoundLab } from './soundlab';
+import { GALLERY, Gallery } from './look/gallery';
 import { NOTE_LENGTH } from './showcase/judge';
 import { BROWSE_KEYS, SHOWCASE_KEY, Showcase } from './showcase/showcase';
 import { trackAfter, trackFor, type Scene, type Situation } from './music';
@@ -82,7 +83,7 @@ const AWAY = { fight: 2, shop: 20 };
 const SOUND_AGAIN_MS = 1000;
 const NEUTRAL: PlayerInput = { mx: 0, my: 0, buttons: 0 };
 /** The menu of a running game and what lies below it. The settings can also be opened from the title screen. */
-const PAUSED: ReadonlySet<Screen> = new Set<Screen>(['pause', 'settings', 'graphics', 'sound', 'steering', 'controls', 'touch', 'arrange', 'pads', 'soundlab']);
+const PAUSED: ReadonlySet<Screen> = new Set<Screen>(['pause', 'settings', 'graphics', 'sound', 'steering', 'controls', 'touch', 'arrange', 'pads', 'soundlab', 'parts']);
 /** Only who has a seat operates these menus, all others are for everybody */
 const SEATED: ReadonlySet<Screen> = new Set<Screen>(['setup', 'lobby', 'over']);
 /** Entries of the title screen above the two in the corners */
@@ -145,7 +146,10 @@ async function boot(): Promise<void> {
   let shopSince = 0;
   /** The last frame of the shop */
   let shopAt = 0;
-  let invited = company ? '' : normalizeCode(location.hash.slice(1));
+  const gallery = new Gallery(document.getElementById('parts')!, () => sound.ui('move'));
+  /** The code of a room behind the address. The gallery stands there as well. */
+  const hashCode = () => (location.hash === GALLERY ? '' : normalizeCode(location.hash.slice(1)));
+  let invited = company ? '' : hashCode();
   let letters = '', cursor = 0;
   let debug = stress > 0, simMs = 0, drawMs = 0, fps = 60;
   let showFps = store.get('fps') === '1', showPing = store.get('ping') === '1', direct = store.get('lan') !== '0', frames = 0, framesSince = last;
@@ -496,6 +500,7 @@ async function boot(): Promise<void> {
         soundLab.slides ? sides(h.change) : on('confirm', h.select), [[d.sign('prev'), d.sign('next')], h.section],
         ...(soundLab.judges ? [on('alt', t.soundlab.up), on('extra', t.soundlab.down)] : []), ...scrolls('#soundlab .entries, #soundlab .cards'), on('back', h.back),
       ];
+      case 'parts': return [sides(h.change), ...scrolls('#parts .entries'), on('back', h.back)];
       case 'code': return [on('confirm', h.select), ...(letters.length === CODE_LENGTH ? [on('start', t.online.join)] : []), on('back', letters ? h.erase : h.back)];
       case 'catalogue': return [[[d.sign('prev'), d.sign('next')], h.section], [[t.keys.rightStick], h.scroll], ...info, on('back', h.back)];
       case 'shop': return own ? [[[d.sign('prev'), d.sign('next')], h.page], ...scrolls(`.col[data-p="${pidOf(d)}"] .page`), ...(ui.shop.isElsewhere(pidOf(d)) ? [on('back', t.shop.pages.offers)] : []), ...info, on('start', h.menu)] : [];
@@ -1031,7 +1036,7 @@ async function boot(): Promise<void> {
   const createGame: Entry = ['', withPlayer(() => goOnline(null))], joinGame: Entry = ['', withPlayer(() => { if (isInvited()) goOnline(invited); else enterCode(); })];
   /** Which of the two is on its way */
   let attempt = createGame;
-  const openSettings: Entry = ['', () => setMode('settings')], openSteering: Entry = ['', () => setMode('steering')], openKeys: Entry = ['', openControls], openTest: Entry = ['', openPads], openListening: Entry = ['', openSoundLab], resume: Entry = ['', () => { fillOnce(); setMode('game'); }];
+  const openSettings: Entry = ['', () => setMode('settings')], openSteering: Entry = ['', () => setMode('steering')], openKeys: Entry = ['', openControls], openTest: Entry = ['', openPads], openListening: Entry = ['', openSoundLab], openParts: Entry = ['', openGallery], resume: Entry = ['', () => { fillOnce(); setMode('game'); }];
   /** The lobby asks whether only one person goes, or everybody */
   const openLobby: Entry = ['', () => company?.leave()], toLobby = (): Entry[] => (company ? [openLobby] : []);
   const openCatalogue: Entry = ['', () => { setMode('catalogue'); catalogue.open(); }];
@@ -1126,6 +1131,8 @@ async function boot(): Promise<void> {
     soundLab.open(track);
   }
   function closeSoundLab(): void { up(listeningFrom, openListening); }
+  function openGallery(): void { setMode('parts'); gallery.open(); }
+  function closeGallery(): void { up('dev', openParts); }
   function keepLayout(next: typeof layouts[LayoutId]): void {
     layouts[editing] = next;
     store.set('keys', JSON.stringify(layouts));
@@ -1189,6 +1196,7 @@ async function boot(): Promise<void> {
     arrange: { back: closeArranging, menu: true },
     pads: { back: () => padTest.escape(), menu: true },
     soundlab: { back: closeSoundLab, menu: true },
+    parts: { back: closeGallery, menu: true },
     catalogue: { back: closeCatalogue, menu: true },
     over: { back: closeOver },
     ask: { back: stay, menu: true },
@@ -1208,6 +1216,7 @@ async function boot(): Promise<void> {
     openKeys[0] = t.settings.keys;
     openTest[0] = t.pads.title;
     openListening[0] = t.soundlab.title;
+    openParts[0] = t.gallery.title;
     resume[0] = t.menu.resume;
     openGraphics[0] = t.graphics.title;
     openTouch[0] = t.touch.title;
@@ -1227,6 +1236,7 @@ async function boot(): Promise<void> {
       case 'dev': return [
         [t.dev.lab, withPlayer(() => startLab())],
         openListening,
+        openParts,
         openCatalogue,
         [`${t.menu.fps}: ${onOff(showFps)}`, toggleFps],
         [`${t.menu.ping}: ${onOff(showPing)}`, togglePing],
@@ -1535,6 +1545,7 @@ async function boot(): Promise<void> {
         return;
       case 'shop': shopMenu(read, now); return;
       case 'soundlab': soundLabMenu(read, now); return;
+      case 'parts': if (operators().some((d) => gallery.input(read.get(d)!))) steps.parts.back(); return;
     }
     // What has led to another screen or to a question does not answer there as well
     if (mode !== before) { draw(); return; }
@@ -1905,7 +1916,8 @@ async function boot(): Promise<void> {
   document.getElementById('codeErase')!.addEventListener('click', () => { codeLetters(letters.slice(0, -1)); sound.ui('move'); });
   document.getElementById('connectingBack')!.addEventListener('click', steps.connecting.back);
   addEventListener('hashchange', () => {
-    const code = normalizeCode(location.hash.slice(1));
+    if (location.hash === GALLERY && mode === 'title') { openGallery(); return; }
+    const code = hashCode();
     if (net || code === invited) return; // a step back between two addresses, nobody has typed anything
     invited = code;
     if (isInvited() && (mode === 'title' || mode === 'setup' || mode === 'online')) openOnlineMenu(joinGame);
@@ -1995,7 +2007,7 @@ async function boot(): Promise<void> {
     touchView.update(!!byTouch, mode === 'game' ? sim : null, byTouch?.pid ?? 0, !!padMenu.operator);
     renderer.thumbs = touchView.room;
     const t1 = performance.now();
-    previews.update(mode === 'shop' ? document.getElementById('shopCols') : null, now);
+    previews.update(mode === 'shop' ? document.getElementById('shopCols') : mode === 'parts' ? document.getElementById('parts') : null, now);
     renderer.render(sim, alpha, held() || net?.frozen || (covered && !net) ? 0 : dt);
     drawMs += (performance.now() - t1 - drawMs) * 0.05;
     if (playing()) ui.hud(sim, locals(), net?.bots ?? new Set());
@@ -2031,6 +2043,7 @@ async function boot(): Promise<void> {
   }
   openFirst();
   if (isInvited() && !takePlace()) openOnlineMenu(joinGame);
+  if (location.hash === GALLERY && mode === 'title') openGallery();
   if (tryOut) { joined = [inputs.keyboard]; startLab([toCharacter(tryOut)]); }
   if (!away && (stress || autoplay)) { joined = [inputs.devices[0]!]; if (invited) goOnline(invited); else startLocal(); }
   // Read access for automated tests

@@ -711,6 +711,18 @@ export const de: Messages = {
     credits: 'Musik:',
   },
 
+  gallery: {
+    title: 'Bausteine',
+    parts: {
+      button: 'Knopf', key: 'Taste', panel: 'Tafel', owner: 'Kopf einer Spalte', health: 'Leben', offer: 'Zeile einer Liste', gear: 'Zeile der Ausrüstung', option: 'Karte zur Wahl', tag: 'Merkwort',
+      gauge: 'Balken', tabs: 'Seiten', question: 'Frage', notice: 'Hinweis', seat: 'Platz eines Spielers', hud: 'Spieler im HUD', table: 'Tabelle mit Werten', swap: 'Vergleich',
+    },
+    states: {
+      normal: 'normal', selected: 'ausgewählt', pressed: 'gedrückt', go: 'geht weiter', off: 'nicht möglich', poor: 'zu teuer', locked: 'gesperrt', open: 'kann besser werden', kept: 'für später behalten', sold: 'verkauft', useless: 'nutzlos',
+      goes: 'würde Platz machen', perfect: 'besser geht es nicht', full: 'voll', ready: 'bereit', front: 'Vorderseite', details: 'Details', taken: 'besetzt', free: 'frei', bad: 'schlechte Nachricht', low: 'kaum noch Leben', dead: 'am Boden', far: 'woanders', better: 'besser', worse: 'schlechter',
+    },
+  },
+
   soundlab: {
     title: 'Tonlabor',
     sections: { music: 'Musik', fight: 'Kampf', weapon: 'Waffen', ability: 'Fähigkeiten', enemy: 'Gegner', player: 'Spieler', arena: 'Wellen und Arena', menu: 'Menüs' },
