@@ -1,0 +1,133 @@
+/*
+ * Every part of the interface, once. A page only says where its parts stand. All of them in all their states: the gallery, src/look/gallery.ts.
+ * What they are called: button .btn, panel .plate, head of a column .owner, line of a list .entry, price .price, card .form, tag .mark, bar .gauge,
+ * pages .tabs, question .question, notice .notice, slot of a player .seat, step of a level .rise. Every value comes from basics.css.
+ */
+
+/* ── A key, as it is on the controller ── */
+kbd {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+  min-width: 1.75em; height: 1.65em; padding: 0 .35em .12em;
+  border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--cap); box-shadow: inset 0 -2px 0 var(--cap-edge); color: var(--ink);
+  font: 800 var(--small)/1 var(--plain); white-space: nowrap; vertical-align: middle;
+}
+kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 0; }
+
+/* ── Money ── */
+.coins { display: inline-flex; align-items: center; gap: .22em; color: var(--coin); font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.coins .icon { width: 1.2em; height: 1.2em; margin: 0; }
+/* On the colour of a player it lies in ink */
+.price { flex: none; color: var(--coin); font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.poor > .price, .poor > .price .coins { color: var(--worse); }
+
+/* ── Button ── */
+.btn {
+  position: relative; min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--s2); overflow: hidden; padding: 0 var(--s2) 3px;
+  border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); box-shadow: inset 0 -3px 0 var(--button-edge); color: var(--text);
+  font: 800 var(--normal)/1.1 var(--plain); cursor: pointer; transition: transform var(--quick);
+}
+.btn > b { white-space: nowrap; }
+.btn.go { background: var(--better-fill); box-shadow: inset 0 -3px 0 var(--better-edge); color: var(--ink); }
+.btn.go .coins { padding: 2px 6px; border-radius: var(--corner); background: var(--ink); }
+.btn.go small { font-size: var(--small); font-weight: 600; }
+.btn.cur { outline: var(--heavy) solid var(--text); outline-offset: 0; }
+.btn:active { transform: var(--pressed); }
+.mouse .btn:hover { border-color: var(--text); }
+/* What it would do is not possible now: flat, and it says why */
+.btn.off { background: var(--well); box-shadow: none; color: var(--quiet); cursor: default; }
+.btn.poor .coins, .btn.poor > span { color: var(--worse); }
+/* Fills up while its key is held */
+.btn > u { position: absolute; inset: 0; background: var(--text); opacity: .55; transform: scaleX(0); transform-origin: left; }
+.btn > :not(u) { position: relative; }
+
+/* ── Panel, and the heading of a part of it ── */
+.plate { padding: var(--s4); border: var(--thick) solid var(--ink); border-radius: var(--corner-large); background: var(--surface); }
+.part-head { color: var(--quiet); font: 700 var(--small)/20px var(--plain); }
+
+/* ── Head of a column: who, and how much money ── */
+.owner { --face: 44px; display: flex; align-items: center; gap: var(--s2); min-width: 0; padding: var(--s1) var(--s2) var(--s1) var(--s1); border-bottom: var(--thick) solid var(--ink); background: var(--c); color: var(--on-c); }
+.owner > div { flex: 1; min-width: 0; line-height: 1.1; }
+.owner b { display: block; overflow: hidden; font: 700 var(--large)/1.15 var(--display); overflow-wrap: anywhere; }
+.owner small { display: block; font-size: var(--small); font-weight: 600; }
+.owner > strong { flex: none; padding: 5px 8px; border-radius: var(--corner); background: var(--ink); color: var(--coin); font-size: var(--large); line-height: 1; }
+.face { --icon: calc(var(--face) - 6px); flex: none; display: grid; place-items: center; width: var(--face); height: var(--face); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); }
+
+/* ── Line of a list ── */
+/* --pic: how wide the picture is, as high as the line. --band: how much of the line is filled when it is selected, that is its first row. */
+.entry { --pic: 52px; --band: 25px; position: relative; min-width: 0; display: grid; grid-template-columns: var(--pic) minmax(0, 1fr); overflow: hidden; border: 0; border-bottom: var(--thin) solid var(--line); background: var(--surface); color: var(--text); font: 600 var(--small)/1.25 var(--plain); text-align: left; cursor: pointer; }
+.entry > em { --icon: calc(var(--pic) - 4px); align-self: stretch; display: grid; place-items: center; background: var(--well); }
+.entry b { font-size: var(--normal); font-weight: 800; }
+.entry small { color: var(--quiet); font-size: var(--small); font-weight: 600; }
+.entry .price { font-size: var(--normal); }
+.mouse .entry:hover { background-color: var(--raised); }
+.entry.cur { background: linear-gradient(var(--c) 0 0) top / 100% var(--band) no-repeat, var(--raised); }
+.entry.cur::after { content: ''; position: absolute; inset: 0; border: var(--heavy) solid var(--c); pointer-events: none; }
+.entry.cur > em { background: var(--c); }
+.entry.cur :is(b, .first-row) { color: var(--on-c); }
+.entry.cur .price { padding: 0 6px; border-radius: var(--corner); background: var(--ink); }
+/* How rare it is: one to four marks below the picture */
+.entry[class*=" r"] > em { grid-template-rows: minmax(0, 1fr) 3px; padding-bottom: 3px; --icon: calc(var(--pic) - 11px); }
+.entry[class*=" r"] > em::after { content: ''; width: calc(var(--rare) * 8px - 3px); height: 3px; background: repeating-linear-gradient(90deg, var(--mark, var(--text)) 0 5px, transparent 5px 8px); }
+.entry.cur > em { --mark: var(--ink); }
+.r0 { --rare: 1; } .r1 { --rare: 2; } .r2 { --rare: 3; } .r3 { --rare: 4; }
+/* It can be made better now: the whole line says so */
+.entry.open:not(.poor) { background-color: var(--better-row); }
+.entry.open:not(.poor) small { color: var(--text); }
+.entry.goes { background-color: var(--worse-row); }
+.entry.sold > *, .entry.useless > * { opacity: .55; }
+
+/* From this level to the next: the sign and the number are only there when it can be had. Filled if there are the coins for it. */
+.rise { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border: var(--thick) solid var(--quiet); border-radius: var(--corner); font-weight: 900; line-height: 1.2; }
+.rise .icon { width: .7em; height: .7em; margin: 0; }
+.open:not(.poor) > .rise { border-color: var(--better-fill); background: var(--better-fill); color: var(--ink); }
+
+/* ── Tag: a word that says what something is, without a box ── */
+.mark { display: inline-flex; align-items: center; gap: .3em; font-weight: 700; white-space: nowrap; }
+.mark .icon { width: 1.05em; height: 1.05em; margin: 0; }
+.pos { color: var(--better); } .neg { color: var(--worse); } .dim { color: var(--quiet); }
+
+/* ── Bar with a number: always exact ── */
+.gauge { position: relative; display: block; height: 12px; overflow: hidden; border: var(--thick) solid var(--ink); border-radius: 3px; background: var(--life-gone); }
+.gauge i { position: absolute; inset: 0; background: var(--life); transform-origin: left; }
+.gauge i.then { background: var(--heal); }
+.gauge.own i { background: var(--c); }
+.gauge.far i { background: var(--quiet); }
+
+/* ── Pages ── */
+.tabs { display: flex; align-items: center; gap: var(--s1); padding: var(--s1); border-bottom: var(--thick) solid var(--ink); background: var(--ground); }
+.tabs button { flex: 1 1 auto; min-width: 0; min-height: 26px; padding: 0 var(--s1); border: 0; border-radius: var(--corner); background: none; color: var(--quiet); font: 700 var(--small)/1.1 var(--plain); white-space: nowrap; cursor: pointer; }
+.tabs button.on { background: var(--c, var(--text)); color: var(--on-c); font-weight: 800; }
+.mouse .tabs button:not(.on):hover { background: var(--raised); color: var(--text); }
+
+/* ── One of two things to choose, with a front and a side with everything ── */
+.form { container: card / inline-size; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: var(--s2); padding: var(--s2); border: var(--heavy) solid var(--ink); border-radius: var(--corner-large); background: var(--raised); color: var(--text); font: 600 var(--normal)/1.3 var(--plain); text-align: center; cursor: pointer; }
+.form > b { display: block; font: 700 min(var(--title), 11cqi)/1.1 var(--display); hyphens: auto; }
+.form canvas { width: 100%; aspect-ratio: 2; border-radius: var(--corner); background: var(--button); }
+.form.on { border-color: var(--c); }
+
+/* ── Question ── */
+.question { max-width: 520px; text-align: center; }
+.question h3 { font: 700 var(--title)/1.15 var(--display); } .question p { margin: var(--s2) 0 var(--s4); color: var(--quiet); font-size: var(--normal); }
+.question .btn { width: 100%; min-height: 44px; margin-top: var(--s2); }
+
+/* ── Notice ── */
+.notice { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--surface); font-size: var(--normal); font-weight: 700; }
+.notice.bad { background: var(--worse-row); }
+
+/* ── Slot of a player before a game: taken, or free ── */
+.seat { min-width: 0; border: var(--thick) solid var(--ink); border-radius: var(--corner-large); background: var(--surface); overflow: hidden; }
+.seat.free { display: grid; place-items: center; align-content: center; gap: var(--s2); min-height: 120px; border-style: dashed; border-color: var(--quiet); background: none; color: var(--quiet); text-align: center; }
+
+/* ── What a form is for: a word and a sign ── */
+.purpose { display: inline-flex; align-items: center; gap: .3em; color: var(--text); font-weight: 800; white-space: nowrap; vertical-align: bottom; }
+.purpose .icon { width: 1.05em; height: 1.05em; margin: 0; }
+
+/* ── A table of values: what it is, now, then, and by how much. All lines share the columns. ── */
+.pairs { display: grid; grid-template-columns: minmax(34%, 1fr) auto auto auto; column-gap: var(--s3); font-size: var(--small); font-variant-numeric: tabular-nums; }
+.pair { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 2px 0; border-bottom: var(--thin) solid var(--line); }
+.pair > :first-child .icon { margin-right: .4em; }
+.pair > :not(:first-child) { text-align: right; } .pair > .whole { grid-column: 2 / -1; }
+.pair > :nth-child(2):not(.whole) { color: var(--quiet); }
+.pair > i { grid-column: 1 / -1; text-align: left !important; color: var(--quiet); font-style: normal; }
+.pair.head > * { color: var(--quiet) !important; font-weight: 600; }
+.pair b .icon { width: .7em; height: .7em; margin: -.1em .35em 0 0; }

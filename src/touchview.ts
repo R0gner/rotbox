@@ -2,6 +2,7 @@
 import './touch.css';
 import { Focus, direction } from './focus';
 import { t } from './i18n';
+import { PLAYER_CSS } from './colors';
 import { icon } from './icons';
 import { formIcon } from './levelwords';
 import type { MenuInput } from './input';
@@ -134,6 +135,7 @@ export class TouchView {
   }
 
   private show(sim: Sim, p: Player): void {
+    this.root.style.setProperty('--c', PLAYER_CSS[p.id]!);
     const { fingers } = this.touch, down = new Map([...fingers.down.values()].map((f) => [f.grip, f]));
     this.stick(this.walking, down.get('walk'), this.rest);
     this.stick(this.looking, down.get('look'), null);

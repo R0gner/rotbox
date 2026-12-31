@@ -116,7 +116,7 @@ const EYES_AT: Partial<Record<number, number>> = { [Z_BRUTE]: 11, [Z_BOSS]: 16, 
 
 interface Label { text: BitmapText; life: number; scale: number; pop: number }
 const POP_SECONDS = 0.18;
-const LABEL_STYLE = new TextStyle({ fontFamily: 'Arial Black, Arial, sans-serif', fontWeight: '900', fontSize: 40, fill: 0xffffff, stroke: { color: 0x000000, width: 6 } });
+const LABEL_STYLE = new TextStyle({ fontFamily: 'Rowdies, Arial Black, Arial, sans-serif', fontWeight: '700', fontSize: 40, fill: 0xffffff, stroke: { color: 0x000000, width: 6 } });
 /** Color, size, pop and what follows the numbers above zombies: an ordinary hit, a critical one, one from behind, fire */
 const BLOWS = [[0xffffff, 16, 0, ''], [0xffc81e, 34, 0.9, '!'], [0xff5a78, 32, 0.7, '!'], [0xff9a4a, 14, 0, '']] as const;
 /** Upper arm, forearm and hand */
@@ -359,12 +359,12 @@ export class Renderer {
       ribbon.blendMode = 'add';
       this.trails.addChild(ribbon);
       // The word above a reloading player, it does not turn with them
-      const note = new BitmapText({ text: '', style: { fontFamily: 'Arial Black, Arial, sans-serif', fontWeight: '900', fontSize: 40, fill: 0xffffff, stroke: { color: 0x000000, width: 6 } } });
+      const note = new BitmapText({ text: '', style: { fontFamily: 'Rowdies, Arial Black, Arial, sans-serif', fontWeight: '700', fontSize: 40, fill: 0xffffff, stroke: { color: 0x000000, width: 6 } } });
       note.anchor.set(0.5); note.scale.set(15 / 40); note.tint = 0xffd763;
       this.above.addChild(note);
       let tag: BitmapText | null = null;
       if (p.team) {
-        tag = new BitmapText({ text: '', style: { fontFamily: 'Arial Black, Arial, sans-serif', fontWeight: '900', fontSize: 40, fill: 0xffffff, stroke: { color: 0x000000, width: 6 } } });
+        tag = new BitmapText({ text: '', style: { fontFamily: 'Rowdies, Arial Black, Arial, sans-serif', fontWeight: '700', fontSize: 40, fill: 0xffffff, stroke: { color: 0x000000, width: 6 } } });
         tag.anchor.set(0.5); tag.scale.set(17 / 40); tag.tint = colorOf(p);
         this.above.addChild(tag);
       }

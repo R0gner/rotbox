@@ -19,6 +19,8 @@ export const TABLE = [
 
   [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'visit', 'six', 'pads', 'autoplay']],
   [/^src\/result\.ts$/, ['lobby', 'visit']],
+  [/^src\/look\/hud\.css$/, ['six', 'viewport', 'touch', 'icons', 'ammo', 'crates', 'medic', 'spoils', 'bosses', 'local', 'online', 'pads', 'pause', 'bots', 'levels']],
+  [/^src\/look\/shop\.css$/, ['six', 'shop', 'forms', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
   [/^src\/many\.css$/, ['six', 'viewport', 'touch', 'shop', 'characters']],
   [/^src\/colors\.ts$/, ['six', 'visit', 'draws', 'shop', 'local']],
   [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'others', 'pause', 'menus', 'lobby']],

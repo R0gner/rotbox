@@ -1,4 +1,6 @@
 import './look/basics.css';
+import './look/parts.css';
+import './look/hud.css';
 import './style.css';
 import './phone.css';
 import './many.css';

@@ -14,7 +14,7 @@ import { CODE_LENGTH } from 'couchgames-sdk/net';
 import { MAX_PLAYERS, NAME_LENGTH, isOpen, type BotChoice, type Pause, type Profile, type Seat } from './net/protocol';
 import { PLAYER_CSS } from './colors';
 import { Shop } from './shop';
-import { ARENA, BOT_SKILLS, FEEDS, GOAL, LOW_AMMO, abilityCooldown, rescuer, reviveSeconds, stockOf, weapon, weaponOf, type AbilityId, type CharacterId, type WeaponId, type ItemId } from './sim/content';
+import { ARENA, BOT_SKILLS, ENEMIES, FEEDS, GOAL, LOW_AMMO, abilityCooldown, isBoss, rescuer, reviveSeconds, stockOf, weapon, weaponOf, type AbilityId, type CharacterId, type WeaponId, type ItemId } from './sim/content';
 import { rising } from './sim/corpses';
 import { opposes } from './sim/lab';
 import { rungOf, tierIn } from './sim/rung';
@@ -128,7 +128,7 @@ function reveal(box: HTMLElement, card: Element, fresh: boolean): void {
 /** All menus and displays as HTML above the playing field. Works with every controller, keyboard and mouse. */
 export class Ui {
   private slotHtml = new Map<string, string>();
-  private hudParts = new Map<number, { hp: HTMLElement; hpText: HTMLElement; money: HTMLElement | null; cells: HTMLElement[]; cds: HTMLElement[]; ammo: HTMLElement[]; names: HTMLElement[]; reloads: HTMLElement[]; xps: HTMLElement[]; rush: HTMLElement; root: HTMLElement }>();
+  private hudParts = new Map<number, { face: HTMLElement; hp: HTMLElement; hpText: HTMLElement; money: HTMLElement | null; cells: HTMLElement[]; cds: HTMLElement[]; ammo: HTMLElement[]; names: HTMLElement[]; reloads: HTMLElement[]; xps: HTMLElement[]; rush: HTMLElement; root: HTMLElement }>();
   private hudKey = '';
   private bannerTimer = 0;
   menuIndex = 0;
@@ -419,18 +419,18 @@ export class Ui {
     if (k !== this.hudKey) {
       this.hudKey = k;
       $('players').innerHTML = list.map((p) => {
-        const l = labels.get(p.id), who = `<b${about('character', p.char, p.id)}>${playerName(p.id, true)}</b>`, bar = `<div class="bar"><i></i><span></span>${l ? '' : icon('ui', 'dead')}</div>`, rush = `<div class="rush" hidden>${icon('ability', 'adrenaline')}<i></i>${icon('ui', 'heart')}</div>`;
-        if (!l) return `<div class="pl far" style="--c:${PLAYER_CSS[p.id]}">${rush}<div class="top">${who}<em class="mate"></em>${bar}</div>${bots.has(p.id) || p.cpu ? `<small>${p.cpu ? `${t.hud.bot} · ${t.setup.skills[p.cpu]}` : t.hud.bot}</small>` : ''}</div>`;
-        const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><i class="cd"></i><em>${picture}</em><span>${title(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
+        const l = labels.get(p.id), who = `<b${about('character', p.char, p.id)}>${playerName(p.id, true)}</b>`, face = `<em class="face"><i></i>${icon('character', p.char)}</em>`, bar = `<div class="bar"><span></span><div class="track"><i></i></div></div>`, rush = `<div class="rush" hidden>${icon('ability', 'adrenaline')}<i></i>${icon('ui', 'heart')}</div>`;
+        if (!l) return `<div class="pl far" style="--c:${PLAYER_CSS[p.id]}">${rush}${face}<div class="top">${who}<em class="mate"></em>${bar}</div>${bots.has(p.id) || p.cpu ? `<small>${p.cpu ? `${t.hud.bot} · ${t.setup.skills[p.cpu]}` : t.hud.bot}</small>` : ''}</div>`;
+        const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><em>${picture}</em><i class="cd"></i>${tier > 1 ? `<b class="level">${roman(tierIn(tier))}</b>` : ''}<span>${title(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
         // One out of a crate lies in both hands, so it takes both places and both buttons
-        return `<div class="pl${touched.has(p.id) ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}<div class="top">${who}${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
+        return `<div class="pl${touched.has(p.id) ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}${face}<div class="top">${who}${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
           p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, rungOf(w)), nameOf(w.id), rungOf(w), p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b>${XP_BAR}<i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
           p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, [l[n + 2]!], '<b class="left"></b>')).join('')}</div></div>`;
       }).join('');
       this.hudParts = new Map(list.map((p, i) => {
         const r = $('players').children[i] as HTMLElement;
         return [p.id, {
-          root: r, rush: r.querySelector<HTMLElement>('.rush')!, hp: r.querySelector<HTMLElement>('.bar i')!, hpText: r.querySelector<HTMLElement>('.bar span')!, money: r.querySelector<HTMLElement>('u i'),
+          root: r, face: r.querySelector<HTMLElement>('.face i')!, rush: r.querySelector<HTMLElement>('.rush')!, hp: r.querySelector<HTMLElement>('.bar i')!, hpText: r.querySelector<HTMLElement>('.bar span')!, money: r.querySelector<HTMLElement>('u i'),
           cells: [...r.querySelectorAll<HTMLElement>('.cell')], cds: [...r.querySelectorAll<HTMLElement>('.cd')],
           ammo: [...r.querySelectorAll<HTMLElement>('.ammo i')], names: [...r.querySelectorAll<HTMLElement>('.cell span')], reloads: [...r.querySelectorAll<HTMLElement>('.rl')], xps: [...r.querySelectorAll<HTMLElement>('.xp')],
         }];
@@ -440,8 +440,10 @@ export class Ui {
       const h = this.hudParts.get(p.id)!;
       h.root.classList.toggle('dead', !p.alive);
       h.root.classList.toggle('low', p.alive && p.hp < p.stats.maxHp * 0.3);
-      h.hp.style.transform = `scaleX(${Math.min(1, Math.max(0, p.hp / p.stats.maxHp))})`;
-      text(h.hpText, p.alive ? `${Math.ceil(p.hp)} / ${Math.round(p.stats.maxHp)}` : h.money ? downText(sim, p) : '');
+      const share = Math.min(1, Math.max(0, p.hp / p.stats.maxHp));
+      h.hp.style.transform = `scaleX(${share})`;
+      h.face.style.transform = `scaleY(${share})`;
+      fill(h.hpText, p.alive ? `<b>${Math.ceil(p.hp)}</b> / ${Math.round(p.stats.maxHp)}` : h.money ? downText(sim, p) : '');
       if (!h.money) fill(h.root.querySelector('.mate')!, mateState(p, bots.has(p.id), locals.some((l) => sim.players[l.pid]?.team === p.team)));
       // Whoever has adrenaline in their blood, not only the medic. The heart: it still blocks a killing blow
       h.rush.hidden = !p.alive || p.rush <= 0;
@@ -477,6 +479,22 @@ export class Ui {
     if (sim.arena) fill($('left'), roundState(sim));
     else text($('left'), this.claimText(sim) || (sim.phase === 'cleared' || sim.phase === 'goal' ? t.hud.cleared : t.hud.left(sim.remaining)));
     $('waveBox').classList.toggle('claim', sim.claim > 0);
+    // The arena counts in the middle, and in the lab the corners belong to its panels
+    $('waveBox').classList.toggle('middle', !!sim.arena || !!sim.lab);
+    this.bosses(sim);
+  }
+
+  /** One bar for each boss at the top: how much is left of it, as a bar and as numbers */
+  private bosses(sim: Sim): void {
+    const all: number[] = [];
+    for (let i = 0; i < sim.zn; i++) if (isBoss(sim.ztype[i]!) && sim.zhp[i]! > 0) all.push(i);
+    const box = $('bosses');
+    fill(box, all.map((i) => `<div class="boss">${icon('enemy', ENEMIES[sim.ztype[i]!]!)}<b>${t.enemies[sim.ztype[i]!]}</b><span></span><div class="track"><i></i></div></div>`).join(''));
+    all.forEach((i, n) => {
+      const e = box.children[n]!, left = Math.max(0, sim.zhp[i]!), most = sim.zmax[i]!;
+      text(e.querySelector('span')!, `${num(Math.ceil(left))} / ${num(Math.ceil(most))}`);
+      e.querySelector<HTMLElement>('i')!.style.transform = `scaleX(${Math.min(1, left / most)})`;
+    });
   }
 
   /** How long the prize of a boss can still be collected, empty when it is not that time */

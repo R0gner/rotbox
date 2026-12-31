@@ -6,33 +6,32 @@
 .panels #thumbs > :not(.tools) { display: none; }
 
 :is(#thumbs, #arrange) .thumb, :is(#thumbs, #arrange) .stick { position: absolute; border-radius: 50%; padding: 0; color: #fff; }
-:is(#thumbs, #arrange) .thumb { display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255, 255, 255, .5); background: rgba(16, 18, 23, .62); }
-:is(#thumbs, #arrange) .thumb.fire, :is(#thumbs, #arrange) .thumb[data-part=fire] { border-color: #f05a45; background: rgba(120, 30, 22, .6); }
+:is(#thumbs, #arrange) .thumb { display: flex; align-items: center; justify-content: center; border: 2px solid var(--ink); background: var(--surface); }
 :is(#thumbs, #arrange) .thumb em { display: flex; align-items: center; justify-content: center; width: 62%; height: 62%; --icon: 100%; pointer-events: none; }
 :is(#thumbs, #arrange) .thumb .sign { width: 74%; height: 74%; margin: 0; }
 #thumbs .thumb, #thumbs .stick { opacity: var(--see, .8); }
-#thumbs .thumb.down { opacity: 1; border-color: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .25); }
-#thumbs .thumb.act { border-width: 3px; border-color: #ffcf63; }
+#thumbs .thumb.down { opacity: 1; border-color: var(--text); }
+#thumbs .thumb.act { background: var(--c); }
 #thumbs .thumb.idle { opacity: calc(var(--see, .8) * .5); }
 #thumbs .thumb > * { pointer-events: none; }
 /* Dark for as long as it recharges or reloads, running out clockwise */
 :is(#thumbs, #arrange) .thumb .cd { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(transparent calc((1 - var(--left, 0)) * 360deg), rgba(0, 0, 0, .72) 0); }
 :is(#thumbs, #arrange) .thumb:not(.waits) .cd { display: none; }
-:is(#thumbs, #arrange) .thumb .secs { position: absolute; font-size: 21px; font-weight: 900; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
-:is(#thumbs, #arrange) .thumb .count { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 0 6px; border-radius: 8px; background: rgba(8, 9, 12, .85); font-size: 12px; line-height: 16px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:is(#thumbs, #arrange) .thumb .secs { position: absolute; font-size: 21px; font-weight: 900; text-shadow: 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink); }
+:is(#thumbs, #arrange) .thumb .count { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 0 6px; border-radius: 8px; background: var(--ink); font-size: 12px; line-height: 16px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 :is(#thumbs, #arrange) .thumb .count:empty { display: none; }
-:is(#thumbs, #arrange) .thumb.scarce .count { color: #ff6d5c; }
-:is(#thumbs, #arrange) .thumb .mend { --icon: 15px; position: absolute; top: -6px; left: -4px; display: flex; align-items: center; gap: 2px; padding: 1px 4px; border-radius: 8px; background: rgba(8, 9, 12, .85); font-size: 11px; color: #ffcf63; }
+:is(#thumbs, #arrange) .thumb.scarce .count { background: var(--worse-row); color: var(--worse); }
+:is(#thumbs, #arrange) .thumb .mend { --icon: 15px; position: absolute; top: -6px; left: -4px; display: flex; align-items: center; gap: 2px; padding: 1px 4px; border-radius: 8px; background: var(--ink); font-size: 12px; color: var(--text); }
 :is(#thumbs, #arrange) .thumb .mend i { font-style: normal; }
 :is(#thumbs, #arrange) .thumb .mend:not(.ready) .icon { opacity: .4; filter: grayscale(1); }
-:is(#thumbs, #arrange) .thumb .mend.ready { background: #1f8f4c; }
+:is(#thumbs, #arrange) .thumb .mend.ready { background: var(--better-fill); }
 /* Experience, just above the number of shots */
-#thumbs .thumb .xp { position: absolute; left: 27%; right: 27%; bottom: 15px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .25); overflow: hidden; }
-#thumbs .thumb .xp::before { content: ''; position: absolute; inset: 0; background: #8fb0d8; transform: scaleX(var(--far, 0)); transform-origin: left; } #thumbs .thumb .xp.full::before { background: #ffd23a; }
+#thumbs .thumb .xp { position: absolute; left: 27%; right: 27%; bottom: 15px; height: 4px; border-radius: 2px; background: var(--ink); overflow: hidden; }
+#thumbs .thumb .xp::before { content: ''; position: absolute; inset: 0; background: var(--quiet); transform: scaleX(var(--far, 0)); transform-origin: left; } #thumbs .thumb .xp.full::before { background: var(--better); }
 /* Where the finger aims, at the rim of its button */
 :is(#thumbs, #arrange) .thumb .dir { position: absolute; inset: -11px; display: none; transform: rotate(var(--turn, 0rad)); }
 :is(#thumbs, #arrange) .thumb.aims .dir { display: block; }
-:is(#thumbs, #arrange) .thumb .dir::after { content: ""; position: absolute; right: 0; top: 50%; width: 9px; height: 26px; margin-top: -13px; border-radius: 5px; background: #ffcf63; }
+:is(#thumbs, #arrange) .thumb .dir::after { content: ""; position: absolute; right: 0; top: 50%; width: 9px; height: 26px; margin-top: -13px; border-radius: 5px; background: var(--text); }
 
 :is(#thumbs, #arrange) .stick { border: 2px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .07); pointer-events: none; }
 :is(#thumbs, #arrange) .stick i { position: absolute; left: 28%; top: 28%; width: 44%; height: 44%; border-radius: 50%; background: rgba(255, 255, 255, .4); }
@@ -40,52 +39,22 @@
 
 /* Above the panels of the lab */
 #thumbs .tools { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px); display: flex; gap: 8px; }
-#thumbs .tools button { width: 46px; height: 46px; border: 2px solid var(--line); border-radius: 12px; background: rgba(12, 14, 18, .74); font-size: 20px; pointer-events: auto; touch-action: none; }
+#thumbs .tools button { width: 46px; height: 46px; border: 2px solid var(--ink); border-radius: var(--corner-large); background: var(--surface); font-size: 20px; pointer-events: auto; touch-action: none; }
 #thumbs .tools button.on { border-color: var(--life); background: #33191a; }
 #thumbs:not(.lab) [data-do=panels] { display: none; }
 
 /* Held upright: says so for a while, and never gets in the way */
-#thumbs .turn { display: none; position: absolute; top: calc(env(safe-area-inset-top) + 128px); left: 12px; right: 12px; text-align: center; font-size: 14px; font-weight: 700; color: #ffcf63; text-shadow: 0 1px 4px #000; pointer-events: none; animation: turn 9s forwards; }
+#thumbs .turn { display: none; position: absolute; top: calc(env(safe-area-inset-top) + 128px); left: 12px; right: 12px; text-align: center; font-size: 14px; font-weight: 700; color: var(--text); text-shadow: 0 1px 4px #000; pointer-events: none; animation: turn 9s forwards; }
 @media (orientation: portrait) and (max-width: 700px) { #thumbs .turn { display: block; } }
 @keyframes turn { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 
 /* The displays leave the field to the players: one slim bar for whoever plays, and below it a short name and a thin bar for each of the others */
-.touchplay #players { top: 8px; bottom: auto; left: 10px; right: auto; flex-flow: row wrap; justify-content: flex-start; gap: 4px 6px; width: 200px; pointer-events: none; }
-.touchplay #players .pl { flex: 0 0 100%; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; }
-.touchplay .pl .top { gap: 5px; font-size: 12px; line-height: 17px; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
-.touchplay .pl .bar { flex: 0 1 152px; height: 17px; box-shadow: 0 1px 4px rgba(0, 0, 0, .7); } .touchplay .pl .bar span { font-size: 12px; line-height: 17px; white-space: nowrap; }
-.touchplay .pl:not(.far) .top b { display: none; }
 /* Two people at one tablet have to know which bar is whose */
-.touchplay .pl:not(.far) .bar { border-left: 4px solid var(--c); }
-.touchplay #players .pl.far { flex: 0 0 62px; }
 /* Four or five others share the line of three */
-.touchplay #players:has(> .pl:nth-child(5)) { column-gap: 4px; .far { flex-basis: 47px; } .far .bar { flex-basis: 45px; } .far .top b { max-width: 45px; } .far .top:has(.mate > *) b { max-width: 30px; } }
-.touchplay #players:has(> .pl:nth-child(6)) { .far { flex-basis: 36px; } .far .bar { flex-basis: 35px; } .far .top b { max-width: 35px; } .far .top:has(.mate > *) b { max-width: 20px; } }
-.touchplay .pl.far .top { flex-wrap: wrap; gap: 1px 3px; line-height: 13px; }
-.touchplay .pl.far .top b { flex: 0 1 auto; max-width: 46px; }
-.touchplay .pl.far .mate { display: flex; --icon: 12px; color: #fff; }
-.touchplay .pl.far .mate .icon { width: 12px; height: 12px; margin: 0; }
-.touchplay .pl.far .bar { flex: 0 0 60px; height: 6px; border-radius: 3px; } .touchplay .pl.far .bar :is(span, .icon) { display: none; }
-.touchplay .pl.far small, .touchplay .pl.touched .cells, .touchplay .cell > span, .touchplay .cell kbd { display: none; }
-.touchplay .pl.far.dead { opacity: .8; filter: none; } .touchplay .pl.far.dead .top b { color: #b9bec8; }
-.touchplay .pl.far.dead .bar i { visibility: hidden; }
-.touchplay .pl.far.low .bar i { background: #ffcf63; }
 /* Adrenaline: next to the own bar, as a picture behind the names of the others */
-.touchplay .pl .rush { --icon: 15px; left: 100%; right: auto; top: -1px; margin-left: 6px; padding: 1px 6px; font-size: 12px; white-space: nowrap; } .touchplay .pl.far .rush { display: none; }
 /* Whoever is down reads there what happens next */
-.touchplay .pl.dead u { display: none; } .touchplay .pl.dead:not(.far) { opacity: .85; } .touchplay .pl.dead:not(.far) .bar { flex-basis: 100%; } .touchplay .pl.dead:not(.far) .bar span { font-size: 11px; }
-.touchplay .cells { margin-top: 3px; gap: 3px; }
-.touchplay .cell { padding: 1px; border-radius: 6px; } .touchplay .cell em { --icon: 20px; margin: 0; } .touchplay .cell .ammo { height: 13px; margin: 0; font-size: 10.5px; } .touchplay .cell .ammo .icon { display: none; }
-.touchplay #waveBox { top: 8px; max-width: calc(100% - 432px); } .touchplay #waveBox b { font-size: 21px; } .touchplay #waveBox span { font-size: 13px; }
-.touchplay #waveBox #score { flex-wrap: wrap; gap: 4px; margin-top: 4px; } .touchplay #waveBox #score span { padding: 1px 7px; } .touchplay #waveBox #score b { font-size: 13px; }
-.touchplay #waveBox.claim #left { font-size: 18px; padding: 2px 10px; } .touchplay #feed .award { --icon: 28px; font-size: 14px; }
-.touchplay #feed { top: 62px; right: 10px; } .touchplay #feed div { padding: 3px 9px; font-size: 13px; }
-.touchplay[data-screen=game] #toasts { top: calc(env(safe-area-inset-top) + 62px); }
-.touchplay[data-screen=game] #debug { top: auto; bottom: 4px; left: 50%; transform: translateX(-50%); }
 /* A phone is small, and the player is right below */
-.touchplay #banner { top: 17%; } .touchplay #banner b { font-size: clamp(26px, 5vw, 60px); } .touchplay #banner span { font-size: 15px; }
 /* A narrow window has no room for the wave next to them */
-@media (max-width: 560px) { .touchplay #waveBox { top: 62px; max-width: none; } .touchplay.panels #waveBox { visibility: hidden; } }
 
 [data-screen=touch] #touch, [data-screen=arrange] #arrange { display: flex; }
 #touchList { width: min(480px, 94vw); }
