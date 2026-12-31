@@ -3,7 +3,7 @@
  * tools/check/adapter.ts both play it from here, so what is looked at is what people see. It is a lab for the rules, without waves, shop
  * or end, and everything else is said from the outside: nothing of it is in the rules, in what is sent or in what is saved.
  */
-import type { AbilityId, CharacterId, WeaponId } from '../content';
+import { COINS, type AbilityId, type CharacterId, type WeaponId } from '../content';
 import { Lab, giveAbility, giveWeapon, setCharacter } from '../lab';
 import type { PlayerInput, Sim } from '../sim';
 import { Actor, type Point } from './actor';
@@ -61,6 +61,8 @@ export class Show {
   private change(): void {
     const { sim, stage } = this;
     this.played++;
+    // Nobody walks around for them here, so they do not pile up
+    for (const c of sim.coins) if (!c.pull) c.out ??= COINS.fade;
     this.began = sim.time;
     // Every scene once, in another order each time
     if (!this.deck.length) this.deck = (Object.keys(SCENES) as SceneId[]).filter((id) => id !== this.scene).map((id) => ({ id, by: sim.rng.next() })).sort((x, y) => x.by - y.by).map(({ id }) => id);

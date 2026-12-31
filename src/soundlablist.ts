@@ -145,11 +145,11 @@ const kills = (): Sample[] => byEffect(ENEMIES.map((_, i) => i), killSound).map(
 }));
 
 const UI_ICONS: Record<UiSound, string> = {
-  move: icon('ui', 'down'), ok: icon('ui', 'check'), no: icon('ui', 'cross'), buy: icon('thing', 'coin'), level: icon('ui', 'up'), lastLevel: icon('ui', 'sparkle'), start: icon('ui', 'play'), count: icon('ui', 'pause'), fight: icon('ui', 'swords'), ring: icon('ui', 'reset'),
+  move: icon('ui', 'down'), ok: icon('ui', 'check'), no: icon('ui', 'cross'), buy: icon('thing', 'coin'), gather: icon('thing', 'coin'), panels: icon('ui', 'down'), level: icon('ui', 'up'), lastLevel: icon('ui', 'sparkle'), start: icon('ui', 'play'), count: icon('ui', 'pause'), fight: icon('ui', 'swords'), ring: icon('ui', 'reset'),
   frag: icon('ui', 'dead'), won: icon('ui', 'check'), lost: icon('ui', 'cross'), champion: icon('ui', 'crown'), beaten: icon('ui', 'dead'),
 };
 /** Everything else is about a match in the arena */
-const IN_MENUS: readonly UiSound[] = ['move', 'ok', 'no', 'buy', 'level', 'lastLevel', 'start'];
+const IN_MENUS: readonly UiSound[] = ['move', 'ok', 'no', 'buy', 'gather', 'panels', 'level', 'lastLevel', 'start'];
 const ui = (): Sample[] => idsOf(UI_SOUNDS).map((id) => sample({
   group: IN_MENUS.includes(id) ? 'menu' : 'arena', id: `ui:${id}`, head: IN_MENUS.includes(id) ? undefined : () => t.arena.modes.arena, icon: UI_ICONS[id], name: () => t.soundlab.ui[id], play: { ui: id },
 }));

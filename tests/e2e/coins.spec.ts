@@ -25,7 +25,7 @@ test('coins fill the health bar, and the end of a wave says what was left lying'
     for (let i = 0; i < 10; i++) s.coins.push({ id: 920 + i, x: 1000 + (i % 5) * 30, y: 430 + Math.floor(i / 5) * 60, px: 1000 + (i % 5) * 30, py: 430 + Math.floor(i / 5) * 60, vx: 0, vy: 0, value: 2, age: 1, pull: false });
     s.toSpawn = 0;
   });
-  const lost = page.locator('#banner i');
+  const lost = page.locator('#band span');
   await expect(lost).toHaveText('10 coins left lying and lost');
   await shot(page, 'coins-lost');
   expect(errors).toEqual([]);

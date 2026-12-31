@@ -56,6 +56,8 @@ const UNSEEN_OWN = 0.3, UNSEEN_OTHER = 0.08;
 /** In the arena the others must not find them. With several players at this screen everybody sees the same, so it is something in between. */
 const UNSEEN_FOE = 0.02, UNSEEN_SHARED = 0.12;
 const RING = 0xff3a2a;
+/** Behind the menus the blood goes away little by little: so many seconds apart, and so much of it. Half of it is gone after 11 seconds. */
+const CLEANS = { every: 0.8, share: 0.05 };
 /** From one zombie to the next with a new life each time: what has begun to fade would be bright again */
 const leaps = (source: number): boolean => !!(WEAPONS as Partial<Record<string, WeaponDef>>)[SOURCES[source]!]?.ricochet;
 /** What part of its life a bullet fades in, and the seconds that takes at least: splinters are gone after three or four pictures */
@@ -236,6 +238,10 @@ export class Renderer {
   private drawn: readonly { x: number; y: number }[] = [];
   /** Name and health above every boss: only where the page has none at its upper edge */
   bossBars = false;
+  /** So many seconds longer whatever flies around hangs in the air, see looks/waveend.ts */
+  breath = 0;
+  /** The coins of the end of a wave are drawn above everything, see src/waveend.ts */
+  coinsElsewhere = false;
   shakeOn = true;
   /** Fewer particles and no shadows */
   lowEffects = false;
@@ -245,6 +251,7 @@ export class Renderer {
   thumbs = 0;
   /** The game behind the menus: so many pixels at the left are covered by one, and it is looked at from so much closer. null: this is no game behind a menu */
   stage: { left: number; closer: number } | null = null;
+  private cleansAt = 0;
   /** The part of the world in the window */
   private view = { l: 0, r: WORLD_W, t: 0, b: WORLD_H };
 
@@ -537,7 +544,7 @@ export class Renderer {
           this.stamp(A.blood[0]!, p.x, p.y, 0, 2, 0xa01212, 0.9);
           break;
         }
-        case 'coin': this.emit({ tex: A.glow, x: e.x, y: e.y, life: 0.14, size: 0.3, tint: 0xffdf6a, glow: true }); break;
+        case 'coin': if (sim.phase !== 'cleared' || sim.claim > 0) this.emit({ tex: A.glow, x: e.x, y: e.y, life: 0.14, size: 0.3, tint: 0xffdf6a, glow: true }); break;
         case 'dash': {
           const p = sim.players[e.player]!;
           for (let i = 0; i < 8; i++) this.emit({ tex: A.smoke, x: p.x + rand(-8, 8), y: p.y + rand(-8, 8), life: 0.45, size: 0.5, grow: 1, alpha: 0.45, tint: 0xd8dde6 });
@@ -611,7 +618,7 @@ export class Renderer {
           for (let i = 0; i < 4 * busy; i++) this.emit({ tex: A.smoke, x: e.x + rand(-12, 12), y: e.y + rand(-12, 12), vy: rand(-20, 6), life: rand(0.5, 0.9), size: rand(0.4, 0.8), grow: 0.5, tint: 0x5a4a3a, alpha: 0.7 });
           this.stamp(A.crater, e.x, e.y, 0, 0.45, 0x1a120c, 0.6);
           break;
-        case 'wave': this.fadeDecals(); break;
+        case 'wave': this.cracks = []; this.fadeDecals(0.4); break;
         case 'drawn': {
           const p = sim.players[e.player]!, x = p.x + Math.cos(p.face) * 20, y = p.y + Math.sin(p.face) * 20;
           this.emit({ tex: A.glow, x, y, life: 0.16, size: 0.55, tint: 0xfff0a0, glow: true });
@@ -856,12 +863,12 @@ export class Renderer {
     this.emit({ tex: this.atlas.bullet, x: x - cx * back - cy * side, y: y - cy * back + cx * side, rot: a, life: 0.18, size: rand(1, 1.7), alpha: 0.7, tint: 0xe8eefc, glow: true });
   }
 
-  private fadeDecals(): void {
-    this.cracks = [];
+  /** So much of the blood on the ground goes away */
+  private fadeDecals(share: number): void {
     const s = new Sprite(Texture.WHITE);
     s.setSize(WORLD_W, WORLD_H);
     s.blendMode = 'erase';
-    s.alpha = 0.4;
+    s.alpha = share;
     const c = new Container();
     c.addChild(s);
     if (!this.root) this.paint({ container: c, target: this.decalTex, clear: false });
@@ -874,6 +881,8 @@ export class Renderer {
   render(sim: Sim, alpha: number, dt: number, paints = true): void {
     this.time += dt;
     this.passed = dt;
+    // Without waves nothing else ever clears the ground there
+    if (this.stage && this.time > this.cleansAt) { this.cleansAt = this.time + CLEANS.every; this.fadeDecals(CLEANS.share); }
     this.part = alpha;
     this.turns.begin(dt); this.helperTurns.begin(dt); this.helpers.begin(dt); this.places.begin();
     const A = this.atlas, lerp = (a: number, b: number) => a + (b - a) * alpha;
@@ -1079,9 +1088,13 @@ export class Renderer {
     return { l, r: l + w / zoom, t, b: t + h / zoom };
   }
 
-  private stepFx(dt: number): void {
+  private stepFx(time: number): void {
+    // Only what gets slower by itself: a ring of light runs on meanwhile
+    const slow = this.breath > 0 ? time * 0.12 : time;
+    this.breath = Math.max(0, this.breath - time);
     let n = 0;
     for (const f of this.fx) {
+      const dt = f.drag ? slow : time;
       f.life -= dt;
       const d = Math.exp(-f.drag * dt);
       f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= d; f.vy *= d; f.rot += f.vr * dt; f.size = Math.max(0.01, f.size + f.grow * dt);
@@ -1096,9 +1109,9 @@ export class Renderer {
     this.fx.length = n;
     n = 0;
     for (const l of this.labels) {
-      l.life -= dt;
+      l.life -= time;
       if (l.life <= 0) { this.above.removeChild(l.text); this.spareLabels.push(l.text); continue; }
-      if (l.life <= 1) l.text.y -= 46 * dt;
+      if (l.life <= 1) l.text.y -= 46 * time;
       if (l.pop) l.text.scale.set(l.scale * (1 + l.pop * Math.max(0, 1 - (1 - l.life) / POP_SECONDS)));
       l.text.alpha = Math.min(1, l.life * 3);
       this.labels[n++] = l;

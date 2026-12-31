@@ -317,7 +317,8 @@ for (const lang of ['en', 'de']) test(`every line of a weapon says all it has to
       await page.evaluate((all) => { for (const p of (window as any).__ROTBOX__.sim.players) p.offers = all.map(([kind, id]) => ({ kind, id, tier: 3, rarity: 3, price: 120, sold: false })); }, stock.slice(from, from + 5));
       for (const [width, height] of [[1920, 1080], [1280, 720]] as const) {
         await page.setViewportSize({ width, height });
-        await expect.poll(() => page.locator('.offer').evaluateAll((all) => all.some((e) => e.textContent!.includes('…')))).toBe(false);
+        // How long the comparison takes depends on the machine, and is not what is looked at here
+        await expect.poll(() => page.locator('.offer').evaluateAll((all) => all.some((e) => e.textContent!.includes('…'))), { timeout: 30_000 }).toBe(false);
         expect.soft(await page.locator('.offer').evaluateAll((all) => all.flatMap((e) => {
           const r = e.getBoundingClientRect(), title = e.querySelector('b')!, labels = [...e.querySelectorAll('p > span')].slice(0, 3), room = e.querySelector('p')!.getBoundingClientRect();
           return [

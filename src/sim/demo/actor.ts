@@ -24,6 +24,8 @@ const TURNS = { calm: 4.5, aims: 10, gain: 11, soon: 14 };
 const STAND = { at: 3, off: 13, slows: 34 };
 /** Of quick guns: seconds of a burst and of the pause after it */
 const BURST = { on: 0.42, off: 0.2, below: 0.15 };
+/** holds: seconds a bow stays drawn with nobody in sight. eases: so much of the draw goes back in a second. */
+const BOW = { holds: 0.5, eases: 6 };
 /** Px: closer than that everybody is shot at, wherever they should look. sight: nobody shoots further, it would be outside of the picture */
 const NEAR = 105, SIGHT = 430;
 /** Whoever has not come this far, in px, after so many seconds has something in the way */
@@ -65,6 +67,7 @@ export class Actor {
   private side = 0;
   private throws = 0;
   private burst = 0;
+  private seenAt = -9;
 
   constructor(private readonly sim: Sim, readonly pid: 0 | 1) {}
 
@@ -102,9 +105,19 @@ export class Actor {
   }
 
   private trigger(foe: Point | null, off: number, mate: Actor): number {
+    if (foe) this.seenAt = this.sim.time;
     if (this.lob) return this.throwIt(this.lob, off);
     if (foe && (this.free || far(this.p, foe) < NEAR)) return this.shoot(foe, off, mate);
-    return this.p.charge > 0 ? BTN_PRIMARY : 0;                // a drawn bow stays drawn
+    return this.p.charge > 0 ? this.eases() : 0;
+  }
+  /** Nobody to shoot at: the bow stays drawn for a moment, then the string goes back slowly and without a shot. The rules only know letting go. */
+  private eases(): number {
+    const { p, sim } = this;
+    if (sim.time < this.seenAt + BOW.holds) return BTN_PRIMARY;
+    p.charge -= TICK * BOW.eases;
+    if (p.charge > 0.1) return BTN_PRIMARY;
+    p.charge = 0;
+    return 0;
   }
 
   /** The closest one in their part of the field, or whoever comes too close. Each takes one of their own if there are several, except when the other one needs help. */

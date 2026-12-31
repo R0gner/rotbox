@@ -8,7 +8,7 @@ import { tierOf, type Holder } from './render/levels';
 import { Voices } from './voices';
 
 /** How much of the music goes away under a loud event, and for how many seconds */
-const DUCKS: Partial<Record<GameEvent['t'], readonly [depth: number, hold: number]>> = { explosion: [0.4, 0.18], wave: [0.35, 0.8], fury: [0.35, 0.6], down: [0.3, 0.5] };
+const DUCKS: Partial<Record<GameEvent['t'], readonly [depth: number, hold: number]>> = { explosion: [0.4, 0.18], wave: [0.35, 0.8], cleared: [0.5, 1.1], claim: [0.45, 1], fury: [0.35, 0.6], down: [0.3, 0.5] };
 const UI_DUCKS: Partial<Record<UiSound, readonly [depth: number, hold: number]>> = { fight: [0.35, 0.8], ring: [0.35, 1], won: [0.3, 0.8], lost: [0.3, 0.8] };
 
 interface Place { x: number; y: number }
@@ -117,10 +117,11 @@ export class Sound {
     this.mixer?.volume(bus, volume);
   }
 
-  ui(kind: UiSound): void {
+  /** rate: higher or lower than usual */
+  ui(kind: UiSound, rate = 1): void {
     if (this.muted || this.solo) return;
     if (this.ctx?.state !== 'running') { this.missed = { kind, at: performance.now() }; return; }
-    this.voices!.play(UI_SOUNDS[kind]);
+    this.voices!.play(UI_SOUNDS[kind], { rate });
     const duck = UI_DUCKS[kind];
     if (duck) this.mixer?.duck(...duck);
   }

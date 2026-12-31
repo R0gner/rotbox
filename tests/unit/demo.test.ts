@@ -17,10 +17,13 @@ test(`${SEEDS} rows of chance for ${MINUTES} minutes: every scene ends, and the 
   for (let seed = 1; seed <= SEEDS; seed++) {
     const sim = new Sim(seed, 2), show = startDemo(sim), says = (what: string) => wrong.push(`seed ${seed}, ${show.scene}, ${sim.time.toFixed(1)} s: ${what}`);
     const from = show.duo.map(({ p }) => ({ x: p.x, y: p.y, k: 0 })), hangs = [0, 0];
-    let played = 0, began = 0, big = -1e9, apart = 0;
+    let played = 0, began = 0, big = -1e9, apart = 0, coins = 0;
     pairs.add(sim.players.map((p) => p.char).join());
     for (let k = 1; k <= STEPS; k++) {
       stepDemo(sim, show);
+      // The end of a wave has a band and whirling coins, and nothing of that belongs behind a menu
+      if (sim.events.some((e) => e.t === 'cleared' || e.t === 'claim' || e.t === 'shop')) says('a wave has ended');
+      coins = Math.max(coins, sim.coins.length);
       sim.events = [];
       seen.add(show.scene);
       if (show.played !== played) {
@@ -41,6 +44,7 @@ test(`${SEEDS} rows of chance for ${MINUTES} minutes: every scene ends, and the 
     }
     if (played < 9) says(`only ${played} scenes`);
     if (apart > 500) says(`${apart.toFixed(0)} px apart`);
+    if (coins > 60) says(`${coins} coins at once`);
     if (sim.phase !== 'wave' || sim.players.some((p) => !p.alive)) says('it is over');
   }
   expect(wrong).toEqual([]);

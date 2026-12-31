@@ -57,9 +57,11 @@ import { Ui, type LocalPlayer, type Screen, type Team } from './ui';
 import { shareOf } from './statinfo';
 import { bossNames } from './words';
 import { Behind, type Spot } from './behind';
+import { WaveEnd } from './waveend';
 // The parts of the new look come last. What stands in there has no rules in the sheets above.
 import './look/parts.css';
 import './look/hud.css';
+import './look/waveend.css';
 import './look/shop.css';
 import './look/shop-phone.css';
 
@@ -568,6 +570,7 @@ async function boot(): Promise<void> {
     counted = warned = startsIn = beat = 0;
   }
   function startDemo(): void {
+    waveEnd.stop();
     demo = true;
     newSim(DEMO.players);
     show = beginDemo(sim);
@@ -1559,13 +1562,15 @@ async function boot(): Promise<void> {
     // Escape goes back first, as long as there is something to go back to
     const goesBack = (d: Device, m: MenuInput) => m.back && !net?.pause && !sim.players[pidOf(d)]?.cpu && ui.shop.goesBack(pidOf(d));
     for (const [d, m] of read) if (m.start && !m.enter && seatFor(d) >= 0 && !goesBack(d, m)) { pause(d); return; }
-    if (net?.pause) { ui.shop.letGo(); confirmPause(inputs.devices, (d) => read.get(d)!); }
-    for (const { pid, device } of net?.pause ? [] : locals())
+    if (net?.pause || !waveEnd.stands(now)) ui.shop.letGo();
+    if (net?.pause) { confirmPause(inputs.devices, (d) => read.get(d)!); }
+    for (const { pid, device } of net?.pause || !waveEnd.stands(now) ? [] : locals())
       if (sim.phase === 'shop' && sim.players[pid]) ui.shop.input(sim, pid, sim.players[pid]!.cpu ? IDLE : read.get(device) ?? IDLE, act, now - shopAt);
     shopAt = now;
     if (autoplay && !net && sim.phase === 'shop') botShop(sim, 0);
     if (!net && now - shopSince > BOT_SHOP_MS) bots.shop(sim);
-    ui.shop.draw(sim, locals(), net?.shopLeft ?? 0);
+    // Whoever was the last to be ready has started the wave already: it leaves as it was
+    if (sim.phase === 'shop') ui.shop.draw(sim, locals(), net?.shopLeft ?? 0);
   }
 
   const pressed = (m: MenuInput) => m.up || m.down || m.left || m.right || m.confirm || m.alt || m.back || m.extra || m.start;
@@ -1697,10 +1702,11 @@ async function boot(): Promise<void> {
     if (demo || (mode !== 'game' && mode !== 'shop')) return;
     switch (sim.phase) {
       case 'shop':
-        if (shopWave !== sim.wave) { shopWave = sim.wave; shopSince = performance.now(); ui.shop.open(locals()); }
+        if (shopWave !== sim.wave) { shopWave = sim.wave; shopSince = performance.now(); ui.shop.open(locals()); waveEnd.opened(locals().map((l) => l.pid), shopSince); }
         if (mode !== 'shop') { releaseKeys(); setMode('shop'); }
         break;
       case 'goal': case 'over': {
+        waveEnd.finished();
         // With computer players helping it would not be the same record
         const counts = !stress && !sim.arena && !isLabRun() && !sim.players.some((p) => p.cpu);
         record = counts && sim.wave > best;
@@ -1714,7 +1720,7 @@ async function boot(): Promise<void> {
         break;
       }
       default:
-        if (mode === 'shop') setMode('game');
+        if (mode === 'shop') { waveEnd.closed(performance.now()); setMode('game'); }
     }
   }
 
@@ -1765,13 +1771,16 @@ async function boot(): Promise<void> {
 
   /** The last wave after which there was time to collect: its end has been announced already */
   let claimed = 0;
+  const waveEnd = new WaveEnd({ spot: (x, y, r) => renderer.spot(x, y, r), coinSound: (rate) => sound.ui('gather', rate), panelSound: (rate) => sound.ui('panels', rate) });
   /** Passes game events on to graphics, sound, rumble and banners. */
   function react(events: readonly GameEvent[]): void {
     if (!events.length) return;
     renderer.handle(events, sim);
     if (demo) return;
     const own = locals();
-    sound.play(arenaSounds(events, own), sim.players, own.map((l) => l.pid));
+    // The coins that come along at the end are heard when they reach the middle
+    const collected = sim.phase === 'cleared' && sim.claim <= 0 ? events.filter((e) => e.t !== 'coin') : events;
+    sound.play(arenaSounds(collected, own), sim.players, own.map((l) => l.pid));
     for (const e of events) {
       switch (e.t) {
         case 'wave': {
@@ -1781,12 +1790,13 @@ async function boot(): Promise<void> {
           break;
         }
         case 'bet': if (own.some((l) => l.pid === e.player)) { ui.toast((e.won ? t.omens.won : t.omens.lost)(t.items[e.id])); sound.ui(e.won ? 'won' : 'no'); } break;
-        case 'claim': claimed = sim.wave; ui.banner(t.hud.cleared, t.hud.claim); break;
+        case 'claim': claimed = sim.wave; waveEnd.say(t.shop.title(sim.wave), t.hud.claim, true); break;
         case 'award': ui.award(e.player, e.id); break;
         case 'cleared': {
-          // Said already before the time to collect
-          const shopNext = claimed === sim.wave && !sim.isLast;
-          if (sim.arena) ui.banner(roundWinner(sim), '', true); else ui.banner(shopNext ? t.hud.shopOpens : t.hud.cleared, `${sim.isLast || shopNext ? '' : t.hud.shopOpens}${e.lost >= 0.5 ? `<i>${t.hud.coinsLost(num(e.lost, 0))}</i>` : ''}`);
+          // Its number was said already before the time to collect
+          const again = claimed === sim.wave, title = again ? (sim.isLast ? t.hud.cleared : t.hud.shopOpens) : t.shop.title(sim.wave);
+          waveEnd.say(sim.arena ? roundWinner(sim) : title, e.lost >= 0.5 ? t.hud.coinsLost(num(e.lost, 0)) : '', sim.isLast && !again);
+          waveEnd.begin(sim, own.map((l) => l.pid));
           break;
         }
         case 'gathered': ui.fed(e.player); break;
@@ -1946,7 +1956,7 @@ async function boot(): Promise<void> {
   document.getElementById('shopCols')!.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
     target.closest('button')?.blur();
-    if (net?.pause || (touch.active && performance.now() - shopSince < TAP_LOCK_MS)) return;
+    if (net?.pause || !waveEnd.stands(performance.now()) || (touch.active && performance.now() - shopSince < TAP_LOCK_MS)) return;
     ui.shop.click(sim, target, act, touch.active);
   });
   closeButton.innerHTML = icon('ui', 'cross');
@@ -2083,12 +2093,13 @@ async function boot(): Promise<void> {
     touchView.update(!!byTouch, mode === 'game' ? sim : null, byTouch?.pid ?? 0, !!padMenu.operator);
     renderer.thumbs = touchView.room;
     renderer.stage = demo ? besideMenu(now) : null;
+    renderer.coinsElsewhere = waveEnd.gathers;
     renderer.bossBars = document.body.classList.contains('touch');
     const t1 = performance.now();
     previews.update(mode === 'shop' ? document.getElementById('shopCols') : mode === 'parts' ? document.getElementById('parts') : null, now);
     renderer.render(sim, alpha, held() || net?.frozen || (covered && !net) ? 0 : dt);
     drawMs += (performance.now() - t1 - drawMs) * 0.05;
-    if (playing()) { ui.hud(sim, locals(), net?.bots ?? new Set()); letThrough(elapsed); }
+    if (playing()) { ui.hud(sim, locals(), net?.bots ?? new Set()); letThrough(elapsed); waveEnd.update(sim, held() || net?.frozen || (covered && !net) ? 0 : dt, now, mode === 'game' || mode === 'shop' || mode === 'over'); }
     labPanel.update(playing() && mode === 'game' ? sim : null, locals(), now);
     showcase.update(playing() && mode === 'game' ? sim : null, locals(), now);
     followPads();

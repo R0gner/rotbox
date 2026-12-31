@@ -43,12 +43,12 @@ export class Stage {
     return best;
   }
 
-  /** So many come from there. wide: radians between the first and the last. quick: share of them that run. */
-  send(n: number, from: number, wide: number, { type = Z_WALKER, quick = 0, at = this.mid }: { type?: number; quick?: number; at?: Point } = {}): void {
+  /** So many come from there. wide: radians between the first and the last. quick: share of them that run. near: share of the usual distance. */
+  send(n: number, from: number, wide: number, { type = Z_WALKER, quick = 0, at = this.mid, near = 1 }: { type?: number; quick?: number; at?: Point; near?: number } = {}): void {
     const { sim } = this;
     for (let k = 0; k < n && sim.zn < MOST; k++) {
       const a = from + (n > 1 ? (k / (n - 1) - 0.5) * wide : 0) + sim.rng.range(-0.07, 0.07), kind = type === Z_WALKER && this.chance(quick) ? Z_RUNNER : type;
-      const d = Math.min(COMES.x / Math.max(1e-3, Math.abs(Math.cos(a))), COMES.y / Math.max(1e-3, Math.abs(Math.sin(a)))) * sim.rng.range(0.92, 1.1);
+      const d = Math.min(COMES.x / Math.max(1e-3, Math.abs(Math.cos(a))), COMES.y / Math.max(1e-3, Math.abs(Math.sin(a)))) * near * sim.rng.range(0.92, 1.1);
       // On the field and not inside of a container, a little further off or closer if there is one
       const to = [0, 60, -60, 120, -120].map((more) => ahead(at, a, d + more)).map(({ x, y }) => ({ x: Math.min(WORLD_W - 60, Math.max(60, x)), y: Math.min(WORLD_H - 60, Math.max(60, y)) })).find((p) => isClear(sim.map, p, ZOMBIES[kind]!.radius + 2));
       // Not out of the ground in front of their feet, where the field ends

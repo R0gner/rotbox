@@ -129,27 +129,29 @@ const breach: Scene = {
     const c = at.get(s)!, n = s.duo[0].p.abilities[1].id === 'grenade' ? 0 : 1, [thrower, mate] = s.pair(n), wall = towards(c.hide[1 - n]!, c.hide[n]!), back = far(thrower.p, mate.p);
     const place = ahead(ahead(c.peek[n]!, wall, 18), c.ahead, 215);
     hides(thrower, c.hide[n]!, wall); hides(mate, ahead(c.hide[n]!, wall + Math.PI, Math.min(36, back)), wall + Math.PI);
-    s.send(9, c.ahead, 0.75, { at: ahead(c.peek[n]!, c.ahead, 60) });
-    // Until they are where it will go off
-    yield* s.until(6, () => (s.nearest(place)?.d ?? 1e9) < 45);
+    s.send(9, c.ahead, 0.75, { at: ahead(c.peek[n]!, c.ahead, 60), near: 0.72 });
+    yield* s.until(0.9);
+    // A look around the corner, until they are where it will go off
     Object.assign(thrower, { eyes: c.ahead, free: false });
     thrower.go(c.peek[n]!);
-    yield* s.until(0.8, () => thrower.there);
+    yield* s.until(1.5, () => thrower.there && (s.nearest(place)?.d ?? 1e9) < 75);
     thrower.lob = place;
     yield* s.until(1.8, () => !thrower.lob);
     thrower.lob = null;
     hides(thrower, c.hide[n]!, wall + Math.PI);
-    yield* s.until(0.9);
-    // In: the first one far across, the second one close to the corner
+    s.send(4, c.ahead, 1.6, { quick: 0.4 });
+    yield* s.until(0.7);
+    // In: the first one far across, the second one close to the corner. Then on in turns, as long as somebody comes.
     const across = ahead(ahead(c.peek[n]!, wall, 85), c.ahead, 80), close = ahead(ahead(c.peek[n]!, wall, 6), c.ahead, 60);
     leans(thrower, isClear(s.sim.map, across, 20) ? across : c.peek[n]!, between(c.ahead, wall, 0.25));
     yield* s.until(0.35);
     leans(mate, isClear(s.sim.map, close, 18) ? close : c.peek[n]!, between(c.ahead, wall + Math.PI, 0.3));
-    yield* s.until(1.2);
-    s.send(3, c.ahead, 1.6, { quick: 0.4 });
-    yield* s.until(1.5);
-    yield* s.clear(5);
-    yield* s.until(0.8);
+    yield* s.until(0.9);
+    for (let turn = 0; turn < 6 && (turn < 2 || s.foes()); turn++) {
+      const o = s.duo[turn % 2 ? 1 - n : n]!, on = ahead(o.p, c.ahead, 55);
+      if (isClear(s.sim.map, on, 20)) o.go(on, 0.7);
+      yield* s.until(0.9);
+    }
   },
 };
 

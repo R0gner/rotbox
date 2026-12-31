@@ -84,7 +84,7 @@ async function misplaced(at: TestLobby, frame: Frame, sizes: readonly (readonly 
       interface Box { left: number; top: number; right: number; bottom: number }
       const wrong: string[] = [], common = (a: Box, b: Box): Box => ({ left: Math.max(a.left, b.left), top: Math.max(a.top, b.top), right: Math.min(a.right, b.right), bottom: Math.min(a.bottom, b.bottom) });
       const area = (b: Box) => (b.right - b.left > 1.5 && b.bottom - b.top > 1.5 ? (b.right - b.left) * (b.bottom - b.top) : 0);
-      const words: { text: string; box: Box; of: Element }[] = [], shown = [...document.querySelectorAll<HTMLElement>('.screen *, #hud *, #close, #toasts *, #banner')].filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+      const words: { text: string; box: Box; of: Element }[] = [], shown = [...document.querySelectorAll<HTMLElement>('.screen *, #hud *, #close, #toasts *, #banner, #band')].filter((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
       for (const e of shown) for (const n of e.childNodes) {
         if (n.nodeType !== Node.TEXT_NODE || !n.textContent!.trim()) continue;
         const r = document.createRange();
