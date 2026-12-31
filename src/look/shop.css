@@ -14,7 +14,11 @@
 #shopTeam { align-self: center; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--s3); padding: 0 var(--s4); font-size: var(--normal); font-weight: 700; }
 #shopTeam span { color: var(--c); } #shopTeam i { margin: 0 4px; color: var(--text); font-style: normal; } #shopTeam i .icon { margin-left: 3px; }
 #shop > .guide { grid-area: 3 / 1 / 4 / -1; padding: 3px var(--s4) 5px; border-top: var(--thick) solid var(--ink); }
-@media (min-width: 1200px) { [data-screen=shop] #shop { grid-template-columns: auto minmax(0, 1fr) auto auto; } #shop > .guide { grid-area: 1 / 4; align-self: center; flex-wrap: nowrap; border: 0; } }
+@media (min-width: 1200px) { [data-screen=shop] #shop { grid-template-columns: auto minmax(0, 1fr) auto auto; } #shop > .guide { grid-area: 1 / 4; align-self: center; flex-wrap: nowrap; border: 0; }
+  /* In the arena the standing needs that place, everybody is on it */
+  [data-screen=shop] #shop:has(#shopNews.none) { grid-template-columns: auto auto minmax(0, 1fr); } #shop:has(#shopNews.none) > .guide { grid-area: 3 / 1 / 4 / -1; border-top: var(--thick) solid var(--ink); }
+}
+#shopNews.none { white-space: nowrap; }
 .visit #shop { padding-top: 10vh; }
 
 /* ── The columns ── */
@@ -147,12 +151,13 @@
 .which button { --icon: 24px; min-width: 0; min-height: 36px; display: flex; align-items: center; justify-content: center; gap: var(--s1); padding: 2px var(--s1); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); color: var(--text); font: 700 var(--small)/1.15 var(--plain); cursor: pointer; }
 .which button.on { background: var(--c); color: var(--on-c); } .which button span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } .which .icon { flex: none; margin: 0; }
 .forms-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2); }
+@container col (max-width: 230px) { .forms-two { gap: var(--s1); margin: 0 calc(-1 * var(--s1)); } .forms-two .option { padding: var(--s2) 1px; font-size: var(--small); letter-spacing: -.01em; } }
 .forms-two :is(.does, .long) { display: block; overflow-wrap: break-word; hyphens: auto; } .forms-two.exact .option { font-size: var(--small); }
 .forms-two .pairs { width: 100%; padding-top: var(--s1); border-top: var(--thin) solid var(--line); grid-template-columns: 1fr auto auto; column-gap: 7px; text-align: left; } .forms-two .pair.head { display: none; } .forms-two .pair > :first-child { grid-column: 1 / -1; line-height: 1.2; } .forms-two .pair > :nth-child(2) { text-align: left; }
 .forms-two .pair > .whole { grid-column: 1 / -1; text-align: left; }
 @media (min-height: 700px) { .forms-two canvas { aspect-ratio: 1.3; } }
 @container card (min-width: 185px) {
-  .forms-two .pairs { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, auto); column-gap: 6px; } .forms-two .pair > :first-child { grid-column: auto; } .forms-two .pair > .whole { text-align: right; } .forms-two .pair:has(.whole) { display: flex; justify-content: space-between; gap: 6px; } .forms-two .pair > .whole { contain: none; } .forms-two .pair > :nth-child(4) { display: none; }
+  .forms-two .pairs { grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, auto); column-gap: 6px; } .forms-two .pair > :first-child { grid-column: auto; } .forms-two .pair > .whole { text-align: right; } .forms-two .pair:has(.whole) { display: flex; justify-content: space-between; gap: 6px; } .forms-two .pairs .pair > .whole { contain: none; } .forms-two .pair > :nth-child(4) { display: none; }
 }
 
 /* ── Own stats ── */
@@ -232,11 +237,13 @@
   .line .top { gap: 0 6px; } .line .top b { font-size: var(--small); line-height: 1.1; white-space: normal; } .about { overflow-wrap: break-word; } .thing { gap: var(--s2); } .thing > em { --icon: 36px; } .thing b { font: 800 var(--normal)/1.2 var(--plain); hyphens: auto; } .thing .lock { width: 22px; } .thing .price { float: none; display: block; margin: 0; font-size: var(--normal); }
   .deal { --lock: 46px; --details: 104px; gap: 2px; } .held .and { display: none; }
   .offer .what > b, .tabs button { letter-spacing: -.01em; } .tabs button { padding: 0 1px; }
+  .col:is(.ready, .asks) .foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
   .owner b.long { font: 800 var(--small)/1.05 var(--plain); } .owner:has(.long) small { display: none; } .foot .btn > span { white-space: normal; }
 }
 /* Only the key is left of what is said below as well, and nobody can lock anything of the gear */
 @container col (max-width: 230px) {
   .deal { --lock: 46px; --details: 48px; } .deal:has(> span:nth-child(2):empty) { --lock: 0px; } .deal [data-details] span { display: none; } .deal > * { gap: 2px; font-size: var(--tiny); }
+  .lines .held .say { white-space: normal; line-height: 1.1; }
   .offer .what > b, .tabs button { font-size: var(--small); } .big b { font-size: var(--large); } .pair.head > :last-child { display: none; }
 }
 /* Why nobody can use it stands where it would say what it does */
@@ -245,7 +252,8 @@
 }
 /* ── Low windows ── */
 @media (max-height: 800px) {
-  [data-screen=shop] #shop { grid-template-rows: 44px minmax(0, 1fr) auto; } #shopNews, #shopNews.long { font-size: var(--small); line-height: 14px; } #shopNews.longest { font-size: var(--tiny); line-height: 13px; }
+  [data-screen=shop] #shop { grid-template-rows: 44px minmax(0, 1fr) auto; } #shopNews, #shopNews.long { font-size: var(--small); line-height: 14px; } #shopNews.longest { font-size: var(--tiny); line-height: 13px; } #shopNews.long #shopSub { display: none; }
+  #shopTeam { font-size: var(--small); line-height: 14px; }
   .col { --line-high: 53px; } .col > header { height: 40px; } .owner { --face: 34px; } .owner b { font-size: var(--normal); }
   .col h4 { height: 18px; line-height: 18px; } .offer { --band: 21px; --pic: 46px; } .offer p { line-height: 15px; max-height: 30px; }
   .health { grid-template-rows: 18px 9px; padding-block: 1px 3px; } .health.cur { --band: 19px; } .health .gauge { height: 9px; }
