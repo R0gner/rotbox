@@ -70,7 +70,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 .pl .who { display: none; }
 .pl .face { --icon: calc(var(--face) - 4px); grid-row: 2 / 4; display: grid; place-items: center; width: var(--face); height: auto; overflow: hidden; border: 0; border-right: var(--thick) solid var(--ink); border-radius: var(--s0) 0 0 var(--s0); background: color-mix(in srgb, var(--c) 80%, transparent); }
 .pl .face .icon { margin: 0; }
-.pl .top { grid-row: 2; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s1-5); padding: 0 var(--s1); }
+.pl .top { grid-area: 2 / 2; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s1-5); padding: 0 var(--s1); }
 .pl u { color: var(--coin); font-size: var(--normal); font-weight: 800; line-height: var(--bar); text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pl u i { font-style: normal; } .pl u .icon { width: 1em; height: 1em; margin: -.15em 0 0 .15em; }
 .pl .bar { position: relative; min-width: 0; height: var(--bar); }
@@ -102,6 +102,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 /* Their keys, only while somebody may not know them, see keycaps.ts */
 .cell > :is(kbd, .both) { display: none; }
 .pl.keys .cell { grid-template-rows: calc(var(--pic) + 3px) 23px; }
+.pl.keys.words { --tile: 76px; } .words .cell > kbd, .words .both kbd { height: auto; min-height: 1.65em; white-space: normal; line-height: 1; }
 .cell.key > :is(kbd, .both) { display: flex; align-self: center; justify-content: center; margin-top: calc(-1 * var(--s0)); }
 .cell kbd { text-shadow: none; }
 .cell > kbd { max-width: calc(100% - 4px); padding-inline: .3em; font-size: var(--small); }
@@ -139,6 +140,8 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 
 /* Six next to each other: the pictures stay, the portrait gives way */
 @container panel (max-width: 268px) { .pl:not(.far) .face, .cells { --face: 56px; --pic: 38px; } }
+/* Whole words need the room of the portrait: the colour says who it is */
+@container panel (max-width: 235px) { [data-screen=game] .keys.words > .face { display: none; } .words .cell > kbd { max-width: calc(100% - 2px); padding-inline: 0; letter-spacing: -.02em; } }
 @container panel (max-width: 215px) { .pl:not(.far) .face, .cells { --face: 42px; --pic: 34px; } .pl .top { column-gap: var(--s1); padding: 0 var(--s0); } .pl u { font-size: var(--small); } }
 /* A low window belongs to the field */
 @media (max-height: 640px) { :is(#players, #parts) { --face: 48px; --tile: 38px; --pic: 30px; --bar: 16px; } .pl.keys .cell { grid-template-rows: calc(var(--pic) + 3px) 20px; } }
@@ -173,7 +176,7 @@ body:has(#showcase:not([hidden])) #players:has(.pl + .pl) { left: calc(clamp(340
 /* Two people at one tablet have to know which bar is whose */
 .touchplay .pl:not(.far) .track { border-color: var(--c); }
 .touchplay #players .pl.far { flex: 0 0 62px; }
-.touchplay .pl.far { .face { display: grid; width: auto; height: 18px; border: var(--thin) solid var(--ink); border-radius: var(--corner); --icon: 18px; } .top { margin-top: var(--thin); } .bar { flex: 1; height: 7px; } .track { border-width: var(--thin); } }
+.touchplay .pl.far { .face { display: grid; width: auto; height: 18px; border: var(--thin) solid var(--ink); border-radius: var(--corner); --icon: 18px; } .top { margin-top: var(--thin); } .bar { flex: 1; height: 6px; } .track { border-width: var(--thin); } }
 /* Down, away, in a rush or vanished */
 .touchplay .pl.far .mate { --icon: 13px; position: absolute; top: 2px; right: 3px; display: flex; color: var(--text); } .touchplay .pl.far .mate .icon { margin: 0; }
 /* Four or five others share the line of three */

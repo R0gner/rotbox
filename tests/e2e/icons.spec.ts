@@ -37,8 +37,8 @@ async function check(page: Page, name: string, least: number): Promise<void> {
       const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out: DOMRect[] = [];
       while (walk.nextNode()) {
         const parent = walk.currentNode.parentElement!, range = document.createRange();
-        // The time left and the stock of an ability are meant to lie on its picture
-        if (!walk.currentNode.textContent!.trim() || parent.matches('.left') || !parent.checkVisibility({ visibilityProperty: true })) continue;
+        // The time left, the stock of an ability and the ammunition are meant to lie on its picture
+        if (!walk.currentNode.textContent!.trim() || parent.closest('.left, .ammo') || !parent.checkVisibility({ visibilityProperty: true })) continue;
         range.selectNodeContents(walk.currentNode);
         const clip = getComputedStyle(parent).overflowX === 'visible' ? null : parent.getBoundingClientRect();
         for (const r of range.getClientRects()) out.push(clip ? new DOMRect(r.x, r.y, Math.min(r.right, clip.right) - r.x, r.height) : r);

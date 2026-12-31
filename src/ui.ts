@@ -136,8 +136,10 @@ export function playerBlock(p: Player, l: Labels | undefined, touched: boolean):
   const bar = `<div class="bar"><div class="track"><i></i></div><span></span></div>`, rush = `<div class="rush" hidden>${icon('ability', 'adrenaline')}<i></i>${icon('ui', 'heart')}</div>`;
   if (!l) return `<div class="pl far" style="--c:${PLAYER_CSS[p.id]}">${rush}${who}${face}<div class="top">${bar}</div><em class="mate"></em></div>`;
   const cell = (kind: 'weapon' | 'ability', id: WeaponId | AbilityId, picture: string, name: string, tier: number, labs: readonly string[], extra = '') => `<div class="cell"${about(kind, id, p.id, tier)}><em>${picture}</em><i class="cd"></i><span>${tiered(name, tier)}</span>${extra}${labs.length > 1 ? `<div class="both">${labs.map(key).join('')}</div>` : key(labs[0]!)}</div>`;
+  // The buttons of a phone and some keys have whole words on them
+  const words = l.some((x) => /<kbd>[^<]{6,}/.test(key(x)));
   // One out of a crate lies in both hands, so it takes both places and both buttons
-  return `<div class="pl${touched ? ' touched' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}${who}${face}<div class="top">${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
+  return `<div class="pl${touched ? ' touched' : ''}${words ? ' words' : ''}" style="--c:${PLAYER_CSS[p.id]}">${rush}${who}${face}<div class="top">${bar}<u><i></i>${icon('thing', 'coin')}</u></div><div class="cells${p.aside ? ' found' : ''}">${
     p.weapons.map((w, n) => cell('weapon', w.id, formIcon(w.id, rungOf(w)), nameOf(w.id), rungOf(w), p.aside ? [l[0]!, l[1]!] : [l[n]!], `<b class="ammo">${ammo(w.id)}</b>${XP_BAR}<i class="rl"></i>${w.id === 'defib' ? `<b class="mend" hidden>${icon('ui', 'heart')}<i></i></b><b class="left"></b>` : ''}`)).join('')}${
     p.abilities.map((a, n) => cell('ability', a.id, formIcon(a.id, a.tier), nameOf(a.id), a.tier, [l[n + 2]!], '<b class="left"></b>')).join('')}</div></div>`;
 }
