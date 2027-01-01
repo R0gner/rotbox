@@ -144,13 +144,30 @@ npm run dev:server   # game server on port 8080, only needed for online games
 npm test             # game logic, protocol and netcode (Vitest)
 npm run test:changed # quick, for what is different from origin/main: types, unit tests that matter, changed browser tests
 npm run test:remote  # pushes the branch, tests everything that matters on GitHub and prints what has failed (needs the GitHub CLI)
-npm run measure -- --runs 800 --compare # how far bots get, played on GitHub and compared with origin/main, also with --difficulty easy or hard
+npm run measure -- --within 0.5 --compare # how far bots get, played on GitHub and compared with origin/main, see "Measuring"
 npm run test:e2e     # all of them, better on GitHub: real Chrome with simulated controllers and several online players (Playwright)
 npm run effects      # after a change of a sound: makes its file again (needs Chrome and ffmpeg)
 npm run build
 ```
 
 For a pull request GitHub runs the browser tests that matter for what it changes (`tests/e2e/affected.mjs`), and all of them after every merge and before every release (`.github/workflows/test.yml`). Tests work in several checkouts at the same time. Tests and simulations share three quarters of the threads of the machine, whoever finds none waits. On Linux they also look at the memory that is available (`tests/memory.mjs`): with little of it they use fewer workers or wait for each other, a second browser run only starts if there is plenty, and there are never more than two. They do not draw the field, except for `tests/e2e/draws.spec.ts` and `smoke.spec.ts`: that is most of the work, and slow because the processor draws in the tests. `CHIP=1` lets the graphics chip do it, only for a computer that nothing else depends on.
+
+### Measuring
+
+`npm run measure` plays `tools/strategies/waves.ts` with computer players on five machines of GitHub, the same seeds for both versions. `±` is always one standard error: a difference counts from about two of them on. What to ask for:
+
+| | |
+|---|---|
+| One player | `npm run measure -- --skills normal --within 0.5 --compare` |
+| Teams of four | `npm run measure -- --team 4 --difficulty hard --skills normal --until 30 --within 0.4 --compare` |
+
+- **Teams to wave 30, one player to wave 40.** Found out with differences that are certain, like zombies that grow twice as fast (#225): in teams, 30 takes about 450 runs on each side for a difference of one wave and 40 about 415, but each of them is a third less work. One wave at 40 is about 0.6 at 30, so ask for a smaller error there: 0.4 is as sure as 400 runs to 40 were, and 0.3 sees a single wave for certain but takes up to 75 minutes. With one player it is the other way around: what only adds up over a long run, like an item that pushes better ones out of the shop, took twice as many runs to 30. Whoever changes something like that plays teams to 40 as well.
+- **How long it takes.** Teams of four on hard, 398 runs on each side to wave 30: 47 minutes, and the difference was off by 0.4 waves, which is about 0.6 at wave 40. To wave 40 it took 87 minutes for 400, off by 0.7. About half of it when the side of `main` is there already. Nearly all of the time is the game itself, so only fewer runs, more machines or a quicker simulation make it shorter.
+- **Two steps.** With `--within` the first hundred runs only say how much the results scatter, and that says how many it takes until the difference is off by no more than that, at most `--runs`, 800 without it. Nobody looks at the difference in between. Going on until it looks clear would be quicker, but whoever looks often enough finds a difference where there is none. The other way, correcting for every look, needs more runs for the small differences that balance is about.
+- **Runs that were stopped at the limit** are counted for each side, with a warning above 20 %: what they would have done is not seen. The report therefore counts defeats as well, which is fair to them (log-rank test): `x1.30` means that for every defeat of the other version there are 1.3 here.
+- **What is no measure:** health lost. Who gets far loses more of it in every late wave, so a version that gets four waves further can look worse. And a growing handicap, so that nobody gets to the limit, took more runs and not fewer.
+- What was played before is not played again, run by run: 400 after 100 are 300 more. Another simulation, tool or option is another name, so nothing is ever mixed.
+- A commit has to know how its processes share their runs, older ones are refused: merge `main` first.
 
 Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), `?seed=5` (fixed randomness), `?theme=underground` (the whole run in this theme), `?renderer=webgpu` (WebGPU instead of WebGL), `?lab=knight` (the lab with this character right away), `?lag=150` (artificial ping for online games), `?lang=de`.
 

@@ -1,7 +1,10 @@
 /** What two versions that have played the same seeds say about each other. For waves.ts, tests in tests/unit/measure.test.ts */
 
-/** How a run went: the wave it ended in, or the one after the limit, and the share of the full health that each wave survived has cost */
-export interface Course { wave: number; lost: readonly number[] }
+/**
+ * How a run went: the wave it ended in, or the one after the limit. Health lost would be there as well, and is no measure: who gets far loses more
+ * of it in every late wave than somebody who fell long ago, so that a better version can look worse (issue #225).
+ */
+export interface Course { wave: number }
 
 export const mean = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
 /** How far the mean of these is off, one standard error */
@@ -28,16 +31,6 @@ export function defeats(ours: readonly Course[], theirs: readonly Course[], unti
   const at = more / spread, off = 1 / Math.sqrt(spread);
   return { ratio: Math.exp(at), low: Math.exp(at - off), high: Math.exp(at + off), clear: -more / Math.sqrt(spread) };
 }
-
-/** A wave that a team did not live to see counts as so many times its full health */
-const FALLEN = 2;
-/** Without it, a run that lost next to nothing would count for more than all others */
-const LEAST = 0.05;
-/** How hard it was: the health that an average wave up to the limit has cost, as a logarithm. 0.1 more is 10 % more. */
-export const strain = (r: Course, until: number): number => {
-  const survived = r.lost.slice(0, Math.min(until, r.wave - 1));
-  return Math.log((survived.reduce((a, b) => a + b, 0) + FALLEN * (until - survived.length)) / until + LEAST);
-};
 
 /**
  * How many runs it takes until the mean of these differences is off by no more than `within`, judged by how much the first ones scatter. Their

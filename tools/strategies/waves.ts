@@ -13,7 +13,7 @@
  *   --set LATE.hp=0.02   try out other numbers from content.ts without changing the file
  *   --with bell          the first player of every run is offered this item in every second shop on top (--every 2) and buys it when
  *                        there is enough money, at most --most 99 times. Several of them, matches,pitch, take turns. For items with a catch, which computer players leave alone.
- *   --until 30           runs end when this wave is survived, 40 otherwise
+ *   --until 30           runs end when this wave is survived, 40 otherwise. Teams are compared sooner with 30, one player is not, see the README.
  *   --waves              a line for every wave as well
  *   --json               one line per run, for further calculations
  *   --part 2/8           only every eighth run, beginning with the second
@@ -34,7 +34,7 @@ import { formsAt } from '../../src/sim/forms';
 import { PLACES, gearAt, learntTier, levelPrice, standing } from '../../src/sim/learning';
 import { formAt, rungOf, tierIn } from '../../src/sim/rung';
 import { Sim, TICK, type Player } from '../../src/sim/sim';
-import { BLIND, defeats, enough, error, mean, strain, type Course } from './compare';
+import { BLIND, defeats, enough, error, mean } from './compare';
 import { applyChanges, arg, listed, simulation } from './options';
 
 const MAX_WAVE = Number(arg('until', '40'));
@@ -403,16 +403,14 @@ function around(list: number[]): string {
   const m = mean(list);
   return `${m < 0 ? '' : '+'}${m.toFixed(1)} ±${error(list).toFixed(1)}`;
 }
-const course = (r: Run): Course => ({ wave: r.wave, lost: r.rounds.map((x) => x.lost) });
 /** Both have played the same seeds, so every run is compared with its twin */
 function difference(ours: Run[], theirs: Run[]): void {
   const by = ours.map((r, i) => r.wave - theirs[i]!.wave), count = (of: (d: number) => boolean) => by.filter(of).length;
   console.log(`difference  ${around(by)} waves, further in ${count((d) => d > 0)}, less far in ${count((d) => d < 0)}, equally far in ${count((d) => !d)} of ${by.length} runs`);
-  const [here, there] = [ours.map(course), theirs.map(course)], d = defeats(here, there, MAX_WAVE), harder = here.map((r, i) => strain(r, MAX_WAVE) - strain(there[i]!, MAX_WAVE));
-  const sure = (n: number) => `${Math.abs(n).toFixed(1)} errors from none`;
-  console.log(`  defeats x${d.ratio.toFixed(2)} (${d.low.toFixed(2)} to ${d.high.toFixed(2)}), ${sure(d.clear)}; health lost ${(100 * (Math.exp(mean(harder)) - 1)).toFixed(0)}% ±${(100 * error(harder)).toFixed(0)}%, ${sure(mean(harder) / (error(harder) || 1))}`);
+  const d = defeats(ours, theirs, MAX_WAVE);
+  console.log(`  defeats x${d.ratio.toFixed(2)} (${d.low.toFixed(2)} to ${d.high.toFixed(2)}), ${Math.abs(d.clear).toFixed(1)} errors from none`);
   const stopped = [ours, theirs].map((l) => l.filter((r) => r.wave > MAX_WAVE).length / l.length);
-  if (Math.max(...stopped) > BLIND) console.log(`  CAREFUL: ${stopped.map((s) => `${Math.round(100 * s)}%`).join(' and ')} were stopped after wave ${MAX_WAVE}. The difference in waves is smaller than the real one, go by the defeats.`);
+  if (Math.max(...stopped) > BLIND) console.log(`  CAREFUL: ${stopped.map((s) => `${Math.round(100 * s)}%`).join(' and ')} were stopped after wave ${MAX_WAVE}. What they would have done after it is not in here, so the difference in waves looks smaller than it is. The defeats do not.`);
   console.log(`  per character: ${cast.map((c) => [c, by.filter((_, i) => ours[i]!.chars.includes(c))] as const).filter(([, d]) => d.length).map(([c, d]) => `${c} ${around(d)}`).join(', ')}`);
 }
 /** What --json has said, in the order in which it is played here */

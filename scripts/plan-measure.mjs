@@ -38,8 +38,10 @@ export const runsOf = (options) => Number(value(options, '--runs') ?? (value(opt
 
 /** Minutes that a machine needs for one run of a single computer player, the slowest there was on 2027-01-01. Four of them took eight times as long. */
 const TAKES = { easy: 0.01, normal: 0.04, hard: 0.115 };
+/** Late waves take the longest: to wave 30 it is 63 % of what it is to 40, to 20 a third */
+const SOONER = 1.6;
 /** Minutes of one machine for these runs */
-export const work = (options, runs) => runs * skillsOf(options).reduce((n, s) => n + TAKES[s], 0) * Number(value(options, '--team') ?? 1) ** 1.5;
+export const work = (options, runs) => runs * skillsOf(options).reduce((n, s) => n + TAKES[s], 0) * Number(value(options, '--team') ?? 1) ** 1.5 * (Number(value(options, '--until') ?? 40) / 40) ** SOONER;
 
 /** How many runs of each skill are in there without a gap, from the first one on. What came after a gap is played again. */
 export function complete(lines, options) {

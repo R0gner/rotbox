@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Bots } from '../../src/sim/bot';
 import { Sim } from '../../src/sim/sim';
-import { defeats, enough, error, mean, strain, type Course } from '../../tools/strategies/compare';
+import { defeats, enough, error, mean, type Course } from '../../tools/strategies/compare';
 // @ts-expect-error a plain script, node runs it as it is
 import { short, tail } from '../../scripts/github.mjs';
 // @ts-expect-error a plain script, node runs it as it is
@@ -78,6 +78,8 @@ describe('Measuring on GitHub', () => {
   it('say before they start how long it takes, and whether GitHub would stop them', () => {
     // Played on 2027-01-01 on five machines: 312 and 128 minutes of all of them together
     expect(minutes('--runs 400 --team 4 --skills normal', 2).all * MACHINES).toBeGreaterThanOrEqual(290);
+    // And 205 to wave 30
+    expect(minutes('--runs 400 --team 4 --skills normal --until 30', 2).all * MACHINES / 205).toBeCloseTo(1, 0);
     expect(minutes('--runs 1600 --skills normal', 2).all * MACHINES).toBeGreaterThanOrEqual(128);
     for (const options of ['--runs 400 --team 4 --skills hard', '--runs 1600 --skills normal', '--runs 560 --team 4 --skills normal']) expect(minutes(options, 2).one).toBeLessThan(LIMIT);
     expect(minutes('--runs 9000 --team 4 --skills hard', 2).one).toBeGreaterThan(LIMIT);
@@ -87,15 +89,11 @@ describe('Measuring on GitHub', () => {
 
 describe('What a measurement says about two versions', () => {
   const until = 40;
-  /** Somebody falls in every wave with this chance, and every wave costs about so much health */
-  const runs = (n: number, falls: number, seed: number, costs = 0.3): Course[] => {
+  /** Somebody falls in every wave with this chance */
+  const runs = (n: number, falls: number, seed: number): Course[] => {
     let s = seed;
     const chance = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 2 ** 32; };
-    return Array.from({ length: n }, () => {
-      const lost: number[] = [];
-      while (lost.length < until && chance() > falls) lost.push(costs * (0.5 + chance()));
-      return { wave: lost.length + 1, lost };
-    });
+    return Array.from({ length: n }, () => { let wave = 1; while (wave <= until && chance() > falls) wave++; return { wave }; });
   };
 
   it('finds that one side falls more often, although most are stopped', () => {
@@ -111,12 +109,7 @@ describe('What a measurement says about two versions', () => {
     const clear = Array.from({ length: 300 }, (_, i) => defeats(runs(60, 0.02, 2 * i + 11), runs(60, 0.02, 2 * i + 100_012), until).clear);
     expect(Math.abs(mean(clear))).toBeLessThan(0.2);
     expect(clear.filter((c) => Math.abs(c) > 2).length / clear.length).toBeLessThan(0.09);
-    expect(defeats([{ wave: 41, lost: [] }], [{ wave: 41, lost: [] }], until)).toEqual({ ratio: 1, low: 1, high: 1, clear: 0 });
-  });
-  it('a wave that nobody lived to see is worse than any that was survived', () => {
-    const lost = Array.from({ length: 40 }, () => 0.3);
-    expect(strain({ wave: 41, lost }, until)).toBeLessThan(strain({ wave: 30, lost: lost.slice(0, 29) }, until));
-    expect(strain({ wave: 41, lost: lost.map(() => 0.4) }, until)).toBeGreaterThan(strain({ wave: 41, lost }, until));
+    expect(defeats([{ wave: 41 }], [{ wave: 41 }], until)).toEqual({ ratio: 1, low: 1, high: 1, clear: 0 });
   });
   it('goes on by how much the first runs scatter, and never by how large the difference is', () => {
     const first = Array.from({ length: FIRST as number }, (_, i) => (i % 2 ? 10 : -10)), n = enough(first, 0.5);
