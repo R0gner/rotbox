@@ -389,9 +389,9 @@ export const ABILITIES = {
   // Counts from its end, see levels/bullettime.ts
   bullettime: { kind: 'utility', rarity: 2, price: 27, cooldown: 9 },
   // Counts from the end of the last swing, see kits/livewire.ts
-  swing: { kind: 'utility', rarity: 2, price: 26, cooldown: 5 },
+  swing: { kind: 'utility', rarity: 2, price: 26, cooldown: 4 },
   // cooldown: until one more pole is ready, see stockOf
-  pylon: { kind: 'special', rarity: 2, price: 28, cooldown: 6.5 },
+  pylon: { kind: 'special', rarity: 2, price: 28, cooldown: 5.5 },
 } as const satisfies Record<string, AbilityDef>;
 export type AbilityId = keyof typeof ABILITIES;
 /** Place of an ability: 0 = utility, 1 = special */
@@ -552,7 +552,7 @@ export const ringRate = (tier: number, arena = false): number => Math.round(100 
  * off: how far somebody who lets go flies on, by level, and how much further where there is no place to come down.
  */
 export const SWING = {
-  reach: 420, cone: 0.6, near: 215, pull: 1350, least: 0.1, most: 0.22, speed: 420, seconds: [2.5, 2.7, 2.9, 3.1, 3.3], hang: 0.35, room: 1.2, taken: 0.6,
+  reach: 420, cone: 0.6, near: 215, pull: 1350, least: 0.1, most: 0.22, speed: 420, seconds: [2.5, 2.7, 2.9, 3.1, 3.3], hang: 0.35, room: 1.2, taken: 0.35,
   off: [95, 95, 170, 180, 190], extra: 65,
 };
 export const swingSeconds = (tier: number): number => nth(SWING.seconds, tier);
@@ -1099,7 +1099,7 @@ export const CHARACTERS = {
   pyro: { stats: { maxHp: -25, damage: 4 }, weapons: ['sprayer', 'torch'], slots: [['fire'], ['fire', 'wire', 'thrown']], abilities: ['firedash', 'inferno'], passive: 'fireproof' },
   vampire: { stats: { speed: 6, maxHp: -10 }, weapons: ['claws', 'wand'], slots: [['blade'], ['magic']], abilities: ['bats', 'bloodnova'], passive: 'thirst', medkit: 0.3 },
   medic: { stats: { damage: -4, speed: 4, maxHp: 30 }, weapons: ['pistol', 'defib'], slots: [['gun'], ['tool']], abilities: ['medpack', 'adrenaline'], passive: 'bedside' },
-  livewire: { stats: { speed: 6, maxHp: -10 }, weapons: ['monowire', 'shuriken'], slots: [['wire'], ['wire', 'thrown']], abilities: ['swing', 'pylon'], passive: 'momentum' },
+  livewire: { stats: { speed: 6, maxHp: -5 }, weapons: ['monowire', 'shuriken'], slots: [['wire'], ['wire', 'thrown']], abilities: ['swing', 'pylon'], passive: 'momentum' },
 } as const satisfies Record<string, CharacterDef>;
 export type CharacterId = keyof typeof CHARACTERS;
 /** Share of the maximum health that the first aid kit of the shop restores for this character */
@@ -1447,7 +1447,7 @@ export const ARENA = {
   damage: 0.56,
   tougher: 0.05,
   /** What was measured in matches of bots, each against each: some characters are made for a crowd, others are better at duels */
-  power: { hunter: 0.72, knight: 0.99, gunner: 0.6, tank: 0.7, medic: 0.67, survivor: 1, engineer: 1.1, ninja: 1.78, vampire: 1.56, necromancer: 1.36, builder: 1.17, pyro: 1.42, acrobat: 1.08 } as Partial<Record<CharacterId, number>>,
+  power: { hunter: 0.72, knight: 0.99, gunner: 0.6, tank: 0.7, medic: 0.67, survivor: 1, engineer: 1.1, ninja: 1.78, vampire: 1.56, necromancer: 1.36, builder: 1.17, pyro: 1.42, acrobat: 1.08, livewire: 0.87 } as Partial<Record<CharacterId, number>>,
   /** On top of that with four players, half of it with three: most of the time somebody else gets shot at, and there is always a third one around */
   crowd: { hunter: 1.12, knight: 1.52, gunner: 0.95, tank: 0.84, medic: 1.01, survivor: 0.89, ninja: 0.77, necromancer: 0.92, builder: 1.17, pyro: 1.45, acrobat: 0.93 } as Partial<Record<CharacterId, number>>,
   /** Further share for what was made for crowds or never misses */

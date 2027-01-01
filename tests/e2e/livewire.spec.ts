@@ -33,7 +33,8 @@ async function play(page: Page, right: (on: boolean) => Promise<void>, swing: ()
   await right(true);
   await pole();
   await expect.poll(async () => (await poles(page)).length).toBe(1);
-  await stand(page, 380);
+  // They go on walking until the pole stands, on a slow machine quite far: the next one still has to be in reach
+  await stand(page, 200);
   await pole();
   await expect.poll(async () => (await poles(page)).length).toBe(2);
   const [first, second] = (await poles(page)) as [number, number];
@@ -60,7 +61,9 @@ test('keys alone: a pole, a swing, on to the next one and off', async ({ page })
   await frames(page);
   await beginByKey(page);
   await expect.poll(async () => (await state(page)).mode).toBe('game');
-  await play(page, (on) => (on ? page.keyboard.down('KeyD') : page.keyboard.up('KeyD')), () => page.keyboard.press('KeyQ', { delay: 60 }), () => page.keyboard.press('KeyE', { delay: 60 }), '#players .cell[data-info^="ability:swing"]');
+  // Let go for a few pictures, otherwise a second press right after it looks like one long one
+  const key = async (code: string) => { await page.keyboard.press(code, { delay: 60 }); await frames(page); };
+  await play(page, (on) => (on ? page.keyboard.down('KeyD') : page.keyboard.up('KeyD')), () => key('KeyQ'), () => key('KeyE'), '#players .cell[data-info^="ability:swing"]');
 });
 
 test('controller: the left stick alone says where to', async ({ page }) => {
