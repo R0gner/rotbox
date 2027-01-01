@@ -123,6 +123,7 @@ test('online: one player levels up, the other one sees the new form', async ({ b
   await expect.poll(() => sim<number>(b, 'sim.players[0].abilities[1].tier')).toBe(2);
 
   // The server hears about being ready only once the key has been held
+  sent.length = 0; // in the lobby it was about the characters
   await tap(a, 'KeyC');
   await a.waitForTimeout(600);
   expect(sent).not.toContain('ready');

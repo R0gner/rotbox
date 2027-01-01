@@ -88,6 +88,8 @@ body:not(.touch) .slot .body { justify-content: flex-start; } body:not(.touch) .
 /* ── Turns the page of the card, with its key first ── */
 .slot .ways { grid-row: 5; display: flex; gap: var(--s1-5); min-width: 0; }
 .slot .turn { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: var(--s2-5); min-width: 0; padding: 0 var(--s2) var(--s0); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); box-shadow: inset 0 -3px 0 var(--button-edge); color: var(--text); font-size: var(--normal); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+/* As wide with the one word as with the other, so nothing moves when the page is turned */
+.slot .turn span::after { content: attr(data-other); display: block; height: 0; overflow: hidden; visibility: hidden; }
 .slot .turn kbd { min-width: 2.2em; font-size: var(--normal); }
 /* Ready: the key makes way for the check mark, which has the same place. The frame of the card takes no room, and the arrows are gone. */
 .slot .sure { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: var(--s1-5); min-width: 0; padding: 0 var(--s2) var(--s0); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); box-shadow: inset 0 -3px 0 var(--button-edge); color: var(--text); font-size: var(--normal); font-weight: 800; line-height: 1.2; white-space: nowrap; }

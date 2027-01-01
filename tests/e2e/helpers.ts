@@ -53,6 +53,8 @@ const untilBegun = (page: Page): Promise<void> => page.evaluate(async () => {
 export async function others(page: Page, but: number): Promise<void> {
   const pads = await page.locator('.slots:visible .slot.on:not(.ready) input[data-device^=pad]').evaluateAll((all) => all.map((e) => Number((e as HTMLElement).dataset.device!.slice(3))));
   for (const pad of pads) if (pad !== but) await press(page, pad, 0);
+  // Whoever begins with a key needs it for that
+  if (but >= 0 && await page.locator('.slots:visible .slot.on:not(.ready) input[data-device^=kb]').count()) { await page.keyboard.press('Space', { delay: 60 }); await frames(page); }
 }
 /** Everybody else at this screen is ready, and the last one holds a button of a controller until the game has begun */
 export async function begin(page: Page, pad = 0, button = 9): Promise<void> {

@@ -319,10 +319,10 @@ test('six at one screen, with the keyboard: the fifth and the sixth lead everywh
   await mode(page).toBe('shop');
   await settle(page);
   await offers(page);
-  for (const pad of [3, 4]) {
+  for (const [pad, seat] of [[3, 4], [4, 6]] as const) {
     // The same things are in every column, so those of this one have its number behind them
     const all = await tour(page, [DOWN, RIGHT, 14, 5, 12], pad);
-    expect([all.missing.filter((what) => what.endsWith(` (${pad + 2})`)), all.ugly], `controller ${pad + 1}`).toEqual([[], []]);
+    expect([all.missing.filter((what) => what.endsWith(` (${seat})`)), all.ugly], `controller ${pad + 1}`).toEqual([[], []]);
     expect(all.seen).toBeGreaterThanOrEqual(14);
   }
   await page.reload();
