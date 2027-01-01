@@ -28,10 +28,11 @@ function* ground(g: Ctx, map: GameMap, rng: Rng): Generator<void> {
   const spots: [number, number][] = [];
   for (let x = 0; x < WORLD_W; x += TILE) for (let y = my - AVENUE; y < my + AVENUE; y += TILE) spots.push([x, y]);
   for (let y = 0; y < WORLD_H; y += TILE) for (let x = mx - AVENUE; x < mx + AVENUE; x += TILE) if (Math.abs(y + TILE / 2 - my) > AVENUE) spots.push([x, y]);
-  for (const [n, [x, y]] of spots.entries()) { for (let i = 0; i < 20; i++) p.round(x + rng.range(-3, 53), y + rng.range(-3, 53), rng.range(7, 15), '#8b8592'); if (n % 20 === 19) yield; }
-  for (const [n, [x, y]] of spots.entries()) { for (let i = 0; i < 26; i++) p.round(x + rng.range(-4, 54), y + rng.range(-4, 54), rng.range(1.2, 3.2), rng.pick(['rgba(40,38,52,.3)', 'rgba(214,206,220,.3)', 'rgba(110,104,120,.8)'])); if (n % 16 === 15) yield; }
+  // Calm and a little dark, so that coins and whoever is small stand out on it
+  for (const [n, [x, y]] of spots.entries()) { p.rect(x, y, TILE, TILE, '#7a7682'); for (let i = 0; i < 20; i++) p.round(x + rng.range(0, 50), y + rng.range(0, 50), rng.range(3, 9), '#7a7682'); if (n % 20 === 19) yield; }
+  for (const [n, [x, y]] of spots.entries()) { for (let i = 0; i < 9; i++) p.round(x + rng.range(-4, 54), y + rng.range(-4, 54), rng.range(1.2, 3.2), rng.pick(['rgba(40,38,52,.15)', 'rgba(214,206,220,.13)', 'rgba(110,104,120,.8)'])); if (n % 16 === 15) yield; }
   // A round place in the middle, where people begin
-  for (const [r, color] of [[165, '#6d6876'], [150, '#98919f'], [62, '#6d6876'], [52, '#98919f']] as const) p.round(mx, my, r, color, 2);
+  for (const [r, color] of [[165, '#625e6b'], [150, '#87828e'], [62, '#625e6b'], [52, '#87828e']] as const) p.round(mx, my, r, color, 2);
   g.strokeStyle = 'rgba(30,28,40,.5)'; g.lineWidth = 2;
   for (let k = 0; k < 16; k++) { const a = (k / 16) * TAU; g.beginPath(); g.moveTo(mx + Math.cos(a) * 62, my + Math.sin(a) * 62); g.lineTo(mx + Math.cos(a) * 150, my + Math.sin(a) * 150); g.stroke(); }
   yield;
