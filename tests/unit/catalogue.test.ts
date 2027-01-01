@@ -103,8 +103,9 @@ describe('Values of the catalogue', () => {
     }
   });
 
-  it('match the damage per second of real shooting, with and without reloading', () => {
-    for (const id of (Object.keys(WEAPONS) as WeaponId[]).filter((id) => ['melee', 'ranged'].includes(weapon(id).kind) && !isPrize(id))) for (const tier of [1, MAX_WEAPON_TIER]) {
+  const shooting = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => ['melee', 'ranged'].includes(weapon(id).kind) && !isPrize(id));
+  it.each(shooting)('match the damage per second of real shooting, with and without reloading: %s', (id) => {
+    for (const tier of [1, MAX_WEAPON_TIER]) {
       const d = weapon(id), s = new Sim(1, 1), p = s.players[0]!;
       openLab(s);
       Object.assign(p, { weapons: [{ id, tier }, { id: 'machete', tier: 1 }] });
