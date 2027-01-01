@@ -8,6 +8,7 @@ import {
 import { botInput } from '../../src/sim/bot';
 import { DIFFICULTIES, RULES, early, waveCount, weapon } from '../../src/sim/content';
 import { DREAD, PLAYS } from '../../src/sim/levels/undead';
+import { LONG, MONO } from '../../src/sim/levels/wires';
 import { rungOf } from '../../src/sim/rung';
 import { blame } from '../../src/sim/omens';
 import { BTN_ABILITY1, BTN_PRIMARY, BTN_RELOAD, Sim, type Player, type PlayerInput } from '../../src/sim/sim';
@@ -219,6 +220,28 @@ describe('Online game', () => {
     // The client gets it from the server
     expect(sim.zones.filter((z) => z.kind === 'trail').length).toBeGreaterThan(4);
     expect(a.net.sim!.zones.filter((z) => z.kind === 'trail').length).toBe(sim.zones.filter((z) => z.kind === 'trail').length);
+  });
+
+  it('the crack of a wire shows once, for its owner right away and for a friend from the server', () => {
+    for (const [id, rung, kind] of [['monowire', { tier: 2, forms: 1 }, MONO.line], ['longwire', { tier: 2 }, LONG.boom]] as const) {
+      const w = new World(120, 0);
+      let input: PlayerInput = idle;
+      const a = w.client(() => [input]), b = w.client(() => [idle]);
+      a.net.create(1); w.run(0.4); b.net.join(a.net.code, 1); w.run(0.4); a.net.send({ t: 'start' }); w.run(1);
+      const sim = w.room.sim!, p = sim.players[0]!;
+      sim.god = true;
+      p.weapons[0] = { id, ...rung };
+      p.active = 0;
+      w.run(0.5);
+      for (const c of [a, b]) c.events.length = 0;
+      const shown = (c: Client) => c.events.filter((e) => e.t === 'form' && e.of === id && e.kind === kind).length, cracks = (c: Client) => c.events.filter((e) => e.t === 'swing' && e.player === p.id).length;
+      input = { mx: 0, my: 0, ax: 1, ay: 0, buttons: BTN_PRIMARY }; w.run(0.05);
+      // Before the server can have answered
+      expect([cracks(a), shown(a)], id).toEqual([1, 1]);
+      w.run(3); input = idle; w.run(1);
+      expect(cracks(a), id).toBeGreaterThan(2);
+      expect([shown(a), cracks(b), shown(b)], id).toEqual([cracks(a), cracks(a), cracks(a)]);
+    }
   });
 
   it('a jump on a spring plate feels the same online, for whoever put it down and for a friend', () => {

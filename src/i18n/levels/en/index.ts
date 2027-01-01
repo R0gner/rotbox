@@ -13,5 +13,6 @@ import { support } from './support';
 import { sword } from './sword';
 import { turret } from './turret';
 import { undead } from './undead';
+import { wires } from './wires';
 
-export const levels: LevelTexts = { ...pistol, ...sword, ...turret, ...guns, ...heavy, ...shields, ...blades, ...fire, ...undead, ...hunt, ...support, ...springplate, ...bullettime };
+export const levels: LevelTexts = { ...pistol, ...sword, ...turret, ...guns, ...heavy, ...shields, ...blades, ...fire, ...undead, ...hunt, ...support, ...springplate, ...bullettime, ...wires };

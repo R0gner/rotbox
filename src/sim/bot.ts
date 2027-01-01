@@ -1,7 +1,7 @@
 import { ARENA, CHARACTERS, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
   BLINK, DOG, BOT_LEVELS, BOT_SKILLS, BOT_SWAP, FEEDS, ZONES, RAM, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type CharacterDef, type ItemId, type WeaponDef, type WeaponId,
-  classOf, GENERATOR, SUPPLY,
+  BURN, classOf, fits, GENERATOR, SUPPLY,
 } from './content';
 import { drawNext } from './forms';
 import { helps } from './benefit';
@@ -604,7 +604,7 @@ class SkillBot implements Bot {
     const turn = l.turn * TICK, face = p.face + Math.max(-turn, Math.min(turn, angleDiff(want, p.face)));
     let buttons = press;
     const reach = def.kind === 'melee' ? def.range! + 20 : def.range! * 0.95;
-    const lined = Math.abs(angleDiff(want, face)) < (def.kind === 'melee' ? 0.8 : 0.25 + (def.spread ?? 0));
+    const lined = Math.abs(angleDiff(want, face)) < (def.kind === 'melee' ? Math.min(0.8, def.arc! / 2) : 0.25 + (def.spread ?? 0));
     if (useless(p) && p.vanish <= 0) buttons |= BTN_PRIMARY;
     // With two guns at once both fire, each as far as it reaches
     for (const slot of akimbo(p) ? ([0, 1] as const) : [plan.slot]) {
@@ -820,10 +820,16 @@ class SkillBot implements Bot {
     const slot = (kind: 'ranged' | 'melee') => p.weapons.findIndex((w) => weapon(w.id).kind === kind);
     const ranged = slot('ranged'), melee = slot('melee');
     if (melee < 0) return isEmpty(p, 0) && !isEmpty(p, 1) ? 1 : 0; // two guns: one is ready while the other is empty
-    if (ranged < 0) return melee as 0 | 1;
+    // A wire next to a blade: for those the blade does not get to, as long as the wire does
+    const wire = p.weapons.findIndex((w) => weapon(w.id).cat === 'wire');
+    if (ranged < 0 && wire < 0) return melee as 0 | 1;
+    if (ranged < 0) {
+      const blade = wire ? 0 : 1, close = !!target && target.type !== Z_BLOATER && target.d - target.r < weaponOf(p.weapons[blade]).range!;
+      return close ? blade : (wire as 0 | 1);
+    }
     const r = p.weapons[ranged as 0 | 1], m = p.weapons[melee as 0 | 1];
     // Melee only when it is about to be bitten anyway. Never a swing at a bloater, which explodes.
-    const big = !!target && isBig(target.type), bite = target?.player ? 75 : (!big && KITS[p.char]?.bite) || 45;
+    const big = !!target && isBig(target.type), bite = target?.player ? 75 : (!big && KITS[p.char]?.bite) || (weapon(m.id).cat === 'wire' ? weaponOf(m).range! * LASH : 45);
     const close = !!target && target.d - target.r < bite && target.type !== Z_BLOATER && (isEmpty(p, ranged as 0 | 1) || might(p, m.id, rungOf(m)) >= might(p, r.id, rungOf(r)));
     return (close ? melee : ranged) as 0 | 1;
   }
@@ -834,7 +840,7 @@ class SkillBot implements Bot {
     // Nobody gets far with a sledgehammer in hands
     const speed = 208 * (1 + p.stats.speed / 100) * (sim.arena ? 1 : def.move);
     // A blade is best used from as far away as it reaches, people in the arena move too much for that
-    const blade = def.kind !== 'melee' ? 0 : sim.arena ? 30 : Math.max(30, def.range! * 0.65);
+    const blade = def.kind !== 'melee' ? 0 : sim.arena ? 30 : Math.max(30, def.range! * (def.cat === 'wire' ? LASH : 0.65));
     const prefer = def.kind === 'melee' ? (goal?.r ?? 14) + blade : Math.min(def.range! * 0.7, l.keep + 130);
     // Without a loaded gun, more room
     const keep = l.keep + (def.kind === 'ranged' && unready(p, slot) ? 50 : 0) + (away ? 100 : 0);
@@ -956,9 +962,13 @@ function power(id: WeaponId, rung: number): number {
   const tier = tierIn(rung), d = weaponAt(id, tier), dps = (d.damage * levelPower(id, tier) * (d.pellets ?? 1)) / (d.cooldown + (d.draw ?? 0));
   if (d.kind === 'shield') return d.block! * levelPower(id, tier);
   if (d.kind === 'tool') return 1;
+  if (d.cat === 'wire') return (dps + BURN[id]!.dps * levelPower(id, tier)) * (1 + d.arc! / 3) * (d.range! / BLADE);
   if (d.kind === 'melee') return dps * (1 + d.arc! / 3);
   return dps * (1 + 0.2 * Math.min(4, d.pierce!)) * (d.blast ? 2 : 1) * (d.range! < 250 ? 0.75 : 1);
 }
+
+/** Reach of an ordinary blade, to compare that of a wire with, and the share of its own reach from which on a wire is taken instead of the gun */
+const BLADE = 64, LASH = 0.5;
 
 /** The same in the hands of this player */
 function might(p: Player, id: WeaponId, tier: number): number {
@@ -968,12 +978,14 @@ function might(p: Player, id: WeaponId, tier: number): number {
 
 /** Next to a tool there is only one weapon. Then a blade counts for less, because it can never keep anybody away. */
 const alone = (id: WeaponId) => (weapon(id).kind === 'melee' ? 0.45 : 1);
+/** A wire instead of something to throw or to shoot with: it has to make up for the distance that is gone */
+const disarms = (own: WeaponId, o: WeaponId): boolean => weapon(o).cat === 'wire' && weapon(own).kind === 'ranged';
 /** How many times as good a new weapon is as the one it would replace */
 const gain = (p: Player, own: Arm, o: Arm): number =>
-  toolSlot(p) === undefined ? power(o.id, rungOf(o)) / power(own.id, rungOf(own)) : (might(p, o.id, rungOf(o)) * alone(o.id)) / (might(p, own.id, rungOf(own)) * alone(own.id));
+  toolSlot(p) === undefined ? (power(o.id, rungOf(o)) * (disarms(own.id, o.id) ? alone(o.id) : 1)) / power(own.id, rungOf(own)) : (might(p, o.id, rungOf(o)) * alone(o.id)) / (might(p, own.id, rungOf(own)) * alone(own.id));
 
 /** Two blades and nothing to shoot with: only the first one is ever used, see pickSlot */
-const idle = (p: Player, slot: number) => slot === 1 && p.weapons.every((w) => weapon(w.id).kind === 'melee');
+const idle = (p: Player, slot: number) => slot === 1 && p.weapons.every((w) => weapon(w.id).kind === 'melee') && weapon(p.weapons[1].id).cat !== 'wire';
 
 /** Whoever is fast by nature lives from it, and gives none of it away for a heavy gun */
 const swift = (p: Player): boolean => ((CHARACTERS[p.char] as CharacterDef).stats.speed ?? 0) >= 10;
@@ -1022,7 +1034,7 @@ function levelWorth(p: Player, n: Place): number {
 
 /** A new weapon would take the place of this one. Whoever has a tool has only one place left for everything else. */
 const rivals = (p: Player, own: WeaponId, other: WeaponId): boolean =>
-  weapon(own).kind === weapon(other).kind || (weapon(own).kind !== 'tool' && weapon(other).kind !== 'tool' && p.weapons.some((w) => weapon(w.id).kind === 'tool'));
+  (weapon(other).cat === 'wire' ? p.weapons[replaced(p, other)].id === own : weapon(own).kind === weapon(other).kind) || (weapon(own).kind !== 'tool' && weapon(other).kind !== 'tool' && p.weapons.some((w) => weapon(w.id).kind === 'tool'));
 
 /** Puts a weapon where the weapon of the same kind is */
 function slotFor(p: Player, o: Offer): 0 | 1 {
@@ -1032,6 +1044,11 @@ function slotFor(p: Player, o: Offer): 0 | 1 {
 /** The slot a new weapon goes to: that of its kind. Of two guns at once the cheaper one. */
 function replaced(p: Player, id: WeaponId): 0 | 1 {
   if (akimbo(p)) return weapon(p.weapons[1].id).price < weapon(p.weapons[0].id).price ? 1 : 0;
+  // A wire only fits where the character has room for it. Where that is both, it takes the place of the blade.
+  if (weapon(id).cat === 'wire') {
+    const free = ([0, 1] as const).filter((n) => fits(p.char, n, id));
+    return free.find((n) => weapon(p.weapons[n].id).kind === 'melee') ?? free.at(-1) ?? 1;
+  }
   const i = p.weapons.findIndex((w) => rivals(p, w.id, id));
   return i < 0 ? 1 : (i as 0 | 1);
 }

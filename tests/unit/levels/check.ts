@@ -23,6 +23,7 @@ export const PACKAGES = {
   fire: ['flamer', 'torch', 'flaregun', 'sprayer', 'molotov', 'dragon', 'firedash', 'inferno'],
   undead: ['wand', 'skullstaff', 'soulstorm', 'claws', 'scythe', 'wraith', 'raise', 'bats', 'bloodnova'],
   hunt: ['bow', 'crossbow', 'tribow', 'leap', 'sic', 'knives', 'roll'],
+  wires: ['monowire', 'twinwire', 'longwire'],
   support: ['hammer', 'trap', 'defib', 'hop', 'wall', 'medpack', 'adrenaline'],
   // Nobody carries it at the moment, so it gets no levels of its own either
   onhold: ['blink'],

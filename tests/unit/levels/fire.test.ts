@@ -49,11 +49,14 @@ describe('Everything that burns', () => {
   it('so many patches of one player lie on the ground at most, and one on the same spot only feeds the other', () => {
     const s = armed('torch', 1);
     for (let n = 0; n < 60; n++) addZone(s.sim, s.p, 'trail', 100 + n * 40, 300, 1);
-    const all = zones(s, 'trail');
+    // Those above that are on their way out
+    const all = zones(s, 'trail').filter((z) => z.life > BURNING.out);
     expect([all.length, all[0]!.x]).toEqual([BURNING.patches, 100 + (60 - BURNING.patches) * 40]);
     all.at(-1)!.life = 0.1;
     expect(addZone(s.sim, s.p, 'trail', all.at(-1)!.x + 5, 300, 1)).toBe(all.at(-1));
-    expect([zones(s, 'trail').length, all.at(-1)!.life]).toEqual([BURNING.patches, ZONES.trail.life]);
+    expect(all.at(-1)!.life).toBe(ZONES.trail.life);
+    s.run(Math.ceil(BURNING.out * 60) + 1);
+    expect(zones(s, 'trail').length).toBe(BURNING.patches);
   });
 });
 
@@ -325,7 +328,7 @@ describe('Dragon cannon', () => {
     once(s, 125);
     way.forEach((id, n) => expect(lost(s, id) - from[n]!).toBeGreaterThan(20));
     expect([modes(s, ANCIENT).filter(Boolean).length, s.forms(DRAGON.ancient).length]).toEqual([1, 1]);
-    expect(s.sim.zones.length).toBeLessThanOrEqual(BURNING.patches);
+    expect(s.sim.zones.filter((z) => z.life > BURNING.out).length).toBeLessThanOrEqual(BURNING.patches);
   });
 });
 

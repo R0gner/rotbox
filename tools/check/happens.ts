@@ -106,6 +106,7 @@ export class Happens {
   /** Helpers, structures, and what lies on the ground */
   private others(say: (name: string, of: string[]) => void): void {
     if (this.sim.generator?.state === 'on') say('runs', ['generator']);
+    say('is nearly gone', this.sim.units.filter((u) => u.hp / u.max < 0.15).map((u) => this.lens.idOf('units', u)));
     say('climbs out', this.sim.units.filter((u) => climbing(u)).map((u) => this.lens.idOf('units', u)));
   }
 }
