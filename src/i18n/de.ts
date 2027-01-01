@@ -572,7 +572,7 @@ export const de: Messages = {
     title: (wave) => `Welle ${wave} überstanden`,
     next: (wave, where) => `Als Nächstes: Welle ${wave} ${where}`,
     nextBoss: (names, where) => `Als Nächstes: ${names} ${where}`,
-    where: { yard: 'auf dem Hof', graveyard: 'auf dem Friedhof', supermarket: 'im Supermarkt' },
+    where: { yard: 'auf dem Hof', graveyard: 'auf dem Friedhof', supermarket: 'im Supermarkt', forest: 'im Wald' },
     timeLeft: (s) => `noch ${s} s`,
     health: (now, max) => `${now} / ${max} Leben`,
     reroll: 'Neu würfeln',

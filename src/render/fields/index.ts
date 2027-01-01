@@ -5,4 +5,4 @@ import { supermarket } from './supermarket';
 import type { Paints } from './tools';
 import { yard } from './yard';
 
-export const LOOKS: Record<ThemeId, Paints> = { yard, graveyard, supermarket };
+export const LOOKS: Record<ThemeId, Paints> = { yard, graveyard, supermarket, forest: yard };
