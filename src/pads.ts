@@ -46,6 +46,8 @@ export type Model = 'xbox' | 'playstation' | 'dualsense' | 'switchPro' | 'joycon
 export interface RawPad {
   readonly id: string;
   readonly mapping: string;
+  /** The lobby has read it, so its buttons may stand in another order than where this browser shows them itself */
+  readonly passed?: boolean;
   readonly buttons: readonly { readonly pressed: boolean; readonly value: number }[];
   readonly axes: readonly number[];
 }
@@ -270,6 +272,7 @@ function readPref(from: unknown): PadPref {
   return { ...(labels && { labels }), ...(taught && { taught }) };
 }
 
+const passedOn = (id: string): string => `${id} (Couchgames)`;
 /** Labels and taught mappings, remembered per kind of controller: by what the browser calls it */
 export class PadPrefs {
   private readonly all = new Map<string, PadPref>();
@@ -280,6 +283,13 @@ export class PadPrefs {
     try { data = JSON.parse(saved ?? 'null'); } catch { data = null; }
     if (isObject(data)) for (const [id, pref] of Object.entries(data)) this.all.set(id, readPref(pref));
   }
+  /** What is printed on the buttons stays the same wherever they are read. Where they are is known for each way on its own. */
+  for(p: Pick<RawPad, 'id' | 'passed'>): PadPref {
+    if (!p.passed) return this.of(p.id);
+    const { labels } = this.of(p.id), { taught } = this.of(passedOn(p.id));
+    return { ...(labels && { labels }), ...(taught && { taught }) };
+  }
+  teach(p: Pick<RawPad, 'id' | 'passed'>, taught: Mapping | undefined): void { this.set(p.passed ? passedOn(p.id) : p.id, { taught }); }
   of(id: string): PadPref { return this.all.get(id) ?? {}; }
   set(id: string, change: PadPref): void {
     const next = readPref({ ...this.of(id), ...change });

@@ -1,5 +1,5 @@
 /** The only place that talks to the lobby of Couchgames. What it says and expects: docs/platform.md in couchgames-gg/couchgames. */
-import { LOBBIES, connect, pads, type Lobby, type Result } from 'couchgames-sdk';
+import { LOBBIES, connect, pads, realPad, type Lobby, type Result } from 'couchgames-sdk';
 import { t } from './i18n';
 import type { PadSource, SeenPad } from './input';
 import { MAX_PLAYERS, cleanName, type GuestList } from './net/protocol';
@@ -99,7 +99,7 @@ export class Company implements PadSource {
   /** `here` is about the phone. Whoever plays with something else may have it in their pocket. */
   private isThere(seat: Lobby['seats'][number], here: boolean, choosing: boolean): boolean {
     if (seat.input !== 'controller') return true;
-    if (typeof seat.pad !== 'number') return here && !choosing;
+    if (!realPad(seat)) return here && !choosing;
     return !!this.controllers.of(seat.person)?.connected || (here && !this.seen.has(seat.person));
   }
 
@@ -115,21 +115,27 @@ export class Company implements PadSource {
   get alone(): boolean { return this.own && this.lobby.seats.length === 1; }
   private spare(): number[] {
     if (!this.alone) return [];
-    return navigator.getGamepads().flatMap((g) => (g?.connected && g.index !== this.lobby.seats[0]!.pad ? [SPARE + g.index] : []));
+    const { pad, padId } = this.lobby.seats[0]!;
+    // One that the lobby reads for us is seen in here as well, under a number that nobody knows. It must not be there twice.
+    const taken = (g: Gamepad): boolean => g.index === pad || (pad === null && g.id === padId);
+    return navigator.getGamepads().flatMap((g) => (g?.connected && !taken(g) ? [SPARE + g.index] : []));
   }
   of(index: number): SeenPad | null {
     if (index >= SPARE) return (this.alone && navigator.getGamepads()[index - SPARE]) as SeenPad | null || null;
     const seat = this.seatOf(index), pad = seat && this.controllers.of(seat.person);
     if (!seat) return null;
     // Before the first press in here, and while it is unplugged, the lobby still knows which one it is: enough for its signs
-    if (!pad?.connected) return seat.padId ? { ...pad!, id: seat.padId, connected: false } : null;
-    if (typeof seat.pad !== 'number') return { ...pad, id: PHONE };
+    const passed = typeof seat.pad !== 'number';
+    if (!pad?.connected) return seat.padId ? { ...pad!, id: seat.padId, connected: false, passed } : null;
+    if (!realPad(seat)) return { ...pad, id: PHONE };
     this.seen.add(seat.person);
+    // In Firefox only the lobby can read it, and has put its buttons into their usual places
+    if (typeof seat.pad !== 'number') return { ...pad, id: seat.padId!, passed };
     // The original also has its name, by which its buttons are recognised, and its motor
     return navigator.getGamepads()[seat.pad] as SeenPad | null;
   }
   name(index: number): string {
     const seat = this.seatOf(index);
-    return seat && typeof seat.pad !== 'number' ? t.lobby.phone : t.devices.pad;
+    return seat && !realPad(seat) ? t.lobby.phone : t.devices.pad;
   }
 }

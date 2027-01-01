@@ -11,6 +11,7 @@ const browser = { there: true };
 vi.stubGlobal('navigator', { getGamepads: () => [null, null, browser.there ? real : null] });
 const { Company, mayBeLobby } = await import('../../src/lobby');
 const { Inputs, Pad } = await import('../../src/input');
+const { PadPrefs } = await import('../../src/pads');
 const { DEFAULTS } = await import('../../src/controls');
 const { en } = await import('../../src/i18n/en');
 const { de } = await import('../../src/i18n/de');
@@ -28,7 +29,8 @@ function pretend() {
   };
   const say = (m: News) => { for (const [t, run] of handlers) if (t === m.t) run(m); };
   const pad = (pressed: number[], axes = [0, 0, 0, 0]) => say({ t: 'pad', person: 'b', buttons: Array.from({ length: 17 }, (_, i) => Number(pressed.includes(i))), axes } as News);
-  return { lobby, pad, company: new Company(lobby as unknown as Lobby) };
+  const gone = () => say({ t: 'pad', person: 'b', buttons: [], axes: [] } as News);
+  return { lobby, pad, gone, company: new Company(lobby as unknown as Lobby) };
 }
 let at = pretend();
 beforeEach(() => { at = pretend(); browser.there = true; });
@@ -86,6 +88,52 @@ describe('People from the lobby', () => {
     expect(signs()).toEqual([true, 'switchPro', 'B', 'Y']);
     browser.there = false;
     expect(signs()).toEqual([false, 'switchPro', 'B', 'Y']);
+  });
+  describe('with a real controller that only the lobby can read, as in Firefox', () => {
+    const passed = (id = real.id) => Object.assign(at.lobby.seats[1]!, { pad: null, padId: id });
+    it('have its name, its signs and its layout', () => {
+      passed();
+      const d = phoneOf(), does = (b: number) => { at.pad([b]); d.poll(); d.consume(); return d.consume().buttons; };
+      expect([7, 6, 0, 2, 4, 3, 11].map(does)).toEqual([BTN_PRIMARY, BTN_SECONDARY, BTN_PRIMARY, BTN_SECONDARY, BTN_ABILITY1, BTN_ABILITY2, BTN_RELOAD]);
+      expect([d.isPhone, d.name, d.make, d.profile.model, d.sign('confirm'), d.sign('back')]).toEqual([false, 'Controller', real.id, 'switchPro', 'B', 'Y']);
+      // The stick aims and does not shoot
+      at.pad([], [0, 0, 1, 0]);
+      d.poll(); d.consume();
+      expect(d.consume()).toMatchObject({ ax: 1, ay: 0, buttons: 0 });
+    });
+    it('are there as long as it is plugged in, whatever their phone does', () => {
+      passed();
+      const ben = at.lobby.group.people[1]!, there = () => at.company.members()[1]!.there, d = phoneOf();
+      at.pad([]);
+      ben.here = false;
+      at.company.of(0);
+      expect(there()).toBe(true);
+      ben.here = true;
+      at.gone();
+      d.poll();
+      expect([there(), d.connected, d.sign('confirm')]).toEqual([false, false, 'B']);
+      at.pad([]);
+      expect(there()).toBe(true);
+    });
+    it('do not get what was taught for the buttons as the browser reports them, but what is printed on them', () => {
+      passed();
+      at.pad([7]);
+      const prefs = new PadPrefs(), d = new Pad(0, structuredClone(DEFAULTS), prefs, at.company), does = () => { d.poll(); d.consume(); return d.consume().buttons; };
+      at.company.members();
+      prefs.set(real.id, { labels: 'xbox', taught: { buttons: { LB: { b: 7 } }, sticks: {} } });
+      expect([does(), d.sign('confirm')]).toEqual([BTN_PRIMARY, 'A']);
+      prefs.teach(d.raw!, { buttons: { Y: { b: 7 } }, sticks: {} });
+      expect([does(), d.sign('confirm')]).toEqual([BTN_ABILITY2, 'A']);
+      expect(prefs.of(real.id).taught).toEqual({ buttons: { LB: { b: 7 } }, sticks: {} });
+    });
+    it('alone at their device have it once, although the browser shows it here as well', () => {
+      passed();
+      Object.assign(at.lobby.start, { role: 'own' });
+      at.lobby.seats.shift();
+      expect(at.company.all()).toEqual([0]);
+      at.lobby.seats[0]!.padId = 'Another one';
+      expect(at.company.all()).toEqual([0, 102]);
+    });
   });
   it('no more than six', () => {
     for (const id of ['c', 'd', 'e', 'f', 'g']) { at.lobby.group.people.push({ id, name: id, here: true }); at.lobby.seats.push({ person: id, input: 'controller', pad: null }); }

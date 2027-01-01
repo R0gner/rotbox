@@ -461,10 +461,10 @@ export class Pad extends Device {
     this.id = `pad${index}`;
   }
   private recognise(p: SeenPad): void {
-    const key = `${this.prefs.version} ${p.mapping} ${p.buttons.length} ${p.axes.length} ${p.id}`;
+    const key = `${this.prefs.version} ${p.mapping} ${p.buttons.length} ${p.axes.length} ${!!p.passed} ${p.id}`;
     if (key === this.knownFor) return;
     this.knownFor = key;
-    this.known = profileOf(p, this.prefs.of(p.id));
+    this.known = profileOf(p, this.prefs.for(p));
   }
   protected read(): void {
     const p = this.raw = this.source.of(this.index);
