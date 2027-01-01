@@ -98,7 +98,7 @@ describe('An offer in the shop', () => {
     }
   });
 
-  it('shows the values that a new weapon really has, and keeps its level when it is sold', () => {
+  describe('shows the values that a new weapon really has, and keeps its level when it is sold', () => {
     const check = (sim: InstanceType<typeof Sim>, p: Player, o: Offer, what: string) => {
       for (const w of fightsOf(o, p, 0)) weaponFight(...w);
       const before = offerPage(sim, o, p, 0, false), next = new Map(values(before.split('</section>')[0]!).map((v) => [v.label, v.next]));
@@ -111,7 +111,7 @@ describe('An offer in the shop', () => {
       // What was measured in a fight stands there in place of what is on paper
       for (const v of own) if (next.has(v.label)) expect(next.get(v.label), `${what}: ${v.label}`).toBe(v.next);
     };
-    for (const id of WEAPON_IDS) {
+    it.each(WEAPON_IDS)('%s', (id) => {
       const slot = fits(carrier(id), 0, id) ? 0 : 1;
       for (let n = 1; n <= MAX_WEAPON_TIER; n++) {
         const { sim, p } = shop(carrier(id));
@@ -119,7 +119,7 @@ describe('An offer in the shop', () => {
         for (const w of p.weapons) if (w.id === id) w.id = 'vulcan';
         check(sim, p, weaponOffer(id, n), `${id} ${n}`);
       }
-    }
+    });
   });
 
   it('asks which weapon goes only where there are two, and says before anybody has chosen which one it would be', () => {

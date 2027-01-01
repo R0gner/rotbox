@@ -341,20 +341,25 @@ describe('A train', () => {
     expect([seen.top, seen.to, seen.wait > 0, b.net.takeEvents().some((e) => e.t === 'train' && e.what === 'comes')]).toEqual([there.top, there.to, true, false]);
     expect(seen.wait - there.wait).toBeLessThan(0.5);
   });
-  it('hardly ever hits a computer player', () => {
+  describe('hardly ever hits a computer player', () => {
     const s = new Sim(5, 4, { theme: 'underground', fields: 'same' }), bots = new Bots(5);
     for (const p of s.players) p.cpu = 'normal';
     s.god = true;
-    let there = 0, trains = 0;
-    for (let n = 0; n < 60 * 150; n++) {
+    let there = 0, trains = 0, n = 0;
+    // One game in parts, each goes on where the one before has stopped
+    const until = (seconds: number) => { for (; n < 60 * seconds; n++) {
       s.toSpawn = Math.max(s.toSpawn, 5); s.step(bots.drive(s, []));
       for (const e of s.events) if (e.t === 'train' && e.what === 'passes') trains++;
       s.events = [];
       const t = trainAt(s.map, s.rail);
       if (t && !t.wait) for (const p of s.players) if (p.y > t.top && p.y < t.bottom && Math.abs(p.x - t.front) < TRAIN.speed / 120) there++;
-    }
-    expect(trains).toBeGreaterThan(4);
-    expect(there / (trains * 4)).toBeLessThan(0.15);
+    } };
+    it.each([50, 100])('the first %i seconds', (seconds) => { until(seconds); expect(trains).toBeGreaterThan(0); });
+    it('on average over 150 seconds', () => {
+      until(150);
+      expect(trains).toBeGreaterThan(4);
+      expect(there / (trains * 4)).toBeLessThan(0.15);
+    });
   });
 });
 
@@ -428,11 +433,14 @@ describe('After a wave', () => {
     expect([s.units.length, p.abilityCd]).toEqual([1, [0, 0]]);
   });
 
-  it('computer players get on with it, and nobody ever stands in something', () => {
+  describe('computer players get on with it, and nobody ever stands in something', () => {
+    const LAST = 6;
     const s = new Sim(11, 4, { characters: ['survivor', 'builder', 'hunter', 'livewire'], fields: 'new', theme: 'mixed' }), bots = new Bots(11), fields = new Set<number>();
     for (const p of s.players) p.cpu = 'hard';
     s.god = true;
-    for (let t = 0; t < 40_000 && s.wave < 6; t++) {
+    let t = 0;
+    // One game in parts, each goes on where the one before has stopped
+    const until = (wave: number) => { for (; t < 40_000 && s.wave < wave; t++) {
       if (s.phase === 'shop') { fields.add(s.map.field!.seed); bots.shop(s); }
       s.step(bots.drive(s, []));
       s.events = [];
@@ -440,8 +448,9 @@ describe('After a wave', () => {
       // In the air, in a dash and in a roll somebody may be over a stone
       for (const p of s.players) if (!p.sling && !hopping(p) && p.dash <= 0 && !p.roll) expect(s.map.isSolid(p.x, p.y)).toBe(false);
       for (let i = 0; i < s.zn; i++) expect(s.map.isSolid(s.zx[i]!, s.zy[i]!), ZOMBIES[s.ztype[i]!]!.hp.toString()).toBe(false);
-    }
-    expect([s.wave, fields.size]).toEqual([6, 5]);
+    } };
+    // Every wave is on another field
+    it.each(Array.from({ length: LAST - 1 }, (_, i) => i + 1))('in wave %i', (wave) => { until(wave + 1); expect([s.wave, fields.size]).toEqual([wave + 1, wave]); });
   });
 });
 

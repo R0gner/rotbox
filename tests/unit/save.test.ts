@@ -54,21 +54,25 @@ function busy(): Sim {
 }
 
 describe('Saved runs', () => {
-  it('continue exactly like the original', () => {
-    const a = busy(), b = restore(a);
-    expect(json(b)).toEqual(json(a));
-    for (let i = 0; i < 4; i++) {
-      advance(a, 250);
-      advance(b, 250);
-      expect(json(b)).toEqual(json(a));
+  describe('continue exactly like the original', () => {
+    // One long wave with both of them, in parts so that none takes long. Each part goes on where the one before has stopped, and alone it plays what comes before as well.
+    const PART = 5000, PARTS = 6;
+    let both: [Sim, Sim] | null = null, steps = 0;
+    const same = ([a, b]: [Sim, Sim]) => expect(json(b)).toEqual(json(a));
+    function until(end: number): [Sim, Sim] {
+      if (!both) { const a = busy(); both = [a, restore(a)]; same(both); }
+      for (; steps < end && both[0].phase !== 'shop'; steps++) for (const s of both) advance(s, 1);
+      return both;
     }
-    // Across a shop, too
-    for (let t = 0; t < 40000 && a.phase !== 'shop'; t++) { advance(a, 1); advance(b, 1); }
-    expect(a.phase).toBe('shop');
-    advance(a, 600);
-    advance(b, 600);
-    expect(json(b)).toEqual(json(a));
-  }, 120_000);
+    it('with everything in flight', () => { for (let n = 1; n <= 4; n++) same(until(n * 250)); });
+    it.each(Array.from({ length: PARTS }, (_, i) => i + 1))('later in the wave, part %i', (part) => same(until(part * PART)));
+    it('and across a shop', () => {
+      const pair = until(40_000);
+      expect(pair[0].phase).toBe('shop');
+      for (const s of pair) advance(s, 600);
+      same(pair);
+    });
+  });
 
   it('restore the shop with the same offers', () => {
     const a = new Sim(3, 2);
