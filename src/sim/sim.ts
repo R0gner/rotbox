@@ -1495,6 +1495,20 @@ export class Sim {
     return chance(7919) * Math.PI * 2;
   }
 
+  /**
+   * Where somebody goes who wants to get away from this one and from every other player within reach, the closer the more. Between two of them
+   * it goes sideways or stands: away from the closest alone it would turn around in every step.
+   */
+  private backsOff(x: number, y: number, from: { x: number; y: number }, reach: number): { x: number; y: number; stands: boolean } {
+    let ax = 0, ay = 0, all = 0;
+    const add = (o: { x: number; y: number }) => { const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy) || 1, w = 1 / (d * d); ax += (dx / d) * w; ay += (dy / d) * w; all += w; };
+    add(from);
+    for (const p of this.players) if (p !== from && visible(p) && Math.hypot(p.x - x, p.y - y) < reach) add(p);
+    // At full speed as soon as one side is clearly better, and bit by bit slower where all of them are as bad
+    const way = Math.hypot(ax, ay) / all, pace = Math.min(1, way * 4) / (way || 1) / all;
+    return { x: ax * pace, y: ay * pace, stands: way < 0.04 };
+  }
+
   private stepZombies(): void {
     const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map, cellStart, cellItems } = this;
     const usualDamage = zombieDamageScale(this.wave) * early(this.rules, 'damage', this.wave) * (1 + this.omen.damage / 100) * (this.arena || this.lab ? 1 : waveWrath(this.wave, this.phaseT - this.patience));
@@ -1569,7 +1583,7 @@ export class Sim {
             // Backs off for a while, not for one step whenever somebody is an inch too close
             const near = td < (zt[i]! > 0 ? SPITTER.back : SPITTER.near) * shy;
             zt[i] = near ? 1 : 0;
-            if (near) { dx = -dx; dy = -dy; sp *= 0.8; }
+            if (near) { const away = this.backsOff(x, y, tp, SPITTER.back * shy); dx = away.x; dy = away.y; sp *= away.stands ? 0 : 0.8; }
             if (!near && td < SPITTER.far * shy) sp = 0;
             if (zcd[i]! <= 0 && td < 460) {
               zcd[i] = this.rng.range(2, 3);
