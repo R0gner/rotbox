@@ -740,10 +740,10 @@ export const ITEMS = {
   phoenix: { rarity: 3, price: 59, mods: { secondWind: 1 } },
   supply: { rarity: 3, price: 73, mods: { endless: 1 } },
   // For whoever carries something that burns. Nobody else gets them offered, see burns() in benefit.ts
-  matches: { rarity: 0, price: 10, mods: { fire: 15 } },
+  matches: { rarity: 0, price: 12, mods: { fire: 25 } },
   pitch: { rarity: 1, price: 16, mods: { mire: 15 } },
   bellows: { rarity: 1, price: 17, mods: { leap: 1 } },
-  chili: { rarity: 2, price: 29, mods: { fire: 55, maxHp: -15 } },
+  chili: { rarity: 2, price: 32, mods: { fire: 105, maxHp: -10 } },
   // Those with a catch. More zombies also mean more coins for everybody, that is part of the price.
   bell: { rarity: 0, price: 10, mods: {}, next: { attackSpeed: 60 }, nextWave: { count: 50 } },
   socks: { rarity: 0, price: 7, mods: { speed: 7 }, nextWave: { runners: 35 } },
@@ -1045,7 +1045,7 @@ export const BURNS: Partial<Record<WeaponId | AbilityId, readonly number[]>> = {
 };
 export const KINDLED = 0.24;
 /** An item for fire damage is offered from this much more damage on, as a share of everything its buyer does, and one for the sparks from this share of burning on */
-export const WARMS = { damage: 0.03, leap: 0.2 };
+export const WARMS = { damage: 0.05, leap: 0.2 };
 export const FIRE = {
   /** So many burning patches of one player lie on the ground at most, the oldest one goes out. One on top of another of its kind only feeds it: share of the radius. */
   patches: 32,

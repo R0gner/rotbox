@@ -42,6 +42,8 @@ const MEANT = [
   ...row('suddenly-there', 'own player, player, limb, weapon', 'hides', 'out of the smoke again, or a person and no longer bats', NOW),
   ...row('suddenly-gone', 'player, limb, weapon', 'is a ball', 'the roll of level V: a cannonball rolls on in their place', NOW),
   ...row('suddenly-there', 'player, limb, weapon', 'is a ball', 'out of the cannonball again', NOW),
+  ...row('suddenly-there', 'weapon', 'ability', 'the bullet storm is fired with both guns, whatever was in the hands before', NOW),
+  ...row('flicker', 'player, limb, weapon', 'hides', 'somebody strikes out of hiding and is hidden again at once', CALM),
   ...row('flicker', 'own player, player, limb, weapon', 'is spared', 'whoever cannot be hurt for a moment blinks', CALM),
   ...row('flicker', 'helper', 'is nearly gone', 'whoever of the dead has hardly any health left blinks', CALM),
   ...row('flicker', 'crate, find', 'is nearly gone', 'what stays for some time only blinks before it goes', CALM),
