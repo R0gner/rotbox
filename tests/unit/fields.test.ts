@@ -248,6 +248,18 @@ describe('A shelf', () => {
   });
 });
 
+describe('Whoever gets into something', () => {
+  it.each(THEME_IDS)('comes out of it again, however large it is: %s', (theme) => {
+    for (let seed = 0; seed < 20; seed++) {
+      const map = new GameMap({ theme, seed });
+      for (const p of map.props) for (let y = 7; y < p.h * TILE; y += 12) for (let x = 7; x < p.w * TILE; x += 12) {
+        map.collide(p.c * TILE + x, p.r * TILE + y, 13);
+        expect(map.isSolid(map.ox, map.oy), `seed ${seed} ${p.kind} ${p.c},${p.r} at ${x},${y}`).toBe(false);
+      }
+    }
+  });
+});
+
 describe('The creek', () => {
   it('slows down people, zombies and the dog, and its fords nobody', () => {
     const s = new Sim(1, 1, { theme: 'forest', fields: 'same', characters: ['hunter'] }), p = s.players[0]!, { wet } = s.map;
