@@ -12,7 +12,7 @@
 #shopField { display: none; }
 @media (min-height: 701px) and (min-width: 901px) {
   body:not(.touch) #shopNews:has(#shopField:not([hidden])) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--s3); }
-  body:not(.touch) #shopField:not([hidden]) { display: block; grid-row: 1 / span 2; height: 44px; border: var(--thin) solid var(--ink); }
+  body:not(.touch) #shopField:not([hidden]) { display: block; grid-row: 1 / span 2; width: 66px; height: 44px; border: var(--thin) solid var(--ink); background: center / 100% 100%; }
   #shopNews:has(#shopField:not([hidden])) #shopSub:has(+ #shopOmens:empty) { grid-row: 1 / span 2; }
 }
 #shopOmens { font-weight: 700; } #shopOmens b { color: var(--worse); }

@@ -395,6 +395,8 @@ export class Shop {
 
   // ── Drawing ──────────────────────────────────────────────────────
 
+  /** The one that is there */
+  private plan = '';
   draw(sim: Sim, locals: readonly LocalPlayer[], secondsLeft: number): void {
     fill(byId('shopMenu'), icon('ui', 'pause'));
     byId('shopMenu').ariaLabel = t.menu.pause;
@@ -405,9 +407,9 @@ export class Shop {
     // The room for it is always there, so the columns stay where they are. A very long one gets smaller letters.
     const letters = byId('shopOmens').textContent!.length;
     // What the next wave brings is worth more than a picture of where, so the plan only takes the room that is left
-    const plan = byId('shopField') as HTMLImageElement, src = sim.arena || letters > 60 ? '' : planOf(sim.map);
+    const plan = byId('shopField'), src = sim.arena || letters > 60 ? '' : planOf(sim.map);
     plan.hidden = !src;
-    if (src && plan.src !== src) plan.src = src;
+    if (src && this.plan !== src) { this.plan = src; plan.style.backgroundImage = `url(${src})`; }
     byId('shopNews').classList.toggle('long', letters > 150);
     byId('shopNews').classList.toggle('longest', letters > 220);
     byId('shopNews').classList.toggle('none', !!sim.arena);
