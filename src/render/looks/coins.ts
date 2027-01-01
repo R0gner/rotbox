@@ -1,6 +1,6 @@
 /** Coins, and what somebody sees of being healed by them. Rules in src/sim/coins.ts */
 import { COINS } from '../../sim/content';
-import type { Player, Sim } from '../../sim/sim';
+import { TICK, type Player, type Sim } from '../../sim/sim';
 import type { Coin } from '../../sim/coins';
 import { rand, type Renderer } from '../renderer';
 import type { Look } from './types';
@@ -17,7 +17,7 @@ export function drawCoins(r: Renderer, sim: Sim, lerp: (a: number, b: number) =>
   for (const c of sim.coins) {
     // src/waveend.ts has them now
     if (r.coinsElsewhere && comesAlong(sim, c)) continue;
-    const x = lerp(c.px, c.x), y = lerp(c.py, c.y), left = c.out === undefined ? 1 : Math.max(0, c.out / COINS.fade), turn = c.out === undefined ? Math.abs(Math.cos(r.time * 4 + c.x)) * 0.7 + 0.3 : 1;
+    const x = lerp(c.px, c.x), y = lerp(c.py, c.y), left = c.out === undefined ? 1 : Math.min(1, Math.max(0, (c.out + (1 - r.part) * TICK) / COINS.fade)), turn = c.out === undefined ? Math.abs(Math.cos(r.time * 4 + c.x)) * 0.7 + 0.3 : 1;
     r.shadows.put(A.shadow, x + 2, y + 4, 0, 0.2 * left);
     // Those that nobody gets any more turn grey, sink and go out
     r.things.put(A.coin, x, y + (1 - left) * 5, 0, turn * (0.4 + 0.6 * left), 0.4 + 0.6 * left, left < 1 ? 0x77727c : 0xffffff, left);
