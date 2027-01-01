@@ -127,6 +127,21 @@ describe('Somebody else computes', () => {
     expect(Math.hypot(again.me.x - x, again.me.y - y)).toBeGreaterThan(20);
   });
 
+  // 1250 bytes in a millisecond are 10 Mbit/s. A page whose states are longer than 230 ms on their way gives the game to the server
+  it.each([['usual', 350, 350, 625], ['as full as items can make it', 2000, 900, 1250]])('a late wave, %s, stays with the page on a slow line, and goes on when the page is gone', (_, zombies, coins, rate) => {
+    const { w, a, b } = pair(), s = w.room.sim!;
+    w.rate = rate;
+    s.toSpawn = 0;
+    for (let i = s.zn; i < zombies; i++) s.spawnZombie(i % 5, 100 + (i % 44) * 50, 100 + (Math.floor(i / 44) % 26) * 50, 0);
+    for (let i = 0; i < coins; i++) { const x = 100 + (i * 37.123456789) % 2200, y = 100 + (i * 91.98765432) % 1400; s.coins.push({ id: 1e5 + i, x, y, px: x, py: y, vx: 0, vy: 0, value: 0.1 + i / 977, age: i / 60, pull: false }); }
+    steady(w, [a, b], 6);
+    expect(who([a, b])).toBe('me,page');
+    a.silent = true; a.frozen = true; a.session = null;
+    steady(w, [b], 4);
+    expect([b.net.computes, b.log.includes('lobby'), b.net.frozen]).toEqual(['server', false, false]);
+    expect(w.room.sim!.zn).toBeGreaterThan(zombies / 2);
+  });
+
   it('an open menu stays open, and still holds the game', () => {
     const { w, a, b } = pair();
     b.net.setMenu(1);

@@ -1,11 +1,12 @@
 /**
- * A whole room as bytes, so that it can go on somewhere else: the words (room, players, shop, coins, units) are JSON, the long
- * lists of numbers (zombies, bullets, the map) are copied as they are.
+ * A whole room as bytes, so that it can go on somewhere else: the words (room, players, shop, units) are JSON, the long
+ * lists of numbers (zombies, bullets, coins, the map) are copied as they are.
+ * Whoever writes it and whoever reads it are always of the same build, the SDK lets nobody else in. So it has no version and may change.
  */
 import type { Known } from 'couchgames-sdk/net';
 import { Guests, MOST_KNOWN, type SavedGuests } from '../../server/guests';
 import { Room, type SavedRoom } from '../../server/room';
-import { BULLET_ARRAYS, ZOMBIE_ARRAYS, loadMinds, loadSimHeader, saveSimHeader, sound } from '../sim/save';
+import { BULLET_ARRAYS, LONGEST, ZOMBIE_ARRAYS, loadMinds, loadSimHeader, saveSimHeader, sound } from '../sim/save';
 import { toCharacter } from '../sim/content';
 import type { Minds } from '../sim/bot';
 import { MAX_BULLETS, MAX_ZOMBIES, type Sim } from '../sim/sim';
@@ -14,7 +15,7 @@ import { MAX_PLAYERS, cleanProfile, readSettings } from './protocol';
 const textEnc = new TextEncoder();
 const textDec = new TextDecoder();
 
-type Numbers = Float32Array | Int32Array | Int16Array | Uint8Array | Int8Array;
+type Numbers = Float64Array | Float32Array | Int32Array | Int16Array | Uint8Array | Int8Array;
 const bytesOf = (a: Numbers, n: number) => new Uint8Array(a.buffer, a.byteOffset, n * a.BYTES_PER_ELEMENT);
 
 /** Where they were a step ago is only for the pictures in between, and the next step sets it */
@@ -68,10 +69,46 @@ const lists = (sim: Sim, zn: number, bn: number): [Numbers, number][] => [
   [sim.map.dist, sim.map.dist.length], ...ZOMBIE_LISTS.map((k): [Numbers, number] => [sim[k], zn]), ...BULLET_LISTS.map((k): [Numbers, number] => [sim[k], bn]), [sim.bulletHits, bn * 4],
 ];
 
-/** [has a game u8][length u32][JSON], then with a game [zombies u16][bullets u16][lists] */
+type Raw = Record<string, unknown>;
+/**
+ * Lists of things that there can be hundreds of. In words one coin has 220 bytes, in rows of numbers about 40. numbers: what
+ * every one of them has, to the last digit, or a room that has moved plays another game. usual: what nearly all of them are, so it is only
+ * said of the others. before: where it was a step ago, which is only for the pictures in between. Whatever else one of them has is
+ * said in words, so a new field works without being named here.
+ */
+interface Table { numbers: readonly string[]; whole: readonly string[]; usual: Raw; before?: Readonly<Record<string, string>>; most: number }
+const TABLES: Record<string, Table> = {
+  coins: { numbers: ['x', 'y', 'vx', 'vy', 'value', 'age'], whole: ['id'], usual: { pull: false }, before: { px: 'x', py: 'y' }, most: LONGEST.coins },
+  shots: { numbers: ['x', 'y', 'px', 'py', 'vx', 'vy', 'life', 'damage'], whole: ['id'], usual: {}, most: LONGEST.shots },
+  fuses: { numbers: ['x', 'y', 't', 'r', 'damage'], whole: ['owner'], usual: { hurts: true, acid: true }, most: LONGEST.fuses },
+  corpses: { numbers: ['x', 'y', 'age'], whole: ['type'], usual: {}, most: LONGEST.corpses },
+};
+/** n of them, and by their place what is different about one. Stands in the words instead of the list */
+interface Rest { n: number; but: Record<string, Raw> }
+function restOf(list: readonly Raw[], { numbers, whole, usual, before = {} }: Table): Rest {
+  const but: Rest['but'] = {}, known = new Set([...numbers, ...whole, ...Object.keys(before)]);
+  list.forEach((one, i) => {
+    const odd = Object.entries(one).filter(([k, v]) => !known.has(k) && v !== undefined && v !== usual[k]);
+    if (odd.length) but[i] = Object.fromEntries(odd);
+  });
+  return { n: list.length, but };
+}
+const columns = (n: number, { numbers, whole }: Table): [string, Float64Array | Int32Array][] => [
+  ...numbers.map((k): [string, Float64Array] => [k, new Float64Array(n)]), ...whole.map((k): [string, Int32Array] => [k, new Int32Array(n)]),
+];
+
+/** [has a game u8][length u32][JSON], then with a game [zombies u16][bullets u16][tables][lists] */
 export function encodeCheckpoint(room: Room): Uint8Array<ArrayBuffer> {
-  const sim = room.sim, meta = textEnc.encode(JSON.stringify(room.saveHeader(sim ? saveSimHeader(sim) : null)));
-  const all = sim ? lists(sim, sim.zn, sim.bn) : [];
+  const { sim } = room, words: Raw | null = sim && { ...saveSimHeader(sim) }, all: [Numbers, number][] = [];
+  if (sim && words) {
+    for (const [name, table] of Object.entries(TABLES)) {
+      const list = words[name] as Raw[];
+      words[name] = restOf(list, table);
+      for (const [k, column] of columns(list.length, table)) { list.forEach((one, i) => { column[i] = one[k] as number; }); all.push([column, list.length]); }
+    }
+    all.push(...lists(sim, sim.zn, sim.bn));
+  }
+  const meta = textEnc.encode(JSON.stringify(room.saveHeader(words)));
   const out = new Uint8Array(new ArrayBuffer(all.reduce((sum, [a, n]) => sum + 1 + n * a.BYTES_PER_ELEMENT, 9 + meta.length))), view = new DataView(out.buffer);
   out[0] = sim ? 1 : 0;
   view.setUint32(1, meta.length, true);
@@ -85,7 +122,6 @@ export function encodeCheckpoint(room: Room): Uint8Array<ArrayBuffer> {
   return out.slice(0, pos);
 }
 
-type Raw = Record<string, unknown>;
 const record = (v: unknown): Raw => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Raw) : {});
 const whole = (v: unknown, least = 0, most = 0xffffffff): v is number => Number.isInteger(v) && (v as number) >= least && (v as number) <= most;
 const isText = (v: unknown, most: number, least = 1): v is string => typeof v === 'string' && v.length >= least && v.length <= most;
@@ -157,7 +193,20 @@ export function decodeCheckpoint(buf: Uint8Array, makeSeed: () => number): Room 
     const zn = view.getUint16(pos, true); pos += 2;
     const bn = view.getUint16(pos, true); pos += 2;
     if (zn > MAX_ZOMBIES || bn > MAX_BULLETS) return null;
-    sim = loadSimHeader(header.sim);
+    const words = { ...record(header.sim) };
+    for (const [name, table] of Object.entries(TABLES)) {
+      const { n, but } = record(words[name]), odd = record(but);
+      if (!whole(n, 0, table.most)) return null;
+      const list = Array.from({ length: n }, (_, i): Raw => ({ ...table.usual, ...record(odd[i]) }));
+      for (const [k, column] of columns(n, table)) {
+        pos = read(buf, pos, column, n);
+        if (pos < 0) return null;
+        list.forEach((one, i) => { one[k] = column[i]; });
+      }
+      for (const [k, now] of Object.entries(table.before ?? {})) for (const one of list) one[k] = one[now];
+      words[name] = list;
+    }
+    sim = loadSimHeader(words);
     // From before a field was a theme and a seed: everybody has made theirs out of the seed of the run
     if (!sim?.map.recognise({ theme: 'yard', seed: header.seed })) return null;
 
