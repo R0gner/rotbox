@@ -25,6 +25,7 @@ import { isLooter } from './looter';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { Rng } from './rng';
 import { canJumpAgain } from './levels/support';
+import { risky, trainAt } from './fields/trains';
 import { nextPin } from './levels/hunt';
 import { limbs } from './levels/undead';
 import { opens, reaches } from './units';
@@ -893,6 +894,8 @@ class SkillBot implements Bot {
     const masts = goal && (!goal.way || goal.prey) && !away ? poles(sim, p.team).filter((u) => Math.hypot(u.x - p.x, u.y - p.y) < RING.radius * 2) : [];
     const { arena } = sim, weave = arena && goal?.player ? this.weave(sim) : 0;
     const stands = place && Math.hypot(place.at.x - p.x, place.at.y - p.y) <= place.room, there = place && !stands ? this.route(sim, p, place.at) : null;
+    // Everybody hears it coming, at every skill
+    const train = trainAt(map, sim.rail);
     let best = -1e9, bx = 0, by = 0, danger = false;
     for (let k = 0; k <= 16; k++) {
       const a = (k / 16) * Math.PI * 2, dx = k < 16 ? Math.cos(a) : 0, dy = k < 16 ? Math.sin(a) : 0;
@@ -902,6 +905,8 @@ class SkillBot implements Bot {
       if (map.isSolid(x, y) || map.isSolid(p.x + dx * 35, p.y + dy * 35) || (map.isBlocked(p.x + dx * 35, p.y + dy * 35) && !gates.some((u) => reaches(u, p.x + dx * 35, p.y + dy * 35, 1)))) score -= 8;
       const edge = Math.min(x, y, WORLD_W - x, WORLD_H - y);
       if (edge < 220 && sim.claim <= 0) score -= ((220 - edge) / 220) ** 2 * 6;
+      const rail = risky(map, train, x, y);
+      if (rail) { score -= rail * 9; if (k === 16) danger = true; }
       for (const e of threats) {
         // Stuck in the ground it hurts nobody
         if (e.stuck) continue;

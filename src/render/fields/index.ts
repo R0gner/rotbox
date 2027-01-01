@@ -4,6 +4,7 @@ import { forest } from './forest';
 import { graveyard } from './graveyard';
 import { supermarket } from './supermarket';
 import type { Paints } from './tools';
+import { underground } from './underground';
 import { yard } from './yard';
 
-export const LOOKS: Record<ThemeId, Paints> = { yard, graveyard, supermarket, forest };
+export const LOOKS: Record<ThemeId, Paints> = { yard, graveyard, supermarket, forest, underground };

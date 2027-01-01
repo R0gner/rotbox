@@ -31,6 +31,8 @@ export class GameMap {
   readonly lamps: Lamp[] = [];
   /** Where some of a wave come out of the ground, if the theme has such places */
   readonly exits: Lamp[] = [];
+  /** The upper row of every track, see fields/trains.ts */
+  readonly tracks: number[] = [];
   /** Water on the ground, see Site.wet. Nobody asks for it where there is none. */
   readonly wet = new Uint8Array(COLS * ROWS);
   private creek = false;
@@ -63,9 +65,10 @@ export class GameMap {
     this.field = { ...field };
     this.restState = site.rng.state;
   }
-  private take({ solid, wet, props, lamps, exits }: Site): void {
+  private take({ solid, wet, tracks, props, lamps, exits }: Site): void {
     this.solid.set(solid);
     this.wet.set(wet);
+    this.tracks.splice(0, Infinity, ...tracks);
     this.creek = wet.includes(WATER);
     this.props.splice(0, Infinity, ...props);
     this.lamps.splice(0, Infinity, ...lamps);
@@ -114,6 +117,15 @@ export class GameMap {
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
     return this.solid[r * COLS + c] !== 0;
   }
+  /** From this tile on in one direction: how much more of the same obstacle there is, in px. Infinity if the field ends behind it */
+  private further(c: number, r: number, dc: number, dr: number, climbs: boolean): number {
+    for (let n = 0; ; n++) {
+      c += dc; r += dr;
+      if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return Infinity;
+      const what = this.solid[r * COLS + c];
+      if (!what || (climbs && what === LOW)) return n * TILE;
+    }
+  }
   /** Whoever walks here is in the water */
   wades(x: number, y: number): boolean { return this.creek && this.wet[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)] === WATER; }
   /** Nothing flies through here: bullets, grenades and looks go over what is low */
@@ -152,13 +164,15 @@ export class GameMap {
           x = nx + (dx / d) * rad;
           y = ny + (dy / d) * rad;
         } else {
-          // Center is inside the obstacle: take the shortest way out
-          const l = x - left, ri = left + TILE - x, t = y - top, b = top + TILE - y, m = Math.min(l, ri, t, b);
+          // Center is inside the obstacle: take the shortest way out of all of it, and not only out of this tile
+          const on = (dc: number, dr: number): number => this.further(c, r, dc, dr, climbs);
+          const l = x - left + on(-1, 0), ri = left + TILE - x + on(1, 0), t = y - top + on(0, -1), b = top + TILE - y + on(0, 1), m = Math.min(l, ri, t, b);
           switch (m) {
-            case l: x = left - rad; break;
-            case ri: x = left + TILE + rad; break;
-            case t: y = top - rad; break;
-            default: y = top + TILE + rad;
+            case Infinity: break;
+            case l: x -= l + rad; break;
+            case ri: x += ri + rad; break;
+            case t: y -= t + rad; break;
+            default: y += b + rad;
           }
         }
       }

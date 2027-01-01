@@ -1,8 +1,8 @@
 /**
  * Pictures of a field with four people and a hundred zombies, to look at while painting one:
  * npm run field -- 'theme=supermarket&seed=2' 'theme=supermarket&seed=2&near' [--out folder]
- * npm run field -- --contrast 'theme=supermarket&seed=2&near' measures instead how far coins and bullets are from the floor in the light. With &water only on the water.
- * near: as in the game, without it the whole field. after=topple: with everything lying there that can fall over.
+ * npm run field -- --contrast 'theme=supermarket&seed=2&near' measures instead how far coins, bullets, zombies and people are from the floor in the light. With &water only on the water.
+ * near: as in the game, without it the whole field. after=topple: with everything lying there that can fall over. moment=train or warns: when one passes or is announced.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -44,9 +44,10 @@ try {
     await page.goto(`${server.resolvedUrls.local[0]}tools/fields/page.html?${job}`);
     await page.waitForFunction(() => document.title.startsWith('ready'), null, { timeout: 90000 });
     if (contrast) {
-      const shot = async (what) => { const spots = await page.evaluate((w) => window.lay(w), what); return [(await page.screenshot({ timeout: 90000 })).toString('base64'), spots]; };
+      const shot = async (...what) => { const spots = await page.evaluate((w) => window.lay(...w), what); return [(await page.screenshot({ timeout: 90000 })).toString('base64'), spots]; };
       const [nothing] = await shot('nothing');
       for (const what of ['coins', 'bullets']) { const [png, spots] = await shot(what); console.log(job, what, JSON.stringify(await page.evaluate(distance, [nothing, png, spots]))); }
+      for (const what of ['zombies', 'people']) { const [without] = await shot(what, true), [png, spots] = await shot(what); console.log(job, what, JSON.stringify(await page.evaluate(distance, [without, png, spots]))); }
     } else {
       await page.screenshot({ path, timeout: 90000 });
       console.log(path, await page.title());

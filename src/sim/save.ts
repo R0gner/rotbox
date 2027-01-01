@@ -39,7 +39,7 @@ export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', '
 
 /** Everything in saveSim() except the large flat typed arrays (which binary checkpoints copy raw). */
 export function saveSimHeader(sim: Sim) {
-  const { phase, wave, tick, time, god, friendlyFire, difficulty, fields, theme, tour, endless, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due } = sim;
+  const { phase, wave, tick, time, god, friendlyFire, difficulty, fields, theme, tour, endless, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, clods, rail, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due } = sim;
   const { field, props, lamps, tipped } = sim.map;
   return {
     version: SAVE_VERSION,
@@ -48,7 +48,7 @@ export function saveSimHeader(sim: Sim) {
     phase, wave, tick, time, god, friendlyFire, difficulty, fields, theme, tour, endless, toSpawn, arena, omen, guests,
     ...sim.internals,
     map: field ? { field, ...(tipped && { tipped }) } : { props, lamps },
-    players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due,
+    players, shots, grenades, units, zones, clods, ...(rail && { rail }), trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due,
   };
 }
 
@@ -90,7 +90,7 @@ export function loadSimHeader(data: unknown): Sim | null {
  * What a game can work with in ordinary time. All of it is well above what happens in late waves with a full game, so it only
  * has to be touched when there is something new that comes in larger numbers.
  */
-const MOST = { waves: 1000, spawn: 1e7, offers: 20, items: 9999, stat: 1e6, radius: 2000, speed: 1e5, coinSpeed: 1e7, outside: 1000, xp: 1e6 };
+const MOST = { waves: 1000, spawn: 1e7, offers: 20, items: 9999, stat: 1e6, radius: 2000, speed: 1e5, coinSpeed: 1e7, outside: 1000, xp: 1e6, rail: 1e6 };
 /** How long each list can be. A bloater leaves a fuse, and nearly every zombie of a wave a coin */
 const LONGEST = {
   fuses: MAX_ZOMBIES, shots: 4000, grenades: 200, units: COLS * ROWS, clods: 200, trails: 200, zones: 600, due: 400, corpses: 1000, barrels: 400, crates: 50, finds: 200, arrivals: 50, coins: 20_000,
@@ -302,6 +302,8 @@ function read(data: unknown, skipArrays: boolean): Sim {
   sim.grenades = list(shape<Grenade>({ ...moving(MOST.speed), t: num, power: num, owner, mode: maybe(int(0, 2)) }), 0, LONGEST.grenades)(o.grenades);
   // Older saves have turrets instead, which only lasted for seconds
   sim.units = list(shape<Unit>({ ...pos, px: pos.x, py: pos.y, id: int(1), kind: unitKind, owner, face: num, hp: num, max: num, life: num, cd: num, power: num, state: maybe(num), aim: maybe(num), mended: maybe(num) }), 0, LONGEST.units)(o.units ?? []);
+  sim.rail = sim.railBefore = o.rail === undefined ? 0 : num(o.rail);
+  check(sim.rail >= 0 && sim.rail < MOST.rail);
   sim.clods = list(shape<Clod>({ ...pos, fx: pos.x, fy: pos.y, t: num, damage: num }), 0, LONGEST.clods)(o.clods ?? []);
   sim.trails = list(shape<Trail>({ a: num, w: num }), 0, LONGEST.trails)(o.trails ?? []);
   sim.zones = list(shape<Zone>({ ...flying, kind: zoneKind, owner, r: radius, life: num, power: num, n: maybe(int(0, 255)), px: maybe(flying.x), py: maybe(flying.y) }), 0, LONGEST.zones)(o.zones ?? []);
