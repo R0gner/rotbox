@@ -1,7 +1,7 @@
 # Types, build, unit tests and browser tests, all at the same time.
 #
 # Pull request: only the browser tests that matter for what it changes, see tests/e2e/affected.mjs.
-# Everything else means all of them: every merge into main, a release that has not been tested yet, and by hand
+# Everything else means all of them: every merge into main, a release that nobody has tested, and by hand
 # with Actions > Test > "Run workflow" or `gh workflow run test.yml --ref <branch>`.
 # `npm run test:remote` starts it with `changed`: what matters for the branch, as in a pull request. Never on main,
 # a release takes a green run there for a complete one.
