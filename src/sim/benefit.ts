@@ -31,14 +31,15 @@ export function ablaze(p: Player): number {
   const counts = (id: WeaponId | AbilityId) => (any ? done(id) : Object.hasOwn(WEAPONS, id) ? 1 : ABILITY), all = things.reduce((n, g) => n + counts(g.id), 0);
   return burning(p).reduce((n, g) => n + counts(g.id) * share(p, g), 0) / (all || 1);
 }
-/** How many lots an item has among the others of its rarity: one, for fire up to three, and none where it would do next to nothing */
-export function kindling(p: Player, id: ItemId): number {
-  if (!isFiery(id)) return 1;
-  if (!burning(p).length || !helps(p, { kind: 'item', id })) return 0;
-  const { fire, leap } = item(id).mods as Partial<Stats>, part = ablaze(p), { stats } = p;
-  if (fire && part * (damageBoost(stats.fire + fire) / damageBoost(stats.fire) - 1) < WARMS.damage) return 0;
-  if (leap && part < WARMS.leap) return 0;
-  return Math.min(3, Math.max(1, Math.round(part * 4)));
+/**
+ * An item for fire takes the place of another one in the shop, and most computer players and many people buy what is there. So it is only
+ * offered to somebody for whom it is worth its price.
+ */
+export function kindles(p: Player, id: ItemId): boolean {
+  if (!isFiery(id)) return true;
+  if (!burning(p).length || !helps(p, { kind: 'item', id })) return false;
+  const { mods, price } = item(id), { fire } = mods as Partial<Stats>, part = ablaze(p);
+  return fire ? part * (damageBoost(p.stats.fire + fire) / damageBoost(p.stats.fire) - 1) >= WARMS.damage * price : part >= WARMS.rest;
 }
 const usesAmmo = (p: Player) => p.stats.endless <= 0 && canCarry(p, (d) => !!d.feed);
 

@@ -8,7 +8,7 @@ vi.stubGlobal('location', { search: '?lang=en' });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} });
 vi.stubGlobal('document', { documentElement: {}, querySelectorAll: () => [] });
 const { BURN, BURNS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, MIRE_MOST, FIRE: SPREAD, ITEMS, LEAP_MOST, ZONES, isBoss, item } = await import('../../src/sim/content');
-const { heat, ignite } = await import('../../src/sim/burn'), { burning, helps, isFiery, kindling, warmer } = await import('../../src/sim/benefit'), { presents } = await import('../../src/sim/spoils');
+const { heat, ignite } = await import('../../src/sim/burn'), { burning, helps, isFiery, kindles, warmer } = await import('../../src/sim/benefit'), { presents } = await import('../../src/sim/spoils');
 const { addZone } = await import('../../src/sim/units'), { SOURCE } = await import('../../src/sim/tally'), { loadSim, saveSim } = await import('../../src/sim/save'), { Sim } = await import('../../src/sim/sim');
 const { Writer, decodeSnapshot, encodeSnapshot } = await import('../../src/net/protocol');
 const { offerLine, offerPage } = await import('../../src/offers'), { weaponValues } = await import('../../src/values'), { t } = await import('../../src/i18n');
@@ -141,20 +141,20 @@ describe('The items', () => {
     change(p);
   };
 
-  it('are offered only to those who carry something that burns, and the more often the more of it is fire', () => {
+  it('are offered only to those who carry something that burns, and no more often than anything else', () => {
     const gunner = offered('gunner');
     for (const id of FIERY) expect([id, gunner.get(id) ?? 0]).toEqual([id, 0]);
     const all = offered('pyro', armed('molotov', 4)), often = all.get('matches')! / all.get('boots')!;
-    expect(often).toBeGreaterThan(2.2);
-    expect(often).toBeLessThan(3.9);
+    expect(often).toBeGreaterThan(0.8);
+    expect(often).toBeLessThan(1.25);
   });
 
-  it('are not offered to somebody who would hardly notice', () => {
-    const of = (id: WeaponId, tier: number, item: ItemId, change?: (p: Player) => void) => { const p = new Sim(1, 1, { characters: ['pyro'] }).players[0]!; armed(id, tier, change)(p); return kindling(p, item); };
-    expect([of('sprayer', 1, 'matches'), of('flamer', 1, 'matches'), of('torch', 1, 'matches'), of('flamer', 1, 'bellows')]).toEqual([0, 0, 0, 0]);
-    expect([of('sprayer', 2, 'matches'), of('sprayer', 1, 'chili'), of('flamer', 1, 'pitch')]).toEqual([1, 1, 1]);
+  it('are only offered to somebody for whom they are worth their price', () => {
+    const of = (id: WeaponId, tier: number, item: ItemId, change?: (p: Player) => void) => { const p = new Sim(1, 1, { characters: ['pyro'] }).players[0]!; armed(id, tier, change)(p); return kindles(p, item); };
+    expect([of('sprayer', 1, 'matches'), of('flamer', 1, 'matches'), of('torch', 1, 'matches'), of('flamer', 1, 'bellows'), of('flamer', 1, 'pitch'), of('sprayer', 1, 'chili')]).toEqual([false, false, false, false, false, false]);
+    expect([of('flaregun', 2, 'matches'), of('sprayer', 2, 'chili'), of('flaregun', 2, 'pitch'), of('flaregun', 2, 'bellows')]).toEqual([true, true, true, true]);
     // With a lot of it already, a little more is not much any more
-    expect([of('sprayer', 2, 'matches', (p) => { p.stats.fire = 300; }), of('molotov', 4, 'matches'), of('bat', 1, 'boots')]).toEqual([0, 3, 1]);
+    expect([of('sprayer', 2, 'chili', (p) => { p.stats.fire = 600; }), of('molotov', 4, 'matches'), of('bat', 1, 'boots')]).toEqual([false, true, true]);
   });
 
   it('say how much more damage a thing does in all, and not only its fire', () => {

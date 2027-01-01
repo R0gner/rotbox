@@ -743,7 +743,7 @@ export const ITEMS = {
   matches: { rarity: 0, price: 12, mods: { fire: 25 } },
   pitch: { rarity: 1, price: 16, mods: { mire: 15 } },
   bellows: { rarity: 1, price: 17, mods: { leap: 1 } },
-  chili: { rarity: 2, price: 32, mods: { fire: 105, maxHp: -10 } },
+  chili: { rarity: 2, price: 32, mods: { fire: 105 } },
   // Those with a catch. More zombies also mean more coins for everybody, that is part of the price.
   bell: { rarity: 0, price: 10, mods: {}, next: { attackSpeed: 60 }, nextWave: { count: 50 } },
   socks: { rarity: 0, price: 7, mods: { speed: 7 }, nextWave: { runners: 35 } },
@@ -1025,9 +1025,9 @@ export const BURN: Partial<Record<WeaponId | AbilityId, { seconds: number; dps: 
   molotov: { seconds: 3, dps: 9 },
   dragon: { seconds: 3.5, dps: 14 },
   inferno: { seconds: 3, dps: 12 },
-  monowire: { seconds: 3, dps: 14 },
-  twinwire: { seconds: 3, dps: 33 },
-  longwire: { seconds: 4.5, dps: 133 },
+  monowire: { seconds: 3, dps: 17.5 },
+  twinwire: { seconds: 3, dps: 41 },
+  longwire: { seconds: 4.5, dps: 162 },
   firehose: { seconds: 3, dps: 14 },
   firedash: { seconds: 2.5, dps: 10 },
   swing: { seconds: 2.5, dps: 8 },
@@ -1040,12 +1040,12 @@ export const BURN: Partial<Record<WeaponId | AbilityId, { seconds: number; dps: 
  */
 export const BURNS: Partial<Record<WeaponId | AbilityId, readonly number[]>> = {
   sprayer: [0.17, 0.25, 0.32, 0.5], flamer: [0.1, 0.2, 0.35, 0.5], torch: [0.16, 0.25, 0.26, 0.48], flaregun: [0.2, 0.45, 0.6, 0.78],
-  molotov: [0.45, 0.6, 0.67, 0.75], dragon: [0.45, 0.35, 0.38, 0.65], monowire: [0.5, 0.64, 0.7, 0.6], twinwire: [0.42, 0.66, 0.63, 0.79],
-  longwire: [0.1, 0.18, 0.3, 0.8], inferno: [0.25, 0.21, 0.18, 0.3, 0.25], firedash: [1, 0.95, 0.9, 0.95, 0.82], swing: [0, 1, 0.55, 0.26, 0.55], pylon: [1, 1, 1, 1, 1],
+  molotov: [0.45, 0.6, 0.67, 0.75], dragon: [0.45, 0.35, 0.38, 0.65], monowire: [0.56, 0.69, 0.74, 0.65], twinwire: [0.48, 0.71, 0.68, 0.82],
+  longwire: [0.12, 0.22, 0.35, 0.83], inferno: [0.25, 0.21, 0.18, 0.3, 0.25], firedash: [1, 0.95, 0.9, 0.95, 0.82], swing: [0, 1, 0.55, 0.26, 0.55], pylon: [1, 1, 1, 1, 1],
 };
 export const KINDLED = 0.24;
-/** An item for fire damage is offered from this much more damage on, as a share of everything its buyer does, and one for the sparks from this share of burning on */
-export const WARMS = { damage: 0.05, leap: 0.2 };
+/** An item for fire damage is offered from this much more damage per coin on, as a share of everything its buyer does, and pitch and sparks from this share of burning on. Gunpowder gives 0.007 per coin. */
+export const WARMS = { damage: 0.006, rest: 0.35 };
 export const FIRE = {
   /** So many burning patches of one player lie on the ground at most, the oldest one goes out. One on top of another of its kind only feeds it: share of the radius. */
   patches: 32,

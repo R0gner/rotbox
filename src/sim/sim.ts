@@ -19,7 +19,7 @@ import { labDuel, labHit, labStep, opposes, type Lab } from './lab';
 import { arenaStep, enterArena, felled, openArena, roundGold, startRound, type Arena } from './arena';
 import { foes, hit, stunned, type Blow } from './duel';
 import { SOURCE, SOURCES, addTally, countHit, from, newTally, type Source, type Tally } from './tally';
-import { helps, kindling } from './benefit';
+import { helps, kindles } from './benefit';
 import { drawForm, nextForms, takeForm } from './forms';
 import { climber, rungOf } from './rung';
 import { PLACES, arrivalTier, canLevel, gearAt, levelPrice, practise, train, usualXp, type Arm, type Place, type Skill } from './learning';
@@ -2198,9 +2198,8 @@ export class Sim {
     const all = (Object.keys(ITEMS) as ItemId[]).filter((id) => !used.has(id) && !isOdd(id) && !(this.arena && ARENA.without.includes(id))
       // A second endless supply would do nothing
       && !(p.stats.endless > 0 && 'endless' in item(id).mods)
-      && kindling(p, id) > 0);
-    // The more of what somebody does is fire, the more often they find what is for it
-    const id = this.pickRare(all.flatMap((i) => Array.from({ length: kindling(p, i) }, () => i)), (i) => item(i).rarity, weights);
+      && kindles(p, id));
+    const id = this.pickRare(all, (i) => item(i).rarity, weights);
     if (!id) return undefined;
     used.add(id);
     return { kind: 'item', id, rarity: item(id).rarity, price: this.priced(item(id).price), sold: false };

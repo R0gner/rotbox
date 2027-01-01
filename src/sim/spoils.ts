@@ -5,7 +5,7 @@
  *
  * The time is part of the phase 'cleared': `claim` is above 0 as long as it runs, after it comes the usual short end.
  */
-import { helps, kindling } from './benefit';
+import { helps, kindles } from './benefit';
 import { ITEMS, SPOILS, isBossWave, item, rarestChance, weapon, type ItemId, type Rarity } from './content';
 import { ownArms, reaching } from './crates';
 import { COLS, ROWS, TILE } from './map';
@@ -49,7 +49,7 @@ function backfires(p: Player, id: ItemId): boolean {
 
 /** Everything of one kind that a present for this player can hold */
 export const presents = (p: Player, rarity: Rarity): ItemId[] =>
-  (Object.keys(ITEMS) as ItemId[]).filter((id) => item(id).rarity === rarity && !isOdd(id) && !backfires(p, id) && kindling(p, id) > 0 && helps(p, { kind: 'item', id }));
+  (Object.keys(ITEMS) as ItemId[]).filter((id) => item(id).rarity === rarity && !isOdd(id) && !backfires(p, id) && kindles(p, id) && helps(p, { kind: 'item', id }));
 
 /** Whoever has picked it up: everybody who is still in the run has the same chance, also the fallen */
 function award(sim: Sim, { x, y }: Trophy): void {

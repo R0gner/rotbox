@@ -167,7 +167,7 @@ export const de: Messages = {
     matches: 'Was du anzündest, brennt heißer.',
     pitch: 'Das klebt. Wen du anzündest, der geht langsamer.',
     bellows: 'Ein bisschen Wind: Dein Feuer springt auf einen mehr zugleich über.',
-    chili: 'Dein Feuer brennt viel heißer. Dein Magen auch, das kostet etwas Leben.',
+    chili: 'Dein Feuer brennt viel heißer. Dein Mund auch, aber das vergeht.',
     bell: 'Essen ist fertig, und zwar du. Eine Welle lang greifst du viel schneller an, aber es kommen auch viel mehr Gäste.',
     socks: 'Du rennst vor deinen eigenen Füßen weg. Eine Welle lang wollen vor allem die schnellen Zombies daran schnuppern.',
     iou: 'Münzen sofort. Zurück zahlst du mit allem, was du ab jetzt verdienst.',

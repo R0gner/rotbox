@@ -201,7 +201,7 @@ const itemDescs: Record<ItemId, string> = {
   matches: 'Whatever you set on fire burns hotter.',
   pitch: 'It sticks. Whoever you set on fire walks slower.',
   bellows: 'A little wind: your fire jumps to one more at a time.',
-  chili: 'Your fire burns much hotter. So does your stomach, which costs some health.',
+  chili: 'Your fire burns much hotter. Your mouth does too, but that passes.',
   bell: 'Dinner is ready, and it is you. You attack much faster for one wave, but a lot more guests turn up.',
   socks: 'You run from your own feet. The fast zombies cannot wait to meet them, for one wave.',
   iou: 'Coins right away. You pay them back with every coin you earn from now on.',
