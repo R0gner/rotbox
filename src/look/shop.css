@@ -8,9 +8,13 @@
 #shopTitle { align-self: center; padding: 0 var(--s4); font: 700 var(--head)/1 var(--display); white-space: nowrap; }
 #shopNews { align-self: center; max-height: 100%; overflow: hidden; font-size: var(--normal); line-height: 18px; font-weight: 600; }
 #shopSub { color: var(--quiet); }
-/* The field of the next wave, only where the head is high enough for it */
-#shopField { float: left; height: 44px; margin-right: var(--s3); border: var(--thin) solid var(--ink); } #shopField[hidden], .touch #shopField { display: none; }
-@media (max-height: 700px), (max-width: 900px) { #shopField { display: none; } }
+/* The field of the next wave, only where the head is high enough for it. One line stands in its middle, two share its height */
+#shopField { display: none; }
+@media (min-height: 701px) and (min-width: 901px) {
+  body:not(.touch) #shopNews:has(#shopField:not([hidden])) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--s3); }
+  body:not(.touch) #shopField:not([hidden]) { display: block; grid-row: 1 / span 2; height: 44px; border: var(--thin) solid var(--ink); }
+  #shopNews:has(#shopField:not([hidden])) #shopSub:has(+ #shopOmens:empty) { grid-row: 1 / span 2; }
+}
 #shopOmens { font-weight: 700; } #shopOmens b { color: var(--worse); }
 #shopNews.long { font-size: var(--small); line-height: 16px; } #shopNews.longest { line-height: 14px; }
 #shopTeam:empty { display: none; }

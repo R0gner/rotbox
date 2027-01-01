@@ -34,11 +34,14 @@ function row(site: Site, from: number, to: number, r: number): void {
   for (let c = from + rng.int(0, 2); c < to;) {
     const roll = rng.next(), variant = rng.int(0, 3), wide = roll < CHANCE.tree ? 1 : Math.min(rng.int(2, 5), to - c);
     if (!site.hasRoom(c, r, wide, 1, GAP)) { c++; continue; }
-    if (roll < CHANCE.tree) site.put({ c, r, w: 1, h: 1, variant, kind: 'tree' });
-    else if (roll < CHANCE.tree + CHANCE.fence) site.put({ c, r, w: wide, h: 1, variant, kind: 'fence', low: true });
-    else stones(site, c, r, wide);
+    group(site, c, r, wide, roll, variant);
     c += wide + GAP + rng.int(0, 1);
   }
+}
+function group(site: Site, c: number, r: number, wide: number, roll: number, variant: number): void {
+  if (roll < CHANCE.tree) return site.put({ c, r, w: 1, h: 1, variant, kind: 'tree' });
+  if (roll < CHANCE.tree + CHANCE.fence) return site.put({ c, r, w: wide, h: 1, variant, kind: 'fence', low: true });
+  stones(site, c, r, wide);
 }
 function stones(site: Site, c: number, r: number, wide: number): void {
   const { rng } = site;
