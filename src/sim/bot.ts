@@ -690,7 +690,7 @@ class SkillBot implements Bot {
       target = e;
     }
     // Nothing in sight: walk towards the nearest one anyway
-    const goal = sim.arena ? this.search(sim, p, target) : target ?? seen.find((e) => e.player) ?? (sim.fury > 0 ? this.leftover(sim, p) : seen[0]) ?? null;
+    const goal = sim.arena ? this.search(sim, p, target) : (target && this.around(sim, p, target)) ?? seen.find((e) => e.player) ?? (sim.fury > 0 ? this.leftover(sim, p) : seen[0]) ?? null;
 
     const slot = this.pickSlot(p, target);
     const threats = seen.filter((e) => e.d < 330).slice(0, 40);
@@ -798,12 +798,18 @@ class SkillBot implements Bot {
 
   /** The next step on the way to a place that is out of sight */
   private route(sim: Sim, p: Player, { x, y }: Point): Enemy {
-    if (!sim.map.lineOfSight(p.x, p.y, x, y)) {
+    if (!sim.map.way(p.x, p.y, x, y)) {
       sim.map.updateFlow([{ x, y }], this.flow);
       sim.map.steer(p.x, p.y, this.flow);
       x = sim.map.ox; y = sim.map.oy;
     }
     return { x, y, d: Math.hypot(x - p.x, y - p.y), type: -1, r: 0, vx: 0, vy: 0, charge: null, player: false, way: true };
+  }
+
+  /** A blade has to get there: around something low, as long as its prey is out of reach. Guns shoot over it. */
+  private around(sim: Sim, p: Player, target: Enemy): Enemy {
+    const def = weaponOf(p.weapons[this.pickSlot(p, target)]);
+    return !sim.map.low || def.kind !== 'melee' || target.d - target.r < def.range! || sim.map.way(p.x, p.y, target.x, target.y) ? target : this.route(sim, p, target);
   }
 
   /** Steps to one side for a while, then to the other */

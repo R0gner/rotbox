@@ -9,7 +9,7 @@ import { Bots, createBot, type BotSkill } from '../../src/sim/bot';
 import { LEARN, type CharacterId } from '../../src/sim/content';
 import { DEMO, startDemo, stepDemo } from '../../src/sim/demo';
 import { saveSim } from '../../src/sim/save';
-import type { FieldChoice } from '../../src/sim/fields';
+import type { FieldChoice, ThemeChoice } from '../../src/sim/fields';
 import { AIMS as LEAST, Sim, TICK, angleDiff, type GameEvent, type Mode, type PlayerInput } from '../../src/sim/sim';
 import aid from '../../tests/plays/aid.json';
 import arena from '../../tests/plays/arena.json';
@@ -22,6 +22,7 @@ import coins from '../../tests/plays/coins.json';
 import crate from '../../tests/plays/crate.json';
 import demo from '../../tests/plays/demo.json';
 import fields from '../../tests/plays/fields.json';
+import graves from '../../tests/plays/graves.json';
 import grip from '../../tests/plays/grip.json';
 import launcher from '../../tests/plays/launcher.json';
 import late from '../../tests/plays/late.json';
@@ -43,6 +44,8 @@ interface Setup {
   money?: number;
   /** new: another field after every wave */
   fields?: FieldChoice;
+  /** The yard without it */
+  theme?: ThemeChoice;
   /** So many steps are over when it begins. Nobody looks at them, that is much quicker. */
   skip: number;
 }
@@ -72,9 +75,9 @@ function behind(seed: number): Game {
   return { sim, goes: () => stepDemo(sim, show), minds: () => ({}), own: null, aims: () => null, shops: false };
 }
 
-function match(seed: number, { characters, skill, mode, wave, money, fields }: Setup): Game {
+function match(seed: number, { characters, skill, mode, wave, money, fields, theme }: Setup): Game {
   // The first one is somebody at this screen, the others are computer players of the rules
-  const sim = new Sim(seed, characters.length, { characters, mode, fields }), bots = new Bots(seed), first = createBot(0, skill, seed);
+  const sim = new Sim(seed, characters.length, { characters, mode, fields, theme }), bots = new Bots(seed), first = createBot(0, skill, seed);
   for (const p of sim.players.slice(1)) p.cpu = skill;
   if (mode === 'waves' && wave > 1) {
     sim.wave = wave - 1;
@@ -155,7 +158,7 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, swing, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
+  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, graves, swing, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
     // It sways a little with the body

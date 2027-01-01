@@ -27,6 +27,36 @@ export function shadows(g: Ctx, props: readonly Prop[]): void {
     g.beginPath(); g.moveTo(x, y + h); g.lineTo(x + d, y + h + d); g.lineTo(x + w + d, y + h + d); g.lineTo(x + w + d, y + d); g.lineTo(x + w, y); g.lineTo(x + w, y + h); g.fill();
   }
 }
+const INK = 'rgba(8,8,10,.9)';
+type Points = readonly (readonly [number, number])[];
+/** Round strokes and shapes with ink around them, and what a ground is made of */
+export class Pen {
+  constructor(readonly g: Ctx, readonly rng: Rng) {}
+  box(x: number, y: number, w: number, h: number, r: number, fill: string, lw = 2): void { box(this.g, x, y, w, h, r, fill, lw); }
+  rect(x: number, y: number, w: number, h: number, fill: string): void { this.g.fillStyle = fill; this.g.fillRect(x, y, w, h); }
+  round(x: number, y: number, r: number, fill: string, lw = 0, flat = 1): void {
+    const { g } = this;
+    g.beginPath(); g.ellipse(x, y, r, r * flat, 0, 0, 7); g.fillStyle = fill; g.fill();
+    if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); }
+  }
+  shape(points: Points, fill: string, lw = 2): void {
+    const { g } = this;
+    this.line(points); g.closePath(); g.fillStyle = fill; g.fill();
+    if (lw) { g.lineWidth = lw; g.lineJoin = 'round'; g.strokeStyle = INK; g.stroke(); }
+  }
+  /** A line with ink around it */
+  limb(points: Points, width: number, color: string): void {
+    const { g } = this;
+    g.lineCap = g.lineJoin = 'round';
+    for (const [w, c] of [[width + 4, INK], [width, color]] as const) { this.line(points); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
+  }
+  /** rgb: three numbers with commas */
+  stain(x: number, y: number, r: number, rgb: string, much: number): void {
+    const { g } = this, gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${rgb},${much})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  private line(points: Points): void { this.g.beginPath(); points.forEach(([x, y], i) => (i ? this.g.lineTo(x, y) : this.g.moveTo(x, y))); }
+}
 /** All around the field */
 export function fence(g: Ctx): void {
   g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(-12, -12, WORLD_W + 24, 12); g.fillRect(-12, 0, 12, WORLD_H); g.fillRect(WORLD_W, 0, 12, WORLD_H); g.fillRect(-12, WORLD_H, WORLD_W + 24, 12);

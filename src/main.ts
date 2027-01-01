@@ -47,7 +47,7 @@ import { leaders, ringCloses } from './sim/arena';
 import { ARENA, BOT_SKILLS, CHARACTERS, DIFFICULTIES, GOAL, ZOMBIES, arenaShare, isBoss, toCharacter, type CharacterId, type Difficulty } from './sim/content';
 import { openLab, opponents } from './sim/lab';
 import { calms, paceAt } from './sim/levels/bullettime';
-import { FIELD_CHOICES } from './sim/fields';
+import { FIELD_CHOICES, THEME_CHOICES } from './sim/fields';
 import { loadSim, saveSim } from './sim/save';
 import { BTN_ALL, MODES, Sim, TICK, type GameEvent, type GameSetup, type Player, type PlayerInput } from './sim/sim';
 import type { ShopActions } from './shop';
@@ -74,7 +74,9 @@ const autoplay = query.has('bot');
 /** ?lab=knight opens the lab with this character right away */
 const tryOut = query.get('lab');
 /** Test runs are experiments on the side: they neither save nor touch the saved run */
-const throwaway = ['stress', 'bot', 'seed'].some((k) => query.has(k)) || !!tryOut;
+/** ?theme=graveyard: the whole run in this one, to try it out */
+const THEME = THEME_CHOICES.find((id) => id === query.get('theme')) ?? 'mixed';
+const throwaway = ['stress', 'bot', 'seed', 'theme'].some((k) => query.has(k)) || !!tryOut;
 /** Milliseconds between two saves of a local run */
 const SAVE_EVERY = 2000;
 /** Computer players buy this many milliseconds after the shop has opened */
@@ -722,7 +724,7 @@ async function boot(): Promise<void> {
       mates.forEach((b, i) => { s.players[joined.length + i]!.cpu = b.skill; });
       if (asleep.includes(false)) asleep.forEach((is, i) => { if (is) s.players[i]!.cpu = 'normal'; });
     };
-    newSim(joined.length + mates.length, enlist, { characters: [...choices(), ...mates.map((b) => b.char)], friendlyFire: !plain && settings.friendlyFire, ...(plain ? {} : { mode: settings.mode, rounds: settings.rounds, difficulty: settings.difficulty, fields: settings.fields }) });
+    newSim(joined.length + mates.length, enlist, { characters: [...choices(), ...mates.map((b) => b.char)], friendlyFire: !plain && settings.friendlyFire, ...(plain ? {} : { mode: settings.mode, rounds: settings.rounds, difficulty: settings.difficulty, fields: settings.fields, theme: THEME }) });
     sim.endless = plain;
     if (stress) {
       sim.god = true;

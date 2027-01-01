@@ -624,7 +624,7 @@ function joined(sim: Sim, u: Unit): Unit[] {
 /** Over walls, but not over trucks */
 function overWalls(sim: Sim, x: number, y: number, tx: number, ty: number): boolean {
   const n = Math.ceil(Math.hypot(tx - x, ty - y) / 20);
-  for (let i = 1; i < n; i++) if (sim.map.isSolid(x + ((tx - x) * i) / n, y + ((ty - y) * i) / n)) return false;
+  for (let i = 1; i < n; i++) if (sim.map.stops(x + ((tx - x) * i) / n, y + ((ty - y) * i) / n)) return false;
   return true;
 }
 function fortress(sim: Sim, u: Unit, tier: number): void {

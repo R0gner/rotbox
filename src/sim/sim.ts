@@ -3,12 +3,12 @@
  * the same run. That is why it also runs in tests and on the online server.
  */
 import { Rng } from './rng';
-import type { FieldChoice } from './fields';
+import { themeAt, type FieldChoice, type ThemeChoice, type ThemeId } from './fields';
 import { moveOn, startOf } from './fields/move';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   PLAIN, RULES, TRICKS, early, elitesOf, type Difficulty, type Rules, byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
-  BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
+  BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, CLIMB, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, HEEL, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, SWING, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, BARRELS, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId, DAWNS, SPITTER,
@@ -55,8 +55,8 @@ import { CHILL, stepDue, stepStatus } from './levels/toolbox';
 import { STORMING, type Due, type Strike } from './levels/types';
 
 export const TICK = 1 / 60;
-/** In `zlos`: somebody in the dark, who sees nobody. Otherwise 1 is a clear line to the prey, 0 none. */
-const UNSEEN = 2;
+/** In `zlos`: somebody in the dark, who sees nobody, and somebody who sees the prey over something low. Otherwise 1 is a clear line to the prey, 0 none. */
+const UNSEEN = 2, OVER = 3;
 export const MAX_ZOMBIES = 2600;
 export const MAX_BULLETS = 1600;
 export const PLAYER_RADIUS = 14;
@@ -88,6 +88,8 @@ export interface GameSetup {
   difficulty: Difficulty;
   /** Whether every wave has a field of its own. The arena keeps one for all rounds. */
   fields: FieldChoice;
+  /** mixed: one after the other. The arena is always in the yard, its places to begin are looked for there. */
+  theme: ThemeChoice;
 }
 
 /** locked: stays when the others are rerolled, and for the next shop */
@@ -377,6 +379,9 @@ export class Sim {
   friendlyFire: boolean;
   difficulty: Difficulty;
   fields: FieldChoice;
+  theme: ThemeChoice;
+  /** The seed of the run. It says which theme comes when, see themeAt() */
+  tour: number;
   /** The goal is behind them, or there never was one: nothing stops the run any more */
   endless = false;
   /** Set in the lab: no waves, shop or game over, see lab.ts */
@@ -537,7 +542,9 @@ export class Sim {
     this.difficulty = setup.difficulty ?? 'medium';
     this.fields = setup.fields ?? 'same';
     this.rng = new Rng(seed);
-    this.map = new GameMap({ theme: 'yard', seed });
+    this.theme = setup.mode === 'arena' ? 'yard' : setup.theme ?? 'yard';
+    this.tour = seed >>> 0;
+    this.map = new GameMap({ theme: this.themeOf(1), seed });
     // The run goes on with the row of chance where its first field has left it: that is how the same seed has always been the same run
     this.rng.state = this.map.restState;
     for (let i = 0; i < playerCount; i++) {
@@ -1429,6 +1436,14 @@ export class Sim {
     return null;
   }
 
+  /** Out of an open grave, if the field has any. Not where somebody stands close to it. */
+  private climbPoint(minDist: number): { x: number; y: number } | null {
+    const { exits } = this.map;
+    if (!exits.length || this.rng.next() >= CLIMB) return null;
+    const at = this.rng.pick(exits);
+    return this.players.some((p) => p.alive && Math.hypot(p.x - at.x, p.y - at.y) < minDist) ? null : { x: at.x, y: at.y };
+  }
+
   private rollType(): number {
     const fresh = newcomer(this.wave, this.spawnTotal - this.toSpawn, this.spawnTotal);
     if (fresh) return fresh;
@@ -1461,7 +1476,7 @@ export class Sim {
     // Never more at once than fit on the field, even if there is no place for any of them
     for (let tries = 0; tries < MAX_ZOMBIES && this.spawnAcc >= 1 && this.toSpawn > 0 && this.zn < 2000; tries++) {
       this.spawnAcc--;
-      const at = this.spawnPoint(300);
+      const at = this.climbPoint(300) ?? this.spawnPoint(300);
       if (!at) continue;
       this.spawnZombie(this.rollType(), at.x, at.y);
       this.toSpawn--;
@@ -1529,11 +1544,11 @@ export class Sim {
       }
       if (dazed) zstun[i]! -= TICK * (1 + (FURY.recover - 1) * fury);
       if (tp && !dazed) {
-        if ((this.tick + i) % 10 === 0) zlos[i] = td < 700 && map.lineOfSight(x, y, tp.x, tp.y) ? 1 : 0;
+        if ((this.tick + i) % 10 === 0) zlos[i] = td >= 700 || !map.lineOfSight(x, y, tp.x, tp.y) ? 0 : map.way(x, y, tp.x, tp.y) ? 1 : OVER;
         let sp = this.zspd[i]!, tx = tp.x, ty = tp.y;
         sp += Math.max(0, FURY.speed - sp) * fury;
         sp *= 1 - Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0, 1 - pace);
-        if (!zlos[i]) { map.steer(x, y); tx = map.ox; ty = map.oy; }
+        if (!zlos[i] || zlos[i] === OVER) { map.steer(x, y); tx = map.ox; ty = map.oy; }
         let dx = tx - x, dy = ty - y;
         const d = Math.hypot(dx, dy) || 1;
         dx /= d; dy /= d;
@@ -1541,7 +1556,7 @@ export class Sim {
 
         switch (type) {
           case Z_RUNNER: {
-            if (!zlos[i] || td <= 70) break;
+            if (zlos[i] !== 1 || td <= 70) break;
             // Runners zigzag
             const w = Math.sin(this.time * 5 + this.zid[i]!) * 0.7, nx = dx - dy * w, ny = dy + dx * w, l = Math.hypot(nx, ny);
             dx = nx / l; dy = ny / l;
@@ -1570,7 +1585,7 @@ export class Sim {
           }
           case Z_DIGGER: sp *= stalk(this, i, tp, td, pace, def.damage * dmgScale); break;
           case Z_BRUTE: case Z_BOSS:
-            if (zstate[i] === 0 && zlos[i] && zcd[i]! <= 0 && td < 380) {
+            if (zstate[i] === 0 && zlos[i] === 1 && zcd[i]! <= 0 && td < 380) {
               zstate[i] = 1;
               zt[i] = type === Z_BOSS ? 0.75 : 0.6;
               zrot[i] = Math.atan2(tp.y - y, tp.x - x);
@@ -1787,7 +1802,7 @@ export class Sim {
       for (let step = 0; step < 2 && !gone; step++) {
         const x = (this.bx[i]! += this.bvx[i]! * TICK * 0.5), y = (this.by[i]! += this.bvy[i]! * TICK * 0.5);
         // On the way back it gets through everything
-        if (this.map.isSolid(x, y) && !(back && thrower?.alive)) {
+        if (this.map.stops(x, y) && !(back && thrower?.alive)) {
           // Off a wall on the way out: turn around early
           if (boomerang && !back) { this.blife[i] = this.bmax[i]! - wayOut(def); break; }
           gone = true; why = 'wall';
@@ -2005,7 +2020,7 @@ export class Sim {
       const dt = TICK * (calm.length ? paceAt(calm, s.x, s.y, fury) : 1);
       s.x += s.vx * dt; s.y += s.vy * dt;
       s.life -= dt;
-      let gone = s.life <= 0 || this.map.isSolid(s.x, s.y);
+      let gone = s.life <= 0 || this.map.stops(s.x, s.y);
       for (const p of this.players)
         if (!gone && p.alive && Math.hypot(p.x - s.x, p.y - s.y) < PLAYER_RADIUS + 7) {
           // Passes through a dash and through the invulnerable start of a dive roll
@@ -2024,7 +2039,7 @@ export class Sim {
       g.px = g.x; g.py = g.y;
       g.t -= TICK;
       const nx = g.x + g.vx * TICK, ny = g.y + g.vy * TICK;
-      const stops = (x: number, y: number) => this.map.isSolid(x, y) || this.map.isBlocked(x, y);
+      const stops = (x: number, y: number) => this.map.stops(x, y) || this.map.isBlocked(x, y);
       if (stops(nx, g.y)) g.vx *= -0.5; else g.x = nx;
       if (stops(g.x, ny)) g.vy *= -0.5; else g.y = ny;
       g.vx *= THROW.drag; g.vy *= THROW.drag;
@@ -2077,6 +2092,8 @@ export class Sim {
 
   /** Every wave has a field of its own */
   get moves(): boolean { return this.fields === 'new' && !this.arena && !this.lab; }
+
+  themeOf(wave: number): ThemeId { return this.theme === 'mixed' ? themeAt(this.tour, wave) : this.theme; }
 
   /** The goal comes after this wave. Computer players among themselves have none. */
   get isLast(): boolean {

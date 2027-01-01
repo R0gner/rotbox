@@ -80,3 +80,18 @@ test('online the guest is on the same field as the host, whoever chose it', asyn
   for (const p of [page, guest]) await inMode(p, 'game');
   expect(await seed(guest)).toBe(await seed(page));
 });
+
+test('the shop says where the next wave takes place, and shows a plan of it where there is room', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, '/?theme=graveyard&seed=5');
+  await startLocal(page);
+  await wins(page);
+  await inMode(page, 'shop');
+  await expect(page.locator('#shopSub')).toHaveText('Up next: wave 2 in the graveyard');
+  const plan = page.locator('#shopField');
+  await expect(plan).toBeVisible();
+  const [box, head] = [(await plan.boundingBox())!, (await page.locator('#shopNews').boundingBox())!];
+  expect(box.height).toBeLessThanOrEqual(head.height);
+  await page.setViewportSize({ width: 780, height: 360 });
+  await expect(plan).toBeHidden();
+});

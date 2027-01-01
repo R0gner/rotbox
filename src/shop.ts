@@ -6,6 +6,7 @@
  */
 import { t } from './i18n';
 import { SCROLL_SPEED, type Device, type MenuInput } from './input';
+import { planOf } from './fieldplan';
 import { icon } from './icons';
 import { about, statTotal } from './info';
 import { fillUp, Hold, HOLD, HOLD_BAR, holdKey, nudge } from './hold';
@@ -399,6 +400,9 @@ export class Shop {
     byId('shopMenu').ariaLabel = t.menu.pause;
     fill(byId('shopTitle'), sim.arena ? roundWinner(sim) : t.shop.title(sim.wave));
     text(byId('shopSub'), `${upNext(sim)}${secondsLeft ? ` · ${t.shop.timeLeft(secondsLeft)}` : ''}`);
+    const plan = byId('shopField') as HTMLImageElement, src = sim.arena ? '' : planOf(sim.map);
+    plan.hidden = !src;
+    if (src && plan.src !== src) plan.src = src;
     const omens = notice(sim);
     fill(byId('shopOmens'), omens && `<b>${t.omens.next}</b> ${omens}`);
     // The room for it is always there, so the columns stay where they are. A very long one gets smaller letters.
@@ -518,7 +522,9 @@ export class Shop {
 function upNext(sim: Sim): string {
   const next = sim.wave + 1;
   if (sim.arena) return isExtra(sim.arena, next) ? t.arena.nextExtra : t.arena.next(next, sim.arena.rounds);
-  return isBossWave(next) ? t.shop.nextBoss(bossNames(bossesOf(next))) : t.shop.next(next);
+  // The field of the next wave lies there already
+  const where = t.shop.where[sim.map.field?.theme ?? 'yard'];
+  return isBossWave(next) ? t.shop.nextBoss(bossNames(bossesOf(next)), where) : t.shop.next(next, where);
 }
 
 const place = (v: View) => `${v.page} ${v.page === 'offers' ? `${v.detail} ${v.asks} ${v.exact} ${v.row}` : v.run}`;

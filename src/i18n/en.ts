@@ -3,7 +3,7 @@ import { levels } from './levels/en';
 import type { BotSkill } from '../sim/bot';
 import type { Action } from '../controls';
 import type { AbilityId, CharacterId, Difficulty, Feat, Feed, ItemId, OmenId, PassiveId, Stats, WeaponId } from '../sim/content';
-import type { FieldChoice } from '../sim/fields';
+import type { FieldChoice, ThemeId } from '../sim/fields';
 
 interface Described { name: string; desc: string }
 /** short: one sentence for the card of a character, at most 60 characters */
@@ -656,8 +656,10 @@ export const en = {
   purposes: { many: 'Many', one: 'One', reach: 'Reach', safe: 'Safety', speed: 'Speed', moment: 'Timing', move: 'Moving' },
   shop: {
     title: (wave: number) => `Wave ${wave} survived`,
-    next: (wave: number) => `Up next: wave ${wave}`,
-    nextBoss: (names: string) => `Up next: ${names}`,
+    next: (wave: number, where: string) => `Up next: wave ${wave} ${where}`,
+    nextBoss: (names: string, where: string) => `Up next: ${names} ${where}`,
+    /** Where the next wave takes place */
+    where: { yard: 'in the yard', graveyard: 'in the graveyard' } as Record<ThemeId, string>,
     timeLeft: (s: number) => `${s} s left`,
     health: (now: number, max: number) => `${now} / ${max} health`,
     reroll: 'Reroll',

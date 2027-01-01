@@ -94,7 +94,7 @@ export const shoulders = (units: readonly Unit[], u: Unit): Unit[] =>
 
 /** One step straight ahead, faster than on foot */
 function rush(sim: Sim, u: Unit, speed: number): void {
-  sim.map.collide(u.x + Math.cos(u.face) * speed * TICK, u.y + Math.sin(u.face) * speed * TICK, unit(u.kind).radius);
+  sim.map.collide(u.x + Math.cos(u.face) * speed * TICK, u.y + Math.sin(u.face) * speed * TICK, unit(u.kind).radius, true);
   u.x = sim.map.ox; u.y = sim.map.oy;
 }
 /** Turns to its prey and starts to run, once it has got its breath back */

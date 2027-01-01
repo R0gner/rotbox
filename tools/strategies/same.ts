@@ -45,7 +45,7 @@ function begin({ chars, skill, seed, wave, mode }: Case): { sim: Sim; step(): Ga
 
 /** All of it, and the field as it stands there, however a version saves it. Whether a run changes its field is a setting and no state. */
 function stateOf(sim: Sim) {
-  const { fields: _, ...state } = saveSim(sim) as ReturnType<typeof saveSim> & { fields?: unknown }, { props, lamps, solid, dist } = sim.map;
+  const { fields: _, theme: _1, tour: _2, ...state } = saveSim(sim) as ReturnType<typeof saveSim> & { fields?: unknown; theme?: unknown; tour?: unknown }, { props, lamps, solid, dist } = sim.map;
   return { ...state, map: { props, lamps, solid: Array.from(solid), dist: Array.from(dist) } };
 }
 

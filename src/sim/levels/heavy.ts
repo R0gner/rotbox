@@ -117,7 +117,7 @@ function stepBodies(sim: Sim, p: Player, slot: 0 | 1): void {
   bodies.set(p, list.filter((b) => {
     if (b.tick === sim.tick) return true;
     b.tick = sim.tick; b.x += b.vx * TICK; b.y += b.vy * TICK;
-    if (sim.map.isSolid(b.x, b.y) || sim.map.isBlocked(b.x, b.y)) return false;
+    if (sim.map.stops(b.x, b.y) || sim.map.isBlocked(b.x, b.y)) return false;
     const a = Math.atan2(b.vy, b.vx);
     let flies = true;
     sim.forNear(b.x, b.y, SLUG.r, (z) => {
@@ -358,7 +358,7 @@ function plough(sim: Sim, p: Player, tier: number): void {
     const side = (((n + 1) % 3) - 1) * PLOUGH.side, there = (d: number) => [p.x + cx * d - cy * side, p.y + cy * d + cx * side] as const;
     // Squeezed together in front of a wall, never pushed into it
     let ahead = PLOUGH.ahead + Math.floor(n / 3) * PLOUGH.row;
-    while (ahead > 0 && !sim.map.lineOfSight(p.x, p.y, ...there(ahead))) ahead -= 10;
+    while (ahead > 0 && !sim.map.way(p.x, p.y, ...there(ahead))) ahead -= 10;
     sim.map.collide(...there(Math.max(0, ahead)), 13);
     sim.zx[z] = sim.map.ox; sim.zy[z] = sim.map.oy;
     sim.zkx[z] = sim.zky[z] = 0;
