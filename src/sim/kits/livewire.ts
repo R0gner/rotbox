@@ -5,10 +5,11 @@
  * comes from nothing but their own place, the middle of the circle, the direction and the seconds left, so the browser knows it as
  * well as the server: p.hubX, p.hubY, p.side, p.slingT, and in p.sling what is going on:
  */
-import { MOMENTUM, RING, SWING, abilityCooldown, mostPoles, ringRate, swingOff, swingSeconds } from '../content';
+import { MOMENTUM, RING, SWING, abilityCooldown, ringRate, swingOff, swingSeconds } from '../content';
 import { foreign, glide, planLeap } from '../flight';
 import { train } from '../learning';
 import { rulesOf, unitLevel } from '../levels';
+import { mostPoles } from '../levels/livewire';
 import { LIVE, show } from '../levels/toolbox';
 import { PLAYER_RADIUS, TICK, angleDiff, type Player, type Sim } from '../sim';
 import { addUnit, pushOut, removeUnit, type Unit } from '../units';
@@ -74,7 +75,7 @@ function sideOf(p: Player, x: number, y: number): number {
   return len > 0.3 && Math.abs(along) > len * 0.3 ? Math.sign(along) : 0;
 }
 
-function launch(sim: Sim, p: Player, hub: Spot): void {
+function launch(p: Player, hub: Spot): void {
   const before = p.sling === SLING.round ? p.side : 0, a = Math.atan2(p.y - p.hubY, p.x - p.hubX);
   p.hubX = exact(hub.x);
   p.hubY = exact(hub.y);
@@ -85,7 +86,12 @@ function launch(sim: Sim, p: Player, hub: Spot): void {
   p.slingT = Math.min(SWING.most, Math.max(SWING.least, Math.abs(away(p, hub) - RING.radius) / SWING.pull));
   p.stock[0]++;
   p.windup = p.charge = p.kx = p.ky = 0;
-  show(sim, 'swing', p.abilities[0].tier, LIVE.shot, { x: p.hubX, y: p.hubY, a: r, player: p.id, seen: true });
+}
+
+/** From one pole to the next. The first one of a swing has the sound of the ability itself. */
+function goOn(sim: Sim, p: Player, hub: Spot): void {
+  launch(p, hub);
+  show(sim, 'swing', p.abilities[0].tier, LIVE.shot, { x: p.hubX, y: p.hubY, player: p.id, seen: true });
 }
 
 /** The wire lets go: a little further in the direction of the swing, to where one can stand. False if there is no such place */
@@ -200,14 +206,14 @@ export const livewire: Kit = {
   recasts: {
     swing(sim, p) {
       if (!p.sling) return false;
-      if (p.sling === SLING.round) { const hub = mayGoOn(sim, p) ? aimed(sim, p) : null; if (hub) launch(sim, p, hub); else letGo(sim, p); }
+      if (p.sling === SLING.round) { const hub = mayGoOn(sim, p) ? aimed(sim, p) : null; if (hub) goOn(sim, p, hub); else letGo(sim, p); }
       return true;
     },
   },
   abilities: {
     swing(sim, p) {
       p.stock[0] = 0;
-      launch(sim, p, aimed(sim, p)!);
+      launch(p, aimed(sim, p)!);
     },
     pylon(sim, p, tier, power) {
       sim.map.collide(p.x + Math.cos(p.face) * RING.ahead, p.y + Math.sin(p.face) * RING.ahead, PLAYER_RADIUS);

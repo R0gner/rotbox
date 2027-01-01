@@ -431,7 +431,7 @@ export const LEARN = { wave: { base: 10, perWave: 0.15 }, enough: 0.3, needs: [0
  * Abilities that learn by what comes of them instead of by being used, because using them again costs nothing: seconds in which they were good
  * for something, each of them worth so many seconds of recharging. See kits/livewire.ts.
  */
-export const WORK: Partial<Record<AbilityId, number>> = { swing: 1.7, pylon: 1 };
+export const WORK: Partial<Record<AbilityId, number>> = { swing: 2, pylon: 1 };
 /** Experience in a wave for all of the work of one player */
 export const learnPay = (w: number) => LEARN.wave.base + LEARN.wave.perWave * w;
 /** After which waves new weapons come at the levels I, II and III, and what they cost then compared with the price in WEAPONS */
@@ -540,12 +540,11 @@ export const SPRING = { speed: 480, distance: 240, extra: 65, least: 60, invuln:
 export const MASON = { range: 120, perSecond: 0.015 };
 /**
  * The ring around a pole of the Livewire, in which friends attack and reload faster, and the circle on which the Livewire swings: the same one.
- * half: half of how wide it is. rate: how much faster, by level. duel: share of that in the arena. poles: how many may stand, by level,
- * in the arena so many less.
+ * half: half of how wide it is. rate: how much faster, by level. duel: share of that in the arena. poles: how many may stand, in the arena
+ * so many less. A level has one more, see mostPoles() in levels/livewire.ts.
  */
-export const RING = { radius: 150, half: 30, rate: [0.25, 0.27, 0.3, 0.32, 0.35], duel: 0.5, poles: [5, 5, 5, 6, 6], fewer: 2, stock: 3, ahead: 46 };
+export const RING = { radius: 150, half: 30, rate: [0.25, 0.27, 0.3, 0.32, 0.35], duel: 0.5, poles: 5, fewer: 2, stock: 3, ahead: 46 };
 export const ringRate = (tier: number, arena = false): number => Math.round(100 * nth(RING.rate, tier) * (arena ? RING.duel : 1)) / 100;
-export const mostPoles = (tier: number, arena = false): number => nth(RING.poles, tier) - (arena ? RING.fewer : 0);
 /**
  * The swing of the Livewire. reach: how far away a pole can be, cone: how far off the aim, near: one this close is taken wherever somebody looks.
  * pull: speed on the way to the ring, and the shortest and the longest time for it. speed and seconds: around the pole, by level. hang: so long the

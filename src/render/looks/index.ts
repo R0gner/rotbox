@@ -8,6 +8,7 @@ import { hunter } from './hunter';
 import { pyro } from './pyro';
 import { vampire } from './vampire';
 import { medic } from './medic';
+import { livewire } from './livewire';
 import { engineer } from './engineer';
 import { crates } from './crates';
 import { field } from './field';
@@ -21,7 +22,7 @@ import { wires } from './wires';
 import type { Look } from './types';
 
 /** Characters without an entry are drawn in atlas.ts */
-export const LOOKS: Partial<Record<CharacterId, Look>> = { knight, ninja, gunner, builder, necromancer, hunter, pyro, vampire, medic, engineer };
+export const LOOKS: Partial<Record<CharacterId, Look>> = { knight, ninja, gunner, builder, necromancer, hunter, pyro, vampire, medic, engineer, livewire };
 /** Together with what belongs to nobody: mono-wires, the weapons out of crates, barrels, the loot runner, coins, bosses and their presents, the supply drop and the generator */
 export const ALL_LOOKS: readonly Look[] = [...Object.values(LOOKS), wires, crates, field, coins, spoils, supply, generator, bosses, waveend];
 /** Abilities and units belong to whoever has them, not only to the character they were made for. Sounds are joined the same way in src/sounds.ts. */

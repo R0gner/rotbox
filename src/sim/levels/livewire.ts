@@ -5,7 +5,7 @@ import { foes, scald } from '../duel';
 import { PLAYER_RADIUS, TICK, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { addZone, hurtUnit, type Unit } from '../units';
-import { unitLevel } from '.';
+import { rulesOf, unitLevel } from '.';
 import { LIVE, POLE, daze, radiusOf, show, splash } from './toolbox';
 import type { AbilityLevels } from './types';
 
@@ -56,6 +56,8 @@ function ablaze(sim: Sim, p: Player, tier: number, seconds: number): void {
   addZone(sim, p, 'blaze', p.hubX, p.hubY, abilityPower(tier));
 }
 
+/** How many poles may stand at a level */
+export const mostPoles = (tier: number, arena = false): number => (rulesOf('pylon', tier).stands ?? RING.poles) - (arena ? RING.fewer : 0);
 /** The poles joined to each other: pairs of the same owner whose rings touch, each once */
 export function joined(sim: Sim): [Unit, Unit][] {
   const all = sim.units.filter((u) => u.kind === 'pylon' && unitLevel(sim, u, 'pylon') >= 3);
@@ -102,7 +104,7 @@ export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {
       { act: stands },
       { lingers: LINGER },
       { act: tripwire },
-      {},
+      { stands: RING.poles + 1 },
       {
         falls(sim, u) {
           const tier = unitLevel(sim, u, 'pylon'), p = sim.players[u.owner]!, { x, y } = u;

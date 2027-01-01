@@ -1,5 +1,5 @@
 import { ARENA, CHARACTERS, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
-  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, BOT_SWAP, FEEDS, ZONES, RAM, RING, SWING, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
+  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, BOT_SWAP, FEEDS, ZONES, RAM, RING, SWING, swingSeconds, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type CharacterDef, type ItemId, type WeaponDef, type WeaponId,
   BURN, classOf, fits, GENERATOR, SUPPLY,
 } from './content';
@@ -410,7 +410,7 @@ const RECAST: Partial<Record<AbilityId, (s: Scene) => boolean>> = {
   // The second one after the first
   grenade: (s) => s.p.after[s.p.abilities[0].id === 'grenade' ? 0 : 1] > 0.05,
   // On to the next pole when this one is nearly over, or when there are too many around it
-  swing: (s) => s.p.sling === SLING.round && mayGoOn(s.sim, s.p) && (s.p.slingT < 0.7 || s.danger || s.near < 40) && s.around > 0,
+  swing: (s) => s.p.sling === SLING.round && mayGoOn(s.sim, s.p) && s.p.slingT < swingSeconds(s.p.abilities[0].tier) - 0.6 && (s.p.slingT < 0.7 || s.danger || s.near < 40) && s.around > 0,
   raise: (s) => limbs(s.sim, s.p).length > 0 && (s.crowd >= 2 || s.around >= 4 || s.boss),
 };
 /** How crowded a place is: 0 = nobody within reach */

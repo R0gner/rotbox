@@ -73,6 +73,7 @@ export const partAngle = (q: Part, time: number): number => q.rot + (q.sway ? Ma
 const CLOTH: Partial<Record<CharacterId, readonly (readonly [layer: number, name: string, place: Partial<Part>])[]>> = {
   vampire: [[LAYER.back, 'vampireCape', { x: 1, rot: Math.PI, sway: [0, 0.07, 3] }]],
   necromancer: [-1, 1, 0].map((side, n) => [-1, 'necroTail', { x: -4, rot: side * 0.55, sx: side ? 1.15 : 1.35, ax: 1, sway: [n * 2.1, 0.09, 2.6] }] as const),
+  livewire: [-1, 1].map((side) => [-1, 'coatTail', { x: -3, rot: side * 0.32, sy: side, ax: 1, sway: [side * 1.3, 0.07, 3] }] as const),
   ninja: [-1, 1].map((side) => [LAYER.shield + 1, 'ninjaTail', { x: -7, rot: Math.PI + side * 0.38, sx: 0.8, ax: 0, sway: [side * 1.7, 0.16, 4] }] as const),
 };
 

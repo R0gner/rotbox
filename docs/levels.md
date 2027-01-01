@@ -893,6 +893,34 @@ Arena: it does not last longer. At level V the second life throws back 30 % hard
 
 At the end of it the medic does not get another pack: it would only be more healing.
 
+**swing**, finished
+
+The rules are in `src/sim/kits/livewire.ts`, those of the levels in `src/sim/levels/livewire.ts`. Everybody swings on exactly the middle of the ring in which one attacks faster, `RING.radius`.
+
+| Level | Name | What is new | Looks | Sound |
+|---|---|---|---|---|
+| I | | The wire pulls them onto the ring, 2.5 s around it, as often as there are poles | a blue wire, bent while it pulls | the reel, and the wire sings |
+| II | **Hot Line** | Whoever the wire sweeps over catches fire | the wire glows orange | it hums |
+| III | **Grand Exit** | Letting go throws them nearly twice as far, and on landing the wire cracks 120 around them | a ring of sparks | a crack |
+| IV | **Wrecking Ball** | Whoever is in the way is hit, flies aside and lies there for 0.5 s. Nobody is hit twice while they lie there | wind in front of them | a dull hit |
+| V | **Ring of Fire** | One whole round, and the ring burns for 3 s | flames all around the ring | a fire starts |
+
+Level IV was to be that one can turn around once. With keys alone the same keys aim at the next pole, so everybody would have turned around by mistake.
+
+It learns by the seconds of swinging with somebody within 150, not by being used: going on to the next pole costs nothing.
+
+**pylon**, finished
+
+| Level | Name | What is new | Looks | Sound |
+|---|---|---|---|---|
+| I | | A ring, 120 to 180 around the pole, in which everybody on this side attacks and reloads a quarter faster. Rings do not add up | a broken line that turns slowly, pale while nobody is near | |
+| II | **Afterglow** | It stays for 1 s after leaving the ring | a rim around them that runs out | |
+| III | **Tripwire** | A hot wire joins two own poles that are no more than 360 apart, so their rings touch | the wire | it hums when it is put up |
+| IV | **Half a Dozen** | A sixth pole | two arms | |
+| V | **Timber** | A pole that falls cracks its wire 175 around it, the oldest one as well when there is one too many | a coil at the top, then a ring of sparks | a crack |
+
+It learns by the seconds in which anybody on this side attacks in one of the rings with zombies close, counted once however many they are: alone it is as fast as with friends.
+
 ## Work packages
 
 Nine packages, the first eight of about the same size. Everything a package needs is in files that nobody else touches. The files exist already and are wired up.
@@ -907,6 +935,7 @@ Nine packages, the first eight of about the same size. Everything a package need
 | `undead` | wand, skullstaff, soulstorm, claws, scythe | wraith, raise, bats, bloodnova |
 | `hunt`, finished except knives | bow, crossbow, tribow | leap, sic, knives, roll |
 | `wires`, finished | monowire, twinwire, longwire | |
+| `livewire`, finished | | swing, pylon |
 | `support`, finished | hammer, trap, defib | hop, wall, medpack, adrenaline |
 
 The files of a package `x`:

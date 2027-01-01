@@ -267,3 +267,15 @@ def bedside():
     k.part(ell(68, 74, 17), 'steel', lo=4, hi=3)
     k.part(ell(68, 74, 8), 'bone+', line=3)
     return k
+
+
+@icon('passive-momentum')
+def momentum():
+    k = Badge('passive-momentum', 'glass', 'ink', 'night-')
+    # A reel whose wire swings out over the rim
+    for w, c, line in ((15, 'orange', 3.2), (8, 'gold', 0), (3.6, 'bone', 0)):
+        k.limb('M58,74C82,92 104,76 100,52C97,34 104,22 118,16', w, c, **({} if line else {'line': 0, 'solid': False}))
+    k.part(ell(54, 68, 25), 'steel', lo=7, hi=3)
+    k.part(ell(54, 68, 14), 'orange', line=3)
+    k.on(ell(52, 66, 6), 'gold')
+    return k

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, PLAYER_RADIUS, Sim, TICK, type Player, type PlayerInput } from '../../../src/sim/sim';
-import { MOMENTUM, RING, ROUND, SWING, UNITS, WEAPONS, Z_BOSS, mostPoles, ringRate, rushRate, stockOf, swingSeconds } from '../../../src/sim/content';
+import { MOMENTUM, RING, ROUND, SWING, UNITS, WEAPONS, Z_BOSS, ringRate, rushRate, stockOf, swingSeconds } from '../../../src/sim/content';
 import { SLING, aimed } from '../../../src/sim/kits/livewire';
+import { mostPoles } from '../../../src/sim/levels/livewire';
 import { reachOf } from '../../../src/sim/levels/wires';
 import { loadSim, saveSim } from '../../../src/sim/save';
 import { addUnit, hurtUnit, type Unit } from '../../../src/sim/units';

@@ -983,7 +983,7 @@ export const en = {
       open: 'Showcase',
       close: 'Close',
       tabs: { character: 'Characters', weapon: 'Weapons', ability: 'Abilities', item: 'Items' },
-      scenes: { crowd: 'Crowd', spitters: 'Spitters', brute: 'Brute', mixed: 'Mix', targets: 'Dummies', rescue: 'Rescue', graveyard: 'Graveyard', together: 'With a friend', duel: 'Opponent' },
+      scenes: { crowd: 'Crowd', spitters: 'Spitters', brute: 'Brute', mixed: 'Mix', targets: 'Dummies', rescue: 'Rescue', graveyard: 'Graveyard', together: 'With a friend', poles: 'Poles', duel: 'Opponent' },
       tryIt: (scene: string) => `Try it: ${scene}`,
       demo: 'Demo',
       demoHint: 'The computer is playing. Press any key to take over.',

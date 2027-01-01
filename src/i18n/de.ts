@@ -879,7 +879,7 @@ export const de: Messages = {
       open: 'Vitrine',
       close: 'Schließen',
       tabs: { character: 'Charaktere', weapon: 'Waffen', ability: 'Fähigkeiten', item: 'Gegenstände' },
-      scenes: { crowd: 'Horde', spitters: 'Spucker', brute: 'Brocken', mixed: 'Mix', targets: 'Puppen', rescue: 'Rettung', graveyard: 'Friedhof', together: 'Mit Freund', duel: 'Duell' },
+      scenes: { crowd: 'Horde', spitters: 'Spucker', brute: 'Brocken', mixed: 'Mix', targets: 'Puppen', rescue: 'Rettung', graveyard: 'Friedhof', together: 'Mit Freund', poles: 'Masten', duel: 'Duell' },
       tryIt: (scene: string) => `Ausprobieren: ${scene}`,
       demo: 'Vorführen',
       demoHint: 'Der Computer spielt. Drück eine Taste, um zu übernehmen.',

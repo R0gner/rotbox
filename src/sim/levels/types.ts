@@ -210,6 +210,8 @@ export interface AbilityRules extends RushRules {
   rises?: ((sim: Sim, u: Unit) => boolean) | null;
   /** Swing: one tick around the pole, seconds since it began. Also part of the prediction. */
   swings?: ((sim: Sim, p: Player, tier: number, seconds: number) => void) | null;
+  /** Poles: how many may stand */
+  stands?: number;
   /** Poles: the ring stays on somebody for so many seconds after they have left it */
   lingers?: number;
   /** It was destroyed or its time is up. Server and local games only. */
