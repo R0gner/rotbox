@@ -19,7 +19,7 @@ import { SOURCE, SOURCES, addTally, countHit, from, newTally, type Source, type 
 import { helps } from './benefit';
 import { drawForm, nextForms, takeForm } from './forms';
 import { climber, rungOf } from './rung';
-import { PLACES, arrivalTier, canLevel, gearAt, levelPrice, practise, usualXp, type Arm, type Place } from './learning';
+import { PLACES, arrivalTier, canLevel, gearAt, levelPrice, practise, train, usualXp, type Arm, type Place, type Skill } from './learning';
 import { divide, onTheWay, stepCoins, type Coin } from './coins';
 import { gather, isOdd, judge, settle, tooMuch } from './omens';
 import { FORMS, KITS, KIT_ABILITIES, KIT_LASTING, KIT_RECASTS, KIT_STEPS, KIT_USABLE } from './kits';
@@ -110,8 +110,8 @@ export interface Player {
   alive: boolean;
   invuln: number;
   weapons: [Arm, Arm];
-  /** What has been done with each of them in this wave, compared with what falls to one player, see learning.ts */
-  used: [number, number];
+  /** What has been done in this wave with each weapon and each ability, in the order of PLACES, see learning.ts */
+  used: [number, number, number, number];
   /** The own weapons while one out of a crate is in both hands, see crates.ts. Seconds until somebody knows what they have found, and what it will be: only the server knows. */
   aside: Aside | null;
   reel: number;
@@ -137,7 +137,7 @@ export interface Player {
   using: number;
   swing: number;
   swingDir: number;
-  abilities: [{ id: AbilityId; tier: number }, { id: AbilityId; tier: number }];
+  abilities: [Skill, Skill];
   abilityCd: [number, number];
   dash: number;
   /** Direction of the current dash or dive roll */
@@ -556,7 +556,7 @@ export class Sim {
     const { weapons: [w1, w2], abilities: [a1, a2] } = CHARACTERS[char], stats = characterStats(char);
     return {
       id, char, x, y, px: x, py: y, kx: 0, ky: 0, moving: false, face, hp: stats.maxHp, alive: true, invuln: 0,
-      weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], used: [0, 0], aside: null, reel: 0, prize: null, weaponCd: [0, 0], active: 0, swap: 0, using: 0,
+      weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], used: [0, 0, 0, 0], aside: null, reel: 0, prize: null, weaponCd: [0, 0], active: 0, swap: 0, using: 0,
       ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, slowmo: 0, raise: 0, worn: 0,
       swing: 0, swingDir: 1, abilities: [{ id: a1, tier: 1 }, { id: a2, tier: 1 }], abilityCd: [0, 0],
       dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, souls: 0, beat: [0, 0], stock: [0, 0], after: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, dose: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
@@ -577,8 +577,8 @@ export class Sim {
     const waves = this.wave - (this.phase === 'shop' || this.phase === 'goal' ? 0 : 1);
     p.money = latecomerPurse(waves);
     p.invuln = 2.5;
-    // And their weapons are not behind for good
-    if (!this.arena) for (const w of p.weapons) w.xp = usualXp(waves);
+    // And what they carry is not behind for good
+    if (!this.arena) for (const w of [...p.weapons, ...p.abilities]) w.xp = usualXp(waves);
     this.players[pid] = p;
     if (this.arena) enterArena(this, p);
     if (this.phase === 'shop' && !this.replica) this.rollOffers(p);
@@ -618,7 +618,7 @@ export class Sim {
       p.ready = false;
       p.abilityCd = [0, 0];
       p.weaponCd = [0, 0];
-      p.used = [0, 0];
+      p.used = [0, 0, 0, 0];
       p.stock = [0, 0];
       p.after = [0, 0];
       this.fillWeapons(p);
@@ -1153,6 +1153,7 @@ export class Sim {
     if (KIT_USABLE[id]?.(this, p) === false) return false;
     p.abilityCd[slot] += abilityCooldown(id, tier, p.stats.cooldown);
     this.countUse(p, SOURCE[id]);
+    train(this, p, slot);
     const cx = Math.cos(p.face), cy = Math.sin(p.face), { x, y } = p, rules = rulesOf(id, tier);
     if (!slot && p.stats.ambush > 0) p.ambush = AMBUSH_SECONDS;
     if (rules.use) rules.use(this, p, tier, pow);

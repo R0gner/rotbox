@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { slowState } from '../../src/net/protocol';
-import { ARRIVAL, LEARN, MAX_WEAPON_TIER, WEAPONS, isPrize, learnPay, priceScale, pursePay, upgradePrice, weapon, type CharacterId, type WeaponId } from '../../src/sim/content';
-import { arrivalTier, gearAt, learntTier, lesson, levelPrice, parried, practise, progress, standing, usualXp, xpOf } from '../../src/sim/learning';
+import { ABILITIES, ARRIVAL, CHARACTERS, LEARN, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, waveSpawnSeconds, abilityCooldown, abilitySlot, isPrize, learnPay, priceScale, pursePay, upgradePrice, weapon, type AbilityId, type CharacterId, type WeaponId } from '../../src/sim/content';
+import { arrivalTier, earns, gearAt, learntTier, lesson, levelPrice, parried, practise, progress, standing, train, usualXp, xpOf } from '../../src/sim/learning';
 import { hasForms } from '../../src/sim/levels';
 import { loadSim, saveSim } from '../../src/sim/save';
 import { SOURCE } from '../../src/sim/tally';
-import { Sim, type Mode, type SimOptions } from '../../src/sim/sim';
+import { BTN_ABILITY1, BTN_ABILITY2, Sim, type Mode, type SimOptions } from '../../src/sim/sim';
 
 function game(char: CharacterId = 'survivor', options: Partial<SimOptions> = {}, players = 1): Sim {
   const s = new Sim(3, players, { characters: Array.from({ length: players }, () => char), ...options });
@@ -55,7 +55,7 @@ describe('A weapon learns by being used', () => {
     // The next wave has something new to teach
     const before = xpOf(p.weapons[0]);
     shop(s); s.startWave();
-    expect(p.used).toEqual([0, 0]);
+    expect(p.used).toEqual([0, 0, 0, 0]);
     practise(s, p, SOURCE[id], 1);
     expect(xpOf(p.weapons[0])).toBeCloseTo(before + learnPay(s.wave));
   });
@@ -93,6 +93,86 @@ describe('A weapon learns by being used', () => {
     practise(s, p, SOURCE[p.weapons[0].id], 1);
     expect(p.weapons[0].xp).toBeUndefined();
     expect(standing(s, gearAt(p, 0))).toBe('open');
+  });
+});
+
+describe('An ability learns by being used', () => {
+  const use = (s: Sim, slot: 0 | 1, times = 1) => { for (let n = 0; n < times; n++) train(s, s.players[0]!, slot); };
+  it('once per use, whether it does damage or not, and never while it recharges', () => {
+    for (const [char, slot, button] of [['survivor', 0, BTN_ABILITY1], ['medic', 0, BTN_ABILITY1], ['tank', 1, BTN_ABILITY2]] as const) {
+      const s = game(char, {}, 2), p = s.players[0]!, press = (buttons: number) => s.step([{ mx: 1, my: 0, buttons }, { mx: 0, my: 0, buttons: 0 }]);
+      s.toSpawn = 5;
+      press(0); press(button);
+      const { xp } = p.abilities[slot];
+      expect(xp, char).toBeGreaterThan(0);
+      press(0); press(button); press(0);
+      expect(p.abilities[slot].xp, char).toBe(xp);
+      expect([p.abilities[slot ? 0 : 1].xp, ...s.players[1]!.abilities.map((a) => a.xp)], char).toEqual([undefined, undefined, undefined]);
+    }
+  });
+
+  it('by the part of the wave it recharges for: all there is with a third of what would be possible, and no more', () => {
+    for (const id of Object.keys(ABILITIES) as AbilityId[]) for (const wave of [1, 6, 14, 30]) for (const cooldown of [0, 80]) {
+      const s = game(), p = s.players[0]!, slot = abilitySlot(id);
+      s.wave = wave;
+      p.stats.cooldown = cooldown;
+      p.abilities[slot] = { id, tier: 1, xp: 1e4 };
+      const possible = waveSpawnSeconds(wave) / abilityCooldown(id, 1, cooldown);
+      use(s, slot, Math.max(1, Math.ceil(possible / 3)));
+      expect(p.abilities[slot].xp! - 1e4, `${id} in wave ${wave}`).toBeCloseTo(learnPay(wave), 5);
+      use(s, slot, 20);
+      expect(p.abilities[slot].xp! - 1e4, `${id} in wave ${wave}`).toBeCloseTo(learnPay(wave), 5);
+    }
+  });
+
+  it('never two levels out of one wave, however far behind it is, and level V about wave 14', () => {
+    for (let wave = 1; wave <= 30; wave++) for (let tier = 1; tier < MAX_ABILITY_TIER - 1; tier++) {
+      const s = game(), p = s.players[0]!;
+      s.wave = wave;
+      p.abilities[0] = { id: 'dash', tier, xp: LEARN.abilities[tier]! - 0.01 };
+      use(s, 0, 50);
+      expect(learntTier(p.abilities[0]), `level ${tier} in wave ${wave}`).toBe(tier + 1);
+    }
+    const s = game(), p = s.players[0]!, after: number[] = [];
+    for (let wave = 1; wave <= 20; wave++) {
+      s.wave = wave;
+      p.used = [0, 0, 0, 0];
+      const before = learntTier(p.abilities[0]);
+      // Once or twice in the first waves, later more often, never as often as possible
+      use(s, 0, Math.ceil(waveSpawnSeconds(wave) / 3 / 3.9));
+      if (learntTier(p.abilities[0]) > before) after.push(wave);
+    }
+    expect(after).toEqual([2, 5, 9, 13]);
+  });
+
+  it('twice as much after waves in which nobody needed it, until it has caught up', () => {
+    const fresh = { id: 'medpack', tier: 1 } as const;
+    expect(earns(fresh, 1, 1)).toBe(learnPay(1));
+    expect(earns(fresh, 8, 1)).toBe(2 * learnPay(8));
+    expect(earns({ ...fresh, xp: usualXp(7) - 3 }, 8, 1)).toBeCloseTo(learnPay(8) + 3);
+    expect(earns({ ...fresh, xp: usualXp(7) }, 8, 1)).toBe(learnPay(8));
+    // Weapons do not: whoever carries one uses it
+    expect(earns({ id: 'pistol', tier: 1 }, 8, 1)).toBe(learnPay(8));
+  });
+
+  it('not after the last zombie, not in the arena and not in the prediction', () => {
+    const cleared = game(), arena = game('survivor', { mode: 'arena' satisfies Mode, rounds: 5 }, 2), far = game();
+    cleared.phase = 'cleared';
+    far.replica = true;
+    for (const s of [cleared, arena, far]) { use(s, 0); expect([s.players[0]!.abilities[0].xp, s.players[0]!.used]).toEqual([undefined, [0, 0, 0, 0]]); }
+    expect(standing(arena, gearAt(arena.players[0]!, 2))).toBe('open');
+  });
+
+  it('and the next level can be bought once that is enough, one at a time', () => {
+    for (const char of Object.keys(CHARACTERS) as CharacterId[]) for (const place of [2, 3] as const) {
+      const s = shop(game(char)), p = s.players[0]!, a = p.abilities[place - 2]!;
+      expect([standing(s, gearAt(p, place)), s.levelUp(0, place), a.tier], char).toEqual(['locked', false, 1]);
+      a.xp = LEARN.abilities[1]!;
+      p.money = levelPrice(s, gearAt(p, place));
+      expect([s.levelUp(0, place), a.tier, p.money, progress(a)], char).toEqual([true, 2, 0, 0]);
+      p.money = 1e6;
+      expect([standing(s, gearAt(p, place)), s.levelUp(0, place)], char).toEqual(['locked', false]);
+    }
   });
 });
 
@@ -196,10 +276,10 @@ describe('A new weapon', () => {
   it('takes the place of the old one, whose level and experience are gone', () => {
     const s = shop(game()), p = s.players[0]!;
     p.weapons = [{ id: 'pistol', tier: 3, xp: 80 }, { id: 'bat', tier: 1, xp: 5 }];
-    p.used = [0.4, 0.1];
+    p.used = [0.4, 0.1, 0.2, 0.3];
     p.offers = [{ kind: 'weapon', id: 'shotgun', tier: 2, rarity: 1, price: 5, sold: false }];
     expect(s.buy(0, 0, 0)).toBe(true);
-    expect([p.weapons, p.used]).toEqual([[{ id: 'shotgun', tier: 2 }, { id: 'bat', tier: 1, xp: 5 }], [0, 0.1]]);
+    expect([p.weapons, p.used]).toEqual([[{ id: 'shotgun', tier: 2 }, { id: 'bat', tier: 1, xp: 5 }], [0, 0.1, 0.2, 0.3]]);
   });
 });
 
@@ -207,7 +287,8 @@ describe('Experience and everybody else', () => {
   it('latecomers and runs from before there was any get what usual use would have brought', () => {
     const s = shop(game());
     s.wave = 9;
-    expect(s.addPlayer(1).weapons.map(xpOf)).toEqual([usualXp(9), usualXp(9)]);
+    const late = s.addPlayer(1);
+    expect([...late.weapons, ...late.abilities].map(xpOf)).toEqual(Array(4).fill(usualXp(9)));
     const data = JSON.parse(JSON.stringify(saveSim(s)));
     delete data.players[0].used;
     for (const w of data.players[0].weapons) delete w.xp;
@@ -220,12 +301,31 @@ describe('Experience and everybody else', () => {
     expect(p.offers.map((o) => [o.id, o.kind === 'weapon' && o.tier, o.locked])).toEqual([['shotgun', 1, true], ['vest', false, undefined]]);
   });
 
+  it('a run from before abilities had any keeps their levels, and the experience of its weapons', () => {
+    const s = shop(game());
+    s.wave = 9;
+    s.players[0]!.weapons[0].xp = 33;
+    const data = JSON.parse(JSON.stringify(saveSim(s)));
+    data.players[0].used = [0.2, 0.1];
+    data.players[0].abilities = [{ id: 'dash', tier: 5 }, { id: 'grenade', tier: 2 }];
+    const p = loadSim(data)!.players[0]!;
+    expect([p.used, p.weapons[0].xp]).toEqual([[0.2, 0.1, 0, 0], 33]);
+    expect(p.abilities).toEqual([{ id: 'dash', tier: 5, xp: usualXp(9) }, { id: 'grenade', tier: 2, xp: usualXp(9) }]);
+    expect(learntTier(p.abilities[1])).toBeGreaterThan(2);
+    for (const wrong of [-1, 1e9, 'x', null]) for (const what of ['weapons', 'abilities'] as const) {
+      const bad = JSON.parse(JSON.stringify(saveSim(s)));
+      bad.players[0][what][0].xp = wrong;
+      expect(loadSim(bad), `${what} ${wrong}`).toBeNull();
+    }
+  });
+
   it('is saved, and sent to the clients in whole points', () => {
     const s = game(), p = s.players[0]!;
     p.weapons[0].xp = 12.7;
-    p.used = [0.25, 0];
-    expect(loadSim(JSON.parse(JSON.stringify(saveSim(s))))!.players[0]).toMatchObject({ weapons: p.weapons, used: [0.25, 0] });
-    expect(slowState(p, false)).toMatchObject({ weapons: [{ id: p.weapons[0].id, tier: 1, xp: 12 }, p.weapons[1]], used: [0, 0] });
-    expect(slowState(p, true).used).toEqual([0.25, 0]);
+    p.abilities[1].xp = 3.4;
+    p.used = [0.25, 0, 0, 0.5];
+    expect(loadSim(JSON.parse(JSON.stringify(saveSim(s))))!.players[0]).toMatchObject({ weapons: p.weapons, abilities: p.abilities, used: [0.25, 0, 0, 0.5] });
+    expect(slowState(p, false)).toMatchObject({ weapons: [{ id: p.weapons[0].id, tier: 1, xp: 12 }, p.weapons[1]], abilities: [p.abilities[0], { ...p.abilities[1], xp: 3 }], used: [0, 0, 0, 0] });
+    expect(slowState(p, true).used).toEqual([0.25, 0, 0, 0.5]);
   });
 });

@@ -433,9 +433,12 @@ test('shop: the first tap shows, the second one or the button buys, scrolling bu
 
   // The gear: the first tap shows, the second one buys the level
   const own = page.locator('[data-gear="2"]'), tier = () => page.evaluate(() => (window as any).__ROTBOX__.sim.players[0].abilities[0].tier);
-  await own.tap();
+  // One that has not been used enough says so, also after the second tap
+  await own.tap(); await own.tap();
   await expect(own).toHaveClass(/cur/);
+  await measure(page, 'shop-learning');
   expect(await tier()).toBe(1);
+  await page.evaluate(() => { (window as any).__ROTBOX__.sim.players[0].abilities[0].xp = 30; });
   await page.locator('[data-details]').tap();
   await measure(page, 'shop-gear');
   await page.locator('[data-details]').tap();
@@ -530,7 +533,7 @@ test('a level-up is in nobody\'s way: not of the next tap, the menu or the back 
   await openShop(page);
   const stock = (tier: number) => page.evaluate((n) => {
     const p = (window as any).__ROTBOX__.sim.players[0];
-    p.abilities[1] = { id: 'turret', tier: n };
+    p.abilities[1] = { id: 'turret', tier: n, xp: 1e4 };
     p.money = 2000;
     p.offers = [{ kind: 'item', id: 'coffee', rarity: 0, price: 10, sold: false }];
   }, tier);

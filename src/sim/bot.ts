@@ -350,7 +350,8 @@ const USE: Record<AbilityId, (s: Scene) => boolean> = {
   inferno: (s) => s.crowd >= 3 || (s.boss && s.near < 200),
   // It costs health: worth it with a crowd, earlier when the health is missing
   bloodnova: (s) => s.crowd >= 4 || (s.crowd >= 3 && s.health < 0.65),
-  medpack: (s) => s.health < 0.55 || mates(s.sim, s.p).some((o) => o.hp < o.stats.maxHp * 0.6 && Math.hypot(o.x - s.p.x, o.y - s.p.y) < 160),
+  // It costs nothing and is ready again soon, so not only in need
+  medpack: (s) => s.health < PACK.worth || mates(s.sim, s.p).some((o) => o.hp < o.stats.maxHp * PACK.worth && Math.hypot(o.x - s.p.x, o.y - s.p.y) < 160),
   adrenaline: heated,
 };
 
@@ -844,7 +845,7 @@ class SkillBot implements Bot {
     const leader = p.team || p.cpu === null ? null : closest(sim.players.filter((o) => o !== p && o.alive && !o.team && !o.cpu), p, 1e9);
     // A first aid pack for the hurt, and whoever a medic can bring back
     // A tent takes its time, so they stay in it until they are well
-    const share = p.hp / p.stats.maxHp, aid = share < PACK.full ? closest(sim.zones.filter((z) => ((z.kind === 'medpack' && share < 0.7) || z.kind === 'tent') && sim.players[z.owner]!.team === p.team), p, 400) : null;
+    const share = p.hp / p.stats.maxHp, aid = share < PACK.full ? closest(sim.zones.filter((z) => ((z.kind === 'medpack' && share < PACK.worth) || z.kind === 'tent') && sim.players[z.owner]!.team === p.team), p, 400) : null;
     const down = rescuer(p) && p.mendCd < 3 ? closest(fallen(sim, p).filter((o) => dares(sim, p, o)), p, 1e9) : null;
     const gates = sim.units.filter((u) => opens(sim, u, p));
     const { arena } = sim, weave = arena && goal?.player ? this.weave(sim) : 0;

@@ -95,11 +95,11 @@ export const statistics = (p: Player): Statistics => ({ last: roundTally(p.last)
 
 /** Player data that changes rarely. Sent as JSON only when it differs from the last version. */
 export type SlowState = Pick<Player, 'char' | 'weapons' | 'used' | 'aside' | 'abilities' | 'stats' | 'items' | 'fresh' | 'grown' | 'offers' | 'rerolls' | 'medkits' | 'ready' | 'kills' | 'damage' | 'cpu'> & Partial<Statistics>;
-/** Experience in whole numbers: it grows with every hit, and what is needed for a level is a whole number as well */
-const learnt = (all: Player['weapons']) => all.map((w) => (w.xp === undefined ? w : { ...w, xp: Math.floor(w.xp) })) as Player['weapons'];
+/** Experience in whole numbers: it grows with every hit and every use, and what is needed for a level is a whole number as well */
+const learnt = <T extends Player['weapons'] | Player['abilities']>(all: T) => all.map((w) => (w.xp === undefined ? w : { ...w, xp: Math.floor(w.xp) })) as T;
 export function slowState(p: Player, withScore: boolean): SlowState {
   return {
-    char: p.char, weapons: learnt(p.weapons), used: withScore ? p.used : [0, 0], aside: p.aside && { ...p.aside, weapons: learnt(p.aside.weapons) }, abilities: p.abilities, stats: p.stats, items: p.items, fresh: p.fresh, grown: p.grown, offers: p.offers, rerolls: p.rerolls, medkits: p.medkits, ready: p.ready, cpu: p.cpu,
+    char: p.char, weapons: learnt(p.weapons), used: withScore ? p.used : [0, 0, 0, 0], aside: p.aside && { ...p.aside, weapons: learnt(p.aside.weapons) }, abilities: learnt(p.abilities), stats: p.stats, items: p.items, fresh: p.fresh, grown: p.grown, offers: p.offers, rerolls: p.rerolls, medkits: p.medkits, ready: p.ready, cpu: p.cpu,
     kills: withScore ? p.kills : 0, damage: withScore ? Math.round(p.damage) : 0,
   };
 }

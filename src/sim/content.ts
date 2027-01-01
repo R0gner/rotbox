@@ -408,11 +408,13 @@ export const stockOf = (id: AbilityId, tier: number) => (id === 'wall' ? Math.ro
 export const UPGRADE = [1.15, 1.5, 1.85];
 export const upgradePrice = (tier: number) => nth(UPGRADE, tier);
 /**
- * Experience of weapons, see learning.ts. wave: what one brings at most, base + perWave * w. enough: the share of what falls to one player
- * that has to be done with a weapon for that. needs: experience for the levels I to IV, counted from the first wave on. usual: share of all
- * that usual use brings. block: what a hit that a shield has stopped counts for, as a share of the wave, and as much again for the damage of a bite.
+ * Experience of weapons and abilities, see learning.ts. wave: what one brings at most, base + perWave * w. enough: the share that is needed for
+ * that, for a weapon of what falls to one player, for an ability of the wave, which it has to spend recharging. needs: experience for the levels
+ * I to IV of a weapon, abilities: for I to V of an ability, both counted from the first wave on. More lies between two of them than a wave
+ * brings, so nobody gets two levels out of one. usual: share of all that usual use brings. block: what a hit that a shield has stopped counts
+ * for, as a share of the wave, and as much again for the damage of a bite.
  */
-export const LEARN = { wave: { base: 10, perWave: 0.15 }, enough: 0.3, needs: [0, 24, 68, 135], usual: 0.9, block: 0.05, bite: 5 };
+export const LEARN = { wave: { base: 10, perWave: 0.15 }, enough: 0.3, needs: [0, 24, 68, 135], abilities: [0, 19, 50, 90, 140], usual: 0.9, block: 0.05, bite: 5 };
 /** Experience in a wave for all of the work of one player */
 export const learnPay = (w: number) => LEARN.wave.base + LEARN.wave.perWave * w;
 /** After which waves new weapons come at the levels I, II and III, and what they cost then compared with the price in WEAPONS */
@@ -422,7 +424,7 @@ export const ARRIVAL = { from: [0, 7, 13], price: [1, 1.35, 1.75] };
  * fixed: so many coins instead, the same for every ability and in every wave. The last two levels are dear at first and come closer
  * with every wave, so there is something left to save for. The arena is short and only knows shares.
  */
-export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], fixed: [0, 0, 50, 175] };
+export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], fixed: [0, 0, 75, 240] };
 /** What the next level of an ability costs in this wave */
 export const abilityLevelPrice = (id: AbilityId, tier: number, w: number, arena: boolean): number =>
   (!arena && nth(LEVELS.fixed, tier)) || ABILITIES[id].price * priceScale(w) * nth(LEVELS.share, tier);
@@ -1048,8 +1050,8 @@ export type CharacterId = keyof typeof CHARACTERS;
 /** Share of the maximum health that the first aid kit of the shop restores for this character */
 export const medkitShare = (char: CharacterId): number => MEDKIT_HEAL * ((CHARACTERS[char] as CharacterDef).medkit ?? 1);
 
-/** First aid packs land this far in front. self: share that whoever dropped it gets. full: with more of their health than this, nobody picks one up. */
-export const PACK = { throw: 60, self: 0.5, full: 0.95 };
+/** First aid packs land this far in front. self: share that whoever dropped it gets. full: with more of their health than this, nobody picks one up. worth: with less, computer players use one, which costs nothing and is ready again soon. */
+export const PACK = { throw: 60, self: 0.5, full: 0.95, worth: 0.88 };
 /** From level II on it finds whoever needs it, so none is wasted any more and there is less in it. The tent of level V is shared by everybody in it. */
 export const packShare = (tier: number): number => nth([1, 0.9, 0.75, 0.55, 1], tier);
 /**
