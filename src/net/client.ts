@@ -557,6 +557,7 @@ export class NetGame {
     // It changes while the shop opens, and a page that was away may have missed that
     if (!sameField(sim.map.field, s.field)) { sim.map.lay(s.field); this.pending = []; }
     sim.map.setTipped(s.tipped);
+    sim.rail = s.rail;
     sim.phase = s.phase;
     sim.claim = s.claim;
     sim.wave = s.wave;

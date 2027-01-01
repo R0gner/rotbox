@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { decodeCheckpoint, encodeCheckpoint } from '../../src/net/checkpoint';
 import { Bots } from '../../src/sim/bot';
-import { UNITS, ZOMBIES, hopping, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER, WADE, type CharacterId } from '../../src/sim/content';
+import { UNITS, ZOMBIES, hopping, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER, TRAIN, WADE, Z_BOSS, type CharacterId } from '../../src/sim/content';
 import { THEME_IDS, buildField, themeAt } from '../../src/sim/fields';
-import { FORD, WATER } from '../../src/sim/fields/types';
+import { trainAt } from '../../src/sim/fields/trains';
+import { DECK, FORD, WATER } from '../../src/sim/fields/types';
 import { inspect, isGood, narrow } from '../../src/sim/fields/check';
 import { startOf } from '../../src/sim/fields/move';
 import { COLS, GameMap, LOW, MOST_TIPS, ROWS, TALL, TILE } from '../../src/sim/map';
@@ -63,6 +64,7 @@ it('the field of a seed is the one it has always been', () => {
       "graveyard 99 -1132142614 1147975134 47317191",
       "supermarket 30 734212303 768236928 9641",
       "forest 171 1456990577 1425651002 9641",
+      "underground 54 487740773 -215437945 9641",
     ]
   `);
 });
@@ -267,8 +269,65 @@ describe('The creek', () => {
     expect(zombie(spot)).toBeGreaterThan(0);
   });
   it('is nowhere else, and there is a ford near everybody', () => {
-    for (const theme of THEME_IDS) expect(buildField({ theme, seed: 5 }).wet.some(Boolean)).toBe(theme === 'forest');
+    for (const theme of THEME_IDS) expect(buildField({ theme, seed: 5 }).wet.includes(WATER)).toBe(theme === 'forest');
     for (let seed = 0; seed < 100; seed++) { const { wet } = buildField({ theme: 'forest', seed }); expect(new Set(Array.from({ length: ROWS }, (_, r) => r).filter((r) => wet.subarray(r * COLS, (r + 1) * COLS).includes(FORD))).size).toBe(9); }
+  });
+});
+
+describe('A train', () => {
+  const station = (): Sim => { const s = new Sim(3, 1, { theme: 'underground', fields: 'same' }); s.toSpawn = 0; s.barrels = []; s.arrivals = []; s.zn = 0; return s; };
+  /** A wave that goes on, with one zombie far away from the tracks */
+  const keep = (s: Sim): void => { s.spawnZombie(0, 1200, 60, 0); s.zstun[0] = 999; };
+  it('is announced in time, passes, and takes along whoever is there, a boss only a little of its health', () => {
+    const s = station(), p = s.players[0]!;
+    keep(s);
+    s.rail = TRAIN.first;
+    const t = trainAt(s.map, s.rail)!, y = (t.top + t.bottom) / 2;
+    expect([t.wait, s.map.tracks.length]).toEqual([TRAIN.warn, 2]);
+    const c = Array.from({ length: COLS }, (_, i) => i).find((i) => s.map.wet[Math.floor(y / TILE) * COLS + i] === DECK && i > 12)!, x = (c + 1) * TILE;
+    s.spawnZombie(0, x, y, 0); s.spawnZombie(Z_BOSS, x + 60, y, 0); s.spawnZombie(0, x, t.bottom + 90, 0);
+    for (const i of [1, 2, 3]) s.zstun[i] = 999;
+    const [zombie, boss, beside] = [1, 2, 3].map((i) => s.zid[i]!), hp = (id: number): number => { const i = s.zid.indexOf(id); return i >= 0 && i < s.zn ? s.zhp[i]! / s.zmax[i]! : 0; };
+    Object.assign(p, { x, y, px: x, py: y });
+    const full = p.hp, seen: string[] = [];
+    for (let n = 0; n < (TRAIN.warn - 0.1) * 60; n++) { s.step([]); Object.assign(p, { x, y }); p.invuln = 0; p.hp = full; }
+    expect([hp(zombie!), hp(boss!), hp(beside!)]).toEqual([1, 1, 1]);
+    s.events = [];
+    for (let n = 0; n < 60 * 5; n++) { s.step([]); seen.push(...s.events.flatMap((e) => (e.t === 'train' ? [e.what] : []))); s.events = []; }
+    expect([hp(zombie!), hp(beside!), seen]).toEqual([0, 1, ['passes']]);
+    expect(hp(boss!)).toBeCloseTo(1 - TRAIN.boss, 1);
+    // Once, and not again by the rest of it
+    expect(p.hp / p.stats.maxHp).toBeCloseTo(1 - TRAIN.player, 1);
+  });
+  it('comes on both tracks in turn, on no other field, and is the same after loading and for everybody online', () => {
+    const s = station(), tops = new Set<number>();
+    for (let rail = 0; rail < 200; rail += 0.5) { const t = trainAt(s.map, rail); if (t) tops.add(t.top); }
+    expect(tops.size).toBe(2);
+    for (const theme of THEME_IDS) if (theme !== 'underground') expect(trainAt(new GameMap({ theme, seed: 3 }), 20)).toBeNull();
+    keep(s); for (let n = 0; n < 100; n++) s.step([]);
+    const saved = JSON.parse(JSON.stringify(saveSim(s)));
+    expect(loadSim(saved)!.rail).toBe(s.rail);
+    for (const rail of [-1, 'x', 1e9]) expect(loadSim({ ...saved, rail }), String(rail)).toBeNull();
+    const w = new World(40, 5), a = w.client();
+    a.net.create(1); w.run(0.3); a.net.send({ t: 'start' }); w.run(1);
+    const o = w.room.sim!; o.god = true; o.map.lay({ theme: 'underground', seed: 3 }); w.run(1);
+    expect(o.rail).toBeGreaterThan(0.5);
+    expect(Math.abs(a.net.sim!.rail - o.rail)).toBeLessThan(0.2);
+  });
+  it('hardly ever hits a computer player', () => {
+    const s = new Sim(5, 4, { theme: 'underground', fields: 'same' }), bots = new Bots(5);
+    for (const p of s.players) p.cpu = 'normal';
+    s.god = true;
+    let there = 0, trains = 0;
+    for (let n = 0; n < 60 * 150; n++) {
+      s.toSpawn = Math.max(s.toSpawn, 5); s.step(bots.drive(s, []));
+      for (const e of s.events) if (e.t === 'train' && e.what === 'passes') trains++;
+      s.events = [];
+      const t = trainAt(s.map, s.rail);
+      if (t && !t.wait) for (const p of s.players) if (p.y > t.top && p.y < t.bottom && Math.abs(p.x - t.front) < TRAIN.speed / 120) there++;
+    }
+    expect(trains).toBeGreaterThan(4);
+    expect(there / (trains * 4)).toBeLessThan(0.15);
   });
 });
 

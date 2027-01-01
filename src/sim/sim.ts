@@ -6,6 +6,7 @@ import { Rng } from './rng';
 import { themeAt, type FieldChoice, type ThemeChoice, type ThemeId } from './fields';
 import { moveOn, startOf } from './fields/move';
 import { topple } from './fields/shelves';
+import { stepTrains } from './fields/trains';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   PLAIN, RULES, TRICKS, early, elitesOf, type Difficulty, type Rules, byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
@@ -281,6 +282,8 @@ export type GameEvent =
   | { t: 'dealt'; player: number; x: number; y: number; dmg: number; how: HitKind }
   | { t: 'kill'; id?: number; x: number; y: number; a: number; type: number; force: number }
   | { t: 'explosion'; x: number; y: number; r: number; acid: boolean }
+  /** A train is announced, and comes in */
+  | { t: 'train'; what: 'comes' | 'passes'; x: number; y: number }
   /** A shelf falls over. n: which one of GameMap.tips, x and y: its middle */
   | { t: 'topple'; n: number; x: number; y: number }
   | { t: 'spark'; x: number; y: number; a: number }
@@ -504,6 +507,8 @@ export class Sim {
   zones: Zone[] = [];
   /** What a Gravedigger has thrown and what is still in the air */
   clods: Clod[] = [];
+  /** Seconds since the wave has begun, on a field with tracks: where the trains are, see fields/trains.ts */
+  rail = 0;
   /** How everybody walks, as long as there is a Gravedigger */
   trails: Trail[] = [];
   /** Where zombies died a moment ago, see corpses.ts. On clients only what their own players could raise. */
@@ -647,6 +652,7 @@ export class Sim {
     this.map.setBlocked(walls(this.units));
     // Whatever fell over stands again
     this.map.setTipped(0);
+    this.rail = 0;
     for (const p of this.players) {
       p.ready = false;
       // What stood on the last field can be placed at once: a wait below zero is uses on top, see moveOn()
@@ -725,6 +731,7 @@ export class Sim {
     stepUnits(this);
     this.stepFuses();
     stepClods(this);
+    stepTrains(this);
     stepCoins(this);
     for (const p of this.players) if (p.hp < p.stats.maxHp * STEADY) p.round.weak = 1;
     this.removeDead();

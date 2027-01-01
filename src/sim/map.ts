@@ -31,6 +31,8 @@ export class GameMap {
   readonly lamps: Lamp[] = [];
   /** Where some of a wave come out of the ground, if the theme has such places */
   readonly exits: Lamp[] = [];
+  /** The upper row of every track, see fields/trains.ts */
+  readonly tracks: number[] = [];
   /** Water on the ground, see Site.wet. Nobody asks for it where there is none. */
   readonly wet = new Uint8Array(COLS * ROWS);
   private creek = false;
@@ -63,9 +65,10 @@ export class GameMap {
     this.field = { ...field };
     this.restState = site.rng.state;
   }
-  private take({ solid, wet, props, lamps, exits }: Site): void {
+  private take({ solid, wet, tracks, props, lamps, exits }: Site): void {
     this.solid.set(solid);
     this.wet.set(wet);
+    this.tracks.splice(0, Infinity, ...tracks);
     this.creek = wet.includes(WATER);
     this.props.splice(0, Infinity, ...props);
     this.lamps.splice(0, Infinity, ...lamps);
