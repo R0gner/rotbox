@@ -2,7 +2,9 @@
 #
 # Start it on GitHub under Actions > Release > "Run workflow", or with `npm run release`.
 #
-# 1. All tests have to be green for this commit. They are not repeated if they already are, see test.yml.
+# 1. All tests have to be green for this commit, see test.yml. They run with every merge and are not repeated here. While they are still
+#    running, or if one has failed, this stops at once: `npm run release` waits for them and starts it then. Only if they have not
+#    run to the end, because somebody has cancelled them, they run here.
 # 2. It is built and goes online as soon as nobody is playing online, see publish.yml. The run waits for that, up to 5 hours.
 # 3. Once it is online, the commit gets its tag and a release on GitHub with the pull requests since the last one.
 #
@@ -35,7 +37,7 @@ jobs:
     name: Number and test results
     if: github.ref == 'refs/heads/main' && contains(fromJSON('["R0gner", "BelixRogner", "ounio"]'), github.triggering_actor)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     permissions:
       actions: read
       contents: read
@@ -56,19 +58,24 @@ jobs:
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
         env:
           STEP: ${{ inputs.step }}
-      # The run of the merge may still be going
+      # Nothing waits here on a machine, and nothing is played twice: `npm run release` starts this once the tests are through
       - id: tests
         run: |
-          tested=false
-          for i in $(seq 1 60); do
-            runs=$(gh api "repos/$GH_REPO/actions/workflows/test.yml/runs?head_sha=$GITHUB_SHA&branch=main&per_page=20" --jq '.workflow_runs[] | .status + " " + (.conclusion // "")')
-            if grep -q '^completed success' <<< "$runs"; then tested=true; break; fi
-            if ! grep -qv '^completed' <<< "$runs" || [ -z "$runs" ]; then break; fi
-            echo "The tests of this commit are still running ..."
-            sleep 15
-          done
-          echo "tested=$tested" | tee -a "$GITHUB_OUTPUT"
+          # It has been online already, and a way back must always be open
+          if grep -qxF "$VERSION $GITHUB_SHA" tags; then echo "tested=true" | tee -a "$GITHUB_OUTPUT"; exit 0; fi
+          gh api "repos/$GH_REPO/actions/workflows/test.yml/runs?head_sha=$GITHUB_SHA&branch=main&per_page=20" --jq '.workflow_runs[] | "\(.status) \(.conclusion // "-") \(.html_url)"' > runs
+          read -r state run <<< "$(node scripts/tested.mjs < runs)"
+          case "$state" in
+            green) echo "tested=true" | tee -a "$GITHUB_OUTPUT" ;;
+            none) echo "tested=false" | tee -a "$GITHUB_OUTPUT" ;;
+            running) echo "::error::Not released, the tests of this commit are still running: $run. Start the release again once they are green, or use npm run release, which waits for them."; exit 1 ;;
+            red) echo "::error::Not released, the tests of this commit are not green: $run. If one has failed by chance, choose \"Re-run failed jobs\" there and start the release again after that."; exit 1 ;;
+            *) echo "::error::Not released, nobody knows whether this commit is tested"; exit 1 ;;
+          esac
+        env:
+          VERSION: ${{ steps.number.outputs.version }}
 
+  # Only if nobody has tested this commit
   tests:
     name: Tests
     needs: plan
