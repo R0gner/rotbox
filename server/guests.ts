@@ -1,4 +1,4 @@
-/** Who belongs to a visit from the lobby of Couchgames, see "A visit" and `start` in docs/platform.md of R0gner/couchgames. No network in here. */
+/** Who belongs to a visit from the lobby of Couchgames, see "A visit" and `start` in docs/platform.md of couchgames-gg/couchgames. No network in here. */
 import type { ErrorCode, Guest, GuestList, Visit } from '../src/net/protocol';
 
 /** So many different people in one visit. Their keys count for as long as the room is there. */

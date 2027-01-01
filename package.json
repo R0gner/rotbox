@@ -24,7 +24,7 @@
     "release": "bash scripts/release.sh"
   },
   "dependencies": {
-    "couchgames-sdk": "https://github.com/R0gner/couchgames/releases/download/sdk-v1.0.0-beta.14/couchgames-sdk-1.0.0-beta.14.tgz",
+    "couchgames-sdk": "https://github.com/couchgames-gg/couchgames/releases/download/sdk-v1.0.0-beta.14/couchgames-sdk-1.0.0-beta.14.tgz",
     "pixi.js": "^8.23.0",
     "ws": "^8.23.3"
   },
@@ -32,7 +32,7 @@
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
-    "couchgames-check": "https://github.com/R0gner/couchgames/releases/download/sdk-v1.0.0-beta.20/couchgames-sdk-1.0.0-beta.20.tgz",
+    "couchgames-check": "https://github.com/couchgames-gg/couchgames/releases/download/sdk-v1.0.0-beta.20/couchgames-sdk-1.0.0-beta.20.tgz",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
