@@ -74,14 +74,14 @@ function comesBack(sim: Sim, { of, tier, kind, by, dmg }: Due): void {
   const p = sim.players[by]!, w = p.weapons[p.active];
   if (!(kind & BACK) || !p.alive || w.id !== of) return;
   const s: Strike = { sim, p, slot: p.active, id: w.id, tier, def: { ...weaponOf(w) }, boost: 1, power: 1, mode: kind & ~BACK, left: 0 };
-  const rules = rulesOf(w.id, tier), cold: number[] = [], calm = sim.players.filter((o) => o.burn <= 0);
+  const rules = rulesOf(w.id, tier), fires = new Map<number, number>(), burns = sim.players.map((o) => o.burn);
   rules.shape?.(s);
-  const hits = sim.sweep(p, s.def, dmg, (s.def.knock * (1 + p.stats.knock / 100)) / 2, SOURCE[w.id], rules.cools ? (z) => { if (sim.zburn[z]! <= 0) cold.push(z); return 1; } : undefined);
+  const hits = sim.sweep(p, s.def, dmg, (s.def.knock * (1 + p.stats.knock / 100)) / 2, SOURCE[w.id], rules.cools ? (z) => { fires.set(z, sim.zburn[z]!); return 1; } : undefined);
   if (hits) show(sim, of, tier, BACK, { x: p.x, y: p.y, a: p.face, n: s.mode, player: p.id });
   if (!rules.cools) return;
-  // What the first hit has blown out stays out until the next strike
-  for (const z of cold) sim.zburn[z] = 0;
-  for (const o of calm) o.burn = 0;
+  // What the first hit has blown out stays out, and what it has lit burns no longer than it would have
+  for (const [z, left] of fires) sim.zburn[z] = left;
+  sim.players.forEach((o, n) => { o.burn = burns[n]!; });
 }
 /** On the other pages: blood where it hits again. Whether it hurt is up to the server. */
 function shownAgain(sim: Sim, e: FormEvent): void {

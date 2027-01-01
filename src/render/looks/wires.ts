@@ -60,9 +60,8 @@ export const bare = (id: WeaponId, hands: readonly Hand[]): Record<string, [numb
  */
 export interface Lash { strands: readonly (readonly [behind: number, width: number])[]; lag: number; marks: (r: Renderer, x: number, y: number, marks: readonly { x: number; y: number }[]) => void }
 const POINTS = 16, OUT = 0.022, IN = 0.07;
-const ease = (s: number): number => s * s * (3 - 2 * s);
-/** Where the wire points at a moment of its strike, from 1 on the right side of the funnel to -1 on the left one and back. once: how long one way takes. Almost at the same speed all the way, only the turn is round */
-export const swept = (t: number, once: number): number => { const s = Math.min(1, Math.max(0, t / once)), b = Math.min(1, Math.max(0, t / once - 1)), go = (k: number) => 0.6 * k + 0.4 * ease(k); return 1 - 2 * go(s) + 2 * go(b); };
+/** Where the wire points at a moment of its strike, from 1 on the right side of the funnel to -1 on the left one and back. once: how long one way takes. It slows down where it turns: a corner there would be one in the thread as well. */
+export const swept = (t: number, once: number): number => { const way = Math.min(2, Math.max(0, t / once)); return 1 - 2 * Math.sin((way * Math.PI) / 2); };
 /** The strike that runs, and where it was in the last picture */
 interface Shown { t: number; was: number; round: boolean }
 const shown = new WeakMap<PlayerView, Shown>();
@@ -106,8 +105,8 @@ export function crack(r: Renderer, sim: Sim, p: Player, v: PlayerView, x: number
   for (let n = 0; n <= pieces; n++) { const a = p.face + half * ((2 * n) / pieces - 1), far = clear(sim, x, y, a, reach); rim.push(x + Math.cos(a) * far, y + Math.sin(a) * far); }
   stroke(r, rim, 0.8, 0.34 * dim);
   const spin = (when: number, width: number, alpha: number) => {
-    const long = Math.min(1, when / OUT) * (when > all + lag ? dim : 1), far = clear(sim, x, y, at(1, when), reach) * long, points = [hand.x, hand.y];
-    for (let n = 1; n <= POINTS; n++) { const k = n / POINTS, a = at(k, when), d = k * far, near = Math.max(0, 1 - k * 2.5); points.push(x + Math.cos(a) * d + (hand.x - x) * near, y + Math.sin(a) * d + (hand.y - y) * near); }
+    const long = Math.min(1, when / OUT) * (when > all + lag ? dim : 1), far = clear(sim, x, y, at(1, when), reach) * long, points = [hand.x, hand.y], many = w.round ? POINTS * 2 : POINTS;
+    for (let n = 1; n <= many; n++) { const k = n / many, a = at(k, when), d = k * far, near = Math.max(0, 1 - k * 2.5); points.push(x + Math.cos(a) * d + (hand.x - x) * near, y + Math.sin(a) * d + (hand.y - y) * near); }
     stroke(r, points, width, alpha);
   };
   for (const [behind, width] of strands) {

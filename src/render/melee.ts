@@ -143,7 +143,7 @@ const CHICKEN = pose({ x: 13, y: 5, a: -1.3, len: 0.95, lift: 0.3, twist: -0.1, 
 
 /** The wires are part of the right arm: it hangs at the side, is held out ready, or is so heavy that it is carried low in front. What is seen of a strike is drawn by looks/wires.ts. */
 const MONOWIRE = pose({ x: 15, y: 18, a: 0.3, twist: 0.2, side: 1, free: 1, fx: 15, fy: -10 });
-const TWINWIRE = pose({ x: 20, y: 13, a: -0.55, lift: 0.1, twist: 0.1, lean: 1, free: 1, fx: 13, fy: -14 });
+const TWINWIRE = pose({ x: 20, y: 13, a: -0.1, lift: 0.1, twist: 0.1, lean: 1, free: 1, fx: 13, fy: -14 });
 const LONGWIRE = pose({ x: 14, y: 20, a: 0.45, twist: 0.35, lean: -1, free: 1, fx: 17, fy: -4 });
 /** A hand that is part of the arm, so there is no other one in that place */
 export const grown = (id: WeaponId | null): boolean => id === 'claws' || (!!id && WEAPONS[id].cat === 'wire');

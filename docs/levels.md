@@ -248,7 +248,7 @@ How far a wire reaches in somebody's hands is `reachOf()` in `src/sim/levels/wir
 | II B | Deadline | Every strike leaves a curved line 72 % of the way out for 1 s: whoever steps over it burns | a bright diamond on the back of the hand; a thin glowing line on the ground | the line hisses |
 | III | Merry-Go-Round | Every third strike goes all the way around, there and back | an arrow around the wrist; the thread runs in a full circle, sparks at the wrist when it is ready | deeper, with more air in it |
 | III B | House Arrest | Ties the legs of everybody it hits for 0.7 s, then nobody can tie them for 2.4 s | a cuff at the wrist; two loops around whoever is held | wire being wound up, a click |
-| IV | **Burnout** | Whoever burns already takes 35 % of what is left of it at once, and is out. The way back lights nobody it has blown out, the next strike does | red and gold; a burst, flames and then only smoke | a dull bang |
+| IV | **Burnout** | Whoever burns already takes 35 % of what is left of it at once, and is out. The way back leaves every fire as it is, the next strike lights them again | red and gold; a burst, flames and then only smoke | a dull bang |
 
 Arena: a line, the tip and the full circle do what they always do, fire is weaker there anyway. House Arrest holds for 0.4 s within the limits of `daze()`, Burnout takes 40 %.
 

@@ -3,6 +3,7 @@ import type { Thing } from 'couchgames-check/check';
 import type { Container, Sprite, Texture } from 'pixi.js';
 import type { Batch, PlayerView, Renderer } from '../../src/render/renderer';
 import { S } from '../../src/render/draw';
+import { grown } from '../../src/render/melee';
 import { Z_EGG, isBoss, unit } from '../../src/sim/content';
 import type { Sim } from '../../src/sim/sim';
 import type { Unit } from '../../src/sim/units';
@@ -170,9 +171,9 @@ export class Lens {
       part('head', 'limb', v.head);
       part('weapon', 'weapon', v.weapon);
       part('second weapon', 'weapon', v.off);
-      // Claws are worn over the hands, which are still there and move below them
+      // Claws are worn over the hands, which are still there and move below them. The hand of a wire takes the place of the right one.
       const claws = v.motion.weapon === 'claws';
-      part('right hand', 'limb', v.arms[0][2], claws || v.arms[0][2].visible);
+      part('right hand', 'limb', v.arms[0][2], grown(v.motion.weapon) || v.arms[0][2].visible);
       part('left hand', 'limb', v.arms[1][2], claws || v.arms[1][2].visible);
     });
   }

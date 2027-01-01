@@ -137,7 +137,7 @@ export interface PlayerView {
   /** Where the hands are: right x, right y, left x, left y. looks/ may change it, the arms follow. */
   hands: [number, number, number, number];
   /** What they held in the last picture, other: not what is in their hands now, and where the hands were, how far that is from where they belong, and how long they still take to get there */
-  grip: { of: WeaponId | 'other' | null; at: number[]; gap: number[]; left: number; takes: number };
+  grip: { of: WeaponId | 'other' | null; at: number[]; gap: number[]; left: number; takes: number; flesh: number };
   /** Where they look in this picture, see looks() */
   face: number;
   walk: number; lastWeapon: WeaponId | ''; lastTier: number; gear: Sprite[]; note: BitmapText; char: CharacterId; tag: BitmapText | null;
@@ -389,7 +389,7 @@ export class Renderer {
       }
       const v: PlayerView = {
         root, feet, weapon: wp, extra, off, arms, hands: [0, 0, 0, 0], body, head, face: p.face, walk: 0, lastWeapon: '', lastTier: 0, gear: [], note, char: p.char, tag,
-        motion: createMotion(), over: false, grip: { of: null, at: [0, 0, 0, 0], gap: [0, 0, 0, 0], left: 0, takes: CHANGE }, kick: [0, 0], spread: 0, whirl: 0, storms: false, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
+        motion: createMotion(), over: false, grip: { of: null, at: [0, 0, 0, 0], gap: [0, 0, 0, 0], left: 0, takes: CHANGE, flesh: 1 }, kick: [0, 0], spread: 0, whirl: 0, storms: false, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
       };
       this.layers(v);
       this.views.push(v);
@@ -719,8 +719,10 @@ export class Renderer {
     v.weapon.zIndex = own && !v.over ? LAYER.claws : v.over ? LAYER.weaponOver : LAYER.weapon;
     v.extra.zIndex = claws ? LAYER.claws : id && hasHead(id) && v.over ? LAYER.extraOver : LAYER.extra;
     for (const [, fore, hand] of v.arms) { fore.zIndex = v.over ? LAYER.foreOver : LAYER.fore; hand.zIndex = v.over ? LAYER.handOver : LAYER.hand; hand.visible = !claws; }
-    // The other hand is as it always is
-    if (own) v.arms[0][2].visible = false;
+    // The other hand is as it always is. This one is gone once the one of metal is on, see regrip()
+    const hand = v.arms[0][2];
+    hand.alpha = v.grip.flesh;
+    if (own && !v.grip.flesh) hand.visible = false;
   }
 
   /** Brings weapon, body and feet into the pose of the animation and finds the place of the hands. stride: how far the walking feet are apart */
@@ -756,10 +758,12 @@ export class Renderer {
     if (grip.of !== id) {
       grip.takes = isMelee(id) ? CHAIN : CHANGE;
       grip.left = grip.of ? grip.takes : 0;
+      if (!grip.of) grip.flesh = grown(id) ? 0 : 1;
       for (let n = 0; n < 4; n++) grip.gap[n] = grip.at[n]! - h[n]!;
       grip.of = id;
     }
     grip.left = Math.max(0, grip.left - dt);
+    grip.flesh = Math.min(1, Math.max(0, grip.flesh + (grown(id) ? -dt : dt) / CHANGE));
     const k = grip.left / grip.takes, w = k * k * (3 - 2 * k);
     for (let n = 0; n < 4; n++) grip.at[n] = h[n]! += grip.gap[n]! * w;
   }

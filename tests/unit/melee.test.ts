@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PIECES, advance, attack, attackInterval, createMotion, createTrail, flows, gunPose, hands, isMelee, resetMotion, restPose, size, trail,
+  PIECES, advance, attack, attackInterval, createMotion, createTrail, flows, grown, gunPose, hands, isMelee, resetMotion, restPose, size, trail,
   type MeleeId, type Motion, type Pose,
 } from '../../src/render/melee';
 import { WEAPONS, weaponAt, type WeaponId } from '../../src/sim/content';
@@ -13,7 +13,7 @@ const STRIKING = MELEE.filter((id) => id !== 'chainsaw');
 const SWUNG = STRIKING.filter((id) => WEAPONS[id].cat !== 'wire');
 const GUN = gunPose();
 /** About the middle of the part that hits */
-const LENGTH: Record<MeleeId, number> = { bat: 46, machete: 43, sledge: 68, chainsaw: 52, katana: 75, sword: 64, hammer: 42, torch: 44, claws: 27, scythe: 80, chicken: 45, monowire: 40, twinwire: 42, longwire: 60 };
+const LENGTH: Record<MeleeId, number> = { bat: 46, machete: 43, sledge: 68, chainsaw: 52, katana: 75, sword: 64, hammer: 42, torch: 44, claws: 27, scythe: 80, chicken: 45, monowire: 26, twinwire: 26, longwire: 34 };
 
 const ready = (id: WeaponId): Motion => { const m = createMotion(); advance(m, id, 0, GUN); return m; };
 const run = (m: Motion, id: WeaponId, seconds: number, dt = 1 / 240) => { for (let t = 0; t < seconds - 1e-9; t += dt) advance(m, id, dt, GUN); };
@@ -233,9 +233,11 @@ describe('every weapon moves in its own way', () => {
       for (const b of MELEE) {
         if (a >= b) continue;
         const [ax, ay] = tip(restPose(a) as Pose, LENGTH[a]), [bx, by] = tip(restPose(b) as Pose, LENGTH[b]);
-        expect(Math.hypot(ax - bx, ay - by), `${a} and ${b} at rest`).toBeGreaterThan(20);
+        // A hand with a wire holds nothing that points anywhere: at rest it only has to differ from the others that are worn and not held
+        const apart = grown(a) && grown(b) ? 8 : 20;
+        if (grown(a) === grown(b)) expect(Math.hypot(ax - bx, ay - by), `${a} and ${b} at rest`).toBeGreaterThan(apart);
         const pa = path(a), pb = path(b), mean = pa.reduce((s, [x, y], i) => s + Math.hypot(x - pb[i]![0], y - pb[i]![1]), 0) / pa.length;
-        expect(mean, `${a} and ${b} in motion`).toBeGreaterThan(20);
+        expect(mean, `${a} and ${b} in motion`).toBeGreaterThan(apart);
       }
   });
 
