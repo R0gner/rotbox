@@ -179,7 +179,9 @@ test('a real controller and a phone as a controller: pushing the right stick of 
   await expect(game.locator('#setup .guide')).toContainText('Info');
   await expect(game.locator('#slots .sure').nth(1)).toHaveText(/OK\s*Bereit/);
   await press(at, 'Ben', 'a');
-  await expect(game.locator('#setupList .cur')).toHaveText('Wartet auf Cem');
+  // Ben leads, so they could go ahead
+  await expect(game.locator('#setupNote')).toHaveText('Wartet auf Cem');
+  await expect(game.locator('#setupList .cur')).toHaveText(/^Ohne Warten starten/);
   await press(at, 'Cem', 'a');
   await expect(game.locator('#slots .ready')).toHaveCount(2);
   await expect(game.locator('#setupList .cur .holds')).toHaveText(/OK\s*halten/);

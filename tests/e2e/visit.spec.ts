@@ -26,7 +26,7 @@ const look = (frame: Frame) => frame.evaluate(() => {
 const at = async (it: TestLobby, name: string) => look(await it.frame(name));
 const inMode = (it: TestLobby, name: string, mode: string) => expect.poll(() => at(it, name).then((s) => s.mode, () => ''), { ...SLOW, message: `${name}: ${mode}` }).toBe(mode);
 /** Everybody at these devices has chosen. The last one of them may begin, whoever that is. */
-const chosen = async (it: TestLobby, names: string[]) => { for (const name of names) for (const b of await it.game(name).locator('#lobbySeats button.sure:not(.on)').all()) await b.dispatchEvent('click'); };
+const chosen = async (it: TestLobby, names: string[]) => { for (const name of names) for (const b of await it.game(name).locator('#lobbySeats button.sure:not(.on)').all().then((all) => all.reverse())) await b.dispatchEvent('click'); };
 const start = async (it: TestLobby, name: string) => { await it.game(name).getByRole('button', { name: 'Start game' }).click(); };
 /**
  * Nobody fights in these tests, and a team that only stands there has lost after 13 seconds. So the game stands still, by
