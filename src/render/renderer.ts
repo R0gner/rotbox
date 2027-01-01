@@ -29,7 +29,7 @@ import { ARM, WEAPON_ANCHOR } from './draw';
 import { LAYER, elbow, extraAt, extraTexture, gunHands, hasHead, type Extra } from './figure';
 import { BORDER, buildGround, buildProps } from './ground';
 import {
-  CHAIN, CHANGE, PIECES, advance, attack, attackInterval, createMotion, createTrail, gunPose, hands, isMelee, resetMotion, size, trail,
+  CHAIN, CHANGE, PIECES, advance, attack, attackInterval, createMotion, createTrail, grown, gunPose, hands, isMelee, resetMotion, size, trail, wrist,
   type Motion, type Pose, type Trail, type TrailLook,
 } from './melee';
 import { furious } from '../sim/bosses/brood';
@@ -715,10 +715,12 @@ export class Renderer {
 
   /** Puts the weapon and what holds it above or below the body. */
   private layers(v: PlayerView): void {
-    const id = v.motion.weapon, claws = id === 'claws';
-    v.weapon.zIndex = claws ? LAYER.claws : v.over ? LAYER.weaponOver : LAYER.weapon;
+    const id = v.motion.weapon, claws = id === 'claws', own = grown(id);
+    v.weapon.zIndex = own && !v.over ? LAYER.claws : v.over ? LAYER.weaponOver : LAYER.weapon;
     v.extra.zIndex = claws ? LAYER.claws : id && hasHead(id) && v.over ? LAYER.extraOver : LAYER.extra;
     for (const [, fore, hand] of v.arms) { fore.zIndex = v.over ? LAYER.foreOver : LAYER.fore; hand.zIndex = v.over ? LAYER.handOver : LAYER.hand; hand.visible = !claws; }
+    // The other hand is as it always is
+    if (own) v.arms[0][2].visible = false;
   }
 
   /** Brings weapon, body and feet into the pose of the animation and finds the place of the hands. stride: how far the walking feet are apart */
@@ -767,6 +769,8 @@ export class Renderer {
     const { x, y } = v.body.position, c = Math.cos(v.body.rotation), s = Math.sin(v.body.rotation), sh = this.atlas.characters[v.char].shoulder, h = v.hands;
     bend(v.arms[0], x - s * sh, y + c * sh, h[0], h[1], 1);
     bend(v.arms[1], x + s * sh, y - c * sh, h[2], h[3], -1);
+    const id = v.motion.weapon;
+    if (id && id !== 'claws' && grown(id)) { v.weapon.position.set(h[0], h[1]); v.weapon.rotation = wrist(id, v.motion.pose.a, v.arms[0][1].rotation); }
   }
 
   /** What the forms have put onto the weapons lies on them, wherever they are by now. */

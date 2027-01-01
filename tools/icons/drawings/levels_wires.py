@@ -1,4 +1,4 @@
-"""Mono-Wire, Twin Mono-Wire and Heavy Mono-Wire with their levels: a fat grip and a wire that glows white inside"""
+"""Mono-Wire, Twin Mono-Wire and Heavy Mono-Wire with their levels: the hand of an android, and a wire that glows white inside and comes out of its wrist"""
 import math
 
 from kit import Icon, box, ell, flame, icon, poly, star
@@ -11,15 +11,40 @@ def wire(k, d, w=13):
     k.limb(d, w * .24, 'bone', line=0, solid=False)
 
 
-def grip(k, x, y, a, s=1., body='gun', band='orange', cap='steel'):
-    """The grip, its wire comes out at (0, 0) and it points to the right"""
-    with k.at(x, y, a, s):
-        k.part(box(-52, -11, 46, 22, 7), body, lo=7)
-        for n in range(3):
-            k.on(poly([(-43 + n * 11, -14), (-37 + n * 11, -14), (-41 + n * 11, 14), (-47 + n * 11, 14)], 0), band)
-        k.hi('M-46,-7.5L-14,-7.5L-14,-4.5L-46,-4.5Z')
-        k.part(box(-10, -15, 12, 30, 4), cap, lo=4, hi=2)
-        k.part(box(-60, -13, 10, 26, 4), cap, lo=4)
+def port(k, x, y, r=8):
+    """Where a wire comes out of the metal"""
+    k.part(ell(x, y, r), 'gun', line=3.2)
+    k.on(ell(x, y, r * .62), 'gold').on(ell(x, y, r * .3), 'bone+')
+
+
+def hand(k, metal='steel', joint='gun'):
+    """A mechanical hand that points to the right, its wrist at (0, 0): thumb, four fingers in two pieces, the back of the hand"""
+    with k.at(16, 15, 42):
+        k.part(box(-4, -7, 21, 14, 5), metal, lo=4)
+        k.part(box(14, -6, 16, 12, 5), metal, lo=4)
+    for y, a, n in ((-16.5, -11, .9), (-5.5, -3, 1.06), (5.5, 4, 1), (16, 12, .82)):
+        with k.at(36, y, a):
+            k.part(box(-5, -5.6, 21 * n, 11.2, 4), metal, lo=4)
+            k.part(box(21 * n - 7, -5.2, 19 * n, 10.4, 5), metal, lo=4, hi=2)
+    k.part(poly([(5, -15, 5), (36, -22, 6), (40, 20, 6), (5, 15, 5)]), metal, lo=7, hi=3)
+    for y in (-15, -5, 6, 15):
+        k.on(ell(35, y, 3.6), joint)
+
+
+def arm(k, body='gun', band='orange', half=14, long=48, metal='steel'):
+    """The forearm it grows out of, with a ring at the wrist"""
+    k.part(poly([(-long, -half - 3, 6), (-4, -half, 4), (-4, half, 4), (-long, half + 3, 6)]), body, lo=8, hi=3)
+    k.on(box(-long + 9, -40, 7, 80, 0), band)
+    k.part(box(-8, -half - 3, 15, half * 2 + 6, 5), metal, lo=5, hi=2)
+
+
+def single(k, d, body='gun', band='orange', metal='steel', w=13):
+    """One wire out of the middle of the wrist, over the back of the hand"""
+    arm(k, body, band, 17, metal=metal)
+    with k.at(0, 0, 0, 1.3):
+        hand(k, metal)
+    wire(k, d, w)
+    port(k, 0, 0, 9)
 
 
 def legs(k, x, y, s=1.):
@@ -38,25 +63,25 @@ def head(k, x, y, a=0, s=.6, eyes='gold'):
         k.line('M-10,14L12,12', 'ink', 4)
 
 
-LASH = 'M-14,18C6,-4 34,4 30,22C26,38 2,28 12,4C20,-16 36,-22 50,-44'
+LASH = 'M0,0C2,-62 62,-82 84,-54C98,-34 74,-18 68,-36C64,-58 102,-70 122,-48'
 
 
 @icon('weapon-monowire')
 def monowire():
     k = Icon('weapon-monowire')
-    wire(k, LASH)
-    grip(k, -14, 18, -48)
+    with k.at(rot=-45):
+        single(k, LASH)
     return k
 
 
 @icon('weapon-monowire-2')
 def hot_tip():
     k = Icon('weapon-monowire-2')
-    wire(k, LASH)
-    # The end of it glows like a star
-    k.part(star(8, 27, 13, 10, 2, 50, -44), 'red')
-    k.on(star(8, 20, 11, 10, 2, 50, -44), 'gold').on(ell(50, -44, 8), 'bone+')
-    grip(k, -14, 18, -48, 1, 'night', 'glass')
+    with k.at(rot=-45):
+        single(k, LASH, 'night', 'glass')
+        # The end of it glows like a star
+        k.part(star(8, 27, 13, 10, 2, 122, -48), 'red')
+        k.on(star(8, 20, 11, 10, 2, 122, -48), 'gold').on(ell(122, -48, 8), 'bone+')
     return k
 
 
@@ -74,12 +99,17 @@ def deadline():
 
 
 @icon('weapon-monowire-3')
-def second_helping():
+def merry_go_round():
     k = Icon('weapon-monowire-3')
-    # There and back again
-    wire(k, 'M-20,8C0,-40 40,-52 56,-26C70,0 34,26 4,18')
-    k.part(poly([(12, -2, 2), (14, 38, 2), (-16, 16, 2)]), 'gold', lo=4)
-    grip(k, -20, 12, -58, 1, 'plum', 'pink')
+    # All the way round the hand that holds it up, behind it and in front of it
+    wire(k, 'M-50,-4C-50,-34 50,-34 50,-4', 13)
+    with k.at(0, 20, -90, .8):
+        arm(k, 'plum', 'pink')
+        hand(k)
+    wire(k, 'M0,20C-20,26 -52,20 -50,-4', 13)
+    wire(k, 'M50,-4C50,16 26,26 8,38', 13)
+    k.part(poly([(20, 22, 2), (18, 54, 2), (-10, 46, 2)]), 'gold', lo=4)
+    port(k, 0, 20, 8)
     return k
 
 
@@ -98,26 +128,22 @@ def burnout():
     k = Icon('weapon-monowire-4')
     k.part(star(11, [44, 34], 23, 6, 2, 22, -20), 'red')
     k.on(star(11, [33, 26], 18, 6, 2, 22, -20), 'orange').on(star(11, [23, 18], 13, 6, 2, 22, -20), 'gold')
-    wire(k, 'M-18,24C2,8 36,14 34,-6C32,-24 10,-20 16,-4C22,10 46,-14 58,-46')
-    grip(k, -18, 24, -42, 1, 'red', 'gold', 'gold')
+    with k.at(-18, 24, -45, .8):
+        single(k, LASH, 'red', 'gold', 'gold')
     return k
 
 
-def fork(k, x, y, a, s=1., body='plum', band='orange', cap='steel'):
-    """Two wires come out of it, at (9, -13) and (9, 13)"""
-    with k.at(x, y, a, s):
-        for d in (-1, 1):
-            k.part(box(-6, d * 13 - 5.5, 17, 11, 3), cap, lo=3)
-    grip(k, x, y, a, s, body, band, cap)
-
-
-def pair(k, body, band, cap, more=None):
+def pair(k, body, band, metal, more=None):
+    """Two wires, out of both sides of the wrist"""
     with k.at(rot=-45):
+        arm(k, body, band, 17, metal=metal)
+        with k.at(0, 0, 0, 1.3):
+            hand(k, metal)
         for d in (-1, 1):
-            wire(k, f'M6,{d * 13}C20,{d * 48} 44,{d * 2} 50,{d * 24}C54,{d * 42} 66,{d * 42} 74,{d * 30}', 14)
+            wire(k, f'M0,{d * 18}C4,{d * 62} 48,{d * 66} 72,{d * 46}C88,{d * 32} 100,{d * 52} 118,{d * 36}', 13)
+            port(k, 0, d * 18, 9)
         if more:
             more()
-        fork(k, 0, 0, 0, 1, body, band, cap)
 
 
 @icon('weapon-twinwire')
@@ -165,17 +191,17 @@ def in_it_together():
     return k
 
 
-def heavy(k, body='gun', band='orange', cap='steel', d='M26,-4C40,-44 84,-30 76,2C70,26 42,20 48,-4C54,-26 84,-22 108,-28'):
-    """The grip for two hands with a drum"""
+def heavy(k, body='gun', band='orange', metal='steel'):
+    """A forearm like a cannon, with the drum for a thick wire in it"""
     with k.at(rot=-42):
-        wire(k, d, 15)
-        k.part(box(-62, -10, 64, 20, 6), body, lo=6)
-        for n in range(3):
-            k.on(poly([(-52 + n * 13, -14), (-45 + n * 13, -14), (-49 + n * 13, 14), (-56 + n * 13, 14)], 0), band)
-        k.part(box(-70, -14, 12, 28, 4), cap, lo=4)
-        k.part(ell(8, 0, 25), cap, lo=8, hi=3)
-        k.part(ell(8, 0, 13), 'orange', lo=3, line=3)
-        k.on(ell(7, -1, 6), 'gold')
+        with k.at(4, 0, 0, 1.15):
+            hand(k, metal)
+        k.part(poly([(-84, -30, 9), (-22, -40, 10), (6, -27, 6), (6, 27, 6), (-22, 40, 10), (-84, 30, 9)]), body, lo=13, hi=5)
+        for x in (-76, -62):
+            k.on(box(x, -50, 7, 100, 0), band)
+        k.part(ell(-24, 0, 27), metal, lo=9, hi=4)
+        wire(k, 'M-24,0C-22,-88 62,-96 108,-44', 27)
+        port(k, -24, 0, 16)
 
 
 @icon('weapon-longwire')

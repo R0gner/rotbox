@@ -1,9 +1,10 @@
-/** Mono-wires: a grip with a glowing wire on it. How a crack shows is in crack(), and every level uses it, see render/levels/wires.ts. */
-import { weaponOf } from '../../sim/content';
+/** Mono-wires: the hand of an android with a glowing wire out of its wrist. How a strike shows is in crack(), and every level uses it, see render/levels/wires.ts. */
+import { WEAPONS, weaponOf, type WeaponId } from '../../sim/content';
+import { rungOf, tierIn } from '../../sim/rung';
 import { ENCORE, STAYING, clear, reachOf } from '../../sim/levels/wires';
-import type { Player, Sim } from '../../sim/sim';
+import { angleDiff, type Player, type Sim } from '../../sim/sim';
 import { effect } from '../../voices';
-import { circle, rr, type Ctx } from '../draw';
+import { GRIP, WEAPON_H, WEAPON_W, circle, rr, type Ctx } from '../draw';
 import type { PlayerView, Renderer } from '../renderer';
 import type { Look } from './types';
 
@@ -15,21 +16,54 @@ export function glowing(g: Ctx, way: (g: Ctx) => void, width = 1.5): void {
   g.lineCap = g.lineJoin = 'round';
   for (const [w, color] of [[width + 4, 'rgba(255,80,10,.35)'], [width + 1.6, '#ff8a2a'], [width * 0.7, '#fff6e0']] as const) { g.beginPath(); way(g); g.lineWidth = w; g.strokeStyle = color; g.stroke(); }
 }
-/** Loops of wire that hang from the grip at x */
-export const coil = (x: number, loops: number, r: number) => (g: Ctx): void => { for (let n = 0; n < loops; n++) { g.moveTo(x + n * r * 0.9 + r, 0); g.ellipse(x + n * r * 0.9, 0, r, r * 1.25, 0, 0, Math.PI * 2); } };
-/** The grip, with a ring where the wire comes out. long: how far it goes back and ahead */
-export function grip(g: Ctx, back: number, ahead: number, body: string, band: string, half = 2.9): void {
-  rr(g, -back, -half, back + ahead, half * 2, 2, body);
-  for (let x = -back + 3; x < ahead - 4; x += 4) rr(g, x, -half + 0.6, 1.4, half * 2 - 1.2, 0.5, band, '', 0);
-  rr(g, ahead - 2, -half - 1.4, 4, half * 2 + 2.8, 1.4, '#c9d2de');
+export interface Metal { /** Forearm, its bands, and the metal of the hand */ body: string; band: string; metal?: string }
+const INK = '#14161c';
+/** Where a wire comes out of the wrist */
+export const port = (g: Ctx, x: number, y: number, r = 2.6): void => { circle(g, x, y, r, '#2a2e38', 1); circle(g, x, y, r * 0.62, '#ffb347'); circle(g, x, y, r * 0.3, '#fff6e0'); };
+/**
+ * The hand of an android, seen from above, with the wrist behind it: it takes the place of the right hand, so its middle is at (0, 0). half: how thick
+ * the forearm is, back: how far it goes up the arm
+ */
+export function android(g: Ctx, { body, band, metal = '#c3ccd8' }: Metal, half = 4.6, back = 12): void {
+  rr(g, -back, -half, back - 3.5, half * 2, 2.4, body, INK, 1.5);
+  rr(g, -back + 2.4, -half + 0.8, 2, half * 2 - 1.6, 0.6, band, '', 0);
+  // Thumb, four fingers, the back of the hand with its knuckles
+  g.save(); g.translate(1, 4.6); g.rotate(0.7); rr(g, -1, -1.7, 8, 3.4, 1.5, metal, INK, 1.2); g.restore();
+  for (const [y, a, n] of [[-4.2, -0.16, 7], [-1.5, -0.04, 8.6], [1.3, 0.06, 8.2], [3.9, 0.18, 6.6]] as const) { g.save(); g.translate(4.5, y); g.rotate(a); rr(g, -1, -1.35, n, 2.7, 1.2, metal, INK, 1.1); g.beginPath(); g.moveTo(n * 0.5, -1); g.lineTo(n * 0.5, 1); g.lineWidth = 0.9; g.strokeStyle = INK; g.stroke(); g.restore(); }
+  rr(g, -3.6, -5.2, 9.6, 10.4, 2.6, metal, INK, 1.4);
+  rr(g, -2.2, -3.9, 6.6, 2, 1, 'rgba(255,255,255,.45)', '', 0);
+  rr(g, -4.8, -half - 0.8, 3.2, half * 2 + 1.6, 1.3, '#7d8796', INK, 1.3);
 }
+/** What hangs out of a wrist at (x, y) while nobody strikes, and trails behind the hand */
+export const loose = (x: number, y: number, side: number, long: number) => (g: Ctx): void => { g.moveTo(x, y); g.bezierCurveTo(x + long * 0.2, y + side * long * 0.42, x + long * 0.62, y + side * long * 0.5, x + long * 0.72, y + side * long * 0.2); g.bezierCurveTo(x + long * 0.77, y + side * long * 0.05, x + long * 0.88, y - side * long * 0.02, x + long, y + side * long * 0.12); };
+/** A hand with what hangs out of it. bare: without that, for as long as it strikes */
+export type Hand = (g: Ctx, bare?: boolean) => void;
+const SIZE = 1.28;
+/** Everything that is metal is drawn bigger than a hand of flesh, so that it can be seen from above */
+const big = (g: Ctx, draw: () => void): void => { g.save(); g.scale(SIZE, SIZE); draw(); g.restore(); };
+export const oneWire = (m: Metal, more?: (g: Ctx) => void): Hand => (g, bare) => { big(g, () => android(g, m, 4.6, 10.4)); if (!bare) glowing(g, loose(-4, 0, 1, 34), 1.6); big(g, () => { port(g, -3.2, 0); more?.(g); }); };
+export const twoWires = (m: Metal, more?: (g: Ctx) => void): Hand => (g, bare) => { big(g, () => android(g, m, 5, 10.4)); if (!bare) for (const y of [-1, 1]) glowing(g, loose(-4, y * 5.2, y, 29), 1.5); big(g, () => { for (const y of [-1, 1]) port(g, -3.2, y * 4.2, 2.3); more?.(g); }); };
+/** The forearm is a drum, and what comes out of it is as thick as a rope */
+export const thickWire = (m: Metal, more?: (g: Ctx) => void): Hand => (g, bare) => {
+  big(g, () => { android(g, m, 7.6, 10.4); circle(g, -5, 0, 5.6, '#8d97a6', 1.4); circle(g, -5, 0, 3.6, '#ff8a2a', 1.1); });
+  if (!bare) glowing(g, loose(-6, 0, 1, 42), 3.4);
+  big(g, () => { port(g, -5, 0, 3); more?.(g); });
+};
+/** The hands of a weapon from level I on without their wires, as textures for crack() */
+export const bare = (id: WeaponId, hands: readonly Hand[]): Record<string, [number, number, (g: Ctx) => void]> =>
+  Object.fromEntries(hands.map((hand, n) => [`bare-${id}-${n + 1}`, [WEAPON_W, WEAPON_H, (g) => { g.translate(GRIP - WEAPON_W / 2, 0); hand(g, true); }]]));
 
-/** How a wire is drawn: at which shares of half the funnel a strand lies, and how thick it is. bend: how far it swings out before it snaps straight */
-export interface Lash { strands: readonly (readonly [off: number, width: number])[]; bend: number; color?: number }
-/** Seconds until it is straight, and until it is gone after that. AGAIN: when the second one begins */
-const SNAPS = 0.05, FADES = 0.15, AGAIN = 0.12, POINTS = 14;
-/** Where the running crack of a player went. Everything in the rules happened at its first moment, so the wire stays there. */
-interface Shown { t: number; a: number; ends: { x: number; y: number }[]; rim: { x: number; y: number }[]; side: number }
+/**
+ * How a wire is drawn. strands: how far each of them is behind the first one, in seconds, and how thick it is. lag: so many seconds the end of it
+ * is behind the hand, which is what bends it. marks: on whoever it touches on its way
+ */
+export interface Lash { strands: readonly (readonly [behind: number, width: number])[]; lag: number; marks: (r: Renderer, x: number, y: number, marks: readonly { x: number; y: number }[]) => void }
+const POINTS = 16, OUT = 0.022, IN = 0.07;
+const ease = (s: number): number => s * s * (3 - 2 * s);
+/** Where the wire points at a moment of its strike, from 1 on the right side of the funnel to -1 on the left one and back. once: how long one way takes. Almost at the same speed all the way, only the turn is round */
+export const swept = (t: number, once: number): number => { const s = Math.min(1, Math.max(0, t / once)), b = Math.min(1, Math.max(0, t / once - 1)), go = (k: number) => 0.6 * k + 0.4 * ease(k); return 1 - 2 * go(s) + 2 * go(b); };
+/** The strike that runs, and where it was in the last picture */
+interface Shown { t: number; was: number; round: boolean }
 const shown = new WeakMap<PlayerView, Shown>();
 
 /** A line with a glow around it */
@@ -40,47 +74,60 @@ function stroke(r: Renderer, points: readonly number[], width: number, alpha: nu
     r.hud.stroke({ width: w, color: tint, alpha: alpha * part, cap: 'round', join: 'round' });
   }
 }
-/** From the hand to its end. s: 0 = just let go, 1 = straight */
-function strand(r: Renderer, x: number, y: number, end: { x: number; y: number }, s: number, bend: number, width: number, alpha: number, color?: number): void {
-  const dx = end.x - x, dy = end.y - y, far = Math.hypot(dx, dy) || 1, left = (1 - s) ** 1.5, long = 1 - 0.3 * left, points: number[] = [];
-  for (let n = 0; n <= POINTS; n++) {
-    const k = n / POINTS, off = far * bend * left * Math.sin(k * Math.PI * 0.9) + far * 0.05 * left * Math.sin(k * 11);
-    points.push(x + dx * k * long - (dy / far) * off, y + dy * k * long + (dx / far) * off);
-  }
-  stroke(r, points, width, alpha, color);
-}
-/** Where the hand that holds it is */
+/** Where the wrist is that the wire comes out of */
 export const handAt = (p: Player, v: PlayerView, x: number, y: number): { x: number; y: number } => {
-  const { pose } = v.motion, c = Math.cos(p.face), s = Math.sin(p.face), hx = pose.x + Math.cos(pose.a) * 12 * pose.len, hy = pose.y + Math.sin(pose.a) * 12 * pose.len;
-  return { x: x + hx * c - hy * s, y: y + hx * s + hy * c };
+  const { pose } = v.motion, c = Math.cos(p.face), s = Math.sin(p.face);
+  return { x: x + pose.x * c - pose.y * s, y: y + pose.x * s + pose.y * c };
 };
 
-/** The crack of this moment, every frame while the weapon is in the hand. Its strands end where the funnel does, and a thin line between them shows how wide it was. */
-export function crack(r: Renderer, sim: Sim, p: Player, v: PlayerView, x: number, y: number, { strands, bend, color }: Lash): void {
-  const { t } = v.motion, def = weaponOf(p.weapons[p.active]);
+/**
+ * The strike of this moment, every frame while the weapon is in the hand: a thread that is pulled through the funnel from right to left and back, its end behind
+ * the hand. Whoever it touches glows in that moment. The rules hit at the beginning and at the turn, never after it has touched somebody. */
+export function crack(r: Renderer, sim: Sim, p: Player, v: PlayerView, x: number, y: number, { strands, lag, marks }: Lash): void {
+  const { t, rate } = v.motion, held = p.weapons[p.active], def = weaponOf(held), once = def.sweep! / Math.max(rate, 1), all = once * 2;
   let w = shown.get(v);
   if (t < (w?.t ?? Infinity) && t < 0.1) {
-    const reach = reachOf(p, def), half = def.arc! / 2, spot = (off: number) => { const a = p.face + half * off, far = clear(sim, x, y, a, reach); return { x: x + Math.cos(a) * far, y: y + Math.sin(a) * far }; };
-    w = { t, a: p.face, side: -(w?.side ?? 1), ends: strands.map(([off]) => spot(off)), rim: Array.from({ length: 11 }, (_, n) => spot(n / 5 - 1)) };
-    shown.set(v, w);
-    r.light(x + Math.cos(p.face) * reach * 0.6, y + Math.sin(p.face) * reach * 0.6, reach * 1.5, HEAT, 0.12);
+    shown.set(v, w = { t, was: 0, round: !!(v.mode & ENCORE) && held.id === 'monowire' });
+    r.light(x + Math.cos(p.face) * def.range! * 0.6, y + Math.sin(p.face) * def.range! * 0.6, def.range! * 1.5, HEAT, 0.16);
   }
+  // What hangs out of the wrist is what strikes
+  const rung = rungOf(held), striking = t < all + lag + IN;
+  v.weapon.texture = (striking && r.atlas.extra[`bare-${held.id}-${tierIn(rung)}`]) || r.atlas.forms[held.id]?.[tierIn(rung)] || r.atlas.weapons[held.id];
   if (!w) return;
   w.t = t;
-  if (p.vanish > 0) return;
-  const hand = handAt(p, v, x, y);
-  for (const begins of def.cooldown < 1 && v.mode & ENCORE ? [0, AGAIN] : [0]) {
-    const since = t - begins, s = Math.min(1, since / SNAPS), alpha = since < SNAPS ? 1 : 1 - (since - SNAPS) / FADES;
-    if (since < 0 || alpha <= 0) continue;
-    const side = begins ? -w.side : w.side;
-    strands.forEach(([off, width], n) => strand(r, hand.x, hand.y, w.ends[n]!, s, bend * (off ? Math.sign(off) * side : side), width, alpha * Math.min(1, 0.35 + width / 3), color));
-    if (s > 0.5) stroke(r, w.rim.flatMap((o) => [o.x, o.y]), 0.8, alpha * 0.4, color);
+  const last = w.was;
+  w.was = t;
+  if (p.vanish > 0 || t > all + lag + IN + 0.06) return;
+  const reach = reachOf(p, def), half = w.round ? Math.PI : def.arc! / 2, hand = handAt(p, v, x, y), dim = Math.min(1, Math.max(0, (all + lag + IN - t) / IN));
+  const at = (k: number, when: number) => p.face + half * swept(when - lag * k ** 1.4, once);
+  // As far as the funnel goes, so everybody sees what it reaches
+  const rim: number[] = [], pieces = w.round ? 40 : 12;
+  for (let n = 0; n <= pieces; n++) { const a = p.face + half * ((2 * n) / pieces - 1), far = clear(sim, x, y, a, reach); rim.push(x + Math.cos(a) * far, y + Math.sin(a) * far); }
+  stroke(r, rim, 0.8, 0.34 * dim);
+  const spin = (when: number, width: number, alpha: number) => {
+    const long = Math.min(1, when / OUT) * (when > all + lag ? dim : 1), far = clear(sim, x, y, at(1, when), reach) * long, points = [hand.x, hand.y];
+    for (let n = 1; n <= POINTS; n++) { const k = n / POINTS, a = at(k, when), d = k * far, near = Math.max(0, 1 - k * 2.5); points.push(x + Math.cos(a) * d + (hand.x - x) * near, y + Math.sin(a) * d + (hand.y - y) * near); }
+    stroke(r, points, width, alpha);
+  };
+  for (const [behind, width] of strands) {
+    const when = t - behind;
+    if (when <= 0) continue;
+    // Where it has just been, fainter and fainter
+    if (when < all + lag) for (const n of [5, 4, 3, 2, 1]) if (when > n * 0.01) spin(when - n * 0.01, width * 0.8, 0.34 * (1 - n / 6));
+    spin(when, width, dim);
   }
+  const touched: { x: number; y: number }[] = [];
+  if (t < all + lag) sim.forNear(x, y, reach, (i, d) => {
+    if (touched.length > 5) return;
+    const zx = sim.zx[i]!, zy = sim.zy[i]!, off = angleDiff(Math.atan2(zy - y, zx - x), p.face), k = d / reach, side = (when: number) => Math.sign(half * swept(when - lag * k ** 1.4, once) - off);
+    if (Math.abs(off) <= half && side(last) !== side(t) && sim.map.lineOfSight(x, y, zx, zy)) touched.push({ x: zx, y: zy });
+  });
+  if (touched.length) marks(r, x, y, touched);
 }
 /** A crack that stays: the wire lies where its owner looks by now, and trembles */
 export function beam(r: Renderer, sim: Sim, p: Player, v: PlayerView, x: number, y: number, seconds: number): void {
   const { t } = v.motion;
-  if (!(v.mode & STAYING) || t < SNAPS || t > seconds || p.vanish > 0) return;
+  if (!(v.mode & STAYING) || t < WEAPONS.longwire.sweep * 2 || t > seconds || p.vanish > 0) return;
   const far = clear(sim, x, y, p.face, reachOf(p, weaponOf(p.weapons[p.active]))), hand = handAt(p, v, x, y), ex = x + Math.cos(p.face) * far, ey = y + Math.sin(p.face) * far, points: number[] = [];
   for (let n = 0; n <= POINTS; n++) { const k = n / POINTS, off = 2.2 * Math.sin(k * Math.PI) * Math.sin(r.time * 47 + k * 9); points.push(hand.x + (ex - hand.x) * k - Math.sin(p.face) * off, hand.y + (ey - hand.y) * k + Math.cos(p.face) * off); }
   stroke(r, points, 3, Math.min(1, (seconds - t) / 0.15));
@@ -102,19 +149,9 @@ export function cuts(r: Renderer, x: number, y: number, marks: readonly { x: num
 
 export const wires: Look = {
   weapons: {
-    // A short grip, one wire
-    monowire: (g) => { grip(g, 9, 11, '#2c313c', '#4c5464'); glowing(g, coil(18, 2, 4.6)); glowing(g, (c) => { c.moveTo(26, 2); c.quadraticCurveTo(33, 8, 40, 3); }, 1.2); },
-    // Two wires that come out of a fork
-    twinwire: (g) => {
-      grip(g, 9, 10, '#3a2530', '#6b4152');
-      for (const s of [-1, 1]) { rr(g, 11, s * 5 - 1.6, 8, 3.2, 1.2, '#c9d2de'); glowing(g, (c) => { c.moveTo(19, s * 5); c.bezierCurveTo(26, s * 13, 33, s * 1, 42, s * 9); }, 1.3); }
-      rr(g, 9, -6.5, 4, 13, 1.5, '#8f9aab');
-    },
-    // A long grip for both hands, with a drum
-    longwire: (g) => {
-      grip(g, 14, 15, '#23262e', '#b3471e', 3.4); rr(g, 2, -7, 10, 14, 3, '#59616f'); circle(g, 7, 0, 3.4, '#ff8a2a', 1.2);
-      glowing(g, coil(23, 3, 6), 2); glowing(g, (c) => { c.moveTo(36, 3); c.bezierCurveTo(44, 12, 50, -6, 60, 3); }, 1.8);
-    },
+    monowire: oneWire({ body: '#2c313c', band: '#ff8a2a' }),
+    twinwire: twoWires({ body: '#5b2f4d', band: '#f08aa8' }),
+    longwire: thickWire({ body: '#23262e', band: '#ff8a2a' }),
   },
   weaponSounds: {
     // A hiss that rises, a short electric crack at its end. Somebody who catches fire sizzles.

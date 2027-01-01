@@ -1,26 +1,33 @@
 /** Mono-Wire, Twin Mono-Wire and Heavy Mono-Wire. The rules are in src/sim/levels/wires.ts, how a crack is drawn in looks/wires.ts. */
-import { weaponOf } from '../../sim/content';
+import { WEAPONS, ZOMBIES, weaponOf, type WeaponId } from '../../sim/content';
 import { BEAM, BOOM, ENCORE, HANDS, LINE, LONG, MONO, TIP, TWIN, TYING, clear, next, reachOf } from '../../sim/levels/wires';
 import { SOURCE } from '../../sim/tally';
 import type { Player, Sim } from '../../sim/sim';
 import { effect } from '../../voices';
-import { circle, rr, type Ctx } from '../draw';
+import { circle, rr } from '../draw';
 import { patch } from '../fire';
-import { CORE, GLOW, HEAT, beam, coil, crack, cuts, glowing, grip, handAt, line, type Lash } from '../looks/wires';
-import { ZOMBIES } from '../../sim/content';
+import { CORE, GLOW, HEAT, bare, beam, crack, cuts, glowing, handAt, line, oneWire, thickWire, twoWires, type Hand, type Lash } from '../looks/wires';
 import type { PlayerView, Renderer } from '../renderer';
 import type { LevelLook, LevelLooks } from './types';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const MONOWIRE: Lash = { strands: [[0, 2], [-1, 0.9], [1, 0.9]], bend: 0.34 };
-const TWINWIRE: Lash = { strands: [[-0.5, 2], [0.5, 2], [-1, 0.8], [1, 0.8]], bend: 0.3 };
-const LONGWIRE: Lash = { strands: [[0, 3.2], [-1, 0.9], [1, 0.9]], bend: 0.22 };
+const cut = (size: number): Lash['marks'] => (r, x, y, marks) => cuts(r, x, y, marks, size);
+const MONOWIRE: Lash = { strands: [[0, 2.2]], lag: 0.07, marks: cut(0.42) };
+const TWINWIRE: Lash = { strands: [[0, 2.1], [0.034, 2.1]], lag: 0.075, marks: cut(0.46) };
+const LONGWIRE: Lash = { strands: [[0, 4.2]], lag: 0.1, marks: cut(0.7) };
+
+/** Sparks that look for the next one */
+const GOSSIPING: Lash = { ...TWINWIRE, marks(r, x, y, marks) {
+  cuts(r, x, y, marks, 0.5);
+  for (const m of marks) for (let i = 0; i < 2; i++) { const a = rnd(0, 6.28); r.emit({ tex: r.atlas.extra.pyroFlame!, x: m.x, y: m.y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, life: 0.24, size: 0.34, grow: -0.9, tint: 0xffffff, glow: true, drag: 3 }); }
+} };
 
 type Frame = NonNullable<LevelLook['frame']>;
 const lashes = (l: Lash): Frame => (r, sim, p, v, x, y) => crack(r, sim, p, v, x, y, l);
-const struck = (size: number, tint?: number): NonNullable<LevelLook['strike']> => (r, _p, marks, _hits, x, y) => cuts(r, x, y, marks, size, tint);
+/** Whoever is hit glows when the thread touches them, see crack() */
+const quiet = (): void => undefined;
 
-/** The next crack is a special one: sparks jump at the grip */
+/** The next crack is a special one: sparks jump at the wrist */
 function charged(r: Renderer, p: Player, v: PlayerView, x: number, y: number, id: 'monowire' | 'twinwire' | 'longwire'): void {
   if (!v.weapon.visible || !next(p, p.active, id)) return;
   const h = handAt(p, v, x, y);
@@ -35,7 +42,7 @@ function bound(sim: Sim, p: Player): number[] {
   return all;
 }
 const ties: Frame = (r, sim, p, v, x, y) => {
-  crack(r, sim, p, v, x, y, TWINWIRE);
+  crack(r, sim, p, v, x, y, GOSSIPING);
   embers(r, sim, p, v, x, y, 0);
   charged(r, p, v, x, y, 'twinwire');
   const all = bound(sim, p);
@@ -51,30 +58,40 @@ const embers: Frame = (r, _sim, p, _v, x, y) => {
   if (Math.random() < 0.25) { const a = rnd(0, 6.28), d = HANDS.r * rnd(0.85, 1); r.emit({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.sin(a) * 50, vy: Math.cos(a) * 50 - 20, life: 0.4, size: 0.22, tint: HEAT, glow: true, drag: 1 }); }
 };
 
-/** What the twin wires and the heavy one look like in the hand, with more on it from level to level */
-const fork = (body: string, band: string, metal: string, more: (g: Ctx) => void) => (g: Ctx): void => {
-  grip(g, 9, 10, body, band);
-  for (const s of [-1, 1]) { rr(g, 11, s * 5 - 1.6, 8, 3.2, 1.2, metal); glowing(g, (c) => { c.moveTo(19, s * 5); c.bezierCurveTo(26, s * 13, 33, s * 1, 42, s * 9); }, 1.4); }
-  rr(g, 9, -6.5, 4, 13, 1.5, metal);
-  more(g);
-};
-const drum = (body: string, band: string, metal: string, loops: number, more: (g: Ctx) => void) => (g: Ctx): void => {
-  grip(g, 14, 15, body, band, 3.4); rr(g, 1, -8, 12, 16, 3, metal); circle(g, 7, 0, 4, '#ff8a2a', 1.2);
-  glowing(g, coil(23, loops, 6), 2); glowing(g, (c) => { c.moveTo(38, 3); c.bezierCurveTo(46, 12, 52, -6, 62, 3); }, 1.9);
-  more(g);
-};
+/** The hands from level I on. Each level has the metal of its own, and its sign on it. */
+export const ARMS = {
+  monowire: [
+    oneWire({ body: '#2c313c', band: '#ff8a2a' }),
+    oneWire({ body: '#20506e', band: '#8fd3ee' }),
+    oneWire({ body: '#6a3a86', band: '#e08ae0' }),
+    oneWire({ body: '#8a1d16', band: '#ffce4a', metal: '#ffce4a' }, (g) => circle(g, 1, 0, 2.6, '#fff6e0', 1)),
+  ],
+  twinwire: [
+    twoWires({ body: '#5b2f4d', band: '#f08aa8' }),
+    twoWires({ body: '#6b3c18', band: '#ffb45a', metal: '#e0a860' }, (g) => { for (const s of [-1, 1]) circle(g, 11.5, s * 2.6, 2.3, '#fff0d0', 1); }),
+    twoWires({ body: '#274a78', band: '#8fc0ff', metal: '#b9cfe8' }, (g) => { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-11, s * 5); g.lineTo(-8, s * 11); g.lineTo(-4, s * 5); g.closePath(); g.fillStyle = '#ff9a3c'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#14181d'; g.stroke(); } }),
+    twoWires({ body: '#8a1d16', band: '#ffce4a', metal: '#ffce4a' }, (g) => { glowing(g, (c) => { c.moveTo(-3.2, -4.2); c.quadraticCurveTo(10, 0, -3.2, 4.2); }, 1.3); }),
+  ],
+  longwire: [
+    thickWire({ body: '#23262e', band: '#ff8a2a' }),
+    thickWire({ body: '#35506e', band: '#a9d0f0', metal: '#b8c8dc' }, (g) => { g.beginPath(); g.arc(-5, 0, 6.6, 0, 7); g.lineWidth = 2; g.strokeStyle = '#f2f8ff'; g.stroke(); }),
+    thickWire({ body: '#6b3c18', band: '#ffb45a', metal: '#d99a52' }, (g) => { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-12, s * 8); g.quadraticCurveTo(-8, s * 16, -4, s * 8); g.closePath(); g.fillStyle = '#ff6a1a'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#2a1408'; g.stroke(); } }),
+    thickWire({ body: '#8a1d16', band: '#ffce4a', metal: '#ffce4a' }, (g) => circle(g, -5, 0, 4.2, '#fff6e0', 1.3)),
+  ],
+} satisfies Partial<Record<WeaponId, Hand[]>>;
 
 export const wires: LevelLooks = {
+  textures: { ...bare('monowire', ARMS.monowire), ...bare('twinwire', ARMS.twinwire), ...bare('longwire', ARMS.longwire) },
   weapons: {
     monowire: [
-      { frame: lashes(MONOWIRE), strike: struck(0.42) },
+      { frame: lashes(MONOWIRE), strike: quiet },
       {
-        art: (g) => { grip(g, 9, 11, '#20384a', '#4f86a3'); glowing(g, coil(18, 3, 4.6)); glowing(g, (c) => { c.moveTo(30, 2); c.quadraticCurveTo(37, 8, 44, 3); }, 1.3); },
-        // A bead of white heat at its end
-        gear: (g) => { circle(g, 45, 3, 5.4, 'rgba(255,120,20,.45)', 0); circle(g, 45, 3, 3.1, '#fff6e0', 1); },
+        art: ARMS.monowire[1]!,
+        // White heat at the tip of a finger
+        gear: (g) => { circle(g, 16, -2, 5.4, 'rgba(255,120,20,.5)', 0); circle(g, 16, -2, 3, '#fff6e0', 1); },
         frame(r, sim, p, v, x, y) {
-          const { t } = v.motion;
-          if (t > 0.2 || p.vanish > 0) return;
+          const { t } = v.motion, all = 2 * WEAPONS.monowire.sweep;
+          if (t > all || p.vanish > 0) return;
           const reach = reachOf(p, weaponOf(p.weapons[p.active])), far = clear(sim, x, y, p.face, reach), fade = 1 - t / 0.2;
           if (far < reach * (1 - TIP.share)) return;
           r.glow.put(r.atlas.glow, x + Math.cos(p.face) * far, y + Math.sin(p.face) * far, 0, 0.62, 0.62, 0xffe2b0, fade);
@@ -82,8 +99,8 @@ export const wires: LevelLooks = {
         // The tip sings before it bites
         sounds: { swing: effect('swing', 0.34, (s) => { s.burst(0.08, 0.5, 'bandpass', 1600, 8600, 2.2, 0, 0.05); s.crack(0.55, 5600, 0.058, 0.014); s.ring(2350, 0.14, 0.12, 0.062); s.grains(7, 0.09, 0.3, 4600, 9000, 0.064, 5, 0.014); }, { trim: 2, room: 'near' }) },
         or: {
-          // A weight that draws on the ground
-          gear: (g) => { g.beginPath(); g.moveTo(41, 3); g.lineTo(47, -3); g.lineTo(53, 3); g.lineTo(47, 9); g.closePath(); g.fillStyle = '#ffb45a'; g.fill(); g.lineWidth = 1.3; g.strokeStyle = '#43200a'; g.stroke(); },
+          // What draws on the ground, on the back of the hand
+          gear: (g) => { g.beginPath(); g.moveTo(-2, 0); g.lineTo(3, -5); g.lineTo(8, 0); g.lineTo(3, 5); g.closePath(); g.fillStyle = '#ffb45a'; g.fill(); g.lineWidth = 1.3; g.strokeStyle = '#43200a'; g.stroke(); },
           forms: {
             // Glows on the ground for as long as it burns. Nothing at once: it runs out from its middle to both ends.
             [MONO.line](r, e, sim) {
@@ -100,15 +117,15 @@ export const wires: LevelLooks = {
         },
       },
       {
-        art: (g) => { grip(g, 10, 12, '#3b2148', '#9a5cc0'); rr(g, 1, -5, 7, 10, 2, '#7b8698'); glowing(g, coil(19, 3, 5), 1.7); glowing(g, (c) => { c.moveTo(32, 2); c.quadraticCurveTo(38, 9, 45, 3); }, 1.5); },
-        // A hook that brings it back
-        gear: (g) => { g.beginPath(); g.arc(4, -8, 4.2, 0.4, 4.4); g.lineWidth = 3.4; g.strokeStyle = '#2a1408'; g.stroke(); g.lineWidth = 1.8; g.strokeStyle = '#ffc46a'; g.stroke(); },
+        art: ARMS.monowire[2]!,
+        // An arrow around the wrist
+        gear: (g) => { g.beginPath(); g.arc(-4, 0, 7, 0.5, 5.2); g.lineWidth = 3.4; g.strokeStyle = '#2a1408'; g.stroke(); g.lineWidth = 1.8; g.strokeStyle = '#ffc46a'; g.stroke(); },
         frame(r, _sim, p, v, x, y) { charged(r, p, v, x, y, 'monowire'); },
         special: { [ENCORE]: { strike(r, _p, marks) { for (const m of marks) r.emit({ tex: r.atlas.ring, x: m.x, y: m.y, life: 0.22, size: 0.12, grow: 1.6, tint: HEAT, glow: true }); } } },
         modes: { [ENCORE]: { swing: effect('swing', 0.44, (s) => { for (const at of [0, 0.12]) { s.burst(0.075, 0.5, 'bandpass', at ? 7000 : 1400, at ? 2400 : 7200, 1.8, at, 0.04); s.crack(0.5, at ? 5400 : 4200, at + 0.055, 0.016); } s.grains(8, 0.1, 0.3, 3800, 8200, 0.18, 5, 0.014); }, { trim: 2, room: 'near' }) } },
         or: {
           // A cuff
-          gear: (g) => { circle(g, 4, -9, 4.6, '#b9c4d2', 1.2); circle(g, 4, -9, 2.3, '#3b2148', 1); rr(g, 2.6, -5.4, 2.8, 3, 0.8, '#ff9a3c', '', 0); },
+          gear: (g) => { circle(g, -8, -7.5, 4.4, '#e6edf5', 1.2); circle(g, -8, -7.5, 2.2, '#3b2148', 1); rr(g, -9.4, -4, 2.8, 3, 0.8, '#ff9a3c', '', 0); },
           forms: { [MONO.tied](r, e) { r.emit({ tex: r.atlas.ring, x: e.x, y: e.y + 3, life: 0.16, size: e.n / 34, grow: -1.4, tint: HEAT, glow: true, alpha: 0.7, drag: 0 }); } },
           // Two loops around whoever cannot walk, for as long as that is so
           frame(r, sim, p) {
@@ -122,7 +139,7 @@ export const wires: LevelLooks = {
         },
       },
       {
-        art: (g) => { grip(g, 10, 13, '#5a1410', '#ffb52e', 3.3); rr(g, 0, -6, 9, 12, 2.4, '#ffce4a'); circle(g, 4.5, 0, 3, '#fff6e0', 1); glowing(g, coil(20, 3, 5.4), 2); glowing(g, (c) => { c.moveTo(33, 2); c.quadraticCurveTo(39, 9, 46, 3); }, 1.8); },
+        art: ARMS.monowire[3]!,
         forms: {
           // All of its fire at once, and then only smoke
           [MONO.burnout](r, e) {
@@ -138,23 +155,19 @@ export const wires: LevelLooks = {
       },
     ],
     twinwire: [
-      { frame: lashes(TWINWIRE), strike: struck(0.46) },
+      { frame: lashes(TWINWIRE), strike: quiet },
       {
-        art: fork('#4a2a12', '#c0702a', '#e0a860', (g) => { for (const s of [-1, 1]) circle(g, 42, s * 9, 2.6, '#ffd08a', 1); }),
-        strike(r, _p, marks, _hits, x, y) {
-          cuts(r, x, y, marks, 0.5);
-          // Sparks that look for the next one
-          for (const m of marks) for (let i = 0; i < 2; i++) { const a = rnd(0, 6.28); r.emit({ tex: r.atlas.extra.pyroFlame!, x: m.x, y: m.y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130, life: 0.24, size: 0.34, grow: -0.9, tint: 0xffffff, glow: true, drag: 3 }); }
-        },
+        art: ARMS.twinwire[1]!,
+        frame: lashes(GOSSIPING),
         sounds: { strike: effect('strike', 0.5, (s) => { s.burst(0.44, 0.42, 'highpass', 5000, 2600, 0.8, 0.03, 0.02); s.grains(16, 0.4, 0.3, 1600, 5400, 0.04, 4, 0.022); s.burst(0.2, 0.35, 'lowpass', 900, 200, 0.8, 0.03, 0.03); }, { trim: 1 }) },
       },
       {
-        art: fork('#1d2f4a', '#5f8fd0', '#b9cfe8', (g) => { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-2, s * 3); g.lineTo(3, s * 8); g.lineTo(7, s * 3); g.closePath(); g.fillStyle = '#ff9a3c'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#14181d'; g.stroke(); } }),
-        frame(r, sim, p, v, x, y, dt) { crack(r, sim, p, v, x, y, TWINWIRE); embers(r, sim, p, v, x, y, dt); },
+        art: ARMS.twinwire[2]!,
+        frame(r, sim, p, v, x, y, dt) { crack(r, sim, p, v, x, y, GOSSIPING); embers(r, sim, p, v, x, y, dt); },
         sounds: { swing: effect('swing', 0.42, (s) => { for (const at of [0, 0.04]) { s.burst(0.09, 0.44, 'bandpass', 800 + at * 9000, 5200, 1.6, at, 0.05); s.crack(0.44, 3000 + at * 20000, at + 0.06, 0.017); } s.burst(0.28, 0.16, 'lowpass', 700, 260, 0.8, 0.05, 0.05); s.grains(8, 0.14, 0.28, 2800, 7200, 0.09, 5, 0.016); }, { trim: 2, room: 'near' }) },
       },
       {
-        art: fork('#5a1410', '#ffb52e', '#ffce4a', (g) => { glowing(g, (c) => { c.moveTo(42, -9); c.quadraticCurveTo(50, 0, 42, 9); }, 1.4); circle(g, 4, 0, 3, '#fff6e0', 1); }),
+        art: ARMS.twinwire[3]!,
         frame: ties,
         forms: {
           [TWIN.tie](r, e) { for (const s of [0, 1]) r.emit({ x: e.x + Math.cos(e.a) * e.n * 2 * s, y: e.y + Math.sin(e.a) * e.n * 2 * s, tex: r.atlas.ring, life: 0.2, size: 0.24, grow: -0.6, tint: HEAT, glow: true }); },
@@ -174,9 +187,9 @@ export const wires: LevelLooks = {
       },
     ],
     longwire: [
-      { frame: lashes(LONGWIRE), strike: struck(0.7) },
+      { frame: lashes(LONGWIRE), strike: quiet },
       {
-        art: drum('#26303e', '#6f8fb0', '#a8b8cc', 3, (g) => { circle(g, 62, 3, 4.4, '#e8f2ff', 1.3); }),
+        art: ARMS.longwire[1]!,
         forms: {
           // The end of the wire is faster than sound: a white ring that is gone at once
           [LONG.boom](r, e) {
@@ -190,12 +203,12 @@ export const wires: LevelLooks = {
         formSounds: { [LONG.boom]: effect('strike', 0.6, (s) => { s.driven(4, 0.9, (d) => { d.thump(190, 44, 0.22, 1.4, 0.09); d.burst(0.1, 0.9, 'lowpass', 3800, 300, 0.8, 0.09); }); s.burst(0.34, 0.16, 'bandpass', 1400, 400, 0.7, 0.12); }, { room: 'far', trim: 1 }) },
       },
       {
-        art: drum('#3a2410', '#d08a3a', '#c8843c', 3, (g) => { circle(g, 62, 3, 4.4, '#ffe0a8', 1.3); for (const s of [-1, 1]) { g.beginPath(); g.moveTo(3, s * 8); g.quadraticCurveTo(7, s * 16, 11, s * 8); g.closePath(); g.fillStyle = '#ff6a1a'; g.fill(); g.lineWidth = 1; g.strokeStyle = '#2a1408'; g.stroke(); } }),
+        art: ARMS.longwire[2]!,
         forms: { [LONG.fire](r, e) { r.light(e.x, e.y, 180, HEAT, 0.2); for (let i = 0; i < 6; i++) { const a = rnd(0, 6.28), f = rnd(50, 150); r.emit({ tex: r.atlas.extra.pyroFlame!, x: e.x, y: e.y, vx: Math.cos(a) * f, vy: Math.sin(a) * f, life: rnd(0.2, 0.36), size: 0.6, grow: -1.2, tint: 0xffffff, glow: true, drag: 5 }); } } },
         formSounds: { [LONG.fire]: effect('flame', 0.5, (s) => { s.burst(0.4, 0.5, 'lowpass', 1500, 300, 0.8, 0, 0.05); s.grains(8, 0.3, 0.24, 900, 3000, 0.08, 4, 0.025); }, { gate: 60 }) },
       },
       {
-        art: drum('#5a1410', '#ffb52e', '#ffce4a', 4, (g) => { circle(g, 7, 0, 5.4, '#fff6e0', 1.3); circle(g, 64, 3, 4.8, '#fff6e0', 1.2); }),
+        art: ARMS.longwire[3]!,
         frame(r, sim, p, v, x, y) { crack(r, sim, p, v, x, y, LONGWIRE); beam(r, sim, p, v, x, y, BEAM.lasts); charged(r, p, v, x, y, 'longwire'); },
         modes: { 16: { swing: effect('swing', 1.25, (s) => { s.burst(0.13, 0.6, 'bandpass', 500, 5600, 1.5, 0, 0.1); s.driven(3, 0.7, (d) => { d.crack(0.9, 2400, 0.1, 0.02); d.thump(240, 80, 0.1, 0.7, 0.1); }); s.tone('sawtooth', 118, 104, 1.05, 0.14, 0.12, { attack: 0.05 }); s.burst(1.05, 0.2, 'bandpass', 3800, 3000, 2, 0.12, 0.06); s.grains(36, 1, 0.26, 2600, 7600, 0.14, 5, 0.018); }, { trim: 2, room: 'far' }) } },
       },
