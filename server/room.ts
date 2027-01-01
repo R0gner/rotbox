@@ -67,6 +67,8 @@ export interface SavedRoom {
   chars: CharacterId[];
   settings: MatchSettings;
   settled: boolean;
+  ready: number[];
+  gone: number[];
   pause: { memberIdx: number; pid: number; left: number | null; open: number } | null;
   barred: { memberIdx: number; pid: number; by: number; left: number } | null;
   members: { token: string; there: boolean; own: number[]; profiles: Profile[]; awayFor: number; silent: number; idle: number; asked: number; known: Known }[];
@@ -151,6 +153,9 @@ export class Room {
   private settings: MatchSettings = DEFAULT_SETTINGS;
   /** Those of the host, or somebody has changed them. Before that they are only what the first device brought along. */
   private settled = false;
+  /** In the lobby, by player id: who has chosen and is ready, and for whom nobody waits because what they play with is gone */
+  private ready = new Set<number>();
+  private gone = new Set<number>();
   /** Plays the seats that are bots, and for people who are away */
   private bots = new Bots(0);
 
@@ -180,6 +185,11 @@ export class Room {
 
   private taken(): Set<number> {
     return new Set(this.members.flatMap((m) => m.own));
+  }
+
+  /** Whom the lobby waits for before anybody may begin. Only the host goes ahead without them. */
+  private get missing(): number[] {
+    return this.members.flatMap((m) => (m.link ? m.own.filter((pid) => !this.ready.has(pid) && !this.gone.has(pid)) : []));
   }
 
   /** Seats without a person, those of bots last */
@@ -229,6 +239,8 @@ export class Room {
     // Characters taken back from bots stay what they were, only the person is a new one
     const wanted: unknown[] = Array.isArray(chars) ? chars : [], people: unknown[] = Array.isArray(profiles) ? profiles : [];
     fresh.forEach((pid, i) => { this.chars[pid] = toCharacter(wanted[returned + i]); });
+    // Whoever sat there was ready, not the one who comes now
+    for (const pid of own) { this.ready.delete(pid); this.gone.delete(pid); }
     const member: Member = { ...this.newMember(link, token), own, profiles: own.map((_, i) => cleanProfile(people[i])) };
     this.members.push(member);
     this.unused = 0;
@@ -396,8 +408,8 @@ export class Room {
 
   message(m: Member, msg: ClientMessage): void {
     if (this.guests && BY_LOBBY.has(msg.t)) return;
-    // An open menu is reported by itself after a reconnect, everything else is somebody pressing something
-    if (msg.t !== 'pause') m.idle = this.unused = 0;
+    // An open menu is reported by itself after a reconnect, and so is a controller that is gone. Everything else is somebody pressing something.
+    if (msg.t !== 'pause' && msg.t !== 'gone') m.idle = this.unused = 0;
     const mine = (pid: unknown): pid is number => typeof pid === 'number' && m.own.includes(pid);
     switch (msg.t) {
       case 'add': {
@@ -421,7 +433,7 @@ export class Room {
         this.sendSeats();
         break;
       case 'char':
-        if (this.sim || !mine(msg.pid)) return;
+        if (this.sim || !mine(msg.pid) || this.ready.has(msg.pid)) return;
         this.chars[msg.pid] = toCharacter(msg.char);
         this.sendSeats();
         break;
@@ -432,6 +444,7 @@ export class Room {
         this.sendSeats();
         break;
       case 'start':
+        if (!this.sim && m !== this.host && this.missing.length) return;
         if (!this.sim || this.sim.phase === 'over' || (this.sim.phase === 'goal' && m === this.host)) this.start();
         break;
       case 'goOn':
@@ -451,7 +464,11 @@ export class Room {
       case 'heal': if (!this.pause && mine(msg.pid)) this.sim?.heal(msg.pid); break;
       case 'level': if (!this.pause && mine(msg.pid)) this.sim?.levelUp(msg.pid, msg.place, msg.rung); break;
       case 'reroll': if (!this.pause && mine(msg.pid)) this.sim?.reroll(msg.pid); break;
-      case 'ready': if (!this.pause && mine(msg.pid)) this.sim?.setReady(msg.pid, !!msg.on); break;
+      case 'ready':
+        if (this.pause || !mine(msg.pid)) return;
+        if (this.sim) this.sim.setReady(msg.pid, !!msg.on); else this.mark(this.ready, msg.pid, !!msg.on);
+        break;
+      case 'gone': if (!this.sim && mine(msg.pid)) this.mark(this.gone, msg.pid, !!msg.on); break;
       case 'pause':
         m.asked = (m.asked + 1) & 255; // refused ones count as well, they are answered
         if (!mine(msg.pid)) return;
@@ -461,6 +478,12 @@ export class Room {
         break;
       case 'continue': if (mine(msg.pid)) this.overrule(msg.pid); break;
     }
+  }
+
+  private mark(list: Set<number>, pid: number, on: boolean): void {
+    if (on === list.has(pid)) return;
+    if (on) list.add(pid); else list.delete(pid);
+    this.sendSeats();
   }
 
   /** What a device sends for every step: its last few inputs, because some of these messages may be lost */
@@ -517,6 +540,7 @@ export class Room {
     this.shopTicks = 0;
     this.counted = 0;
     this.pause = this.barred = null;
+    this.ready.clear(); this.gone.clear();
     for (const m of this.members) { m.queue.clear(); m.seen = null; m.sentSlow = []; m.events = []; m.behind = false; m.silent = 0; }
     this.sendSeats();
     for (const m of this.members) this.sendRun(m);
@@ -645,6 +669,8 @@ export class Room {
   }
 
   private sendSeats(): void {
+    const taken = this.taken();
+    for (const list of [this.ready, this.gone]) for (const pid of [...list]) if (!taken.has(pid)) list.delete(pid);
     const count = Math.max(MAX_PLAYERS, this.sim?.players.length ?? 0), host = this.host;
     // Before the start: the seats the bots are going to take
     const free = this.freeSeats().slice(0, this.settings.bots.length);
@@ -656,7 +682,7 @@ export class Room {
       const seats: Seat[] = Array.from({ length: count }, (_, i) => (bots.includes(i) ? 'bot' : 'empty'));
       for (const o of this.members) for (const pid of o.own) seats[pid] = o === m ? 'here' : o.link ? 'remote' : 'away';
       const chars = seats.map((_, i) => toCharacter(this.sim?.players[i]?.char ?? this.settings.bots[free.indexOf(i)]?.char ?? this.chars[i]));
-      this.send(m, { t: 'seats', seats, chars, profiles, own: m.own, ...(people ? { people } : {}), running: !!this.sim, settings: this.settings, host: m === host });
+      this.send(m, { t: 'seats', seats, chars, profiles, own: m.own, ...(people ? { people } : {}), running: !!this.sim, settings: this.settings, host: m === host, ready: [...this.ready], gone: [...this.gone] });
     }
   }
 
@@ -704,7 +730,7 @@ export class Room {
     const { seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars, settings, settled, pause, barred } = this;
     const index = (m: Member | null) => (m ? this.members.indexOf(m) : -1);
     return {
-      seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars, settings, settled, sim: simData, bots: simData ? this.bots.minds : [],
+      seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars, settings, settled, ready: [...this.ready], gone: [...this.gone], sim: simData, bots: simData ? this.bots.minds : [],
       pause: pause && { memberIdx: index(pause.member), pid: pause.pid, left: pause.left, open: pause.open },
       barred: barred && { memberIdx: index(barred.member), pid: barred.pid, by: barred.by, left: barred.left },
       members: this.members.map(({ token, link, own, profiles, awayFor, silent, idle, asked, known }) => ({ token, there: !!link, own, profiles, awayFor, silent, idle, asked, known })),
@@ -715,6 +741,8 @@ export class Room {
   static restore(saved: SavedRoom, sim: Sim | null, makeSeed: () => number): Room {
     const { pauseSeconds, seed, match, run, frame, shopTicks, counted, unused, chars, settings, settled, members, pause, barred } = saved, room = new Room(makeSeed, pauseSeconds);
     Object.assign(room, { seed, match, run, frame, shopTicks, counted, unused, chars, settings, settled, sim, bots: sim ? new Bots(seed).remember(sim, saved.bots) : new Bots(seed) });
+    room.ready = new Set(saved.ready);
+    room.gone = new Set(saved.gone);
     for (const { token, there, ...rest } of members) room.members.push({ ...room.newMember(there ? SILENT : null, token), ...rest });
     if (pause) room.pause = { member: room.members[pause.memberIdx] ?? null, pid: pause.pid, left: pause.left, open: pause.open };
     const member = barred && room.members[barred.memberIdx];

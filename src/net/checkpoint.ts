@@ -89,7 +89,7 @@ const record = (v: unknown): Raw => (typeof v === 'object' && v !== null && !Arr
 const whole = (v: unknown, least = 0, most = 0xffffffff): v is number => Number.isInteger(v) && (v as number) >= least && (v as number) <= most;
 /** Everything about the room apart from the game, which loadSimHeader() reads. It comes from a page, so nothing in it is taken as it is. null: no room looks like that */
 export function readRoom(v: unknown): SavedRoom | null {
-  const { seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars, settings, settled, pause, barred, members, bots, sim } = record(v);
+  const { seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars, settings, settled, ready, gone, pause, barred, members, bots, sim } = record(v);
   if (typeof match !== 'string' || match.length > 64) return null;
   if (!whole(seed) || !whole(run, 0, 255) || !whole(pauseSeconds, 0, 255) || !whole(frame) || !whole(shopTicks) || !whole(counted) || !whole(unused)) return null;
   if (!Array.isArray(chars) || chars.length > MAX_PLAYERS || !Array.isArray(members) || members.length > MAX_PLAYERS) return null;
@@ -97,11 +97,14 @@ export function readRoom(v: unknown): SavedRoom | null {
   const people = members.map(record), tokens = new Set(people.map((m) => m.token)), seats = people.flatMap((m) => (Array.isArray(m.own) ? (m.own as unknown[]) : [null]));
   if (tokens.size < people.length || new Set(seats).size < seats.length || !seats.every((pid) => whole(pid, 0, count - 1))) return null;
   if (!people.every((m) => typeof m.token === 'string' && m.token && m.token.length <= 64 && whole(m.awayFor) && whole(m.silent) && whole(m.idle) && whole(m.asked, 0, 255) && whole(record(m.known).page) && whole(record(m.known).n))) return null;
+  // Each of them sits there, and is named once
+  const named = (v: unknown): v is number[] => Array.isArray(v) && new Set(v).size === v.length && v.every((pid) => seats.includes(pid));
+  if (!named(ready) || !named(gone)) return null;
   const p = record(pause), b = record(barred), index = (n: unknown) => whole(n, -1, people.length - 1), pid = (n: unknown) => whole(n, 0, MAX_PLAYERS - 1);
   if (pause && !(index(p.memberIdx) && pid(p.pid) && (p.left === null || whole(p.left)) && whole(p.open))) return null;
   if (barred && !(index(b.memberIdx) && pid(b.pid) && pid(b.by) && whole(b.left))) return null;
   return {
-    seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars: Array.from(chars, toCharacter), settings: readSettings(settings), settled: settled === true,
+    seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars: Array.from(chars, toCharacter), settings: readSettings(settings), settled: settled === true, ready, gone,
     pause: pause ? (p as unknown as SavedRoom['pause']) : null, barred: barred ? (b as unknown as SavedRoom['barred']) : null,
     members: people.map((m) => ({
       token: m.token as string, there: m.there === true, own: m.own as number[], profiles: (m.own as number[]).map((_, i) => cleanProfile(Array.isArray(m.profiles) ? m.profiles[i] : null)),

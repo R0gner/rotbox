@@ -45,6 +45,9 @@ test('two browsers share an online game', async ({ browser }) => {
   await mode(b).toBe('online'); // the invitation opens it
   await click(b, 'onlineList', 1);
   await mode(b).toBe('lobby');
+  await expect(a.locator('#lobbySeats .slot.on')).toHaveCount(2, slow);
+  await click(a, 'lobbyList', 0); // ready
+  await expect(a.locator('#lobbyList button').first()).toHaveText(/^Begin without waiting/, slow);
   await click(a, 'lobbyList', 0);
   for (const p of [a, b]) {
     await mode(p).toBe('game');

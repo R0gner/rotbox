@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { begin, createOnline, fakePads, frames, joinOnline, press, shot, startLocal, state, stick } from './helpers';
+import { begin, beginOnline, createOnline, fakePads, frames, joinOnline, press, shot, startLocal, state, stick } from './helpers';
 
 /** The builder as it is played: build a wall, hop over it, lay a trap. With the keyboard, with a controller, and online. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -85,7 +85,7 @@ test('online: both see the wall, the hop and the trap, and the prediction agrees
   const b = await open(`/#${(await state(a)).code}`);
   await joinOnline(b);
   await mode(b).toBe('lobby');
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b]) await mode(p).toBe('game');
   await a.bringToFront();
   await a.mouse.move(1500, 470);

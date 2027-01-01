@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { begin, beginByKey, createOnline, fakePads, frames, joinOnline, press, seats, shot, startLocal, state } from './helpers';
+import { begin, beginByKey, beginOnline, createOnline, fakePads, frames, joinOnline, press, seats, shot, startLocal, state } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -127,7 +127,7 @@ test('only controllers: change a bot while the other one changes their own chara
   await shown(page).toEqual(['Bulldozer hard', 'Acrobat hard', 'Gunner hard', 'Gunner hard']);
   await shot(page, 'bots-pads');
   await page.waitForTimeout(2500);
-  await press(page, 1, 1); await press(page, 1, 3); // leaves, the bots stay
+  await press(page, 1, 1); await press(page, 1, 1); await press(page, 1, 3); // not ready any more, then leaves, the bots stay
   await expect(cards(page).last()).toContainText('Free');
   await expect(bots(page)).toHaveCount(4);
   // The free seat comes next, the bot before it is one up
@@ -171,7 +171,7 @@ test('online: the host sets up the bots, guests see them and take their seats', 
   for (const n of [3, 2, 1]) { await bots(a).nth(1).locator('.remove').click(); await expect(b.locator('#lobbySeats .bot')).toHaveCount(n); }
   await expect(cards(b).nth(3)).toContainText('Free');
 
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b]) { await mode(p).toBe('game'); await expect.poll(() => team(p)).toEqual(['survivor', 'survivor', 'tank hard']); }
   for (const p of [a, b]) await p.context().close();
 });

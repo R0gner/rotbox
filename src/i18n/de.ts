@@ -337,6 +337,10 @@ export const de: Messages = {
     change: 'diesen Bot ändern',
     back: 'zurück zu dir',
     joinInstead: 'steigt dafür ein',
+    undo: 'nochmal ändern',
+    waitsFor: (who) => `Wartet auf ${who}`,
+    and: ' und ',
+    anyway: 'Ohne Warten starten',
     summary: (difficulty, friendlyFire) => `Schwierigkeit: ${difficulty}. Eigenbeschuss ${friendlyFire}. Das und die Bots bestimmt, wer das Spiel erstellt hat.`,
   },
   keys: {
@@ -730,7 +734,7 @@ export const de: Messages = {
     title: 'Bausteine',
     parts: {
       button: 'Knopf', menu: 'Menü', key: 'Taste', panel: 'Tafel', owner: 'Kopf einer Spalte', health: 'Leben', offer: 'Zeile einer Liste', gear: 'Zeile der Ausrüstung', option: 'Karte zur Wahl', tag: 'Merkwort',
-      gauge: 'Balken', tabs: 'Seiten', question: 'Frage', notice: 'Hinweis', seat: 'Platz eines Spielers', hud: 'Spieler im HUD', table: 'Tabelle mit Werten', swap: 'Vergleich',
+      gauge: 'Balken', tabs: 'Seiten', question: 'Frage', notice: 'Hinweis', seat: 'Platz eines Spielers', hud: 'Spieler im HUD', sure: 'Bereit, vor einem Spiel', table: 'Tabelle mit Werten', swap: 'Vergleich',
     },
     states: {
       normal: 'normal', selected: 'ausgewählt', pressed: 'gedrückt', held: 'gehalten', go: 'geht weiter', off: 'nicht möglich', poor: 'zu teuer', locked: 'gesperrt', open: 'kann besser werden', kept: 'für später behalten', sold: 'verkauft', useless: 'nutzlos',
@@ -938,7 +942,7 @@ export const de: Messages = {
   hints: {
     join: 'Mitspielen', select: 'Auswählen', change: 'Ändern', character: 'Figur', name: 'Dein Name', back: 'Zurück', cancel: 'Abbrechen', erase: 'Löschen', info: 'Info', infoHeld: 'Halten: Info', close: 'Schließen', look: 'Umsehen', type: 'Tippen',
     scroll: 'Blättern', section: 'Abschnitt', page: 'Seite', start: 'Los', resume: 'Weiter', menu: 'Menü', panels: 'Tafeln bedienen', toGame: 'Zurück ins Spiel',
-    details: 'Details', overview: 'Übersicht', bots: 'Bots', skill: 'Stärke', remove: 'Bot entfernen', self: 'Zurück zu dir',
+    details: 'Details', overview: 'Übersicht', bots: 'Bots', skill: 'Stärke', remove: 'Bot entfernen', self: 'Zurück zu dir', undo: 'Nochmal ändern',
   },
 
   fail: {

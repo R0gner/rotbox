@@ -220,11 +220,12 @@ test('nothing moves and everything fits on a phone, lying and upright', async ({
 
 test('the page of a card is turned by mouse, keyboard and controller, and stays open for other characters', async ({ browser }) => {
   const page = await visit(browser, { locale: 'en-US' }, 1), LB = 4, RB = 5, R3 = 11, BACK = 8, UP = 12, RIGHT = 15;
-  const own = page.locator('#slots .slot').nth(0), pad = page.locator('#slots .slot').nth(1), bot = page.locator('#slots .slot.bot');
-  const details = async (...all: boolean[]) => { for (const [i, open] of all.entries()) await expect(page.locator('#slots .slot').nth(i).locator('.exact'), `card ${i}`).toHaveCount(open ? 1 : 0); };
+  const pad = page.locator('#slots .slot').nth(0), own = page.locator('#slots .slot').nth(1), bot = page.locator('#slots .slot.bot');
+  // The one at the keyboard, the one with the controller, who was first and leads, and the bot
+  const details = async (...all: boolean[]) => { for (const [i, open] of all.entries()) await expect([own, pad, bot][i]!.locator('.exact'), `card ${i}`).toHaveCount(open ? 1 : 0); };
   const tab = async () => { await page.keyboard.press('Tab', { delay: 60 }); await frames(page); };
-  await page.keyboard.press('Space', { delay: 60 });
   await press(page, 0, 0);
+  await page.keyboard.press('Space', { delay: 60 });
   await expect(page.locator('#slots .slot.on')).toHaveCount(2);
   await page.locator('#slots .add').first().click();
   await expect(bot).toHaveCount(1);

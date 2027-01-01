@@ -21,7 +21,7 @@ import { LabPanel } from './labpanel';
 import { icon, loadIcons } from './icons';
 import { loadFonts } from './look/fonts';
 import { findLobby, type Company, type Member } from './lobby';
-import { choice as chooser, either, glass, named, names, num, roundName, roundWinner, spoken } from './markup';
+import { choice as chooser, either, glass, named, names, num, playerName, roundName, roundWinner, spoken } from './markup';
 import { notice } from './omentext';
 import { PadMenu } from './padmenu';
 import { PadPrefs } from './pads';
@@ -229,6 +229,8 @@ async function boot(): Promise<void> {
     leaving.clear();
     holds.clear();
     settling.reset();
+    // Coming back nobody is ready. Whoever has only been asked something was never away.
+    if (m === 'setup' && mode !== 'ask') chose.clear();
     mode = m;
     ui.show(m);
     document.body.classList.toggle('closable', !!steps[m].menu);
@@ -374,6 +376,73 @@ async function boot(): Promise<void> {
     sound.ui('move');
   }
 
+  // ── Ready, where everybody chooses ───────────────────────────────
+
+  /** Before a local game: who has chosen, by person, or by device without the lobby. Online the server knows, see Room.missing. */
+  const chose = new Set<string>();
+  const choosing = () => mode === 'setup' || mode === 'lobby';
+  const whoIs = (i: number) => cast[i] ?? joined[i]!.id;
+  /** Nobody waits for somebody whose controller or phone is gone */
+  const isHere = (i: number) => (company ? !!company.members().find((m) => m.id === (away ? net?.people[net.own[i]!] : cast[i]))?.there : joined[i]!.connected);
+  function isReady(d: Device): boolean {
+    const i = joined.indexOf(d);
+    return i >= 0 && (mode === 'lobby' && net ? net.ready.has(net.own[i]!) : chose.has(whoIs(i)));
+  }
+  function setReady(d: Device, on: boolean): void {
+    const i = joined.indexOf(d), pid = net?.own[i];
+    if (i < 0 || (net && pid === undefined) || isReady(d) === on) return;
+    if (on) { chose.add(whoIs(i)); d.rumble(0.4, 90); } else chose.delete(whoIs(i));
+    net?.setReady(pid!, on);
+  }
+  /** Whom the page waits for, by player */
+  const missing = (): number[] => (net ? net.missing : joined.flatMap((_, i) => (isHere(i) && !chose.has(whoIs(i)) ? [i] : [])));
+  /** Who has the cursor of the menu at this screen and decides what counts for all: whoever leads in the lobby, otherwise the first one here */
+  function leader(): Device | null {
+    const here = joined.filter((d, i) => d !== NOBODY && isHere(i)), host = company && joined.find((_, i) => (away ? net?.people[net.own[i]!] : cast[i]) === company.host);
+    return (host && here.includes(host) ? host : here[0]) ?? null;
+  }
+  /** In the lobby also a keyboard that belongs to nobody */
+  const leads = (d: Device) => d === leader() || (!!company && !isPad(d) && !joined.includes(d));
+  /** Whether the buttons of somebody are about their own card, and not about the entry or the bot their cursor is on */
+  const atCard = (d: Device) => joined.includes(d) && (ui.menuIndex === 0 || cursorOf !== d);
+  /** go: everybody is ready, or the only one there just holds. anyway: whoever leads is ready and may begin without the others. */
+  function beginning(): 'go' | 'waits' | 'anyway' {
+    const all = missing(), first = leader();
+    if (!all.length || (all.length === 1 && joined.length === 1 && (net ? net.own[0] : 0) === all[0])) return 'go';
+    return (!net || net.host) && first && isReady(first) ? 'anyway' : 'waits';
+  }
+  /** Names while there are few of them */
+  const waitsFor = () => { const all = missing(); return t.setup.waitsFor(all.length > 2 ? String(all.length) : all.map((pid) => playerName(pid)).join(t.setup.and)); };
+  ui.ready = (pid) => (net ? net.ready.has(pid) : !!joined[pid] && isReady(joined[pid]));
+  ui.atCard = atCard;
+  /** The button that confirms, at the own card: it never changes the choice. Whoever was the last one just keeps holding, whoever leads presses once more to go ahead. */
+  function confirmCard(d: Device): void {
+    const again = isReady(d);
+    setReady(d, true);
+    sound.ui(again && missing().length && beginning() !== 'anyway' ? 'no' : 'ok');
+    if (!missing().length || (again && leads(d) && beginning() === 'anyway')) hold(d);
+  }
+  /** The button that goes back takes this away first. True: that was all. */
+  function takeBack(d: Device): boolean {
+    if (!isReady(d)) return false;
+    setReady(d, false);
+    if (cursorOf === d) ui.menuIndex = 0;
+    sound.ui('move');
+    return true;
+  }
+  /** A click or a tap on the button that begins */
+  function tapBegin(): void {
+    // Whoever is the only one here may click for the controller they play with
+    const said = beginning(), d = joined.find((x) => x === pointer()) ?? (joined.length === 1 ? joined[0] : null), was = !d || isReady(d);
+    if (d) setReady(d, true);
+    if (!missing().length || (said === 'anyway' && was && (!d || leads(d)))) { pick(0); return; }
+    sound.ui(was ? 'no' : 'ok');
+  }
+  /** The server hears who of this screen is gone */
+  function followGone(): void {
+    if (net && mode === 'lobby') joined.forEach((_, i) => { const pid = net!.own[i]; if (pid !== undefined) net!.setGone(pid, !isHere(i)); });
+  }
+
   // ── The two pages of a card ──────────────────────────────────────
 
   /** Only a view, so it stays at this screen: the devices whose card shows the details, and whether the card of the nth bot does */
@@ -495,10 +564,11 @@ async function boot(): Promise<void> {
     const h = t.hints, name: Hint = [[d.sign('extra')], h.name], rename = company ? [] : [name], page = (who: Device | number): Hint => [[d.sign('details')], ui.detailed(who) ? h.overview : h.details], sides = (what: string): Hint => [['ArrowLeft', 'ArrowRight'], what], confirm = (what: string): Hint => [[d.sign('confirm')], what], text = scrolls(`.screen ${cardOf(d)} .exact`);
     if (busyWithBot(d)) return cursorAtBot() < team().length ? [sides(h.character), page(cursorAtBot()), ...text, confirm(h.skill), [[d.sign('extra')], h.remove]] : [confirm(t.setup.addBot)];
     // Somebody else is at the bots: up and down take the cursor from there
-    if (onCard()) return [[['ArrowUp', 'ArrowDown'], h.menu], sides(h.character), page(d), ...text, ...rename];
-    const at = entries()[ui.menuIndex];
+    const first = leads(d), ready = isReady(d), at = entries()[ui.menuIndex], turns = ready ? [] : [sides(h.character)];
+    if (onCard()) return [...(ready ? [] : [confirm(t.shop.ready)]), ...(first ? [[['ArrowUp', 'ArrowDown'], h.menu] as const] : []), ...turns, page(d), ...text, ...rename];
     // What has to be held says so itself
-    return [...(at && forAll.has(at) ? [] : [confirm(at && changing.has(at) ? h.change : h.select)]), sides(h.character), page(d), ...text, ...rename, ...(botEntries().length ? [[['ArrowUp'], h.bots] as const] : [])];
+    const does = atCard(d) ? (ready ? [] : [confirm(t.shop.ready)]) : at && forAll.has(at) ? [] : [confirm(at && changing.has(at) ? h.change : h.select)];
+    return [...does, ...turns, page(d), ...text, ...rename, ...(first && botEntries().length ? [[['ArrowUp'], h.bots] as const] : [])];
   }
   /** What the buttons of this controller do right now. Only what works at the moment. */
   function hints(d: Pad): Hint[] {
@@ -512,8 +582,8 @@ async function boot(): Promise<void> {
     const own = joined.includes(d), acts = inPause() && !demo ? hands().includes(d) || (!menuOf && seatFor(d) >= 0) : own || demo;
     switch (mode) {
       case 'title': return [on('confirm', changing.has(entries()[ui.menuIndex]!) ? h.change : h.select)];
-      case 'setup': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : mayLeave(d) ? [on('back', joined.length > 1 && !company ? t.setup.leave : h.back)] : []), ...info] : joined.length < MAX_PLAYERS ? [on('confirm', h.join)] : [];
-      case 'lobby': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : !company && mayLeave(d) ? [on('back', joined.length > 1 ? t.setup.leave : t.online.leave)] : []), ...info] : !company && net?.seats.some(isOpen) ? [on('confirm', h.join)] : [];
+      case 'setup': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : isReady(d) ? [on('back', h.undo)] : mayLeave(d) ? [on('back', joined.length > 1 && !company ? t.setup.leave : h.back)] : []), ...info] : joined.length < MAX_PLAYERS ? [on('confirm', h.join)] : [];
+      case 'lobby': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : isReady(d) ? [on('back', h.undo)] : !company && mayLeave(d) ? [on('back', joined.length > 1 ? t.setup.leave : t.online.leave)] : []), ...info] : !company && net?.seats.some(isOpen) ? [on('confirm', h.join)] : [];
       case 'connecting': return [on('back', h.cancel)];
       case 'pads': return []; // says it itself
       case 'soundlab': return [
@@ -629,7 +699,7 @@ async function boot(): Promise<void> {
     sound.ui('no');
     ui.toast(t.arena.needTwo, true);
     if (mode === 'over' || !botEntries().length) return;
-    cursorOf = joined[0] ?? null;
+    cursorOf = leader();
     ui.menuIndex = entries().length - 1;
   }
   /** Online again with the same people, or from the lobby */
@@ -981,35 +1051,45 @@ async function boot(): Promise<void> {
   const changing = new WeakSet<Entry>();
   /** What begins from where everybody chooses a character. A button has to be held for these, everything else is a press, see hold.ts. */
   const forAll = new WeakSet<Entry>();
-  const begins = (label: string, run: (by?: Device) => void): Entry => { const e: Entry = [holdLabel(label, holdsHere()?.sign('confirm') ?? ''), run]; forAll.add(e); return e; };
+  function begins(label: string, run: (by?: Device) => void): Entry {
+    const sign = (d: Device | null) => d?.sign('confirm') ?? '';
+    const says = { go: () => holdLabel(label, sign(holdsHere())), waits: () => holdLabel(waitsFor(), ''), anyway: () => holdLabel(t.setup.anyway, sign(leader())) };
+    const e: Entry = [says[beginning()](), run];
+    forAll.add(e);
+    return e;
+  }
   /** Whose button the entries above show: that of the controller in use, otherwise of somebody who sits here and has buttons */
   function holdsHere(): Device | null {
     const pad = lastPad ?? (company ? ui.pad : null), plays = (d: Device) => !SEATED.has(mode) || !!company || !joined.length || joined.includes(d);
     if (pad && plays(pad)) return pad;
     return joined.find((d) => d.kind !== 'touch') ?? (joined.length || touch.active ? null : inputs.keyboard);
   }
-  /** What they are held for: with another selection or other people nothing of it counts any more */
-  let heldFor = '', heldAt = 0;
-  /** The buttons on this page that have to be held. Only the selected one can be. */
+  /** What they are held for: with other people, or with more of them who are not ready, nothing of it counts any more */
+  let heldFor = '', heldAt = 0, awaited = 0;
+  function hold(d: Device): void {
+    holds.set(d, new Hold());
+    awaited = missing().length;
+  }
+  /** The button on this page that has to be held, from every card */
   const holdButtons = () => [...document.querySelectorAll<HTMLElement>(`#${mode} .list button:has(> u)`)];
   /** Whoever has held the button for long enough */
   function followHolds(read: Pressed, now: number): Device | null {
-    const what = `${mode} ${question} ${demo ? '' : sim.phase} ${ui.menuIndex} ${fighters()}`, ms = now - heldAt;
+    const what = `${mode} ${fighters()}`, ms = now - heldAt;
     heldAt = now;
-    if (what !== heldFor) holds.clear();
+    if (what !== heldFor || missing().length > awaited) holds.clear();
     heldFor = what;
     for (const [d, hold] of holds) switch (hold.step((read.get(d) ?? IDLE).confirming, ms)) {
       case 'done': holds.clear(); return d;
-      case 'short': holds.delete(d); nudge(holdButtons().find((b) => b.classList.contains('cur')));
+      case 'short': holds.delete(d); nudge(holdButtons()[0]);
     }
     return null;
   }
   /** Fills the selected button, and keeps clicks away from those that have only just come */
   function drawHolds(now: number): void {
     const all = holdButtons(), share = Math.max(0, ...[...holds.values()].map((h) => h.share));
-    settling.look(all.map(placeOf).join(), now);
+    settling.look(`${all.map(placeOf).join()} ${beginning()}`, now);
     for (const b of all) {
-      fillUp(b, b.classList.contains('cur') ? share : 0);
+      fillUp(b, share);
       b.setAttribute('aria-disabled', String(!settling.isOver(now)));
     }
     if (mode === 'over') for (const b of document.querySelectorAll('#overList button')) b.setAttribute('aria-disabled', String(justEnded(now)));
@@ -1081,6 +1161,8 @@ async function boot(): Promise<void> {
   let botsSeen = 0;
   /** Bots go when people come, and people take their cursor along */
   function keepCursor(): void {
+    // Somebody else leads now
+    if (ui.menuIndex > 0 && cursorOf && !leads(cursorOf)) ui.menuIndex = 0;
     if (!onCard()) return;
     const last = entries().length - 1;
     if (!botEntries().length || !cursorOf || !joined.includes(cursorOf)) ui.menuIndex = 0;
@@ -1526,13 +1608,14 @@ async function boot(): Promise<void> {
         sound.unlock(); sound.ui('ok'); d.rumble(0.4, 90);
         continue;
       }
+      if (d.connected && m.back && mayLeave(d) && takeBack(d)) continue;
       if (d.connected && m.back && mayLeave(d)) { sound.ui('no'); if (company || joined.length < 2) { closeSetup(); return; } leaving.add(d); continue; }
       if (company && !d.connected) continue; // they keep their seat
       if (!d.connected) { padMenu.drop(d); joined = joined.filter((x) => x !== d); sound.ui('no'); continue; }
       if (m.extra && !company && !busyWithBot(d)) typeName(d);
       pageButton(d, m);
       scrollCard(d, m);
-      if ((m.left || m.right) && !busyWithBot(d)) changeCharacter(i, m.right ? 1 : -1);
+      if ((m.left || m.right) && !busyWithBot(d) && !isReady(d)) changeCharacter(i, m.right ? 1 : -1);
     }
     keepCursor();
   }
@@ -1546,13 +1629,14 @@ async function boot(): Promise<void> {
         m.confirm = false;
         continue;
       }
+      if (m.back && mayLeave(d) && !busyWithBot(d) && takeBack(d)) continue;
       if (!company && m.back && mayLeave(d)) { sound.ui('no'); if (joined.length < 2) { leaveRoom(); return; } leaving.add(d); continue; }
-      if (company && m.back && !busyWithBot(d)) ui.menuIndex = menuLength() - 1; // it only points at the way to the lobby
+      if (company && m.back && !busyWithBot(d) && leads(d)) { ui.menuIndex = menuLength() - 1; cursorOf = d; } // it only points at the way to the lobby
       if (m.extra && !company && !busyWithBot(d)) typeName(d);
       pageButton(d, m);
       scrollCard(d, m);
       if (busyWithBot(d)) continue;
-      if (i < game.own.length && !game.running && (m.left || m.right)) changeCharacter(i, m.right ? 1 : -1);
+      if (i < game.own.length && !game.running && !isReady(d) && (m.left || m.right)) changeCharacter(i, m.right ? 1 : -1);
     }
     keepCursor();
   }
@@ -1626,8 +1710,9 @@ async function boot(): Promise<void> {
 
     if (mode === 'connecting') { if ([...read.values()].some((m) => m.back || (m.start && !m.enter))) steps.connecting.back(); return; }
     if (justReopened()) { draw(); return; }
+    followGone();
     const step = steps[mode], ingame = inPause() && !demo, holder = followHolds(read, now);
-    if (holder) { pick(ui.menuIndex, holder); draw(); return; }
+    if (holder) { pick(0, holder); draw(); return; }
     if (ingame && !menuOf) {
       const first = inputs.devices.find((d) => pressed(read.get(d)!) && seatFor(d) >= 0);
       if (first) claim(first); // and the press counts already
@@ -1640,7 +1725,13 @@ async function boot(): Promise<void> {
     for (const d of ingame ? hands() : SEATED.has(mode) ? seated() : operators()) {
       const m = read.get(d) ?? IDLE, n = entries().length;
       if (!n) break;
-      if (m.up || m.down) { ui.menuIndex = (ui.menuIndex + (m.down ? 1 : n - 1)) % n; cursorOf = d; sound.ui('move'); }
+      // Whoever does not lead only has their own card
+      if ((m.up || m.down) && (!choosing() || leads(d))) { ui.menuIndex = (ui.menuIndex + (m.down ? 1 : n - 1)) % n; cursorOf = d; sound.ui('move'); }
+      if (choosing() && atCard(d)) {
+        if (m.confirm || (m.start && !escapes(d, m))) confirmCard(d);
+        continue;
+      }
+      if (choosing() && !leads(d)) continue;
       if (onCard() && d !== cursorOf) continue;
       const leaves = (m.start && !m.enter) || m.back;
       // From the bots it goes back to the own card and the menu, nobody leaves and nobody is removed
@@ -1650,7 +1741,10 @@ async function boot(): Promise<void> {
       if (remove && m.extra) { remove(); sound.ui('no'); break; }
       if (change && (m.left || m.right)) { change(m.right ? 1 : -1); sound.ui('move'); }
       if ((m.confirm || (m.start && !escapes(d, m))) && !justEnded(now)) {
-        if (forAll.has(entries()[ui.menuIndex]!)) holds.set(d, new Hold()); else pick(ui.menuIndex, d);
+        const held = forAll.has(entries()[ui.menuIndex]!), may = beginning() !== 'waits';
+        if (!held) pick(ui.menuIndex, d);
+        if (held && may) hold(d);
+        if (held && !may) sound.ui('no');
         break;
       }
       if (m.up || m.down || m.left || m.right) break; // two devices can share a key
@@ -1661,6 +1755,7 @@ async function boot(): Promise<void> {
   /** Below the seats of the lobby: what the host has chosen, and what is missing for the arena */
   function settingsText({ host, settings: chosen }: NetGame): string {
     if (chosen.mode === 'arena' && fighters() < 2) return t.arena.needTwo;
+    if (beginning() === 'anyway') return waitsFor();
     if (host) return chosen.mode === 'arena' ? t.arena.about : '';
     return chosen.mode === 'arena' ? t.arena.summary(chosen.rounds) : t.setup.summary(t.difficulty.names[chosen.difficulty], onOff(chosen.friendlyFire));
   }
@@ -1685,12 +1780,13 @@ async function boot(): Promise<void> {
     }
     switch (mode) {
       case 'title': ui.title(best[settings.difficulty], made[settings.difficulty], settings.difficulty, labels, TITLE_ENTRIES); break;
-      case 'setup': ui.setup(joined, inputs.devices, choices(), shown(), labels, layouts, { text: lonely() ? t.arena.needTwo : settings.mode === 'arena' ? t.arena.about : company ? t.lobby.note : touch.active ? t.setup.hold : t.setup.othersJoin, urgent: lonely() }); break;
+      case 'setup': ui.setup(joined, inputs.devices, choices(), shown(), labels, layouts, { waits: beginning() === 'anyway', text: lonely() ? t.arena.needTwo : beginning() === 'anyway' ? waitsFor() : settings.mode === 'arena' ? t.arena.about : company ? t.lobby.note : touch.active ? t.setup.hold : t.setup.othersJoin, urgent: lonely() }); break;
       case 'online': ui.list('onlineList', labels); break;
       case 'dev': ui.list('devList', labels); break;
       case 'lobby': {
         if (!net) break;
         const summary = settingsText(net);
+        document.getElementById('lobbySettings')!.classList.toggle('waits', beginning() === 'anyway');
         ui.lobby(net.code, net.seats, net.chars, net.profiles, locals(), shown(), labels, summary);
         break;
       }
@@ -1909,6 +2005,7 @@ async function boot(): Promise<void> {
       if (justEnded(performance.now()) || justReopened()) return;
       const wanted = pointed(b, e);
       if (wanted) { changeSettings({ ...settings, difficulty: wanted }); sound.ui('ok'); return; }
+      if (forAll.has(entries()[i]!)) { tapBegin(); return; }
       if (SEATED.has(mode)) { pick(i); return; }
       if (!mayClick()) return;
       ui.menuIndex = i; // go on from there with the keys
@@ -1934,8 +2031,9 @@ async function boot(): Promise<void> {
   /** The buttons on the cards by data-do */
   const cardButtons: Record<string, (data: DOMStringMap) => void> = {
     // Before a local game seats are this screen's players, in the lobby player ids
-    seat: ({ seat, step }) => { const i = mode === 'lobby' ? net?.own.indexOf(Number(seat)) ?? -1 : Number(seat); if (i >= 0) changeCharacter(i, Number(step)); },
+    seat: ({ seat, step }) => { const i = mode === 'lobby' ? net?.own.indexOf(Number(seat)) ?? -1 : Number(seat); if (joined[i] && !isReady(joined[i])) changeCharacter(i, Number(step)); },
     leave: ({ seat }) => leaveSeat(Number(seat)),
+    ready: ({ seat }) => { const d = locals().find((l) => l.pid === Number(seat))?.device; if (d) setReady(d, !isReady(d)); },
     giveUp: ({ seat }) => { const d = locals().find((l) => l.pid === Number(seat))?.device; if (d) giveUpSeat(d); },
     stay: ({ seat }) => { const d = locals().find((l) => l.pid === Number(seat))?.device; if (d) leaving.delete(d); },
     add: addBot,

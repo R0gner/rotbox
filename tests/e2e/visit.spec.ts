@@ -25,6 +25,8 @@ const look = (frame: Frame) => frame.evaluate(() => {
 });
 const at = async (it: TestLobby, name: string) => look(await it.frame(name));
 const inMode = (it: TestLobby, name: string, mode: string) => expect.poll(() => at(it, name).then((s) => s.mode, () => ''), { ...SLOW, message: `${name}: ${mode}` }).toBe(mode);
+/** Everybody at these devices has chosen. The last one of them may begin, whoever that is. */
+const chosen = async (it: TestLobby, names: string[]) => { for (const name of names) for (const b of await it.game(name).locator('#lobbySeats button.sure:not(.on)').all().then((all) => all.reverse())) await b.dispatchEvent('click'); };
 const start = async (it: TestLobby, name: string) => { await it.game(name).getByRole('button', { name: 'Start game' }).click(); };
 /**
  * Nobody fights in these tests, and a team that only stands there has lost after 13 seconds. So the game stands still, by
@@ -36,6 +38,7 @@ const stop = async (it: TestLobby, by: string, names: string[]) => { it.pause(by
 const goOn = async (it: TestLobby, by: string, names: string[]) => { it.resume(by); for (const name of names) await paused(it, name, false); };
 /** The menu is open before the run is there, so that it stands still from its beginning */
 const startStill = async (it: TestLobby, name: string, by: string, names: string[]) => {
+  await chosen(it, names);
   it.pause(by);
   await start(it, name);
   for (const n of names) { await inMode(it, n, 'game'); await paused(it, n, true); }
@@ -114,6 +117,7 @@ test('a phone, upright and lying: everything can be read and tapped', async ({ b
   await fits('settings');
   await game.getByRole('button', { name: 'Back', exact: true }).tap();
   await inMode(it, 'Ben', 'lobby');
+  await chosen(it, ['Ada', 'Ben']);
   it.pause('Ada'); // it stands still from its beginning, see startStill()
   await game.getByRole('button', { name: 'Start game' }).tap();
   await inMode(it, 'Ben', 'game');
@@ -144,6 +148,7 @@ test('an arena is played to its end: every device tells the same result, once', 
   await it.game('Ada').getByRole('button', { name: /Arena/ }).click();
   const rounds = it.game('Ada').getByRole('button', { name: /^Rounds/ });
   while ((await rounds.textContent()) !== 'Rounds: 3') await rounds.click();
+  await chosen(it, ['Ada', 'Cem']);
   await start(it, 'Ada');
   for (const name of ['Ada', 'Cem']) await inMode(it, name, 'game');
   // Ada stops playing her part: she is only gone for the rounds, which she loses
@@ -197,6 +202,7 @@ test('alone at a device: whatever is used last plays, without asking', async ({ 
 
 test('a silent loss of connection shows the sign and comes back into the same place', async ({ browser, baseURL }) => {
   const it = await open(browser, baseURL, [ADA, CEM]);
+  await chosen(it, ['Ada', 'Cem']);
   await start(it, 'Ada');
   for (const name of ['Ada', 'Cem']) await inMode(it, name, 'game');
   const time = () => it.frame('Ada').then((f) => f.evaluate(() => (window as any).__ROTBOX__.sim.time as number));

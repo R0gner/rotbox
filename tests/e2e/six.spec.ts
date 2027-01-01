@@ -298,14 +298,16 @@ test('six at one screen, with the keyboard: the fifth and the sixth lead everywh
   await installTour(page);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await open(page, 5, 'en', '');
+  // The first one leads, and only their controller reaches the menu and the bots
+  for (let i = 0; i < 4; i++) { await press(page, i, A); await expect(page.locator('#slots .slot.on')).toHaveCount(i + 1); }
   await page.keyboard.press('Space', { delay: 60 });
-  for (let i = 0; i < 4; i++) { await press(page, i, A); await expect(page.locator('#slots .slot.on')).toHaveCount(i + 2); }
+  await expect(page.locator('#slots .slot.on')).toHaveCount(5);
   // The one free seat that is left takes a bot, and whoever comes takes its place
   await expect(page.locator('#slots .slot:not(.on) .add')).toBeVisible();
-  const way = await tour(page, [DOWN], 3);
+  const way = await tour(page, [DOWN], 0);
   expect([way.missing, way.ugly]).toEqual([[], []]);
-  for (let i = 0; i < 20 && !(await page.locator('#slots .add.cur, #slots .slot.cur:not(.on)').count()); i++) await press(page, 3, DOWN);
-  await press(page, 3, A);
+  for (let i = 0; i < 20 && !(await page.locator('#slots .add.cur, #slots .slot.cur:not(.on)').count()); i++) await press(page, 0, DOWN);
+  await press(page, 0, A);
   await expect(page.locator('#slots .slot.bot')).toHaveCount(1);
   await shot(page, 'choice-bot');
   await press(page, 4, A);
@@ -317,10 +319,10 @@ test('six at one screen, with the keyboard: the fifth and the sixth lead everywh
   await mode(page).toBe('shop');
   await settle(page);
   await offers(page);
-  for (const pad of [3, 4]) {
+  for (const [pad, seat] of [[3, 4], [4, 6]] as const) {
     // The same things are in every column, so those of this one have its number behind them
     const all = await tour(page, [DOWN, RIGHT, 14, 5, 12], pad);
-    expect([all.missing.filter((what) => what.endsWith(` (${pad + 2})`)), all.ugly], `controller ${pad + 1}`).toEqual([[], []]);
+    expect([all.missing.filter((what) => what.endsWith(` (${seat})`)), all.ugly], `controller ${pad + 1}`).toEqual([[], []]);
     expect(all.seen).toBeGreaterThanOrEqual(14);
   }
   await page.reload();
@@ -375,6 +377,8 @@ test('six phones and computers out of the lobby of Couchgames, each with one pla
     const colours = await it.game('Ada').locator('#lobbySeats .slot').evaluateAll((e) => e.map((x) => (x as HTMLElement).style.getPropertyValue('--c')));
     expect(new Set(colours).size).toBe(6);
     await shot(it.page('Ada'), 'visit-six'); await shot(it.page('Ben'), 'visit-six-phone');
+    for (const name of names) { const sure = it.game(name).locator('#lobbySeats button.sure'); if (names.indexOf(name) % 2) await sure.tap(); else await sure.click(); }
+    for (const name of names) await expect(it.game(name).locator('#lobbySeats .sure.on')).toHaveCount(6);
     await it.game('Ada').getByRole('button', { name: 'Start game' }).click();
     await all('game');
     for (const name of names) expect((await at(name)).players).toBe(6);

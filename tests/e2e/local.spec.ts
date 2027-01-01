@@ -308,7 +308,7 @@ test('shop with the mouse: swap the second weapon and go on', async ({ page }) =
   const s = await state(page);
   expect(s.players[0].weapons.map((w: any) => w.id)).toEqual(['pistol', 'katana']);
   expect(s.players[0].money).toBe(410);
-  await page.getByText('Ready', { exact: true }).click();
+  await page.locator('#shop').getByText('Ready', { exact: true }).click();
   await expect.poll(async () => (await state(page)).wave).toBe(2);
 });
 
@@ -488,7 +488,7 @@ test('a reload in the shop keeps the offers', async ({ page }) => {
   await mode(page).toBe('shop');
   await expect(page.locator('#shop .col')).toHaveCount(1);
   expect(await offers()).toBe(before);
-  await page.getByText('Ready', { exact: true }).click();
+  await page.locator('#shop').getByText('Ready', { exact: true }).click();
   await expect.poll(async () => (await state(page)).wave).toBe(2);
 });
 

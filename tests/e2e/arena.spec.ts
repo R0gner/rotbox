@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { createOnline, fakePads, fight, frames, joinOnline, press, shot, state } from './helpers';
+import { beginOnline, createOnline, fakePads, fight, frames, joinOnline, press, shot, state } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -75,7 +75,7 @@ test('a match online between two people: the host chooses, both see the same, an
   const a = await open(browser), b = await open(browser);
   await createOnline(a, 1);
   await shortMatch(a, 'lobbyList');
-  await a.locator('#lobbyList [data-i="0"]').click(); // alone it does not start
+  await beginOnline(a); // alone it does not start
   await a.waitForTimeout(300);
   expect((await state(a)).mode).toBe('lobby');
   await b.evaluate((code) => { location.hash = code; }, (await state(a)).code);
@@ -83,7 +83,7 @@ test('a match online between two people: the host chooses, both see the same, an
   await mode(b).toBe('lobby');
   await expect(b.locator('#lobbySettings')).toContainText('Arena');
   await expect(b.locator('#lobbySettings')).toContainText('3 rounds');
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b]) { await mode(p).toBe('game'); await expect(p.locator('#hold')).toContainText('Round 1 of 3'); await fight(p, 1); }
 
   for (;;) {
@@ -101,7 +101,7 @@ test('a match online between two people: the host chooses, both see the same, an
   await expect(a.locator('#toasts')).toContainText('wants to play with other characters');
   await expect(b.locator('#lobbySettings')).toContainText('3 rounds');
   await a.waitForTimeout(700);
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b]) await mode(p).toBe('game');
   expect(await wins(b)).toEqual([0, 0]);
 
@@ -118,7 +118,7 @@ test('a menu holds the countdown of an online round and later the clock of the r
   await b.evaluate((code) => { location.hash = code; }, (await state(a)).code);
   await joinOnline(b, 0);
   await mode(b).toBe('lobby');
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b]) await expect(p.locator('#hold')).toContainText('Round 1 of');
   const pauseAndGoOn = async () => {
     await press(a, 0, 9);

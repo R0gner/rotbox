@@ -133,6 +133,7 @@ describe('Back to the lobby', () => {
     expect(room.sim!.arena).toBeTruthy();
     lobby(room, a);
     expect([room.sim, wires[1].seats.settings]).toEqual([null, arena]);
+    for (const m of [a, b]) for (const pid of m.own) room.message(m, { t: 'ready', pid, on: true });
     room.message(b, { t: 'start' });
     expect(room.sim!.arena!.rounds).toBe(5);
   });
