@@ -117,7 +117,7 @@ const abilities: Record<AbilityId, Trait> = {
   bloodnova: { name: 'Blood Nova', short: 'Costs health, then heals you for everybody it hits.', desc: 'Costs 15% of the health you have left. Then it hurts everybody close by, pulls them closer and heals you for each.' },
   medpack: { name: 'First Aid Pack', short: 'A pack that heals whoever steps on it.', desc: 'Drops a pack that heals the first hurt player who steps on it. Yourself only half as much.' },
   adrenaline: { name: 'Adrenaline', short: 'You and friends close by are faster for a while.', desc: 'You and all friends close by move, attack and reload faster for a few seconds. From level IV on it also blocks one killing blow for each of you. Several medics do not add up.' },
-  swing: { name: 'Swing', short: 'A wire pulls you to a pole and around it.', desc: 'A wire pulls you to the pole you aim at and swings you around it, in the direction you press. Nothing can hurt you while it pulls, and you can attack all the time. Press again to go on to the next pole, or to let go if there is none.' },
+  swing: { name: 'Swing', short: 'A wire pulls you to a pole and around it.', desc: 'A wire pulls you to the lit pole and swings you around it for as long as you hold the button. Let go to fly off, and press again in the air for the next pole. With no pole in reach you set one yourself. Nothing can hurt you while the wire pulls.' },
   pylon: { name: 'Pole', short: 'Whoever stands in the ring around it attacks faster.', desc: 'Puts up a pole. In the ring around it you and your friends attack and reload faster, in the middle and outside you do not. Five may stand at once, and several rings do not add up. Zombies leave it alone, bosses knock it down.' },
 };
 
@@ -401,7 +401,7 @@ const arenaWords: ArenaWords = {
     medpack: { desc: 'Drops a pack that heals you when you step on it.' },
     adrenaline: { short: 'You move, attack and reload faster for a while.', desc: 'You move, attack and reload faster for a few seconds. From level IV on it also blocks one killing blow, but then you have hardly any health left.' },
     pylon: { short: 'A ring around the pole makes you attack faster.', desc: 'Puts up a pole. In the ring around it you attack and reload faster, in the middle and outside you do not. Three may stand at once, and opponents can knock them down.' },
-    swing: { desc: 'A wire pulls you to the pole you aim at and swings you around it, in the direction you press. Nothing can hurt you while it pulls, and you can attack all the time. Press again to go on to the next pole, or to let go if there is none.' },
+    swing: { desc: 'A wire pulls you to the lit pole and swings you around it for as long as you hold the button. Let go to fly off, and press again in the air for the next pole. With no pole in reach you set one yourself. Nothing can hurt you while the wire pulls.' },
   },
   characters: {
     acrobat: { minus: ['Little health', 'Pushes opponents back less'] },
@@ -764,7 +764,7 @@ export const en = {
     back: 'Back',
     keysTitle: 'Keys',
     keysFor: 'Keys for',
-    hint: 'Pick a line, then press the new key or button. Esc or Start cancels. In menus the usual keys keep working.',
+    hint: 'Pick a line, then press the new key or button. Esc or Start cancels. In menus the usual keys keep working. Hold the button of a swing for as long as you want to hang on, a tap is a short one.',
     press: 'press a key or mouse button …',
     pressPad: 'press a button …',
     reset: 'Reset these keys',
@@ -776,7 +776,7 @@ export const en = {
   touch: {
     title: 'Touch controls',
     help: 'Aiming help', size: 'Size', opacity: 'Visibility', second: 'Second fire button', mirrored: 'Left-handed', arrange: 'Arrange buttons', back: 'Back',
-    hint: 'Hold the fire button and drag to aim. If you only hold it, you fire where you walk. With the aiming help it slowly turns you towards the nearest zombie instead, never towards other players.',
+    hint: 'Hold the fire button and drag to aim. If you only hold it, you fire where you walk. With the aiming help it slowly turns you towards the nearest zombie instead, never towards other players. Hold the button of a swing for as long as you want to hang on: your thumb may slip off it.',
     arrangeHint: 'Drag any button to where you want it. Tap it to change its size.',
     smaller: 'Smaller', larger: 'Larger', reset: 'Reset', done: 'Done',
     stick: 'Walking stick', secondShort: 'Second fire button',

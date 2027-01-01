@@ -32,9 +32,9 @@ export interface Kit {
   usable?: Partial<Record<AbilityId, (sim: Sim, p: Player) => boolean>>;
   /**
    * The key of an ability is pressed, ready or not. True if the press did something of its own, then the ability is
-   * not used. Runs as prediction too, and belongs to whoever has the ability.
+   * not used. walk: where the feet want to go. Runs as prediction too, and belongs to whoever has the ability.
    */
-  recasts?: Partial<Record<AbilityId, (sim: Sim, p: Player) => boolean>>;
+  recasts?: Partial<Record<AbilityId, (sim: Sim, p: Player, walk: number) => boolean>>;
   /** A unit of this kind is destroyed or its time is up. Server and local games only, belongs to the kind. */
   ends?: Partial<Record<UnitKind, (sim: Sim, u: Unit) => void>>;
   /** A swing of the character is about to hit a zombie or an enemy with this damage. Returns the factor on it. */

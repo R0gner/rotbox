@@ -367,20 +367,44 @@ describe('Online game', () => {
     };
     play(1 / 30, { my: 0, buttons: BTN_ABILITY2 });
     // The server has not even heard of the pole yet
-    play(0.1, { buttons: BTN_ABILITY1 });
+    play(0.6, { buttons: BTN_ABILITY1 });
     expect(a.me.sling).toBeGreaterThan(0);
-    play(0.5, {});
     const second = addUnit(sim, p, 'pylon', a.me.x + 250, a.me.y - 60, 1)!; second.state = 1;
-    play(0.4, {});
-    play(0.1, { ax: second.x - a.me.x, ay: second.y - a.me.y, buttons: BTN_ABILITY1 });
-    play(0.6, {});
+    play(0.4, { buttons: BTN_ABILITY1 });
+    const there = () => ({ mx: 0, my: 0, ax: second.x - a.me.x, ay: second.y - a.me.y });
+    play(0.1, there());
+    play(0.7, { ...there(), buttons: BTN_ABILITY1 });
     expect(hubs.size).toBe(2);
     expect(wires).toBeGreaterThan(20);
-    play(0.05, { ay: 1, ax: 0, buttons: BTN_ABILITY1 });
     play(1.5, { my: 0 });
     expect(a.me.sling).toBe(0);
     expect(Math.hypot(a.me.x - p.x, a.me.y - p.y)).toBeLessThan(1);
     expect(off).toBeLessThan(6);
+  });
+
+  it('letting go arrives although packets are lost, and nobody stays on the wire', () => {
+    for (const loss of [0, 0.3]) {
+      const w = new World(100);
+      let input: PlayerInput = idle;
+      const a = w.client(() => [input]);
+      a.net.create(1, ['livewire']); w.run(0.4); a.net.send({ t: 'start' }); w.run(1);
+      const sim = w.room.sim!, p = sim.players[0]!;
+      sim.god = true; sim.barrels = []; sim.arrivals = [];
+      for (const s of [sim, a.net.sim!]) s.map.solid.fill(0);
+      Object.assign(p, { x: 900, y: 700 }); w.run(0.6);
+      w.loss = loss;
+      input = { ...idle, ax: 1, ay: 0, buttons: BTN_ABILITY1 };
+      // Without any pole they set one themselves, on both sides the same one
+      w.run(0.8);
+      expect([a.me.sling, p.sling]).toEqual([2, 2]);
+      expect(Math.hypot(a.me.hubX - p.hubX, a.me.hubY - p.hubY)).toBeLessThan(1);
+      // Everything around the moment of letting go is lost
+      w.loss = 1; input = { ...idle, ax: 1, ay: 0 }; w.run(0.1);
+      expect(a.me.sling).not.toBe(2);
+      w.loss = loss; w.run(0.9);
+      expect([a.me.sling, p.sling]).toEqual([0, 0]);
+      expect(Math.hypot(a.me.x - p.x, a.me.y - p.y)).toBeLessThan(2);
+    }
   });
 
   it('a wire hits twice on every page: whoever holds it sees the first hit at once, and nobody sees or hears one of them twice', () => {

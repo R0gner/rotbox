@@ -176,6 +176,10 @@ export interface Player {
   slingT: number;
   hubX: number;
   hubY: number;
+  /** 1 = the pole is there for this swing only. And the pole that the next press takes, 0 and 0 = none */
+  spare: number;
+  markX: number;
+  markY: number;
   /** How much faster they attack in the ring of a pole, and for how long that stays */
   hum: number;
   humT: number;
@@ -576,7 +580,7 @@ export class Sim {
       weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], used: [0, 0, 0, 0], aside: null, reel: 0, prize: null, weaponCd: [0, 0], active: 0, swap: 0, using: 0,
       ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, slowmo: 0, raise: 0, worn: 0,
       swing: 0, swingDir: 1, abilities: [{ id: a1, tier: 1 }, { id: a2, tier: 1 }], abilityCd: [0, 0],
-      dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, sling: 0, side: 0, slingT: 0, hubX: 0, hubY: 0, hum: 0, humT: 0, souls: 0, beat: [0, 0], stock: [0, 0], after: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, dose: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
+      dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, sling: 0, side: 0, slingT: 0, hubX: 0, hubY: 0, spare: 0, markX: 0, markY: 0, hum: 0, humT: 0, souls: 0, beat: [0, 0], stock: [0, 0], after: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, dose: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
       ready: false, kills: 0, damage: 0, round: newTally(), last: newTally(), total: newTally(), gone: false, team: 0, cpu: null, ex: 0, ey: 0,
     };
   }
@@ -827,7 +831,7 @@ export class Sim {
     if (both) this.fireBoth(p, attack, pressed, rage);
     else this.fireOne(p, attack, pressed, rage);
     p.buttons = inp.buttons;
-    if (stepSling(this, p, mx, my)) { this.askReload(p, both, pressed); return; }
+    if (stepSling(this, p)) { this.askReload(p, both, pressed); return; }
 
     let sp = 208 * (1 + s.speed / 100) * (1 + 0.3 * rage) * (p.vanish > 0 ? VANISH.speed : 1) * (ghost(p) ? WRAITH.speed : 1) * rushPace(p) * sprint(p);
     sp *= KITS[p.char]?.speed?.(this, p) ?? 1;
@@ -1148,7 +1152,7 @@ export class Sim {
     if (p.fly > 0) return false;
     // A second press that does something of its own, also while it recharges
     const { id, tier } = p.abilities[slot];
-    if (KIT_RECASTS[id]?.(this, p) || rulesOf(id, tier).recast?.(this, p, tier, walk)) return false;
+    if (KIT_RECASTS[id]?.(this, p, walk) || rulesOf(id, tier).recast?.(this, p, tier, walk)) return false;
     if (!HELD.has(id)) return this.useAbility(p, slot);
     if (abilityWait(p, slot) > 0 || p.roll > 0 || p.ram > 0 || p.vanish > 0 || ghost(p) || p.windup > 0) return false;
     p.windup = TICK;
@@ -1175,17 +1179,22 @@ export class Sim {
     return false;
   }
 
+  /** One use of an ability: it recharges, counts and teaches */
+  spend(p: Player, slot: 0 | 1): void {
+    const { id, tier } = p.abilities[slot], again = p.abilityCd[slot] < -1e-6;
+    p.abilityCd[slot] += abilityCooldown(id, tier, p.stats.cooldown);
+    this.countUse(p, SOURCE[id]);
+    // Placing something anew teaches nothing: it was learnt when it was built
+    if (!again) train(this, p, slot);
+  }
+
   /** False while the ability is still recharging or another move is going on */
   private useAbility(p: Player, slot: 0 | 1): boolean {
     const { id, tier } = p.abilities[slot], pow = abilityPower(tier);
     // Nothing else during a dive roll or a ram or while invisible, and no other utility out of a dash
     if (abilityWait(p, slot) > 0 || p.roll > 0 || p.ram > 0 || p.vanish > 0 || ghost(p) || (id !== 'dash' && !slot && p.dash > 0)) return false;
     if (KIT_USABLE[id]?.(this, p) === false) return false;
-    // Placing something anew teaches nothing: it was learnt when it was built
-    const again = p.abilityCd[slot] < -1e-6;
-    p.abilityCd[slot] += abilityCooldown(id, tier, p.stats.cooldown);
-    this.countUse(p, SOURCE[id]);
-    if (!again) train(this, p, slot);
+    this.spend(p, slot);
     const cx = Math.cos(p.face), cy = Math.sin(p.face), { x, y } = p, rules = rulesOf(id, tier);
     if (!slot && p.stats.ambush > 0) p.ambush = AMBUSH_SECONDS;
     if (rules.use) rules.use(this, p, tier, pow);

@@ -88,7 +88,7 @@ export const de: Messages = {
     bloodnova: { name: 'Blutwelle', short: 'Kostet Leben und heilt dich für jeden Getroffenen.', desc: 'Kostet 15 % deines übrigen Lebens. Verletzt dann alle in der Nähe, zieht sie heran und heilt dich für jeden.' },
     medpack: { name: 'Verbandszeug', short: 'Ein Päckchen, das heilt, wer darauftritt.', desc: 'Lässt ein Päckchen fallen, das den ersten Verletzten heilt, der drauftritt. Dich selbst nur halb so viel.' },
     adrenaline: { name: 'Adrenalin', short: 'Du und Freunde in der Nähe sind kurz schneller.', desc: 'Du und alle Freunde in der Nähe laufen, schlagen, schießen und laden ein paar Sekunden schneller. Ab Stufe IV hält es für jeden auch einen tödlichen Treffer auf. Mehrere Sanitäter verstärken es nicht.' },
-    swing: { name: 'Schwingen', short: 'Ein Draht zieht dich zu einem Mast und darum herum.', desc: 'Ein Draht zieht dich zu dem Mast, auf den du zielst, und schwingt dich darum herum, in die Richtung, die du drückst. Beim Ziehen kann dich nichts verletzen, und angreifen kannst du die ganze Zeit. Nochmal drücken: weiter zum nächsten Mast, oder loslassen, wenn keiner da ist.' },
+    swing: { name: 'Schwingen', short: 'Ein Draht zieht dich zu einem Mast und darum herum.', desc: 'Ein Draht zieht dich zum leuchtenden Mast und schwingt dich herum, solange du die Taste hältst. Lass los, und du fliegst weiter. Drück in der Luft nochmal für den nächsten Mast. Ist keiner in Reichweite, stellst du selbst einen auf. Beim Ziehen kann dich nichts verletzen.' },
     pylon: { name: 'Mast', short: 'Wer im Ring darum steht, greift schneller an.', desc: 'Stellt einen Mast auf. Im Ring darum greifen du und deine Freunde schneller an und laden schneller, in der Mitte und außerhalb nicht. Fünf dürfen zugleich stehen, mehrere Ringe zählen nicht zusammen. Zombies lassen ihn in Ruhe, Bosse werfen ihn um.' },
   },
   characters: {
@@ -491,7 +491,7 @@ export const de: Messages = {
         medpack: { desc: 'Lässt ein Päckchen fallen, das dich heilt, wenn du drauftrittst.' },
         adrenaline: { short: 'Du läufst, schießt und lädst kurz schneller.', desc: 'Du läufst, greifst an und lädst ein paar Sekunden schneller. Ab Stufe IV hält es auch einen tödlichen Treffer auf, danach hast du aber kaum noch Leben.' },
         pylon: { short: 'Im Ring um den Mast greifst du schneller an.', desc: 'Stellt einen Mast auf. Im Ring darum greifst du schneller an und lädst schneller, in der Mitte und außerhalb nicht. Drei dürfen zugleich stehen, und Gegner können sie umhauen.' },
-        swing: { desc: 'Ein Draht zieht dich zu dem Mast, auf den du zielst, und schwingt dich darum herum, in die Richtung, die du drückst. Beim Ziehen kann dich nichts verletzen, und angreifen kannst du die ganze Zeit. Nochmal drücken: weiter zum nächsten Mast, oder loslassen, wenn keiner da ist.' },
+        swing: { desc: 'Ein Draht zieht dich zum leuchtenden Mast und schwingt dich herum, solange du die Taste hältst. Lass los, und du fliegst weiter. Drück in der Luft nochmal für den nächsten Mast. Ist keiner in Reichweite, stellst du selbst einen auf. Beim Ziehen kann dich nichts verletzen.' },
       },
       characters: {
         acrobat: { minus: ['Wenig Leben', 'Stößt Gegner weniger weit weg'] },
@@ -666,7 +666,7 @@ export const de: Messages = {
     back: 'Zurück',
     keysTitle: 'Tasten',
     keysFor: 'Tasten für',
-    hint: 'Zeile auswählen, dann die neue Taste drücken. Esc oder Start bricht ab. In Menüs funktionieren die gewohnten Tasten weiter.',
+    hint: 'Zeile auswählen, dann die neue Taste drücken. Esc oder Start bricht ab. In Menüs funktionieren die gewohnten Tasten weiter. Halt die Taste beim Schwingen, solange du dranbleiben willst, kurz drücken ist ein kurzer Schwung.',
     press: 'Taste oder Maustaste drücken …',
     pressPad: 'Knopf drücken …',
     reset: 'Diese Tasten zurücksetzen',
@@ -677,7 +677,7 @@ export const de: Messages = {
   touch: {
     title: 'Touch-Steuerung',
     help: 'Zielhilfe', size: 'Größe', opacity: 'Sichtbarkeit', second: 'Zweiter Feuerknopf', mirrored: 'Linkshändig', arrange: 'Knöpfe anordnen', back: 'Zurück',
-    hint: 'Halt den Feuerknopf und zieh, um zu zielen. Wenn du ihn nur hältst, feuerst du dorthin, wohin du läufst. Mit der Zielhilfe drehst du dich stattdessen langsam zum nächsten Zombie, nie zu anderen Spielern.',
+    hint: 'Halt den Feuerknopf und zieh, um zu zielen. Wenn du ihn nur hältst, feuerst du dorthin, wohin du läufst. Mit der Zielhilfe drehst du dich stattdessen langsam zum nächsten Zombie, nie zu anderen Spielern. Halt den Knopf beim Schwingen, solange du dranbleiben willst: Dein Daumen darf dabei verrutschen.',
     arrangeHint: 'Zieh jeden Knopf dorthin, wo du ihn haben willst. Tipp ihn an, um seine Größe zu ändern.',
     smaller: 'Kleiner', larger: 'Größer', reset: 'Zurücksetzen', done: 'Fertig',
     stick: 'Laufstick', secondShort: 'Zweiter Feuerknopf',
