@@ -786,6 +786,10 @@ export const de: Messages = {
     on: 'an', off: 'aus', again: 'Nochmal', others: 'Andere Charaktere',
   },
 
+  sort: {
+    title: 'Wem gehört welcher Controller?', press: 'Drück eine Taste auf deinem Controller, die anderen warten.',
+    notHere: (who: string) => `${who} ist nicht da`, again: 'Das war falsch, noch mal fragen',
+  },
   ask: {
     quit: 'Rotbox beenden?', quitText: 'Noch einmal zurück beendet es auch.', saved: 'Dein Lauf ist gespeichert.',
     last: 'Geh noch einmal zurück, um zu beenden.', lastText: 'Dein Handy oder Browser lässt das Spiel sich nicht selbst schließen.',

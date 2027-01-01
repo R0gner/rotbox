@@ -16,7 +16,7 @@ import { describe, starter, type Owner } from './info';
 import { Focus, canScroll, direction, isShown } from './focus';
 import { InfoBox } from './infobox';
 import { fillUp, Hold, LATE, holdLabel, nudge, placeOf, Settling } from './hold';
-import { IDLE, Inputs, NOBODY, Pad, SCROLL_SPEED, type Device, type MenuButton, type MenuInput } from './input';
+import { Awaited, IDLE, Inputs, NOBODY, Pad, SCROLL_SPEED, type Device, type MenuButton, type MenuInput } from './input';
 import { LabPanel } from './labpanel';
 import { icon, loadIcons } from './icons';
 import { loadFonts } from './look/fonts';
@@ -51,6 +51,7 @@ import { FIELD_CHOICES, THEME_CHOICES } from './sim/fields';
 import { loadSim, saveSim } from './sim/save';
 import { BTN_ALL, MODES, Sim, TICK, type GameEvent, type GameSetup, type Player, type PlayerInput } from './sim/sim';
 import type { ShopActions } from './shop';
+import { Sorting, type Kept } from './sorting';
 import { Touch, isHandheld } from './touch';
 import { OPACITIES, SIZES, readTouch, type TouchSettings } from './touchlayout';
 import { Arranger, TouchView } from './touchview';
@@ -240,7 +241,7 @@ async function boot(): Promise<void> {
   };
   const playing = () => !demo;
   /** The game stands still. Online the server decides that. */
-  const held = () => playing() && (net ? !!net.pause : inPause() || startsIn > 0);
+  const held = () => playing() && (net ? !!net.pause : inPause() || mode === 'sort' || startsIn > 0);
   /** Lab runs are for trying things out: they never count as a record and are nothing to keep. */
   const isLabRun = () => sim.lab !== null;
   const inCalm = (ears: { x: number; y: number } | null) => { const calm = calms(sim); return !!ears && calm.length > 0 && paceAt(calm, ears.x, ears.y) < 1; };
@@ -250,7 +251,7 @@ async function boot(): Promise<void> {
 
   // Remembered per device
   const nameKey = (d: Device) => `name.${d.id}`;
-  const deviceName = (d: Device) => cleanName(store.get(nameKey(d)));
+  const deviceName = (d: Device) => cleanName(d instanceof Awaited ? d.called : store.get(nameKey(d)));
   const profile = (d: Device): Profile => ({ name: deviceName(d), device: d.kind });
   const rename = (d: Device, name: string) => store.set(nameKey(d), cleanName(name));
   /** Tells the others about a new name or device */
@@ -261,6 +262,73 @@ async function boot(): Promise<void> {
   ui.deviceName = deviceName;
   ui.forArena = () => (net?.settings ?? settings).mode === 'arena';
   names.of = (pid) => (company && !away ? called[pid] ?? '' : net ? net.profiles[pid]?.name ?? '' : joined[pid] ? deviceName(joined[pid]) : '');
+
+  // ── Whose controller it is ───────────────────────────────────────
+
+  /** Since the page was loaded again, see sorting.ts. What comes after everybody was asked, and since when somebody is. */
+  let sorting: Sorting | null = null, sorted: Screen = 'game', sortSince = 0;
+  const keptOf = (d: Device): Kept => ({ id: d.id, kind: d instanceof Pad || d instanceof Awaited ? d.make : '', name: deviceName(d) });
+  /** Who sat here before the page was loaded. Saved by an older version there are only numbers. Null if that cannot be used. */
+  function seatsOf(kept: unknown): Device[] | null {
+    if (!Array.isArray(kept)) return null;
+    const all = kept.map((k: string | Partial<Kept>): Device | null => {
+      const { id, kind, name } = typeof k === 'string' ? { id: k } as Partial<Kept> : k ?? {};
+      const d = typeof id === 'string' ? inputs.device(id) : null;
+      return d instanceof Pad ? new Awaited(d.id, typeof kind === 'string' ? kind : '', cleanName(typeof name === 'string' ? name : store.get(nameKey(d)))) : d;
+    });
+    const ids = all.map((d) => d?.id);
+    return all.some((d) => !d) || new Set(ids).size !== ids.length ? null : all as Device[];
+  }
+  function beginSorting(seats: Device[]): void {
+    joined = seats;
+    sorting = new Sorting(() => joined, (i, pad) => {
+      const { called } = joined[i] as Awaited;
+      joined[i] = pad;
+      if (called) rename(pad, called); // names are kept by the number of a controller, and that one is new
+      sendProfile(pad);
+      if (mode === 'sort') { sortSince = performance.now(); sound.ui('ok'); pad.rumble(0.4, 90); }
+    });
+  }
+  /** Where it goes on after loading, once everybody who has to be asked has their controller */
+  function goOnWith(m: Screen): void {
+    sorted = m;
+    sortSince = performance.now();
+    if (sorting && sorting.now !== null) setMode('sort'); else if (m === 'pause') openMenu(null); else setMode(m);
+  }
+  const tooEarly = () => performance.now() - sortSince < LATE;
+  function skipSort(): void {
+    if (mode !== 'sort' || tooEarly()) return;
+    sorting!.skip();
+    sortSince = performance.now();
+    sound.ui('move');
+  }
+  function sortAgain(): void {
+    if (mode !== 'sort' || tooEarly() || !sorting!.done.length) return;
+    sorting!.again((i, back) => { joined[i] = back; });
+    sortSince = performance.now();
+    sound.ui('no');
+  }
+  /** Before anything else hears of the buttons */
+  function sortPads(): void {
+    if (!sorting) return;
+    const free = inputs.devices.filter((d): d is Pad => d instanceof Pad && d.connected && !joined.includes(d));
+    sorting.step(free, mode === 'sort' && !tooEarly());
+    if (mode !== 'sort' && !joined.some((d) => d instanceof Awaited)) sorting = null;
+  }
+  function sortMenu(now: number): void {
+    const read = inputs.devices.map((d) => [d, d.menu(now)] as const), knows = (d: Device) => !isPad(d) || joined.includes(d);
+    // The upper button of any controller, and going back of those who have theirs already
+    if (read.some(([, m]) => m.extra)) skipSort(); else if (read.some(([d, m]) => knows(d) && m.back)) sortAgain();
+    const seat = sorting?.now ?? null;
+    if (seat === null) {
+      // The button is still down when the game is there
+      for (const [d] of read) d.hush();
+      goOnWith(sorted);
+      return;
+    }
+    const pidAt = (i: number) => net?.own[i] ?? i, chars = (pid: number) => sim.players[pid]?.char ?? toCharacter(net?.chars[pid]);
+    ui.sort(pidAt(seat), sorting!.done.map(pidAt), demo ? (pid) => toCharacter(net?.chars[pid]) : chars, lastPad ?? (touch.active ? null : inputs.keyboard), tooEarly());
+  }
 
   // ── People from the lobby ────────────────────────────────────────
 
@@ -588,7 +656,7 @@ async function boot(): Promise<void> {
       case 'setup': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : isReady(d) ? [on('back', h.undo)] : mayLeave(d) ? [on('back', joined.length > 1 && !company ? t.setup.leave : h.back)] : []), ...info] : joined.length < MAX_PLAYERS ? [on('confirm', h.join)] : [];
       case 'lobby': return own ? [...atOverview(d), ...(busyWithBot(d) ? [on('back', h.self)] : isReady(d) ? [on('back', h.undo)] : !company && mayLeave(d) ? [on('back', joined.length > 1 ? t.setup.leave : t.online.leave)] : []), ...info] : !company && net?.seats.some(isOpen) ? [on('confirm', h.join)] : [];
       case 'connecting': return [on('back', h.cancel)];
-      case 'pads': return []; // says it itself
+      case 'pads': case 'sort': return []; // says it itself
       case 'soundlab': return [
         soundLab.slides ? sides(h.change) : on('confirm', h.select), [[d.sign('prev'), d.sign('next')], h.section],
         ...(soundLab.judges ? [on('alt', t.soundlab.up), on('extra', t.soundlab.down)] : []), ...scrolls('#soundlab .entries, #soundlab .cards'), on('back', h.back),
@@ -656,6 +724,9 @@ async function boot(): Promise<void> {
     net?.leave();
     net = null;
     waiting = [];
+    // Whoever has not come back with their controller has no seat for the next game
+    sorting = null;
+    joined = joined.filter((d) => !(d instanceof Awaited));
     settings = storedSettings(); // those of an online game may have been somebody else's
     ui.status(null);
     startDemo();
@@ -768,7 +839,7 @@ async function boot(): Promise<void> {
         renderer.focus = game.sim && !demo ? new Set(game.own) : null;
         ui.refresh();
         if (away) paint(game.profiles.map((p) => p.color)); else gesture.address(`${location.pathname}${location.search}#${game.code}`);
-        if (mode === 'connecting') setMode('lobby');
+        if (mode === 'connecting') goOnWith('lobby');
       },
       run: (s) => {
         forgetRun();
@@ -783,14 +854,14 @@ async function boot(): Promise<void> {
         shopWave = 0;
         sound.ui('start');
         sound.tracks.rewind();
-        if (begins || !inPause()) setMode('game');
+        if (begins || !inPause()) goOnWith('game');
       },
       lobby: (lost) => {
         if (lost) ui.toast(t.online.errors.closed, true);
         startDemo();
         releaseKeys();
         reopenedAt = performance.now();
-        setMode('lobby');
+        goOnWith('lobby');
       },
       notice: (kind, pid) => {
         ui.toast((kind === 'dropped' && game.sim?.arena ? t.arena : t.online)[kind as 'dropped'](names.of(pid) || t.hud.player(pid + 1)));
@@ -835,7 +906,7 @@ async function boot(): Promise<void> {
   const PLACE = 'rotbox.place';
   function keepPlace(gone = true): void {
     if (!net) return;
-    if (gone && net.place?.code) sessionStorage.setItem(PLACE, JSON.stringify({ ...net.place, devices: joined.map((d) => d.id) }));
+    if (gone && net.place?.code) sessionStorage.setItem(PLACE, JSON.stringify({ ...net.place, devices: joined.map(keptOf) }));
     else sessionStorage.removeItem(PLACE);
   }
   /** Returns whether there is one to go back to */
@@ -843,9 +914,10 @@ async function boot(): Promise<void> {
     const kept = sessionStorage.getItem(PLACE);
     sessionStorage.removeItem(PLACE);
     try {
-      const { code, token, devices } = JSON.parse(kept ?? '{}') as { code?: string; token?: string; devices?: string[] };
-      if (company || !token || !code || code !== invited || !Array.isArray(devices)) return false;
-      joined = devices.map((id) => inputs.device(id)).filter((d) => d !== null);
+      const { code, token, devices } = JSON.parse(kept ?? '{}') as { code?: string; token?: string; devices?: unknown };
+      const seats = seatsOf(devices);
+      if (company || !token || !code || code !== invited || !seats) return false;
+      beginSorting(seats);
       goOnline(code, token);
       return true;
     } catch { return false; }
@@ -892,7 +964,7 @@ async function boot(): Promise<void> {
     if (throwaway || demo || net || isLabRun()) return;
     if (sim.phase === 'over') { forgetRun(); return; }
     try {
-      store.set(RUN, JSON.stringify({ seed, ...(company ? { visit: company.visit, cast, match } : { devices: joined.map((d) => d.id) }), sim: saveSim(sim) }));
+      store.set(RUN, JSON.stringify({ seed, ...(company ? { visit: company.visit, cast, match } : { devices: joined.map(keptOf) }), sim: saveSim(sim) }));
     } catch {
       forgetRun(); // storage is full: rather no save than an outdated one
     }
@@ -908,16 +980,16 @@ async function boot(): Promise<void> {
       if (!saved || saved.phase === 'over' || typeof run.seed !== 'number') return false;
       saved.map.recognise({ theme: 'yard', seed: run.seed >>> 0 });
       if (company) return restoreVisit(run, saved);
-      const devices = (run.devices as string[]).map((id) => inputs.device(id)).filter((d) => d !== null);
+      const devices = seatsOf(run.devices);
       // People come first, then the computer players
       const people = saved.players.filter((p) => !p.cpu).length;
-      if (devices.length !== people || saved.players.slice(0, people).some((p) => p.cpu) || new Set(devices).size !== devices.length) return false;
+      if (devices?.length !== people || saved.players.slice(0, people).some((p) => p.cpu)) return false;
       demo = false;
-      joined = devices;
+      beginSorting(devices);
       shopWave = 0; // resuming in the shop has to build it again
       showSim(saved, run.seed);
       if (touch.active) takeSeatByTouch();
-      openMenu(null);
+      goOnWith('pause');
       return true;
     } catch {
       return false;
@@ -942,7 +1014,7 @@ async function boot(): Promise<void> {
     forgetRun();
     title();
   }
-  /** After a reload a controller may come back under another number: it takes over the seat of the missing one. */
+  /** A controller that was unplugged may come back under another number: it takes over the seat of the missing one. */
   function reclaimPads(): void {
     joined.forEach((d, i) => {
       if (!(d instanceof Pad) || d.connected) return;
@@ -1358,6 +1430,7 @@ async function boot(): Promise<void> {
     catalogue: { back: closeCatalogue, menu: true },
     over: { back: closeOver },
     ask: { back: stay, menu: true },
+    sort: { back: sortAgain },
   };
 
   function entries(): Entry[] {
@@ -1684,6 +1757,7 @@ async function boot(): Promise<void> {
 
   const pressed = (m: MenuInput) => m.up || m.down || m.left || m.right || m.confirm || m.alt || m.back || m.extra || m.start;
   function menus(now: number): void {
+    if (mode === 'sort') { sortMenu(now); return; }
     if (mode === 'pads') {
       // Every button is being tried out in there, so none of them does what it usually does
       const read = inputs.devices.map((d) => [d, d.menu(now)] as const);
@@ -1848,7 +1922,7 @@ async function boot(): Promise<void> {
   function followPause(): void {
     if (!net || demo) { ui.hold(!demo && startsIn > 0 && mode === 'game' ? { by: 0, countdown: Math.ceil(startsIn), wait: 0 } : null, [], startText()); return; }
     if (net.menuOver && inPause()) setMode('game');
-    const open = inPause(), missing = joined.findIndex((d) => !d.connected), { own, pause } = net;
+    const open = inPause() || mode === 'sort', missing = joined.findIndex((d) => !d.connected), { own, pause } = net;
     // A menu without an owner stands for the player whose controller is missing
     net.setMenu(open || covered ? own[menuOf?.seat ?? Math.max(0, missing)] ?? null : null);
     ui.hold(pause && (pause.countdown || !(open || own.includes(pause.by))) ? pause : null, waitingHere(), startText());
@@ -2102,6 +2176,8 @@ async function boot(): Promise<void> {
   document.getElementById('codeJoin')!.addEventListener('click', submitCode);
   document.getElementById('codeBack')!.addEventListener('click', steps.code.back);
   document.getElementById('codeErase')!.addEventListener('click', () => { codeLetters(letters.slice(0, -1)); sound.ui('move'); });
+  document.getElementById('sortSkip')!.addEventListener('click', skipSort);
+  document.getElementById('sortAgain')!.addEventListener('click', sortAgain);
   document.getElementById('connectingBack')!.addEventListener('click', steps.connecting.back);
   addEventListener('hashchange', () => {
     if (location.hash === GALLERY && mode === 'title') { openGallery(); return; }
@@ -2197,7 +2273,8 @@ async function boot(): Promise<void> {
     if (inputs.devices.some((d) => d instanceof Pad && d.fresh)) sound.unlock();
     // The owner's controller is gone: somebody else has to be able to close the menu
     if (menuOf && !menuOf.by.connected && !locals()[menuOf.seat]?.device.connected) { inputs.cancel(); setOwner(null); }
-    if (!demo && !net && !company) reclaimPads();
+    sortPads();
+    if (!demo && !net && !company && mode !== 'sort') reclaimPads();
     followPeople(dt);
     followCover(now);
     if (mode === 'game' && !covered) { for (const d of inputs.devices) if (!padMenu.isBusy(d) && d.startPressed() && seatFor(d) >= 0) { pause(d); break; } }

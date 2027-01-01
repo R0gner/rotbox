@@ -891,6 +891,11 @@ export const en = {
   },
 
   /** Before the app ends, or an online game goes on without us */
+  /** After the page was loaded again: whose controller is whose */
+  sort: {
+    title: 'Whose controller is it?', press: 'Press a button on your controller, the others wait.',
+    notHere: (who: string) => `${who} is not here`, again: 'That was wrong, ask again',
+  },
   ask: {
     quit: 'Quit Rotbox?', quitText: 'Going back once more quits as well.', saved: 'Your run is saved.',
     last: 'Go back once more to quit.', lastText: 'Your phone or browser does not let the game close itself.',
