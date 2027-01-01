@@ -47,7 +47,8 @@ export class Sorting {
     for (const [i, d] of this.all) {
       if (this.line.includes(i) || !this.waits(i)) continue;
       const same = [...left].filter((p) => p.make === d.make), only = same.length === 1 && this.alone(d.make);
-      if (only) give(i, same[0]!); else if (!d.make && this.all.size === 1 && left.size === 1) give(i, [...left][0]!);
+      const single = !d.make && this.all.size === 1 && left.size === 1;
+      if (only || single) give(i, only ? same[0]! : [...left][0]!);
     }
     for (const pad of left) {
       if (!claims(pad)) continue;

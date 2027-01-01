@@ -293,7 +293,8 @@ async function boot(): Promise<void> {
   function goOnWith(m: Screen): void {
     sorted = m;
     sortSince = performance.now();
-    if (sorting && sorting.now !== null) setMode('sort'); else if (m === 'pause') openMenu(null); else setMode(m);
+    if (sorting && sorting.now !== null) { setMode('sort'); return; }
+    if (m === 'pause') openMenu(null); else setMode(m);
   }
   const tooEarly = () => performance.now() - sortSince < LATE;
   function skipSort(): void {
@@ -318,7 +319,9 @@ async function boot(): Promise<void> {
   function sortMenu(now: number): void {
     const read = inputs.devices.map((d) => [d, d.menu(now)] as const), knows = (d: Device) => !isPad(d) || joined.includes(d);
     // The upper button of any controller, and going back of those who have theirs already
-    if (read.some(([, m]) => m.extra)) skipSort(); else if (read.some(([d, m]) => knows(d) && m.back)) sortAgain();
+    const skips = read.some(([, m]) => m.extra);
+    if (skips) skipSort();
+    if (!skips && read.some(([d, m]) => knows(d) && m.back)) sortAgain();
     const seat = sorting?.now ?? null;
     if (seat === null) {
       // The button is still down when the game is there
