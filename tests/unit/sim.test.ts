@@ -4,7 +4,6 @@ import { AutoAim } from '../../src/sim/autoaim';
 import { botInput, botShop } from '../../src/sim/bot';
 import { BURN, ITEMS, OFFERS, STRAFE_SLOW, WEAPONS, Z_BOSS, Z_WALKER, coinShare, RULES, early, waveCount, weaponAt, type WeaponDef, type WeaponId } from '../../src/sim/content';
 import { COLS, GameMap, ROWS, TILE } from '../../src/sim/map';
-import { Rng } from '../../src/sim/rng';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, Sim, type PlayerInput } from '../../src/sim/sim';
 import { usual } from './usual';
 
@@ -309,7 +308,7 @@ describe('Joining and leaving', () => {
 describe('Arena', () => {
   it('every free tile is reachable', () => {
     for (let seed = 1; seed <= 60; seed++) {
-      const m = new GameMap(new Rng(seed));
+      const m = new GameMap({ theme: 'yard', seed });
       expect(m.props.length).toBeGreaterThan(12);
       m.updateFlow([{ x: (COLS / 2) * TILE, y: (ROWS / 2) * TILE }]);
       m.solid.forEach((solid, i) => { if (!solid) expect(m.dist[i]).toBeGreaterThanOrEqual(0); });

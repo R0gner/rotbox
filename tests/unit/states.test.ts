@@ -83,9 +83,9 @@ describe('Looking for a place', () => {
     }
   });
   it('takes a field only as the game makes them', () => {
-    const made = new GameMap(new Rng(3)), other = new GameMap(new Rng(4)), [first, ...rest] = made.props;
-    expect(other.rebuild(structuredClone(made.props))).toBe(true);
+    const made = new GameMap({ theme: 'yard', seed: 3 }), other = new GameMap({ theme: 'yard', seed: 4 }), [first, ...rest] = made.props;
+    expect(other.rebuild(structuredClone(made.props), made.lamps)).toBe(true);
     expect([...other.solid]).toEqual([...made.solid]);
-    for (const props of [[...made.props, first!], [...rest, { ...first!, w: 9 }], [...rest, { ...first!, c: 1 }], [...rest, { ...first!, c: 24, r: 16 }]]) expect(other.rebuild(props)).toBe(false);
+    for (const props of [[...made.props, first!], [...rest, { ...first!, w: 9 }], [...rest, { ...first!, c: 1 }], [...rest, { ...first!, c: 24, r: 16 }]]) expect(other.rebuild(props, [])).toBe(false);
   });
 });

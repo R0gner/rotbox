@@ -117,7 +117,7 @@ async function begin({ seed, setup, pictures }: Start): Promise<Play<never>> {
   const renderer = await Renderer.create({ appendChild() {} } as unknown as HTMLElement, 'webgl'), bullets = new Bullets(sim), lens = new Lens(renderer, sim, bullets.of), { label } = renderer;
   renderer.shakeOn = false;                         // an explosion shakes the whole picture, that is meant
   renderer.focus = own;
-  renderer.reset(sim, seed);
+  renderer.reset(sim);
   renderer.aims = aims;
   happens = new Happens(sim, lens, bullets);
   renderer.label = (...args) => { const before = lens.said(); label.apply(renderer, args); happened.push({ name: 'says', of: lens.said().filter((id) => !before.includes(id)) }); };

@@ -52,6 +52,8 @@ export function toolShare(p: Player, n: 0 | 1): number {
 export function abilityNote(sim: Sim, p: Player, n: 0 | 1): string {
   const a = p.abilities[n];
   if (a.id === 'raise' && abilityWait(p, n) <= 0) return String(rising(sim, p).length);
+  // So many stood on the last field and can be placed at once, see moveOn()
+  if (p.abilityCd[n] < -1e-6) return String(abilityStock(p, n));
   return stockOf(a.id, a.tier) > 1 ? `${abilityStock(p, n)}/${stockOf(a.id, a.tier)}` : timeLeft(LASTING[a.id]?.(p) ?? 0);
 }
 /** How much of the cooldown is left before it can be used, 1 to 0. On the wire the key always does something: on to the next pole, or off. */

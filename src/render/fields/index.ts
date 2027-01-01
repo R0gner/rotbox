@@ -1,0 +1,6 @@
+/** How the themes look, one file for each. Their rules are in src/sim/fields/. */
+import type { ThemeId } from '../../sim/fields';
+import type { Paints } from './tools';
+import { yard } from './yard';
+
+export const LOOKS: Record<ThemeId, Paints> = { yard };

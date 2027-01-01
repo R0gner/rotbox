@@ -47,6 +47,7 @@ import { leaders, ringCloses } from './sim/arena';
 import { ARENA, BOT_SKILLS, CHARACTERS, DIFFICULTIES, GOAL, ZOMBIES, arenaShare, isBoss, toCharacter, type CharacterId, type Difficulty } from './sim/content';
 import { openLab, opponents } from './sim/lab';
 import { calms, paceAt } from './sim/levels/bullettime';
+import { FIELD_CHOICES } from './sim/fields';
 import { loadSim, saveSim } from './sim/save';
 import { BTN_ALL, MODES, Sim, TICK, type GameEvent, type GameSetup, type Player, type PlayerInput } from './sim/sim';
 import type { ShopActions } from './shop';
@@ -637,7 +638,7 @@ async function boot(): Promise<void> {
     seed = nextSeed;
     bots = new Bots(seed);
     lookAfterPeople();
-    renderer.reset(sim, seed);
+    renderer.reset(sim);
     inputs.keyboard.aimByKeys();
     acc = 0;
     counted = warned = startsIn = beat = 0;
@@ -721,7 +722,7 @@ async function boot(): Promise<void> {
       mates.forEach((b, i) => { s.players[joined.length + i]!.cpu = b.skill; });
       if (asleep.includes(false)) asleep.forEach((is, i) => { if (is) s.players[i]!.cpu = 'normal'; });
     };
-    newSim(joined.length + mates.length, enlist, { characters: [...choices(), ...mates.map((b) => b.char)], friendlyFire: !plain && settings.friendlyFire, ...(plain ? {} : { mode: settings.mode, rounds: settings.rounds, difficulty: settings.difficulty }) });
+    newSim(joined.length + mates.length, enlist, { characters: [...choices(), ...mates.map((b) => b.char)], friendlyFire: !plain && settings.friendlyFire, ...(plain ? {} : { mode: settings.mode, rounds: settings.rounds, difficulty: settings.difficulty, fields: settings.fields }) });
     sim.endless = plain;
     if (stress) {
       sim.god = true;
@@ -767,14 +768,14 @@ async function boot(): Promise<void> {
         if (away) paint(game.profiles.map((p) => p.color)); else gesture.address(`${location.pathname}${location.search}#${game.code}`);
         if (mode === 'connecting') setMode('lobby');
       },
-      run: (s, seed) => {
+      run: (s) => {
         forgetRun();
         const begins = demo;
         demo = false;
         sim = s;
         match = game.match;
         warned = beat = 0;
-        renderer.reset(s, seed);
+        renderer.reset(s);
         inputs.keyboard.aimByKeys();
         renderer.focus = new Set(game.own);
         shopWave = 0;
@@ -903,6 +904,7 @@ async function boot(): Promise<void> {
       const run = JSON.parse(store.get(RUN) ?? 'null');
       const saved = loadSim(run?.sim);
       if (!saved || saved.phase === 'over' || typeof run.seed !== 'number') return false;
+      saved.map.recognise({ theme: 'yard', seed: run.seed >>> 0 });
       if (company) return restoreVisit(run, saved);
       const devices = (run.devices as string[]).map((id) => inputs.device(id)).filter((d) => d !== null);
       // People come first, then the computer players
@@ -1115,7 +1117,8 @@ async function boot(): Promise<void> {
     return DIFFICULTIES[Math.max(0, Math.min(DIFFICULTIES.length - 1, n))]!;
   }
   /** What can be chosen for a run or a match, below what kind it is */
-  const options = (): Entry[] => (settings.mode === 'arena' ? [modeOption()] : [chooseDifficulty(), modeOption()]);
+  const options = (): Entry[] => (settings.mode === 'arena' ? [modeOption()] : [chooseDifficulty(), chooseField(), modeOption()]);
+  const chooseField = (): Entry => setting(`${t.setup.field}: ${t.setup.fields[settings.fields]}`, () => changeSettings({ ...settings, fields: next(FIELD_CHOICES, settings.fields, 1) }));
   const friendlyFire = (): Entry => setting(`${t.setup.friendlyFire}: ${onOff(settings.friendlyFire)}`, () => changeSettings({ ...settings, friendlyFire: !settings.friendlyFire }));
 
   // ── Bots on the overview of the players ──────────────────────────
@@ -1757,7 +1760,7 @@ async function boot(): Promise<void> {
     if (chosen.mode === 'arena' && fighters() < 2) return t.arena.needTwo;
     if (beginning() === 'anyway') return waitsFor();
     if (host) return chosen.mode === 'arena' ? t.arena.about : '';
-    return chosen.mode === 'arena' ? t.arena.summary(chosen.rounds) : t.setup.summary(t.difficulty.names[chosen.difficulty], onOff(chosen.friendlyFire));
+    return chosen.mode === 'arena' ? t.arena.summary(chosen.rounds) : t.setup.summary(t.difficulty.names[chosen.difficulty], t.setup.fields[chosen.fields], onOff(chosen.friendlyFire));
   }
 
   function askText(): string {

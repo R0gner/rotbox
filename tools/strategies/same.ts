@@ -43,6 +43,12 @@ function begin({ chars, skill, seed, wave, mode }: Case): { sim: Sim; step(): Ga
   } };
 }
 
+/** All of it, and the field as it stands there, however a version saves it. Whether a run changes its field is a setting and no state. */
+function stateOf(sim: Sim) {
+  const { fields: _, ...state } = saveSim(sim) as ReturnType<typeof saveSim> & { fields?: unknown }, { props, lamps, solid, dist } = sim.map;
+  return { ...state, map: { props, lamps, solid: Array.from(solid), dist: Array.from(dist) } };
+}
+
 /** One digest for every block of steps, with all events in it and the state at its end */
 function digest(c: Case, ticks: number): string {
   const { sim, step } = begin(c), blocks: string[] = [];
@@ -54,7 +60,7 @@ function digest(c: Case, ticks: number): string {
       hash.update(JSON.stringify(events));
       t++;
     } while (t % BLOCK && t < ticks && !over);
-    hash.update(JSON.stringify(saveSim(sim)));
+    hash.update(JSON.stringify(stateOf(sim)));
     blocks.push(hash.digest('hex').slice(0, 12));
   }
   return JSON.stringify({ name: c.name, blocks, end: `ends in wave ${sim.wave} after ${sim.tick} ticks` });
@@ -66,7 +72,7 @@ export const subject: Subject<never> = {
   begin({ setup }) {
     const { game, from } = setup as { game: number; from: number }, { sim, step } = begin(cases[game]!);
     let steps = 0, events: GameEvent[] | null = [];
-    return { step() { events = step(); steps++; }, state: () => (steps < from ? {} : { ...saveSim(sim), events }) };
+    return { step() { events = step(); steps++; }, state: () => (steps < from ? {} : { ...stateOf(sim), events }) };
   },
 };
 

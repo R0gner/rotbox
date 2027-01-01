@@ -18,6 +18,7 @@ import { SOURCE, SOURCES, roundTally } from '../sim/tally';
 import { UNIT_KINDS, ZONE_KINDS, type Unit, type Zone } from '../sim/units';
 import type { HitKind } from '../sim/dealt';
 import type { Coin } from '../sim/coins';
+import { FIELD_CHOICES, THEME_IDS, type Field } from '../sim/fields';
 import { BTN_ALL, MODES, type BlockKind, type GameEvent, type GameSetup, type Mode, type Phase, type Player, type PlayerInput, type Sim } from '../sim/sim';
 
 /** In the shop the server sends a snapshot every n simulation ticks: 60 / 3 = 20 per second. In a fight it is up to every one of them, see Pace. */
@@ -27,11 +28,11 @@ export { MAX_PLAYERS };
 /** A computer player as people have set it up */
 export interface BotChoice { char: CharacterId; skill: BotSkill }
 /** What can be chosen before a game, on one screen and in the online lobby */
-export interface MatchSettings extends Pick<GameSetup, 'friendlyFire' | 'mode' | 'rounds' | 'difficulty'> {
+export interface MatchSettings extends Pick<GameSetup, 'friendlyFire' | 'mode' | 'rounds' | 'difficulty' | 'fields'> {
   /** In the order of their seats, after the people. Whoever finds no seat waits until people leave: the last ones first. */
   bots: BotChoice[];
 }
-export const DEFAULT_SETTINGS: MatchSettings = { mode: 'waves', rounds: ARENA.usual, difficulty: 'medium', friendlyFire: false, bots: [] };
+export const DEFAULT_SETTINGS: MatchSettings = { mode: 'waves', rounds: ARENA.usual, difficulty: 'medium', friendlyFire: false, fields: 'new', bots: [] };
 
 const record = (v: unknown) => (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
 function readBot(v: unknown): BotChoice {
@@ -40,11 +41,11 @@ function readBot(v: unknown): BotChoice {
 }
 /** Settings from outside, a client or the browser storage: whatever is not valid gets its default. */
 export function readSettings(v: unknown): MatchSettings {
-  const { mode, rounds, friendlyFire, difficulty, bots, skill } = record(v);
+  const { mode, rounds, friendlyFire, difficulty, fields, bots, skill } = record(v);
   // Older versions only stored how many bots there are, with one skill for all of them
   const count = typeof bots === 'number' && bots < MAX_PLAYERS ? bots : 0;
   const all: unknown[] = Array.isArray(bots) ? bots.slice(0, MAX_PLAYERS - 1) : Array.from({ length: count }, () => ({ skill }));
-  return { mode: MODES.find((m) => m === mode) ?? 'waves', rounds: ARENA.rounds.find((n) => n === rounds) ?? ARENA.usual, difficulty: DIFFICULTIES.find((d) => d === difficulty) ?? 'medium', friendlyFire: friendlyFire === true, bots: all.map(readBot) };
+  return { mode: MODES.find((m) => m === mode) ?? 'waves', rounds: ARENA.rounds.find((n) => n === rounds) ?? ARENA.usual, difficulty: DIFFICULTIES.find((d) => d === difficulty) ?? 'medium', friendlyFire: friendlyFire === true, fields: FIELD_CHOICES.find((f) => f === fields) ?? 'new', bots: all.map(readBot) };
 }
 
 export const NAME_LENGTH = 12;
@@ -151,7 +152,7 @@ export type ServerMessage =
   /** seats, chars, profiles and people by player id. people: who it is for the lobby of Couchgames, only in a room of a visit. own lists the player ids that belong to the receiver in the order of its devices */
   | { t: 'seats'; seats: Seat[]; chars: CharacterId[]; profiles: Profile[]; own: number[]; people?: (string | null)[]; running: boolean; settings: MatchSettings; host: boolean; /** Player ids, in the lobby only: see `ready` and `gone` above */ ready: number[]; gone: number[] }
   /** match: another one for every run, the same for everybody in it. run: the same in short, see Snapshot */
-  | { t: 'run'; match: string; run: number; seed: number; count: number; mode: Mode; rounds: number; difficulty: Difficulty; friendlyFire: boolean; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
+  | { t: 'run'; match: string; run: number; seed: number; count: number; mode: Mode; rounds: number; difficulty: Difficulty; friendlyFire: boolean; field: Field; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
   | { t: 'player'; pid: number; s: SlowState }
   | { t: 'notice'; kind: NoticeKind; pid: number }
   | { t: 'error'; code: ErrorCode };
@@ -403,6 +404,8 @@ export interface Snapshot {
   time: number;
   /** Seconds left in the shop, or to decide at the goal */
   shopLeft: number;
+  /** In every one of them, so that nobody can be on another field for longer than a moment */
+  field: Field;
   pause: Pause | null;
   /** Pause messages of the receiver that have been dealt with, modulo 256 */
   asked: number;
@@ -475,6 +478,8 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   w.pos = 0;
   w.u32(info.frame); w.u8(info.run ?? 0); w.u32(info.ack);
   w.u8(PHASES.indexOf(sim.phase)); w.u16(sim.wave); w.u8(sim.endless ? 1 : 0); w.u16(Math.min(65535, sim.remaining)); w.f32(sim.time); w.u8(info.shopLeft);
+  const { theme, seed } = sim.map.field!;
+  w.u8(THEME_IDS.indexOf(theme)); w.u32(seed);
   w.u8(info.pause ? info.pause.by : RUNNING); w.u8(info.pause ? info.pause.countdown : 0); w.u8(info.pause ? info.pause.wait : 0); w.u8(info.asked);
 
   w.u8(sim.players.length);
@@ -566,6 +571,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
 export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const r = new Reader(data);
   const frame = r.u32(), run = r.u8(), ack = r.u32(), phase = PHASES[r.u8()]!, wave = r.u16(), endless = r.u8() === 1, remaining = r.u16(), time = r.f32(), shopLeft = r.u8();
+  const field: Field = { theme: THEME_IDS[r.u8()]!, seed: r.u32() };
   const by = r.u8(), countdown = r.u8(), wait = r.u8(), asked = r.u8();
   const players: FastState[] = [];
   for (let n = r.u8(); n > 0; n--) {
@@ -589,7 +595,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const arena = rounds ? { rounds, winner: r.i8(), t: r.f32(), x: r.coord(), y: r.coord(), wins: players.map(() => r.u8()) } : null;
   const zn = r.u16();
   const s: Snapshot = {
-    frame, run, ack, phase, wave, endless, remaining, time, shopLeft, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
+    frame, run, ack, phase, wave, endless, remaining, time, shopLeft, field, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
     zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zkind: new Uint8Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
     index: new Map(), boss: new Map(), digging: new Map(), elite: new Set(), wet: new Set(), shots: [], barrels: [], crates: [], finds: [], drop: null, generator: null, trophies: [], claim: 0, units: [], zones: [], clods: [], corpses: [], events: [],
   };
