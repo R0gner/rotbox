@@ -339,8 +339,8 @@ export function drawCrates(r: Renderer, sim: Sim): void {
   for (const c of sim.crates) {
     const at = `${c.x} ${c.y}`;
     if (!since.has(at)) since.set(at, r.time);
-    // It grows out of a glow instead of being there all at once. Before it goes it blinks.
-    const up = Math.min(1, (r.time - since.get(at)!) / LANDS), size = 1.2 * up;
+    // It grows out of a glow instead of being there all at once, but for the one that has just come down. Before it goes it blinks.
+    const up = c.kind === 'supply' ? 1 : Math.min(1, (r.time - since.get(at)!) / LANDS), size = 1.2 * up;
     const tint = CRATE_COLORS[c.kind], blink = c.life && c.life < SUPPLY.blink && (r.time * 5) % 1 < 0.4 ? 0.3 : 1;
     r.shadows.put(A.shadow, c.x + 6, c.y + 8, 0, (c.kind === 'supply' ? 1.2 : 0.85) * up);
     r.things.put(A.extra[TEXTURES[c.kind]]!, c.x, c.y, 0, size, size, 0xffffff, blink * up);

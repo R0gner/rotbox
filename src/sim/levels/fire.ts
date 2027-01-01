@@ -75,7 +75,7 @@ function steer(sim: Sim, b: number, range: number, cone: number, turn: number, b
   sim.bvy[b] = vx * sin + vy * cos;
 }
 /** Where bullet b came down, back out of the wall it may have flown into */
-const spotOf = (sim: Sim, b: number) => (sim.map.isSolid(sim.bx[b]!, sim.by[b]!) ? { x: sim.bpx[b]!, y: sim.bpy[b]! } : { x: sim.bx[b]!, y: sim.by[b]! });
+const spotOf = (sim: Sim, b: number) => (sim.map.stops(sim.bx[b]!, sim.by[b]!) ? { x: sim.bpx[b]!, y: sim.bpy[b]! } : { x: sim.bx[b]!, y: sim.by[b]! });
 const ownZones = (sim: Sim, p: Player, ...kinds: ZoneKind[]): Zone[] => sim.zones.filter((z) => z.owner === p.id && kinds.includes(z.kind));
 const near = (z: Zone, x: number, y: number) => Math.hypot(z.x - x, z.y - y);
 const without = (sim: Sim, gone: readonly Zone[]) => { sim.zones = sim.zones.filter((z) => !gone.includes(z)); };

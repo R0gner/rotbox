@@ -46,6 +46,9 @@ export const supply: Look = {
   },
 };
 
+/** Seconds until all of it is out of the plane */
+const OPENS = 0.15;
+
 /** Every frame while it is on its way */
 export function drawSupply(r: Renderer, sim: Sim): void {
   const { drop } = sim, A = r.atlas;
@@ -63,5 +66,5 @@ export function drawSupply(r: Renderer, sim: Sim): void {
   if (Math.abs(past) < 1900) r.fxBatch.put(A.extra.planeShadow!, x + past, y + 30, 0, 1.7, 1.7, 0xffffff, 0.42);
   if (t > FALLING) return;
   const high = t / FALLING;
-  r.fxBatch.put(A.extra.crateSupply!, x, y - 420 * high * high, high * 0.7, 1.2 + 1.3 * high);
+  r.fxBatch.put(A.extra.crateSupply!, x, y - 420 * high * high, high * 0.7, 1.2 + 1.3 * high, undefined, 0xffffff, Math.min(1, (FALLING - t) / OPENS));
 }

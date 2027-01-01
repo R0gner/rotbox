@@ -38,10 +38,10 @@ function hubs(sim: Sim, p: Player): Spot[] {
   return sim.replica && p.abilities[1].id === 'pylon' && p.after[1] > 0 && !all.some((u) => away(u, fresh) < 1) ? [...all, fresh] : all;
 }
 
-/** Nothing solid is there. Like in a hop, the own walls and those of friends are no higher than the wire. */
+/** Nothing solid is there. Like in a hop, the own walls and those of friends are no higher than the wire, and so is everything low. */
 function clear(sim: Sim, others: readonly Unit[], x: number, y: number): boolean {
   const out = pushOut(others, sim.map, x, y, PLAYER_RADIUS);
-  sim.map.collide(out.x, out.y, PLAYER_RADIUS);
+  sim.map.collide(out.x, out.y, PLAYER_RADIUS, true);
   return Math.abs(sim.map.ox - x) < 0.01 && Math.abs(sim.map.oy - y) < 0.01;
 }
 const onRing = (hub: Spot, a: number): Spot => ({ x: hub.x + Math.cos(a) * RING.radius, y: hub.y + Math.sin(a) * RING.radius });

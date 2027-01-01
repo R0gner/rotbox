@@ -207,6 +207,8 @@ export interface Enemy {
   player: boolean;
   /** Nobody is there, it is only a place to go to */
   way?: boolean;
+  /** That step is around something low, towards somebody in sight */
+  prey?: boolean;
   /** A zombie on its way to this bot */
   comes?: boolean;
   /** Something is about to happen this far around it */
@@ -448,7 +450,7 @@ const WAYS: Partial<Record<AbilityId, (sim: Sim, p: Player, seen: readonly Enemy
     const far = ROLL.speed * rollTumble(p.abilities[0].tier);
     return bestWay(rng, noise, 1e9, (dx, dy) => {
       let d = 0;
-      while (d < far && !sim.map.isSolid(p.x + dx * (d + 20), p.y + dy * (d + 20))) d += 20;
+      while (d < far && !sim.map.stops(p.x + dx * (d + 20), p.y + dy * (d + 20))) d += 20;
       return landing(seen, p.x + dx * d, p.y + dy * d) + (1 - Math.min(1, d / far)) * 3;
     });
   },
@@ -698,7 +700,7 @@ class SkillBot implements Bot {
       target = e;
     }
     // Nothing in sight: walk towards the nearest one anyway
-    const goal = sim.arena ? this.search(sim, p, target) : target ?? seen.find((e) => e.player) ?? (sim.fury > 0 ? this.leftover(sim, p) : seen[0]) ?? null;
+    const goal = sim.arena ? this.search(sim, p, target) : (target && this.around(sim, p, target)) ?? seen.find((e) => e.player) ?? (sim.fury > 0 ? this.leftover(sim, p) : seen[0]) ?? null;
 
     const slot = this.pickSlot(p, target);
     const threats = seen.filter((e) => e.d < 330).slice(0, 40);
@@ -737,7 +739,7 @@ class SkillBot implements Bot {
     // The button of two guns reloads both and stops both, so only when there is time
     const reload = akimbo(p) ? near > 400 && ([0, 1] as const).some((n) => this.wantsReload(p, n, near)) : this.wantsReload(p, slot, near);
     if (reload) press |= BTN_RELOAD;
-    return { at: sim.time + l.reaction, seen: sim.time, mx: move.x, my: move.y, target: prey ?? (goal?.way ? null : goal), error: this.rng.range(-l.error, l.error) * (sim.arena ? ARENA.aim[this.skill] : 1), slot, press, hidden: false };
+    return { at: sim.time + l.reaction, seen: sim.time, mx: move.x, my: move.y, target: prey ?? (goal?.prey ? target : goal?.way ? null : goal), error: this.rng.range(-l.error, l.error) * (sim.arena ? ARENA.aim[this.skill] : 1), slot, press, hidden: false };
   }
 
   /** In the arena: whoever is in sight, otherwise the way to where somebody was seen or heard, otherwise somewhere else */
@@ -806,12 +808,18 @@ class SkillBot implements Bot {
 
   /** The next step on the way to a place that is out of sight */
   private route(sim: Sim, p: Player, { x, y }: Point): Enemy {
-    if (!sim.map.lineOfSight(p.x, p.y, x, y)) {
+    if (!sim.map.way(p.x, p.y, x, y)) {
       sim.map.updateFlow([{ x, y }], this.flow);
       sim.map.steer(p.x, p.y, this.flow);
       x = sim.map.ox; y = sim.map.oy;
     }
     return { x, y, d: Math.hypot(x - p.x, y - p.y), type: -1, r: 0, vx: 0, vy: 0, charge: null, player: false, way: true };
+  }
+
+  /** A blade has to get there: around something low, as long as its prey is out of reach, and no more eagerly than straight on. Guns shoot over it. */
+  private around(sim: Sim, p: Player, target: Enemy): Enemy {
+    const def = weaponOf(p.weapons[this.pickSlot(p, target)]);
+    return !sim.map.low || def.kind !== 'melee' || target.d - target.r < def.range! || sim.map.way(p.x, p.y, target.x, target.y) ? target : { ...this.route(sim, p, target), prey: true };
   }
 
   /** Steps to one side for a while, then to the other */
@@ -882,7 +890,7 @@ class SkillBot implements Bot {
     const down = rescuer(p) && p.mendCd < 3 ? closest(fallen(sim, p).filter((o) => dares(sim, p, o)), p, 1e9) : null;
     const gates = sim.units.filter((u) => opens(sim, u, p));
     // With somebody to shoot at, rather from the ring of a pole
-    const masts = goal && !goal.way && !away ? poles(sim, p.team).filter((u) => Math.hypot(u.x - p.x, u.y - p.y) < RING.radius * 2) : [];
+    const masts = goal && (!goal.way || goal.prey) && !away ? poles(sim, p.team).filter((u) => Math.hypot(u.x - p.x, u.y - p.y) < RING.radius * 2) : [];
     const { arena } = sim, weave = arena && goal?.player ? this.weave(sim) : 0;
     const stands = place && Math.hypot(place.at.x - p.x, place.at.y - p.y) <= place.room, there = place && !stands ? this.route(sim, p, place.at) : null;
     let best = -1e9, bx = 0, by = 0, danger = false;
@@ -925,7 +933,7 @@ class SkillBot implements Bot {
       if (loot) score += towards(p, loot, dx, dy) * LOOT.pull;
       if (there) score += towards(p, there, dx, dy) * place!.pull;
       if (stands && Math.hypot(place.at.x - x, place.at.y - y) > place.room) score -= place.pull;
-      if (goal?.way) score += towards(p, goal, dx, dy) * 2;
+      if (goal?.way) score += towards(p, goal, dx, dy) * (goal.prey ? DETOUR : 2);
       if (goal && !goal.way) score -= Math.min(3, Math.abs(Math.hypot(goal.x - x, goal.y - y) - prefer) / 180);
       if (arena) score -= Math.max(0, beyondRing(arena, x, y) + 70) / 25;
       if (weave) score += weave * towards(p, { x: p.x - (goal!.y - p.y), y: p.y + (goal!.x - p.x) }, dx, dy);
@@ -961,6 +969,8 @@ const EGG = { calm: 120, far: 750, mother: 200, free: 190, whole: 250 };
 const POST = { far: 900, least: 12, health: 0.4, calm: 170, brave: 95, pull: 2.6, guard: 170, stay: 1.2 };
 /** Coins: how far away they are noticed, more so with nobody close and a reason to want them, and how much they pull. On top of that the health that is missing, and a magnet. */
 const COIN = { near: 450, far: 700, pull: 0.7, calm: 0.3, hurt: 1.6, magnet: 0.5 };
+/** How much the way around something low pulls. Straight on it is as much: a step brings somebody 73 closer, and every 180 count as one. */
+const DETOUR = 0.4;
 /** When a barrel is worth a shot: so many zombies this close to it, and everybody else at least this far away */
 const CROWDED = { least: 5, within: 110, safe: 200 };
 /** Room that is kept to zombies nobody can run away from */

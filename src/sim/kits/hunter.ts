@@ -92,7 +92,7 @@ function bite(sim: Sim, u: Unit, t: Prey, damage: number, knock: number): void {
   hamstring(sim, p, t.i);
 }
 
-/** Runs towards a place, around obstacles as far as the zombies know the way */
+/** Runs towards a place, around obstacles as far as the zombies know the way, and over what is low */
 function go(sim: Sim, u: Unit, x: number, y: number, speed: number): void {
   let tx = x, ty = y;
   if (Math.hypot(x - u.x, y - u.y) > 120 && !sim.map.lineOfSight(u.x, u.y, x, y)) { sim.map.steer(u.x, u.y); tx = sim.map.ox; ty = sim.map.oy; }
@@ -100,7 +100,7 @@ function go(sim: Sim, u: Unit, x: number, y: number, speed: number): void {
   if (d < 1) return;
   const step = Math.min(d, speed * TICK);
   u.face = Math.atan2(ty - u.y, tx - u.x);
-  sim.map.collide(u.x + ((tx - u.x) / d) * step, u.y + ((ty - u.y) / d) * step, UNITS.dog.radius);
+  sim.map.collide(u.x + ((tx - u.x) / d) * step, u.y + ((ty - u.y) / d) * step, UNITS.dog.radius, true);
   u.x = sim.map.ox;
   u.y = sim.map.oy;
 }
@@ -127,7 +127,7 @@ function leaping(sim: Sim, u: Unit): void {
   const d = Math.hypot(t.x - u.x, t.y - u.y), reach = t.r + UNITS.dog.radius;
   u.face = Math.atan2(t.y - u.y, t.x - u.x);
   const step = Math.min(Math.max(0, d - reach), DOG.leapSpeed * TICK);
-  sim.map.collide(u.x + Math.cos(u.face) * step, u.y + Math.sin(u.face) * step, UNITS.dog.radius);
+  sim.map.collide(u.x + Math.cos(u.face) * step, u.y + Math.sin(u.face) * step, UNITS.dog.radius, true);
   u.x = sim.map.ox;
   u.y = sim.map.oy;
   if (d - step > reach + 6) return;

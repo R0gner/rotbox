@@ -9,6 +9,7 @@
  *   --runs 100           runs per skill, --first 1000 is the first seed. The characters take turns.
  *   --chars tank,hunter  only these characters take turns
  *   --field new          a new field after every wave, or the same one for the run (without it)
+ *   --theme graveyard    everything in this theme, or mixed. yard without it
  *   --set LATE.hp=0.02   try out other numbers from content.ts without changing the file
  *   --with bell          the first player of every run is offered this item in every second shop on top (--every 2) and buys it when
  *                        there is enough money, at most --most 99 times. For items with a catch, which computer players leave alone.
@@ -22,7 +23,7 @@
 import { readFileSync } from 'node:fs';
 import { Bots, type BotSkill } from '../../src/sim/bot';
 import { BOT_SKILLS, CHARACTERS, DIFFICULTIES, ENEMIES, ITEMS, ZOMBIES, WEAPONS, item, priceScale, type CharacterId, type ItemId, type WeaponId } from '../../src/sim/content';
-import { FIELD_CHOICES } from '../../src/sim/fields';
+import { FIELD_CHOICES, THEME_CHOICES } from '../../src/sim/fields';
 import { onTheWay } from '../../src/sim/coins';
 import { formsAt } from '../../src/sim/forms';
 import { PLACES, gearAt, learntTier, levelPrice, standing } from '../../src/sim/learning';
@@ -33,6 +34,7 @@ import { applyChanges, arg, listed, simulation } from './options';
 const MAX_WAVE = Number(arg('until', '40'));
 const DIFFICULTY = DIFFICULTIES.find((d) => d === arg('difficulty', 'medium')) ?? (() => { throw new Error(`--difficulty is one of ${DIFFICULTIES.join(', ')}`); })();
 const FIELD = FIELD_CHOICES.find((f) => f === arg('field', 'same')) ?? (() => { throw new Error(`--field is one of ${FIELD_CHOICES.join(', ')}`); })();
+const THEME = THEME_CHOICES.find((f) => f === arg('theme', 'yard')) ?? (() => { throw new Error(`--theme is one of ${THEME_CHOICES.join(', ')}`); })();
 /** A wave that takes this long will never end, the run stops there */
 const MAX_WAVE_SECONDS = 1200;
 /** Nobody is close when no zombie is within this distance, about half the screen */
@@ -151,7 +153,7 @@ function culprit(sim: Sim, x: number, y: number): string {
 }
 
 function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
-  const sim = new Sim(seed, chars.length, { characters: chars, difficulty: DIFFICULTY, fields: FIELD }), bots = new Bots(seed), rounds: Round[] = [];
+  const sim = new Sim(seed, chars.length, { characters: chars, difficulty: DIFFICULTY, fields: FIELD, theme: THEME }), bots = new Bots(seed), rounds: Round[] = [];
   for (const p of sim.players) p.cpu = skill;
   let now!: Round, still = 0, killer = '', bought = 0, won = 0;
   const landed = new Map<string, number>(), closest = (x: number, y: number) => Math.min(...sim.players.filter((p) => p.alive).map((p) => Math.hypot(p.x - x, p.y - y)), 2900);

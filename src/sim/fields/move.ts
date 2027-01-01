@@ -29,7 +29,7 @@ export function moveOn(sim: Sim): void {
   sim.units = sim.units.filter((u) => 'speed' in UNITS[u.kind] && !unit(u.kind).drains && !sim.players[u.owner]?.gone);
   Object.assign(sim, { zones: [], barrels: [], corpses: [], clods: [], trails: [], shots: [], due: [], fuses: [], generator: null });
   const { map, players } = sim;
-  map.lay({ theme: map.field?.theme ?? 'yard', seed: sim.rng.int(0, LARGEST_SEED) });
+  map.lay({ theme: sim.themeOf(sim.wave + 1), seed: sim.rng.int(0, LARGEST_SEED) });
   for (const [i, p] of players.entries()) {
     const { x, y, face } = startOf(i, players.length);
     Object.assign(p, { x, y, px: x, py: y, face, kx: 0, ky: 0, ex: 0, ey: 0, sling: 0, backX: 0, backY: 0, spotX: x, spotY: y });

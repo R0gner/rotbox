@@ -44,7 +44,7 @@ export const TABLE = [
   [/^src\/render\/looks\/crates\.ts$|^src\/sim\/(crates|levels\/crates)\.ts$/, ['crates', 'drop', 'draws', 'lab', 'local', 'online']],
   [/^src\/render\/looks\/(supply|generator)\.ts$|^src\/sim\/(supply|generator)\.ts$/, ['drop', 'crates', 'draws', 'lab', 'local', 'online']],
   [/^src\/render\/looks\/field\.ts$|^src\/sim\/(barrels|looter)\.ts$/, ['field', 'crates', 'draws', 'lab', 'local', 'online']],
-  [/^src\/render\/(ground\.ts|fields\/)|^src\/sim\/fields\//, ['fields', 'field', 'draws', 'shop', 'lab', 'local', 'online', 'direct']],
+  [/^src\/render\/(ground\.ts|fields\/)|^src\/sim\/fields\/|^src\/fieldplan\.ts$/, ['fields', 'field', 'draws', 'shop', 'lab', 'local', 'online', 'direct']],
   [/^src\/render\//, ['draws', 'fields', 'crates', 'drop', 'field', 'coins', 'spoils', 'bosses', 'lab', 'characters', 'levels']],
   [/^src\/graphics\.ts$/, ['draws', 'local', 'viewport']],
 
