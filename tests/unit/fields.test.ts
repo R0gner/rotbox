@@ -147,7 +147,7 @@ describe('Something low', () => {
       const swing = across(what, 'livewire'), w = swing.players[0]!, seen = new Set<boolean>();
       swing.god = true; swing.spawnZombie(0, 60, 60, 99); addUnit(swing, w, 'pylon', 1110, 800, 1);
       act(swing, 2); act(swing, 1, { mx: 1, buttons: BTN_ABILITY1 });
-      for (let t = 0; t < 900 && (w.sling || t < 2); t++) { act(swing, 1, { my: 1 }); seen.add(swing.map.isSolid(w.x, w.y)); }
+      for (let t = 0; t < 900 && (w.sling || t < 2); t++) { act(swing, 1, { my: 1, buttons: t < 150 ? BTN_ABILITY1 : 0 }); seen.add(swing.map.isSolid(w.x, w.y)); }
       expect(seen.has(true), `swing ${what}`).toBe(over);
       expect(w.sling).toBe(0);
       expect(clear(swing, w, PLAYER_RADIUS - 0.1)).toBe(true);
