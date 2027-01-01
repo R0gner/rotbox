@@ -400,13 +400,14 @@ export class Shop {
     byId('shopMenu').ariaLabel = t.menu.pause;
     fill(byId('shopTitle'), sim.arena ? roundWinner(sim) : t.shop.title(sim.wave));
     text(byId('shopSub'), `${upNext(sim)}${secondsLeft ? ` · ${t.shop.timeLeft(secondsLeft)}` : ''}`);
-    const plan = byId('shopField') as HTMLImageElement, src = sim.arena ? '' : planOf(sim.map);
-    plan.hidden = !src;
-    if (src && plan.src !== src) plan.src = src;
     const omens = notice(sim);
     fill(byId('shopOmens'), omens && `<b>${t.omens.next}</b> ${omens}`);
     // The room for it is always there, so the columns stay where they are. A very long one gets smaller letters.
     const letters = byId('shopOmens').textContent!.length;
+    // What the next wave brings is worth more than a picture of where, so the plan only takes the room that is left
+    const plan = byId('shopField') as HTMLImageElement, src = sim.arena || letters > 60 ? '' : planOf(sim.map);
+    plan.hidden = !src;
+    if (src && plan.src !== src) plan.src = src;
     byId('shopNews').classList.toggle('long', letters > 150);
     byId('shopNews').classList.toggle('longest', letters > 220);
     byId('shopNews').classList.toggle('none', !!sim.arena);

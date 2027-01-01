@@ -24,7 +24,7 @@ A tile says nothing about looks: `Prop.kind` does, and `Prop.low`.
 
 With `theme: 'mixed'` (every usual run) `themeAt()` draws the themes from the seed of the run: two or three waves in one, every theme once before one comes again, never the same twice in a row. So it is the same for everybody and after loading. With the same field for the whole run it is the theme of the first wave. The arena is always in the yard, its fair places are looked for there. `?theme=graveyard` plays a whole run in one theme.
 
-The shop says where the next wave takes place, and shows a plan of it where there is room (`src/fieldplan.ts`).
+The shop says where the next wave takes place, and shows a plan of it where there is room and little is announced (`src/fieldplan.ts`).
 
 ## The graveyard
 
