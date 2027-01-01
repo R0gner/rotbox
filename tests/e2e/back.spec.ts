@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, go, press, seats, startLocal, state } from './helpers';
+import { beginOnline, createOnline, fakePads, frames, go, press, seats, startLocal, state } from './helpers';
 
 /** The back gesture of phones, the back button of browsers and the button that closes a menu. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -241,7 +241,7 @@ test.describe('at a computer', () => {
     await expect(page.locator('#ask')).toContainText('Leave the online game?');
     await back(page, 'lobby');
     expect(page.url()).toContain(`#${code}`);
-    await entry(page, 'lobbyList', 'Start game').click();
+    await beginOnline(page);
     // Either of them may be the first to hear of it, and a step back in the lobby is another one
     for (const p of [guest, page]) await mode(p).toBe('game');
     await back(page, 'pause');

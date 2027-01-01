@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, go, joinOnline, press, shot, startLocal, state } from './helpers';
+import { beginOnline, createOnline, fakePads, frames, go, joinOnline, press, shot, startLocal, state } from './helpers';
 
 /** Playing with nothing but fingers, on a phone held sideways. Several of them at once go through the debugger of the browser. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -409,7 +409,7 @@ test('online: others see who plays by touch, walking works through the server, t
   await expect(guest.locator('body')).toHaveClass(/loaded/);
   await joinOnline(guest);
   await expect(guest.locator('#lobbySeats .slot').first()).toContainText('Touch');
-  await page.locator('#lobbyList [data-i="0"]').tap();
+  await beginOnline(page);
   await mode(page).toBe('game');
   await expect(page.locator('#thumbs')).toBeVisible();
   const own = async (p: Page) => (await state(p)).players[0]!, before = await own(page);

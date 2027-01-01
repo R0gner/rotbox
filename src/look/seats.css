@@ -27,7 +27,7 @@
 .slot .status { align-self: center; color: var(--quiet); }
 /* Buttons on a card */
 .slot :is(.add, .who button), .leaving button { border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); color: var(--text); font-weight: 700; }
-.mouse .slot :is(.add, .who button, .turn, .skills button, .remove):enabled:hover { border-color: var(--text); }
+.mouse .slot :is(.add, .who button, .turn, button.sure, .skills button, .remove):enabled:hover { border-color: var(--text); }
 .slot .add { padding: var(--s2) var(--s3); font-size: var(--normal); line-height: 1.4; }
 .slot .add.cur { background: var(--text); color: var(--ink); }
 .slot .skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s0); }
@@ -86,8 +86,23 @@ body:not(.touch) .slot .body { justify-content: flex-start; } body:not(.touch) .
 .slot .values b { color: var(--text); font-size: inherit; } .slot .values i { font-style: normal; }
 
 /* ── Turns the page of the card, with its key first ── */
-.slot .turn { grid-row: 5; display: flex; align-items: center; justify-content: center; gap: var(--s2-5); min-width: 0; padding: 0 var(--s2) var(--s0); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); box-shadow: inset 0 -3px 0 var(--button-edge); color: var(--text); font-size: var(--normal); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.slot .ways { grid-row: 5; display: flex; gap: var(--s1-5); min-width: 0; container-type: inline-size; }
+.slot .turn { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: var(--s2-5); min-width: 0; padding: 0 var(--s2) var(--s0); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); box-shadow: inset 0 -3px 0 var(--button-edge); color: var(--text); font-size: var(--normal); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+/* As wide with the one word as with the other, so nothing moves when the page is turned */
+.slot .turn span::after { content: attr(data-other); display: block; height: 0; overflow: hidden; visibility: hidden; }
 .slot .turn kbd { min-width: 2.2em; font-size: var(--normal); }
+/* Ready: the key makes way for the check mark, which has the same place. The frame of the card takes no room, and the arrows are gone. */
+.slot .sure { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: var(--s1-5); min-width: 0; padding: 0 var(--s2) var(--s0); border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--button); box-shadow: inset 0 -3px 0 var(--button-edge); color: var(--text); font-size: var(--normal); font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.slot .sure.on { background: var(--c); box-shadow: none; color: var(--on-c); }
+.slot .sure i { --icon: 24px; display: grid; place-items: center; min-width: 2.2em; height: 24px; }
+.slot .sure kbd { min-width: 2.2em; font-size: var(--normal); }
+/* Six cards beside each other: both words in full, only closer together */
+@container (max-width: 250px) {
+  .slot .ways > * { gap: var(--s1); padding-inline: var(--s0); font-size: var(--small); }
+  .slot .ways kbd { min-width: 0; font-size: var(--small); padding-inline: .2em; }
+  .slot .ways i { --icon: 18px; min-width: 18px; }
+}
+.slot.ready::after { content: ''; position: absolute; inset: 0; border: var(--heavy) solid var(--c); pointer-events: none; }
 .slot .hints { grid-row: 6; align-self: center; display: flex; justify-content: center; gap: var(--s2-5); overflow: hidden; font-size: var(--small); line-height: 20px; white-space: nowrap; }
 .slot .hints br { display: none; }
 /* The line of the page below says it already. The room stays, so no card changes its size. */

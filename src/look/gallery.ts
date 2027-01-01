@@ -16,7 +16,7 @@ import { deal, fightsOfDeal, offerLine, offerPage, type WeaponOffer } from '../o
 import { healButton, ownerHead } from '../shop';
 import { CHARACTERS, DEFAULT_CHARACTER, ITEMS, LEARN, MAX_WEAPON_TIER, WEAPONS, item, type CharacterId, type ItemId, type WeaponId } from '../sim/content';
 import { Sim, type Offer, type Player } from '../sim/sim';
-import { playerBlock } from '../ui';
+import { playerBlock, readyButton } from '../ui';
 
 /** Behind the address it opens the gallery right away */
 export const GALLERY = '#parts';
@@ -60,6 +60,7 @@ function samples(pid: number): Record<Part, Sample[]> {
   const choose = (exact: boolean) => { Object.assign(p.weapons[0], { tier: 1, xp: LEARN.needs[1]! }); return `<div class="about swap">${choosePage(sim, p, 0, exact).replace('class="option"', 'class="option on"')}</div>`; };
   const head = (ready: boolean) => { const was = p.char; p.char = char; p.ready = ready; const html = `<header class="owner">${ownerHead(sim, p).join('')}</header>`; p.char = was; p.ready = false; return html; };
   const seat = (name: string) => `<div class="seat"><header class="owner"><em class="face">${icon('character', char)}</em><div><b>${name}</b><small>${t.characters[char].name}</small></div></header></div>`;
+  const sure = (on: boolean) => `<div class="slot on"><div class="ways">${readyButton(pid, on, { kind: 'pad', sign: () => 'A' }, true)}</div></div>`;
   const block = (share: number, far = false) => hudBlock(p, share, far);
   const rows = {
     button: [
@@ -87,6 +88,7 @@ function samples(pid: number): Record<Part, Sample[]> {
     question: [['normal', `<div class="plate question"><h3>${t.ask.table}</h3><p>${t.ask.tableText}</p>${button(t.ask.stay, 'cur')}${button(t.ask.yes, '', '')}</div>`]],
     notice: [['normal', `<div class="notice">${icon('ui', 'check')}<span>${S.ready}</span></div>`], ['bad', `<div class="notice bad">${icon('ui', 'cross')}<span>${S.poor}</span></div>`]],
     seat: [['taken', seat(playerName(pid))], ['free', `<div class="seat free"><b>${t.setup.free}</b><span>${key('A')} ${t.hints.join}</span></div>`]],
+    sure: [['normal', sure(false)], ['ready', sure(true)], ['far', `<div class="slot on">${readyButton(pid, true, null, false)}</div>`]],
     hud: [['normal', block(0.62)], ['low', block(0.12)], ['dead', block(0)], ['far', block(0.62, true)]],
     table: [['normal', `<div class="about">${offerPage(sim, long, p, 0, false)}</div>`]],
     swap: [['normal', (() => { Object.assign(p.weapons[0], { tier: 1, xp: 0 }); return `<div class="about swap">${swapPage(sim, gun, p, 0)}</div>`; })()]],

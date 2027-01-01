@@ -133,7 +133,10 @@ export type ClientMessage =
   /** The next level of something this player carries. rung: which of its two forms, where there are two */
   | { t: 'level'; pid: number; place: Place; rung?: number }
   | { t: 'reroll'; pid: number }
+  /** In the lobby: this player has chosen. In the shop: they have bought what they want. */
   | { t: 'ready'; pid: number; on: boolean }
+  /** In the lobby: what this player plays with is gone or asleep, so nobody waits for them. The browser sends it by itself. */
+  | { t: 'gone'; pid: number; on: boolean }
   /** This player has opened or closed their menu */
   | { t: 'pause'; pid: number; on: boolean }
   /** This player ends the pause of somebody else, which has to be open for a while */
@@ -146,7 +149,7 @@ export type ServerMessage =
   /** Before everything that a device needs when it has come in, or when somebody else computes the game. asked: see Snapshot. back: it was away until now */
   | { t: 'here'; asked: number; back: boolean }
   /** seats, chars, profiles and people by player id. people: who it is for the lobby of Couchgames, only in a room of a visit. own lists the player ids that belong to the receiver in the order of its devices */
-  | { t: 'seats'; seats: Seat[]; chars: CharacterId[]; profiles: Profile[]; own: number[]; people?: (string | null)[]; running: boolean; settings: MatchSettings; host: boolean }
+  | { t: 'seats'; seats: Seat[]; chars: CharacterId[]; profiles: Profile[]; own: number[]; people?: (string | null)[]; running: boolean; settings: MatchSettings; host: boolean; /** Player ids, in the lobby only: see `ready` and `gone` above */ ready: number[]; gone: number[] }
   /** match: another one for every run, the same for everybody in it. run: the same in short, see Snapshot */
   | { t: 'run'; match: string; run: number; seed: number; count: number; mode: Mode; rounds: number; difficulty: Difficulty; friendlyFire: boolean; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
   | { t: 'player'; pid: number; s: SlowState }

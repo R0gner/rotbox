@@ -75,7 +75,7 @@ function complete(t: Tour, screen: string, least: number, shortcuts: string[] = 
 /** In the corner of every menu, tests go back with the button for it all the time */
 const CLOSE = ['#close: back'];
 /** The first button for a bot is part of the menu, those after it do the same */
-const CARD = ['.add: confirm', '.name: extra', '.slot: confirm', '.turn: details', 'button: left', 'button: right'];
+const CARD = ['.add: confirm', '.name: extra', '.slot: confirm', '.sure: confirm', '.turn: details', 'button: left', 'button: right'];
 const SEATS = [...CLOSE, ...CARD];
 
 test('title, players, bots, settings and what is below, online and dev: every element can be reached', async ({ page }) => {
@@ -806,19 +806,22 @@ for (const kind of Object.keys(KINDS) as Kind[])
     await expect(page.locator('#setupList .cur')).toContainText('Go');
     await expect(bots).toHaveCount(1); await expect(people).toHaveCount(1);
 
-    // Somebody else takes the cursor away in the moment in which back is pressed
+    // Somebody else has their own card and nothing else, whatever they press
     await quick(page, 1, confirm);
     await expect(people).toHaveCount(2);
     await quick(page, 0, UP); await quick(page, 0, UP);
     await expect(card).toHaveCount(1);
-    await quick(page, 1, DOWN); await quick(page, 0, back);
+    await quick(page, 1, DOWN);
+    await expect(card).toHaveCount(1);
+    await quick(page, 0, back);
     await expect(people).toHaveCount(2); await expect(bots).toHaveCount(1);
-    // Whoever is not at the bots sees that up and down lead away from there, and has their own card
+    await expect(page.locator('#setupList .cur')).toHaveCount(1);
+    // From there left and right are for the own card again, and up and down lead to the bots
     const own = page.locator('#slots .slot').first().locator('strong'), mine = await own.textContent();
-    await expect.poll(async () => (await hintsOf(page)).map((h) => h.what)).toContain('Menu');
+    await expect.poll(async () => (await hintsOf(page)).map((h) => h.what)).toContain('Bots');
     await press('Character'); await expect(own).not.toHaveText(mine!);
 
-    await quick(page, 0, UP);
+    await quick(page, 0, UP); await quick(page, 0, UP);
     await expect(card).toHaveCount(1);
     await press('Remove bot');
     await expect(bots).toHaveCount(0); await expect(people).toHaveCount(2);

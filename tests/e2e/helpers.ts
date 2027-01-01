@@ -49,8 +49,19 @@ const untilBegun = (page: Page): Promise<void> => page.evaluate(async () => {
   const r = (window as any).__ROTBOX__, was = r.mode, from = performance.now();
   for (let n = 0; r.mode === was && (n < 40 || performance.now() - from < 1500); n++) await new Promise(requestAnimationFrame);
 });
-/** Holds a button of a controller until the game has begun */
+/** Everybody with a controller at this screen has chosen, apart from one */
+export async function others(page: Page, but: number): Promise<void> {
+  const pads = await page.locator('.slots:visible .slot.on:not(.ready) input[data-device^=pad]').evaluateAll((all) => all.map((e) => Number((e as HTMLElement).dataset.device!.slice(3))));
+  for (const pad of pads) if (pad !== but) await press(page, pad, 0);
+  // Whoever begins with a key needs it for that
+  if (but >= 0 && await page.locator('.slots:visible .slot.on:not(.ready) input[data-device^=kb]').count()) { await page.keyboard.press('Space', { delay: 60 }); await frames(page); }
+}
+/** Everybody else at this screen is ready, and the last one holds a button of a controller until the game has begun */
 export async function begin(page: Page, pad = 0, button = 9): Promise<void> {
+  await others(page, pad);
+  // Whoever leads online does not wait for the rest: ready first, then held
+  const ahead = await page.evaluate(() => { const { net, mode } = (window as any).__ROTBOX__; return mode === 'lobby' && net.missing.some((pid: number) => !net.own.includes(pid)); });
+  if (ahead && !(await page.locator(`.slots:visible .ready input[data-device=pad${pad}]`).count())) await press(page, pad, 0);
   const put = (down: boolean) => page.evaluate(([p, b, d]) => { (window as any).pads[p as number].buttons[b as number].pressed = d; }, [pad, button, down]);
   await put(true);
   await untilBegun(page);
@@ -59,6 +70,7 @@ export async function begin(page: Page, pad = 0, button = 9): Promise<void> {
 }
 /** The same with a key */
 export async function beginByKey(page: Page, code = 'Enter'): Promise<void> {
+  await others(page, -1);
   await page.keyboard.down(code);
   await untilBegun(page);
   await page.keyboard.up(code);
@@ -126,6 +138,7 @@ export async function seats(page: Page): Promise<void> {
 /** Into a local game, with everybody who has a seat already */
 export async function startLocal(page: Page): Promise<void> {
   await seats(page);
+  await others(page, -1);
   await hit(page, '#setupList [data-i="0"]');
   await inMode(page, 'game');
 }
@@ -151,6 +164,13 @@ export async function createOnline(page: Page, pads = 0): Promise<void> {
   if (pads) await press(page, 0, 0); else await hit(page, '#onlineList [data-i="0"]');
   await inMode(page, 'lobby');
   for (let i = 1; i < pads; i++) { await press(page, i, 0); await expect.poll(async () => (await state(page)).own.length).toBe(i + 1); }
+}
+/** The host begins from the lobby with a click, without waiting for whoever is still choosing. The first click is about their own card, unless they are alone. */
+export async function beginOnline(page: Page): Promise<void> {
+  const go = '#lobbyList [data-i="0"]', waits = /^(Waiting|Wartet)/;
+  await others(page, -1);
+  if (waits.test((await page.locator(go).textContent())!)) { await hit(page, go); await expect(page.locator(go)).not.toHaveText(waits); }
+  await hit(page, go);
 }
 /** The second entry of the online menu: with an invitation into that game, otherwise to the code. An invitation opens the menu by itself. */
 export async function joinOnline(page: Page, pad = -1): Promise<void> {

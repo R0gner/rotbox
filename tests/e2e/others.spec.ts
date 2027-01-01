@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { begin, createOnline, fakePads, frames, joinOnline, press, seats, shot, startLocal, state } from './helpers';
+import { begin, beginOnline, createOnline, fakePads, frames, joinOnline, press, seats, shot, startLocal, state } from './helpers';
 
 /** "Other characters": out of a run back to the choice of characters. What the server allows is in tests/unit/others.test.ts. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -122,7 +122,7 @@ test('online the host leads everybody back to the lobby of the same game, whatev
   const { code } = await state(a), b = await visitor(browser, `/#${code}`, 1);
   await joinOnline(b, 0);
   await mode(b).toBe('lobby');
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b]) await mode(p).toBe('game');
 
   // The guest does not see it, and is deep in the settings when it happens
@@ -151,7 +151,7 @@ test('online the host leads everybody back to the lobby of the same game, whatev
   for (const p of [a, b]) await mode(p).toBe('lobby');
   expect(await hasty).toBe(true);
   await b.waitForTimeout(500);
-  for (const p of [a, b]) await mode(p).toBe('lobby');
+  for (const p of [a, b]) { await mode(p).toBe('lobby'); await expect(p.locator('.sure.on')).toHaveCount(0); }
   await expect(b.locator('#toasts')).toContainText('wants to play with other characters');
   await expect(a.locator('#toasts')).not.toContainText('other characters');
   for (const p of [a, b]) { expect((await state(p)).code).toBe(code); await expect(p.locator('#lobbySeats .slot.on')).toHaveCount(2); await expect(p.locator('#hold')).toBeHidden(); }
@@ -165,7 +165,7 @@ test('online the host leads everybody back to the lobby of the same game, whatev
   await press(b, 0, UP);
   const shown = await cards(b).nth(1).textContent();
   await expect(cards(a).nth(1)).toHaveText(shown!);
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b, c]) await mode(p).toBe('game');
   const all = await chars(b);
   expect(all).toHaveLength(3);

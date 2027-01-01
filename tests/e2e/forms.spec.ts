@@ -1,6 +1,6 @@
 /** Which of two forms a weapon gets: chosen in the shop with a controller alone, with fingers alone, by four at one screen and online. */
 import { expect, test, type Page } from '@playwright/test';
-import { beginByKey, createOnline, draws, fakePads, frames, joinOnline, press, shot, startLocal, state, stick } from './helpers';
+import { beginByKey, beginOnline, createOnline, draws, fakePads, frames, joinOnline, press, shot, startLocal, state, stick } from './helpers';
 import { host } from './host';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -229,7 +229,7 @@ test('online: a guest chooses, the server decides, and everybody sees which way 
   await mode(b).toBe('code');
   await b.keyboard.type('frms'); await b.keyboard.press('Enter');
   await mode(b).toBe('lobby');
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b]) await mode(p).toBe('game');
   const s = room.sim!, guest = s.players[1]!;
   s.openShop();

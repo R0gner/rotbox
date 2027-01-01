@@ -44,6 +44,8 @@ kbd .sign { width: 1em; height: 1em; min-width: 11px; min-height: 11px; margin: 
 :is(.btn, .list button) > u { position: absolute; inset: 0; background: currentColor; opacity: .35; transform: scaleX(0); transform-origin: left; }
 :is(.btn, .list button) > :not(u) { position: relative; }
 .list button:has(> u) { position: relative; overflow: hidden; }
+/* As high without a key as with one */
+.list button:has(> u)::after { content: ''; display: inline-block; height: calc(1.65 * var(--small)); vertical-align: middle; }
 .holds { display: inline-flex; align-items: center; gap: var(--s1); font-size: var(--small); font-weight: 600; white-space: nowrap; }
 .holds em { font-style: normal; }
 .list .holds { margin-left: var(--s2-5); vertical-align: middle; }

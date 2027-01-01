@@ -1,6 +1,6 @@
 /** Who computes the game, in real browsers. The way to the server is made longer, as from home: a page only computes if its lines are clearly shorter. */
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, joinOnline, state } from './helpers';
+import { beginOnline, createOnline, fakePads, frames, joinOnline, state } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const LATER = 50;
@@ -58,7 +58,7 @@ async function goesOn(page: Page, { money, ...before }: Awaited<ReturnType<typeo
 async function pair(browser: Browser) {
   const a = await open(browser), { code } = await state(a), b = await open(browser, { score: 1, code, plays: true });
   await Promise.all([mode(b, 'lobby'), computes(a, 'me'), computes(b, 'page')]);
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   await Promise.all([a, b].map((p) => mode(p, 'game')));
   await Promise.all([a, b].map(watch));
   await expect.poll(async () => (await state(b)).time).toBeGreaterThan(1);
@@ -71,7 +71,7 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
   'alone this page computes, and with a second one in the same network it changes only when nobody notices': async (browser) => {
     const a = await open(browser), { code } = await state(a);
     await computes(a, 'me');
-    await a.locator('#lobbyList [data-i="0"]').click();
+    await beginOnline(a);
     await mode(a, 'game');
     await watch(a);
     const before = await mine(a), b = await open(browser, { score: 1, code, plays: true });
