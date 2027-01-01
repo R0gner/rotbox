@@ -92,7 +92,7 @@ export function loadSimHeader(data: unknown): Sim | null {
  */
 const MOST = { waves: 1000, spawn: 1e7, offers: 20, items: 9999, stat: 1e6, radius: 2000, speed: 1e5, coinSpeed: 1e7, outside: 1000, xp: 1e6, rail: 1e6 };
 /** How long each list can be. A bloater leaves a fuse, and nearly every zombie of a wave a coin */
-const LONGEST = {
+export const LONGEST = {
   fuses: MAX_ZOMBIES, shots: 4000, grenades: 200, units: COLS * ROWS, clods: 200, trails: 200, zones: 600, due: 400, corpses: 1000, barrels: 400, crates: 50, finds: 200, arrivals: 50, coins: 20_000,
   trophies: 100, lamps: 20,
 };

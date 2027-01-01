@@ -15,6 +15,15 @@ const place = (near: boolean, seed: () => number) => ({ seed, now: () => 0, load
 /** The game is somewhere inside of whoever computes it */
 const gameIn = (where: unknown): OnlineGame | null => (where as { runner: { game: OnlineGame } | null } | null | undefined)?.runner?.game ?? null;
 
+/** One direction of a line that also takes only so many bytes in a millisecond: whatever is sent behind a state waits for it */
+class Pipe {
+  /** When it has sent everything that it was given */
+  private free = 0;
+  constructor(private readonly w: World, private readonly line: Line) {}
+  arrival(data: string | Uint8Array): number { this.free = Math.max(this.free, this.w.ms) + data.length / this.w.rate; return this.line.arrival(this.free); }
+  get backlog(): number { return this.w.rate === Infinity ? 0 : Math.max(0, this.free - this.w.ms) * this.w.rate; }
+}
+
 /** Server and clients in simulated time with latency and jitter. Messages stay in order like on a real WebSocket. */
 export class World {
   ms = 0;
@@ -27,6 +36,8 @@ export class World {
   private readonly letters = Array.from(CODE, (c) => (CODE_ALPHABET.indexOf(c) + 0.5) / CODE_ALPHABET.length);
   /** This share of what is quick gets lost between two pages */
   loss = 0;
+  /** Bytes in a millisecond between every device and the server, in each direction. 1000 are 8 Mbit/s */
+  rate = Infinity;
   private last: Room | null = null;
   /** Between two pages, by the number of the call */
   private readonly calls: ((other: DirectEnd) => void)[] = [];
@@ -143,22 +154,22 @@ export class Client {
     return net;
   };
   private dial(events: WireEvents): Wire {
-    const { w } = this, up = w.line(), down = w.line(), client = this;
+    const { w } = this, up = new Pipe(w, w.line()), down = new Pipe(w, w.line()), client = this;
     let open = true;
     this.opened++;
     if (!this.online) { w.at(w.ms + 1, () => { if (open) events.closed(); }); return { send: () => undefined, close: () => { open = false; }, backlog: 0 }; }
     const way: Way = {
-      send: (d) => { w.at(down.arrival(w.ms), () => { if (open && !this.silent) events.message(typeof d === 'string' ? d : d.slice()); }); },
-      close: () => { w.at(down.arrival(w.ms), () => { if (open) { open = false; events.closed(); } }); },
-      get backlog() { return client.backlog; },
+      send: (d) => { w.at(down.arrival(d), () => { if (open && !this.silent) events.message(typeof d === 'string' ? d : d.slice()); }); },
+      close: () => { w.at(down.arrival(''), () => { if (open) { open = false; events.closed(); } }); },
+      get backlog() { return client.backlog + down.backlog; },
     };
     const at = w.rooms.connect(way, '', w.ms);
     this.line = { at, events: { ...events, closed: () => { if (open) { open = false; events.closed(); } } } };
     w.at(w.ms, () => { if (open) events.open(); });
     return {
-      backlog: 0,
-      send: (d) => { w.at(up.arrival(w.ms), () => { if (!this.silent) at.message(typeof d === 'string' ? d : d.slice(), w.ms); }); },
-      close: () => { if (!open) return; open = false; if (!this.silent) w.at(up.arrival(w.ms), () => at.closed(w.ms)); },
+      get backlog() { return up.backlog; },
+      send: (d) => { w.at(up.arrival(d), () => { if (!this.silent) at.message(typeof d === 'string' ? d : d.slice(), w.ms); }); },
+      close: () => { if (!open) return; open = false; if (!this.silent) w.at(up.arrival(''), () => at.closed(w.ms)); },
     };
   }
   /** noticed = false: the server still takes the old connection for a good one */
