@@ -125,7 +125,7 @@ export class PadTest {
   private use(d: Pad, c: Card, tool: Tool): void {
     const { raw } = d, { prefs, sound, toast } = this.host;
     if (!raw) return;
-    const pref = prefs.of(raw.id);
+    const pref = prefs.for(raw);
     switch (tool) {
       case 'rumble':
         if (!d.canRumble) { sound('no'); toast(t.pads.noRumble); return; }
@@ -139,7 +139,7 @@ export class PadTest {
       case 'teach': c.teacher = new Teacher(raw, d.profile.mapping); break;
       case 'reset':
         if (!pref.taught) { sound('no'); return; }
-        prefs.set(raw.id, { taught: undefined });
+        prefs.teach(raw, undefined);
         toast(t.pads.forgotten);
         break;
       case 'copy':
@@ -163,7 +163,7 @@ export class PadTest {
   // ── Trying out ───────────────────────────────────────────────────
 
   private draw(d: Pad, c: Card, state: string, body: () => string): void {
-    const pref = d.raw ? this.host.prefs.of(d.raw.id) : {}, drawn = `${t.locale} ${state} ${d.raw?.id} ${this.host.prefs.version} ${d.profile.model}`;
+    const pref = d.raw ? this.host.prefs.for(d.raw) : {}, drawn = `${t.locale} ${state} ${d.raw?.id} ${this.host.prefs.version} ${d.profile.model}`;
     if (c.drawn === drawn) return;
     c.drawn = drawn;
     const kind = `${t.pads.models[d.profile.model]}${pref.taught ? ` (${t.pads.taught})` : ''}`;
@@ -171,7 +171,7 @@ export class PadTest {
   }
 
   private show(d: Pad, c: Card): void {
-    const { state } = d, pref = d.raw ? this.host.prefs.of(d.raw.id) : {};
+    const { state } = d, pref = d.raw ? this.host.prefs.for(d.raw) : {};
     this.draw(d, c, 'test', () => {
       const tool = (id: Tool, label: string) => `<button tabindex="-1" data-do="${id}"><i></i><span>${key(d.sign(TOOLS[id]))} ${label}</span></button>`;
       return `<div class="does"></div>
@@ -242,7 +242,7 @@ export class PadTest {
       case 'used': sound('no'); toast(t.pads.used); return;
       case 'done': {
         const taught = teacher.mapping;
-        if (taught && d.raw) { prefs.set(d.raw.id, { taught }); toast(t.pads.learned); }
+        if (taught && d.raw) { prefs.teach(d.raw, taught); toast(t.pads.learned); }
       }
     }
     c.teacher = null;

@@ -4,7 +4,7 @@
  */
 const LAYOUT = ['six', 'viewport', 'phone', 'icons', 'characters', 'levels', 'forms'];
 /** Everything that runs over the server */
-const ONLINE = ['online', 'ready', 'direct', 'visit', 'goal', 'others', 'pause', 'sorting', 'medic', 'builder', 'livewire', 'arena', 'idle', 'six', 'difficulty'];
+const ONLINE = ['online', 'ready', 'direct', 'visit', 'passed', 'goal', 'others', 'pause', 'sorting', 'medic', 'builder', 'livewire', 'arena', 'idle', 'six', 'difficulty'];
 /** [files, specs without .spec.ts] */
 export const TABLE = [
   // Before the line for all other tools: the page is built with it
@@ -17,7 +17,7 @@ export const TABLE = [
   [/^tests\/e2e\/tour\.ts$/, ['controller']],
   [/^tests\/e2e\/host\.ts$/, ['levels', 'forms', 'goal', 'idle']],
 
-  [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'visit', 'six', 'pads', 'autoplay']],
+  [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'visit', 'passed', 'six', 'pads', 'autoplay']],
   [/^src\/result\.ts$/, ['lobby', 'visit']],
   [/^src\/(behind|keycaps)\.ts$/, ['viewport', 'six', 'touch', 'pads', 'pause']],
   [/^src\/sorting\.ts$/, ['sorting', 'pause', 'viewport', 'phone', 'controller']],
@@ -62,7 +62,7 @@ export const TABLE = [
   // Holding begins every game, and the shop has it as well
   [/^src\/hold\.ts$/, ['ready', 'controller', 'menus', 'shop', 'others', 'goal', 'arena', 'lobby', 'visit', 'phone', 'six', 'local', 'online']],
   [/^src\/card\.ts$/, ['six', 'characters', 'controller', 'info', 'bots', 'phone', 'viewport', 'icons']],
-  [/^src\/pad(art|teach|test)\.|^src\/pads\.ts$/, ['pads', 'controller', 'lobby', 'phone', 'viewport', 'icons']],
+  [/^src\/pad(art|teach|test)\.|^src\/pads\.ts$/, ['pads', 'controller', 'lobby', 'passed', 'phone', 'viewport', 'icons']],
   [/^src\/(padmenu|focus|osk)\.ts$/, ['controller', 'pads', 'bots', 'shop', 'lab', 'soundlab', 'catalogue', 'info', 'local', 'online', 'viewport', 'characters', 'menus']],
   [/^src\/controls\.ts$/, ['settings', 'local', 'controller', 'info', 'lab', 'bots', 'pads', 'touch', 'characters', 'menus']],
   [/^src\/(sim\/preview|previews)\.ts$/, ['forms', 'pictures', 'shop', 'draws', 'phone']],
