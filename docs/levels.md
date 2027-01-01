@@ -905,13 +905,21 @@ The rules are in `src/sim/kits/livewire.ts`, those of the levels in `src/sim/lev
 
 | Level | Name | What is new | Looks | Sound |
 |---|---|---|---|---|
-| I | | The wire pulls them onto the ring, 2.5 s around it, as often as there are poles | a blue wire, bent while it pulls | the reel, and the wire sings |
+| I | | The wire pulls them onto the ring and around it for as long as the button is held, 2.5 s at most. A press in the air catches the next pole, as often as there are poles | a blue wire, bent while it pulls, and a ring at the lamp that runs out | the reel, and the wire sings |
 | II | **Hot Line** | Whoever the wire sweeps over catches fire | the wire glows orange | it hums |
 | III | **Grand Exit** | Letting go throws them nearly twice as far, and on landing the wire cracks 120 around them | a ring of sparks | a crack |
 | IV | **Wrecking Ball** | Whoever is in the way is hit, flies aside and lies there for 0.5 s. Nobody is hit twice while they lie there | wind in front of them | a dull hit |
 | V | **Ring of Fire** | One whole round, and the ring burns for 3 s | flames all around the ring | a fire starts |
 
 Level IV was to be that one can turn around once. With keys alone the same keys aim at the next pole, so everybody would have turned around by mistake.
+
+How one holds on:
+
+- The button comes with the input, so letting go is nothing but an input without it, and a lost one is repeated by the next. A tap pulls onto the ring and flies off from there.
+- The pole that the next press takes is part of the state (`markX`, `markY`), because it stays until another one fits clearly better (`SWING.keep`). It lights up in the colour of the player, with a thin line to it. While they swing it is the one for the press after letting go.
+- The way round follows from how they were moving, standing still from where they look.
+- Without a pole in reach they set one of theirs beside them, so that they are on its ring at once and go on in the direction of their feet (`ownPlace()`). With none ready it is one for this swing only (`spare`): it has no ring, and it can only be the first of a chain. In the air it costs one of the wires like any other, so a chain always ends.
+- For `SWING.late` after coming down a press still counts as one in the air.
 
 It learns by the seconds of swinging with somebody within 150, not by being used: going on to the next pole costs nothing.
 

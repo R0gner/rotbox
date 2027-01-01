@@ -549,13 +549,15 @@ export const RING = { radius: 150, half: 30, rate: [0.25, 0.27, 0.3, 0.32, 0.35]
 export const ringRate = (tier: number, arena = false): number => Math.round(100 * nth(RING.rate, tier) * (arena ? RING.duel : 1)) / 100;
 /**
  * The swing of the Livewire. reach: how far away a pole can be, cone: how far off the aim, near: one this close is taken wherever somebody looks.
- * pull: speed on the way to the ring, and the shortest and the longest time for it. speed and seconds: around the pole, by level. hang: so long the
- * Livewire waits for a direction. room: so much of the circle (rad) has to be free. taken: share of a bite that gets through meanwhile.
+ * pull: speed on the way to the ring, and the shortest and the longest time for it. speed and seconds: around the pole, by level. room: so much
+ * of the circle (rad) has to be free. taken: share of a bite that gets through meanwhile. late: so long after coming down a press still
+ * catches the next pole. keep: the marked pole stays unless another one is so much better (rad), and it may be so much further away.
+ * turns: where they set a pole themselves it turns their way by this (rad), the first one with room counts.
  * off: how far somebody who lets go flies on, by level, and how much further where there is no place to come down.
  */
 export const SWING = {
-  reach: 420, cone: 0.6, near: 215, pull: 1350, least: 0.1, most: 0.22, speed: 420, seconds: [2.5, 2.7, 2.9, 3.1, 3.3], hang: 0.35, room: 1.2, taken: 0.35,
-  off: [95, 95, 170, 180, 190], extra: 65,
+  reach: 420, cone: 0.6, near: 215, pull: 1350, least: 0.1, most: 0.22, speed: 420, seconds: [2.5, 2.7, 2.9, 3.1, 3.3], room: 1.2, taken: 0.35, late: 0.2,
+  off: [95, 95, 170, 180, 190], extra: 65, keep: { angle: 0.12, far: 1.05 }, turns: [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.5],
 };
 export const swingSeconds = (tier: number): number => nth(SWING.seconds, tier);
 export const swingOff = (tier: number): number => nth(SWING.off, tier);

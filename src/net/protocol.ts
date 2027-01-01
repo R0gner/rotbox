@@ -372,7 +372,7 @@ export interface FastState extends Record<(typeof FAST)[number], number> {
   stock: [number, number];
   after: [number, number];
   /** The wire and the ring of a Livewire: nearly always nothing, so they only travel when there is something */
-  sling: number; side: number; slingT: number; hubX: number; hubY: number;
+  sling: number; side: number; slingT: number; hubX: number; hubY: number; spare: number; markX: number; markY: number;
   hum: number; humT: number;
   buttons: number;
   alive: boolean;
@@ -488,8 +488,9 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
     w.f32(p.weaponCd[0]); w.f32(p.weaponCd[1]); w.f32(p.abilityCd[0]); w.f32(p.abilityCd[1]);
     w.u16(p.ammo[0]); w.u16(p.ammo[1]); w.u16(p.beat[0]); w.u16(p.beat[1]); w.u8(p.stock[0]); w.u8(p.stock[1]); w.f32(p.after[0]); w.f32(p.after[1]);
     w.u8(p.buttons | (p.alive ? ALIVE : 0) | (p.gone ? GONE : 0) | (p.moving ? MOVING : 0));
-    w.u8((info.bots.has(p.id) ? 1 : 0) | (p.active ? 2 : 0) | (p.hum ? 4 : 0) | (p.sling << 3) | ((p.side + 1) << 5));
+    w.u8((info.bots.has(p.id) ? 1 : 0) | (p.active ? 2 : 0) | (p.hum ? 4 : 0) | (p.sling << 3) | (p.side > 0 ? 32 : 0) | (p.spare ? 64 : 0) | (p.markX ? 128 : 0));
     if (p.sling) { w.f32(p.slingT); w.coord(p.hubX); w.coord(p.hubY); }
+    if (p.markX) { w.coord(p.markX); w.coord(p.markY); }
     if (p.hum) { w.u8(Math.round(p.hum * 100)); w.f32(p.humT); }
   }
   const { arena } = sim;
@@ -586,8 +587,9 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
     const b = r.u8(), c = r.u8();
     f.buttons = b & BTN_ALL; f.alive = !!(b & ALIVE); f.gone = !!(b & GONE); f.moving = !!(b & MOVING);
     f.bot = !!(c & 1); f.active = c & 2 ? 1 : 0;
-    f.sling = (c >> 3) & 3; f.side = ((c >> 5) & 3) - 1;
+    f.sling = (c >> 3) & 3; f.side = f.sling ? (c & 32 ? 1 : -1) : 0; f.spare = c & 64 ? 1 : 0;
     f.slingT = f.sling ? r.f32() : 0; f.hubX = f.sling ? r.coord() : 0; f.hubY = f.sling ? r.coord() : 0;
+    f.markX = c & 128 ? r.coord() : 0; f.markY = c & 128 ? r.coord() : 0;
     f.hum = c & 4 ? r.u8() / 100 : 0; f.humT = f.hum ? r.f32() : 0;
     players.push(f);
   }

@@ -1,6 +1,6 @@
 /** The Livewire: a dark coat with one glowing seam, poles with a ring of light around them, and the wire they swing on. The rules are in src/sim/kits/livewire.ts. */
-import { RING } from '../../sim/content';
-import { SLING, aimed, inRing, mayGoOn } from '../../sim/kits/livewire';
+import { RING, SWING, swingSeconds } from '../../sim/content';
+import { SLING, holdsOn, inRing } from '../../sim/kits/livewire';
 import { joined } from '../../sim/levels/livewire';
 import type { Player, Sim } from '../../sim/sim';
 import type { Unit } from '../../sim/units';
@@ -75,14 +75,33 @@ export function drawWire(r: Renderer, x0: number, y0: number, x1: number, y1: nu
     r.hud.moveTo(x0, y0).quadraticCurveTo(mx, my, x1, y1).stroke({ width, color, alpha: a * alpha, cap: 'round' });
 }
 
-/** The pole the next press takes: three short marks that close in on it */
-function mark(r: Renderer, sim: Sim, p: Player): void {
-  if (!r.isOwn(p) || p.abilities[0].id !== 'swing' || p.sling === SLING.pull || p.sling === SLING.off || (p.sling ? !mayGoOn(sim, p) : p.abilityCd[0] > 0)) return;
-  const at = aimed(sim, p);
-  if (!at) return;
-  for (let n = 0; n < 3; n++) { const a = r.time * 0.9 + (n * Math.PI * 2) / 3; r.hud.moveTo(at.x + Math.cos(a) * 24, at.y + Math.sin(a) * 24).arc(at.x, at.y, 24, a, a + 1.15); }
-  r.hud.stroke({ width: 3, color: PALE, alpha: 0.85, cap: 'round' });
+/**
+ * The pole the next press takes, for everybody at this screen in their own colour: a thin line to it, and three short marks around it.
+ * Those of each player are a little further out, so that two who mean the same one both see theirs.
+ */
+function mark(r: Renderer, p: Player, x: number, y: number): void {
+  if (!p.markX || !r.isOwn(p)) return;
+  const tint = r.colorOf(p), far = Math.hypot(p.markX - x, p.markY - y) || 1, cx = (p.markX - x) / far, cy = (p.markY - y) / far, R = 21 + p.id * 3.5;
+  if (far > 60) r.hud.moveTo(x + cx * 30, y + cy * 30).lineTo(p.markX - cx * (R + 4), p.markY - cy * (R + 4)).stroke({ width: 1.6, color: tint, alpha: 0.38, cap: 'round' });
+  for (let n = 0; n < 3; n++) { const a = r.time * 0.9 + (n * Math.PI * 2) / 3; r.hud.moveTo(p.markX + Math.cos(a) * R, p.markY + Math.sin(a) * R).arc(p.markX, p.markY, R, a, a + 1.15); }
+  r.hud.stroke({ width: 2.6, color: tint, alpha: 0.85, cap: 'round' });
+  r.glow.put(r.atlas.glow, p.markX, p.markY - 24, 0, 0.42, 0.42, tint, 0.5);
 }
+/** How much is left of a swing: a ring around the lamp of its pole that runs out */
+function left(r: Renderer, p: Player): void {
+  const part = p.sling === SLING.pull ? 1 : Math.max(0, p.slingT / swingSeconds(p.abilities[0].tier)), x = p.hubX, y = p.hubY - 20, from = -Math.PI / 2;
+  if (part > 0.01) r.hud.moveTo(x, y - 13).arc(x, y, 13, from, from + Math.PI * 1.999 * Math.min(1, part)).stroke({ width: 3, color: r.colorOf(p), alpha: 0.9 });
+}
+/** A pole that is there for this swing only: it has no ring. It comes up while the wire pulls and folds up once they have let go. */
+function sparePole(r: Renderer, p: Player): void {
+  const since = SWING.most - p.slingT, size = p.sling === SLING.pull ? Math.min(1, 0.35 + since * 6) : p.sling === SLING.off ? Math.min(1, p.slingT * 6) : 1;
+  r.shadows.put(r.atlas.shadow, p.hubX + 4, p.hubY + 6, 0, 0.55 * size, 0.55 * size, 0xffffff, 1);
+  r.things.put(r.atlas.extra.pole1!, p.hubX, p.hubY - 8 * size, 0, size, size, 0xb8c4d4);
+  r.glow.put(r.atlas.glow, p.hubX, p.hubY - 24 * size, 0, 0.22 * size, 0.22 * size, SIGNAL, 0.5);
+}
+
+/** How far the coat is to the side of everybody who wears one (rad) */
+const hangs = new WeakMap<object, number>();
 
 export const livewire: Look = {
   character: { build: [12.5, 13, 0], head },
@@ -108,7 +127,7 @@ export const livewire: Look = {
       for (let i = 0; i < 6; i++) r.emit({ x: e.x, y: e.y, vx: Math.cos(p.face) * rand(80, 260) + rand(-60, 60), vy: Math.sin(p.face) * rand(80, 260) + rand(-60, 60), life: rand(0.1, 0.22), size: 0.3, tint: PALE, glow: true });
     },
     pylon(r, _e, p) {
-      const x = p.x + Math.cos(p.face) * RING.ahead, y = p.y + Math.sin(p.face) * RING.ahead;
+      const x = p.backX, y = p.backY;
       // It says at once how far the ring is
       r.emit({ tex: r.atlas.ring, x, y, life: 0.3, size: 0.4, grow: RING.radius / 6, drag: 0, tint: SIGNAL, alpha: 0.7, glow: true });
       for (let i = 0; i < 5; i++) r.dust(x, y + 8);
@@ -127,21 +146,26 @@ export const livewire: Look = {
       for (const [i, f] of [330, 495].entries()) s.tone('triangle', f, f, 0.5, 0.15, 0.12 + i * 0.07, { attack: 0.03, fm: [3.01, 0.5] });
     }, { room: 'near', trim: -2 }),
   },
-  every(r, sim, p, _v, x, y) {
-    mark(r, sim, p);
+  every(r, _sim, p, _v, x, y) {
+    mark(r, p, x, y);
+    if (p.spare) sparePole(r, p);
     // In the ring something flickers along their hands
     if (p.hum > 0) r.glow.put(r.atlas.glow, x, y, 0, 0.62, 0.62, SIGNAL, 0.16 + 0.05 * Math.sin(r.time * 17 + p.id));
-    if (p.sling !== SLING.pull && p.sling !== SLING.round) return;
+    if (!holdsOn(p)) return;
+    left(r, p);
     const a = Math.atan2(p.hubY - y, p.hubX - x), pulled = p.sling === SLING.pull, hx = x + Math.cos(a) * 15, hy = y + Math.sin(a) * 15;
     drawWire(r, hx, hy, p.hubX, p.hubY - 20, p.abilities[0].tier > 1, pulled ? 130 * p.slingT * (p.id % 2 ? 1 : -1) : Math.sin(r.time * 38) * 1.2);
     r.glow.put(r.atlas.glow, hx, hy, 0, 0.2, 0.2, PALE, 0.8);
   },
-  frame(r, _sim, p, v, x, y) {
+  frame(r, _sim, p, v, x, y, dt) {
     if (!v.root.visible) return;
     const own = r.isOwn(p), { alpha } = v.root;
     // The coat follows the way they move, far out on the wire
     const vx = p.x - p.px, vy = p.y - p.py, speed = Math.min(1, Math.hypot(vx, vy) / 6);
-    const back = p.face + Math.PI, flow = speed > 0.15 ? Math.atan2(-vy, -vx) : back, off = Math.atan2(Math.sin(flow - back), Math.cos(flow - back)) * 0.5 * speed;
+    const back = p.face + Math.PI, flow = speed > 0.15 ? Math.atan2(-vy, -vx) : back, to = Math.atan2(Math.sin(flow - back), Math.cos(flow - back)) * 0.5 * speed;
+    // Cloth takes a moment, also where a wire turns them around at once
+    const before = hangs.get(v) ?? to, off = before + (to - before) * Math.min(1, dt * 12);
+    hangs.set(v, off);
     for (const side of [-1, 1]) {
       const a = p.face + off + side * (0.3 + 0.12 * speed) + Math.sin(r.time * (3 + 6 * speed) + side * 1.3) * 0.07;
       r.things.put(r.atlas.extra.coatTail!, x - Math.cos(p.face) * 3, y - Math.sin(p.face) * 3, a, 1 + 0.18 * speed, side, 0xffffff, alpha, 1, 0.5);

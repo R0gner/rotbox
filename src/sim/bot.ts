@@ -16,7 +16,7 @@ import { KITS } from './kits';
 import { planHop, underfoot } from './kits/builder';
 import { isTool, toolReady, toolSlot } from './tools';
 import { isClone } from './kits/ninja';
-import { SLING, inRing, mayGoOn, poles } from './kits/livewire';
+import { SLING, holdsOn, inRing, poles } from './kits/livewire';
 import { fallen, dares } from './kits/medic';
 import { rising } from './corpses';
 import { MOODS, furious, landing as comesDown } from './bosses/brood';
@@ -89,6 +89,7 @@ export function botInput(sim: Sim, pid: number): PlayerInput {
     });
   }
   if (sim.tick % 12 === 0) buttons |= toolKey({ sim, p, crowd, target: null });
+  if (holdsOn(p)) buttons |= BTN_ABILITY1;
   const l = Math.hypot(mx, my) || 1;
   return { mx: mx / l, my: my / l, buttons };
 }
@@ -258,6 +259,9 @@ interface Scene {
 /** Drawn as far as it is worth: all the way, with somebody close only a little */
 const drawnEnough = (p: Player, slot: 0 | 1, dist: number) => !!weapon(p.weapons[slot].id).draw && p.active === slot && p.charge >= (dist < 110 ? 0.3 : 1);
 
+/** Around a pole for so long that going on to the next one makes sense */
+const swung = (p: Player) => p.sling === SLING.round && p.slingT < swingSeconds(p.abilities[0].tier) - 0.6;
+
 /** When tapping a tool makes sense, once it is ready. Holding one is up to Kit.bot, like everything else that is held. */
 const TOOLS: Partial<Record<WeaponId, (s: Pick<Scene, 'sim' | 'p' | 'crowd' | 'target'>) => boolean>> = {
   // Where it will be walked over, under a bot that is being followed, and where no good one lies already.
@@ -411,8 +415,8 @@ const RECAST: Partial<Record<AbilityId, (s: Scene) => boolean>> = {
   roll: (s) => !!nextPin(s.p) && (s.health > 0.6 || s.danger),
   // The second one after the first
   grenade: (s) => s.p.after[s.p.abilities[0].id === 'grenade' ? 0 : 1] > 0.05,
-  // On to the next pole when this one is nearly over, or when there are too many around it
-  swing: (s) => s.p.sling === SLING.round && mayGoOn(s.sim, s.p) && s.p.slingT < swingSeconds(s.p.abilities[0].tier) - 0.6 && (s.p.slingT < 0.7 || s.danger || s.near < 40) && s.around > 0,
+  // On to the next pole when this one is nearly over, or when there are too many around it: that lets go, and in the air it presses again
+  swing: (s) => swung(s.p) && !!s.p.markX && (s.p.slingT < 0.7 || s.danger || s.near < 40) && s.around > 0,
   raise: (s) => limbs(s.sim, s.p).length > 0 && (s.crowd >= 2 || s.around >= 4 || s.boss),
 };
 /** How crowded a place is: 0 = nobody within reach */
@@ -460,7 +464,8 @@ const WAYS: Partial<Record<AbilityId, (sim: Sim, p: Player, seen: readonly Enemy
       const c = pressure(seen, u.x - x * RING.radius, u.y - y * RING.radius) + pressure(seen, u.x, u.y) * 0.3 + rng.next() * noise;
       if (c < best) { best = c; way = { x, y }; }
     }
-    return way;
+    // None there: they set one themselves, and the swing goes on in the direction of their feet
+    return way ?? (p.sling ? null : bestWay(rng, noise, 1e9, (dx, dy) => landing(seen, p.x + dx * RING.radius * 1.5, p.y + dy * RING.radius * 1.5)));
   },
   // To the emptiest place it reaches. Whoever stays behind a wall has to go around it and counts for less.
   hop(sim, p, seen, rng, noise) {
@@ -645,7 +650,10 @@ class SkillBot implements Bot {
         buttons = loose ? buttons & ~button : buttons | button;
       }
     }
-    buttons |= KITS[p.char]?.bot?.(sim, p, face) ?? 0;
+    const holds = KITS[p.char]?.bot?.(sim, p, face) ?? 0;
+    buttons |= holds;
+    // On the wire the button is down, so pressing it is letting go. What was decided before they were on it does not count.
+    if (press & holds && swung(p)) buttons &= ~BTN_ABILITY1;
     const still = KITS[p.char]?.stands?.(sim, p);
     return { mx: still ? 0 : plan.mx, my: still ? 0 : plan.my, ax: Math.cos(face), ay: Math.sin(face), buttons };
   }

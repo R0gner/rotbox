@@ -49,7 +49,7 @@ const lingering: LevelLook['frame'] = (r, sim, p) => {
 const seen = new WeakMap<Renderer, number>();
 /** Who is as fast as a wrecking ball has wind in front */
 const rushing: LevelLook['frame'] = (r, _sim, p, _v, x, y, dt) => {
-  if (p.sling !== SLING.round || !p.side) return;
+  if (p.sling !== SLING.round) return;
   const a = Math.atan2(p.y - p.hubY, p.x - p.hubX) + (p.side * Math.PI) / 2;
   r.hud.moveTo(x + Math.cos(a - 1) * 27, y + Math.sin(a - 1) * 27).arc(x, y, 27, a - 1, a + 1).stroke({ width: 3, color: CORE, alpha: 0.65, cap: 'round' });
   if (Math.random() < dt * 40) r.emit({ x: x + rnd(-10, 10), y: y + rnd(-10, 10), vx: -Math.cos(a) * 90, vy: -Math.sin(a) * 90, life: 0.25, size: 0.35, tint: HEAT, glow: true });
