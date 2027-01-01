@@ -93,6 +93,6 @@ export class Application {
   readonly stage = new Container();
   readonly canvas = { width: 0, height: 0 };
   readonly screen = new Rectangle(0, 0, window.innerWidth, window.innerHeight);
-  readonly renderer = { name: 'nobody draws', render(_: unknown) {}, resize: (w: number, h: number) => { this.screen.width = w; this.screen.height = h; } };
+  readonly renderer = { name: 'nobody draws', render(_: unknown) {}, texture: { initSource(_: unknown) {} }, resize: (w: number, h: number) => { this.screen.width = w; this.screen.height = h; } };
   async init(_: unknown): Promise<void> {}
 }

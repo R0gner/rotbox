@@ -115,7 +115,7 @@ export const shot = async (page: Page, name: string) => { if (process.env.SHOTS)
 
 // ── The way through the menus ─────────────────────────────────────
 
-const inMode = (page: Page, ...modes: string[]) => expect.poll(async () => modes.includes((await state(page)).mode)).toBe(true);
+export const inMode = (page: Page, ...modes: string[]) => expect.poll(async () => modes.includes((await state(page)).mode)).toBe(true);
 /** With a finger where there are only fingers, a click would make it a computer */
 export async function hit(page: Page, selector: string): Promise<void> {
   const e = page.locator(selector);

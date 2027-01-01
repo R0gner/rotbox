@@ -392,6 +392,8 @@ export class Renderer {
     this.lay(map, next.pictures);
     return true;
   }
+  /** The picture stands still, because the next field is not ready yet */
+  get holds(): boolean { return this.next !== null; }
   /** Nobody and no effect is left */
   private forget(): void {
     this.players.removeChildren().forEach((c) => c.destroy({ children: true }));

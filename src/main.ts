@@ -2258,7 +2258,7 @@ async function boot(): Promise<void> {
   if (!away && (stress || autoplay)) { joined = [inputs.devices[0]!]; if (invited) goOnline(invited); else startLocal(); }
   // Read access for automated tests
   Object.assign(window, { __ROTBOX__: {
-    get sim() { return sim; }, get mode() { return mode; }, get net() { return net; }, get perf() { return { fps, simMs, drawMs, backend: renderer.backend }; },
+    get sim() { return sim; }, get mode() { return mode; }, get net() { return net; }, get perf() { return { fps, simMs, drawMs, backend: renderer.backend, holds: renderer.holds }; },
     get music() { return sound.tracks.state; }, get tracks() { return sound.tracks; }, get soundlab() { return soundLab.state; }, get effects() { return sound.effects; },
     at: (pid: number) => renderer.onScreen(pid),
   } });
