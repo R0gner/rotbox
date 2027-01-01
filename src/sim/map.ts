@@ -8,20 +8,32 @@ export const COLS = 48;
 export const ROWS = 32;
 export const WORLD_W = COLS * TILE;
 export const WORLD_H = ROWS * TILE;
+/** What stands on a tile. One sees, shoots and throws over what is low. */
+export const TALL = 1, LOW = 2;
 /** How many tiles of detour zombies prefer over breaking through a built wall */
 export const BREACH = 8;
 
 /** Steps between two places that are looked at one by one. No way on the field is that long */
 const MOST_STEPS = 1000;
 
+/** Two bits for each one in one number */
+export const MOST_TIPS = 16;
 /** What stands on the field (see fields/), path finding (flow field) and line of sight. */
 export class GameMap {
+  /** 0: free, TALL or LOW. Nobody walks through either of them. */
   readonly solid = new Uint8Array(COLS * ROWS);
   /** Tiles with a built wall on them, filled from the units every tick */
   readonly blocked = new Uint8Array(COLS * ROWS);
   private walls = 0;
+  /** Something low stands here, so that somebody can be in sight without a straight way to them */
+  low = false;
   readonly props: Prop[] = [];
   readonly lamps: Lamp[] = [];
+  /** Where some of a wave come out of the ground, if the theme has such places */
+  readonly exits: Lamp[] = [];
+  /** What can fall over, and which of it has: two bits for each one, 0 stands, 1 lies to the left or up, 2 to the right or down */
+  readonly tips: Prop[] = [];
+  tipped = 0;
   /** null: a list out of an old save */
   field: Field | null = null;
   /** Where the row of chance of the field has ended */
@@ -48,13 +60,30 @@ export class GameMap {
     this.field = { ...field };
     this.restState = site.rng.state;
   }
-  private take({ solid, props, lamps }: Site): void {
+  private take({ solid, props, lamps, exits }: Site): void {
     this.solid.set(solid);
     this.props.splice(0, Infinity, ...props);
     this.lamps.splice(0, Infinity, ...lamps);
+    this.exits.splice(0, Infinity, ...exits);
+    this.tips.splice(0, Infinity, ...props.filter((p) => p.tips));
+    this.tipped = 0;
+    this.low = solid.includes(LOW);
     this.setBlocked([]);
     this.flowFor = '';
     this.laid++;
+  }
+
+  side(n: number): number { return (this.tipped >>> (n * 2)) & 3; }
+  tip(n: number, side: number): void { this.setTipped((this.tipped | (side << (n * 2))) >>> 0); }
+  /** All of them at once. False if that cannot be: nothing changes then. */
+  setTipped(tipped: number): boolean {
+    if (tipped === this.tipped) return true;
+    const side = (n: number): number => (tipped >>> (n * 2)) & 3, { tips } = this;
+    for (let n = 0; n < MOST_TIPS; n++) if (side(n) === 3 || (side(n) && n >= tips.length)) return false;
+    this.tipped = tipped;
+    for (const [n, { c, r, w, h }] of tips.entries()) for (let y = r; y < r + h; y++) this.solid.fill(side(n) ? LOW : TALL, y * COLS + c, y * COLS + c + w);
+    this.low = this.solid.includes(LOW);
+    return true;
   }
 
   /** The obstacles of an old save, which does not know its seed. False if they do not stand as they do in any yard: then nothing changes. */
@@ -74,10 +103,17 @@ export class GameMap {
     return same;
   }
 
+  /** Nobody can stand here */
   isSolid(x: number, y: number): boolean {
     const c = Math.floor(x / TILE), r = Math.floor(y / TILE);
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
-    return this.solid[r * COLS + c] === 1;
+    return this.solid[r * COLS + c] !== 0;
+  }
+  /** Nothing flies through here: bullets, grenades and looks go over what is low */
+  stops(x: number, y: number): boolean {
+    const c = Math.floor(x / TILE), r = Math.floor(y / TILE);
+    if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
+    return this.solid[r * COLS + c] === TALL;
   }
 
   setBlocked(spots: readonly { x: number; y: number }[]): void {
@@ -90,15 +126,16 @@ export class GameMap {
     return this.walls > 0 && this.blocked[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)] === 1;
   }
 
-  /** Pushes a circle out of walls and obstacles, result in ox/oy. */
-  collide(x: number, y: number, rad: number): void {
+  /** Pushes a circle out of walls and obstacles, result in ox/oy. climbs: what is low is not in the way, as for the dog and the raised dead */
+  collide(x: number, y: number, rad: number, climbs = false): void {
     x = Math.min(WORLD_W - rad, Math.max(rad, x));
     y = Math.min(WORLD_H - rad, Math.max(rad, y));
     const c0 = Math.max(0, Math.floor((x - rad) / TILE)), c1 = Math.min(COLS - 1, Math.floor((x + rad) / TILE));
     const r0 = Math.max(0, Math.floor((y - rad) / TILE)), r1 = Math.min(ROWS - 1, Math.floor((y + rad) / TILE));
     for (let r = r0; r <= r1; r++)
       for (let c = c0; c <= c1; c++) {
-        if (!this.solid[r * COLS + c]) continue;
+        const what = this.solid[r * COLS + c];
+        if (!what || (climbs && what === LOW)) continue;
         const left = c * TILE, top = r * TILE;
         const nx = Math.min(left + TILE, Math.max(left, x)), ny = Math.min(top + TILE, Math.max(top, y));
         const dx = x - nx, dy = y - ny, d2 = dx * dx + dy * dy;
@@ -130,12 +167,21 @@ export class GameMap {
     return false;
   }
 
+  /** One sees and shoots from here to there. Whoever wants to walk asks way(). */
   lineOfSight(x0: number, y0: number, x1: number, y1: number): boolean {
     const d = Math.hypot(x1 - x0, y1 - y0), n = Math.min(MOST_STEPS, Math.ceil(d / 18));
     for (let i = 1; i < n; i++) {
       const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
-      if (this.isSolid(x, y) || this.isBlocked(x, y)) return false;
+      if (this.stops(x, y) || this.isBlocked(x, y)) return false;
     }
+    return true;
+  }
+  /** One can walk straight from here to there */
+  way(x0: number, y0: number, x1: number, y1: number): boolean {
+    if (!this.lineOfSight(x0, y0, x1, y1)) return false;
+    if (!this.low) return true;
+    const n = Math.min(MOST_STEPS, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 18));
+    for (let i = 1; i < n; i++) if (this.isSolid(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n)) return false;
     return true;
   }
 

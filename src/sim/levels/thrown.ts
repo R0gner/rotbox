@@ -100,7 +100,7 @@ function lay(sim: Sim, kind: ZoneKind, by: number, x: number, y: number, most: n
   if (all.length >= most && !out) take(sim, [all[0]!]);
   addZone(sim, sim.players[by]!, kind, x, y, 1);
 }
-const spot = (sim: Sim, b: number) => (sim.map.isSolid(sim.bx[b]!, sim.by[b]!) ? { x: sim.bpx[b]!, y: sim.bpy[b]! } : { x: sim.bx[b]!, y: sim.by[b]! });
+const spot = (sim: Sim, b: number) => (sim.map.stops(sim.bx[b]!, sim.by[b]!) ? { x: sim.bpx[b]!, y: sim.bpy[b]! } : { x: sim.bx[b]!, y: sim.by[b]! });
 const ownZones = (sim: Sim, kind: ZoneKind, by: number): Zone[] => sim.zones.filter((z) => z.kind === kind && z.owner === by);
 const take = (sim: Sim, gone: readonly Zone[]): void => { sim.zones = sim.zones.filter((z) => !gone.includes(z)); };
 
@@ -266,7 +266,7 @@ function follows(sim: Sim, b: number): void {
   if (!p?.alive || !p.moving || (!stands && sim.bmax[b]! - sim.blife[b]! >= turns(sim.blevel[b]!))) return;
   const a = Math.atan2(vy, vx), step = LEASH.speed * TICK, side = Math.sin(p.dashA - a) * step;
   const dx = stands ? Math.cos(p.dashA) * step : -Math.sin(a) * side, dy = stands ? Math.sin(p.dashA) * step : Math.cos(a) * side;
-  if (!sim.map.isSolid(sim.bx[b]! + dx, sim.by[b]! + dy)) { sim.bx[b]! += dx; sim.by[b]! += dy; }
+  if (!sim.map.stops(sim.bx[b]! + dx, sim.by[b]! + dy)) { sim.bx[b]! += dx; sim.by[b]! += dy; }
 }
 function hurries(sim: Sim, b: number): void {
   if (sim.bmax[b]! - sim.blife[b]! < wayOut(weaponAt('fuma', sim.blevel[b]!)) || !sim.players[sim.bowner[b]!]?.alive) return;

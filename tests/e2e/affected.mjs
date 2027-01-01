@@ -4,7 +4,7 @@
  */
 const LAYOUT = ['six', 'viewport', 'phone', 'icons', 'characters', 'levels', 'forms'];
 /** Everything that runs over the server */
-const ONLINE = ['online', 'ready', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'livewire', 'arena', 'idle', 'six', 'difficulty'];
+const ONLINE = ['online', 'ready', 'direct', 'visit', 'goal', 'others', 'pause', 'sorting', 'medic', 'builder', 'livewire', 'arena', 'idle', 'six', 'difficulty'];
 /** [files, specs without .spec.ts] */
 export const TABLE = [
   // Before the line for all other tools: the page is built with it
@@ -20,6 +20,7 @@ export const TABLE = [
   [/^src\/lobby\.ts$|^public\/couchgame\.json$/, ['lobby', 'visit', 'six', 'pads', 'autoplay']],
   [/^src\/result\.ts$/, ['lobby', 'visit']],
   [/^src\/(behind|keycaps)\.ts$/, ['viewport', 'six', 'touch', 'pads', 'pause']],
+  [/^src\/sorting\.ts$/, ['sorting', 'pause', 'viewport', 'phone', 'controller']],
   [/^src\/look\/hud\.css$/, ['six', 'viewport', 'touch', 'icons', 'ammo', 'crates', 'medic', 'spoils', 'bosses', 'local', 'online', 'pads', 'pause', 'bots', 'levels']],
   [/^src\/look\/shop(-phone)?\.css$/, ['six', 'shop', 'forms', 'info', 'controller', 'phone', 'viewport', 'icons', 'touch', 'local']],
   [/^src\/look\/gallery\./, ['controller', 'phone', 'viewport', 'icons']],
@@ -35,7 +36,7 @@ export const TABLE = [
   [/^src\/look\/levelup\.css$/, ['shop', 'forms', 'viewport']],
   [/^src\/look\/(fingers|thumbs)\.css$/, ['touch', 'phone', 'viewport', 'back', 'soundlab', 'icons', 'controller', 'characters', 'menus']],
   [/^src\/colors\.ts$/, ['six', 'visit', 'draws', 'shop', 'local']],
-  [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'others', 'pause', 'menus', 'lobby', 'difficulty']],
+  [/^src\/i18n\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'arena', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'back', 'online', 'goal', 'others', 'pause', 'sorting', 'menus', 'lobby', 'difficulty']],
   [/^src\/icons(\.ts|\/)/, ['icons', 'viewport', 'phone']],
 
   [/^src\/render\/looks\/coins\.ts$|^src\/sim\/coins\.ts$/, ['coins', 'draws', 'lab', 'local', 'online']],
@@ -44,7 +45,7 @@ export const TABLE = [
   [/^src\/render\/looks\/crates\.ts$|^src\/sim\/(crates|levels\/crates)\.ts$/, ['crates', 'drop', 'draws', 'lab', 'local', 'online']],
   [/^src\/render\/looks\/(supply|generator)\.ts$|^src\/sim\/(supply|generator)\.ts$/, ['drop', 'crates', 'draws', 'lab', 'local', 'online']],
   [/^src\/render\/looks\/field\.ts$|^src\/sim\/(barrels|looter)\.ts$/, ['field', 'crates', 'draws', 'lab', 'local', 'online']],
-  [/^src\/render\/(ground\.ts|fields\/)|^src\/sim\/fields\//, ['fields', 'field', 'draws', 'shop', 'lab', 'local', 'online', 'direct']],
+  [/^src\/render\/(ground\.ts|fields\/)|^src\/sim\/fields\/|^src\/fieldplan\.ts$/, ['fields', 'field', 'draws', 'shop', 'lab', 'local', 'online', 'direct']],
   [/^src\/render\//, ['draws', 'fields', 'crates', 'drop', 'field', 'coins', 'spoils', 'bosses', 'lab', 'characters', 'levels']],
   [/^src\/graphics\.ts$/, ['draws', 'local', 'viewport']],
 

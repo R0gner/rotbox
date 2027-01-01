@@ -119,7 +119,7 @@ The lab under Dev is an open arena for trying every weapon, ability and item aga
 2. Choose "Create online game" and share the four-letter code or the link.
 3. Others join with the code, also with several players at their screen and also while the game is running.
 
-Nobody has to choose where the game runs. Usually that is the server. If you are alone, or all devices are in the same network and find each other, one of the computers takes over without a break, because that answers faster, and the server goes on if it leaves. The online menu can turn that off ("Play directly"), and phones and tablets never compute for others. If somebody drops out, a bot plays their character for 90 seconds. The browser reconnects by itself, a page that is loaded again comes back into its place, and joining again with the same code brings the character back. The shop closes after 60 seconds so that nobody blocks the others.
+Nobody has to choose where the game runs. Usually that is the server. If you are alone, or all devices are in the same network and find each other, one of the computers takes over without a break, because that answers faster, and the server goes on if it leaves. The online menu can turn that off ("Play directly"), and phones and tablets never compute for others. If somebody drops out, a bot plays their character for 90 seconds. The browser reconnects by itself, a page that is loaded again comes back into its place (if several people sit there with the same kind of controller, it pauses and asks one after the other whose is whose), and joining again with the same code brings the character back. The shop closes after 60 seconds so that nobody blocks the others.
 
 Opening the menu pauses the game for everybody. The others see who it was and can use their own menu meanwhile, but at first only that player can continue. After a minute anybody else can, too: the overlay counts down to that and then shows the button. Then a countdown from 3 runs for everybody.
 
@@ -152,7 +152,7 @@ npm run build
 
 For a pull request GitHub runs the browser tests that matter for what it changes (`tests/e2e/affected.mjs`), and all of them after every merge and before every release (`.github/workflows/test.yml`). Tests work in several checkouts at the same time. Tests and simulations share three quarters of the threads of the machine, whoever finds none waits. On Linux they also look at the memory that is available (`tests/memory.mjs`): with little of it they use fewer workers or wait for each other, a second browser run only starts if there is plenty, and there are never more than two. They do not draw the field, except for `tests/e2e/draws.spec.ts` and `smoke.spec.ts`: that is most of the work, and slow because the processor draws in the tests. `CHIP=1` lets the graphics chip do it, only for a computer that nothing else depends on.
 
-Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), `?seed=5` (fixed randomness), `?renderer=webgpu` (WebGPU instead of WebGL), `?lab=knight` (the lab with this character right away), `?lag=150` (artificial ping for online games), `?lang=de`.
+Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), `?seed=5` (fixed randomness), `?theme=supermarket` (the whole run in this theme), `?renderer=webgpu` (WebGPU instead of WebGL), `?lab=knight` (the lab with this character right away), `?lag=150` (artificial ping for online games), `?lang=de`.
 
 ## Structure
 
@@ -184,6 +184,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 | `src/info.ts`, `src/infobox.ts` | The info box at the mouse: elements are marked with `about(kind, id)`, everything else happens in one place |
 | `src/icons.ts`, `src/icons/` | What every thing looks like in the interface: one SVG each, called `<kind>-<id>.svg`. Something new in `content.ts` needs one, the tests say which is missing. |
 | `tools/icons/` | Draws these SVGs, see [the icon style](docs/icon-style.md) |
+| `tools/fields/` | `npm run field`: pictures of a field, near and as a whole, to look at while painting one |
 | `tools/check/`, `tests/plays/` | Finds what looks wrong without drawing it, see below, and the games it plays |
 | `src/sim/tally.ts` | Statistics per wave and run, written by the simulation and never read by it |
 
@@ -193,7 +194,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 
 - `src/render/` makes the picture as always, with everything that decides about places, sizes, turns and light. Only Pixi has a stand-in that draws nothing (`tools/check/pixi.ts`). `lens.ts` notices what is put into the picture and for whom, `happens.ts` says what the rules have done, `fine.ts` what looks wrong and is meant or known, `adapter.ts` puts it together.
 - Places are those on a screen of 1920 x 1080, so something that is not blended shakes against the camera. Hands, heads and weapons are where they are on the screen, with all that their body does. Sparks, smoke, blood, shadows, light and the panels of the HUD are not followed, sparks and pictures are only counted. The shaking of the screen is switched off.
-- A game in `tests/plays/` is a seed, who plays, and from which wave. Computer players do everything, so there are no inputs. `skip`: so many steps are over before anybody looks. With `demo` it is the game behind the menus, which begins and goes on in `src/sim/demo/` for the page as well: two who go from scene to scene (`scenes.ts`), without waves or a shop. Another scene is another entry in `SCENES`, and `tests/unit/demo.test.ts` says whether it ends and whether somebody gets stuck in it. Another game is another file and a name in `adapter.ts`.
+- A game in `tests/plays/` is a seed, who plays, and from which wave. Computer players do everything, so there are no inputs. `skip`: so many steps are over before anybody looks. `gives`: what somebody has from the beginning, `[0, "scythe", 2]` is the first one with a scythe at level II, for what computer players hardly ever buy. With `demo` it is the game behind the menus, which begins and goes on in `src/sim/demo/` for the page as well: two who go from scene to scene (`scenes.ts`), without waves or a shop. Another scene is another entry in `SCENES`, and `tests/unit/demo.test.ts` says whether it ends and whether somebody gets stuck in it. Another game is another file and a name in `adapter.ts`.
 - **`couchgames-check` in devDependencies is the package `couchgames-sdk` once more, under another name and newer:** the game itself stays with the version of its connection. Only `tools/`, `scripts/` and tests take something from it, never `src/` or `server/`. Once `couchgames-sdk` is at 1.0.0-beta.19 or later the second entry goes away.
 
 ### How online games work

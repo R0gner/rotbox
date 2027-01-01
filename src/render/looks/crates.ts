@@ -325,41 +325,45 @@ export const crates: Look = {
 
 /** Seconds in which a crate appears on the field */
 const LANDS = 0.2;
+/** Seconds in which a find blinks before it is gone */
+export const FIND_BLINKS = 3;
+/** How much of something is there that goes by itself after so many seconds: it fades at the end */
+const stays = (seconds: number): number => Math.min(1, seconds / 0.2);
 /** Crates and what they left, every frame. Their light is there in the darkest wave. */
 export function drawCrates(r: Renderer, sim: Sim): void {
   const A = r.atlas, pulse = 0.5 + 0.5 * Math.sin(r.time * 3.2);
   // Light that stands above it, to be seen over a crowd
-  const beam = (x: number, y: number, tint: number, high: number) => {
-    r.glow.put(A.glow, x, y - 46 * high, 0, 0.22, 2.1 * high, tint, 0.38 + 0.14 * pulse);
-    r.glow.put(A.glow, x, y, 0, 0.85, 0.85, tint, 0.22 + 0.1 * pulse);
-    r.lights.put(A.glow, x, y, 0, 5, 5, tint, 0.75);
+  const beam = (x: number, y: number, tint: number, high: number, there: number) => {
+    r.glow.put(A.glow, x, y - 46 * high, 0, 0.22, 2.1 * high, tint, (0.38 + 0.14 * pulse) * there);
+    r.glow.put(A.glow, x, y, 0, 0.85, 0.85, tint, (0.22 + 0.1 * pulse) * there);
+    r.lights.put(A.glow, x, y, 0, 5, 5, tint, 0.75 * there);
   };
   const { crates: since } = r, now = new Set(sim.crates.map((c) => `${c.x} ${c.y}`));
   for (const at of since.keys()) if (!now.has(at)) since.delete(at);
   for (const c of sim.crates) {
     const at = `${c.x} ${c.y}`;
     if (!since.has(at)) since.set(at, r.time);
-    // It grows out of a glow instead of being there all at once. Before it goes it blinks.
-    const up = Math.min(1, (r.time - since.get(at)!) / LANDS), size = 1.2 * up;
-    const tint = CRATE_COLORS[c.kind], blink = c.life && c.life < SUPPLY.blink && (r.time * 5) % 1 < 0.4 ? 0.3 : 1;
-    r.shadows.put(A.shadow, c.x + 6, c.y + 8, 0, (c.kind === 'supply' ? 1.2 : 0.85) * up);
-    r.things.put(A.extra[TEXTURES[c.kind]]!, c.x, c.y, 0, size, size, 0xffffff, blink * up);
+    // It grows out of a glow instead of being there all at once, but for the one that has just come down. Before it goes it blinks.
+    const up = c.kind === 'supply' ? 1 : Math.min(1, (r.time - since.get(at)!) / LANDS), size = 1.2 * up;
+    const tint = CRATE_COLORS[c.kind], blink = c.life && c.life < SUPPLY.blink && (r.time * 5) % 1 < 0.4 ? 0.3 : 1, there = stays(c.life ?? Infinity);
+    r.shadows.put(A.shadow, c.x + 6, c.y + 8, 0, (c.kind === 'supply' ? 1.2 : 0.85) * up * there);
+    r.things.put(A.extra[TEXTURES[c.kind]]!, c.x, c.y, 0, size, size, 0xffffff, blink * up * there);
     const ring = (r.time * 0.6) % 1;
-    r.glow.put(A.ring, c.x, c.y, 0, 0.35 + ring * 0.5, 0.35 + ring * 0.5, tint, 0.55 * (1 - ring));
-    beam(c.x, c.y, tint, 1);
+    r.glow.put(A.ring, c.x, c.y, 0, 0.35 + ring * 0.5, 0.35 + ring * 0.5, tint, 0.55 * (1 - ring) * there);
+    beam(c.x, c.y, tint, 1, there);
   }
   for (const f of sim.finds) {
     // Before it goes it blinks
-    const blink = f.life < 3 && (r.time * 6) % 1 < 0.4 ? 0.25 : 1, up = Math.sin(r.time * 4 + f.x) * 3;
-    r.shadows.put(A.shadow, f.x + 2, f.y + 8, 0, 0.32);
+    const there = stays(f.life), blink = (f.life < FIND_BLINKS && (r.time * 6) % 1 < 0.4 ? 0.25 : 1) * there, up = Math.sin(r.time * 4 + f.x) * 3;
+    r.shadows.put(A.shadow, f.x + 2, f.y + 8, 0, 0.32 * there);
     if (f.kind === 'heart') {
       r.fxBatch.put(A.extra.findHeart!, f.x, f.y + up, 0, 1 + 0.12 * pulse, 1 + 0.12 * pulse, 0xffffff, blink);
       r.glow.put(A.glow, f.x, f.y, 0, 0.4, 0.4, ROSE, 0.4 * blink);
-      r.lights.put(A.glow, f.x, f.y, 0, 1.8, 1.8, 0xffb0bc, 0.7);
+      r.lights.put(A.glow, f.x, f.y, 0, 1.8, 1.8, 0xffb0bc, 0.7 * there);
       continue;
     }
     r.fxBatch.put(A.extra.findPrize!, f.x, f.y + up, Math.sin(r.time * 2.5) * 0.14, 1.05, 1.05, 0xffffff, blink);
-    beam(f.x, f.y, GOLD, 0.8);
+    beam(f.x, f.y, GOLD, 0.8, there);
   }
 }
 

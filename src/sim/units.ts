@@ -227,7 +227,7 @@ function risen(sim: Sim, u: Unit): void {
     const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy), gap = unit(u.kind).radius + unit(o.kind).radius - d;
     if (gap > 0 && d > 0.01) { x += (dx / d) * gap * 0.2; y += (dy / d) * gap * 0.2; }
   }
-  sim.map.collide(x, y, unit(u.kind).radius);
+  sim.map.collide(x, y, unit(u.kind).radius, true);
   u.x = sim.map.ox; u.y = sim.map.oy;
 }
 
@@ -244,7 +244,7 @@ function hunt(sim: Sim, u: Unit): void {
   if (dist > close + SLACK) {
     // As close as it has to be and no closer, or it would take a step and wait for one in turn
     const step = Math.min(dist - close, d.speed! * TICK);
-    sim.map.collide(u.x + ((to.x - u.x) / dist) * step, u.y + ((to.y - u.y) / dist) * step, d.radius);
+    sim.map.collide(u.x + ((to.x - u.x) / dist) * step, u.y + ((to.y - u.y) / dist) * step, d.radius, true);
     u.x = sim.map.ox; u.y = sim.map.oy;
     u.face = Math.atan2(to.y - u.y, to.x - u.x);
   }

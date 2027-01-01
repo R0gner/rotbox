@@ -132,7 +132,7 @@ const weaponPower = (sim: Sim, i: number): number => {
 export function burstShot(sim: Sim, i: number, def: WeaponDef): boolean {
   if (sim.replica) return false;
   // Back out of the wall it may have flown into
-  const inWall = sim.map.isSolid(sim.bx[i]!, sim.by[i]!), x = inWall ? sim.bpx[i]! : sim.bx[i]!, y = inWall ? sim.bpy[i]! : sim.by[i]!;
+  const inWall = sim.map.stops(sim.bx[i]!, sim.by[i]!), x = inWall ? sim.bpx[i]! : sim.bx[i]!, y = inWall ? sim.bpy[i]! : sim.by[i]!;
   const owner = sim.bowner[i]!, source = sim.bsource[i]!, r = def.blast ?? 70, dmg = sim.bdmg[i]!;
   let hit = false;
   sim.forNear(x, y, r, (z) => {

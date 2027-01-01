@@ -6,6 +6,7 @@
  */
 import { t } from './i18n';
 import { SCROLL_SPEED, type Device, type MenuInput } from './input';
+import { planOf } from './fieldplan';
 import { icon } from './icons';
 import { about, statTotal } from './info';
 import { fillUp, Hold, HOLD, HOLD_BAR, holdKey, nudge } from './hold';
@@ -394,6 +395,8 @@ export class Shop {
 
   // ── Drawing ──────────────────────────────────────────────────────
 
+  /** The one that is there */
+  private plan = '';
   draw(sim: Sim, locals: readonly LocalPlayer[], secondsLeft: number): void {
     fill(byId('shopMenu'), icon('ui', 'pause'));
     byId('shopMenu').ariaLabel = t.menu.pause;
@@ -403,6 +406,10 @@ export class Shop {
     fill(byId('shopOmens'), omens && `<b>${t.omens.next}</b> ${omens}`);
     // The room for it is always there, so the columns stay where they are. A very long one gets smaller letters.
     const letters = byId('shopOmens').textContent!.length;
+    // What the next wave brings is worth more than a picture of where, so the plan only takes the room that is left
+    const plan = byId('shopField'), src = sim.arena || letters > 60 ? '' : planOf(sim.map);
+    plan.hidden = !src;
+    if (src && this.plan !== src) { this.plan = src; plan.style.backgroundImage = `url(${src})`; }
     byId('shopNews').classList.toggle('long', letters > 150);
     byId('shopNews').classList.toggle('longest', letters > 220);
     byId('shopNews').classList.toggle('none', !!sim.arena);
@@ -518,7 +525,9 @@ export class Shop {
 function upNext(sim: Sim): string {
   const next = sim.wave + 1;
   if (sim.arena) return isExtra(sim.arena, next) ? t.arena.nextExtra : t.arena.next(next, sim.arena.rounds);
-  return isBossWave(next) ? t.shop.nextBoss(bossNames(bossesOf(next))) : t.shop.next(next);
+  // The field of the next wave lies there already
+  const where = t.shop.where[sim.map.field?.theme ?? 'yard'];
+  return isBossWave(next) ? t.shop.nextBoss(bossNames(bossesOf(next)), where) : t.shop.next(next, where);
 }
 
 const place = (v: View) => `${v.page} ${v.page === 'offers' ? `${v.detail} ${v.asks} ${v.exact} ${v.row}` : v.run}`;

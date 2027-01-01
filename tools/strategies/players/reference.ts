@@ -61,7 +61,7 @@ function walk(sim: Sim, zs: ReturnType<typeof seen>, k: Skill): { x: number; y: 
   let best = { x: 0, y: 0, bad: 1e9 };
   for (let n = 0; n <= 16; n++) {
     const a = (n / 16) * Math.PI * 2, go = n < 16 ? 1 : 0, ux = Math.cos(a) * go, uy = Math.sin(a) * go;
-    if (go && !sim.map.lineOfSight(p.x, p.y, p.x + ux * 75, p.y + uy * 75)) continue;
+    if (go && !sim.map.way(p.x, p.y, p.x + ux * 75, p.y + uy * 75)) continue;
     let bad = 0;
     for (const reach of [60, 130]) bad += danger(sim, zs, p.x + ux * reach, p.y + uy * reach, k);
     if (go && sim.barrels.some((b) => Math.hypot(b.x - p.x - ux * 45, b.y - p.y - uy * 45) < 35)) bad += 1;

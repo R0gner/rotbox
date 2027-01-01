@@ -63,6 +63,14 @@
 
 <main id="connecting" class="screen side"><h2 data-t="online.connecting"></h2><div class="list tap-only"><button id="connectingBack" tabindex="-1" data-pad="back" data-t="online.back"></button></div></main>
 
+<main id="sort" class="screen side">
+  <h2 data-t="sort.title"></h2>
+  <div id="sortWho"></div>
+  <p class="note" data-t="sort.press"></p>
+  <div id="sortDone"></div>
+  <div class="list"><button id="sortSkip" tabindex="-1" data-pad="extra"></button><button id="sortAgain" tabindex="-1" data-pad="back"></button></div>
+</main>
+
 <main id="lobby" class="screen">
   <h2 data-t="online.lobby"></h2>
   <div id="lobbyCode"></div>
@@ -74,7 +82,7 @@
 
 <main id="shop" class="screen">
   <button id="shopMenu" class="tap-only" tabindex="-1" data-pad="start"></button>
-  <h2 id="shopTitle"></h2><div id="shopNews"><p id="shopSub"></p> <p id="shopOmens"></p></div><div id="shopTeam"></div>
+  <h2 id="shopTitle"></h2><div id="shopNews"><div id="shopField" hidden></div><p id="shopSub"></p> <p id="shopOmens"></p></div><div id="shopTeam"></div>
   <div id="shopCols"></div>
 </main>
 

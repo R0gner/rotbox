@@ -207,6 +207,25 @@ test('game over, pause and shop: every element can be reached', async ({ page })
   await mode(page).toBe('title');
 });
 
+test('after loading: both answers that are no controller have a button of their own', async ({ page }) => {
+  await open(page, '/', 3);
+  for (let i = 0; i < 3; i++) await press(page, i, A);
+  await expect(page.locator('#slots .slot.on')).toHaveCount(3);
+  await play(page);
+  await page.reload();
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  await mode(page).toBe('sort');
+  const counts = () => expect(page.locator('#sortSkip')).toHaveAttribute('aria-disabled', 'false'), who = page.locator('#sortWho');
+  await counts(); await press(page, 0, A);
+  await expect(who).toHaveText('Player 2');
+  await counts();
+  complete(await tour(page), 'sort', 0, ['#sortAgain: back', '#sortSkip: extra']);
+  await press(page, 2, Y);
+  await expect(who).toHaveText('Player 3');
+  await counts(); await press(page, 0, X);
+  await expect(who).toHaveText('Player 1');
+});
+
 test('the goal: every entry is reached, and going on leads to the shop', async ({ page }) => {
   await open(page);
   await join(page);

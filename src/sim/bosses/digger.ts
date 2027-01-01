@@ -148,7 +148,7 @@ function creep(sim: Sim, i: number, prey: Way | null, pace: number): void {
   if (d < near || sim.zt[i]! <= 0) { begin(sim, i, DIGS.crack, GRAVE.up.windup); tell(sim, i, 'crack'); return; }
   if (!foe) return;
   let to: Way = foe;
-  if (!map.lineOfSight(x, y, foe.x, foe.y)) { map.steer(x, y); to = { x: map.ox, y: map.oy }; }
+  if (!map.way(x, y, foe.x, foe.y)) { map.steer(x, y); to = { x: map.ox, y: map.oy }; }
   const off = angleDiff(Math.atan2(to.y - y, to.x - x), sim.zrot[i]!), most = turn * TICK * pace;
   sim.zrot[i]! += Math.max(-most, Math.min(most, off));
   // Slower in a bend, so that it does not circle around somebody

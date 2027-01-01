@@ -95,7 +95,7 @@ test('switch the device in the menu and back, the name goes along', async ({ pag
   await expect(cursor(page)).toHaveText('Play with: Controller 1');
   await expect(page.locator('#players .cell kbd')).toHaveText(['RT', 'LT', 'LB', 'RB']);
   await expect(page.locator('#players .who')).toHaveText('Max');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rotbox.run')!).devices)).toEqual(['pad0']);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('rotbox.run')!).devices.map((d: any) => d.id))).toEqual(['pad0']);
   // Until the menu is closed both devices work
   await press(page, 0, RIGHT);
   await expect(cursor(page)).toContainText('Controller 2');
@@ -171,6 +171,9 @@ test('the controller of the owner is unplugged: the menu is free, the keyboard t
 
 test('a restored run belongs to the first one who presses something', async ({ page }) => {
   await twoPads(page);
+  await page.evaluate(() => { (window as any).pads[1].id = 'another kind'; }); // otherwise it is asked first whose is whose, see sorting.spec.ts
+  await frames(page);
+  await page.addInitScript(() => { (window as any).pads[1].id = 'another kind'; });
   await reload(page);
   await mode(page).toBe('pause');
   await expect(page.locator('#pauseList button')).toHaveCount(4);

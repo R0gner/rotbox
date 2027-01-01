@@ -111,4 +111,4 @@ function* props(g: Ctx, map: GameMap, rng: Rng): Generator<void> {
   }
 }
 
-export const yard: Paints = { ground, props };
+export const yard: Paints = { ground, props, plan: { ground: '#4a5058', tall: '#d9a35c', low: '#98a0a8' } };

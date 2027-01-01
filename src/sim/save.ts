@@ -6,7 +6,7 @@ import {
   ABILITIES, BOT_SKILLS, DIFFICULTIES, CHARACTERS, DEFAULT_CHARACTER, GOAL, ITEMS, NO_OMEN, OMEN_LEAST, OMEN_MOST, type Omen, type OmenId, MAX_ABILITY_TIER, MAX_PLAYERS, MAX_WEAPON_TIER, WEAPONS, ZOMBIES, UNITS, ZONES, abilitySlot, bossesOf, capacity, characterStats, fits, weapon, weaponTierFactor, type AbilityId, type CharacterId, type ItemId, type Stats, type UnitKind, type WeaponId, type ZoneKind, type Held,
 } from './content';
 import { formsOf, takeForm } from './forms';
-import { FIELD_CHOICES, LARGEST_SEED, THEME_IDS, type Field } from './fields';
+import { FIELD_CHOICES, LARGEST_SEED, THEME_CHOICES, THEME_IDS, type Field } from './fields';
 import type { Lamp, Prop } from './fields/types';
 import { BREACH, COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { rungOf } from './rung';
@@ -39,15 +39,15 @@ export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', '
 
 /** Everything in saveSim() except the large flat typed arrays (which binary checkpoints copy raw). */
 export function saveSimHeader(sim: Sim) {
-  const { phase, wave, tick, time, god, friendlyFire, difficulty, fields, endless, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due } = sim;
-  const { field, props, lamps } = sim.map;
+  const { phase, wave, tick, time, god, friendlyFire, difficulty, fields, theme, tour, endless, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due } = sim;
+  const { field, props, lamps, tipped } = sim.map;
   return {
     version: SAVE_VERSION,
     levels: MAX_ABILITY_TIER,
     rng: sim.rng.state,
-    phase, wave, tick, time, god, friendlyFire, difficulty, fields, endless, toSpawn, arena, omen, guests,
+    phase, wave, tick, time, god, friendlyFire, difficulty, fields, theme, tour, endless, toSpawn, arena, omen, guests,
     ...sim.internals,
-    map: field ? { field } : { props, lamps },
+    map: field ? { field, ...(tipped && { tipped }) } : { props, lamps },
     players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due,
   };
 }
@@ -280,6 +280,9 @@ function read(data: unknown, skipArrays: boolean): Sim {
   sim.difficulty = o.difficulty === undefined ? 'medium' : oneOf(DIFFICULTIES)(o.difficulty);
   // Older saves are from when a run had one field
   sim.fields = o.fields === undefined ? 'same' : oneOf(FIELD_CHOICES)(o.fields);
+  // Older saves are from when there was only the yard
+  sim.theme = o.theme === undefined ? 'yard' : oneOf(THEME_CHOICES)(o.theme);
+  sim.tour = o.tour === undefined ? 0 : int(0, LARGEST_SEED)(o.tour);
   sim.arena = arena(saved.length)(o.arena);
   // Older saves are from before there was a goal: whoever is past it goes on
   sim.endless = o.endless === undefined ? !sim.arena && (sim.wave > GOAL || (sim.wave === GOAL && sim.phase === 'shop')) : bool(o.endless);
@@ -326,7 +329,10 @@ function read(data: unknown, skipArrays: boolean): Sim {
     // Older saves have a list of what stands there. It says which tiles are taken
     const prop = shape<Prop>({ c: int(0, COLS - 1), r: int(0, ROWS - 1), w: int(1, COLS), h: int(1, ROWS), variant: int(0, 3) });
     check(sim.map.rebuild(list(prop, 0, COLS * ROWS)(map.props), list(shape<Lamp>(pos), 0, LONGEST.lamps)(map.lamps)));
-  } else sim.map.lay(shape<Field>({ theme: oneOf(THEME_IDS), seed: int(0, LARGEST_SEED) })(map.field));
+  } else {
+    sim.map.lay(shape<Field>({ theme: oneOf(THEME_IDS), seed: int(0, LARGEST_SEED) })(map.field));
+    check(sim.map.setTipped(map.tipped === undefined ? 0 : int(0, 2 ** 32 - 1)(map.tipped)));
+  }
   sim.map.setBlocked(walls(sim.units));
   if (skipArrays) return sim;
 

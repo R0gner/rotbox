@@ -556,6 +556,7 @@ export class NetGame {
     if (sim.phase !== s.phase || sim.wave !== s.wave) this.pending = [];
     // It changes while the shop opens, and a page that was away may have missed that
     if (!sameField(sim.map.field, s.field)) { sim.map.lay(s.field); this.pending = []; }
+    sim.map.setTipped(s.tipped);
     sim.phase = s.phase;
     sim.claim = s.claim;
     sim.wave = s.wave;
@@ -622,7 +623,7 @@ export class NetGame {
     const calm = calms(sim);
     sim.shots = a.shots
       .map((s) => { const ahead = lead * paceAt(calm, s.x, s.y, sim.fury), x = s.x + s.vx * ahead, y = s.y + s.vy * ahead; return { id: 0, x, y, px: x, py: y, vx: s.vx, vy: s.vy, life: 1, damage: 0 }; })
-      .filter((s) => !sim.map.isSolid(s.x, s.y));
+      .filter((s) => !sim.map.stops(s.x, s.y));
     sim.barrels = a.barrels.map((o) => ({ ...o, hp: 1 }));
     sim.crates = a.crates.map((o) => ({ ...o, hp: 1 }));
     sim.finds = a.finds;

@@ -4,7 +4,7 @@ import {
 } from 'pixi.js';
 import { t } from '../i18n';
 import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, Z_LOOTER, isBoss, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
-import { WORLD_H, WORLD_W, type GameMap } from '../sim/map';
+import { TILE, WORLD_H, WORLD_W, type GameMap } from '../sim/map';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { shieldOf } from '../sim/kits/shield';
 import { SOURCES } from '../sim/tally';
@@ -22,12 +22,14 @@ import { rungOf, tierIn } from '../sim/rung';
 import { FIRE_ZONES, burning, burst, flying, hops, kindle, pitch, type Spread } from './fire';
 import { drawBolts, twitch } from './shock';
 import { Places, Turns } from './turns';
+import { Grounds } from './grounds';
 import { Helpers } from './helpers';
 import { kicked } from './kick';
 import { S, buildAtlas, buildCone, type Atlas } from './atlas';
 import { ARM, WEAPON_ANCHOR } from './draw';
 import { LAYER, elbow, extraAt, extraTexture, gunHands, hasHead, type Extra } from './figure';
 import { BORDER, Painting } from './ground';
+import { Tips } from './tips';
 import {
   CHAIN, CHANGE, PIECES, advance, attack, attackInterval, createMotion, createTrail, grown, gunPose, hands, isMelee, resetMotion, size, trail, wrist,
   type Motion, type Pose, type Trail, type TrailLook,
@@ -125,6 +127,7 @@ const POP_SECONDS = 0.18;
 const LABEL_STYLE = new TextStyle({ fontFamily: 'Rowdies, Arial Black, Arial, sans-serif', fontWeight: '700', fontSize: 40, fill: 0xffffff, stroke: { color: 0x000000, width: 6 } });
 /** Color, size, pop and what follows the numbers above zombies: an ordinary hit, a critical one, one from behind, fire */
 const BLOWS = [[0xffffff, 16, 0, ''], [0xffc81e, 34, 0.9, '!'], [0xff5a78, 32, 0.7, '!'], [0xff9a4a, 14, 0, '']] as const;
+interface Shot { wait: number; holds: number }
 /** Upper arm, forearm and hand */
 type Arm = [Sprite, Sprite, Sprite];
 export interface PlayerView {
@@ -146,12 +149,17 @@ export interface PlayerView {
   over: boolean;
   /** How far their guns are thrown back by their shots, 0 to 1, see kick.ts */
   kick: [number, number];
+  /** How long each of them had to wait for its next shot in the last picture, and the seconds it stays back */
+  shot: [Shot, Shot];
   /** How far the arms are stretched out to both sides in a storm of bullets, 0 to 1 */
   spread: number;
-  /** Radians between where they looked and where the storm began, or where it ended and where they look then */
+  /** Radians between where they are shown and where the storm is, or where they look after it: it gets less, by how much per second says winds */
   whirl: number;
-  /** There was a storm in the last picture */
-  storms: boolean;
+  winds: number;
+  /** Where the storm had turned them in the last picture */
+  spun: number;
+  /** Seconds the storm had left in the last picture, 0: there was none */
+  storms: number;
   /** 1 = head down in a ram */
   ram: number;
   /** Seconds a hop had left at its start, 0 = on the ground */
@@ -184,6 +192,7 @@ export class Renderer {
   private readonly above = new Container();
   private ground = new Sprite();
   private props = new Sprite();
+  private tips = new Tips();
   /** The field that is shown, see GameMap.laid, and the next one while it is being painted */
   private laid = -1;
   private next: { laid: number; painting: Painting; pictures: Pictures | null; left: number; loaded: number } | null = null;
@@ -235,6 +244,7 @@ export class Renderer {
   /** The same for whoever walks around and helps */
   private readonly helperTurns = new Turns();
   readonly helpers = new Helpers();
+  private readonly grounds = new Grounds();
   /** Since when the crates on the field are in the picture, by where they are */
   readonly crates = new Map<string, number>();
   private readonly places = new Places();
@@ -328,7 +338,7 @@ export class Renderer {
     }
     this.decalTex = RenderTexture.create({ width: WORLD_W, height: WORLD_H });
     this.ground.position.set(-BORDER);
-    this.below.addChild(this.ground, new Sprite(this.decalTex), this.shadows.view, this.props, this.things.view, this.zombies.view, this.players, this.fxBatch.view);
+    this.below.addChild(this.ground, new Sprite(this.decalTex), this.shadows.view, this.props, this.tips.view, this.things.view, this.zombies.view, this.players, this.fxBatch.view);
     this.above.addChild(this.trails, this.glow.view, this.hud);
 
     // dynamic: otherwise lightSprite keeps its old size after resize() and the light is out of place
@@ -355,7 +365,7 @@ export class Renderer {
   private drop(): void {
     const { pictures } = this.next ?? {};
     this.next = null;
-    if (pictures) for (const t of [pictures.ground, pictures.props]) t.destroy(true);
+    if (pictures) for (const t of [pictures.ground, pictures.props, ...pictures.tips]) t.destroy(true);
   }
 
   /** From here on the picture shows this field. The old one is given back: on a phone two of them are a lot. */
@@ -363,6 +373,7 @@ export class Renderer {
     this.laid = map.laid;
     for (const s of [this.ground, this.props]) { const old = s.texture; s.texture = Texture.EMPTY; if (old !== Texture.EMPTY) old.destroy(true); }
     if (pictures) { this.ground.texture = pictures.ground; this.props.texture = pictures.props; }
+    this.tips.lay(map, pictures?.tips ?? []);
     this.paint({ container: new Container(), target: this.decalTex, clear: true, clearColor: [0, 0, 0, 0] });
     this.forget();
   }
@@ -384,7 +395,7 @@ export class Renderer {
     }
     if (!hurries) {
       // To the graphics card one after the other, that takes a moment for each
-      const waits = [next.pictures.ground, next.pictures.props][next.loaded++];
+      const waits = [next.pictures.ground, next.pictures.props, ...next.pictures.tips][next.loaded++];
       if (waits) { this.app.renderer.texture.initSource(waits.source); return false; }
       if (next.left > 0) return false;
     }
@@ -403,7 +414,7 @@ export class Renderer {
     this.views.forEach((v) => { const g = v.ribbon.geometry; v.ribbon.destroy(); g.destroy(true); v.note.destroy(); v.tag?.destroy(); });
     this.views = [];
     this.labels.forEach((l) => l.text.destroy());
-    this.fx = []; this.flashes = []; this.labels = []; this.cracks = []; this.shake = 0; this.stampCount = 0; this.aloft.clear(); this.spreads.clear();
+    this.fx = []; this.flashes = []; this.labels = []; this.cracks = []; this.shake = 0; this.stampCount = 0; this.aloft.clear(); this.spreads.clear(); this.grounds.clear();
     this.cam.init = false;
   }
 
@@ -442,7 +453,7 @@ export class Renderer {
       }
       const v: PlayerView = {
         root, feet, weapon: wp, extra, off, arms, hands: [0, 0, 0, 0], body, head, face: p.face, walk: 0, lastWeapon: '', lastTier: 0, gear: [], note, char: p.char, tag,
-        motion: createMotion(), over: false, grip: { of: null, at: [0, 0, 0, 0], gap: [0, 0, 0, 0], left: 0, takes: CHANGE, flesh: 1 }, kick: [0, 0], spread: 0, whirl: 0, storms: false, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
+        motion: createMotion(), over: false, grip: { of: null, at: [0, 0, 0, 0], gap: [0, 0, 0, 0], left: 0, takes: CHANGE, flesh: 1 }, kick: [0, 0], shot: [{ wait: 0, holds: 0 }, { wait: 0, holds: 0 }], spread: 0, whirl: 0, winds: 0, spun: 0, storms: 0, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
       };
       this.layers(v);
       this.views.push(v);
@@ -573,6 +584,17 @@ export class Renderer {
           }
           break;
         }
+        case 'topple': {
+          const t = sim.map.tips[e.n];
+          if (!t) break;
+          const wide = t.w > t.h, to = sim.map.side(e.n) === 1 ? -1 : 1, [ox, oy] = wide ? [0, to * 52] : [to * 52, 0], long = Math.max(t.w, t.h) * TILE;
+          this.shake = Math.min(24, this.shake + 7);
+          for (let i = 0; i < long / 16; i++) {
+            const at = rand(-0.5, 0.5) * long, v = rand(20, 110) * to;
+            this.emit({ tex: A.smoke, x: e.x + ox + (wide ? at : 0), y: e.y + oy + (wide ? 0 : at), vx: wide ? rand(-30, 30) : v, vy: wide ? v : rand(-30, 30), vr: rand(-1, 1), life: rand(0.5, 1), size: rand(0.5, 1), grow: 0.9, tint: 0xb8ad98, alpha: 0.4, drag: 3 });
+          }
+          break;
+        }
         case 'form': looksOf(e.of, e.tier).forms?.[e.kind]?.(this, e, sim); break;
         case 'spark':
           for (let i = 0; i < 4 * busy; i++) { const a = e.a + Math.PI + rand(-0.9, 0.9); this.emit({ x: e.x, y: e.y, vx: Math.cos(a) * rand(60, 240), vy: Math.sin(a) * rand(60, 240), life: 0.16, size: 0.35, tint: 0xffd27a, glow: true }); }
@@ -684,6 +706,8 @@ export class Renderer {
     }
   }
 
+  /** What lies on the ground, as it is shown. of: which one it is, for tools/check/lens.ts */
+  private drawGround(sim: Sim, z: Zone, _of: Zone): void { (LEVEL_ZONES[z.kind] ?? ZONE_LOOKS[z.kind] ?? ((_, zone) => this.drawZone(zone, sim)))(this, z, sim); }
   /** The ground as it burns or bristles */
   private drawZone(z: Zone, sim: Sim): void {
     const A = this.atlas, fade = Math.min(1, z.life * 2);
@@ -942,6 +966,7 @@ export class Renderer {
   /** alpha: fraction between the last and the next simulation step. paints: only a small picture can go on without being drawn */
   render(sim: Sim, alpha: number, dt: number, paints = true): void {
     if (!this.root && !this.follows(sim, dt)) { this.paint({ container: this.app.stage }); return; }
+    this.tips.show(sim.map, dt);
     this.time += dt;
     this.passed = dt;
     // Without waves nothing else ever clears the ground there
@@ -990,7 +1015,8 @@ export class Renderer {
     // Objects
     // Under whatever stands on it: a barrel or a coin in the middle of a fire has to be seen
     kindle();
-    for (const z of sim.zones) (LEVEL_ZONES[z.kind] ?? ZONE_LOOKS[z.kind] ?? ((_, zone) => this.drawZone(zone, sim)))(this, z, sim);
+    this.grounds.draw(sim.zones, dt, (z, there, first) => { this.dim(there); this.drawGround(sim, z, first); });
+    this.dim(1);
     drawCoins(this, sim, lerp);
     drawBarrels(this, sim);
     drawCrates(this, sim);
@@ -999,10 +1025,11 @@ export class Renderer {
     drawTrophies(this, sim);
     drawClods(this, sim);
     for (const u of sim.units) {
-      const x = lerp(u.px, u.x), y = lerp(u.py, u.y), d = unit(u.kind), left = u.hp / u.max;
+      const d = unit(u.kind), left = u.hp / u.max;
+      let x = lerp(u.px, u.x), y = lerp(u.py, u.y);
+      if ('speed' in d) { this.dim(this.helpers.of(u, x, y)); ({ x, y } = this.helpers); }
       // Walls and their building sites fill their tile, bring their own shadow and show their damage themselves
       if (!d.block && !d.becomes && !d.flat) this.shadows.put(A.shadow, x + 4, y + 6, 0, d.radius / 19);
-      if ('speed' in d) this.dim(this.helpers.of(u, x, y));
       this.drawUnit(sim, u, x, y);
       this.dim(1);
       if ((left < 0.995 && !d.block && !d.becomes && !d.flat) || d.drains) this.damaged.push({ x, y: y - d.radius - 12, left, soul: !!d.drains });
@@ -1063,7 +1090,8 @@ export class Renderer {
   private drawUnit(sim: Sim, u: Unit, x: number, y: number): void {
     // While it is drawn, `face` is where it looks in this picture, see drawPlayers()
     const { face } = u, d = unit(u.kind), look = looksOf(d.source, unitLevel(sim, u, d.source)).units?.[u.kind] ?? UNIT_LOOKS[u.kind];
-    if ('speed' in d) u.face = this.helperTurns.of(u.id, face);
+    // The image of a dash looks at its prey from one step to the next
+    if ('speed' in d || u.kind === 'image') u.face = this.helperTurns.of(u.id, face);
     try { look?.(this, u, x, y, sim); } finally { u.face = face; }
   }
 
@@ -1221,7 +1249,7 @@ export class Renderer {
         const single = FEEDS[gun.feed!].single, push = single ? Math.sin(done * Math.PI) : 0, deep = single ? 1 : Math.min(1, done * 6, (1 - done) * 6);
         q.a = 0.5 + 0.7 * deep; q.x = 10 - 3 * deep - 4 * push; q.y = 6 + 3 * deep; q.twist = 0.22 * deep + 0.12 * push;
       } else {
-        q.a = q.y = q.twist = 0; q.x = 15 - (akimbo(p) ? 0 : 3.5 * kicked(v, 0, p.weaponCd[p.active] > def.cooldown * 0.6, dt));
+        q.a = q.y = q.twist = 0; q.x = 15 - (akimbo(p) ? 0 : 3.5 * kicked(v, 0, p.weaponCd[p.active], def.cooldown * 0.6, dt));
       }
       if (advance(v.motion, w.id, dt, q)) this.land(v, p, w.id, x, y);
       this.dress(v, w.id, sw);

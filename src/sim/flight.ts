@@ -17,10 +17,10 @@ export interface Leap { speed: number; distance: number; extra: number; least: n
 /** Walls of somebody else are as high as a truck, only the own ones and those of friends can be flown over */
 export const foreign = (sim: Sim, p: Player): Unit[] => sim.units.filter((u) => unit(u.kind).block && sim.players[u.owner]?.team !== p.team);
 
-/** Where one tick in the air leads. Trucks, the border and the walls of others are in the way. */
+/** Where one tick in the air leads. Trucks, the border and the walls of others are in the way, something low is not. */
 export function glide(sim: Sim, x: number, y: number, a: number, speed: number, others: readonly Unit[]): { x: number; y: number } {
   const to = pushOut(others, sim.map, x + Math.cos(a) * speed * TICK, y + Math.sin(a) * speed * TICK, PLAYER_RADIUS);
-  sim.map.collide(to.x, to.y, PLAYER_RADIUS);
+  sim.map.collide(to.x, to.y, PLAYER_RADIUS, true);
   return { x: sim.map.ox, y: sim.map.oy };
 }
 
@@ -29,6 +29,8 @@ function firm(sim: Sim, x: number, y: number): boolean {
   const pad = TILE / 2 + PLAYER_RADIUS - 1;
   if ([...sim.barrels, ...sim.crates, ...posts(sim)].some((b) => Math.hypot(b.x - x, b.y - y) < PLAYER_RADIUS * 2)) return false;
   if (sim.units.some((u) => unit(u.kind).becomes && Math.abs(u.x - x) < pad && Math.abs(u.y - y) < pad)) return false;
+  sim.map.collide(x, y, PLAYER_RADIUS - 0.1);
+  if (sim.map.ox !== x || sim.map.oy !== y) return false;
   const out = pushOut(sim.units, sim.map, x, y, PLAYER_RADIUS - 0.1);
   return out.x === x && out.y === y;
 }

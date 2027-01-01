@@ -383,7 +383,7 @@ export const PIT = { every: 4, seconds: 0.6, range: 170, pull: 38, most: 24, dam
 /** Off the wall, or on along the ground */
 function bounce(sim: Sim, b: number, why: 'spent' | 'wall' | 'hit'): boolean {
   if (sim.bmode[b]! & (BOUNCED | SMALL | HOLE | OPEN) || why === 'hit') return false;
-  const x = sim.bpx[b]!, y = sim.bpy[b]!, vx = sim.bvx[b]!, vy = sim.bvy[b]!, stopped = (tx: number, ty: number) => sim.map.isSolid(tx, ty) || sim.map.isBlocked(tx, ty);
+  const x = sim.bpx[b]!, y = sim.bpy[b]!, vx = sim.bvx[b]!, vy = sim.bvy[b]!, stopped = (tx: number, ty: number) => sim.map.stops(tx, ty) || sim.map.isBlocked(tx, ty);
   if (why === 'wall') {
     const flat = stopped(sim.bx[b]!, y), high = stopped(x, sim.by[b]!);
     if (flat || !high) sim.bvx[b] = -vx;
