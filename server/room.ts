@@ -533,8 +533,8 @@ export class Room {
     this.seed = this.makeSeed();
     this.match = makeUuid();
     this.run = (this.run + 1) & 255;
-    const { mode, rounds, difficulty, friendlyFire } = this.settings, bots = this.settings.bots.slice(0, MAX_PLAYERS - next);
-    this.sim = new Sim(this.seed, next + bots.length, { characters: [...chars, ...bots.map((b) => b.char)], mode, rounds, difficulty, friendlyFire });
+    const { mode, rounds, difficulty, friendlyFire, fields } = this.settings, bots = this.settings.bots.slice(0, MAX_PLAYERS - next);
+    this.sim = new Sim(this.seed, next + bots.length, { characters: [...chars, ...bots.map((b) => b.char)], mode, rounds, difficulty, friendlyFire, fields });
     bots.forEach((b, i) => { this.sim!.players[next + i]!.cpu = b.skill; });
     this.bots = new Bots(this.seed);
     this.shopTicks = 0;
@@ -690,7 +690,7 @@ export class Room {
     const sim = this.sim!;
     m.sentSlow = [];
     m.slowKey = '';
-    this.send(m, { t: 'run', match: this.match, run: this.run, seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, difficulty: sim.difficulty, friendlyFire: sim.friendlyFire, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
+    this.send(m, { t: 'run', match: this.match, run: this.run, seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, difficulty: sim.difficulty, friendlyFire: sim.friendlyFire, field: sim.map.field!, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
     this.sendSlow(m, sim);
   }
 

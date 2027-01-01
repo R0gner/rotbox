@@ -329,6 +329,8 @@ export const de: Messages = {
     othersJoin: 'Wer noch an diesem Bildschirm mitspielt, kann jetzt einsteigen.',
     hold: 'Halte den Finger auf ein Bild, um mehr darüber zu lesen.',
     friendlyFire: 'Eigenbeschuss',
+    field: 'Feld',
+    fields: { new: 'nach jeder Welle neu', same: 'bleibt gleich' },
     skills: { easy: 'leicht', normal: 'normal', hard: 'schwer' },
     addBot: 'Bot dazuholen',
     character: 'Figur',
@@ -341,7 +343,7 @@ export const de: Messages = {
     waitsFor: (who) => `Wartet auf ${who}`,
     and: ' und ',
     anyway: 'Ohne Warten starten',
-    summary: (difficulty, friendlyFire) => `Schwierigkeit: ${difficulty}. Eigenbeschuss ${friendlyFire}. Das und die Bots bestimmt, wer das Spiel erstellt hat.`,
+    summary: (difficulty, field, friendlyFire) => `Schwierigkeit: ${difficulty}. Feld: ${field}. Eigenbeschuss ${friendlyFire}. Das und die Bots bestimmt, wer das Spiel erstellt hat.`,
   },
   keys: {
     move: 'Laufen', aim: 'Zielen', menu: 'Menü', leftStick: 'Linker Stick', rightStick: 'Rechter Stick', mouse: 'Maus',

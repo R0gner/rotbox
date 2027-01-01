@@ -332,6 +332,7 @@ describe('The Gravedigger', () => {
     digger(s, 400);
     until(s, 'rumble');
     const copy = loadSim(JSON.parse(JSON.stringify(saveSim(s))))!;
+    copy.map.solid.fill(0); // a save only knows the theme and the seed
     Object.assign(copy, { spawnStep: () => {} });
     step(s, 6 * SECOND); step(copy, 6 * SECOND);
     expect([copy.zstate[0], copy.zx[0], copy.zhp[0], copy.players[0]!.hp]).toEqual([s.zstate[0], s.zx[0], s.zhp[0], s.players[0]!.hp]);

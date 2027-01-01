@@ -4,7 +4,7 @@ import {
 } from 'pixi.js';
 import { t } from '../i18n';
 import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, Z_LOOTER, isBoss, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
-import { WORLD_H, WORLD_W } from '../sim/map';
+import { WORLD_H, WORLD_W, type GameMap } from '../sim/map';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { shieldOf } from '../sim/kits/shield';
 import { SOURCES } from '../sim/tally';
@@ -27,7 +27,7 @@ import { kicked } from './kick';
 import { S, buildAtlas, buildCone, type Atlas } from './atlas';
 import { ARM, WEAPON_ANCHOR } from './draw';
 import { LAYER, elbow, extraAt, extraTexture, gunHands, hasHead, type Extra } from './figure';
-import { BORDER, buildGround, buildProps } from './ground';
+import { BORDER, Painting } from './ground';
 import {
   CHAIN, CHANGE, PIECES, advance, attack, attackInterval, createMotion, createTrail, grown, gunPose, hands, isMelee, resetMotion, size, trail, wrist,
   type Motion, type Pose, type Trail, type TrailLook,
@@ -168,6 +168,10 @@ const TRAIL_TINT: Record<TrailLook, number> = {
   sword: 0xfff2d0, hammer: 0xffc890, torch: 0xff8a28, claws: 0xffd0dc, scythe: 0xff5a6e,
 };
 
+type Pictures = ReturnType<Painting['textures']>;
+/** ms in every picture for painting the next field, and seconds until the shop covers the old one, see look/waveend.css */
+const PIECE = 3, COVERED = 0.5;
+
 /** Only in the build of the browser tests, see vite.config.ts */
 declare const __STILL__: boolean;
 
@@ -180,6 +184,9 @@ export class Renderer {
   private readonly above = new Container();
   private ground = new Sprite();
   private props = new Sprite();
+  /** The field that is shown, see GameMap.laid, and the next one while it is being painted */
+  private laid = -1;
+  private next: { laid: number; painting: Painting; pictures: Pictures | null; left: number; loaded: number } | null = null;
   private decalTex!: RenderTexture;
   private lightTex!: RenderTexture;
   private lightSprite = new Sprite();
@@ -333,14 +340,60 @@ export class Renderer {
     this.app.stage.addChild(this.below, this.lightSprite, this.above);
   }
 
-  /** Set up a new arena */
-  reset(sim: Sim, seed: number): void {
+  /** Another game, and the field of it */
+  reset(sim: Sim): void {
     if (this.root) { this.forget(); return; }
+    this.drop();
+    this.lay(sim.map, this.draws ? this.painted(sim.map) : null);
+  }
+  private painted(map: GameMap): Pictures {
+    const all = new Painting(map);
+    all.step(Infinity);
+    return all.textures();
+  }
+  /** A painting that nobody needs any more */
+  private drop(): void {
+    const { pictures } = this.next ?? {};
+    this.next = null;
+    if (pictures) for (const t of [pictures.ground, pictures.props]) t.destroy(true);
+  }
+
+  /** From here on the picture shows this field. The old one is given back: on a phone two of them are a lot. */
+  private lay(map: GameMap, pictures: Pictures | null): void {
+    this.laid = map.laid;
     for (const s of [this.ground, this.props]) { const old = s.texture; s.texture = Texture.EMPTY; if (old !== Texture.EMPTY) old.destroy(true); }
-    if (this.draws) { this.ground.texture = buildGround(sim.map, seed); this.props.texture = buildProps(sim.map, seed); }
+    if (pictures) { this.ground.texture = pictures.ground; this.props.texture = pictures.props; }
     this.paint({ container: new Container(), target: this.decalTex, clear: true, clearColor: [0, 0, 0, 0] });
     this.forget();
   }
+  /**
+   * The game is on another field. While the shop is open that is painted in small pieces, one of them in every picture, and until it is
+   * finished and the shop covers everything the old field stays as it was. False: that is still so. Whoever does not wait for it gets it at once.
+   */
+  private follows(sim: Sim, dt: number): boolean {
+    const { map } = sim;
+    if (map.laid === this.laid) return true;
+    if (!this.draws) { this.lay(map, null); return true; }
+    if (this.next?.laid !== map.laid) { this.drop(); this.next = { laid: map.laid, painting: new Painting(map), pictures: null, left: COVERED, loaded: 0 }; }
+    const { next } = this, hurries = sim.phase !== 'shop';
+    next.left -= dt;
+    if (!next.pictures) {
+      if (!next.painting.step(hurries ? Infinity : PIECE)) return false;
+      next.pictures = next.painting.textures();
+      if (!hurries) return false;
+    }
+    if (!hurries) {
+      // To the graphics card one after the other, that takes a moment for each
+      const waits = [next.pictures.ground, next.pictures.props][next.loaded++];
+      if (waits) { this.app.renderer.texture.initSource(waits.source); return false; }
+      if (next.left > 0) return false;
+    }
+    this.next = null;
+    this.lay(map, next.pictures);
+    return true;
+  }
+  /** The picture stands still, because the next field is not ready yet */
+  get holds(): boolean { return this.next !== null; }
   /** Nobody and no effect is left */
   private forget(): void {
     this.players.removeChildren().forEach((c) => c.destroy({ children: true }));
@@ -887,6 +940,7 @@ export class Renderer {
 
   /** alpha: fraction between the last and the next simulation step. paints: only a small picture can go on without being drawn */
   render(sim: Sim, alpha: number, dt: number, paints = true): void {
+    if (!this.root && !this.follows(sim, dt)) { this.paint({ container: this.app.stage }); return; }
     this.time += dt;
     this.passed = dt;
     // Without waves nothing else ever clears the ground there

@@ -52,6 +52,7 @@ describe('All of them', () => {
       s.run(150, FIRE);
       const other = loadSim(JSON.parse(JSON.stringify(saveSim(s.sim))) as unknown)!;
       expect(other, `${id} ${rung}`).toBeTruthy();
+      other.map.solid.fill(0); // a save only knows the theme and the seed
       for (let n = 0; n < 200; n++) for (const sim of [s.sim, other]) { sim.events = []; sim.step([{ mx: 0, my: 0, ax: 1, ay: 0, buttons: FIRE }]); }
       expect([other.bn, other.zn, other.players[0]!.beat, other.players[0]!.damage], `${id} ${rung}`).toEqual([s.sim.bn, s.sim.zn, s.p.beat, s.p.damage]);
     }

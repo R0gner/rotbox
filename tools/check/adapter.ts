@@ -9,6 +9,7 @@ import { Bots, createBot, type BotSkill } from '../../src/sim/bot';
 import { LEARN, type CharacterId } from '../../src/sim/content';
 import { DEMO, startDemo, stepDemo } from '../../src/sim/demo';
 import { saveSim } from '../../src/sim/save';
+import type { FieldChoice } from '../../src/sim/fields';
 import { AIMS as LEAST, Sim, TICK, angleDiff, type GameEvent, type Mode, type PlayerInput } from '../../src/sim/sim';
 import aid from '../../tests/plays/aid.json';
 import arena from '../../tests/plays/arena.json';
@@ -20,6 +21,7 @@ import claim from '../../tests/plays/claim.json';
 import coins from '../../tests/plays/coins.json';
 import crate from '../../tests/plays/crate.json';
 import demo from '../../tests/plays/demo.json';
+import fields from '../../tests/plays/fields.json';
 import grip from '../../tests/plays/grip.json';
 import launcher from '../../tests/plays/launcher.json';
 import late from '../../tests/plays/late.json';
@@ -39,6 +41,8 @@ interface Setup {
   wave: number;
   /** Instead of that much, for a moment that needs something dear */
   money?: number;
+  /** new: another field after every wave */
+  fields?: FieldChoice;
   /** So many steps are over when it begins. Nobody looks at them, that is much quicker. */
   skip: number;
 }
@@ -68,9 +72,9 @@ function behind(seed: number): Game {
   return { sim, goes: () => stepDemo(sim, show), minds: () => ({}), own: null, aims: () => null, shops: false };
 }
 
-function match(seed: number, { characters, skill, mode, wave, money }: Setup): Game {
+function match(seed: number, { characters, skill, mode, wave, money, fields }: Setup): Game {
   // The first one is somebody at this screen, the others are computer players of the rules
-  const sim = new Sim(seed, characters.length, { characters, mode }), bots = new Bots(seed), first = createBot(0, skill, seed);
+  const sim = new Sim(seed, characters.length, { characters, mode, fields }), bots = new Bots(seed), first = createBot(0, skill, seed);
   for (const p of sim.players.slice(1)) p.cpu = skill;
   if (mode === 'waves' && wave > 1) {
     sim.wave = wave - 1;
@@ -117,7 +121,7 @@ async function begin({ seed, setup, pictures }: Start): Promise<Play<never>> {
   const renderer = await Renderer.create({ appendChild() {} } as unknown as HTMLElement, 'webgl'), bullets = new Bullets(sim), lens = new Lens(renderer, sim, bullets.of), { label } = renderer;
   renderer.shakeOn = false;                         // an explosion shakes the whole picture, that is meant
   renderer.focus = own;
-  renderer.reset(sim, seed);
+  renderer.reset(sim);
   renderer.aims = aims;
   happens = new Happens(sim, lens, bullets);
   renderer.label = (...args) => { const before = lens.said(); label.apply(renderer, args); happened.push({ name: 'says', of: lens.said().filter((id) => !before.includes(id)) }); };
@@ -129,7 +133,10 @@ async function begin({ seed, setup, pictures }: Start): Promise<Play<never>> {
       while (acc >= TICK - 1e-7) { acc -= TICK; step(); }
       renderer.handle(events, sim);
       lens.begin();
+      const held = renderer.holds;
       renderer.render(lens.sim, shops && sim.phase === 'shop' ? 1 : acc / TICK, seconds);
+      // Behind the shop: nothing moves until the next field is there, and then everything is somewhere else
+      cut ||= held || renderer.holds;
       const moment: Moment = { things: lens.things(own ?? EVERYBODY), events: happened, counts: lens.counts, cut };
       events = []; happened = []; cut = false;
       return moment;
@@ -148,7 +155,7 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, swing, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
+  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, swing, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
     // It sways a little with the body

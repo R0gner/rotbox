@@ -440,6 +440,7 @@ describe('The Brood Mother', () => {
     expect(of(s, Z_EGG).length).toBeGreaterThan(0);
     expect(of(s, Z_EGG).length).toBeLessThan(BROOD.eggs);
     const saved = JSON.parse(JSON.stringify(saveSim(s))) as Record<string, unknown>, copy = loadSim(saved)!;
+    copy.map.solid.fill(0); // a save only knows the theme and the seed
     Object.assign(copy, { spawnStep: () => {} });
     expect([copy.znext[b], copy.zblows[b]]).toEqual([s.znext[b], s.zblows[b]]);
     step(s, 6 * SECOND); step(copy, 6 * SECOND);

@@ -14,6 +14,10 @@
 .slot.on:not(.typing) { display: grid; grid-template: calc(var(--head) + var(--pad)) var(--field) var(--who) var(--body) var(--turn) var(--keys) / minmax(0, 1fr); gap: var(--gap); padding: 0 0 var(--pad); }
 .slot.on > :not(header) { margin-inline: var(--pad); }
 .slot button { cursor: pointer; } .slot button:disabled { cursor: default; }
+/* The last two share a line, so that the cards above keep their height */
+body:not(.touch) :is(#setup, #lobby) > .list { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+body:not(.touch) :is(#setup, #lobby) > .list button { grid-column: 1 / -1; min-width: 0; }
+body:not(.touch) :is(#setup, #lobby) > .list button:nth-last-child(2):not(:first-child) { grid-column: 1; border-bottom: 0; } body:not(.touch) :is(#setup, #lobby) > .list button:last-child:not(:first-child) { grid-column: 2; border-left: var(--thin) solid var(--line); }
 /* A second row of cards, in windows for two or three */
 .slots:not([data-taken]) .slot { border-bottom: 0; }
 
