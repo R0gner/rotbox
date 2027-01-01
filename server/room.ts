@@ -9,7 +9,7 @@ import {
   DEFAULT_SETTINGS, MAX_PLAYERS, SNAPSHOT_TICKS, Writer, cleanProfile, decodeInput, encodeSnapshot, readSettings, slowState, statistics,
   type ClientMessage, type ErrorCode, type MatchSettings, type NoticeKind, type Profile, type Seat, type ServerMessage, type Visit,
 } from '../src/net/protocol';
-import { Guests } from './guests';
+import { Guests, type SavedGuests } from './guests';
 
 /** A disconnected player's character is played by a bot for this long, then the slot becomes free */
 export const GRACE_SECONDS = 90;
@@ -71,7 +71,8 @@ export interface SavedRoom {
   gone: number[];
   pause: { memberIdx: number; pid: number; left: number | null; open: number } | null;
   barred: { memberIdx: number; pid: number; by: number; left: number } | null;
-  members: { token: string; there: boolean; own: number[]; profiles: Profile[]; awayFor: number; silent: number; idle: number; asked: number; known: Known }[];
+  guests?: SavedGuests | null;
+  members: { token: string; there: boolean; own: number[]; profiles: Profile[]; people?: string[]; awayFor: number; silent: number; idle: number; asked: number; known: Known }[];
   bots: Minds;
   sim: unknown | null;
 }
@@ -733,17 +734,18 @@ export class Room {
       seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars, settings, settled, ready: [...this.ready], gone: [...this.gone], sim: simData, bots: simData ? this.bots.minds : [],
       pause: pause && { memberIdx: index(pause.member), pid: pause.pid, left: pause.left, open: pause.open },
       barred: barred && { memberIdx: index(barred.member), pid: barred.pid, by: barred.by, left: barred.left },
-      members: this.members.map(({ token, link, own, profiles, awayFor, silent, idle, asked, known }) => ({ token, there: !!link, own, profiles, awayFor, silent, idle, asked, known })),
+      guests: this.guests?.save() ?? null,
+      members: this.members.map(({ token, link, own, profiles, people, awayFor, silent, idle, asked, known }) => ({ token, there: !!link, own, profiles, people, awayFor, silent, idle, asked, known })),
     };
   }
 
   /** Whoever was there still is. They hear nothing until resume() says how. */
-  static restore(saved: SavedRoom, sim: Sim | null, makeSeed: () => number): Room {
-    const { pauseSeconds, seed, match, run, frame, shopTicks, counted, unused, chars, settings, settled, members, pause, barred } = saved, room = new Room(makeSeed, pauseSeconds);
+  static restore(saved: SavedRoom, sim: Sim | null, makeSeed: () => number, guests: Guests | null = null): Room {
+    const { pauseSeconds, seed, match, run, frame, shopTicks, counted, unused, chars, settings, settled, members, pause, barred } = saved, room = new Room(makeSeed, pauseSeconds, guests);
     Object.assign(room, { seed, match, run, frame, shopTicks, counted, unused, chars, settings, settled, sim, bots: sim ? new Bots(seed).remember(sim, saved.bots) : new Bots(seed) });
     room.ready = new Set(saved.ready);
     room.gone = new Set(saved.gone);
-    for (const { token, there, ...rest } of members) room.members.push({ ...room.newMember(there ? SILENT : null, token), ...rest });
+    for (const { token, there, people = [], ...rest } of members) room.members.push({ ...room.newMember(there ? SILENT : null, token), ...rest, people });
     if (pause) room.pause = { member: room.members[pause.memberIdx] ?? null, pid: pause.pid, left: pause.left, open: pause.open };
     const member = barred && room.members[barred.memberIdx];
     if (member) room.barred = { member, pid: barred.pid, by: barred.by, left: barred.left };

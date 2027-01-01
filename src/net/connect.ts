@@ -17,8 +17,7 @@ export interface Line {
 export function connection({ url, build, direct, lag, score }: Line): Connect {
   const place = { seed: () => (Math.random() * 2 ** 31) | 0, now: () => performance.now(), load: new Load(), near: true };
   return (into, hello, events) => {
-    // In a visit nobody could go on with the state of another page, see OnlineGame
-    const options = { url, build, into, hello, score, direct, ...('name' in into || lag ? {} : { rules: rules(place) }) };
+    const options = { url, build, into, hello, score, direct, ...(lag ? {} : { rules: rules(place) }) };
     return lag ? farther(lag / 2, events, (e) => open(options, e)) : open(options, events);
   };
 }

@@ -126,6 +126,8 @@ export class NetGame {
   get token(): string { return this.net?.token ?? ''; }
   /** Who computes the game right now. It changes by itself. */
   get computes(): Net['computes'] { return this.net?.computes ?? 'server'; }
+  /** The switch in the menu. Off: everybody in the room plays over the server. */
+  allowDirect(on: boolean): void { this.net?.allowDirect(on); }
   private get mine(): boolean { return this.computes === 'me'; }
   /** Goes on in the next run: inputs of the last one may still be on their way, and the server only takes higher numbers */
   private seq = 0;
