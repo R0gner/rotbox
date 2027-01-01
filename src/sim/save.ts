@@ -200,6 +200,7 @@ function player(v: unknown, fresh: Player, more: number, waves: number, players:
   const { x, y } = onField, push = range(-MOST.speed, MOST.speed);
   const special: Partial<Shape<Player>> = {
     x, y, px: x, py: y, spotX: x, spotY: y, backX: x, backY: y, kx: push, ky: push, slow: range(-1, 1), charge: range(0, 2),
+    sling: int(0, 3), side: int(-1, 1), slingT: range(-1, 5), hubX: x, hubY: y, hum: range(0, 1), humT: range(0, 5),
     flyOf: int(0, players * 8 - 1), burnBy: int(-1, players - 1), burnSource: int(0, SOURCES.length - 1), buttons: int(0, BTN_ALL),
     round: tally, last: tally, total: tally,
     id: int(fresh.id, fresh.id), char: id(CHARACTERS),

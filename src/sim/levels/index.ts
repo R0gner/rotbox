@@ -21,6 +21,7 @@ import * as thrown from './thrown';
 import * as turret from './turret';
 import * as undead from './undead';
 import * as wires from './wires';
+import * as livewire from './livewire';
 import { show } from './toolbox';
 import { BUILT, type AbilityLevels, type AbilityRules, type WeaponForm, type WeaponLevels, type WeaponRules } from './types';
 
@@ -57,7 +58,7 @@ let book: Book | null = null;
 /** Put together when it is needed for the first time: these files import each other in a circle */
 function open(): Book {
   if (book) return book;
-  const all: Family[] = [pistol, sword, turret, guns, heavy, shields, blades, thrown, shadows, fire, undead, hunt, support, springplate, bullettime, crates, wires];
+  const all: Family[] = [pistol, sword, turret, guns, heavy, shields, blades, thrown, shadows, fire, undead, hunt, support, springplate, bullettime, crates, wires, livewire];
   return (book = { weapons: Object.assign({}, ...all.map((f) => f.weapons)), abilities: Object.assign({}, ...all.map((f) => f.abilities)), rules: new Map() });
 }
 setLevels((id) => open().weapons[id]?.levels ?? []);

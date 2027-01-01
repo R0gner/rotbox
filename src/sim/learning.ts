@@ -8,7 +8,7 @@
  *
  * Experience is counted up over the whole run and stays with what has learnt it. So nothing is lost for whoever has to save up for a level first.
  */
-import { ARRIVAL, LEARN, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, abilityCooldown, abilityLevelPrice, learnPay, priceScale, upgradePrice, waveSpawnSeconds, weapon, zombieDamageScale, type AbilityId, type Held, type WeaponId } from './content';
+import { ARRIVAL, LEARN, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, WORK, abilityCooldown, abilityLevelPrice, learnPay, priceScale, upgradePrice, waveSpawnSeconds, weapon, zombieDamageScale, type AbilityId, type Held, type WeaponId } from './content';
 import { ownArms } from './crates';
 import type { Player, Sim } from './sim';
 import { SOURCES } from './tally';
@@ -57,11 +57,12 @@ export function practise(sim: Sim, p: Player, source: number, share: number): vo
   if (slot < 0 || !learns(weapons[slot as 0 | 1].id)) return;
   learn(sim, p, slot as 0 | 1, weapons[slot as 0 | 1], share);
 }
-/** Somebody has used an ability. After the last zombie that teaches nothing more. */
-export function train(sim: Sim, p: Player, slot: 0 | 1): void {
+/** Somebody has used an ability, or has had seconds of use from one of those in WORK. After the last zombie that teaches nothing more. */
+export function train(sim: Sim, p: Player, slot: 0 | 1, seconds?: number): void {
   if (sim.arena || sim.lab || sim.replica || sim.phase !== 'wave') return;
-  const a = p.abilities[slot];
-  learn(sim, p, (slot + 2) as Place, a, abilityCooldown(a.id, a.tier, p.stats.cooldown) / waveSpawnSeconds(sim.wave));
+  const a = p.abilities[slot], work = WORK[a.id];
+  if (work !== undefined && seconds === undefined) return;
+  learn(sim, p, (slot + 2) as Place, a, (seconds === undefined ? abilityCooldown(a.id, a.tier, p.stats.cooldown) : seconds * (work ?? 1)) / waveSpawnSeconds(sim.wave));
 }
 /** A shield has kept this much damage away */
 export const parried = (sim: Sim, p: Player, source: number, damage: number): void =>

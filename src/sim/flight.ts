@@ -65,7 +65,7 @@ export function holdStill(p: Player, x: number, y: number): void { p.spotX = x; 
 /** A plate throws whoever walks onto it: friends where they walk, opponents not as far, and where its owner was aiming */
 function board(sim: Sim, p: Player, walk: number): boolean {
   if ((p.spotX || p.spotY) && Math.hypot(p.x - p.spotX, p.y - p.spotY) > SPRING.left) holdStill(p, 0, 0);
-  if (p.fly < 0 || p.spotX || p.spotY || !p.moving || moving(p) || ghost(p) || p.form > 0 || p.storm > 0 || p.mend > 0) return false;
+  if (p.fly < 0 || p.spotX || p.spotY || !p.moving || moving(p) || ghost(p) || p.form > 0 || p.sling > 0 || p.storm > 0 || p.mend > 0) return false;
   const u = underfoot(sim, p), by = u && sim.players[u.owner];
   if (!u || !by) return false;
   const foe = foes(by, p), a = foe ? u.face : walk, way = planLeap(sim, p, a, foe ? { ...SPRING, ...SPRING.foe } : SPRING);
