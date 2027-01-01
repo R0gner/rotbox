@@ -314,9 +314,9 @@ const MOVES: Record<Exclude<MeleeId, 'chainsaw'>, Move> = {
   // Back over the shoulder and out of the wrist straight ahead. The arm stays there for as long as the wire can be seen.
   monowire: {
     rest: MONOWIRE, pace: 0.5, trail: NO_TRAIL,
-    strikes: [strike(MONOWIRE, { end: 0.47, lands: 0.04, trail: [0, 0.04] }, [
-      [0.016, { x: 8, y: 20, a: 1.2, len: 0.7, lift: 0.8, twist: 0.4, lean: 1 }],
-      [0.04, { x: 31, y: 5, a: 0, len: 1, lift: 0.3, twist: -0.25, lean: 9, side: 0, fx: 6, fy: -15, step: 7 }],
+    strikes: [strike(MONOWIRE, { end: 0.47, lands: 0.055, trail: [0, 0.055] }, [
+      [0.014, { x: 10, y: 20, a: 1.1, len: 0.7, lift: 0.8, twist: 0.4, lean: 1 }],
+      [0.055, { x: 31, y: 5, a: 0, len: 1, lift: 0.3, twist: -0.25, lean: 9, side: 0, fx: 6, fy: -15, step: 7 }],
       [0.15, { x: 32, y: 4, a: -0.05, len: 1, lift: 0.2, twist: -0.3, lean: 9, step: 7 }],
       [0.3, { x: 19, y: 15, a: 0.7, len: 0.9, lift: 0.2, twist: 0, lean: 3, fx: 12, fy: -12, step: 3 }],
     ])],
@@ -324,10 +324,10 @@ const MOVES: Record<Exclude<MeleeId, 'chainsaw'>, Move> = {
   // From the left across to the right
   twinwire: {
     rest: TWINWIRE, pace: 0.55, trail: NO_TRAIL,
-    strikes: [strike(TWINWIRE, { end: 0.52, lands: 0.045, trail: [0, 0.045] }, [
-      [0.016, { x: 15, y: -15, a: -1.5, len: 0.8, lift: 0.7, twist: -0.55, lean: 2 }],
-      [0.045, { x: 30, y: 2, a: 0, len: 1, lift: 0.3, twist: 0.1, lean: 9, fx: 3, fy: -17, step: 8 }],
-      [0.09, { x: 25, y: 14, a: 0.8, len: 1, lift: 0.2, twist: 0.5, lean: 7 }],
+    strikes: [strike(TWINWIRE, { end: 0.52, lands: 0.055, trail: [0, 0.055] }, [
+      [0.014, { x: 18, y: -13, a: -1.5, len: 0.8, lift: 0.7, twist: -0.55, lean: 2 }],
+      [0.055, { x: 30, y: 2, a: 0, len: 1, lift: 0.3, twist: 0.1, lean: 9, fx: 3, fy: -17, step: 8 }],
+      [0.1, { x: 25, y: 14, a: 0.8, len: 1, lift: 0.2, twist: 0.5, lean: 7 }],
       [0.18, { x: 23, y: 16, a: 0.95, len: 1, lift: 0.2, twist: 0.55, lean: 6, step: 7 }],
       [0.36, { x: 22, y: 0, a: -0.2, len: 0.8, lift: 0.5, twist: 0, lean: 2, step: 2 }],
     ])],
@@ -335,9 +335,9 @@ const MOVES: Record<Exclude<MeleeId, 'chainsaw'>, Move> = {
   // Both arms over the head, with the whole back
   longwire: {
     rest: LONGWIRE, pace: 1.05, trail: NO_TRAIL,
-    strikes: [strike(LONGWIRE, { end: 0.98, lands: 0.05, trail: [0, 0.05] }, [
-      [0.02, { x: 4, y: 7, a: 1.7, len: 0.5, lift: 1, twist: 0.25, lean: 1 }],
-      [0.05, { x: 27, y: 2, a: 0, len: 1, lift: 0.3, twist: -0.1, lean: 11, step: 11 }],
+    strikes: [strike(LONGWIRE, { end: 0.98, lands: 0.058, trail: [0, 0.058] }, [
+      [0.014, { x: 6, y: 8, a: 1.7, len: 0.5, lift: 1, twist: 0.25, lean: 1 }],
+      [0.058, { x: 27, y: 2, a: 0, len: 1, lift: 0.3, twist: -0.1, lean: 11, step: 11 }],
       [0.24, { x: 27, y: 2, a: 0, len: 1, lift: 0.15, twist: -0.1, lean: 11, step: 11 }],
       [0.5, { x: 19, y: 6, a: 0.5, len: 0.9, lift: 0.3, twist: 0.1, lean: 5, step: 5 }],
       [0.74, { x: 7, y: 11, a: 1.8, len: 0.6, lift: 1, twist: 0.35, lean: -1 }],
