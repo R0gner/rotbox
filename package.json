@@ -18,6 +18,7 @@
     "test:remote": "node scripts/test-remote.mjs",
     "measure": "node scripts/measure.mjs",
     "look": "couchgames-check dist-check/adapter.js --build \"node tools/check.mjs\"",
+    "field": "node tools/fields/shoot.mjs",
     "same": "node scripts/same.mjs",
     "test:e2e": "playwright test",
     "effects": "node tools/effects/build.mjs",

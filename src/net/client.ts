@@ -556,6 +556,7 @@ export class NetGame {
     if (sim.phase !== s.phase || sim.wave !== s.wave) this.pending = [];
     // It changes while the shop opens, and a page that was away may have missed that
     if (!sameField(sim.map.field, s.field)) { sim.map.lay(s.field); this.pending = []; }
+    sim.map.setTipped(s.tipped);
     sim.phase = s.phase;
     sim.claim = s.claim;
     sim.wave = s.wave;

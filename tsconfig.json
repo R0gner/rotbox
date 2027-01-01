@@ -4,5 +4,5 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": ["vite/client", "node"],
     "strict": true, "noUnusedLocals": true, "noUnusedParameters": true, "skipLibCheck": true, "noEmit": true
   },
-  "include": ["src", "server", "tools/check", "tools/strategies/same.ts"]
+  "include": ["src", "server", "tools/check", "tools/fields", "tools/strategies/same.ts"]
 }

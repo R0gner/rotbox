@@ -217,6 +217,7 @@
 "arena/spent": {"print":"0bdd40d62528ae","file":"8b2d57b79d2c","always":true,"takes":[[11249,-27.95,0.6622],[11054,-28.7,0.68],[11327,-29.36,0.6642]]},
 "arena/supply": {"print":"04f24742da75ee","file":"2f95e2ca65bb","always":true,"takes":[[46124,-12.33,0.7001],[46284,-12.18,0.7025]]},
 "arena/supplyGone": {"print":"0c9c6827e131d3","file":"e69c03f933de","always":true,"takes":[[27580,-13.01,0.6972],[27580,-13.03,0.6937],[27580,-12.89,0.7051]]},
+"arena/topple": {"print":"01e4e6e18994bd","file":"2aaaca69af8f","always":true,"takes":[[48093,-15.99,0.703],[47041,-16.2,0.7077]]},
 "arena/trophy": {"print":"0dd2c5d5a3b62d","file":"acdc4b0bdbbc","always":true,"takes":[[39407,-12.05,0.6984],[39346,-12.3,0.6988]]},
 "arena/ui-champion": {"print":"18ad1804c92941","file":"9d1f32ff2ab2","always":true,"takes":[[111209,-13.33,0.7006]]},
 "arena/ui-count": {"print":"1cabe55913b554","file":"bc7311731c11","always":true,"takes":[[6876,-15.08,0.7012],[6874,-15.72,0.7042],[6585,-17.39,0.6948]]},

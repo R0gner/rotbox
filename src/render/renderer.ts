@@ -4,7 +4,7 @@ import {
 } from 'pixi.js';
 import { t } from '../i18n';
 import { byTier, AMBUSH_SECONDS, FEEDS, KNIVES, ROLL, VANISH, WEAPONS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, Z_EGG, Z_LOOTER, isBoss, abilityPower, hopping, rollTumble, shareOf, throwDistance, unit, weapon, weaponOf, type CharacterId, type WeaponDef, type WeaponId } from '../sim/content';
-import { WORLD_H, WORLD_W, type GameMap } from '../sim/map';
+import { TILE, WORLD_H, WORLD_W, type GameMap } from '../sim/map';
 import { calms, paceAt } from '../sim/levels/bullettime';
 import { shieldOf } from '../sim/kits/shield';
 import { SOURCES } from '../sim/tally';
@@ -29,6 +29,7 @@ import { S, buildAtlas, buildCone, type Atlas } from './atlas';
 import { ARM, WEAPON_ANCHOR } from './draw';
 import { LAYER, elbow, extraAt, extraTexture, gunHands, hasHead, type Extra } from './figure';
 import { BORDER, Painting } from './ground';
+import { Tips } from './tips';
 import {
   CHAIN, CHANGE, PIECES, advance, attack, attackInterval, createMotion, createTrail, grown, gunPose, hands, isMelee, resetMotion, size, trail, wrist,
   type Motion, type Pose, type Trail, type TrailLook,
@@ -191,6 +192,7 @@ export class Renderer {
   private readonly above = new Container();
   private ground = new Sprite();
   private props = new Sprite();
+  private tips = new Tips();
   /** The field that is shown, see GameMap.laid, and the next one while it is being painted */
   private laid = -1;
   private next: { laid: number; painting: Painting; pictures: Pictures | null; left: number; loaded: number } | null = null;
@@ -336,7 +338,7 @@ export class Renderer {
     }
     this.decalTex = RenderTexture.create({ width: WORLD_W, height: WORLD_H });
     this.ground.position.set(-BORDER);
-    this.below.addChild(this.ground, new Sprite(this.decalTex), this.shadows.view, this.props, this.things.view, this.zombies.view, this.players, this.fxBatch.view);
+    this.below.addChild(this.ground, new Sprite(this.decalTex), this.shadows.view, this.props, this.tips.view, this.things.view, this.zombies.view, this.players, this.fxBatch.view);
     this.above.addChild(this.trails, this.glow.view, this.hud);
 
     // dynamic: otherwise lightSprite keeps its old size after resize() and the light is out of place
@@ -363,7 +365,7 @@ export class Renderer {
   private drop(): void {
     const { pictures } = this.next ?? {};
     this.next = null;
-    if (pictures) for (const t of [pictures.ground, pictures.props]) t.destroy(true);
+    if (pictures) for (const t of [pictures.ground, pictures.props, ...pictures.tips]) t.destroy(true);
   }
 
   /** From here on the picture shows this field. The old one is given back: on a phone two of them are a lot. */
@@ -371,6 +373,7 @@ export class Renderer {
     this.laid = map.laid;
     for (const s of [this.ground, this.props]) { const old = s.texture; s.texture = Texture.EMPTY; if (old !== Texture.EMPTY) old.destroy(true); }
     if (pictures) { this.ground.texture = pictures.ground; this.props.texture = pictures.props; }
+    this.tips.lay(map, pictures?.tips ?? []);
     this.paint({ container: new Container(), target: this.decalTex, clear: true, clearColor: [0, 0, 0, 0] });
     this.forget();
   }
@@ -392,7 +395,7 @@ export class Renderer {
     }
     if (!hurries) {
       // To the graphics card one after the other, that takes a moment for each
-      const waits = [next.pictures.ground, next.pictures.props][next.loaded++];
+      const waits = [next.pictures.ground, next.pictures.props, ...next.pictures.tips][next.loaded++];
       if (waits) { this.app.renderer.texture.initSource(waits.source); return false; }
       if (next.left > 0) return false;
     }
@@ -578,6 +581,17 @@ export class Renderer {
           for (let i = 0; i < 10; i++) {
             const a = rand(0, 6.28), v = rand(20, 130) * k;
             this.emit({ tex: A.smoke, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vr: rand(-1, 1), life: rand(0.7, 1.4), size: rand(0.8, 1.4) * k, grow: 0.9, tint: e.acid ? 0x6f8f2a : 0x35363a, alpha: 0.6, drag: 3 });
+          }
+          break;
+        }
+        case 'topple': {
+          const t = sim.map.tips[e.n];
+          if (!t) break;
+          const wide = t.w > t.h, to = sim.map.side(e.n) === 1 ? -1 : 1, [ox, oy] = wide ? [0, to * 52] : [to * 52, 0], long = Math.max(t.w, t.h) * TILE;
+          this.shake = Math.min(24, this.shake + 7);
+          for (let i = 0; i < long / 16; i++) {
+            const at = rand(-0.5, 0.5) * long, v = rand(20, 110) * to;
+            this.emit({ tex: A.smoke, x: e.x + ox + (wide ? at : 0), y: e.y + oy + (wide ? 0 : at), vx: wide ? rand(-30, 30) : v, vy: wide ? v : rand(-30, 30), vr: rand(-1, 1), life: rand(0.5, 1), size: rand(0.5, 1), grow: 0.9, tint: 0xb8ad98, alpha: 0.4, drag: 3 });
           }
           break;
         }
@@ -951,6 +965,7 @@ export class Renderer {
   /** alpha: fraction between the last and the next simulation step. paints: only a small picture can go on without being drawn */
   render(sim: Sim, alpha: number, dt: number, paints = true): void {
     if (!this.root && !this.follows(sim, dt)) { this.paint({ container: this.app.stage }); return; }
+    this.tips.show(sim.map, dt);
     this.time += dt;
     this.passed = dt;
     // Without waves nothing else ever clears the ground there

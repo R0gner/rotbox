@@ -2,8 +2,8 @@
 import { COLS, LOW, ROWS, TALL } from '../map';
 import type { Rng } from '../rng';
 
-/** Something that stands on the field, in tiles. variant: 0 to 3, which one of its looks it has. kind: what it is, where the size does not say it. low: one sees and shoots over it */
-export interface Prop { c: number; r: number; w: number; h: number; variant: number; kind?: string; low?: true }
+/** Something that stands on the field, in tiles. variant: 0 to 3, which one of its looks it has. kind: what it is, where the size does not say it. low: one sees and shoots over it. tips: it falls over, see shelves.ts */
+export interface Prop { c: number; r: number; w: number; h: number; variant: number; kind?: string; low?: true; tips?: true }
 export interface Lamp { x: number; y: number }
 
 export interface Theme {

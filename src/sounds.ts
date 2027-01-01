@@ -653,6 +653,14 @@ const DISCHARGE = effect('blast', 1, (s) => {
   s.grains(24, 0.6, 0.5, 2400, 7000, 0.02);
   s.tone('square', 52, 49, 0.7, 0.12, 0.05);
 }, { room: 'far' });
+/** A shelf creaks and falls, boards and tins after it */
+const TOPPLE = effect('heavy', 1.2, (s) => {
+  s.driven(2, 0.6, (d) => d.growl(150, 90, 0.18, 0.5, [420, 980, 1700], 0, 0.04));
+  s.driven(3, 0.8, (d) => { d.thump(120, 40, 0.35, 1, 0.15, 0.05); d.burst(0.3, 0.9, 'lowpass', 2600, 160, 0.8, 0.15); });
+  s.ring(290, 0.5, 0.16, 0.16, [1, 1.58, 2.24, 2.92]);
+  s.grains(26, 0.8, 0.4, 700, 3600, 0.2, 6, 0.03);
+  for (const [i, f] of [1900, 2350, 1650].entries()) s.ring(f, 0.16, 0.08, 0.34 + i * 0.13);
+}, { room: 'near', gate: 90 });
 /** Tiptoes and a sack full of coins, then the same running off */
 const LOOTER_COMES = effect('skill', 1.1, (s) => { for (const [i, f] of [392, 466, 392, 554].entries()) bar(s, f, 0.12, 0.5, i * 0.13); for (let i = 0; i < 6; i++) s.ring(3100 + (i % 3) * 420, 0.22, 0.12, 0.55 + i * 0.05); }, { room: 'near', trim: 2 });
 const LOOTER_GONE = effect('skill', 0.9, (s) => { for (const [i, f] of [554, 466, 392, 277].entries()) bar(s, f, 0.11, 0.45, i * 0.085); s.burst(0.35, 0.3, 'bandpass', 700, 2600, 1.2, 0.3, 0.08); });
@@ -743,6 +751,7 @@ export const EVENT_SOUNDS: Heard = {
   wave: (e, say) => say(e.bosses.length ? BOSS : WAVE),
   brood: (e, say) => say(BROOD_SOUNDS[e.what]),
   grave: (e, say) => say(GRAVE_SOUNDS[e.what]),
+  topple: (_, say) => say(TOPPLE),
   cleared: (_, say) => say(CLEARED),
   goal: (_, say) => say(GOAL_REACHED),
   over: (_, say) => say(OVER),

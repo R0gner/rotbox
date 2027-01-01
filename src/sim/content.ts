@@ -1306,6 +1306,11 @@ const TURNS = [Z_BOSS, Z_BROOD, Z_DIGGER] as const;
 export const bossesOf = (w: number): readonly number[] => (w > 0 && isBossWave(w) ? BOSSES[w] ?? [TURNS[(w / BOSS_EVERY) % TURNS.length]!] : []);
 /** Seconds until the first one comes, and from one to the next */
 export const BOSS_ENTRY = { first: 4, next: 15 };
+/**
+ * In the supermarket, when something explodes beside a shelf. blast: the smallest radius that does it, near: so close, in px. reach: how far it
+ * comes down, and what that does to zombies there: damage in wave 1, seconds on the ground, and how far they are pushed
+ */
+export const SHELF = { blast: 80, near: 60, reach: 78, damage: 45, stun: 1.4, knock: 160 };
 /** In the graveyard: share of a wave that climbs out of the open graves */
 export const CLIMB = 0.35;
 /** No single blow of a boss, no charge of a brute, no bite of what hatches and no explosion takes more than this share of somebody's full health, whatever the wave */
