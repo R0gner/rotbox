@@ -388,6 +388,10 @@ export const ABILITIES = {
   springplate: { kind: 'utility', rarity: 2, price: 26, cooldown: 7 },
   // Counts from its end, see levels/bullettime.ts
   bullettime: { kind: 'utility', rarity: 2, price: 27, cooldown: 9 },
+  // Counts from the end of the last swing, see kits/livewire.ts
+  swing: { kind: 'utility', rarity: 2, price: 26, cooldown: 4 },
+  // cooldown: until one more pole is ready, see stockOf
+  pylon: { kind: 'special', rarity: 2, price: 28, cooldown: 5.5 },
 } as const satisfies Record<string, AbilityDef>;
 export type AbilityId = keyof typeof ABILITIES;
 /** Place of an ability: 0 = utility, 1 = special */
@@ -407,7 +411,11 @@ export const cooldownFactor = (cdr: number) => 100 / (100 + Math.max(STAT_LIMITS
 const recharge = (seconds: number, tier: number, cdr: number) => seconds * nth(WAIT, tier) * cooldownFactor(cdr);
 export const abilityCooldown = (id: AbilityId, tier: number, cdr: number) => recharge(ABILITIES[id].cooldown, tier, cdr);
 /** How many uses an ability can save up. Each comes back after one cooldown, one at a time. */
-export const stockOf = (id: AbilityId, tier: number) => (id === 'wall' ? Math.round(byTier(WALL.stock, WALL.stockPerTier, tier)) : 1);
+export const stockOf = (id: AbilityId, tier: number): number => STOCKS[id]?.(tier) ?? 1;
+const STOCKS: Partial<Record<AbilityId, (tier: number) => number>> = {
+  wall: (tier) => Math.round(byTier(WALL.stock, WALL.stockPerTier, tier)),
+  pylon: () => RING.stock,
+};
 /** What the levels II, III and IV of an own weapon cost, compared with the price in WEAPONS */
 export const UPGRADE = [1.15, 1.5, 1.85];
 export const upgradePrice = (tier: number) => nth(UPGRADE, tier);
@@ -419,6 +427,11 @@ export const upgradePrice = (tier: number) => nth(UPGRADE, tier);
  * for, as a share of the wave, and as much again for the damage of a bite.
  */
 export const LEARN = { wave: { base: 10, perWave: 0.15 }, enough: 0.3, needs: [0, 24, 68, 135], abilities: [0, 19, 50, 90, 140], usual: 0.9, block: 0.05, bite: 5 };
+/**
+ * Abilities that learn by what comes of them instead of by being used, because using them again costs nothing: seconds in which they were good
+ * for something, each of them worth so many seconds of recharging. See kits/livewire.ts.
+ */
+export const WORK: Partial<Record<AbilityId, number>> = { swing: 2.4, pylon: 1 };
 /** Experience in a wave for all of the work of one player */
 export const learnPay = (w: number) => LEARN.wave.base + LEARN.wave.perWave * w;
 /** After which waves new weapons come at the levels I, II and III, and what they cost then compared with the price in WEAPONS */
@@ -525,6 +538,29 @@ export const SPRING = { speed: 480, distance: 240, extra: 65, least: 60, invuln:
  * The mason: structures within this range repair this share of their health per second.
  */
 export const MASON = { range: 120, perSecond: 0.015 };
+/**
+ * The ring around a pole of the Livewire, in which friends attack and reload faster, and the circle on which the Livewire swings: the same one.
+ * half: half of how wide it is. rate: how much faster, by level. duel: share of that in the arena. poles: how many may stand, in the arena
+ * so many less. A level has one more, see mostPoles() in levels/livewire.ts.
+ */
+export const RING = { radius: 150, half: 30, rate: [0.25, 0.27, 0.3, 0.32, 0.35], duel: 0.5, poles: 5, fewer: 2, stock: 3, ahead: 46 };
+export const ringRate = (tier: number, arena = false): number => Math.round(100 * nth(RING.rate, tier) * (arena ? RING.duel : 1)) / 100;
+/**
+ * The swing of the Livewire. reach: how far away a pole can be, cone: how far off the aim, near: one this close is taken wherever somebody looks.
+ * pull: speed on the way to the ring, and the shortest and the longest time for it. speed and seconds: around the pole, by level. hang: so long the
+ * Livewire waits for a direction. room: so much of the circle (rad) has to be free. taken: share of a bite that gets through meanwhile.
+ * off: how far somebody who lets go flies on, by level, and how much further where there is no place to come down.
+ */
+export const SWING = {
+  reach: 420, cone: 0.6, near: 215, pull: 1350, least: 0.1, most: 0.22, speed: 420, seconds: [2.5, 2.7, 2.9, 3.1, 3.3], hang: 0.35, room: 1.2, taken: 0.35,
+  off: [95, 95, 170, 180, 190], extra: 65,
+};
+export const swingSeconds = (tier: number): number => nth(SWING.seconds, tier);
+export const swingOff = (tier: number): number => nth(SWING.off, tier);
+/** Seconds of a whole round */
+export const ROUND = (Math.PI * 2 * RING.radius) / SWING.speed;
+/** The momentum of the Livewire: wires reach so much further while swinging and for so many seconds afterwards */
+export const MOMENTUM = { reach: 1.25, seconds: 1 };
 /** A fan of throwing knives */
 export const KNIVES = { count: 7, spread: 0.15, damage: 24, speed: 760, life: 0.45, pierce: 1, knock: 60 };
 
@@ -759,6 +795,8 @@ export const GNAW = 1.6;
 export const UNITS = {
   // Everybody's shots hit it, also those of its owner and of other turrets, and zombies go for it
   turret: { hp: 110, radius: 14, solid: true, cover: true, bait: true, life: 0, limit: Infinity, damage: 5, cooldown: 0.3, range: 340, source: 'turret' },
+  // A pole of the Livewire. Nobody goes for it, and whoever walks past bites it. How many: see RING
+  pylon: { hp: 130, radius: 9, solid: false, cover: false, bait: false, life: 0, limit: Infinity, source: 'pylon' },
   // What is left of its health is how many it can still throw, see src/sim/levels/springplate.ts
   springplate: { hp: 60, radius: 18, flat: true, solid: false, cover: false, bait: false, life: 0, limit: Infinity, source: 'springplate' },
   wall: { hp: 400, radius: 25, block: 25, solid: true, cover: true, bait: false, life: 0, limit: Infinity, source: 'wall' },
@@ -886,6 +924,8 @@ export const ZONES = {
   grave: { radius: 78, life: 3.5, damage: 0, slow: 0.5, source: 'skullstaff' },
   // Where somebody has burned to death at the end of a Heavy Mono-Wire, see levels/wires.ts
   campfire: { radius: 38, life: 2.5, damage: 9, slow: 0, source: 'longwire', burns: true },
+  // The ring of a Livewire who has swung all the way around, see levels/livewire.ts
+  blaze: { radius: 150, life: 3, damage: 0, slow: 0, source: 'swing' },
   // The pool of a blood nova from level III on, see levels/undead.ts
   redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
   // A star that waits for the next throw, where one has hit somebody, and an axe in the ground, see levels/thrown.ts
@@ -969,6 +1009,8 @@ export const BURN: Partial<Record<WeaponId | AbilityId, { seconds: number; dps: 
   longwire: { seconds: 4.5, dps: 133 },
   firehose: { seconds: 3, dps: 14 },
   firedash: { seconds: 2.5, dps: 10 },
+  swing: { seconds: 2.5, dps: 8 },
+  pylon: { seconds: 2.5, dps: 8 },
 };
 export const FIRE = {
   /** So many burning patches of one player lie on the ground at most, the oldest one goes out. One on top of another of its kind only feeds it: share of the radius. */
@@ -1026,6 +1068,7 @@ export const PASSIVES = {
   fireproof: { mods: {} },
   thirst: { mods: { lifesteal: 2.2 } },
   bedside: { mods: { regen: 0.4 } },
+  momentum: { mods: {} },
 } as const satisfies Record<string, { mods: Partial<Stats> }>;
 export type PassiveId = keyof typeof PASSIVES;
 
@@ -1056,6 +1099,7 @@ export const CHARACTERS = {
   pyro: { stats: { maxHp: -25, damage: 4 }, weapons: ['sprayer', 'torch'], slots: [['fire'], ['fire', 'wire', 'thrown']], abilities: ['firedash', 'inferno'], passive: 'fireproof' },
   vampire: { stats: { speed: 6, maxHp: -10 }, weapons: ['claws', 'wand'], slots: [['blade'], ['magic']], abilities: ['bats', 'bloodnova'], passive: 'thirst', medkit: 0.3 },
   medic: { stats: { damage: -4, speed: 4, maxHp: 30 }, weapons: ['pistol', 'defib'], slots: [['gun'], ['tool']], abilities: ['medpack', 'adrenaline'], passive: 'bedside' },
+  livewire: { stats: { speed: 6, maxHp: -5 }, weapons: ['monowire', 'shuriken'], slots: [['wire'], ['wire', 'thrown']], abilities: ['swing', 'pylon'], passive: 'momentum' },
 } as const satisfies Record<string, CharacterDef>;
 export type CharacterId = keyof typeof CHARACTERS;
 /** Share of the maximum health that the first aid kit of the shop restores for this character */
@@ -1102,9 +1146,10 @@ export const rushSeconds = (tier: number, arena = false) => arena ? ARENA.rush :
 export const rushRadius = (tier: number) => byTier(ADRENALINE.radius, ADRENALINE.radiusPerTier, tier);
 export const lifelineHealth = (tier: number) => nth(ADRENALINE.lifeline, tier);
 /** Part of the prediction: how many times as fast somebody walks, and attacks and reloads, with adrenaline in their blood */
-interface Rushed { rush: number; rushTier: number }
+/** hum: what the ring of a pole adds, see RING. The stronger one counts */
+interface Rushed { rush: number; rushTier: number; hum?: number }
 export const rushPace = (p: Rushed): number => (p.rush > 0 ? 1 + byTier(ADRENALINE.speed, ADRENALINE.speedPerTier, p.rushTier) : 1);
-export const rushRate = (p: Rushed): number => (p.rush > 0 ? 1 + byTier(ADRENALINE.attack, ADRENALINE.attackPerTier, p.rushTier) : 1);
+export const rushRate = (p: Rushed): number => 1 + Math.max(p.hum ?? 0, p.rush > 0 ? byTier(ADRENALINE.attack, ADRENALINE.attackPerTier, p.rushTier) : 0);
 /** Friends this close to the medic get back so much health per second */
 export const BEDSIDE = { range: 150, heal: 1 };
 
@@ -1402,7 +1447,7 @@ export const ARENA = {
   damage: 0.56,
   tougher: 0.05,
   /** What was measured in matches of bots, each against each: some characters are made for a crowd, others are better at duels */
-  power: { hunter: 0.72, knight: 0.99, gunner: 0.6, tank: 0.7, medic: 0.67, survivor: 1, engineer: 1.1, ninja: 1.78, vampire: 1.56, necromancer: 1.36, builder: 1.17, pyro: 1.42, acrobat: 1.08 } as Partial<Record<CharacterId, number>>,
+  power: { hunter: 0.72, knight: 0.99, gunner: 0.6, tank: 0.7, medic: 0.67, survivor: 1, engineer: 1.1, ninja: 1.78, vampire: 1.56, necromancer: 1.36, builder: 1.17, pyro: 1.42, acrobat: 1.08, livewire: 0.87 } as Partial<Record<CharacterId, number>>,
   /** On top of that with four players, half of it with three: most of the time somebody else gets shot at, and there is always a third one around */
   crowd: { hunter: 1.12, knight: 1.52, gunner: 0.95, tank: 0.84, medic: 1.01, survivor: 0.89, ninja: 0.77, necromancer: 0.92, builder: 1.17, pyro: 1.45, acrobat: 0.93 } as Partial<Record<CharacterId, number>>,
   /** Further share for what was made for crowds or never misses */
@@ -1412,7 +1457,7 @@ export const ARENA = {
   /** Metal gets hot: every point of armour adds this share to the damage of fire instead of taking some away, up to most in all */
   heat: { armor: 0.3, most: 2 },
   /** What burns besides the weapons of the category fire */
-  hot: ['inferno', 'firedash', 'molotov'] as readonly string[],
+  hot: ['inferno', 'firedash', 'molotov', 'swing', 'pylon'] as readonly string[],
   /** The ring closes: seconds until it starts, and until nothing is left of it. Whoever is outside loses so much health per second, more with every second it is closing. */
   ring: { calm: 20, closing: 40, damage: 5, growth: 0.35 },
   /** Gold: for everybody after a round, for every kill, for winning the round, and for every won round somebody is behind the leader. Winning a round with a kill never brings less than being behind. */

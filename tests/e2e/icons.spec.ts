@@ -97,8 +97,8 @@ for (const lang of ['en', 'de'] as const) {
     await press(page, 0, 0); await press(page, 1, 0);
     await expect(page.locator('#slots .slot.on')).toHaveCount(2);
     await check(page, 'setup', 12);
-    // Every character once
-    for (let i = 0; i < 13; i++) { await page.locator('#slots .slot').first().locator('[data-step="1"]').click(); await check(page, `character-${i}`, 12); }
+    // Every character once, and back to the first one
+    for (let i = 0; i < 14; i++) { await page.locator('#slots .slot').first().locator('[data-step="1"]').click(); await check(page, `character-${i}`, 12); }
     await expect(page.locator('#setup .guide kbd svg').first()).toBeVisible();
 
     await page.locator('#slots .add').first().click();

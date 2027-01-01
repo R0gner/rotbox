@@ -6,7 +6,7 @@ import { rulesOf } from './sim/levels';
 import { CALM, calmRadius } from './sim/levels/bullettime';
 import { reloadShare } from './sim/levels/guns';
 import {
-  BASE_STATS, CLONE, packShare, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
+  BASE_STATS, CLONE, RING, SWING, ringRate, swingSeconds, packShare, lifelineHealth, rushRadius, rushRate, byTier, raiseMost, raiseReach, raiseWindow, stockOf, DOG, DOG_STATE, UNITS, FEEDS, NOVA, STORM, stormPower, ZOMBIES, ZONES, Z_WALKER, abilityPower, abilitySlot, buildSeconds, hopping, unit, weapon, weaponAt,
   type AbilityId, type Stats, type WeaponId, type ZoneDef,
 } from './sim/content';
 import { HEARTS, NOVAS, worth } from './sim/levels/undead';
@@ -16,6 +16,7 @@ import { Rng } from './sim/rng';
 import { climber } from './sim/rung';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, PLAYER_RADIUS, Sim, TICK, moving, type GameEvent, type Player } from './sim/sim';
 import { burstDamage, burstRadius, plateRange, plateUses } from './sim/levels/springplate';
+import { EXIT, mostPoles } from './sim/levels/livewire';
 import { THREE } from './sim/levels/shadows';
 import { towerDps, towerRange } from './sim/levels/turret';
 import type { Zone } from './sim/units';
@@ -130,7 +131,7 @@ function tryHits(id: AbilityId, tier: number) {
 }
 
 /** Allies that keep fighting are read off the units themselves instead of waiting for them */
-const FIGHTS = new Set<AbilityId>(['turret', 'raise', 'sic', 'wall', 'storm', 'springplate']);
+const FIGHTS = new Set<AbilityId>(['turret', 'raise', 'sic', 'wall', 'storm', 'springplate', 'swing', 'pylon']);
 
 function tryAbility(id: AbilityId, tier: number): Effect {
   const m = tryMotion(id, tier), power = abilityPower(tier);
@@ -161,6 +162,9 @@ const SPECIAL: Partial<Record<AbilityId, (tier: number, power: number) => Partia
   adrenaline: (tier) => ({ radius: rushRadius(tier), lifeline: lifelineHealth(tier) }),
   turret: (tier, power) => ({ dps: towerDps(tier, power), range: towerRange(tier) }),
   springplate: (tier, power) => ({ damage: burstDamage(power), radius: burstRadius, distance: plateRange(tier), throws: plateUses(tier), count: 0, health: 0 }),
+  // Nothing happens without a pole. The crack at the end of it from level III on
+  swing: (tier, power) => ({ seconds: swingSeconds(tier), radius: RING.radius, range: SWING.reach, damage: tier > 2 ? EXIT.damage * power : 0 }),
+  pylon: (tier) => ({ radius: RING.radius, attackSpeed: ringRate(tier), reload: ringRate(tier), count: mostPoles(tier) }),
   // The last level has three that burst, each of them weaker
   clone: (tier, power) => (tier > 4 ? { damage: CLONE.damage * power * THREE.burst * 3 } : {}),
   medpack: (tier, power) => ({ mends: ZONES.medpack.heals * power * packShare(tier) }),

@@ -47,10 +47,10 @@ describe('the funnel of a wire', () => {
       const s = scene('survivor', { weapon: [id, 1] }), reach = [1, 2, 3, 4].map((tier) => reachOf(s.p, weaponOf({ id, tier })));
       expect(reach).toEqual(reach.toSorted((a, b) => a - b));
       expect(new Set(reach).size).toBe(4);
-      const kits = KITS as Record<string, { stretch?: number }>, before = kits.survivor, far = at(s, 0, reach[0]! * 1.15);
+      const kits = KITS as Record<string, { stretch?: () => number }>, before = kits.survivor, far = at(s, 0, reach[0]! * 1.15);
       crack(s);
       expect(s.hp(far)).toBe(1e6);
-      kits.survivor = { ...before, stretch: 1.25 };
+      kits.survivor = { ...before, stretch: () => 1.25 };
       try { ready(s); crack(s); } finally { if (before) kits.survivor = before; else delete kits.survivor; }
       expect(s.hp(far)).toBeLessThan(1e6);
     });

@@ -40,7 +40,7 @@ test('keyboard: open the catalogue, change sections, go down to the last entry a
   await expect(page.locator('#catalogue h4').first()).toHaveText('Guns');
   await tap(page, 'ArrowUp'); // the sections follow each other in one list
   await expect(tab(page)).toHaveText('Characters');
-  await expect(current(page)).toHaveText('Medic');
+  await expect(current(page)).toHaveText('Livewire');
   await tap(page, 'KeyA');
   await expect(tab(page)).toHaveText('Enemies');
 

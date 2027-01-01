@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { slowState } from '../../src/net/protocol';
-import { ABILITIES, ARRIVAL, CHARACTERS, LEARN, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, waveSpawnSeconds, abilityCooldown, abilitySlot, isPrize, learnPay, priceScale, pursePay, upgradePrice, weapon, type AbilityId, type CharacterId, type WeaponId } from '../../src/sim/content';
+import { WORK, ABILITIES, ARRIVAL, CHARACTERS, LEARN, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, waveSpawnSeconds, abilityCooldown, abilitySlot, isPrize, learnPay, priceScale, pursePay, upgradePrice, weapon, type AbilityId, type CharacterId, type WeaponId } from '../../src/sim/content';
 import { arrivalTier, earns, gearAt, learntTier, lesson, levelPrice, parried, practise, progress, standing, train, usualXp, xpOf } from '../../src/sim/learning';
 import { hasForms } from '../../src/sim/levels';
 import { loadSim, saveSim } from '../../src/sim/save';
@@ -112,7 +112,8 @@ describe('An ability learns by being used', () => {
   });
 
   it('by the part of the wave it recharges for: all there is with a third of what would be possible, and no more', () => {
-    for (const id of Object.keys(ABILITIES) as AbilityId[]) for (const wave of [1, 6, 14, 30]) for (const cooldown of [0, 80]) {
+    // Those in WORK learn by what comes of them, see kits/livewire.test.ts
+    for (const id of (Object.keys(ABILITIES) as AbilityId[]).filter((a) => WORK[a] === undefined)) for (const wave of [1, 6, 14, 30]) for (const cooldown of [0, 80]) {
       const s = game(), p = s.players[0]!, slot = abilitySlot(id);
       s.wave = wave;
       p.stats.cooldown = cooldown;

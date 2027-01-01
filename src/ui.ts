@@ -23,6 +23,7 @@ import { LOW_GUARD, guardState } from './sim/kits/shield';
 import { XP_BAR, showXp } from './xpbar';
 import { KeyCaps } from './keycaps';
 import { purse } from './purse';
+import { swinging } from './sim/kits/livewire';
 import { abilityStock, abilityWait, akimbo, reloadOf, type Player, type Sim } from './sim/sim';
 
 const $ = byId;
@@ -32,7 +33,7 @@ const CREW: readonly CharacterId[] = ['survivor', 'acrobat', 'tank', 'gunner', '
 declare const __VERSION__: string;
 const isPastGoal = (sim: Sim) => sim.endless || sim.wave > GOAL;
 /** Abilities that last a while, with the seconds that are left of them */
-const LASTING: Partial<Record<AbilityId, (p: Player) => number>> = { vanish: (p) => p.vanish, ram: (p) => p.ram, rage: (p) => p.rage, storm: (p) => p.storm, bullettime: (p) => p.slowmo, adrenaline: (p) => p.rush };
+const LASTING: Partial<Record<AbilityId, (p: Player) => number>> = { vanish: (p) => p.vanish, ram: (p) => p.ram, rage: (p) => p.rage, storm: (p) => p.storm, bullettime: (p) => p.slowmo, adrenaline: (p) => p.rush, swing: (p) => (swinging(p) ? Math.max(0, p.slingT) : 0) };
 /** The second use of the defibrillator recharges on its own: a heart that is lit while somebody can be revived, otherwise the seconds until then */
 export function reviving(sim: Sim, p: Player, w: WeaponId, cell: HTMLElement): void {
   const mark = cell.querySelector<HTMLElement>('.mend')!, team = sim.players.some((o) => o !== p && !o.gone && o.team === p.team);
@@ -53,8 +54,8 @@ export function abilityNote(sim: Sim, p: Player, n: 0 | 1): string {
   if (a.id === 'raise' && abilityWait(p, n) <= 0) return String(rising(sim, p).length);
   return stockOf(a.id, a.tier) > 1 ? `${abilityStock(p, n)}/${stockOf(a.id, a.tier)}` : timeLeft(LASTING[a.id]?.(p) ?? 0);
 }
-/** How much of the cooldown is left before it can be used, 1 to 0 */
-export const abilityShare = (p: Player, n: 0 | 1): number => Math.min(1, abilityWait(p, n) / abilityCooldown(p.abilities[n].id, p.abilities[n].tier, p.stats.cooldown));
+/** How much of the cooldown is left before it can be used, 1 to 0. On the wire the key always does something: on to the next pole, or off. */
+export const abilityShare = (p: Player, n: 0 | 1): number => (p.abilities[n].id === 'swing' && swinging(p) ? 0 : Math.min(1, abilityWait(p, n) / abilityCooldown(p.abilities[n].id, p.abilities[n].tier, p.stats.cooldown)));
 /** Without a medic the fallen have to wait for the end of the wave */
 function downText(sim: Sim, p: Player): string {
   if (sim.arena) return t.arena.down;

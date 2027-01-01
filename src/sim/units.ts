@@ -86,7 +86,7 @@ export function addZone(sim: Sim, p: Player, kind: ZoneKind, x: number, y: numbe
   return z;
 }
 
-function removeUnit(sim: Sim, u: Unit): void {
+export function removeUnit(sim: Sim, u: Unit): void {
   sim.units = sim.units.filter((o) => o !== u);
   sim.events.push({ t: 'broken', kind: u.kind, x: u.x, y: u.y });
   KIT_ENDS[u.kind]?.(sim, u);
@@ -201,6 +201,7 @@ const ACT: Partial<Record<UnitKind, (sim: Sim, u: Unit) => void>> = {
   turret: (sim, u) => rulesOf('turret', unitLevel(sim, u, 'turret')).act?.(sim, u),
   wall: (sim, u) => rulesOf('wall', unitLevel(sim, u, 'wall')).act?.(sim, u),
   springplate: (sim, u) => rulesOf('springplate', unitLevel(sim, u, 'springplate')).act?.(sim, u),
+  pylon: (sim, u) => rulesOf('pylon', unitLevel(sim, u, 'pylon')).act?.(sim, u),
   site: (sim, u) => finish(sim, u),
   dog: (sim, u) => actDog(sim, u),
   packdog: (sim, u) => actDog(sim, u),

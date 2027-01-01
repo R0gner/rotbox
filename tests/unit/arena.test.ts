@@ -260,6 +260,8 @@ const press: Record<string, { by: CharacterId; distance?: number; wait?: number;
   sic: { by: 'hunter', distance: 200, wait: 1.6, check: (_, __, q, b) => { expect(q.hp).toBeLessThan(b.hp); expect(q.stun).not.toBe(0); } },
   inferno: { by: 'pyro', distance: 100, wait: 0.6, check: (_, __, q, b) => expect(q.hp).toBeLessThan(b.hp) },
   bloodnova: { by: 'vampire', distance: 90, wait: 0.2, check: (_, __, q, b) => { expect(q.hp).toBeLessThan(b.hp); expect(q.x).toBeLessThan(b.x); } },
+  pylon: { by: 'livewire', distance: 200, wait: 0.3, check: (s, p, q) => { expect(s.units.filter((u) => u.kind === 'pylon' && u.owner === p.id)).toHaveLength(1); expect(q.hum).toBe(0); } },
+  swing: { by: 'livewire', distance: 200, check: (s, p) => { expect(p.sling).toBe(1); expect(s.units).toHaveLength(1); } },
   adrenaline: { by: 'medic', check: (s, p, q) => { expect(p.rush).toBeGreaterThan(0); expect(q.rush).toBe(0); expect(s.events.some((e) => e.t === 'surge')).toBe(false); } },
 };
 describe('Abilities against another player', () => {
@@ -273,6 +275,7 @@ describe('Abilities against another player', () => {
       const slot = p.abilities.findIndex((a) => a.id === id), button = slot ? BTN_ABILITY2 : BTN_ABILITY1;
       q.stats.armor = q.stats.dodge = q.stats.thorns = 0;
       steps(s, 2 * TICK);
+      if (id === 'swing') addUnit(s, p, 'pylon', p.x + 300, p.y, 1)!.state = 1;
       if (id === 'medpack') p.hp = p.stats.maxHp * 0.5;
       const before = { x: q.x, hp: q.hp };
       const away = ['firedash'].includes(id) ? { mx: 1, my: 0 } : ['dash', 'ram', 'roll'].includes(id) ? { mx: 1, my: 0 } : { mx: 0, my: 0 };

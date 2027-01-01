@@ -123,6 +123,10 @@ export function unmark(sim: Sim, z: number): void {
   if (!sim.replica) sim.zmark[z] = sim.zmarkt[z] = 0;
 }
 
+/** Kinds of the form events of swing and pylon, see livewire.ts. shot: the wire flies to a pole. The names for those of the poles are their own. */
+export const LIVE = { shot: 1, off: 2, bounce: 3, crack: 4, ball: 5, blaze: 6 } as const;
+export const POLE = { lit: 1, whip: 2 } as const;
+
 export interface Splash {
   of: Source;
   by: number;
