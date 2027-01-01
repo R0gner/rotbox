@@ -91,6 +91,17 @@ describe('People from the lobby', () => {
     for (const id of ['c', 'd', 'e', 'f', 'g']) { at.lobby.group.people.push({ id, name: id, here: true }); at.lobby.seats.push({ person: id, input: 'controller', pad: null }); }
     expect(at.company.members()).toHaveLength(6);
   });
+  it('hashes lobby seat keys per visit so raw keys never leave the page', () => {
+    Object.assign(at.lobby.seats[0]!, { key: 'secret-lobby-key-a' });
+    Object.assign(at.lobby.seats[1]!, { key: 'secret-lobby-key-b' });
+    const [a, b] = at.company.members();
+    expect(a!.key).toMatch(/^[0-9a-f]{16}$/);
+    expect(b!.key).toMatch(/^[0-9a-f]{16}$/);
+    expect(a!.key).not.toBe('secret-lobby-key-a');
+    expect(a!.key).not.toBe(b!.key);
+    // Stable across calls within the same visit
+    expect(at.company.members()[0]!.key).toBe(a!.key);
+  });
 });
 
 describe('A phone as a controller', () => {

@@ -1261,6 +1261,7 @@ async function boot(): Promise<void> {
   function toggleDirect(): void {
     direct = !direct;
     store.set('lan', direct ? '1' : '0');
+    net?.allowDirect(direct);
   }
   const language = setting('', () => { nextLang(); ui.refresh(); });
   const openSetup: Entry = ['', withPlayer(() => setMode('setup'))], openOnline: Entry = ['', () => setMode('online')], openDev: Entry = ['', () => setMode('dev')];
@@ -1495,6 +1496,7 @@ async function boot(): Promise<void> {
         openSteering,
         openSound,
         openGraphics,
+        ...(net ? [[`${t.menu.direct}: ${onOff(direct)}`, toggleDirect] satisfies Entry] : []),
         // Both are up to the lobby, if there is one
         ...(isApp() || company ? [] : [[t.menu.fullscreen, fullscreen] satisfies Entry]),
         ...(company ? [] : [language]),

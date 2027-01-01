@@ -40,6 +40,15 @@ export interface Member {
   choosing: boolean;
 }
 
+/** 64 bits of a text, always the same ones. Far fewer than a key has, so nobody can get back to it. */
+export function shortOf(text: string): string {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return [a, b].map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
+}
+
 /** Everybody the lobby has sent to this screen, with what they play with. Real controllers and phones look the same to the game. */
 export class Company implements PadSource {
   private readonly controllers;
@@ -47,7 +56,16 @@ export class Company implements PadSource {
   private readonly owners: string[] = [];
   /** Real controllers that this page has seen. A browser shows one only after something was pressed on it. */
   private readonly seen = new Set<string>();
+  /** For each lobby key what stands for it here. Another page may compute the room, so raw lobby keys never leave this page. */
+  private readonly keys = new Map<string, string>();
   constructor(private readonly lobby: Lobby) { this.controllers = pads(lobby); }
+
+  private keyOf(key: string): string {
+    if (!key) return key;
+    let short = this.keys.get(key);
+    if (short === undefined) this.keys.set(key, short = shortOf(`${this.lobby.start.visit} ${key}`));
+    return short;
+  }
 
   get visit(): string { return this.lobby.start.visit; }
   /** Everybody plays on their own device, over the server. Only the people of this one are at this screen. */
@@ -75,7 +93,7 @@ export class Company implements PadSource {
       const seat = seats.find((s) => s.person === p.id);
       if (!seat) return [];
       const device = seat.input === 'controller' ? `pad${this.numberOf(p.id)}` : seat.input === 'touch' ? 'touch' : 'kb1';
-      return [{ id: p.id, name: cleanName(p.name), color: p.color, key: seat.key, device, there: this.isThere(seat, p.here, !!p.choosing), choosing: !!p.choosing }];
+      return [{ id: p.id, name: cleanName(p.name), color: p.color, key: this.keyOf(seat.key), device, there: this.isThere(seat, p.here, !!p.choosing), choosing: !!p.choosing }];
     }).slice(0, MAX_PLAYERS);
   }
   /** `here` is about the phone. Whoever plays with something else may have it in their pocket. */

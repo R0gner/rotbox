@@ -64,6 +64,8 @@ describe('The state from a page', () => {
     ['a pause of nobody', (h) => { h.pause = { memberIdx: 9, pid: 0, left: null, open: 0 }; }], ['a pause without an end', (h) => { h.pause = { memberIdx: 0, pid: 0, left: 'x', open: 0 }; }],
     ['endless waves', (h) => { h.sim.toSpawn = 1e12; }], ['another version', (h) => { h.sim.version = 99; }], ['no players', (h) => { h.sim.players = []; }], ['chars that are none', (h) => { h.chars = 7; }],
     ['no time without anybody', (h) => { h.unused = -1; }], ['somebody silent since never', (h) => { h.members[0].silent = 'x'; }], ['computer players without a mind', (h) => { h.bots = null; }], ['a mind of nobody', (h) => { h.bots = [[9, {}]]; }], ['an empty mind', (h) => { h.bots = [[0, {}]]; }],
+    ['broken guests', (h) => { h.guests = { keys: [['a', 'k']], list: { revision: 'x', host: 'a', people: [] } }; }],
+    ['guests without member people', (h) => { h.guests = { keys: [['a', 'k']], list: { revision: 1, host: 'a', people: ['a'] } }; }],
   ];
   it.each(odd)('is refused as a whole otherwise: %s', (_, change) => { expect(decodeCheckpoint(changed(change), seed)).toBeNull(); });
 

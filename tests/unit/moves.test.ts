@@ -217,15 +217,27 @@ describe('What the connection holds', () => {
   const out = () => { const sent: unknown[][] = []; return { sent, out: { send: (...all: unknown[]) => { sent.push(all); }, backlog: () => 0 } as never }; };
   const place = { seed: () => 1, now: () => 0, load: new Load(), near: false };
 
-  it('the state of a visit never leaves the server', () => {
+  it('the state of a visit moves cleanly with its guests and still refuses strangers', () => {
     const game = new OnlineGame(out().out, place);
-    expect(game.join(1, { visit: 'a-long-secret', seats: [{ id: 'a', key: 'k', char: 'medic', profile: { name: 'a', device: null } }], group: { revision: 1, host: 'a', people: ['a'] }, settings: {} })).toBe(true);
-    expect(game.quiet).toBe(false);
-    expect(() => game.save()).toThrow();
-    expect(game.join(2, { players: 1 })).toBe('notFound');
+    expect(game.join(1, { visit: 'a-long-secret', seats: [{ id: 'a', key: 'hashed-a', char: 'medic', profile: { name: 'a', device: null } }], group: { revision: 1, host: 'a', people: ['a', 'b'] }, settings: {} })).toBe(true);
+    expect(game.quiet).toBe(true);
+    const saved = game.save();
+    const restored = new OnlineGame(out().out, place);
+    restored.load(saved);
+    expect(restored.room!.visited).toBe(true);
+    expect(restored.room!.members[0]!.people).toEqual(['a']);
+    // Non-visit joins are still rejected
+    expect(restored.join(2, { players: 1 })).toBe('notFound');
+    // Wrong key for an existing guest is rejected with 'taken'
+    const sent: unknown[][] = [];
+    const checked = new OnlineGame({ send: (...all: unknown[]) => { sent.push(all); }, backlog: () => 0 } as never, place);
+    checked.load(saved);
+    expect(checked.join(2, { visit: 'a-long-secret', seats: [{ id: 'a', key: 'wrong-key', char: 'medic', profile: { name: 'a', device: null } }], group: { revision: 2, host: 'a', people: ['a'] }, settings: {} })).toBe(true);
+    checked.here(2);
+    expect(sent.map(([, msg]) => JSON.parse(String(msg)))).toContainEqual({ t: 'error', code: 'taken' });
     // How long it is there is up to the lobby
-    for (let i = 0; i < 100; i++) game.tick();
-    expect([game.room!.unused, game.idle]).toEqual([100, 0]);
+    for (let i = 0; i < 100; i++) restored.tick();
+    expect([restored.room!.unused, restored.idle]).toEqual([100, 0]);
   });
   it('a room that nobody has used for half an hour ends for everybody, and the time goes on when somebody else computes', () => {
     const w = new World(STEADY), [a] = lobby(w, GOOD) as [Client];

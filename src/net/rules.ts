@@ -109,15 +109,14 @@ export class OnlineGame implements Game {
   }
 
   save(): Uint8Array {
-    if (!this.room || this.room.visited) throw new Error('this room stays where it is');
+    if (!this.room) throw new Error('this room stays where it is');
     return encodeCheckpoint(this.room);
   }
   load(state: Uint8Array): void {
     this.room = decodeCheckpoint(state, this.at.seed);
     if (!this.room) throw new Error('no room looks like that');
   }
-  /** A visit stays on the server: the keys of its people are nobody else's business */
-  get quiet(): boolean { return !!this.room && !this.room.visited && this.room.quiet; }
+  get quiet(): boolean { return !!this.room && this.room.quiet; }
   get playing(): boolean { return !!this.room?.playing; }
   /** What the SDK closes the room by, not the time itself: that is Room.unused. The lobby of a visit knows how long it is there, and its pages would come back at once by themselves. */
   get idle(): number {

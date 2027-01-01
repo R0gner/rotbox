@@ -15,12 +15,15 @@ const HOST = process.env.HOST || '127.0.0.1';
 const SOCKET = process.env.SOCKET ?? '';
 /** Comma separated list of allowed page origins. Empty allows all, meant for development. */
 const ORIGINS = (process.env.ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+/** Optional comma-separated self-hosted STUN URLs (e.g. stun:host:3478) advertised to clients for cross-subnet WebRTC. */
+const STUN = (process.env.STUN ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 /** Tests shorten it */
 const PAUSE = Math.min(255, Number(process.env.PAUSE_SECONDS) || PAUSE_SECONDS);
 
 const load = new Load(), started = Date.now();
 const serving = serve(rules({ seed: () => randomInt(2 ** 31), now: () => performance.now(), load, near: false, pauseSeconds: PAUSE }), {
   build: __BUILD__, rooms: Number(process.env.MAX_ROOMS) || 20, origins: ORIGINS,
+  ...(STUN.length ? { iceServers: [{ urls: STUN }] } : {}),
 });
 
 const http = createServer((req, res) => {
