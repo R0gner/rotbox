@@ -89,7 +89,7 @@ export function tread(sim: Sim, z: Zone, d: ZoneDef): void {
   for (const o of sim.players) {
     if (!o.alive || !foes(o, p) || Math.hypot(o.x - z.x, o.y - z.y) > z.r + PLAYER_RADIUS) continue;
     // Who flies, rolls or jumps over it does not touch it
-    if (o.dash > 0 || o.form > 0 || o.fly > 0) continue;
+    if (o.dash > 0 || o.form > 0 || o.fly > 0 || o.sling > 0) continue;
     o.slow = Math.max(o.slow, d.lure ? DUEL.challenge : d.slow * DUEL.slow);
     if (d.damage <= 0 || sim.tick % every()) continue;
     z.life -= ((d.wear ?? 0) * every()) / 8 / z.power;

@@ -33,7 +33,7 @@ export const ENCORE = 4, TYING = 16, STAYING = 16;
 // ── The funnel ───────────────────────────────────────────────────
 
 /** How far a wire reaches in these hands, from the middle of whoever holds it. The rules, the looks and computer players all ask here, so whoever makes it longer does that with `stretch` of their kit. */
-export const reachOf = (p: Player, def: WeaponDef): number => def.range! * (KITS[p.char]?.stretch ?? 1) + PLAYER_RADIUS;
+export const reachOf = (p: Player, def: WeaponDef): number => def.range! * (KITS[p.char]?.stretch?.(p) ?? 1) + PLAYER_RADIUS;
 /** So the funnel of a swing gets as long as that */
 const stretched = (s: Strike): void => { s.def.range = reachOf(s.p, s.def) - PLAYER_RADIUS; };
 /** How far it gets in this direction before a truck or a wall stops it */

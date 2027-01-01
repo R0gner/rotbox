@@ -69,7 +69,7 @@ describe('Lab', () => {
 
   it('every ability works at every tier', () => {
     // Those that do more than damage have tests of their own in tests/unit/kits/
-    const own = new Set<AbilityId>(['bash', 'taunt', 'clone', 'wall', 'wraith', 'raise', 'leap', 'sic', 'firedash', 'bats', 'hop', 'medpack']);
+    const own = new Set<AbilityId>(['bash', 'taunt', 'clone', 'wall', 'wraith', 'raise', 'leap', 'sic', 'firedash', 'bats', 'hop', 'medpack', 'swing', 'pylon']);
     for (const id of (Object.keys(ABILITIES) as AbilityId[]).filter((a) => !own.has(a)))
       for (let tier = 1; tier <= MAX_ABILITY_TIER; tier++) {
         const s = arena(), p = s.players[0]!, x = p.x;

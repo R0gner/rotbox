@@ -4,7 +4,7 @@
  */
 const LAYOUT = ['six', 'viewport', 'phone', 'icons', 'characters', 'levels', 'forms'];
 /** Everything that runs over the server */
-const ONLINE = ['online', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena', 'idle', 'six', 'difficulty'];
+const ONLINE = ['online', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'livewire', 'arena', 'idle', 'six', 'difficulty'];
 /** [files, specs without .spec.ts] */
 export const TABLE = [
   // Before the line for all other tools: the page is built with it
@@ -76,7 +76,7 @@ export const TABLE = [
   [/^src\/sim\/demo\//, ['menus', 'draws']],
   [/^src\/sim\/bot\.ts$/, ['bots', 'arena', 'lab', 'local']],
   // Rules are the matter of the unit tests. Here: the abilities, prices and texts that the browser shows, and the prediction.
-  [/^src\/sim\/kits\//, ['characters', 'medic', 'builder', 'lab', 'draws', 'info', 'catalogue', 'online', 'levels']],
+  [/^src\/sim\/kits\//, ['characters', 'medic', 'builder', 'livewire', 'lab', 'draws', 'info', 'catalogue', 'online', 'levels']],
   [/^src\/sim\//, [...LAYOUT, ...ONLINE, 'local', 'ammo', 'shop', 'info', 'lab', 'draws', 'catalogue', 'bots', 'touch', 'music', 'crates', 'drop', 'field', 'coins', 'spoils', 'bosses']],
 ];
 /** Quick, and says at once if nothing works at all */

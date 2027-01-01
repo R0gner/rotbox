@@ -3,9 +3,10 @@
  * Like everything in lab.ts they change the simulation from the outside.
  */
 import type { BotSkill } from './bot';
-import { Z_BLOATER, Z_BRUTE, Z_RUNNER, Z_SPITTER, Z_WALKER, abilitySlot, weapon, type AbilityId, type CharacterId, type WeaponId, CHARACTERS } from './content';
+import { UNITS, Z_BLOATER, Z_BRUTE, Z_RUNNER, Z_SPITTER, Z_WALKER, abilitySlot, weapon, type AbilityId, type CharacterId, type WeaponId, CHARACTERS } from './content';
 import { addOpponent, addPatient, clearEnemies, opponents, patients, refill, removeOpponent, setFrozen, spawnGroup } from './lab';
 import type { Sim } from './sim';
+import { addUnit } from './units';
 
 export interface Scene {
   /** [type of zombie, how many] */
@@ -18,6 +19,8 @@ export interface Scene {
   friend?: boolean;
   /** Like spawn, but they lie there dead, and new ones follow */
   graves?: readonly (readonly [number, number])[];
+  /** Poles of a Livewire, as seen from the player */
+  poles?: readonly (readonly [number, number])[];
   /** Enemies stand still and do not attack */
   frozen?: boolean;
 }
@@ -31,6 +34,7 @@ export const SCENES = {
   rescue: { spawn: [[Z_WALKER, 9]], patient: true },
   graveyard: { spawn: [[Z_WALKER, 14], [Z_RUNNER, 4], [Z_BRUTE, 1]], graves: [[Z_WALKER, 4], [Z_RUNNER, 3], [Z_SPITTER, 2], [Z_BLOATER, 1], [Z_BRUTE, 1]] },
   together: { spawn: [[Z_WALKER, 22], [Z_RUNNER, 5], [Z_BRUTE, 1]], friend: true },
+  poles: { spawn: [[Z_WALKER, 26], [Z_RUNNER, 5], [Z_BRUTE, 1]], poles: [[0, -170], [230, 60], [-230, 60]] },
   duel: { spawn: [], opponent: 'normal' },
 } as const satisfies Record<string, Scene>;
 export type SceneId = keyof typeof SCENES;
@@ -48,6 +52,12 @@ export function playScene(sim: Sim, pid: number, id: SceneId): void {
   sim.coins = [];
   refill(sim, pid);
   for (const [type, amount] of scene.spawn) spawnGroup(sim, pid, type, amount);
+  const p = sim.players[pid]!;
+  for (const [x, y] of scene.poles ?? []) {
+    sim.map.collide(p.x + x, p.y + y, UNITS.pylon.radius);
+    const u = addUnit(sim, p, 'pylon', sim.map.ox, sim.map.oy, 1);
+    if (u) u.state = p.abilities[1].id === 'pylon' ? p.abilities[1].tier : 1;
+  }
   sim.lab!.graves = scene.graves ?? [];
   setFrozen(sim, !!scene.frozen);
   sim.lab!.endless = true;
@@ -69,7 +79,7 @@ export function weaponScene(id: WeaponId): SceneId {
 }
 
 /** Abilities that show best in another scene than the rest of their kind. The shield of a bash is up during the rush and stops spit. */
-const OWN_SCENES: Partial<Record<AbilityId, SceneId>> = { bash: 'spitters', raise: 'graveyard', adrenaline: 'together' };
+const OWN_SCENES: Partial<Record<AbilityId, SceneId>> = { bash: 'spitters', raise: 'graveyard', adrenaline: 'together', swing: 'poles', pylon: 'poles' };
 
 /** Utilities are for getting away, so something has to be after the player */
 export function abilityScene(id: AbilityId): SceneId {
@@ -78,6 +88,7 @@ export function abilityScene(id: AbilityId): SceneId {
 
 export function characterScene(id: CharacterId): SceneId {
   if (id === 'medic') return 'rescue';
+  if (id === 'livewire') return 'poles';
   if (id === 'necromancer') return 'graveyard';
   return (CHARACTERS[id].slots[1] as readonly string[]).includes('shield') ? 'spitters' : 'mixed';
 }

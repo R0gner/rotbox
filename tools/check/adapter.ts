@@ -26,6 +26,7 @@ import late from '../../tests/plays/late.json';
 import menu from '../../tests/plays/menu.json';
 import shop from '../../tests/plays/shop.json';
 import storm from '../../tests/plays/storm.json';
+import swing from '../../tests/plays/swing.json';
 import tower from '../../tests/plays/tower.json';
 import { EXCEPTIONS } from './fine';
 import { Bullets, Happens } from './happens';
@@ -147,7 +148,7 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
+  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, swing, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
     // It sways a little with the body

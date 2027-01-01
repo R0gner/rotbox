@@ -48,8 +48,8 @@ export interface Kit {
   forms?: Partial<Record<AbilityId, (sim: Sim, p: Player, mx: number, my: number) => void>>;
   /** Factor on the attack rate. Only from the player: also part of the prediction. */
   haste?: (p: Player) => number;
-  /** Factor on how far a mono-wire reaches, see reachOf() in levels/wires.ts. Part of the prediction. */
-  stretch?: number;
+  /** Factor on how far a mono-wire reaches, see reachOf() in levels/wires.ts. Only from the player: also part of the prediction. */
+  stretch?: (p: Player) => number;
   /** Factor on the walking speed. Part of the prediction. */
   speed?: (sim: Sim, p: Player) => number;
   /** Buttons a computer player holds besides the attack. face: where it is looking */

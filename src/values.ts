@@ -1,11 +1,12 @@
 /** Weapons and abilities as lists of labelled values. Shop, showcase and catalogue pick from the same lists. */
 import { t } from './i18n';
+import { mostPoles } from './sim/levels/livewire';
 import { CALM } from './sim/levels/bullettime';
 import { icon } from './icons';
 import { coins, feedText, num } from './markup';
 import { abilityEffect, meleeRange, shotRange, walkingSpeed, weaponDps, type Effect } from './measure';
 import {
-  ARENA, BASE_STATS, BURN, DUEL, LOOTER, Z_LOOTER, lootPurse, MAX_ABILITY_TIER, MAX_WEAPON_TIER, RECOIL, PACK, CROWDING, ZOMBIES, ZONES, abilityCooldown, bossesOf, firstWave, isBoss, stockOf, raiseMost, reviveCooldown, reviveHealth, reviveSeconds, shockOf, throwDistance, trapPower, weapon, weaponAt, levelPower, stormPower,
+  ARENA, BASE_STATS, BURN, DUEL, LOOTER, Z_LOOTER, lootPurse, MAX_ABILITY_TIER, MAX_WEAPON_TIER, RECOIL, PACK, CROWDING, ZOMBIES, ZONES, abilityCooldown, bossesOf, firstWave, isBoss, stockOf, raiseMost, ringRate, reviveCooldown, reviveHealth, reviveSeconds, shockOf, throwDistance, trapPower, weapon, weaponAt, levelPower, stormPower,
   damageBoost, type AbilityId, type Stats, type WeaponDef, type WeaponId, type ZoneDef,
 } from './sim/content';
 import { shieldStrength } from './sim/kits/shield';
@@ -134,6 +135,7 @@ function amongPlayers(id: AbilityId, tier: number, through: number): Effect {
     adrenaline: { radius: 0, seconds: ARENA.rush, lifeline: e.lifeline && ARENA.lifeline.health },
     bullettime: { seconds: CALM.duel.seconds, slow: CALM.duel.slow },
     storm: { weapons: stormPower(tier, true) * (ARENA.share.storm ?? 1) },
+    pylon: { attackSpeed: ringRate(tier, true), reload: ringRate(tier, true), count: mostPoles(tier, true) },
     // What the barrel does is the same for everybody
     mine: { damage: 0 },
   }[id as string] ?? {};

@@ -1,5 +1,5 @@
 import { ARENA, CHARACTERS, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
-  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, BOT_SWAP, FEEDS, ZONES, RAM, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
+  BLINK, DOG, BOT_LEVELS, BOT_SKILLS, BOT_SWAP, FEEDS, ZONES, RAM, RING, SWING, swingSeconds, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type CharacterDef, type ItemId, type WeaponDef, type WeaponId,
   BURN, classOf, fits, GENERATOR, SUPPLY,
 } from './content';
@@ -16,6 +16,7 @@ import { KITS } from './kits';
 import { planHop, underfoot } from './kits/builder';
 import { isTool, toolReady, toolSlot } from './tools';
 import { isClone } from './kits/ninja';
+import { SLING, inRing, mayGoOn, poles } from './kits/livewire';
 import { fallen, dares } from './kits/medic';
 import { rising } from './corpses';
 import { MOODS, furious, landing as comesDown } from './bosses/brood';
@@ -353,6 +354,10 @@ const USE: Record<AbilityId, (s: Scene) => boolean> = {
   // It costs nothing and is ready again soon, so not only in need
   medpack: (s) => s.health < PACK.worth || mates(s.sim, s.p).some((o) => o.hp < o.stats.maxHp * PACK.worth && Math.hypot(o.x - s.p.x, o.y - s.p.y) < 160),
   adrenaline: heated,
+  // Out of a crowd and into a ring, with somebody there to hit from it
+  swing: (s) => escape(s) || s.crowd >= 2 || (!!s.target && s.target.d < 330 && s.p.hum <= 0),
+  // Where the fight is, and far enough from the last one that there is a way between them
+  pylon: (s) => (s.around >= 2 || s.boss || (!!s.target && s.target.player && s.target.d < 400)) && !poles(s.sim, s.p.team).some((u) => Math.hypot(u.x - s.p.x, u.y - s.p.y) < RING.radius * 1.3),
 };
 
 /** Too far away for the weapon at hand, but a dash would get there */
@@ -404,6 +409,8 @@ const RECAST: Partial<Record<AbilityId, (s: Scene) => boolean>> = {
   roll: (s) => !!nextPin(s.p) && (s.health > 0.6 || s.danger),
   // The second one after the first
   grenade: (s) => s.p.after[s.p.abilities[0].id === 'grenade' ? 0 : 1] > 0.05,
+  // On to the next pole when this one is nearly over, or when there are too many around it
+  swing: (s) => s.p.sling === SLING.round && mayGoOn(s.sim, s.p) && s.p.slingT < swingSeconds(s.p.abilities[0].tier) - 0.6 && (s.p.slingT < 0.7 || s.danger || s.near < 40) && s.around > 0,
   raise: (s) => limbs(s.sim, s.p).length > 0 && (s.crowd >= 2 || s.around >= 4 || s.boss),
 };
 /** How crowded a place is: 0 = nobody within reach */
@@ -440,6 +447,18 @@ const WAYS: Partial<Record<AbilityId, (sim: Sim, p: Player, seen: readonly Enemy
       while (d < far && !sim.map.isSolid(p.x + dx * (d + 20), p.y + dy * (d + 20))) d += 20;
       return landing(seen, p.x + dx * d, p.y + dy * d) + (1 - Math.min(1, d / far)) * 3;
     });
+  },
+  // To the pole with the most room around its ring, among those the wire can take from here
+  swing(sim, p, seen, rng, noise) {
+    let best = 1e9, way: Way | null = null;
+    for (const u of poles(sim, p.team)) {
+      const d = Math.hypot(u.x - p.x, u.y - p.y), x = (u.x - p.x) / (d || 1), y = (u.y - p.y) / (d || 1);
+      const span = p.sling ? Math.hypot(u.x - p.hubX, u.y - p.hubY) : d;
+      if (span > SWING.reach || span < 1) continue;
+      const c = pressure(seen, u.x - x * RING.radius, u.y - y * RING.radius) + pressure(seen, u.x, u.y) * 0.3 + rng.next() * noise;
+      if (c < best) { best = c; way = { x, y }; }
+    }
+    return way;
   },
   // To the emptiest place it reaches. Whoever stays behind a wall has to go around it and counts for less.
   hop(sim, p, seen, rng, noise) {
@@ -854,6 +873,8 @@ class SkillBot implements Bot {
     const share = p.hp / p.stats.maxHp, aid = share < PACK.full ? closest(sim.zones.filter((z) => ((z.kind === 'medpack' && share < PACK.worth) || z.kind === 'tent') && sim.players[z.owner]!.team === p.team), p, 400) : null;
     const down = rescuer(p) && p.mendCd < 3 ? closest(fallen(sim, p).filter((o) => dares(sim, p, o)), p, 1e9) : null;
     const gates = sim.units.filter((u) => opens(sim, u, p));
+    // With somebody to shoot at, rather from the ring of a pole
+    const masts = goal && !goal.way && !away ? poles(sim, p.team).filter((u) => Math.hypot(u.x - p.x, u.y - p.y) < RING.radius * 2) : [];
     const { arena } = sim, weave = arena && goal?.player ? this.weave(sim) : 0;
     const stands = place && Math.hypot(place.at.x - p.x, place.at.y - p.y) <= place.room, there = place && !stands ? this.route(sim, p, place.at) : null;
     let best = -1e9, bx = 0, by = 0, danger = false;
@@ -901,6 +922,7 @@ class SkillBot implements Bot {
       if (arena) score -= Math.max(0, beyondRing(arena, x, y) + 70) / 25;
       if (weave) score += weave * towards(p, { x: p.x - (goal!.y - p.y), y: p.y + (goal!.x - p.x) }, dx, dy);
       if (coin) score += towards(p, coin, dx, dy) * (COIN.pull + greed);
+      if (masts.some((u) => inRing(u, x, y))) score += 0.9;
       if (aid) score += towards(p, aid, dx, dy) * 1.5;
       // Stronger than the wish to keep away from zombies, otherwise a careful medic never gets there
       if (down && Math.hypot(down.x - p.x, down.y - p.y) > REVIVE.reach * 0.6) score += towards(p, down, dx, dy) * 4;

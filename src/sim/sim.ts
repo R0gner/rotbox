@@ -7,7 +7,7 @@ import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   PLAIN, RULES, TRICKS, early, elitesOf, type Difficulty, type Rules, byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, HEEL, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
+  AMBUSH_SECONDS, ARENA, HEEL, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, SWING, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, BARRELS, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId, DAWNS, SPITTER,
 } from './content';
@@ -24,6 +24,7 @@ import { divide, onTheWay, stepCoins, type Coin } from './coins';
 import { gather, isOdd, judge, settle, tooMuch } from './omens';
 import { FORMS, KITS, KIT_ABILITIES, KIT_LASTING, KIT_RECASTS, KIT_STEPS, KIT_USABLE } from './kits';
 import { plan } from './kits/builder';
+import { SLING, stepSling, swinging } from './kits/livewire';
 import { spare } from './kits/medic';
 import { fadeDose, hearten } from './levels/support';
 import { bury, stepCorpses, type Corpse } from './corpses';
@@ -165,6 +166,15 @@ export interface Player {
   spotX: number;
   spotY: number;
   charge: number;
+  /** On the wire, see kits/livewire.ts: what is going on (SLING), which way around, the seconds left of it, and the pole */
+  sling: number;
+  side: number;
+  slingT: number;
+  hubX: number;
+  hubY: number;
+  /** How much faster they attack in the ring of a pole, and for how long that stays */
+  hum: number;
+  humT: number;
   souls: number;
   /** Counters for the levels of the two weapons, 0..255: cuts in a row, heat, whatever its rules in src/sim/levels do with it. Part of the prediction. */
   beat: [number, number];
@@ -559,7 +569,7 @@ export class Sim {
       weapons: [{ id: w1, tier: 1 }, { id: w2, tier: 1 }], used: [0, 0, 0, 0], aside: null, reel: 0, prize: null, weaponCd: [0, 0], active: 0, swap: 0, using: 0,
       ammo: [capacity(w1), capacity(w2)], reload: 0, reload2: 0, storm: 0, slowmo: 0, raise: 0, worn: 0,
       swing: 0, swingDir: 1, abilities: [{ id: a1, tier: 1 }, { id: a2, tier: 1 }], abilityCd: [0, 0],
-      dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, souls: 0, beat: [0, 0], stock: [0, 0], after: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, dose: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
+      dash: 0, dashA: 0, roll: 0, windup: 0, rage: 0, ram: 0, vanish: 0, ambush: 0, winds: 0, guard: 0, form: 0, fly: 0, flyOf: 0, spotX: 0, spotY: 0, charge: 0, sling: 0, side: 0, slingT: 0, hubX: 0, hubY: 0, hum: 0, humT: 0, souls: 0, beat: [0, 0], stock: [0, 0], after: [0, 0], mend: 0, mendCd: 0, rush: 0, rushTier: 0, lifeline: 0, dose: 0, stun: 0, slow: 0, follow: 0, spring: 0, backX: 0, backY: 0, burn: 0, burnDps: 0, burnBy: 0, burnSource: 0, buttons: BTN_ALL, stats, items: {}, fresh: {}, grown: {}, money: 0, offers: [], rerolls: 0, medkits: 0,
       ready: false, kills: 0, damage: 0, round: newTally(), last: newTally(), total: newTally(), gone: false, team: 0, cpu: null, ex: 0, ey: 0,
     };
   }
@@ -625,7 +635,7 @@ export class Sim {
       p.rage = p.storm = p.slowmo = 0;
       p.roll = 0;
       p.windup = 0;
-      p.ram = p.vanish = p.ambush = p.winds = p.form = p.fly = p.charge = p.mend = p.mendCd = p.rush = p.lifeline = p.dose = 0;
+      p.ram = p.vanish = p.ambush = p.winds = p.form = p.fly = p.sling = p.hum = p.humT = p.charge = p.mend = p.mendCd = p.rush = p.lifeline = p.dose = 0;
       // The buy button from the shop must not shoot or throw right away
       p.buttons = BTN_ALL;
     }
@@ -757,7 +767,7 @@ export class Sim {
     const ax = inp.ax ?? mx, ay = inp.ay ?? my;
     if (Math.hypot(ax, ay) > AIMS && turns(p)) p.face = Math.atan2(ay, ax);
     const walk = p.moving ? Math.atan2(my, mx) : p.face;
-    if (!moving(p)) p.dashA = walk; // a dash, roll or ram follows the feet, not the eyes
+    if (!moving(p) && p.sling !== SLING.off) p.dashA = walk; // a dash, roll or ram follows the feet, not the eyes
 
     const s = p.stats, rage = p.rage > 0 ? 1 : 0;
     let pressed = inp.buttons & ~p.buttons;
@@ -804,6 +814,7 @@ export class Sim {
     if (both) this.fireBoth(p, attack, pressed, rage);
     else this.fireOne(p, attack, pressed, rage);
     p.buttons = inp.buttons;
+    if (stepSling(this, p, mx, my)) { this.askReload(p, both, pressed); return; }
 
     let sp = 208 * (1 + s.speed / 100) * (1 + 0.3 * rage) * (p.vanish > 0 ? VANISH.speed : 1) * (ghost(p) ? WRAITH.speed : 1) * rushPace(p) * sprint(p);
     sp *= KITS[p.char]?.speed?.(this, p) ?? 1;
@@ -857,8 +868,10 @@ export class Sim {
     p.x = this.map.ox;
     p.y = this.map.oy;
 
-    const asked = !!(pressed & BTN_RELOAD);
-    for (const slot of both ? ([0, 1] as const) : [p.active]) this.startReload(p, supply(p, slot), asked, slot);
+    this.askReload(p, both, pressed);
+  }
+  private askReload(p: Player, both: boolean, pressed: number): void {
+    for (const slot of both ? ([0, 1] as const) : [p.active]) this.startReload(p, supply(p, slot), !!(pressed & BTN_RELOAD), slot);
   }
 
   /** The utility key uses the ability. While invisible it means showing up again, which also happens when the time is over. */
@@ -1271,7 +1284,7 @@ export class Sim {
     }
     const rest = (seeping ? undefined : KITS[p.char]?.hurt?.(this, p, dmg, fx, fy, by)) ?? dmg;
     if (rest <= 0) return 0;
-    let real = Math.max(1, rest * armorFactor(p.stats.armor + zoneArmor(this, p)) * (p.storm > 0 ? stormTaken(!!this.arena) : 1) * (seeping ? 1 : takenFactor(p.stats.taken) * sheltered(this, p)));
+    let real = Math.max(1, rest * armorFactor(p.stats.armor + zoneArmor(this, p)) * (p.storm > 0 ? stormTaken(!!this.arena) : 1) * (seeping ? 1 : (swinging(p) ? SWING.taken : 1) * takenFactor(p.stats.taken) * sheltered(this, p)));
     real = Math.min(real, most * p.stats.maxHp);
     const kept = Math.min(p.dose, real);
     p.dose -= kept;
@@ -1307,7 +1320,7 @@ export class Sim {
       p.hp = 0;
       p.alive = false;
       p.round.downs++;
-      p.ram = p.vanish = p.ambush = p.form = p.fly = p.charge = p.storm = p.slowmo = p.mend = p.rush = p.lifeline = p.spring = p.follow = p.dose = 0;
+      p.ram = p.vanish = p.ambush = p.form = p.fly = p.sling = p.hum = p.humT = p.charge = p.storm = p.slowmo = p.mend = p.rush = p.lifeline = p.spring = p.follow = p.dose = 0;
       p.roll = 0;
       p.windup = 0;
       p.stock = [0, 0];

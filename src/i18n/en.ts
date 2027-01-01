@@ -116,6 +116,8 @@ const abilities: Record<AbilityId, Trait> = {
   bloodnova: { name: 'Blood Nova', short: 'Costs health, then heals you for everybody it hits.', desc: 'Costs 15% of the health you have left. Then it hurts everybody close by, pulls them closer and heals you for each.' },
   medpack: { name: 'First Aid Pack', short: 'A pack that heals whoever steps on it.', desc: 'Drops a pack that heals the first hurt player who steps on it. Yourself only half as much.' },
   adrenaline: { name: 'Adrenaline', short: 'You and friends close by are faster for a while.', desc: 'You and all friends close by move, attack and reload faster for a few seconds. From level IV on it also blocks one killing blow for each of you. Several medics do not add up.' },
+  swing: { name: 'Swing', short: 'A wire pulls you to a pole and around it.', desc: 'A wire pulls you to the pole you aim at and swings you around it, in the direction you press. Nothing can hurt you while it pulls, and you can attack all the time. Press again to go on to the next pole, or to let go if there is none.' },
+  pylon: { name: 'Pole', short: 'Whoever stands in the ring around it attacks faster.', desc: 'Puts up a pole. In the ring around it you and your friends attack and reload faster, in the middle and outside you do not. Five may stand at once, and several rings do not add up. Zombies leave it alone, bosses knock it down.' },
 };
 
 const characters: Record<CharacterId, Profile> = {
@@ -131,6 +133,7 @@ const characters: Record<CharacterId, Profile> = {
   hunter: { name: 'Hunter', desc: 'Never alone.', plus: ['A dog that fights along', 'Strong shots from afar'], minus: ['Slow shots', 'No firearms'] },
   pyro: { name: 'Pyromaniac', desc: 'Everything burns.', plus: ['Fire spreads from zombie to zombie', 'Fire cannot hurt them'], minus: ['Only fire and throwing weapons', 'Short range'] },
   medic: { name: 'Medic', desc: 'Nobody gets left behind.', plus: ['Revives friends during a wave', 'Adrenaline for themselves and friends'], minus: ['A little less damage', 'Better with friends than alone'] },
+  livewire: { name: 'Livewire', desc: 'Always well connected.', plus: ['Swings from pole to pole', 'Rings in which everybody attacks faster'], minus: ['A little less health', 'Slow to start without poles'] },
   vampire: { name: 'Vampire', desc: 'Lives off others.', plus: ['Heals by hurting and killing', 'The less health, the stronger'], minus: ['Loses health during a wave', 'First aid kits hardly work'] },
 };
 
@@ -147,6 +150,7 @@ const passives: Record<PassiveId, Trait> = {
   companion: { name: 'Companion', short: 'A dog follows you and fights for you.', desc: 'A dog follows you and fights for you. If it dies, it is back after 12 seconds.' },
   fireproof: { name: 'Fireproof', short: 'Fire and explosions hardly hurt you.', desc: 'Explosions and fire do not hurt you, barrels and bloaters only a little. 30% more damage to burning zombies, but the longer one burns, the less fire does to it.' },
   bedside: { name: 'Bedside Manner', short: 'You slowly heal, and so do friends close to you.', desc: 'You slowly heal, and so do friends close to you.' },
+  momentum: { name: 'Momentum', short: 'Your wires reach further while you swing.', desc: 'While you swing, and for a second afterwards, your wires reach a quarter further.' },
   thirst: { name: 'Thirst', short: 'Your health drains, but fighting heals you.', desc: 'Your health drains in a wave. The damage you do heals you a little, every kill close by a bit more. The less health, the faster and stronger you are.' },
 };
 
@@ -395,6 +399,8 @@ const arenaWords: ArenaWords = {
     raise: { short: 'Graves open, and the dead fight for you.', desc: 'Graves open around you as soon as this is ready, and the dead in them fight for you. Their health runs down by itself, and faster when they are attacked. Higher levels raise more of them, and stronger ones.' },
     medpack: { desc: 'Drops a pack that heals you when you step on it.' },
     adrenaline: { short: 'You move, attack and reload faster for a while.', desc: 'You move, attack and reload faster for a few seconds. From level IV on it also blocks one killing blow, but then you have hardly any health left.' },
+    pylon: { short: 'A ring around the pole makes you attack faster.', desc: 'Puts up a pole. In the ring around it you attack and reload faster, in the middle and outside you do not. Three may stand at once, and opponents can knock them down.' },
+    swing: { desc: 'A wire pulls you to the pole you aim at and swings you around it, in the direction you press. Nothing can hurt you while it pulls, and you can attack all the time. Press again to go on to the next pole, or to let go if there is none.' },
   },
   characters: {
     acrobat: { minus: ['Little health', 'Pushes opponents back less'] },
@@ -403,6 +409,7 @@ const arenaWords: ArenaWords = {
     necromancer: { plus: ['Raises the dead to fight along', 'Opponents who fall nearby give souls'] },
     pyro: { plus: ['Sets opponents on fire', 'Fire cannot hurt them'] },
     medic: { desc: 'Knows where it hurts.', plus: ['A bolt that stuns', 'Adrenaline makes them faster'], minus: ['Less damage', 'Only one gun'] },
+    livewire: { plus: ['Swings from pole to pole', 'Attacks faster in the ring'], minus: ['Less health', 'Three poles at most'] },
     vampire: { minus: ['Loses health during a round'] },
   },
   passives: {
@@ -976,7 +983,7 @@ export const en = {
       open: 'Showcase',
       close: 'Close',
       tabs: { character: 'Characters', weapon: 'Weapons', ability: 'Abilities', item: 'Items' },
-      scenes: { crowd: 'Crowd', spitters: 'Spitters', brute: 'Brute', mixed: 'Mix', targets: 'Dummies', rescue: 'Rescue', graveyard: 'Graveyard', together: 'With a friend', duel: 'Opponent' },
+      scenes: { crowd: 'Crowd', spitters: 'Spitters', brute: 'Brute', mixed: 'Mix', targets: 'Dummies', rescue: 'Rescue', graveyard: 'Graveyard', together: 'With a friend', poles: 'Poles', duel: 'Opponent' },
       tryIt: (scene: string) => `Try it: ${scene}`,
       demo: 'Demo',
       demoHint: 'The computer is playing. Press any key to take over.',

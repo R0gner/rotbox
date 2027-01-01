@@ -88,6 +88,8 @@ export const de: Messages = {
     bloodnova: { name: 'Blutwelle', short: 'Kostet Leben und heilt dich für jeden Getroffenen.', desc: 'Kostet 15 % deines übrigen Lebens. Verletzt dann alle in der Nähe, zieht sie heran und heilt dich für jeden.' },
     medpack: { name: 'Verbandszeug', short: 'Ein Päckchen, das heilt, wer darauftritt.', desc: 'Lässt ein Päckchen fallen, das den ersten Verletzten heilt, der drauftritt. Dich selbst nur halb so viel.' },
     adrenaline: { name: 'Adrenalin', short: 'Du und Freunde in der Nähe sind kurz schneller.', desc: 'Du und alle Freunde in der Nähe laufen, schlagen, schießen und laden ein paar Sekunden schneller. Ab Stufe IV hält es für jeden auch einen tödlichen Treffer auf. Mehrere Sanitäter verstärken es nicht.' },
+    swing: { name: 'Schwingen', short: 'Ein Draht zieht dich zu einem Mast und darum herum.', desc: 'Ein Draht zieht dich zu dem Mast, auf den du zielst, und schwingt dich darum herum, in die Richtung, die du drückst. Beim Ziehen kann dich nichts verletzen, und angreifen kannst du die ganze Zeit. Nochmal drücken: weiter zum nächsten Mast, oder loslassen, wenn keiner da ist.' },
+    pylon: { name: 'Mast', short: 'Wer im Ring darum steht, greift schneller an.', desc: 'Stellt einen Mast auf. Im Ring darum greifen du und deine Freunde schneller an und laden schneller, in der Mitte und außerhalb nicht. Fünf dürfen zugleich stehen, mehrere Ringe zählen nicht zusammen. Zombies lassen ihn in Ruhe, Bosse werfen ihn um.' },
   },
   characters: {
     survivor: { name: 'Allrounder', desc: 'Von allem etwas.', plus: ['Pistole und Schläger', 'Bekommt mehr Münzen'], minus: ['Keine besondere Stärke'] },
@@ -102,6 +104,7 @@ export const de: Messages = {
     hunter: { name: 'Jäger', desc: 'Nie allein.', plus: ['Ein Hund kämpft mit', 'Starke Schüsse von weit weg'], minus: ['Langsame Schüsse', 'Keine Feuerwaffen'] },
     pyro: { name: 'Pyromane', desc: 'Alles brennt.', plus: ['Feuer springt von Zombie zu Zombie', 'Feuer macht nichts aus'], minus: ['Nur Feuer- und Wurfwaffen', 'Kurze Reichweite'] },
     medic: { name: 'Sanitäter', desc: 'Keiner bleibt zurück.', plus: ['Holt Freunde mitten in der Welle zurück', 'Macht sich und Freunde schneller'], minus: ['Etwas weniger Schaden', 'Mit Freunden besser als allein'] },
+    livewire: { name: 'Drahtzieher', desc: 'Immer gut verbunden.', plus: ['Schwingt von Mast zu Mast', 'Ringe, in denen alle schneller angreifen'], minus: ['Etwas weniger Leben', 'Braucht erst ein paar Masten'] },
     vampire: { name: 'Vampir', desc: 'Lebt von anderen.', plus: ['Heilt durch Schaden und Töten', 'Je weniger Leben, desto stärker'], minus: ['Verliert in Wellen Leben', 'Verbandskästen wirken kaum'] },
   },
   passives: {
@@ -117,6 +120,7 @@ export const de: Messages = {
     companion: { name: 'Begleiter', short: 'Ein Hund folgt dir und kämpft für dich.', desc: 'Ein Hund folgt dir und kämpft für dich. Stirbt er, ist er nach 12 Sekunden zurück.' },
     fireproof: { name: 'Feuerfest', short: 'Feuer und Explosionen tun dir kaum etwas.', desc: 'Explosionen und Feuer tun dir nichts, Fässer und Platzer nur wenig. 30 % mehr Schaden an brennenden Zombies, aber je länger einer brennt, desto weniger schadet ihm Feuer.' },
     bedside: { name: 'Fürsorge', short: 'Du heilst langsam, und Freunde in deiner Nähe auch.', desc: 'Du heilst langsam, und Freunde in deiner Nähe auch.' },
+    momentum: { name: 'Schwung', short: 'Beim Schwingen reichen deine Drähte weiter.', desc: 'Solange du schwingst und eine Sekunde danach reichen deine Drähte ein Viertel weiter.' },
     thirst: { name: 'Durst', short: 'Dein Leben schwindet, aber Kämpfen heilt dich.', desc: 'In einer Welle schwindet dein Leben. Dein Schaden heilt dich ein wenig, jeder Kill in der Nähe etwas mehr. Je weniger Leben, desto schneller und stärker bist du.' },
   },
   items: {
@@ -480,6 +484,8 @@ export const de: Messages = {
         raise: { short: 'Gräber öffnen sich, und die Toten kämpfen für dich.', desc: 'Sobald das hier bereit ist, öffnen sich Gräber um dich, und die Toten darin kämpfen für dich. Ihr Leben läuft von selbst ab, und schneller, wenn sie angegriffen werden. Höhere Stufen erwecken mehr und stärkere.' },
         medpack: { desc: 'Lässt ein Päckchen fallen, das dich heilt, wenn du drauftrittst.' },
         adrenaline: { short: 'Du läufst, schießt und lädst kurz schneller.', desc: 'Du läufst, greifst an und lädst ein paar Sekunden schneller. Ab Stufe IV hält es auch einen tödlichen Treffer auf, danach hast du aber kaum noch Leben.' },
+        pylon: { short: 'Im Ring um den Mast greifst du schneller an.', desc: 'Stellt einen Mast auf. Im Ring darum greifst du schneller an und lädst schneller, in der Mitte und außerhalb nicht. Drei dürfen zugleich stehen, und Gegner können sie umhauen.' },
+        swing: { desc: 'Ein Draht zieht dich zu dem Mast, auf den du zielst, und schwingt dich darum herum, in die Richtung, die du drückst. Beim Ziehen kann dich nichts verletzen, und angreifen kannst du die ganze Zeit. Nochmal drücken: weiter zum nächsten Mast, oder loslassen, wenn keiner da ist.' },
       },
       characters: {
         acrobat: { minus: ['Wenig Leben', 'Stößt Gegner weniger weit weg'] },
@@ -488,6 +494,7 @@ export const de: Messages = {
         necromancer: { plus: ['Erweckt Tote zum Mitkämpfen', 'Gegner, die in der Nähe fallen, geben Seelen'] },
         pyro: { plus: ['Setzt Gegner in Brand', 'Feuer macht nichts aus'] },
         medic: { desc: 'Weiß, wo es wehtut.', plus: ['Ein Blitz, der betäubt', 'Wird durch Adrenalin schneller'], minus: ['Weniger Schaden', 'Nur eine Schusswaffe'] },
+        livewire: { plus: ['Schwingt von Mast zu Mast', 'Greift im Ring schneller an'], minus: ['Weniger Leben', 'Höchstens drei Masten'] },
         vampire: { minus: ['Verliert in Runden Leben'] },
       },
       passives: {
@@ -872,7 +879,7 @@ export const de: Messages = {
       open: 'Vitrine',
       close: 'Schließen',
       tabs: { character: 'Charaktere', weapon: 'Waffen', ability: 'Fähigkeiten', item: 'Gegenstände' },
-      scenes: { crowd: 'Horde', spitters: 'Spucker', brute: 'Brocken', mixed: 'Mix', targets: 'Puppen', rescue: 'Rettung', graveyard: 'Friedhof', together: 'Mit Freund', duel: 'Duell' },
+      scenes: { crowd: 'Horde', spitters: 'Spucker', brute: 'Brocken', mixed: 'Mix', targets: 'Puppen', rescue: 'Rettung', graveyard: 'Friedhof', together: 'Mit Freund', poles: 'Masten', duel: 'Duell' },
       tryIt: (scene: string) => `Ausprobieren: ${scene}`,
       demo: 'Vorführen',
       demoHint: 'Der Computer spielt. Drück eine Taste, um zu übernehmen.',

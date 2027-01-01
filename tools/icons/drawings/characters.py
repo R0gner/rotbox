@@ -427,3 +427,27 @@ def medic():
         k.part(cross(-2, -40, 22, 7.5), 'red', lo=4, line=3)
         k.part(poly([(-55, -20, 5), (55, -20, 5), (52, -8, 5), (-52, -8, 5)]), 'bone', lo=5)
     return k
+
+
+@icon('character-livewire')
+def livewire():
+    k = Icon('character-livewire')
+    bust(k, 'night', 2)
+    # High collar with the seam that glows
+    for s in (1, -1):
+        k.part(poly([(64 - 50 * s, 74, 6), (64 - 26 * s, 78), (64 - 2 * s, 126, 3), (64 - 36 * s, 118, 6), (64 - 50 * s, 98, 10)]), 'gun', lo=6)
+        k.line(f'M{64 - 44 * s},80L{64 - 40 * s},100L{64 - 8 * s},122', 'glass', 5, clip=True)
+    with k.at(62, 58, 3):
+        # A tuft tied back
+        k.part('M28,-44C44,-66 62,-60 66,-46C56,-48 52,-40 54,-28C48,-34 38,-32 32,-28Z', 'plum', lo=6)
+        head(k, 'tan')
+        nose(k, -8, 12)
+        # Knows something
+        k.line('M-22,29C-12,31 2,29 14,22', 'ink', 4.4)
+        k.part('M-46,-12C-52,-40 -38,-58 -8,-58C26,-60 48,-46 46,-14C34,-16 30,-26 22,-32C4,-24 -24,-22 -46,-12Z', 'plum', lo=8)
+        k.hi('M-36,-32C-32,-44 -22,-50 -12,-51C-18,-45 -24,-38 -28,-30Z')
+        # One visor from ear to ear
+        k.part(poly([(-50, -12, 7), (46, -14, 7), (47, 10, 8), (8, 12, 6), (-8, 9, 4), (-20, 13, 6), (-48, 11, 8)]), 'gun', lo=5)
+        k.on(poly([(-42, -6, 4), (36, -7, 4), (36, 3, 4), (-42, 4, 4)]), 'glass', free=True)
+        k.on(poly([(-36, -5), (-22, -5), (-28, 3), (-42, 3)], 1), 'glass+', free=True)
+    return k
