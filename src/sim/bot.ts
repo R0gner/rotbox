@@ -453,7 +453,8 @@ const WAYS: Partial<Record<AbilityId, (sim: Sim, p: Player, seen: readonly Enemy
     let best = 1e9, way: Way | null = null;
     for (const u of poles(sim, p.team)) {
       const d = Math.hypot(u.x - p.x, u.y - p.y), x = (u.x - p.x) / (d || 1), y = (u.y - p.y) / (d || 1);
-      if (d > SWING.reach || (p.sling && Math.hypot(u.x - p.hubX, u.y - p.hubY) < 1)) continue;
+      const span = p.sling ? Math.hypot(u.x - p.hubX, u.y - p.hubY) : d;
+      if (span > SWING.reach || span < 1) continue;
       const c = pressure(seen, u.x - x * RING.radius, u.y - y * RING.radius) + pressure(seen, u.x, u.y) * 0.3 + rng.next() * noise;
       if (c < best) { best = c; way = { x, y }; }
     }

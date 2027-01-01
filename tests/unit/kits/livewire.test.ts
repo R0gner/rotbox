@@ -166,6 +166,20 @@ describe('The swing', () => {
     go(1, { a: Math.atan2(700 - p.y, 1200 - p.x), buttons: BTN_ABILITY1 });
     expect(p.sling).toBe(SLING.off);
   });
+  it('on to the next pole from wherever in the round one presses, without a jump', () => {
+    const late: number[] = [];
+    for (let wait = 1; wait < 130; wait += 8) {
+      const { p, masts, go, until } = wired([[1200, 700], [1580, 700]]);
+      go(1, { buttons: BTN_ABILITY1 });
+      until(SLING.round, { mx: 1 });
+      go(wait, { mx: 1 });
+      const steps = go(1, { mx: 1, buttons: BTN_ABILITY1 });
+      if (p.hubX !== masts[1]!.x) late.push(wait);
+      while (p.sling === SLING.pull) steps.push(...go(1, { mx: 1 }));
+      expect(Math.max(...steps)).toBeLessThan(40);
+    }
+    expect(late).toEqual([]);
+  });
   it('pressing with nothing else to aim at lets go', () => {
     const { p, go, until } = wired();
     go(1, { buttons: BTN_ABILITY1 }); until(SLING.round, { my: 1 }); go(10); go(1, { buttons: BTN_ABILITY1 });

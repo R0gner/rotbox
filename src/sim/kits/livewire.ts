@@ -42,10 +42,13 @@ function clear(sim: Sim, others: readonly Unit[], x: number, y: number): boolean
 }
 const onRing = (hub: Spot, a: number): Spot => ({ x: hub.x + Math.cos(a) * RING.radius, y: hub.y + Math.sin(a) * RING.radius });
 
+/** From pole to pole the way between the two counts: then it does not matter where in the round somebody presses */
+const span = (p: Player, to: Spot): number => (swinging(p) ? Math.hypot(to.x - p.hubX, to.y - p.hubY) : away(p, to));
+
 /** The wire can pull somebody straight onto the ring around this pole, and there is room to swing */
 function reachable(sim: Sim, p: Player, hub: Spot, others: readonly Unit[]): boolean {
   const d = away(p, hub);
-  if (d > SWING.reach) return false;
+  if (span(p, hub) > SWING.reach) return false;
   const a = d > 1 ? Math.atan2(p.y - hub.y, p.x - hub.x) : p.face, to = onRing(hub, a), steps = Math.ceil(away(p, to) / 12);
   for (let n = 1; n <= steps; n++) if (!clear(sim, others, p.x + ((to.x - p.x) * n) / steps, p.y + ((to.y - p.y) * n) / steps)) return false;
   const open = (way: number) => { let free = 0; while (free < SWING.room) { const s = onRing(hub, a + way * (free + 0.1)); if (!clear(sim, others, s.x, s.y)) break; free += 0.1; } return free; };
@@ -59,7 +62,8 @@ function reachable(sim: Sim, p: Player, hub: Spot, others: readonly Unit[]): boo
 export function aimed(sim: Sim, p: Player): Spot | null {
   const now = swinging(p), others = foreign(sim, p);
   const all = hubs(sim, p).filter((u) => !now || Math.hypot(u.x - p.hubX, u.y - p.hubY) > 1).map((u) => {
-    const a = Math.atan2(u.y - p.y, u.x - p.x), off = Math.min(Math.abs(angleDiff(a, p.face)), p.moving ? Math.abs(angleDiff(a, p.dashA)) : 9), d = away(u, p);
+    const offFrom = (x: number, y: number) => { const a = Math.atan2(u.y - y, u.x - x); return Math.min(Math.abs(angleDiff(a, p.face)), p.moving ? Math.abs(angleDiff(a, p.dashA)) : 9); };
+    const off = now ? Math.min(offFrom(p.x, p.y), offFrom(p.hubX, p.hubY)) : offFrom(p.x, p.y), d = span(p, u);
     return { u, d, off, price: off + d / 2000 };
   });
   const meant = all.filter((h) => h.off < SWING.cone).sort((a, b) => a.price - b.price), close = now ? [] : all.filter((h) => h.off >= SWING.cone && h.d < SWING.near).sort((a, b) => a.d - b.d);

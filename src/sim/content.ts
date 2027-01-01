@@ -431,7 +431,7 @@ export const LEARN = { wave: { base: 10, perWave: 0.15 }, enough: 0.3, needs: [0
  * Abilities that learn by what comes of them instead of by being used, because using them again costs nothing: seconds in which they were good
  * for something, each of them worth so many seconds of recharging. See kits/livewire.ts.
  */
-export const WORK: Partial<Record<AbilityId, number>> = { swing: 2, pylon: 1 };
+export const WORK: Partial<Record<AbilityId, number>> = { swing: 2.4, pylon: 1 };
 /** Experience in a wave for all of the work of one player */
 export const learnPay = (w: number) => LEARN.wave.base + LEARN.wave.perWave * w;
 /** After which waves new weapons come at the levels I, II and III, and what they cost then compared with the price in WEAPONS */
