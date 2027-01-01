@@ -299,15 +299,15 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       { shape: stretched },
       {
         purpose: 'safe', preview: { who: 'row', far: 130 }, facts: { radius: BOOM.r, stun: BOOM.stun, extra: [1, BOOM.damage], bosses: BOOM.stun * SHAKEN.boss }, duel: { extra: [1, BOOM.damage * BOOM.duel] },
-        stats: { range: 280 }, power: 1.15, attack: announce, swung: boom,
+        stats: { range: 280 }, power: 1.25, attack: announce, swung: boom,
       },
       {
         purpose: 'many', preview: { who: 'row', far: 110 }, facts: { often: 'kill', lasts: CAMP.lasts, radius: ZONES.campfire.radius, burns: [ZONES.campfire.damage, BURN.longwire!.seconds] }, duel: { often: null, lasts: null, radius: null, burns: null, hit: CAMP.duel },
-        stats: { range: 315 }, power: 1.45, reaped: campfire, shape(s) { stretched(s); harder(CAMP.duel)(s); },
+        stats: { range: 315 }, power: 1.6, reaped: campfire, shape(s) { stretched(s); harder(CAMP.duel)(s); },
       },
       {
         purpose: 'reach', preview: { who: 'row', far: 110, after: 3 }, facts: { often: BEAM.every, lasts: BEAM.lasts, extra: [Math.round(BEAM.lasts / BEAM.gap), BEAM.damage] }, duel: { extra: [Math.round(BEAM.lasts / BEAM.gap), BEAM.damage * BEAM.duel] },
-        stats: { range: 350 }, power: 1.75,
+        stats: { range: 350 }, power: 1.85,
         attack(s) { nth(BEAM.every, 4, STAYING)(s); announce(s); }, swung(s) { boom(s); stays(s); }, due: beams,
       },
     ],

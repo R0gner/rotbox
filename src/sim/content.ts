@@ -264,7 +264,7 @@ export const WEAPONS = {
   // Mono-wires: a funnel from the hand, and everybody in it is hit at the same moment. Most of what they do is the burning, see BURN and levels/wires.ts
   monowire: { cat: 'wire', kind: 'melee', rarity: 0, price: 12, damage: 7, cooldown: 0.5, knock: 10, move: 0.9, range: 130, arc: 0.87 },
   twinwire: { cat: 'wire', kind: 'melee', rarity: 1, price: 21, damage: 14, cooldown: 0.55, knock: 10, move: 0.85, range: 105, arc: 1.92 },
-  longwire: { cat: 'wire', kind: 'melee', rarity: 3, price: 48, damage: 58, cooldown: 1.05, knock: 20, move: 0.75, range: 245, arc: 0.44 },
+  longwire: { cat: 'wire', kind: 'melee', rarity: 3, price: 48, damage: 64, cooldown: 1.05, knock: 20, move: 0.75, range: 245, arc: 0.44 },
   // Tools. With a feed they have a supply and cooldown is the pause between two uses, without one cooldown is the wait.
   // Builder: what a trap does is in ZONES.spikes and trapPower, reload is the time until one more is ready
   trap: { cat: 'tool', kind: 'tool', rarity: 0, price: 15, damage: 0, cooldown: 0.45, knock: 0, move: 1, feed: 'traps', capacity: 3, reload: 9, tiers: [{ reload: 7.5 }, { reload: 6 }, { reload: 5 }] },
@@ -966,7 +966,7 @@ export const BURN: Partial<Record<WeaponId | AbilityId, { seconds: number; dps: 
   inferno: { seconds: 3, dps: 12 },
   monowire: { seconds: 3, dps: 14 },
   twinwire: { seconds: 3, dps: 33 },
-  longwire: { seconds: 4.5, dps: 120 },
+  longwire: { seconds: 4.5, dps: 133 },
   firehose: { seconds: 3, dps: 14 },
   firedash: { seconds: 2.5, dps: 10 },
 };

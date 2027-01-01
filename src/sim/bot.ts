@@ -978,9 +978,11 @@ function might(p: Player, id: WeaponId, tier: number): number {
 
 /** Next to a tool there is only one weapon. Then a blade counts for less, because it can never keep anybody away. */
 const alone = (id: WeaponId) => (weapon(id).kind === 'melee' ? 0.45 : 1);
+/** A wire instead of something to throw or to shoot with: it has to make up for the distance that is gone */
+const disarms = (own: WeaponId, o: WeaponId): boolean => weapon(o).cat === 'wire' && weapon(own).kind === 'ranged';
 /** How many times as good a new weapon is as the one it would replace */
 const gain = (p: Player, own: Arm, o: Arm): number =>
-  toolSlot(p) === undefined ? power(o.id, rungOf(o)) / power(own.id, rungOf(own)) : (might(p, o.id, rungOf(o)) * alone(o.id)) / (might(p, own.id, rungOf(own)) * alone(own.id));
+  toolSlot(p) === undefined ? (power(o.id, rungOf(o)) * (disarms(own.id, o.id) ? alone(o.id) : 1)) / power(own.id, rungOf(own)) : (might(p, o.id, rungOf(o)) * alone(o.id)) / (might(p, own.id, rungOf(own)) * alone(own.id));
 
 /** Two blades and nothing to shoot with: only the first one is ever used, see pickSlot */
 const idle = (p: Player, slot: number) => slot === 1 && p.weapons.every((w) => weapon(w.id).kind === 'melee') && weapon(p.weapons[1].id).cat !== 'wire';
