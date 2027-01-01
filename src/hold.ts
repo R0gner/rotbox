@@ -1,6 +1,7 @@
 /**
- * What begins or goes on for everybody is not pressed but held, and so is the button for ready in the shop. Whoever hammers a
- * button, or still holds it from the page before, begins nothing that way: only a new press counts, for as long as it is down.
+ * The button that begins where everybody is still choosing a character is not pressed but held, and so is the one for ready in the
+ * shop: whoever hammers a button, or still holds it from the page before, does not take their choice away from anybody. Only a new
+ * press counts, for as long as it is down. Everywhere else a press is enough, on a page that has come by itself after LATE.
  * One look everywhere: a bar fills the button from the left, and the word stands behind its key, see .btn and .list in look/parts.css.
  * A click or a tap is enough, but not right after the page or the button has appeared or moved: see Settling.
  */
@@ -13,6 +14,8 @@ export const HOLD = { all: 600, own: 400 };
 const FRAME = 50;
 /** So many milliseconds a pointer has to wait for a button that has just come or moved */
 export const SETTLE = 500;
+/** So many milliseconds after the screen at the end has come by itself its buttons count, and are pale until then */
+export const LATE = 800;
 
 /** One press of one button by one device. Make a new one when it goes down. */
 export class Hold {

@@ -15,7 +15,7 @@ import { keepEscape } from './fullscreen';
 import { describe, starter, type Owner } from './info';
 import { Focus, canScroll, direction, isShown } from './focus';
 import { InfoBox } from './infobox';
-import { fillUp, Hold, holdLabel, nudge, placeOf, Settling } from './hold';
+import { fillUp, Hold, LATE, holdLabel, nudge, placeOf, Settling } from './hold';
 import { IDLE, Inputs, NOBODY, Pad, SCROLL_SPEED, type Device, type MenuButton, type MenuInput } from './input';
 import { LabPanel } from './labpanel';
 import { icon, loadIcons } from './icons';
@@ -82,7 +82,7 @@ const BOT_SHOP_MS = 1500;
 const BACK_AGAIN_MS = 700;
 /** So long after trying to quit the page is still there: then the browser does not allow it */
 const QUIT_MS = 500;
-/** So long after the shop has opened or the game has ended taps were still meant for the fight */
+/** So long after the shop has opened or somebody else has ended the run taps were still meant for the fight */
 const TAP_LOCK_MS = 600;
 /** In the lobby: seconds somebody can be away until a bot takes over. In the shop it would spend their money. */
 const AWAY = { fight: 2, shop: 20 };
@@ -608,7 +608,7 @@ async function boot(): Promise<void> {
     if (net) net.send({ t: 'lobby', pid: net.own[Math.max(0, by ? seatFor(by) : menuSeat())]! }); else chooseOthers();
   }
   /** Online the run belongs to everybody: the host decides, after a defeat anybody. In the lab characters are changed without it. */
-  const othersEntry = (): Entry[] => (isLabRun() || (net && !net.host && sim.phase !== 'over') ? [] : [sim.phase === 'over' ? begins(t.menu.others, wantOthers) : [t.menu.others, wantOthers]]);
+  const othersEntry = (): Entry[] => (isLabRun() || (net && !net.host && sim.phase !== 'over') ? [] : [[t.menu.others, wantOthers]]);
   const isInvited = () => invited.length === CODE_LENGTH;
   /** Where online games begin, also after one that did not come about */
   function openOnlineMenu(at: Entry): void {
@@ -979,7 +979,7 @@ async function boot(): Promise<void> {
   }
   /** Entries of the overview that confirming changes instead of opening something, the hints say so */
   const changing = new WeakSet<Entry>();
-  /** What begins or goes on for everybody. A button has to be held for these, see hold.ts. */
+  /** What begins from where everybody chooses a character. A button has to be held for these, everything else is a press, see hold.ts. */
   const forAll = new WeakSet<Entry>();
   const begins = (label: string, run: (by?: Device) => void): Entry => { const e: Entry = [holdLabel(label, holdsHere()?.sign('confirm') ?? ''), run]; forAll.add(e); return e; };
   /** Whose button the entries above show: that of the controller in use, otherwise of somebody who sits here and has buttons */
@@ -1012,6 +1012,7 @@ async function boot(): Promise<void> {
       fillUp(b, b.classList.contains('cur') ? share : 0);
       b.setAttribute('aria-disabled', String(!settling.isOver(now)));
     }
+    if (mode === 'over') for (const b of document.querySelectorAll('#overList button')) b.setAttribute('aria-disabled', String(justEnded(now)));
   }
   const setting = (label: string, run: () => void): Entry => { const e: Entry = [label, run]; changing.add(e); return e; };
   /** Not with left and right: those change the own character here */
@@ -1221,9 +1222,11 @@ async function boot(): Promise<void> {
     asking = action;
   }
   function closeOver(): void {
-    if (performance.now() - overAt < TAP_LOCK_MS) return; // was meant for the fight
+    if (justEnded(performance.now())) return;
     if (net) leaveRoom(); else leaveEnd();
   }
+  /** The screen at the end has come by itself: what is pressed now was still meant for the fight, whatever it is pressed with */
+  const justEnded = (now: number) => mode === 'over' && now - overAt < LATE;
   /** Out of the screen at the end. At the goal the run could still go on, so there it asks first. */
   function leaveEnd(): void {
     if (net) { leaveGame(); return; }
@@ -1392,10 +1395,10 @@ async function boot(): Promise<void> {
         ...(question === 'leave' ? [[t.online.leave, leaveOnline] satisfies Entry] : []),
         ...(question === 'stop' ? [[t.menu.toTitle, quitRun] satisfies Entry] : []),
         ...(question === 'table' ? [[t.menu.toTitle, closeSetup] satisfies Entry] : []),
-        ...((question === 'others' || question === 'all') && othersEntry().length ? [begins(t.menu.others, playOthers)] : []),
+        ...((question === 'others' || question === 'all') && othersEntry().length ? [[t.menu.others, playOthers] satisfies Entry] : []),
       ];
       case 'over': return sim.phase === 'goal' ? atGoal() : [
-        begins(sim.arena ? t.arena.rematch : t.menu.again, () => (net ? startOnline() : startLocal())),
+        [sim.arena ? t.arena.rematch : t.menu.again, () => (net ? startOnline() : startLocal())],
         ...othersEntry(),
         ...outOfRun(),
         ...toLobby(),
@@ -1409,7 +1412,7 @@ async function boot(): Promise<void> {
   function atGoal(): Entry[] {
     const leave: Entry = away ? openLobby : [net ? t.online.leave : t.menu.toTitle, leaveEnd];
     if (net && !net.host) return [leave];
-    return [begins(t.over.goOn, () => (net ? net.send({ t: 'goOn' }) : sim.goOn())), begins(t.menu.again, () => (net ? startOnline() : startLocal())), ...othersEntry(), leave, ...(away ? [] : toLobby())];
+    return [[t.over.goOn, () => (net ? net.send({ t: 'goOn' }) : sim.goOn())], [t.menu.again, () => (net ? startOnline() : startLocal())], ...othersEntry(), leave, ...(away ? [] : toLobby())];
   }
   /** Below the result while the others wait for the host */
   const goalNote = () => (net && sim.phase === 'goal' ? `${net.host ? t.over.decide : t.over.hostDecides} ${t.shop.timeLeft(net.shopLeft)}` : '');
@@ -1425,12 +1428,12 @@ async function boot(): Promise<void> {
   }
   /** by: the device, if it was one. Its buttons do nothing in a game that starts or goes on, until they are pressed again. */
   function pick(i: number, by?: Device): void {
-    const entry = entries()[i];
+    const entry = entries()[i], begun = mode === 'over' || mode === 'ask' || (!!entry && forAll.has(entry));
     sound.unlock(); // a restored run may never have seen the join screen
     sound.ui('ok');
     entry?.[1](by);
-    // Whoever holds something for everybody still does so when the game is there
-    if (by && (isPad(by) || (entry && forAll.has(entry)))) by.hush();
+    // The button is still down when the game is there
+    if (by && (isPad(by) || begun)) by.hush();
   }
   function leaveOnline(): void {
     invited = '';
@@ -1646,8 +1649,7 @@ async function boot(): Promise<void> {
       const [, , change, remove] = entries()[ui.menuIndex] ?? [];
       if (remove && m.extra) { remove(); sound.ui('no'); break; }
       if (change && (m.left || m.right)) { change(m.right ? 1 : -1); sound.ui('move'); }
-      // Short lock so that holding fire while dying does not restart right away
-      if ((m.confirm || (m.start && !escapes(d, m))) && (mode !== 'over' || now - overAt > 900)) {
+      if ((m.confirm || (m.start && !escapes(d, m))) && !justEnded(now)) {
         if (forAll.has(entries()[ui.menuIndex]!)) holds.set(d, new Hold()); else pick(ui.menuIndex, d);
         break;
       }
@@ -1904,9 +1906,7 @@ async function boot(): Promise<void> {
       const i = Number(b.dataset.i), change = touch.active && stepsBack(e) ? entries()[i]?.[2] : undefined;
       // What has only just come or moved was not what they wanted to hit
       if (forAll.has(entries()[i]!) && !settling.isOver(performance.now())) return;
-      // Whoever was still tapping when the game ended has not chosen anything
-      if (mode === 'over' && (touch.active || sim.phase === 'goal') && performance.now() - overAt < TAP_LOCK_MS) return;
-      if (justReopened()) return;
+      if (justEnded(performance.now()) || justReopened()) return;
       const wanted = pointed(b, e);
       if (wanted) { changeSettings({ ...settings, difficulty: wanted }); sound.ui('ok'); return; }
       if (SEATED.has(mode)) { pick(i); return; }

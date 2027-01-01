@@ -75,8 +75,8 @@ reduced motion there is only the band, which fades. A duel has the band with who
 
 ## Held
 
-What begins or goes on for everybody is held, 0.6 seconds everywhere, all of it in `src/hold.ts`: beginning from the choice of characters, here and online,
-playing again, with others, and going on after the goal. Ready in the shop looks the same but is quicker (0.4), it concerns one person and can be taken back.
+Held is only what would take a choice away from somebody: beginning from the choice of characters, here and online, 0.6 seconds, all of it in `src/hold.ts`.
+Ready in the shop looks the same but is quicker (0.4), it concerns one person and can be taken back. Everything else in a menu is a press.
 
 - The key stands on the button itself with the word "hold" behind it, only while the button is selected. The line of hints does not say it once more.
 - A bar in the colour of the letters, at a third of their strength, fills the button from the left, so it is seen on light and dark buttons. Letting go empties it.
@@ -85,6 +85,9 @@ playing again, with others, and going on after the goal. Ready in the shop looks
 - The mouse and a finger only click, but not within half a second after the page or the button has appeared or moved.
 
 A new entry of that kind is made with `begins()` in `src/main.ts`, nothing else is needed.
+
+The screen at the end comes by itself while everybody is still firing. Its entries are ordinary ones, going on, playing again and other characters as well,
+but they only count after 0.8 seconds (`LATE`), for every button, the mouse and fingers. Until then they are pale, and nothing moves or changes its size.
 
 ## During a wave
 
