@@ -1,11 +1,12 @@
 /** Says what happens in the rules, and to which things in the picture: whatever is there or gone, turns or lands because of it is no mistake */
 import type { Happened } from 'couchgames-check/check';
 import { ripeness } from '../../src/sim/bosses/brood';
-import { Z_EGG, hopping } from '../../src/sim/content';
+import { SUPPLY, Z_EGG, hopping } from '../../src/sim/content';
 import { levelIn } from '../../src/sim/levels';
 import { climbing } from '../../src/sim/levels/undead';
 import { TICK, tumbling, type GameEvent, type Player, type Sim } from '../../src/sim/sim';
 import { SOURCES } from '../../src/sim/tally';
+import { FIND_BLINKS } from '../../src/render/looks/crates';
 import { KINDS, type Lens, type Listed } from './lens';
 
 /** Something that has come or gone in this step, and where */
@@ -87,6 +88,7 @@ export class Happens {
       case 'kill': return { name: e.t, of: id === undefined ? near() : [`zombie ${id}`] };
       case 'drop': case 'coin': return { name: e.t, of: [`coin ${id}`] };
       case 'reel': return { name: e.t, of: changed.filter((c) => c.id.startsWith('prize ')).map((c) => c.id) };
+      case 'healed': return { name: e.t, of: changed.filter((c) => c.id.startsWith('heart ')).map((c) => c.id) };
       case 'form': return { name: `${e.of} does something`, of: near() };
       default: return { name: e.t, of: [...(player === undefined ? [] : body(player)), ...near()] };
     }
@@ -107,6 +109,7 @@ export class Happens {
   private others(say: (name: string, of: string[]) => void): void {
     if (this.sim.generator?.state === 'on') say('runs', ['generator']);
     say('is nearly gone', this.sim.units.filter((u) => u.hp / u.max < 0.15).map((u) => this.lens.idOf('units', u)));
+    say('is nearly gone', [...this.sim.crates.filter((c) => c.life && c.life < SUPPLY.blink).map((c) => this.lens.idOf('crates', c)), ...this.sim.finds.filter((f) => f.life < FIND_BLINKS).map((f) => this.lens.idOf('finds', f))]);
     say('climbs out', this.sim.units.filter((u) => climbing(u)).map((u) => this.lens.idOf('units', u)));
   }
 }

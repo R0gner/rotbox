@@ -1,7 +1,10 @@
 /** What the picture does between two steps of the rules and after them: it turns, comes down, spreads and fades instead of jumping, and the rules do not notice. */
 import { describe, expect, it } from 'vitest';
 import { patch } from '../../src/render/fire';
-import type { Renderer } from '../../src/render/renderer';
+import { Grounds } from '../../src/render/grounds';
+import { Helpers } from '../../src/render/helpers';
+import { kicked } from '../../src/render/kick';
+import type { PlayerView, Renderer } from '../../src/render/renderer';
 import { drawStatus } from '../../src/render/status';
 import { Turns } from '../../src/render/turns';
 import { AutoAim } from '../../src/sim/autoaim';
@@ -10,7 +13,7 @@ import { SOURCE } from '../../src/sim/tally';
 import { saveSim } from '../../src/sim/save';
 import { Sim, TICK, angleDiff } from '../../src/sim/sim';
 import { toss } from '../../src/sim/levels/toolbox';
-import type { Zone } from '../../src/sim/units';
+import type { Unit, Zone } from '../../src/sim/units';
 
 const STILL = { mx: 0, my: 0, buttons: 0 };
 /** A game in which one zombie stands somewhere */
@@ -131,4 +134,53 @@ it('only what goes off, comes down or sticks in the ground is still bright at th
   const lands = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => { sim.bsource[0] = SOURCE[id]; sim.bblast[0] = WEAPONS[id].kind === 'ranged' ? WEAPONS[id].blast ?? 0 : 0; return sim.lands(0); });
   for (const id of ['bow', 'crossbow', 'tribow', 'molotov', 'flaregun', 'launcher'] as const) expect(lands).toContain(id);
   for (const id of ['pistol', 'minigun', 'wand', 'skullstaff', 'axe', 'fuma'] as const) expect(lands).not.toContain(id);
+});
+
+describe('what the rules take away or put somewhere else within one step', () => {
+  const wire = (x: number, life = 2): Zone => ({ kind: 'wire', owner: 0, x, y: 100, r: 10, life, tier: 3 }) as unknown as Zone;
+  it('what lies on the ground fades, and nothing of it stays', () => {
+    const grounds = new Grounds(), dt = 1 / 60, seen: number[] = [];
+    const draw = (zones: Zone[]) => { let most = 0; grounds.draw(zones, dt, (_z, there) => { most = Math.max(most, there); }); return most; };
+    expect(draw([wire(5)])).toBe(1);
+    for (let n = 0; n < 12; n++) seen.push(draw([]));
+    expect(seen[0]).toBeGreaterThan(0.8);
+    for (let n = 1; n < seen.length; n++) expect(seen[n - 1]! - seen[n]!).toBeLessThan(0.2);
+    expect(seen.at(-1)).toBe(0);
+  });
+  it('one that burns is gone when it is out, and one at the end of its time has faded already', () => {
+    for (const z of [{ ...wire(5), kind: 'fire' } as Zone, wire(5, 0.01)]) {
+      const grounds = new Grounds();
+      let drawn = 0;
+      grounds.draw([z], 1 / 60, () => {});
+      grounds.draw([], 1 / 60, () => { drawn++; });
+      expect(drawn, z.kind).toBe(0);
+    }
+  });
+  it('two in the same place are both drawn, and one that is replaced by another in every step is the same for the picture', () => {
+    const grounds = new Grounds(), firsts = new Set<Zone>();
+    let drawn = 0;
+    grounds.draw([wire(5), wire(5)], 1 / 60, () => { drawn++; });
+    expect(drawn).toBe(2);
+    const other = new Grounds();
+    for (let n = 0; n < 5; n++) other.draw([wire(5)], 1 / 60, (_z, _there, first) => { firsts.add(first); });
+    expect(firsts.size).toBe(1);
+  });
+  it('a helper runs to where the rules have put it, and is there right away when its owner has fetched it', () => {
+    for (const [far, steps] of [[60, 8], [900, 1]] as const) {
+      const helpers = new Helpers(), u = { id: 1 } as Unit;
+      helpers.begin(1 / 60); helpers.of(u, 0, 0);
+      let was = 0, most = 0;
+      for (let n = 0; n < steps; n++) { helpers.begin(1 / 60); helpers.of(u, far, 0); most = Math.max(most, helpers.x - was); was = helpers.x; }
+      expect(was, `${far} px`).toBeCloseTo(far);
+      if (far === 60) expect(most).toBeLessThan(22);
+    }
+  });
+  it('a very quick gun stays back instead of trembling, a slow one comes to the front again', () => {
+    for (const [interval, trembles] of [[0.045, false], [0.3, true]] as const) {
+      const v = { kick: [0, 0], shot: [{ wait: 0, holds: 0 }, { wait: 0, holds: 0 }] } as unknown as PlayerView, seen: number[] = [];
+      let wait = 0;
+      for (let n = 0; n < 120; n++) { wait -= TICK; if (wait <= 0) wait += interval; const now = kicked(v, 0, wait, interval * 0.55, TICK); if (n > 30) seen.push(now); }
+      expect(Math.max(...seen) - Math.min(...seen) > 0.3, `${interval} s`).toBe(trembles);
+    }
+  });
 });

@@ -225,7 +225,7 @@ const MOVES: Record<Exclude<MeleeId, 'chainsaw'>, Move> = {
         [0.105, { x: 15, y: 18, a: 1.5, len: 0.95, twist: 0.5, lean: 3, fx: 9, fy: -13 }],
       ]),
     ],
-    flow: { under: 0.1045, strikes: [
+    flow: { under: 0.16, strikes: [
       strike(MACHETE, { end: 0.5, lands: 0.06, trail: [0.012, 0.15] }, [
         [0.06, { x: 22, y: 3, a: 0, len: 1.02, lift: 0.2, twist: -0.1, lean: 6, fx: 5, fy: -14, step: 6 }],
         [0.17, { x: 22, y: -8, a: -1.2, len: 1, twist: -0.5 }],
@@ -352,8 +352,8 @@ const MOVES: Record<Exclude<MeleeId, 'chainsaw'>, Move> = {
   scythe: {
     rest: SCYTHE, pace: 0.6, trail: { look: 'scythe', from: 46, to: 81, keep: 0.08, alpha: 0.85 },
     strikes: [strike(SCYTHE, { end: 0.575, lands: 0.05, trail: [0.021, 0.088] }, [
-      [0.021, { x: 10, y: 15, a: 2, len: 1, lift: 0.3, twist: 0.6, lean: 2, right: 22, left: 3 }],
-      [0.05, { x: 24, y: 2, a: 0, len: 1, lift: 0.05, twist: -0.25, lean: 9, side: 0, right: 13, left: 2, step: 9 }],
+      [0.021, { x: 10, y: 15, a: 2, len: 0.6, lift: 0.3, twist: 0.6, lean: 2, right: 22, left: 3 }],
+      [0.05, { x: 24, y: 2, a: 0, len: 0.94, lift: 0.05, twist: -0.25, lean: 9, side: 0, right: 13, left: 2, step: 9 }],
       [0.08, { x: 9, y: -10, a: -2, len: 1, lift: 0, twist: -1, lean: 3, side: -2, right: 13 }],
       [0.12, { x: 2, y: -11, a: -2.2, len: 0.97, twist: -1.1, lean: -1, right: 12 }],
       [0.2, { x: 0, y: -10, a: -2.2, len: 0.95, lift: 0.1, twist: -1.1, lean: -4, right: 12, left: 2, step: 6 }],
@@ -382,7 +382,13 @@ export function attackInterval(p: Player, id: WeaponId): number {
 
 // ── The animation of one player ────────────────────────────────────
 
-/** An attack is never played faster than this. Attacks in even shorter intervals flow into each other. */
+/**
+ * How much faster than it is made for a blow is played at most, until its trail is over. What a quick attack has no time for is the way
+ * back: the next blow begins on it. Wires are as fast as in the rules, which move the thread.
+ */
+const QUICKEST = 1.25;
+/** And the way back at most so much quicker than the attack, to be there in time */
+const BACK = 1.6;
 /** Attacks up to this many intervals apart are a series */
 const SERIES = 1.8;
 /** Seconds for changing the weapon, like the pause before it can attack */
@@ -430,11 +436,21 @@ const remains = (m: Motion, since: number) => (since >= m.fade ? 0 : 1 - ease(si
 
 const strikeOf = (m: Motion, id: Exclude<MeleeId, 'chainsaw'>): Strike => m.own ?? MOVES[id].strikes[m.turn]!;
 
+/** How much of a strike is over t seconds after the attack, in the time it is made for */
+function spent(m: Motion, t: number): number {
+  const id = m.weapon as MeleeId;
+  if (t === Infinity || id === 'chainsaw' || m.rate <= QUICKEST || WEAPONS[id].cat === 'wire') return t * m.rate;
+  const { trail: [, stop], end } = strikeOf(m, id), blow = stop / QUICKEST, back = Math.min(m.rate * BACK, Math.max(m.rate, (end - stop) / Math.max(0.01, end / m.rate - blow)));
+  return t <= blow ? t * QUICKEST : stop + (t - blow) * back;
+}
+/** The same the other way round, for the trail: how long after the attack that is */
+const after = (m: Motion, part: number): number => part / (m.weapon && WEAPONS[m.weapon].cat === 'wire' ? m.rate : Math.min(QUICKEST, m.rate));
+
 /** Where the animation is without the gap */
 function target(m: Motion, k: keyof Pose, t: number): number {
   if (m.weapon === 'chainsaw') return sawAt(m, k, 0);
   const s = strikeOf(m, m.weapon as Exclude<MeleeId, 'chainsaw'>);
-  return at(s.curves[k], Math.min(t * m.rate, s.end));
+  return at(s.curves[k], Math.min(spent(m, t), s.end));
 }
 
 /** ago: seconds before now, for the trail */
@@ -499,7 +515,7 @@ export function attack(m: Motion, id: WeaponId, interval: number, busy = false, 
 export function advance(m: Motion, id: WeaponId, dt: number, gun: Readonly<Pose>): boolean {
   const melee = isMelee(id);
   if (m.weapon !== id) take(m, id, melee ? undefined : gun);
-  const before = m.t * m.rate;
+  const before = melee ? spent(m, m.t) : 0;
   m.t += dt; m.since += dt; m.clock += dt; m.hold -= dt;
   if (id === 'chainsaw') {
     m.push = Math.min(1, Math.max(0, m.push + (m.hold > 0 ? dt / SAW_OUT : -dt / SAW_BACK)));
@@ -509,7 +525,7 @@ export function advance(m: Motion, id: WeaponId, dt: number, gun: Readonly<Pose>
   for (const k of KEYS) m.pose[k] = (melee ? target(m, k, m.t) : gun[k]) + (w ? m.gap[k] * w : 0);
   if (!melee || id === 'chainsaw') return false;
   const { lands } = strikeOf(m, id);
-  return before < lands && m.t * m.rate >= lands;
+  return before < lands && spent(m, m.t) >= lands;
 }
 
 /** Position of the hands: right x, right y, left x, left y */
@@ -543,7 +559,7 @@ export function trail(m: Motion, out: Trail): void {
     if (m.push > 0) ribbon(out, 'saw', 0.5 * ease(m.push), 14, 53, (k, i) => sawAt(m, k, span * i));
     return;
   }
-  const move = MOVES[id], s = strikeOf(m, id), now = m.t * m.rate;
+  const move = MOVES[id], s = strikeOf(m, id), now = spent(m, m.t), pace = Math.min(QUICKEST, m.rate);
   if (id === 'sledge' && now >= s.lands) {
     // The hammer comes down in one place, the shock wave shows how far it hits
     const k = (now - s.lands) / WAVE, r = reach(id) * (0.6 + 0.4 * (1 - (1 - Math.min(1, k)) ** 4));
@@ -552,10 +568,10 @@ export function trail(m: Motion, out: Trail): void {
   }
   const { look, from, to, keep, alpha } = { ...move.trail, ...m.style }, [start, stop] = s.trail;
   // At a high rate it stays as long as ever, otherwise nobody would see it
-  const head = Math.min(now, stop), tail = Math.max(start, now - keep * m.rate);
+  const head = Math.min(now, stop), tail = Math.max(start, now - keep * pace);
   if (tail >= head) return;
-  ribbon(out, look, alpha * Math.min(1, (stop - now) / (keep * m.rate) + 1), from, to, (part, i) => {
-    const k = s.left ? OTHER[part] : part, t = (head + (tail - head) * i) / m.rate;
+  ribbon(out, look, alpha * Math.min(1, (stop - now) / (keep * pace) + 1), from, to, (part, i) => {
+    const k = s.left ? OTHER[part] : part, t = after(m, head + (tail - head) * i);
     return target(m, k, t) + m.gap[k] * remains(m, m.since - (m.t - t));
   });
 }
