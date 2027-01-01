@@ -6,7 +6,7 @@ import { S } from '../../src/render/draw';
 import { grown } from '../../src/render/melee';
 import { Z_EGG, isBoss, unit } from '../../src/sim/content';
 import type { Sim } from '../../src/sim/sim';
-import type { Unit } from '../../src/sim/units';
+import type { Unit, Zone } from '../../src/sim/units';
 
 /** Whom something belongs to that is being drawn right now */
 interface Owner { id: string; kind: string }
@@ -17,6 +17,7 @@ interface Inside {
   fx: unknown[];
   drawBullet(sim: Sim, i: number, x: number, y: number, a: number): void;
   drawUnit(sim: Sim, u: Unit, x: number, y: number): void;
+  drawGround(sim: Sim, z: Zone, of: Zone): void;
   stepFx(dt: number): void;
 }
 /** One thing in the coordinates of the arena */
@@ -56,10 +57,11 @@ export class Lens {
     for (const batch of ['zombies', 'things', 'fxBatch', 'glow'] as const) this.listen(r[batch], batch);
     // Shadows and light are never looked at
     r.shadows.put = r.lights.put = () => { this.pieces++; };
-    const { inside } = this, bulletOf = inside.drawBullet, unitOf = inside.drawUnit, effects = inside.stepFx;
+    const { inside } = this, bulletOf = inside.drawBullet, unitOf = inside.drawUnit, groundOf = inside.drawGround, effects = inside.stepFx;
     inside.drawBullet = (sim, i, x, y, a) => { this.during({ id: `bullet ${bullet(i)}`, kind: 'bullet' }, () => bulletOf.call(r, sim, i, x, y, a)); };
     // Also those that are gone in the rules and fade
     inside.drawUnit = (sim, u, x, y) => { this.during(this.of('units', u), () => unitOf.call(r, sim, u, x, y)); };
+    inside.drawGround = (sim, z, of) => { this.during(this.of('zones', of), () => groundOf.call(r, sim, z, of)); };
     // Sparks, smoke and blood come and go by the hundreds, they are only counted
     inside.stepFx = (dt) => { this.listens = false; try { effects.call(r, dt); } finally { this.listens = true; } };
     this.sim = this.watched();

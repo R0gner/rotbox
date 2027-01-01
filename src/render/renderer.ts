@@ -22,6 +22,7 @@ import { rungOf, tierIn } from '../sim/rung';
 import { FIRE_ZONES, burning, burst, flying, kindle, type Spread } from './fire';
 import { drawBolts, twitch } from './shock';
 import { Places, Turns } from './turns';
+import { Grounds } from './grounds';
 import { Helpers } from './helpers';
 import { kicked } from './kick';
 import { S, buildAtlas, buildCone, type Atlas } from './atlas';
@@ -125,6 +126,7 @@ const POP_SECONDS = 0.18;
 const LABEL_STYLE = new TextStyle({ fontFamily: 'Rowdies, Arial Black, Arial, sans-serif', fontWeight: '700', fontSize: 40, fill: 0xffffff, stroke: { color: 0x000000, width: 6 } });
 /** Color, size, pop and what follows the numbers above zombies: an ordinary hit, a critical one, one from behind, fire */
 const BLOWS = [[0xffffff, 16, 0, ''], [0xffc81e, 34, 0.9, '!'], [0xff5a78, 32, 0.7, '!'], [0xff9a4a, 14, 0, '']] as const;
+interface Shot { wait: number; holds: number }
 /** Upper arm, forearm and hand */
 type Arm = [Sprite, Sprite, Sprite];
 export interface PlayerView {
@@ -146,12 +148,17 @@ export interface PlayerView {
   over: boolean;
   /** How far their guns are thrown back by their shots, 0 to 1, see kick.ts */
   kick: [number, number];
+  /** How long each of them had to wait for its next shot in the last picture, and the seconds it stays back */
+  shot: [Shot, Shot];
   /** How far the arms are stretched out to both sides in a storm of bullets, 0 to 1 */
   spread: number;
-  /** Radians between where they looked and where the storm began, or where it ended and where they look then */
+  /** Radians between where they are shown and where the storm is, or where they look after it: it gets less, by how much per second says winds */
   whirl: number;
-  /** There was a storm in the last picture */
-  storms: boolean;
+  winds: number;
+  /** Where the storm had turned them in the last picture */
+  spun: number;
+  /** Seconds the storm had left in the last picture, 0: there was none */
+  storms: number;
   /** 1 = head down in a ram */
   ram: number;
   /** Seconds a hop had left at its start, 0 = on the ground */
@@ -235,6 +242,7 @@ export class Renderer {
   /** The same for whoever walks around and helps */
   private readonly helperTurns = new Turns();
   readonly helpers = new Helpers();
+  private readonly grounds = new Grounds();
   /** Since when the crates on the field are in the picture, by where they are */
   readonly crates = new Map<string, number>();
   private readonly places = new Places();
@@ -403,7 +411,7 @@ export class Renderer {
     this.views.forEach((v) => { const g = v.ribbon.geometry; v.ribbon.destroy(); g.destroy(true); v.note.destroy(); v.tag?.destroy(); });
     this.views = [];
     this.labels.forEach((l) => l.text.destroy());
-    this.fx = []; this.flashes = []; this.labels = []; this.cracks = []; this.shake = 0; this.stampCount = 0; this.aloft.clear(); this.spreads.clear();
+    this.fx = []; this.flashes = []; this.labels = []; this.cracks = []; this.shake = 0; this.stampCount = 0; this.aloft.clear(); this.spreads.clear(); this.grounds.clear();
     this.cam.init = false;
   }
 
@@ -442,7 +450,7 @@ export class Renderer {
       }
       const v: PlayerView = {
         root, feet, weapon: wp, extra, off, arms, hands: [0, 0, 0, 0], body, head, face: p.face, walk: 0, lastWeapon: '', lastTier: 0, gear: [], note, char: p.char, tag,
-        motion: createMotion(), over: false, grip: { of: null, at: [0, 0, 0, 0], gap: [0, 0, 0, 0], left: 0, takes: CHANGE, flesh: 1 }, kick: [0, 0], spread: 0, whirl: 0, storms: false, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
+        motion: createMotion(), over: false, grip: { of: null, at: [0, 0, 0, 0], gap: [0, 0, 0, 0], left: 0, takes: CHANGE, flesh: 1 }, kick: [0, 0], shot: [{ wait: 0, holds: 0 }, { wait: 0, holds: 0 }], spread: 0, whirl: 0, winds: 0, spun: 0, storms: 0, ram: 0, hop: 0, trail: track, ribbon, hits: 0, marks: [], mode: 0,
       };
       this.layers(v);
       this.views.push(v);
@@ -683,6 +691,8 @@ export class Renderer {
     }
   }
 
+  /** What lies on the ground, as it is shown. of: which one it is, for tools/check/lens.ts */
+  private drawGround(sim: Sim, z: Zone, _of: Zone): void { (LEVEL_ZONES[z.kind] ?? ZONE_LOOKS[z.kind] ?? ((_, zone) => this.drawZone(zone, sim)))(this, z, sim); }
   /** The ground as it burns or bristles */
   private drawZone(z: Zone, sim: Sim): void {
     const A = this.atlas, fade = Math.min(1, z.life * 2);
@@ -988,7 +998,8 @@ export class Renderer {
     // Objects
     // Under whatever stands on it: a barrel or a coin in the middle of a fire has to be seen
     kindle();
-    for (const z of sim.zones) (LEVEL_ZONES[z.kind] ?? ZONE_LOOKS[z.kind] ?? ((_, zone) => this.drawZone(zone, sim)))(this, z, sim);
+    this.grounds.draw(sim.zones, dt, (z, there, first) => { this.dim(there); this.drawGround(sim, z, first); });
+    this.dim(1);
     drawCoins(this, sim, lerp);
     drawBarrels(this, sim);
     drawCrates(this, sim);
@@ -997,10 +1008,11 @@ export class Renderer {
     drawTrophies(this, sim);
     drawClods(this, sim);
     for (const u of sim.units) {
-      const x = lerp(u.px, u.x), y = lerp(u.py, u.y), d = unit(u.kind), left = u.hp / u.max;
+      const d = unit(u.kind), left = u.hp / u.max;
+      let x = lerp(u.px, u.x), y = lerp(u.py, u.y);
+      if ('speed' in d) { this.dim(this.helpers.of(u, x, y)); ({ x, y } = this.helpers); }
       // Walls and their building sites fill their tile, bring their own shadow and show their damage themselves
       if (!d.block && !d.becomes && !d.flat) this.shadows.put(A.shadow, x + 4, y + 6, 0, d.radius / 19);
-      if ('speed' in d) this.dim(this.helpers.of(u, x, y));
       this.drawUnit(sim, u, x, y);
       this.dim(1);
       if ((left < 0.995 && !d.block && !d.becomes && !d.flat) || d.drains) this.damaged.push({ x, y: y - d.radius - 12, left, soul: !!d.drains });
@@ -1061,7 +1073,8 @@ export class Renderer {
   private drawUnit(sim: Sim, u: Unit, x: number, y: number): void {
     // While it is drawn, `face` is where it looks in this picture, see drawPlayers()
     const { face } = u, d = unit(u.kind), look = looksOf(d.source, unitLevel(sim, u, d.source)).units?.[u.kind] ?? UNIT_LOOKS[u.kind];
-    if ('speed' in d) u.face = this.helperTurns.of(u.id, face);
+    // The image of a dash looks at its prey from one step to the next
+    if ('speed' in d || u.kind === 'image') u.face = this.helperTurns.of(u.id, face);
     try { look?.(this, u, x, y, sim); } finally { u.face = face; }
   }
 
@@ -1219,7 +1232,7 @@ export class Renderer {
         const single = FEEDS[gun.feed!].single, push = single ? Math.sin(done * Math.PI) : 0, deep = single ? 1 : Math.min(1, done * 6, (1 - done) * 6);
         q.a = 0.5 + 0.7 * deep; q.x = 10 - 3 * deep - 4 * push; q.y = 6 + 3 * deep; q.twist = 0.22 * deep + 0.12 * push;
       } else {
-        q.a = q.y = q.twist = 0; q.x = 15 - (akimbo(p) ? 0 : 3.5 * kicked(v, 0, p.weaponCd[p.active] > def.cooldown * 0.6, dt));
+        q.a = q.y = q.twist = 0; q.x = 15 - (akimbo(p) ? 0 : 3.5 * kicked(v, 0, p.weaponCd[p.active], def.cooldown * 0.6, dt));
       }
       if (advance(v.motion, w.id, dt, q)) this.land(v, p, w.id, x, y);
       this.dress(v, w.id, sw);
