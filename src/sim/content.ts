@@ -739,7 +739,7 @@ export const ITEMS = {
   battery: { rarity: 2, price: 28, mods: { recharge: 2 } },
   phoenix: { rarity: 3, price: 59, mods: { secondWind: 1 } },
   supply: { rarity: 3, price: 73, mods: { endless: 1 } },
-  // For whoever carries something that burns. Nobody else gets them offered, see burns() in benefit.ts
+  // For whoever carries something that burns. Nobody else gets them offered, see kindles() in benefit.ts
   matches: { rarity: 0, price: 12, mods: { fire: 25 } },
   pitch: { rarity: 1, price: 16, mods: { mire: 15 } },
   bellows: { rarity: 1, price: 17, mods: { leap: 1 } },

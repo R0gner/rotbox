@@ -316,9 +316,9 @@ export type GameEvent =
   /** Adrenaline reaches a friend of the medic who gave it. It has just blocked a killing blow. */
   | { t: 'surge'; player: number; by: number }
   | { t: 'spared'; player: number }
-  /** Lightning jumps from here to there. n: how many jumps came before it */
   /** A spark flies from one that burns to one that catches fire from it */
   | { t: 'catches'; x: number; y: number; tx: number; ty: number }
+  /** Lightning jumps from here to there. n: how many jumps came before it */
   | { t: 'bolt'; x: number; y: number; tx: number; ty: number; n: number }
   /** Somebody picked up a first aid pack */
   | { t: 'healed'; player: number; hp: number }

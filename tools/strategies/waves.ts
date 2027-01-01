@@ -17,9 +17,13 @@
  *   --waves              a line for every wave as well
  *   --json               one line per run, for further calculations
  *   --part 2/8           only every eighth run, beginning with the second
+ *   --skip 100           the first 100 runs of each skill are there already
+ *   --processes 4        so many processes play, and each takes the next run from one list
  *   --from a.jsonl       plays nothing, reports what --json has said with the same options, all parts together
  *   --against b.jsonl    the same runs of another version, which are reported as well, with the difference
+ *   --need               says only how many runs it takes, judged by these two, until the difference is off by no more than --within 0.5 waves
  */
+import { fork } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { Bots, type BotSkill } from '../../src/sim/bot';
 import { BOT_SKILLS, CHARACTERS, DIFFICULTIES, ENEMIES, ITEMS, ZOMBIES, WEAPONS, TRAIN, item, priceScale, type CharacterId, type ItemId, type WeaponId } from '../../src/sim/content';
@@ -30,6 +34,7 @@ import { formsAt } from '../../src/sim/forms';
 import { PLACES, gearAt, learntTier, levelPrice, standing } from '../../src/sim/learning';
 import { formAt, rungOf, tierIn } from '../../src/sim/rung';
 import { Sim, TICK, type Player } from '../../src/sim/sim';
+import { BLIND, defeats, enough, error, mean, strain, type Course } from './compare';
 import { applyChanges, arg, listed, simulation } from './options';
 
 const MAX_WAVE = Number(arg('until', '40'));
@@ -306,8 +311,6 @@ function close(sim: Sim): boolean {
   return false;
 }
 
-const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
-
 const middle = (list: number[]) => [...list].sort((a, b) => a - b)[list.length >> 1] ?? 0;
 
 /** The shop of a wave in one line */
@@ -320,10 +323,9 @@ function counter(all: Till[]): string {
 
 function report(skill: string, runs: Run[]): void {
   const w = runs.map((r) => r.wave).sort((a, b) => a - b), n = w.length, m = mean(w);
-  const error = Math.sqrt(mean(w.map((x) => (x - m) ** 2)) / Math.max(1, n - 1));
   const reach = (wave: number) => `${Math.round((100 * w.filter((x) => x >= wave).length) / n)}%`;
   const killers = [...new Set(runs.map((r) => r.killer))].map((k) => [k, runs.filter((r) => r.killer === k).length] as const).sort((a, b) => b[1] - a[1]);
-  console.log([`team ${runs[0]!.chars.length} ${skill.padEnd(7)}`, `n ${n}`, `mean ${m.toFixed(1)} ±${error.toFixed(1)}`, `median ${w[n >> 1]}`, `p25 ${w[n >> 2]}`, `p75 ${w[Math.floor(n * 0.75)]}`, `max ${w[n - 1]}`,
+  console.log([`team ${runs[0]!.chars.length} ${skill.padEnd(7)}`, `n ${n}`, `mean ${m.toFixed(1)} ±${error(w).toFixed(1)}`, `median ${w[n >> 1]}`, `p25 ${w[n >> 2]}`, `p75 ${w[Math.floor(n * 0.75)]}`, `max ${w[n - 1]}`,
     `reach 5: ${reach(5)}`, `10: ${reach(10)}`, `15: ${reach(15)}`, `20: ${reach(20)}`, `30: ${reach(30)}`, `survive 20: ${reach(21)}`, `stopped after ${MAX_WAVE}: ${runs.filter((r) => r.wave > MAX_WAVE).length} (${reach(MAX_WAVE + 1)})`, `${mean(runs.map((r) => r.minutes)).toFixed(0)} min`, `killed by ${killers.map(([k, c]) => `${k} ${c}`).join(', ')}`].join('  '));
   console.log(`  per character: ${cast.map((c) => [c, runs.filter((r) => r.chars.includes(c)).map((r) => r.wave)] as const).filter(([, x]) => x.length).sort((a, b) => mean(b[1]) - mean(a[1])).map(([c, x]) => `${c} ${around(x).replace('+', '')}`).join(', ')}`);
   const rounds = runs.flatMap((r) => r.rounds.filter((x) => x.wave < r.wave));
@@ -398,31 +400,72 @@ function forms(runs: Run[]): void {
 
 /** a ±b */
 function around(list: number[]): string {
-  const m = mean(list), error = Math.sqrt(mean(list.map((x) => (x - m) ** 2)) / Math.max(1, list.length - 1));
-  return `${m < 0 ? '' : '+'}${m.toFixed(1)} ±${error.toFixed(1)}`;
+  const m = mean(list);
+  return `${m < 0 ? '' : '+'}${m.toFixed(1)} ±${error(list).toFixed(1)}`;
 }
+const course = (r: Run): Course => ({ wave: r.wave, lost: r.rounds.map((x) => x.lost) });
 /** Both have played the same seeds, so every run is compared with its twin */
 function difference(ours: Run[], theirs: Run[]): void {
   const by = ours.map((r, i) => r.wave - theirs[i]!.wave), count = (of: (d: number) => boolean) => by.filter(of).length;
   console.log(`difference  ${around(by)} waves, further in ${count((d) => d > 0)}, less far in ${count((d) => d < 0)}, equally far in ${count((d) => !d)} of ${by.length} runs`);
+  const [here, there] = [ours.map(course), theirs.map(course)], d = defeats(here, there, MAX_WAVE), harder = here.map((r, i) => strain(r, MAX_WAVE) - strain(there[i]!, MAX_WAVE));
+  const sure = (n: number) => `${Math.abs(n).toFixed(1)} errors from none`;
+  console.log(`  defeats x${d.ratio.toFixed(2)} (${d.low.toFixed(2)} to ${d.high.toFixed(2)}), ${sure(d.clear)}; health lost ${(100 * (Math.exp(mean(harder)) - 1)).toFixed(0)}% ±${(100 * error(harder)).toFixed(0)}%, ${sure(mean(harder) / (error(harder) || 1))}`);
+  const stopped = [ours, theirs].map((l) => l.filter((r) => r.wave > MAX_WAVE).length / l.length);
+  if (Math.max(...stopped) > BLIND) console.log(`  CAREFUL: ${stopped.map((s) => `${Math.round(100 * s)}%`).join(' and ')} were stopped after wave ${MAX_WAVE}. The difference in waves is smaller than the real one, go by the defeats.`);
   console.log(`  per character: ${cast.map((c) => [c, by.filter((_, i) => ours[i]!.chars.includes(c))] as const).filter(([, d]) => d.length).map(([c, d]) => `${c} ${around(d)}`).join(', ')}`);
 }
 /** What --json has said, in the order in which it is played here */
 function read(file: string, skill: BotSkill): Run[] {
-  const all = readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Run).filter((r) => r.skill === skill).sort((a, b) => a.seed - b.seed);
-  if (all.length !== runs || all.some((r, i) => r.seed !== first + i * 7919)) throw new Error(`${file} has ${all.length} runs with ${skill} bots that do not fit these options`);
-  return all;
+  const all = new Map(readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Run).filter((r) => r.skill === skill).map((r) => [r.seed, r]));
+  // There may be more of them, from a longer measurement
+  return Array.from({ length: runs }, (_, i) => all.get(first + i * 7919) ?? (() => { throw new Error(`Run ${i + 1} of ${runs} with ${skill} bots is not in ${file}`); })());
 }
 
 applyChanges();
 const extra = arg('with', '').split(',').filter((id): id is ItemId => Object.hasOwn(ITEMS, id)), EVERY = Number(arg('every', '2')), MOST = Number(arg('most', '99'));
 const runs = Number(arg('runs', '48')), first = Number(arg('first', '1000')), team = Number(arg('team', '1'));
 const [part, parts] = arg('part', '1/1').split('/').map(Number) as [number, number], from = arg('from', ''), against = arg('against', '');
-if (!from) await simulation();
-for (const skill of listed('skills', Object.keys(BOT_SKILLS) as BotSkill[])) {
-  // Different neighbours every time around, so that not the same characters always play together
-  const one = (i: number) => play(Array.from({ length: team }, (_, s) => cast[(i + s * (1 + Math.floor(i / cast.length))) % cast.length]!), skill, first + i * 7919);
-  const all = from ? read(from, skill) : Array.from({ length: runs }, (_, i) => i).filter((i) => i % parts === part - 1).map(one);
+const skip = Number(arg('skip', '0')), processes = Number(arg('processes', '1')), skills = listed('skills', Object.keys(BOT_SKILLS) as BotSkill[]);
+
+/** Different neighbours every time around, so that not the same characters always play together. Nothing of it depends on how many runs there are. */
+const one = (skill: BotSkill, i: number) => play(Array.from({ length: team }, (_, s) => cast[(i + s * (1 + Math.floor(i / cast.length))) % cast.length]!), skill, first + i * 7919);
+type Turn = [skill: BotSkill, i: number];
+const turns = (): Turn[] => skills.flatMap((skill) => Array.from({ length: Math.max(0, runs - skip) }, (_, n): Turn => [skill, skip + n])).filter((_, n) => n % parts === part - 1);
+
+/** Gives the next run to whoever is free, until the list is empty. What a run is made of is its seed, so it does not matter who plays it. */
+async function handOut(list: Turn[]): Promise<Run[]> {
+  const left = [...list], done: Run[] = [];
+  await Promise.all(Array.from({ length: Math.min(processes, left.length) }, () => new Promise<void>((over, failed) => {
+    const player = fork(process.argv[1]!, [...process.argv.slice(2), '--worker'], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    player.on('message', (run: Run | 'ready') => {
+      if (run !== 'ready') done.push(run);
+      const next = left.shift();
+      if (next) player.send(next); else player.disconnect();
+    });
+    player.on('error', failed).on('exit', (code, signal) => (code === 0 ? over() : failed(new Error(`A process that plays ended with ${code ?? signal}`))));
+  })));
+  const at = (r: Run) => list.findIndex(([skill, i]) => skill === r.skill && first + i * 7919 === r.seed);
+  return done.sort((a, b) => at(a) - at(b));
+}
+
+if (process.argv.includes('--need')) {
+  const need = skills.map((skill) => { const ours = read(from, skill), theirs = read(against, skill); return enough(ours.map((r, i) => r.wave - theirs[i]!.wave), Number(arg('within', '0.5'))); });
+  console.log(Math.max(...need));
+  process.exit();
+}
+if (process.argv.includes('--worker')) {
+  await simulation();
+  process.on('message', ([skill, i]: Turn) => process.send!(one(skill, i)));
+  // Nobody is there any more who has something to play
+  process.on('disconnect', () => process.exit());
+  process.send!('ready');
+  await new Promise(() => {});
+}
+if (!from && processes < 2) await simulation();
+const played = from ? [] : processes > 1 ? await handOut(turns()) : turns().map(([skill, i]) => one(skill, i));
+for (const skill of skills) {
+  const all = from ? read(from, skill) : played.filter((r) => r.skill === skill);
   if (process.argv.includes('--json')) { for (const r of all) console.log(JSON.stringify(r)); continue; }
   if (!all.length) continue;
   report(skill, all);
