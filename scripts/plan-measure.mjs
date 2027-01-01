@@ -31,6 +31,17 @@ export function share(sides, options) {
   return sides.flatMap(({ sha, key }) => Array.from({ length: each }, (_, i) => ({ sha, key, first: i * PROCESSES + 1, of: each * PROCESSES })));
 }
 
+/** Minutes after which GitHub stops a machine, `timeout-minutes` in measure.yml */
+export const LIMIT = 120;
+/** Minutes that a machine needs for one run of a single computer player, the slowest there was on 2027-01-01. Four of them took eight times as long. */
+const TAKES = { easy: 0.01, normal: 0.04, hard: 0.115 };
+/** How many minutes the slowest machine will need, so that nobody waits for what GitHub stops in the end. sides: 2 to compare */
+export function minutes(options, sides) {
+  const value = (name) => played(options).find(([n]) => n === name)?.[1], skills = value('--skills')?.split(',') ?? Object.keys(TAKES);
+  const machines = share(Array.from({ length: sides }, (_, i) => ({ sha: `${i}`, key: `${i}` })), options).length / sides;
+  return Math.ceil(((Number(value('--runs') ?? 48) / machines) * skills.reduce((n, s) => n + (TAKES[s] ?? 0), 0)) * Number(value('--team') ?? 1) ** 1.5);
+}
+
 /** What a run of waves.ts is made of. The simulation imports nothing from outside of its folder, tests/unit/measure.test.ts looks. */
 const PATHS = ['src/sim', 'tools/strategies', 'package-lock.json'];
 if (import.meta.main ?? process.argv[1] === import.meta.filename) {

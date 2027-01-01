@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain script, node runs it as it is
 import { short, tail } from '../../scripts/github.mjs';
 // @ts-expect-error a plain script, node runs it as it is
-import { PROCESSES, fits, key, share } from '../../scripts/plan-measure.mjs';
+import { LIMIT, PROCESSES, fits, key, minutes, share } from '../../scripts/plan-measure.mjs';
 
 const ROOT = join(import.meta.dirname, '../..');
 interface Job { sha: string; key: string; first: number; of: number }
@@ -39,6 +39,16 @@ describe('Measuring on GitHub', () => {
       }
     }
     expect(share([], '--runs 100')).toEqual([]);
+  });
+
+  it('say before they start whether GitHub would stop them', () => {
+    // All three have been played on 2027-01-01: the first one was stopped after two hours, the others took 89 and 27 minutes
+    expect(minutes('--runs 560 --team 4 --skills normal,hard', 2)).toBeGreaterThan(LIMIT);
+    for (const [options, took] of [['--runs 400 --team 4 --skills hard', 89], ['--runs 800 --chars livewire', 27]] as const) {
+      expect(minutes(options, 2)).toBeGreaterThanOrEqual(took);
+      expect(minutes(options, 2)).toBeLessThan(LIMIT);
+    }
+    expect(minutes('--runs 560 --team 4 --skills normal', 2)).toBeLessThan(LIMIT);
   });
 });
 

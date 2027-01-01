@@ -11,7 +11,7 @@
  *   --field new          a new field after every wave, or the same one for the run (without it)
  *   --set LATE.hp=0.02   try out other numbers from content.ts without changing the file
  *   --with bell          the first player of every run is offered this item in every second shop on top (--every 2) and buys it when
- *                        there is enough money, at most --most 99 times. For items with a catch, which computer players leave alone.
+ *                        there is enough money, at most --most 99 times. Several of them, matches,pitch, take turns. For items with a catch, which computer players leave alone.
  *   --until 30           runs end when this wave is survived, 40 otherwise
  *   --waves              a line for every wave as well
  *   --json               one line per run, for further calculations
@@ -212,7 +212,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
       now.gathered = sim.players.reduce((n, p) => n + p.last.gathered / p.stats.maxHp, 0) / chars.length;
       now.coins = sim.players.reduce((n, p) => n + p.last.coins, 0) / chars.length;
       now.medkit = sim.medkitPrice(sim.players[0]!);
-      if (extra && sim.wave % EVERY === 1 % EVERY && bought < MOST && buyExtra(sim, extra)) bought++;
+      if (extra.length && sim.wave % EVERY === 1 % EVERY && bought < MOST && buyExtra(sim, extra[bought % extra.length]!)) bought++;
       now.shop = sim.players.map((p) => till(sim, p));
       book();
       bots.shop(sim);
@@ -386,7 +386,7 @@ function read(file: string, skill: BotSkill): Run[] {
 }
 
 applyChanges();
-const extra = Object.hasOwn(ITEMS, arg('with', '')) ? (arg('with', '') as ItemId) : null, EVERY = Number(arg('every', '2')), MOST = Number(arg('most', '99'));
+const extra = arg('with', '').split(',').filter((id): id is ItemId => Object.hasOwn(ITEMS, id)), EVERY = Number(arg('every', '2')), MOST = Number(arg('most', '99'));
 const runs = Number(arg('runs', '48')), first = Number(arg('first', '1000')), team = Number(arg('team', '1'));
 const [part, parts] = arg('part', '1/1').split('/').map(Number) as [number, number], from = arg('from', ''), against = arg('against', '');
 if (!from) await simulation();
