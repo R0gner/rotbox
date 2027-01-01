@@ -64,5 +64,8 @@
   "raise": [{"crowd":4.8,"single":0,"lost":433.1},{"crowd":17.1,"single":0,"lost":414.2},{"crowd":32.5,"single":0,"lost":416},{"crowd":78.1,"single":0,"lost":365.1},{"crowd":235.3,"single":0,"lost":129.4}],
   "sic": [{"crowd":8.6,"single":9.9,"lost":485.9},{"crowd":15.1,"single":22.8,"lost":393.1},{"crowd":25.5,"single":51.2,"lost":413.9},{"crowd":35.7,"single":97.6,"lost":406.5},{"crowd":41.8,"single":174.1,"lost":446.1}],
   "springplate": [{"crowd":13,"single":1.2,"lost":533.1},{"crowd":32.9,"single":1.5,"lost":467.4},{"crowd":53.7,"single":1.7,"lost":476.9},{"crowd":59.3,"single":1.8,"lost":503.4},{"crowd":117.9,"single":2.9,"lost":448.8}],
-  "bullettime": [{"crowd":2.3,"single":1.2,"lost":399.8},{"crowd":3.4,"single":1.4,"lost":370.7},{"crowd":3.5,"single":1.2,"lost":336.5},{"crowd":6.5,"single":0.7,"lost":286.2},{"crowd":9.7,"single":1.2,"lost":274}]
+  "bullettime": [{"crowd":2.3,"single":1.2,"lost":399.8},{"crowd":3.4,"single":1.4,"lost":370.7},{"crowd":3.5,"single":1.2,"lost":336.5},{"crowd":6.5,"single":0.7,"lost":286.2},{"crowd":9.7,"single":1.2,"lost":274}],
+  "monowire": [{"crowd":302.7,"single":10.5,"lost":758.4},{"crowd":407.1,"single":15.6,"lost":694.2},{"crowd":496.2,"single":19.3,"lost":651.6},{"crowd":664.4,"single":59.9,"lost":542.5}],
+  "twinwire": [{"crowd":654.7,"single":23,"lost":812.1},{"crowd":781.7,"single":25.7,"lost":747.1},{"crowd":830.5,"single":29.4,"lost":616.2},{"crowd":961.3,"single":35.1,"lost":533}],
+  "longwire": [{"crowd":736.1,"single":85.7,"lost":594.6},{"crowd":881.4,"single":110.1,"lost":639.6},{"crowd":822.6,"single":146.3,"lost":526},{"crowd":1109,"single":161.5,"lost":559.8}]
 }

@@ -97,6 +97,20 @@ describe('Computer players', () => {
     expect(buys('builder', 'hammer', 1, 'smg')).toBe(true);
   });
 
+  it('take a wire instead of a blade, but keep what they can throw', () => {
+    const buys = (char: CharacterId, second: WeaponId) => {
+      const s = new Sim(1, 1, { characters: [char] }), p = s.players[0]!;
+      p.cpu = 'normal';
+      p.weapons[1] = { id: second, tier: 1 };
+      s.openShop();
+      p.money = 100;
+      p.offers = [{ kind: 'weapon', id: 'twinwire', tier: 1, rarity: 1, price: 30, sold: false }];
+      new Bots(1).shop(s);
+      return p.weapons[1].id === 'twinwire';
+    };
+    expect([buys('survivor', 'bat'), buys('acrobat', 'machete'), buys('ninja', 'kunai')]).toEqual([true, true, false]);
+  });
+
   it('as an Acrobat keep their speed instead of buying a heavy gun, others take it', () => {
     const buys = (char: CharacterId, id: WeaponId) => {
       const s = new Sim(3, 1, { characters: [char] }), p = s.players[0]!;

@@ -303,7 +303,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       },
       {
         purpose: 'many', preview: { who: 'row', far: 110 }, facts: { often: 'kill', lasts: CAMP.lasts, radius: ZONES.campfire.radius, burns: [ZONES.campfire.damage, BURN.longwire!.seconds] }, duel: { often: null, lasts: null, radius: null, burns: null, hit: CAMP.duel },
-        stats: { range: 315 }, power: 1.6, reaped: campfire, shape(s) { stretched(s); harder(CAMP.duel)(s); },
+        stats: { range: 315 }, power: 1.7, reaped: campfire, shape(s) { stretched(s); harder(CAMP.duel)(s); },
       },
       {
         purpose: 'reach', preview: { who: 'row', far: 110, after: 3 }, facts: { often: BEAM.every, lasts: BEAM.lasts, extra: [Math.round(BEAM.lasts / BEAM.gap), BEAM.damage] }, duel: { extra: [Math.round(BEAM.lasts / BEAM.gap), BEAM.damage * BEAM.duel] },
