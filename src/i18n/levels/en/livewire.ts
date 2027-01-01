@@ -11,7 +11,7 @@ export const livewire: LevelTexts = {
   pylon: [
     {},
     { name: 'Afterglow', line: 'You stay fast for a second after the ring.', what: 'Whoever leaves a ring goes on attacking and reloading faster for a second.' },
-    { name: 'Tripwire', line: 'A hot wire joins poles that are close.', what: 'Where the rings of two of your poles touch, a hot wire runs between them: Whoever walks through it catches fire.' },
+    { name: 'Electric Fence', line: 'A hot wire joins poles that are close.', what: 'Where the rings of two of your poles touch, a hot wire runs between them: Whoever walks through it catches fire.' },
     { name: 'Half a Dozen', line: 'One more pole may stand.', what: 'Six poles may stand at once, and their rings make everybody a bit faster.', arena: 'Four poles may stand at once, and their rings make you a bit faster.' },
     { name: 'Timber', line: 'A pole that falls cracks its wire all around.', what: 'When a pole falls, its wire lashes around once: It hurts, throws back and lights everybody close by. That goes for the oldest one as well, when you put up one too many.', sounds: { form2: 'a pole falls' } },
   ],

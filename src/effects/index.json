@@ -169,7 +169,7 @@
 "ability/used-grenade-3": {"print":"02b886652a7338","file":"cbad0668b0d5","always":false,"takes":[[18680,-19.52,0.6987],[18488,-19.63,0.6894],[18356,-21.82,0.6882]]},
 "ability/used-leap-2": {"print":"1915b565b4ecec","file":"9a0004531f54","always":false,"takes":[[23541,-13.2,0.7036],[23528,-13.76,0.7],[23530,-13.51,0.7019]]},
 "ability/used-leap-5": {"print":"1b7a3cc8449b84","file":"dad8b1d4d402","always":false,"takes":[[32671,-14.42,0.7081],[32538,-13.99,0.6916]]},
-"ability/used-pylon-2": {"print":"0f04ee37fb126f","file":"89cafca2d7bb","always":false,"takes":[[38490,-14.66,0.6982],[38490,-14.61,0.7028],[38490,-14.61,0.7025]]},
+"ability/used-pylon-2": {"print":"09a1a02bd2f715","file":"291eb9862a08","always":false,"takes":[[31237,-14.66,0.6982],[31237,-14.7,0.6955],[31237,-14.61,0.702]]},
 "ability/used-pylon-3": {"print":"0f0782e4a8b6a5","file":"5fa9f65033fc","always":false,"takes":[[30155,-14.66,0.6982],[29704,-14.71,0.6949],[28864,-14.7,0.6951]]},
 "ability/used-pylon-4": {"print":"0fc3c267e22d2e","file":"b95bc7aa8ce9","always":false,"takes":[[22311,-14.66,0.6982],[22704,-14.66,0.6988],[22082,-14.63,0.7004]]},
 "ability/used-raise-2": {"print":"1c68579c10c6ab","file":"c8aeade50130","always":false,"takes":[[51418,-14.06,0.6973],[51416,-14.2,0.7001]]},

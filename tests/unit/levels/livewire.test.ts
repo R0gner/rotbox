@@ -81,7 +81,7 @@ describe('Pole', () => {
       expect(n * TICK).toBeCloseTo(stays, 1);
     }
   });
-  it('III, Tripwire: joins those whose rings touch, and lights whoever walks through', () => {
+  it('III, Electric Fence: joins those whose rings touch, and lights whoever walks through', () => {
     const s = wired(3, [[1100, 500], [1100 + SPAN - 10, 500], [1100, 500 + SPAN + 10]], 'pylon'), on = s.dummy(1250, 500), off = s.dummy(1100, 680);
     expect(joined(s.sim)).toHaveLength(1);
     s.go(10);

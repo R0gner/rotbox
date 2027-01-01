@@ -128,7 +128,7 @@ def afterglow():
 
 
 @icon('ability-pylon-3')
-def tripwire():
+def fence():
     k = Icon('ability-pylon-3')
     pole(k, -48, 0, 1., -4, 'gold', 'orange')
     pole(k, 48, 0, 1., 4, 'gold', 'orange')

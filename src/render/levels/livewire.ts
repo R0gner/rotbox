@@ -1,4 +1,4 @@
-/** Swing: Hot Line, Grand Exit, Wrecking Ball, Ring of Fire. Pole: Afterglow, Tripwire, Half a Dozen, Timber. The rules are in src/sim/levels/livewire.ts. */
+/** Swing: Hot Line, Grand Exit, Wrecking Ball, Ring of Fire. Pole: Afterglow, Electric Fence, Half a Dozen, Timber. The rules are in src/sim/levels/livewire.ts. */
 import { RING } from '../../sim/content';
 import { SLING } from '../../sim/kits/livewire';
 import { EXIT, LINGER, TIMBER } from '../../sim/levels/livewire';
@@ -71,7 +71,7 @@ export const livewire: LevelLooks = {
   textures: {
     // Afterglow: three bands that are lit
     pole2: [30, 52, (g) => poleArt(g, '#45e0f2', '#eaffff', (c) => { rr(c, -4.6, 9, 9.2, 3, 1.2, '#45e0f2'); })],
-    // Tripwire: a drum with hot wire
+    // Electric Fence: a drum with hot wire
     pole3: [34, 52, (g) => poleArt(g, '#39414f', '#ffb060', (c) => { rr(c, -9, -12, 18, 11, 3, '#2b3140'); for (const x of [-6, -1.6, 2.8]) rr(c, x, -11, 3, 9, 1, '#ff8a2a', '', 0); })],
     // Half a Dozen: slim and light, with two arms
     pole4: [40, 54, (g) => poleArt(g, '#c9d2de', '#eaffff', (c) => { for (const s of [-1, 1]) { rr(c, s > 0 ? 3 : -15, -11, 12, 4, 1.6, '#c9d2de'); circle(c, s * 14, -9, 3.2, '#ff8a2a', 1); } })],
@@ -109,7 +109,7 @@ export const livewire: LevelLooks = {
     ],
     pylon: [
       {},
-      { units: { pylon: pole('pole2', SIGNAL) }, frame: lingering, sounds: { used: planted(660, (s) => { s.tone('sine', 660, 655, 0.9, 0.12, 0.2, { attack: 0.1, fm: [2, 0.3] }); }) } },
+      { units: { pylon: pole('pole2', SIGNAL) }, frame: lingering, sounds: { used: planted(660, (s) => { s.tone('sine', 660, 655, 0.66, 0.12, 0.2, { attack: 0.1, fm: [2, 0.3] }); }) } },
       {
         units: { pylon: pole('pole3', SIGNAL, true) },
         sounds: { used: effect('special', 0.8, (s) => { s.driven(2.2, 0.8, (d) => d.thump(190, 60, 0.18, 1)); s.knock([330, 890, 1730], 0.12, 0.5, 0.01); s.driven(2, 0.3, (d) => d.tone('sawtooth', 120, 240, 0.5, 0.3, 0.1, { attack: 0.06 })); s.grains(10, 0.5, 0.16, 2000, 5200, 0.14); }, { room: 'near', trim: -2 }) },

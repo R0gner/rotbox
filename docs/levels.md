@@ -915,7 +915,7 @@ It learns by the seconds of swinging with somebody within 150, not by being used
 |---|---|---|---|---|
 | I | | A ring, 120 to 180 around the pole, in which everybody on this side attacks and reloads a quarter faster. Rings do not add up | a broken line that turns slowly, pale while nobody is near | |
 | II | **Afterglow** | It stays for 1 s after leaving the ring | a rim around them that runs out | |
-| III | **Tripwire** | A hot wire joins two own poles that are no more than 360 apart, so their rings touch | the wire | it hums when it is put up |
+| III | **Electric Fence** | A hot wire joins two own poles that are no more than 360 apart, so their rings touch | the wire | it hums when it is put up |
 | IV | **Half a Dozen** | A sixth pole | two arms | |
 | V | **Timber** | A pole that falls cracks its wire 175 around it, the oldest one as well when there is one too many | a coil at the top, then a ring of sparks | a crack |
 

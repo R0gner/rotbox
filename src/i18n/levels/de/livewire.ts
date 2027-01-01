@@ -11,7 +11,7 @@ export const livewire: LevelTexts = {
   pylon: [
     {},
     { name: 'Nachglühen', line: 'Nach dem Ring bleibst du kurz schnell.', what: 'Wer einen Ring verlässt, greift noch eine Sekunde lang schneller an und lädt schneller.' },
-    { name: 'Stolperdraht', line: 'Ein heißer Draht verbindet nahe Masten.', what: 'Wo sich die Ringe zweier deiner Masten berühren, läuft ein heißer Draht dazwischen: Wer hindurchgeht, fängt Feuer.' },
+    { name: 'Elektrozaun', line: 'Ein heißer Draht verbindet nahe Masten.', what: 'Wo sich die Ringe zweier deiner Masten berühren, läuft ein heißer Draht dazwischen: Wer hindurchgeht, fängt Feuer.' },
     { name: 'Halbes Dutzend', line: 'Ein Mast mehr darf stehen.', what: 'Sechs Masten dürfen zugleich stehen, und ihre Ringe machen alle etwas schneller.', arena: 'Vier Masten dürfen zugleich stehen, und ihre Ringe machen dich etwas schneller.' },
     { name: 'Baum fällt', line: 'Ein fallender Mast lässt den Draht knallen.', what: 'Fällt ein Mast, schlägt sein Draht um sich, verletzt alle in der Nähe, stößt sie weg und zündet sie an. Auch beim ältesten, wenn du einen zu viel aufstellst.', sounds: { form2: 'ein Mast fällt' } },
   ],

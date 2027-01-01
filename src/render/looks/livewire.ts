@@ -150,7 +150,7 @@ export const livewire: Look = {
   },
 };
 
-/** Tripwire: every pair of joined poles once, from the one that comes first */
+/** Electric Fence: every pair of joined poles once, from the one that comes first */
 export function drawJoints(r: Renderer, u: Unit, sim: Sim): void {
   for (const [a, b] of joined(sim)) if (a === u) drawWire(r, a.x, a.y - 20, b.x, b.y - 20, true, Math.sin(r.time * 30 + u.id), 0.75);
 }

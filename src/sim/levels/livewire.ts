@@ -1,4 +1,4 @@
-/** Swing: Hot Line, Grand Exit, Wrecking Ball, Ring of Fire. Pole: Afterglow, Tripwire, Half a Dozen, Timber. How both work is in src/sim/kits/livewire.ts. See docs/levels.md. */
+/** Swing: Hot Line, Grand Exit, Wrecking Ball, Ring of Fire. Pole: Afterglow, Electric Fence, Half a Dozen, Timber. How both work is in src/sim/kits/livewire.ts. See docs/levels.md. */
 import { BURN, RING, ROUND, abilityPower, gearScale, isBoss, type AbilityId, type WeaponId } from '../content';
 import { heat, ignite } from '../burn';
 import { foes, scald } from '../duel';
@@ -11,7 +11,7 @@ import type { AbilityLevels } from './types';
 
 /** Seconds the ring stays on somebody */
 export const LINGER = 1;
-/** Hot Line and Tripwire: half of how wide the wire is, and ticks between two looks at who touches it */
+/** Hot Line and Electric Fence: half of how wide the wire is, and ticks between two looks at who touches it */
 const HOT = { half: 8, every: 4 };
 /** The crack at the end of a swing */
 export const EXIT = { r: 120, damage: 24, knock: 260 };
@@ -67,7 +67,7 @@ export function joined(sim: Sim): [Unit, Unit][] {
 function stands(sim: Sim, u: Unit): void {
   sim.forNear(u.x, u.y, 12, (z) => { if (isBoss(sim.ztype[z]!)) hurtUnit(sim, u, u.max); });
 }
-function tripwire(sim: Sim, u: Unit): void {
+function fence(sim: Sim, u: Unit): void {
   stands(sim, u);
   if (sim.tick % HOT.every) return;
   const p = sim.players[u.owner]!;
@@ -103,7 +103,7 @@ export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {
     levels: [
       { act: stands },
       { lingers: LINGER },
-      { act: tripwire },
+      { act: fence },
       { stands: RING.poles + 1 },
       {
         falls(sim, u) {
