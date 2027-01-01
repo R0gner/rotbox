@@ -16,29 +16,28 @@ function wired(tier: number, poles: [number, number][] = [[1200, 700]], of: 'swi
   sim.arrivals = [];
   const masts = poles.map(([x, y]) => { const u = addUnit(sim, p, 'pylon', x, y, 1)!; u.state = of === 'pylon' ? tier : 1; return u; });
   const go = (ticks: number, hands: Partial<PlayerInput> = {}) => { for (let n = 0; n < ticks; n++) { sim.events = []; sim.step([{ mx: 0, my: 1, ax: 1, ay: 0, buttons: 0, ...hands }]); s.events.push(...sim.events); } };
-  const until = (sling: number) => { for (let n = 0; p.sling !== sling && n < 400; n++) go(1); };
-  const fly = () => { go(1, { buttons: BTN_ABILITY1 }); until(SLING.round); };
+  const HOLD = { buttons: BTN_ABILITY1 }, until = (sling: number, hands = {}) => { for (let n = 0; p.sling !== sling && n < 400; n++) go(1, hands); };
+  const fly = () => { go(1, HOLD); until(SLING.round, HOLD); }, swing = (ticks: number) => go(ticks, HOLD);
   const at = (id: number) => Array.from(sim.zid.subarray(0, sim.zn)).indexOf(id);
   go(2, { my: 0 });
-  return { ...s, masts, go, until, fly, at };
+  return { ...s, masts, go, until, fly, swing, at };
 }
 
 describe('Swing', () => {
   it('II, Hot Line: whoever the wire sweeps over burns, whoever it does not reach does not', () => {
     for (const tier of [1, 2]) {
       const s = wired(tier), close = s.dummy(1200, 610), far = s.dummy(1200, 440);
-      s.fly(); s.go(140);
+      s.fly(); s.swing(140);
       expect(s.sim.zburn[s.at(close)]! > 0).toBe(tier > 1);
       expect(s.sim.zburn[s.at(far)]).toBe(0);
     }
   });
   it('III, Grand Exit: further, and a crack at the end', () => {
-    const off = (tier: number) => { const s = wired(tier); s.fly(); s.go(20); const { x, y } = s.p; s.go(1, { buttons: BTN_ABILITY1 }); s.until(SLING.none); return { far: Math.hypot(s.p.x - x, s.p.y - y), cracks: s.forms(LIVE.crack).length, s }; };
+    const off = (tier: number) => { const s = wired(tier); s.fly(); s.swing(20); const { x, y } = s.p; s.until(SLING.none); return { far: Math.hypot(s.p.x - x, s.p.y - y), cracks: s.forms(LIVE.crack).length, s }; };
     const low = off(2), high = off(3);
     expect(high.far).toBeGreaterThan(low.far * 1.5);
     expect([low.cracks, high.cracks]).toEqual([0, 1]);
-    const s = wired(3); s.fly(); s.go(20); s.go(1, { buttons: BTN_ABILITY1 });
-    s.go(5);
+    const s = wired(3); s.fly(); s.swing(20); s.go(6);
     const id = s.dummy(s.p.x + Math.cos(s.p.dashA) * 170, s.p.y + Math.sin(s.p.dashA) * 170), { length } = s.forms(LIVE.crack);
     s.until(SLING.none); s.go(2);
     expect(s.forms(LIVE.crack).length).toBe(length + 1);
@@ -50,20 +49,20 @@ describe('Swing', () => {
     s.sim.zstun[s.at(id)] = 0; s.sim.zspd[s.at(id)] = 0;
     s.sim.units[0]!.hp = s.sim.units[0]!.max = 1e6;
     s.fly();
-    for (let n = 0; n < 130; n++) s.go(1);
+    s.swing(130);
     expect(s.forms(LIVE.ball).length).toBe(1);
     expect(s.sim.zfly[s.at(boss)]).toBe(0);
     expect(BALL.stun).toBeLessThan(1);
   });
   it('V, Ring of Fire: only after a whole round', () => {
     const s = wired(5);
-    s.fly(); s.go(Math.round(ROUND / TICK) - 10);
+    s.fly(); s.swing(Math.round(ROUND / TICK) - 10);
     expect(s.sim.zones).toHaveLength(0);
-    s.go(20);
+    s.swing(20);
     expect(s.sim.zones.map((z) => z.kind)).toEqual(['blaze']);
     const on = s.dummy(1200 - RING.radius, 700), middle = s.dummy(1200, 700 + 50);
     s.sim.zburn[s.at(middle)] = 0;
-    s.go(1, { buttons: BTN_ABILITY1 }); s.go(20);
+    s.go(21);
     expect(s.sim.zburn[s.at(on)]).toBeGreaterThan(0);
     s.go(200);
     expect(s.sim.zones).toHaveLength(0);
@@ -111,7 +110,7 @@ it('whoever only swings and never attacks is not safe forever', () => {
     if (sim.zn < 60) { const a = sim.rng.range(0, 6.28); sim.spawnZombie(sim.rng.next() < 0.3 ? 1 : 0, p.x + Math.cos(a) * 500, p.y + Math.sin(a) * 500, 0); }
     const u = sim.units.filter((o) => o.kind === 'pylon' && Math.hypot(o.x - p.hubX, o.y - p.hubY) > 1)[Math.floor(n / 60) % 3], a = u ? Math.atan2(u.y - p.y, u.x - p.x) : 0;
     sim.events = [];
-    sim.step([{ mx: Math.cos(a), my: Math.sin(a), ax: Math.cos(a), ay: Math.sin(a), buttons: (n % 40 === 0 ? BTN_ABILITY1 : 0) | (n % 50 === 7 ? BTN_ABILITY2 : 0) }]);
+    sim.step([{ mx: Math.cos(a), my: Math.sin(a), ax: Math.cos(a), ay: Math.sin(a), buttons: (n % 40 < 36 ? BTN_ABILITY1 : 0) | (n % 50 === 7 ? BTN_ABILITY2 : 0) }]);
   }
   expect(p.alive, `after ${(n * TICK).toFixed(0)} s`).toBe(false);
 });
