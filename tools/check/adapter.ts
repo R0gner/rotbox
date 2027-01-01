@@ -34,6 +34,8 @@ interface Setup {
   characters: CharacterId[]; skill: BotSkill; mode: Mode;
   /** The first one. Later ones begin in the shop, with about as much money as somebody has by then, and with abilities that can have every level. */
   wave: number;
+  /** Instead of that much, for a moment that needs something dear */
+  money?: number;
   /** So many steps are over when it begins. Nobody looks at them, that is much quicker. */
   skip: number;
 }
@@ -63,14 +65,14 @@ function behind(seed: number): Game {
   return { sim, goes: () => stepDemo(sim, show), minds: () => ({}), own: null, aims: () => null, shops: false };
 }
 
-function match(seed: number, { characters, skill, mode, wave }: Setup): Game {
+function match(seed: number, { characters, skill, mode, wave, money }: Setup): Game {
   // The first one is somebody at this screen, the others are computer players of the rules
   const sim = new Sim(seed, characters.length, { characters, mode }), bots = new Bots(seed), first = createBot(0, skill, seed);
   for (const p of sim.players.slice(1)) p.cpu = skill;
   if (mode === 'waves' && wave > 1) {
     sim.wave = wave - 1;
     // Abilities have the experience for every level, so that the money goes where it went when the games were chosen for what happens in them
-    for (const p of sim.players) { p.money = 260 * wave; for (const a of p.abilities) a.xp = LEARN.abilities.at(-1)!; }
+    for (const p of sim.players) { p.money = money ?? 260 * wave; for (const a of p.abilities) a.xp = LEARN.abilities.at(-1)!; }
     sim.openShop();
   }
   let open = 0;
