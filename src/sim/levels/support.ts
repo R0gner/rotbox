@@ -693,6 +693,7 @@ function arrives(sim: Sim, d: { tier: number; by: number; z: number; dmg: number
 }
 /** On its way to whoever needs it most */
 function walk(sim: Sim, z: Zone, tier: number): void {
+  z.px = z.x; z.py = z.y;
   const p = sim.players[z.owner]!, to = sim.players.filter((o) => o.alive && o.team === p.team && o.hp < o.stats.maxHp * LEGS.below && near(o, z) < LEGS.far).sort((a, b) => a.hp / a.stats.maxHp - b.hp / b.stats.maxHp)[0];
   if (!to) return;
   const d = near(to, z) || 1, step = Math.min(d, LEGS.speed * TICK);

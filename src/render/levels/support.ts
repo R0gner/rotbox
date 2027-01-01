@@ -108,7 +108,9 @@ const steel = effect('strike', 0.35, (s) => { s.knock([310, 720, 1500], 0.07, 0.
 
 // ── First aid pack ───────────────────────────────────────────────
 
-function pack(r: Renderer, z: Zone, sim: Sim): void {
+function pack(r: Renderer, at: Zone, sim: Sim): void {
+  // Between its last two steps, like everything that walks
+  const { px = at.x, py = at.y } = at, z = { ...at, x: px + (at.x - px) * r.part, y: py + (at.y - py) * r.part };
   if (levelIn(sim.players[z.owner], 'medpack') > 3) {
     const step = Math.sin(r.time * 17), walks = sim.players.some((o) => o.alive && o.team === sim.players[z.owner]!.team && o.hp < o.stats.maxHp * PACK.full);
     for (const s of [-1, 1]) r.things.put(r.atlas.extra.packBoot!, z.x + s * 7, z.y + 13 + (walks ? s * step * 3 : 0), 0, 1.1);

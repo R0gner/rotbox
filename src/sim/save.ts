@@ -296,7 +296,7 @@ function read(data: unknown, skipArrays: boolean): Sim {
   sim.units = list(shape<Unit>({ ...pos, px: pos.x, py: pos.y, id: int(1), kind: unitKind, owner, face: num, hp: num, max: num, life: num, cd: num, power: num, state: maybe(num), aim: maybe(num), mended: maybe(num) }), 0, LONGEST.units)(o.units ?? []);
   sim.clods = list(shape<Clod>({ ...pos, fx: pos.x, fy: pos.y, t: num, damage: num }), 0, LONGEST.clods)(o.clods ?? []);
   sim.trails = list(shape<Trail>({ a: num, w: num }), 0, LONGEST.trails)(o.trails ?? []);
-  sim.zones = list(shape<Zone>({ ...flying, kind: zoneKind, owner, r: radius, life: num, power: num, n: maybe(int(0, 255)) }), 0, LONGEST.zones)(o.zones ?? []);
+  sim.zones = list(shape<Zone>({ ...flying, kind: zoneKind, owner, r: radius, life: num, power: num, n: maybe(int(0, 255)), px: maybe(flying.x), py: maybe(flying.y) }), 0, LONGEST.zones)(o.zones ?? []);
   sim.due = list(shape<Due>({ t: num, of: oneOf(SOURCES), tier: int(1, 31), kind: int(0, 255), by: owner, z: int(-saved.length), ...flying, dmg: num, n: range(-255, 255) }), 0, LONGEST.due)(o.due ?? []);
   sim.corpses = list(shape<Corpse>({ ...pos, type: int(0, ZOMBIES.length - 1), age: num }), 0, LONGEST.corpses)(o.corpses ?? []);
   // Older saves only know the red ones, and no loot runner
