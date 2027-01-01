@@ -6,7 +6,7 @@ import { UNITS, ZOMBIES, hopping, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER,
 import { THEME_IDS, buildField, themeAt } from '../../src/sim/fields';
 import { inspect, isGood, narrow } from '../../src/sim/fields/check';
 import { startOf } from '../../src/sim/fields/move';
-import { COLS, GameMap, LOW, ROWS, TALL, TILE } from '../../src/sim/map';
+import { COLS, GameMap, LOW, MOST_TIPS, ROWS, TALL, TILE } from '../../src/sim/map';
 import { loadSim, saveSim } from '../../src/sim/save';
 import { BTN_ABILITY1, PLAYER_RADIUS, Sim, abilityStock, type GameSetup, type Player } from '../../src/sim/sim';
 import { addUnit, addZone } from '../../src/sim/units';
@@ -31,6 +31,7 @@ describe.each(THEME_IDS)('The theme %s', (theme) => {
       if (theme !== 'yard') expect(narrow(site.solid), `seed ${seed}`).toBe(0);
       // Whoever climbs out of the ground stands in the open
       for (const { x, y } of site.exits) expect(site.solid[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)], `seed ${seed}`).toBe(0);
+      expect(site.props.filter((t) => t.tips).length, `seed ${seed}`).toBeLessThanOrEqual(MOST_TIPS);
       // Out of tries it would be empty
       expect(site.props.length, `seed ${seed}`).toBeGreaterThan(5);
       const taken = new Uint8Array(COLS * ROWS);
@@ -59,6 +60,7 @@ it('the field of a seed is the one it has always been', () => {
     [
       "yard 26 1852399638 2087055877 9641",
       "graveyard 99 -1132142614 1147975134 47317191",
+      "supermarket 30 734212303 768236928 9641",
     ]
   `);
 });
@@ -191,6 +193,54 @@ describe('One theme after the other', () => {
     }
     expect(out / all).toBeGreaterThan(0.1);
     expect(out / all).toBeLessThan(0.6);
+  });
+});
+
+describe('A shelf', () => {
+  const store = (setup: GameSetup = {}): Sim => { const s = new Sim(3, 1, { theme: 'supermarket', fields: 'same', ...setup }); s.toSpawn = 0; s.barrels = []; s.arrivals = []; return s; };
+  /** The first one that stands along the aisles, and places on both sides of it */
+  function beside(s: Sim) {
+    const n = s.map.tips.findIndex((t) => t.w > t.h), t = s.map.tips[n]!, x = (t.c + t.w / 2) * TILE;
+    return { n, x, above: t.r * TILE - 40, below: (t.r + t.h) * TILE + 40, over: () => s.map.lineOfSight(x, t.r * TILE - 40, x, (t.r + t.h) * TILE + 40), through: () => s.map.way(x, t.r * TILE - 40, x, (t.r + t.h) * TILE + 40) };
+  }
+  it('falls away from an explosion, buries the zombies there, and from then on one shoots over it', () => {
+    const s = store(), at = beside(s), p = s.players[0]!, hp = p.hp;
+    Object.assign(p, { x: at.x, y: at.below });
+    s.spawnZombie(0, at.x + 90, at.below, 0); s.spawnZombie(0, at.x + 90, at.below + 120, 0);
+    expect([at.over(), at.through(), s.map.low]).toEqual([false, false, s.map.props.some((t) => t.low)]);
+    s.events = [];
+    // Something small does nothing, and neither does something far away
+    s.explode(at.x, at.above, 60, 1, 0, false, 0); s.explode(at.x, at.above - 60, 130, 1, 0, false, 0);
+    expect(s.map.tipped).toBe(0);
+    s.explode(at.x, at.above, 130, 0, 0, false, 0);
+    expect([s.map.side(at.n), at.over(), at.through(), s.map.low]).toEqual([2, true, false, true]);
+    expect(s.events.filter((e) => e.t === 'topple')).toEqual([{ t: 'topple', n: at.n, x: at.x, y: at.above + 65 }]);
+    expect([s.zhp[0]! < s.zmax[0]!, s.zstun[0]! > 0, s.zhp[1], s.zstun[1], p.hp]).toEqual([true, true, s.zmax[1], 0, hp]);
+    // It lies there, whatever explodes next to it
+    s.explode(at.x, at.below, 130, 0, 0, false, 0);
+    expect(s.map.side(at.n)).toBe(2);
+  });
+  it('lies there after loading and in a room that goes on somewhere else, and stands again in the next wave', () => {
+    const s = store(), at = beside(s);
+    s.explode(at.x, at.below, 130, 0, 0, false, 0);
+    const saved = JSON.parse(JSON.stringify(saveSim(s))), b = loadSim(saved)!;
+    expect([b.map.side(at.n), [...b.map.solid]]).toEqual([1, [...s.map.solid]]);
+    // What cannot be: on both sides at once, one there is not, and no number at all
+    for (const tipped of [3, 2 ** 31, -1, 'x', 0.5]) { saved.map.tipped = tipped; expect(loadSim(saved), String(tipped)).toBeNull(); }
+    for (const x of [s, b]) { toShop(x); x.setReady(0, true); for (let t = 0; t < 200; t++) x.step([]); }
+    expect([s.phase, s.map.tipped, [...b.map.solid]]).toEqual(['wave', 0, [...s.map.solid]]);
+    expect([...s.map.solid]).toEqual([...buildField(s.map.field!).solid]);
+  });
+  it('lies on the same side for everybody online', () => {
+    const w = new World(40, 5), a = w.client(), b = w.client();
+    a.net.create(1); w.run(0.3); b.net.join('TEST', 1); w.run(0.3); a.net.send({ t: 'start' }); w.run(1);
+    const s = w.room.sim!;
+    s.god = true; s.map.lay({ theme: 'supermarket', seed: 3 }); w.run(0.5);
+    const at = beside(s), sides = () => [a, b].map((c) => [c.net.sim!.map.tipped, c.net.sim!.map.solid.every((v, i) => v === s.map.solid[i])]);
+    expect(sides()).toEqual([[0, true], [0, true]]);
+    s.explode(at.x, at.above, 130, 0, 0, false, 0); w.run(0.5);
+    expect(s.map.tipped).toBeGreaterThan(0);
+    expect(sides()).toEqual([[s.map.tipped, true], [s.map.tipped, true]]);
   });
 });
 

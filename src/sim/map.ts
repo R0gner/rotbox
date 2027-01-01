@@ -16,6 +16,8 @@ export const BREACH = 8;
 /** Steps between two places that are looked at one by one. No way on the field is that long */
 const MOST_STEPS = 1000;
 
+/** Two bits for each one in one number */
+export const MOST_TIPS = 16;
 /** What stands on the field (see fields/), path finding (flow field) and line of sight. */
 export class GameMap {
   /** 0: free, TALL or LOW. Nobody walks through either of them. */
@@ -29,6 +31,9 @@ export class GameMap {
   readonly lamps: Lamp[] = [];
   /** Where some of a wave come out of the ground, if the theme has such places */
   readonly exits: Lamp[] = [];
+  /** What can fall over, and which of it has: two bits for each one, 0 stands, 1 lies to the left or up, 2 to the right or down */
+  readonly tips: Prop[] = [];
+  tipped = 0;
   /** null: a list out of an old save */
   field: Field | null = null;
   /** Where the row of chance of the field has ended */
@@ -60,10 +65,25 @@ export class GameMap {
     this.props.splice(0, Infinity, ...props);
     this.lamps.splice(0, Infinity, ...lamps);
     this.exits.splice(0, Infinity, ...exits);
+    this.tips.splice(0, Infinity, ...props.filter((p) => p.tips));
+    this.tipped = 0;
     this.low = solid.includes(LOW);
     this.setBlocked([]);
     this.flowFor = '';
     this.laid++;
+  }
+
+  side(n: number): number { return (this.tipped >>> (n * 2)) & 3; }
+  tip(n: number, side: number): void { this.setTipped((this.tipped | (side << (n * 2))) >>> 0); }
+  /** All of them at once. False if that cannot be: nothing changes then. */
+  setTipped(tipped: number): boolean {
+    if (tipped === this.tipped) return true;
+    const side = (n: number): number => (tipped >>> (n * 2)) & 3, { tips } = this;
+    for (let n = 0; n < MOST_TIPS; n++) if (side(n) === 3 || (side(n) && n >= tips.length)) return false;
+    this.tipped = tipped;
+    for (const [n, { c, r, w, h }] of tips.entries()) for (let y = r; y < r + h; y++) this.solid.fill(side(n) ? LOW : TALL, y * COLS + c, y * COLS + c + w);
+    this.low = this.solid.includes(LOW);
+    return true;
   }
 
   /** The obstacles of an old save, which does not know its seed. False if they do not stand as they do in any yard: then nothing changes. */

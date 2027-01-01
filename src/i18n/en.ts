@@ -659,7 +659,7 @@ export const en = {
     next: (wave: number, where: string) => `Up next: wave ${wave} ${where}`,
     nextBoss: (names: string, where: string) => `Up next: ${names} ${where}`,
     /** Where the next wave takes place */
-    where: { yard: 'in the yard', graveyard: 'in the graveyard' } as Record<ThemeId, string>,
+    where: { yard: 'in the yard', graveyard: 'in the graveyard', supermarket: 'in the supermarket' } as Record<ThemeId, string>,
     timeLeft: (s: number) => `${s} s left`,
     health: (now: number, max: number) => `${now} / ${max} health`,
     reroll: 'Reroll',

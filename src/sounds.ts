@@ -743,6 +743,7 @@ export const EVENT_SOUNDS: Heard = {
   wave: (e, say) => say(e.bosses.length ? BOSS : WAVE),
   brood: (e, say) => say(BROOD_SOUNDS[e.what]),
   grave: (e, say) => say(GRAVE_SOUNDS[e.what]),
+  topple: (_, say) => say(CRATE_OPEN),
   cleared: (_, say) => say(CLEARED),
   goal: (_, say) => say(GOAL_REACHED),
   over: (_, say) => say(OVER),

@@ -141,4 +141,4 @@ function* props(g: Ctx, map: GameMap, rng: Rng): Generator<void> {
   for (const [n, t] of [...map.props].sort((a, b) => a.r + a.h - b.r - b.h).entries()) { DRAW[t.kind!]!(p, t); if (n % 3 === 2) yield; }
 }
 
-export const graveyard: Paints = { ground, props };
+export const graveyard: Paints = { ground, props, plan: { ground: '#39504a', tall: '#d7d5e2', low: '#8c95a0' } };

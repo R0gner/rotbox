@@ -40,14 +40,14 @@ export const BULLET_ARRAYS = ['bx', 'by', 'bpx', 'bpy', 'bvx', 'bvy', 'blife', '
 /** Everything in saveSim() except the large flat typed arrays (which binary checkpoints copy raw). */
 export function saveSimHeader(sim: Sim) {
   const { phase, wave, tick, time, god, friendlyFire, difficulty, fields, theme, tour, endless, toSpawn, arena, omen, guests, players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due } = sim;
-  const { field, props, lamps } = sim.map;
+  const { field, props, lamps, tipped } = sim.map;
   return {
     version: SAVE_VERSION,
     levels: MAX_ABILITY_TIER,
     rng: sim.rng.state,
     phase, wave, tick, time, god, friendlyFire, difficulty, fields, theme, tour, endless, toSpawn, arena, omen, guests,
     ...sim.internals,
-    map: field ? { field } : { props, lamps },
+    map: field ? { field, ...(tipped && { tipped }) } : { props, lamps },
     players, shots, grenades, units, zones, clods, trails, corpses, barrels, crates, finds, arrivals, loot, drop, generator, told, coins, trophies, claim, due,
   };
 }
@@ -329,7 +329,10 @@ function read(data: unknown, skipArrays: boolean): Sim {
     // Older saves have a list of what stands there. It says which tiles are taken
     const prop = shape<Prop>({ c: int(0, COLS - 1), r: int(0, ROWS - 1), w: int(1, COLS), h: int(1, ROWS), variant: int(0, 3) });
     check(sim.map.rebuild(list(prop, 0, COLS * ROWS)(map.props), list(shape<Lamp>(pos), 0, LONGEST.lamps)(map.lamps)));
-  } else sim.map.lay(shape<Field>({ theme: oneOf(THEME_IDS), seed: int(0, LARGEST_SEED) })(map.field));
+  } else {
+    sim.map.lay(shape<Field>({ theme: oneOf(THEME_IDS), seed: int(0, LARGEST_SEED) })(map.field));
+    check(sim.map.setTipped(map.tipped === undefined ? 0 : int(0, 2 ** 32 - 1)(map.tipped)));
+  }
   sim.map.setBlocked(walls(sim.units));
   if (skipArrays) return sim;
 

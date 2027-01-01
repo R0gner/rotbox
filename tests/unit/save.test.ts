@@ -204,6 +204,6 @@ describe('Saved runs', () => {
     const ignored = ['events', 'dealt', 'replica', 'lab', 'before', 'cellStart', 'cellItems', 'zcell', 'zslow'];
     expect(Object.keys(new Sim(1, 1)).sort()).toEqual([...saved, ...ignored].sort());
     // restState is only looked at when a run begins, and laid counts for whoever paints it. flowFor only says when dist may stay as it is. A loaded run begins without it and works dist out again, with the same result.
-    expect(Object.keys(new Sim(1, 1).map).sort()).toEqual(['solid', 'props', 'lamps', 'exits', 'low', 'dist', 'queue', 'ox', 'oy', 'blocked', 'walls', 'flowFor', 'field', 'restState', 'laid'].sort());
+    expect(Object.keys(new Sim(1, 1).map).sort()).toEqual(['solid', 'props', 'lamps', 'exits', 'tips', 'tipped', 'low', 'dist', 'queue', 'ox', 'oy', 'blocked', 'walls', 'flowFor', 'field', 'restState', 'laid'].sort());
   });
 });
