@@ -23,6 +23,31 @@ export async function fakePads(page: Page, count = 0): Promise<void> {
   }, count);
 }
 
+/**
+ * A clock that a test can stop, for whatever only counts or only does not count for a moment: with it, it does not matter how long a busy
+ * machine needs for the next frame or the next command. After this there are `stopClock()` and `startClock()`, and inside of the page
+ * `clock.stop()` and `clock.start()`. Frames go on meanwhile, but for the game no time passes. Stopped, it stays so when the page is
+ * loaded again.
+ */
+export async function ownClock(page: Page): Promise<void> {
+  const make = () => {
+    const w = window as any, KEY = 'test.clock';
+    if (w.clock || location.protocol === 'about:') return;
+    const now = performance.now.bind(performance), next = requestAnimationFrame.bind(window);
+    let lost = 0, at = sessionStorage.getItem(KEY) ? now() : null;
+    performance.now = () => at ?? now() - lost;
+    window.requestAnimationFrame = (f) => next(() => f(performance.now()));
+    w.clock = {
+      stop: () => { at ??= now() - lost; sessionStorage.setItem(KEY, 'stopped'); },
+      start: () => { if (at !== null) lost = now() - at; at = null; sessionStorage.removeItem(KEY); },
+    };
+  };
+  await page.addInitScript(make);
+  await page.evaluate(make);
+}
+export const stopClock = (page: Page) => page.evaluate(() => (window as any).clock.stop());
+export const startClock = (page: Page) => page.evaluate(() => (window as any).clock.start());
+
 /** Until the game has drawn a few frames */
 export const frames = (page: Page, n = 4) => page.evaluate((k) => new Promise<void>((done) => { const f = () => (k-- > 0 ? requestAnimationFrame(f) : done()); f(); }), n);
 /** The trigger fired just now, so the shop only takes it for new offers a moment after it has opened, see FIRED in src/shop.ts */

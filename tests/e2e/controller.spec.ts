@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { begin, fakePads, frames, press, settle, shot, state } from './helpers';
+import { begin, fakePads, frames, ownClock, press, settle, shot, startClock, state } from './helpers';
 import { DOWN, KINDS, LEFT, RIGHT, UP, buttonOf, choose, hintsOf, installTour, lookAround, lookOf, quick, tour, write, type Kind, type Tour } from './tour';
 
 /**
@@ -647,16 +647,19 @@ for (const kind of Object.keys(KINDS) as Kind[])
 
 test('a click that comes too early begins nothing, a later one is enough', async ({ page }) => {
   await open(page);
-  // Inside of the page: on a busy machine the moment would be over before the next command arrives
+  await ownClock(page);
+  // Inside of the page, and the clock stands: on a busy machine the moment would be over before the next command arrives
   const hasty = await page.evaluate(async () => {
     const r = (window as any).__ROTBOX__, frame = () => new Promise(requestAnimationFrame), go = () => document.querySelector<HTMLElement>('#setupList [data-i="0"]');
     document.querySelector<HTMLElement>('#titleList [data-i="0"]')!.click();
     while (r.mode !== 'setup' || !go()) await frame();
+    (window as any).clock.stop();
     go()!.click();
     await frame();
     return r.mode as string;
   });
   expect(hasty).toBe('setup');
+  await startClock(page);
   await page.locator('#setupList [data-i="0"]').click();
   await mode(page).toBe('game');
 });

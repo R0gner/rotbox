@@ -152,7 +152,7 @@ npm run build
 
 For a pull request GitHub runs the browser tests that matter for what it changes (`tests/e2e/affected.mjs`), and all of them after every merge and before every release (`.github/workflows/test.yml`). Tests work in several checkouts at the same time. Tests and simulations share three quarters of the threads of the machine, whoever finds none waits. On Linux they also look at the memory that is available (`tests/memory.mjs`): with little of it they use fewer workers or wait for each other, a second browser run only starts if there is plenty, and there are never more than two. They do not draw the field, except for `tests/e2e/draws.spec.ts` and `smoke.spec.ts`: that is most of the work, and slow because the processor draws in the tests. `CHIP=1` lets the graphics chip do it, only for a computer that nothing else depends on.
 
-Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), `?seed=5` (fixed randomness), `?theme=supermarket` (the whole run in this theme), `?renderer=webgpu` (WebGPU instead of WebGL), `?lab=knight` (the lab with this character right away), `?lag=150` (artificial ping for online games), `?lang=de`.
+Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), `?seed=5` (fixed randomness), `?theme=underground` (the whole run in this theme), `?renderer=webgpu` (WebGPU instead of WebGL), `?lab=knight` (the lab with this character right away), `?lag=150` (artificial ping for online games), `?lang=de`.
 
 ## Structure
 
@@ -190,7 +190,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 
 ### What looks wrong
 
-`couchgames-check` plays the games in `tests/plays/` at 60, 75, 144 and 165 pictures per second and follows every player, zombie, bullet, coin, structure and whatever else moves: nothing may go back and forth, jump, flicker, or be suddenly there or gone. The rules themselves are in [docs/check.md](https://github.com/R0gner/couchgames/blob/main/docs/check.md) of Couchgames.
+`couchgames-check` plays the games in `tests/plays/` at 60, 75, 144 and 165 pictures per second and follows every player, zombie, bullet, coin, structure and whatever else moves: nothing may go back and forth, jump, flicker, or be suddenly there or gone. The rules themselves are in [docs/check.md](https://github.com/couchgames-gg/couchgames/blob/main/docs/check.md) of Couchgames.
 
 - `src/render/` makes the picture as always, with everything that decides about places, sizes, turns and light. Only Pixi has a stand-in that draws nothing (`tools/check/pixi.ts`). `lens.ts` notices what is put into the picture and for whom, `happens.ts` says what the rules have done, `fine.ts` what looks wrong and is meant or known, `adapter.ts` puts it together.
 - Places are those on a screen of 1920 x 1080, so something that is not blended shakes against the camera. Hands, heads and weapons are where they are on the screen, with all that their body does. Sparks, smoke, blood, shadows, light and the panels of the HUD are not followed, sparks and pictures are only counted. The shaking of the screen is switched off.
@@ -199,7 +199,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 
 ### How online games work
 
-- One computes: the server, or one of the pages if all others have a direct line to it. That is decided and done by [couchgames-sdk/net](https://github.com/R0gner/couchgames/blob/main/docs/netcode.md), with the same code in both places (`src/net/rules.ts`). When somebody else takes over, the whole room goes there as one state (`src/net/checkpoint.ts`): right away if a line breaks, otherwise only in the lobby, the shop or a pause.
+- One computes: the server, or one of the pages if all others have a direct line to it. That is decided and done by [couchgames-sdk/net](https://github.com/couchgames-gg/couchgames/blob/main/docs/netcode.md), with the same code in both places (`src/net/rules.ts`). When somebody else takes over, the whole room goes there as one state (`src/net/checkpoint.ts`): right away if a line breaks, otherwise only in the lobby, the shop or a pause.
 - Whoever computes runs the same simulation at 60 Hz and is the only one to decide about hits, money and health. Below it is called the server.
 - Clients send their inputs 60 times per second and receive a compact snapshot 30 to 60 times per second, about 1 Mbit/s at most. It is less often when the server is busy or the line does not keep up.
 - Own players are predicted immediately with the same code and corrected when the server answers. Everything else is interpolated and shown a little in the past: one interval between two snapshots plus what the line needs because it is irregular.
@@ -209,7 +209,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 
 The shots of the pistol, the shotgun and the rifle come from finished recordings in the published game instead of being drawn in code (generated, see [docs/credits.md](docs/credits.md)). These files may be part of the game but not be public, so **they are never committed here**. They are in the folder `rotbox/` of a private repository, and `publish.yml` puts it into `sounds/`, which Git ignores. `tools/effects/packs.mjs` then packs them in place of the drawn ones; loudness, `room` and `gate` stay those of the effect in `src/sounds.ts`.
 
-Everywhere else, in every checkout, pull request and test, they are missing and the drawn ones are heard, and a recorded one that a browser cannot decode is drawn as well. The build says which it was. `publish.yml` needs the secret `SOUNDS_KEY` for them, a key that can only read. If it is set and the files cannot be fetched, or do not fit their list, nothing is published. To hear them on your own machine, with access: `git clone git@github.com:R0gner/couchgames-sounds.git sounds`, then build or start as always. How they are made is in the README over there.
+Everywhere else, in every checkout, pull request and test, they are missing and the drawn ones are heard, and a recorded one that a browser cannot decode is drawn as well. The build says which it was. `publish.yml` needs the secret `SOUNDS_KEY` for them, a key that can only read. If it is set and the files cannot be fetched, or do not fit their list, nothing is published. To hear them on your own machine, with access: `git clone git@github.com:couchgames-gg/couchgames-sounds.git sounds`, then build or start as always. How they are made is in the README over there.
 
 ## Versions
 
@@ -220,14 +220,14 @@ Everywhere else, in every checkout, pull request and test, they are missing and 
 
 The title screen shows which version it is, `v0.1.0` or `dev` with the commit, and so does `/version.json`. Both keep their own saved games and settings in the browser.
 
-Max and Felix can turn the current `main` branch into a release:
+Max, Felix and ounio can turn the current `main` branch into a release:
 
 - on GitHub: Actions > Release > "Run workflow", or
 - in a terminal: `npm run release` (needs the [GitHub CLI](https://cli.github.com))
 
 The middle part of the number goes up, `npm run release -- patch` or `major` choose another one. The number comes from the tags, the one in `package.json` means nothing.
 
-A release needs all tests green. They have usually run since the merge already (`.github/workflows/test.yml`), otherwise they run first. Then GitHub builds, the home server picks up the result within about a minute if nobody is playing, and the commit gets its tag and a [release](https://github.com/R0gner/rotbox/releases) that lists the pull requests. The run turns red if a test fails or the new version does not start; in that case the old one stays online.
+A release needs all tests green. They run with every merge (`.github/workflows/test.yml`) and are not repeated. While they are still running, `npm run release` waits for them on your machine and then starts the release; started on GitHub it stops at once and says so, and so it does if a test has failed. Then GitHub builds, the home server picks up the result within about a minute if nobody is playing, and the commit gets its tag and a [release](https://github.com/couchgames-gg/rotbox/releases) that lists the pull requests. The run turns red if a test fails or the new version does not start; in that case the old one stays online.
 
 **Nothing is published into a running online game.** On both addresses a finished build waits until nobody is playing there any more, and only the newest one waits. Playing means:
 

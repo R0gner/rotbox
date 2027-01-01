@@ -198,12 +198,12 @@ describe('Saved runs', () => {
   it('know every field of the simulation', () => {
     const saved = [
       'rng', 'map', 'players', 'phase', 'wave', 'tick', 'time', 'god', 'friendlyFire', 'difficulty', 'fields', 'theme', 'tour', 'endless', 'arena', 'toSpawn', 'spawnTotal', 'spawnAcc', 'bossPending', 'omen', 'guests', 'phaseT',
-      'nextId', 'nextShot', 'nextCoin', 'nextUnit', 'zn', 'bn', ...ZOMBIE_ARRAYS, ...BULLET_ARRAYS, 'blast', 'shots', 'grenades', 'units', 'zones', 'clods', 'trails', 'due', 'corpses', 'barrels', 'coins', 'fuses', 'crates', 'finds', 'arrivals', 'loot', 'trophies', 'claim', 'drop', 'generator', 'told',
+      'nextId', 'nextShot', 'nextCoin', 'nextUnit', 'zn', 'bn', ...ZOMBIE_ARRAYS, ...BULLET_ARRAYS, 'blast', 'shots', 'grenades', 'units', 'zones', 'clods', 'rail', 'trails', 'due', 'corpses', 'barrels', 'coins', 'fuses', 'crates', 'finds', 'arrivals', 'loot', 'trophies', 'claim', 'drop', 'generator', 'told',
     ];
-    // Pending events, the online flag, the lab, how players were before the last step (only for the picture), and the collision grid that every step and every load rebuilds
-    const ignored = ['events', 'dealt', 'replica', 'lab', 'before', 'cellStart', 'cellItems', 'zcell', 'zslow', 'zmire'];
+    // Pending events, the online flag, the lab, how players and trains were before the last step (only for the picture), and the collision grid that every step and every load rebuilds
+    const ignored = ['events', 'dealt', 'replica', 'lab', 'before', 'railBefore', 'cellStart', 'cellItems', 'zcell', 'zslow', 'zmire'];
     expect(Object.keys(new Sim(1, 1)).sort()).toEqual([...saved, ...ignored].sort());
     // restState is only looked at when a run begins, and laid counts for whoever paints it. flowFor only says when dist may stay as it is. A loaded run begins without it and works dist out again, with the same result.
-    expect(Object.keys(new Sim(1, 1).map).sort()).toEqual(['solid', 'props', 'lamps', 'exits', 'tips', 'tipped', 'low', 'dist', 'queue', 'ox', 'oy', 'blocked', 'walls', 'flowFor', 'field', 'restState', 'laid'].sort());
+    expect(Object.keys(new Sim(1, 1).map).sort()).toEqual(['solid', 'props', 'lamps', 'exits', 'tips', 'tipped', 'wet', 'tracks', 'creek', 'low', 'dist', 'queue', 'ox', 'oy', 'blocked', 'walls', 'flowFor', 'field', 'restState', 'laid'].sort());
   });
 });

@@ -7,7 +7,7 @@ export type Ctx = CanvasRenderingContext2D;
 /** Paints a part of it and then says `yield`, every millisecond or so: the next field is painted bit by bit while the shop is open */
 type Painter = (g: Ctx, map: GameMap, rng: Rng) => Generator<void>;
 /** The plan in the head of the shop: what is tall is light, what one shoots over is dim */
-export interface Inks { ground: string; tall: string; low: string }
+export interface Inks { ground: string; tall: string; low: string; wet?: string }
 /** ground: everything that is flat, shadows and the fence as well. props: what stands on it, people walk behind nothing of it */
 export interface Paints {
   ground: Painter; props: Painter; plan: Inks;

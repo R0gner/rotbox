@@ -1,7 +1,7 @@
 /** Allies, structures and effects on the ground. Only the server and local games run this, clients get the result. */
 import {
   BURN, CROWDING, FIRE, GNAW, RAISE, UNITS, ZOMBIES, ZONES, isBoss, biteOf, flight, unit, weapon, zombieDamageScale, gearScale, early,
-  type AbilityId, type UnitKind, type WeaponId, type ZoneDef, type ZoneKind,
+  type AbilityId, type UnitKind, type WeaponId, type ZoneDef, type ZoneKind, WADE,
 } from './content';
 import { SOURCE } from './tally';
 import { KIT_ENDS } from './kits';
@@ -243,7 +243,7 @@ function hunt(sim: Sim, u: Unit): void {
   const close = prey && gun ? gun.range! * RAISE.aimed : touch;
   if (dist > close + SLACK) {
     // As close as it has to be and no closer, or it would take a step and wait for one in turn
-    const step = Math.min(dist - close, d.speed! * TICK);
+    const step = Math.min(dist - close, d.speed! * TICK * (sim.map.wades(u.x, u.y) ? 1 - WADE : 1));
     sim.map.collide(u.x + ((to.x - u.x) / dist) * step, u.y + ((to.y - u.y) / dist) * step, d.radius, true);
     u.x = sim.map.ox; u.y = sim.map.oy;
     u.face = Math.atan2(to.y - u.y, to.x - u.x);
@@ -277,7 +277,7 @@ export function nearest(sim: Sim, u: Unit, x: number, y: number, range: number):
 
 /** Damage and slowing of everything on the ground. zslow only lives for this tick, zlit until the players have had their next one. */
 export function stepZones(sim: Sim): void {
-  sim.zslow.fill(0, 0, sim.zn);
+  for (let i = 0; i < sim.zn; i++) sim.zslow[i] = sim.map.wades(sim.zx[i]!, sim.zy[i]!) ? WADE * (isBoss(sim.ztype[i]!) ? 0.5 : 1) : 0;
   sim.zlit.fill(0, 0, sim.zn);
   for (const p of sim.players) p.slow = 0;
   for (const z of sim.zones) {

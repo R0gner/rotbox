@@ -30,6 +30,7 @@ import { ARM, WEAPON_ANCHOR } from './draw';
 import { LAYER, elbow, extraAt, extraTexture, gunHands, hasHead, type Extra } from './figure';
 import { BORDER, Painting } from './ground';
 import { Tips } from './tips';
+import { Trains } from './trains';
 import {
   CHAIN, CHANGE, PIECES, advance, attack, attackInterval, createMotion, createTrail, grown, gunPose, hands, isMelee, resetMotion, size, trail, wrist,
   type Motion, type Pose, type Trail, type TrailLook,
@@ -193,6 +194,7 @@ export class Renderer {
   private ground = new Sprite();
   private props = new Sprite();
   private tips = new Tips();
+  private trains = new Trains();
   /** The field that is shown, see GameMap.laid, and the next one while it is being painted */
   private laid = -1;
   private next: { laid: number; painting: Painting; pictures: Pictures | null; left: number; loaded: number } | null = null;
@@ -338,7 +340,7 @@ export class Renderer {
     }
     this.decalTex = RenderTexture.create({ width: WORLD_W, height: WORLD_H });
     this.ground.position.set(-BORDER);
-    this.below.addChild(this.ground, new Sprite(this.decalTex), this.shadows.view, this.props, this.tips.view, this.things.view, this.zombies.view, this.players, this.fxBatch.view);
+    this.below.addChild(this.ground, new Sprite(this.decalTex), this.shadows.view, this.props, this.tips.view, this.things.view, this.zombies.view, this.trains.view, this.players, this.fxBatch.view);
     this.above.addChild(this.trails, this.glow.view, this.hud);
 
     // dynamic: otherwise lightSprite keeps its old size after resize() and the light is out of place
@@ -374,6 +376,7 @@ export class Renderer {
     for (const s of [this.ground, this.props]) { const old = s.texture; s.texture = Texture.EMPTY; if (old !== Texture.EMPTY) old.destroy(true); }
     if (pictures) { this.ground.texture = pictures.ground; this.props.texture = pictures.props; }
     this.tips.lay(map, pictures?.tips ?? []);
+    this.trains.lay(map, !!pictures);
     this.paint({ container: new Container(), target: this.decalTex, clear: true, clearColor: [0, 0, 0, 0] });
     this.forget();
   }
@@ -595,6 +598,7 @@ export class Renderer {
           }
           break;
         }
+        case 'train': if (e.what === 'passes') this.shake = Math.min(24, this.shake + 6); break;
         case 'form': looksOf(e.of, e.tier).forms?.[e.kind]?.(this, e, sim); break;
         case 'spark':
           for (let i = 0; i < 4 * busy; i++) { const a = e.a + Math.PI + rand(-0.9, 0.9); this.emit({ x: e.x, y: e.y, vx: Math.cos(a) * rand(60, 240), vy: Math.sin(a) * rand(60, 240), life: 0.16, size: 0.35, tint: 0xffd27a, glow: true }); }
@@ -994,8 +998,9 @@ export class Renderer {
       if (type === Z_DIGGER && drawDigger(this, sim, i, x, y)) continue;
       if (type === Z_EGG) { drawEgg(this, sim, i, x, y); continue; }
       const rise = sim.zrise[i]!, up = rise > 0 ? Math.max(0.15, 1 - rise / 0.8) : 1, rot = this.turns.of(sim.zid[i]!, sim.zrot[i]!);
+      // Whoever winds up for a charge pulses, and a hit then only shows in the color: both at once would flutter
       const flash = sim.zflash[i]! > 0, wind = sim.zstate[i] === 1 ? 1 + 0.07 * Math.sin(this.time * 50) : 1;
-      const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * size * (flash ? 1.1 : 1);
+      const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * size * (flash && wind === 1 ? 1.1 : 1);
       this.shadows.put(A.shadow, x + 5, y + 7, 0, (r / 20) * up);
       const high = up === 1 ? drawStatus(this, sim, i, x, y) + hop(sim, i) : 0, top = y - high;
       const tint = flash ? 0xff9a90 : sim.zchill[i]! > 0 ? CHILLED : sim.zstun[i]! > 0 ? 0x9cc8ff : stuck(sim, i) ? 0xffe9a0 : sim.zstate[i] || furious(sim, i) ? 0xffa090 : sim.zburn[i]! > 0 ? 0xffa45c : sim.zelite[i] ? 0xffd84a : calm.length && paceAt(calm, x, y) < 1 ? SLOWED : 0xffffff;
@@ -1024,6 +1029,7 @@ export class Renderer {
     drawSupply(this, sim);
     drawTrophies(this, sim);
     drawClods(this, sim);
+    if (!this.root) this.trains.show(this, sim, lerp(sim.railBefore, sim.rail));
     for (const u of sim.units) {
       const d = unit(u.kind), left = u.hp / u.max;
       let x = lerp(u.px, u.x), y = lerp(u.py, u.y);

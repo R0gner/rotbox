@@ -1,4 +1,4 @@
-/** The real connection of a page, see docs/netcode.md of R0gner/couchgames */
+/** The real connection of a page, see docs/netcode.md of couchgames-gg/couchgames */
 import { open, type Net, type SessionEvents } from 'couchgames-sdk/net';
 import type { Connect } from './client';
 import { Load, rules } from './rules';
@@ -17,8 +17,7 @@ export interface Line {
 export function connection({ url, build, direct, lag, score }: Line): Connect {
   const place = { seed: () => (Math.random() * 2 ** 31) | 0, now: () => performance.now(), load: new Load(), near: true };
   return (into, hello, events) => {
-    // In a visit nobody could go on with the state of another page, see OnlineGame
-    const options = { url, build, into, hello, score, direct, ...('name' in into || lag ? {} : { rules: rules(place) }) };
+    const options = { url, build, into, hello, score, direct, ...(lag ? {} : { rules: rules(place) }) };
     return lag ? farther(lag / 2, events, (e) => open(options, e)) : open(options, events);
   };
 }

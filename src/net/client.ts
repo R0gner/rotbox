@@ -126,6 +126,8 @@ export class NetGame {
   get token(): string { return this.net?.token ?? ''; }
   /** Who computes the game right now. It changes by itself. */
   get computes(): Net['computes'] { return this.net?.computes ?? 'server'; }
+  /** The switch in the menu. Off: everybody in the room plays over the server. */
+  allowDirect(on: boolean): void { this.net?.allowDirect(on); }
   private get mine(): boolean { return this.computes === 'me'; }
   /** Goes on in the next run: inputs of the last one may still be on their way, and the server only takes higher numbers */
   private seq = 0;
@@ -576,6 +578,8 @@ export class NetGame {
     // Game time since a. Shorter than the real one if a pause lies in between.
     const since = b ? (b.time - a.time) * f : 0;
 
+    // The train of a new wave does not come out of the last one
+    sim.rail = sim.railBefore = b && b.rail > a.rail ? mix(a.rail, b.rail) : a.rail;
     if (sim.arena && a.arena) Object.assign(sim.arena, a.arena, { t: a.arena.t + since });
     for (const [id, frame] of this.deadZids) if (a.frame >= frame) this.deadZids.delete(id);
     // Only nearby zombies are known, the counter needs all of them

@@ -582,7 +582,7 @@ export const de: Messages = {
     title: (wave) => `Welle ${wave} überstanden`,
     next: (wave, where) => `Als Nächstes: Welle ${wave} ${where}`,
     nextBoss: (names, where) => `Als Nächstes: ${names} ${where}`,
-    where: { yard: 'auf dem Hof', graveyard: 'auf dem Friedhof', supermarket: 'im Supermarkt' },
+    where: { yard: 'auf dem Hof', graveyard: 'auf dem Friedhof', supermarket: 'im Supermarkt', forest: 'im Wald', underground: 'in der U-Bahn' },
     timeLeft: (s) => `noch ${s} s`,
     health: (now, max) => `${now} / ${max} Leben`,
     reroll: 'Neu würfeln',
@@ -774,7 +774,7 @@ export const de: Messages = {
       hurt: 'Verletzt', down: 'Geht zu Boden', revived: 'Wiederbelebt', healed: 'Geheilt', spared: 'Adrenalin fängt einen tödlichen Treffer ab', touchdown: 'Landet nach einem Sprung', saved: 'Überlebt einen tödlichen Treffer', dodge: 'Weicht aus', appear: 'Wieder sichtbar', leech: 'Trinkt Blut',
       block: 'Schild blockt', perfect: 'Perfekt geblockt', shieldBroken: 'Schild zerbricht', shieldBack: 'Schild ist wieder da', coin: 'Münze', gathered: 'Münzen heilen',
       wave: 'Eine Welle beginnt', bossWave: 'Ein Boss kommt', fury: 'Zombies werden schneller', cleared: 'Welle geschafft', goal: 'Alle Wellen geschafft', over: 'Überrannt', trophy: 'Ein Boss hinterlässt ein Geschenk', claim: 'Zeit zum Einsammeln', award: 'Ein Geschenk wird geöffnet',
-      freeze: 'Eisfass', discharge: 'Stromfass', topple: 'Ein Regal fällt um', looterComes: 'Ein Beutedieb taucht auf', looterGone: 'Ein Beutedieb entkommt', crate: 'Eine Waffenkiste kommt', medical: 'Eine Arzneikiste kommt', crateOpen: 'Eine Kiste bricht auf', plane: 'Ein Flugzeug bringt einen Versorgungsabwurf', supply: 'Ein Versorgungsabwurf landet', supplyGone: 'Ein Versorgungsabwurf ist weg', generatorStarts: 'Ein Generator springt an', generatorStopped: 'Das Starten wird unterbrochen', generatorOut: 'Ein Generator brennt aus', reel: 'Nimmt das Fragezeichen', prizeGreat: 'Glücksfund', prizeFine: 'Brauchbarer Fund', prizeRubbish: 'Pech gehabt', spent: 'Die gefundene Waffe ist leer',
+      freeze: 'Eisfass', discharge: 'Stromfass', topple: 'Ein Regal fällt um', trainComes: 'Ein Zug kündigt sich an', trainPasses: 'Ein Zug fährt durch', looterComes: 'Ein Beutedieb taucht auf', looterGone: 'Ein Beutedieb entkommt', crate: 'Eine Waffenkiste kommt', medical: 'Eine Arzneikiste kommt', crateOpen: 'Eine Kiste bricht auf', plane: 'Ein Flugzeug bringt einen Versorgungsabwurf', supply: 'Ein Versorgungsabwurf landet', supplyGone: 'Ein Versorgungsabwurf ist weg', generatorStarts: 'Ein Generator springt an', generatorStopped: 'Das Starten wird unterbrochen', generatorOut: 'Ein Generator brennt aus', reel: 'Nimmt das Fragezeichen', prizeGreat: 'Glücksfund', prizeFine: 'Brauchbarer Fund', prizeRubbish: 'Pech gehabt', spent: 'Die gefundene Waffe ist leer',
     },
     ui: {
       move: 'Auswahl bewegt sich', ok: 'Bestätigt', no: 'Abgelehnt', buy: 'Gekauft', gather: 'Eine Münze kommt bei den anderen an', panels: 'Der Shop öffnet oder schließt sich', level: 'Stufe steigt', lastLevel: 'Letzte Stufe', start: 'Spiel beginnt', count: 'Countdown', fight: 'Runde beginnt', ring: 'Der Ring schließt sich', frag: 'Gegner besiegt',

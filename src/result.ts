@@ -1,4 +1,4 @@
-/** What the evening of Couchgames is told about a match that was played to its end, see "Results" in docs/platform.md of R0gner/couchgames. */
+/** What the evening of Couchgames is told about a match that was played to its end, see "Results" in docs/platform.md of couchgames-gg/couchgames. */
 import type { Result } from 'couchgames-sdk';
 import { leaders } from './sim/arena';
 import type { Sim } from './sim/sim';

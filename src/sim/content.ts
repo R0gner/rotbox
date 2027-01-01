@@ -1340,6 +1340,13 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
  * comes down, and what that does to zombies there: damage in wave 1, seconds on the ground, and how far they are pushed
  */
 export const SHELF = { blast: 80, near: 60, reach: 78, damage: 45, stun: 1.4, knock: 160 };
+/** In the forest: so much slower is everybody who walks in the creek, people, zombies and companions */
+export const WADE = 0.35;
+/**
+ * In the underground. first, every: seconds into the wave until the first train is announced, and from one to the next. warn: so long it is
+ * announced. speed: px per second, cars: how many, car: how long one is. damage: in wave 1, boss and player: share of their health. push, throws: how far
+ */
+export const TRAIN = { first: 12, every: 22, warn: 3, speed: 1500, cars: 3, car: 480, damage: 400, boss: 0.1, player: 0.4, push: 700, throws: 420 };
 /** In the graveyard: share of a wave that climbs out of the open graves */
 export const CLIMB = 0.35;
 /** No single blow of a boss, no charge of a brute, no bite of what hatches and no explosion takes more than this share of somebody's full health, whatever the wave */

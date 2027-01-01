@@ -1,8 +1,13 @@
-/** Who belongs to a visit from the lobby of Couchgames, see "A visit" and `start` in docs/platform.md of R0gner/couchgames. No network in here. */
+/** Who belongs to a visit from the lobby of Couchgames, see "A visit" and `start` in docs/platform.md of couchgames-gg/couchgames. No network in here. */
 import type { ErrorCode, Guest, GuestList, Visit } from '../src/net/protocol';
 
 /** So many different people in one visit. Their keys count for as long as the room is there. */
-const MOST_KNOWN = 64;
+export const MOST_KNOWN = 64;
+
+export interface SavedGuests {
+  keys: [string, string][];
+  list: GuestList;
+}
 
 export class Guests {
   /** Of everybody who ever sat here: an id belongs to the first key that came with it */
@@ -12,6 +17,16 @@ export class Guests {
 
   get host(): string { return this.list.host; }
   has(id: string): boolean { return this.list.people.includes(id); }
+
+  save(): SavedGuests {
+    return { keys: Array.from(this.keys), list: { revision: this.list.revision, host: this.list.host, people: [...this.list.people] } };
+  }
+  static restore(saved: SavedGuests): Guests {
+    const g = new Guests();
+    for (const [id, key] of saved.keys) g.keys.set(id, key);
+    g.list = { revision: saved.list.revision, host: saved.list.host, people: [...saved.list.people] };
+    return g;
+  }
 
   /** Who of them gets a place, or why nobody does. sitting: who has one now. news: this was the newest list. */
   admit({ seats: all, group }: Visit, sitting: readonly string[]): { seats: Guest[]; news: boolean } | ErrorCode {

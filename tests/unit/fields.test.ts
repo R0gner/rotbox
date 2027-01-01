@@ -2,13 +2,15 @@
 import { describe, expect, it } from 'vitest';
 import { decodeCheckpoint, encodeCheckpoint } from '../../src/net/checkpoint';
 import { Bots } from '../../src/sim/bot';
-import { UNITS, ZOMBIES, hopping, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER, type CharacterId } from '../../src/sim/content';
+import { UNITS, ZOMBIES, hopping, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER, TRAIN, WADE, Z_BOSS, type CharacterId } from '../../src/sim/content';
 import { THEME_IDS, buildField, themeAt } from '../../src/sim/fields';
+import { trainAt } from '../../src/sim/fields/trains';
+import { DECK, FORD, WATER } from '../../src/sim/fields/types';
 import { inspect, isGood, narrow } from '../../src/sim/fields/check';
 import { startOf } from '../../src/sim/fields/move';
 import { COLS, GameMap, LOW, MOST_TIPS, ROWS, TALL, TILE } from '../../src/sim/map';
 import { loadSim, saveSim } from '../../src/sim/save';
-import { BTN_ABILITY1, PLAYER_RADIUS, Sim, abilityStock, type GameSetup, type Player } from '../../src/sim/sim';
+import { BTN_ABILITY1, PLAYER_RADIUS, Sim, TICK, abilityStock, type GameSetup, type Player } from '../../src/sim/sim';
 import { addUnit, addZone } from '../../src/sim/units';
 import { go, room } from './rooms';
 import { World } from './world';
@@ -61,6 +63,8 @@ it('the field of a seed is the one it has always been', () => {
       "yard 26 1852399638 2087055877 9641",
       "graveyard 99 -1132142614 1147975134 47317191",
       "supermarket 30 734212303 768236928 9641",
+      "forest 104 216710243 -908368612 9641",
+      "underground 54 487740773 -215437945 9641",
     ]
   `);
 });
@@ -244,6 +248,116 @@ describe('A shelf', () => {
   });
 });
 
+describe('Whoever gets into something', () => {
+  it.each(THEME_IDS)('comes out of it again, however large it is: %s', (theme) => {
+    for (let seed = 0; seed < 20; seed++) {
+      const map = new GameMap({ theme, seed });
+      for (const p of map.props) for (let y = 7; y < p.h * TILE; y += 12) for (let x = 7; x < p.w * TILE; x += 12) {
+        map.collide(p.c * TILE + x, p.r * TILE + y, 13);
+        expect(map.isSolid(map.ox, map.oy), `seed ${seed} ${p.kind} ${p.c},${p.r} at ${x},${y}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe('The creek', () => {
+  it('slows down people, zombies and the dog, and its fords nobody', () => {
+    const s = new Sim(1, 1, { theme: 'forest', fields: 'same', characters: ['hunter'] }), p = s.players[0]!, { wet } = s.map;
+    const at = (what: number, c = 0) => { const i = wet.findIndex((v, n) => v === what && wet[n + 1] === what && Math.floor(n / COLS) > 2); return { x: ((i % COLS) + 1 + c) * TILE, y: (Math.floor(i / COLS) + 0.5) * TILE }; };
+    /** How far they walk in a moment, from here upstream */
+    const walks = (from: { x: number; y: number }, dash = 0): number => {
+      s.map.solid.fill(0); s.zn = 0; s.toSpawn = 0; s.barrels = []; s.arrivals = [];
+      Object.assign(p, { ...from, px: from.x, py: from.y, kx: 0, ky: 0, dash, dashA: 0 });
+      for (let t = 0; t < 5; t++) s.step([{ mx: 1, my: 0, buttons: 0 }]);
+      return p.x - from.x;
+    };
+    const dry = { x: 1200, y: 800 }, land = walks(dry);
+    expect(walks(at(WATER)) / land).toBeCloseTo(1 - WADE, 2);
+    expect(walks(at(FORD)) / land).toBeCloseTo(1, 2);
+    expect(walks(at(WATER), 1)).toBeCloseTo(walks(dry, 1), 3);
+    const zombie = (from: { x: number; y: number }): number => { walks(from); Object.assign(p, { x: from.x + 400, y: from.y }); s.god = true; s.spawnZombie(0, from.x, from.y, 0); const x = s.zx[0]!; for (let t = 0; t < 5; t++) s.step([]); return s.zx[0]! - x; };
+    const spot = at(WATER, 0), quick = zombie({ x: 900, y: spot.y });
+    expect(zombie(spot) / quick).toBeLessThan(0.8);
+    expect(zombie(spot)).toBeGreaterThan(0);
+  });
+  it('is nowhere else, and there is a ford near everybody', () => {
+    for (const theme of THEME_IDS) expect(buildField({ theme, seed: 5 }).wet.includes(WATER)).toBe(theme === 'forest');
+    for (let seed = 0; seed < 100; seed++) { const { wet } = buildField({ theme: 'forest', seed }); expect(new Set(Array.from({ length: ROWS }, (_, r) => r).filter((r) => wet.subarray(r * COLS, (r + 1) * COLS).includes(FORD))).size).toBe(9); }
+  });
+});
+
+describe('A train', () => {
+  const station = (): Sim => { const s = new Sim(3, 1, { theme: 'underground', fields: 'same' }); s.toSpawn = 0; s.barrels = []; s.arrivals = []; s.zn = 0; return s; };
+  /** A wave that goes on, with one zombie far away from the tracks */
+  const keep = (s: Sim): void => { s.spawnZombie(0, 1200, 60, 0); s.zstun[0] = 999; };
+  it('is announced in time, passes, and takes along whoever is there, a boss only a little of its health', () => {
+    const s = station(), p = s.players[0]!;
+    keep(s);
+    s.rail = TRAIN.first;
+    const t = trainAt(s.map, s.rail)!, y = (t.top + t.bottom) / 2;
+    expect([t.wait, s.map.tracks.length]).toEqual([TRAIN.warn, 2]);
+    const c = Array.from({ length: COLS }, (_, i) => i).find((i) => s.map.wet[Math.floor(y / TILE) * COLS + i] === DECK && i > 12)!, x = (c + 1) * TILE;
+    s.spawnZombie(0, x, y, 0); s.spawnZombie(Z_BOSS, x + 60, y, 0); s.spawnZombie(0, x, t.bottom + 90, 0);
+    for (const i of [1, 2, 3]) s.zstun[i] = 999;
+    const [zombie, boss, beside] = [1, 2, 3].map((i) => s.zid[i]!), hp = (id: number): number => { const i = s.zid.indexOf(id); return i >= 0 && i < s.zn ? s.zhp[i]! / s.zmax[i]! : 0; };
+    Object.assign(p, { x, y, px: x, py: y });
+    const full = p.hp, seen: string[] = [];
+    for (let n = 0; n < (TRAIN.warn - 0.1) * 60; n++) { s.step([]); Object.assign(p, { x, y }); p.invuln = 0; p.hp = full; }
+    expect([hp(zombie!), hp(boss!), hp(beside!)]).toEqual([1, 1, 1]);
+    s.events = [];
+    for (let n = 0; n < 60 * 5; n++) { s.step([]); seen.push(...s.events.flatMap((e) => (e.t === 'train' ? [e.what] : []))); s.events = []; }
+    expect([hp(zombie!), hp(beside!), seen]).toEqual([0, 1, ['passes']]);
+    expect(hp(boss!)).toBeCloseTo(1 - TRAIN.boss, 1);
+    // Once, and not again by the rest of it
+    expect(p.hp / p.stats.maxHp).toBeCloseTo(1 - TRAIN.player, 1);
+  });
+  it('comes on both tracks in turn, on no other field, and is the same after loading and for everybody online', () => {
+    const s = station(), tops = new Set<number>();
+    for (let rail = 0; rail < 200; rail += 0.5) { const t = trainAt(s.map, rail); if (t) tops.add(t.top); }
+    expect(tops.size).toBe(2);
+    for (const theme of THEME_IDS) if (theme !== 'underground') expect(trainAt(new GameMap({ theme, seed: 3 }), 20)).toBeNull();
+    keep(s); for (let n = 0; n < 100; n++) s.step([]);
+    const saved = JSON.parse(JSON.stringify(saveSim(s)));
+    expect(loadSim(saved)!.rail).toBe(s.rail);
+    for (const rail of [-1, 'x', 1e9]) expect(loadSim({ ...saved, rail }), String(rail)).toBeNull();
+    const w = new World(40, 5), a = w.client();
+    a.net.create(1); w.run(0.3); a.net.send({ t: 'start' }); w.run(1);
+    const o = w.room.sim!; o.god = true; o.map.lay({ theme: 'underground', seed: 3 }); w.run(1);
+    expect(o.rail).toBeGreaterThan(0.5);
+    expect(Math.abs(a.net.sim!.rail - o.rail)).toBeLessThan(0.2);
+    // Between two snapshots as well: it is so quick that it would be seen to jump
+    const shown: number[] = [];
+    w.run(2, () => shown.push(a.net.sim!.rail));
+    for (const [i, rail] of shown.entries()) if (i) { expect(rail - shown[i - 1]!).toBeGreaterThan(TICK * 0.5); expect(rail - shown[i - 1]!).toBeLessThan(TICK * 1.7); }
+  });
+  it('is announced to somebody as well who joins while the lamps are on already', () => {
+    const w = new World(200, 5), a = w.client();
+    a.net.create(1); w.run(0.5); a.net.send({ t: 'start' }); w.run(1);
+    const s = w.room.sim!; s.god = true; s.map.lay({ theme: 'underground', seed: 3 }); s.rail = TRAIN.first - 0.1; w.run(0.6);
+    const b = w.client(); b.net.join('TEST', 1);
+    w.until(() => !!b.net.sim?.rail, 1.5);
+    const there = trainAt(s.map, s.rail)!, seen = trainAt(b.net.sim!.map, b.net.sim!.rail)!;
+    expect(there.wait).toBeGreaterThan(0);
+    expect([seen.top, seen.to, seen.wait > 0, b.net.takeEvents().some((e) => e.t === 'train' && e.what === 'comes')]).toEqual([there.top, there.to, true, false]);
+    expect(seen.wait - there.wait).toBeLessThan(0.5);
+  });
+  it('hardly ever hits a computer player', () => {
+    const s = new Sim(5, 4, { theme: 'underground', fields: 'same' }), bots = new Bots(5);
+    for (const p of s.players) p.cpu = 'normal';
+    s.god = true;
+    let there = 0, trains = 0;
+    for (let n = 0; n < 60 * 150; n++) {
+      s.toSpawn = Math.max(s.toSpawn, 5); s.step(bots.drive(s, []));
+      for (const e of s.events) if (e.t === 'train' && e.what === 'passes') trains++;
+      s.events = [];
+      const t = trainAt(s.map, s.rail);
+      if (t && !t.wait) for (const p of s.players) if (p.y > t.top && p.y < t.bottom && Math.abs(p.x - t.front) < TRAIN.speed / 120) there++;
+    }
+    expect(trains).toBeGreaterThan(4);
+    expect(there / (trains * 4)).toBeLessThan(0.15);
+  });
+});
+
 describe('After a wave', () => {
   it('there is another field, or the same one for the whole run, and the arena keeps its own', () => {
     const [moves, stays] = [run(['survivor']), run(['survivor'], 'same')], first = structuredClone(moves.map.field);
@@ -323,8 +437,8 @@ describe('After a wave', () => {
       s.step(bots.drive(s, []));
       s.events = [];
       if (t % 20 || s.phase !== 'wave') continue;
-      // In the air somebody may be over a stone
-      for (const p of s.players) if (!p.sling && !hopping(p)) expect(s.map.isSolid(p.x, p.y)).toBe(false);
+      // In the air, in a dash and in a roll somebody may be over a stone
+      for (const p of s.players) if (!p.sling && !hopping(p) && p.dash <= 0 && !p.roll) expect(s.map.isSolid(p.x, p.y)).toBe(false);
       for (let i = 0; i < s.zn; i++) expect(s.map.isSolid(s.zx[i]!, s.zy[i]!), ZOMBIES[s.ztype[i]!]!.hp.toString()).toBe(false);
     }
     expect([s.wave, fields.size]).toEqual([6, 5]);

@@ -6,11 +6,12 @@ import { Rng } from './rng';
 import { themeAt, type FieldChoice, type ThemeChoice, type ThemeId } from './fields';
 import { moveOn, startOf } from './fields/move';
 import { topple } from './fields/shelves';
+import { stepTrains } from './fields/trains';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   PLAIN, RULES, TRICKS, early, elitesOf, type Difficulty, type Rules, byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, CLIMB, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, HEEL, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, SWING, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
+  AMBUSH_SECONDS, ARENA, HEEL, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, SWING, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, WADE, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, BARRELS, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId, DAWNS, SPITTER,
 } from './content';
@@ -281,6 +282,8 @@ export type GameEvent =
   | { t: 'dealt'; player: number; x: number; y: number; dmg: number; how: HitKind }
   | { t: 'kill'; id?: number; x: number; y: number; a: number; type: number; force: number }
   | { t: 'explosion'; x: number; y: number; r: number; acid: boolean }
+  /** A train is announced, and comes in */
+  | { t: 'train'; what: 'comes' | 'passes'; x: number; y: number }
   /** A shelf falls over. n: which one of GameMap.tips, x and y: its middle */
   | { t: 'topple'; n: number; x: number; y: number }
   | { t: 'spark'; x: number; y: number; a: number }
@@ -508,6 +511,10 @@ export class Sim {
   zones: Zone[] = [];
   /** What a Gravedigger has thrown and what is still in the air */
   clods: Clod[] = [];
+  /** Seconds since the wave has begun, on a field with tracks: where the trains are, see fields/trains.ts */
+  rail = 0;
+  /** The same one step ago, for the picture between them */
+  railBefore = 0;
   /** How everybody walks, as long as there is a Gravedigger */
   trails: Trail[] = [];
   /** Where zombies died a moment ago, see corpses.ts. On clients only what their own players could raise. */
@@ -651,6 +658,7 @@ export class Sim {
     this.map.setBlocked(walls(this.units));
     // Whatever fell over stands again
     this.map.setTipped(0);
+    this.rail = this.railBefore = 0;
     for (const p of this.players) {
       p.ready = false;
       // What stood on the last field can be placed at once: a wait below zero is uses on top, see moveOn()
@@ -711,6 +719,7 @@ export class Sim {
     if (this.phase === 'shop' || this.phase === 'goal' || this.phase === 'over') return;
     this.tick++;
     this.time += TICK;
+    this.railBefore = this.rail;
     this.zpx.set(this.zx.subarray(0, this.zn));
     this.zpy.set(this.zy.subarray(0, this.zn));
     this.buildHash();
@@ -729,6 +738,7 @@ export class Sim {
     stepUnits(this);
     this.stepFuses();
     stepClods(this);
+    stepTrains(this);
     stepCoins(this);
     for (const p of this.players) if (p.hp < p.stats.maxHp * STEADY) p.round.weak = 1;
     this.removeDead();
@@ -853,6 +863,7 @@ export class Sim {
     sp *= KITS[p.char]?.speed?.(this, p) ?? 1;
     sp *= rulesOf(p.weapons[p.active].id, rungOf(p.weapons[p.active])).stride?.(p, p.active) ?? 1;
     sp *= 1 - p.slow;
+    if (this.map.wades(p.x, p.y)) sp *= 1 - WADE;
     const usual = sp, light = lightFeet(p);
     if (p.using > 0 && !light) sp *= handling(p, attack);
     // The square of the sine up to 90 degrees, all of it beyond: half at 45, next to nothing for small corrections of the aim

@@ -3,6 +3,7 @@
  * lists of numbers (zombies, bullets, the map) are copied as they are.
  */
 import type { Known } from 'couchgames-sdk/net';
+import { Guests, MOST_KNOWN, type SavedGuests } from '../../server/guests';
 import { Room, type SavedRoom } from '../../server/room';
 import { BULLET_ARRAYS, ZOMBIE_ARRAYS, loadMinds, loadSimHeader, saveSimHeader, sound } from '../sim/save';
 import { toCharacter } from '../sim/content';
@@ -87,16 +88,38 @@ export function encodeCheckpoint(room: Room): Uint8Array<ArrayBuffer> {
 type Raw = Record<string, unknown>;
 const record = (v: unknown): Raw => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Raw) : {});
 const whole = (v: unknown, least = 0, most = 0xffffffff): v is number => Number.isInteger(v) && (v as number) >= least && (v as number) <= most;
+const isText = (v: unknown, most: number, least = 1): v is string => typeof v === 'string' && v.length >= least && v.length <= most;
+function readGuests(v: unknown): SavedGuests | null {
+  const { keys, list } = record(v), { revision, host, people } = record(list);
+  if (!Array.isArray(keys) || keys.length > MOST_KNOWN) return null;
+  const pairs: [string, string][] = [], seen = new Set<string>();
+  for (const item of keys) {
+    if (!Array.isArray(item) || item.length !== 2 || !isText(item[0], 80) || !isText(item[1], 200) || seen.has(item[0])) return null;
+    seen.add(item[0]);
+    pairs.push([item[0], item[1]]);
+  }
+  if (!Number.isSafeInteger(revision) || (revision as number) < -1 || !isText(host, 80, 0) || !Array.isArray(people) || people.length > 50 || !people.every((id) => isText(id, 80))) return null;
+  return { keys: pairs, list: { revision: revision as number, host, people: people as string[] } };
+}
 /** Everything about the room apart from the game, which loadSimHeader() reads. It comes from a page, so nothing in it is taken as it is. null: no room looks like that */
 export function readRoom(v: unknown): SavedRoom | null {
-  const { seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars, settings, settled, ready, gone, pause, barred, members, bots, sim } = record(v);
+  const { seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars, settings, settled, ready, gone, pause, barred, guests: rawGuests, members, bots, sim } = record(v);
   if (typeof match !== 'string' || match.length > 64) return null;
   if (!whole(seed) || !whole(run, 0, 255) || !whole(pauseSeconds, 0, 255) || !whole(frame) || !whole(shopTicks) || !whole(counted) || !whole(unused)) return null;
   if (!Array.isArray(chars) || chars.length > MAX_PLAYERS || !Array.isArray(members) || members.length > MAX_PLAYERS) return null;
+  const guests = rawGuests === null || rawGuests === undefined ? null : readGuests(rawGuests);
+  if (rawGuests !== null && rawGuests !== undefined && !guests) return null;
   const game = record(sim), count = sim ? (Array.isArray(game.players) ? game.players.length : 0) : MAX_PLAYERS;
   const people = members.map(record), tokens = new Set(people.map((m) => m.token)), seats = people.flatMap((m) => (Array.isArray(m.own) ? (m.own as unknown[]) : [null]));
   if (tokens.size < people.length || new Set(seats).size < seats.length || !seats.every((pid) => whole(pid, 0, count - 1))) return null;
   if (!people.every((m) => typeof m.token === 'string' && m.token && m.token.length <= 64 && whole(m.awayFor) && whole(m.silent) && whole(m.idle) && whole(m.asked, 0, 255) && whole(record(m.known).page) && whole(record(m.known).n))) return null;
+  const ids = new Set<string>();
+  if (guests) {
+    for (const m of people) {
+      if (!Array.isArray(m.people) || m.people.length !== (m.own as number[]).length || !m.people.every((id) => isText(id, 80) && !ids.has(id))) return null;
+      for (const id of m.people) ids.add(id as string);
+    }
+  }
   // Each of them sits there, and is named once
   const named = (v: unknown): v is number[] => Array.isArray(v) && new Set(v).size === v.length && v.every((pid) => seats.includes(pid));
   if (!named(ready) || !named(gone)) return null;
@@ -105,9 +128,10 @@ export function readRoom(v: unknown): SavedRoom | null {
   if (barred && !(index(b.memberIdx) && pid(b.pid) && pid(b.by) && whole(b.left))) return null;
   return {
     seed, match, run, frame, pauseSeconds, shopTicks, counted, unused, chars: Array.from(chars, toCharacter), settings: readSettings(settings), settled: settled === true, ready, gone,
-    pause: pause ? (p as unknown as SavedRoom['pause']) : null, barred: barred ? (b as unknown as SavedRoom['barred']) : null,
+    pause: pause ? (p as unknown as SavedRoom['pause']) : null, barred: barred ? (b as unknown as SavedRoom['barred']) : null, guests,
     members: people.map((m) => ({
       token: m.token as string, there: m.there === true, own: m.own as number[], profiles: (m.own as number[]).map((_, i) => cleanProfile(Array.isArray(m.profiles) ? m.profiles[i] : null)),
+      people: guests ? (m.people as string[]) : [],
       awayFor: m.awayFor as number, silent: m.silent as number, idle: m.idle as number, asked: m.asked as number, known: m.known as Known,
     })),
     // Looked at once there is a game, see loadMinds()
@@ -153,5 +177,5 @@ export function decodeCheckpoint(buf: Uint8Array, makeSeed: () => number): Room 
     header.bots = minds;
   }
 
-  return Room.restore(header, sim, makeSeed);
+  return Room.restore(header, sim, makeSeed, header.guests ? Guests.restore(header.guests) : null);
 }

@@ -252,7 +252,7 @@ const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** 'hit' and 'spark' are missing on purpose: clients create them themselves. */
-const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'goal', 'supply', 'generator', 'trophy', 'award', 'claim', 'brood', 'grave', 'topple', 'catches'] as const;
+const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'goal', 'supply', 'generator', 'trophy', 'award', 'claim', 'brood', 'grave', 'topple', 'train', 'catches'] as const;
 
 
 function writeEvent(w: Writer, e: GameEvent): boolean {
@@ -265,6 +265,7 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
     case 'form': w.u8(SOURCE[e.of]); w.u8(e.tier | (e.seen ? 128 : 0)); w.u8(e.kind); w.coord(e.x); w.coord(e.y); w.angle(e.a); w.u8(e.n); w.i8(e.player); break;
     case 'dealt': w.u8(e.player); w.coord(e.x); w.coord(e.y); w.u16(Math.min(65535, e.dmg)); w.u8(e.how); break;
     case 'kill': w.u16(e.id ?? 0); w.coord(e.x); w.coord(e.y); w.angle(e.a); w.u8(e.type); w.u16(Math.min(65535, e.force)); break;
+    case 'train': w.u8(e.what === 'comes' ? 0 : 1); w.coord(e.x); w.coord(e.y); break;
     case 'topple': w.u8(e.n); w.coord(e.x); w.coord(e.y); break;
     case 'explosion': w.coord(e.x); w.coord(e.y); w.u16(e.r); w.u8(e.acid ? 1 : 0); break;
     case 'spit': case 'splash': case 'chip': case 'trophy': w.coord(e.x); w.coord(e.y); break;
@@ -321,6 +322,7 @@ function readEvent(r: Reader): GameEvent {
     }
     case 'dealt': return { t, player: r.u8(), x: r.coord(), y: r.coord(), dmg: r.u16(), how: r.u8() as HitKind };
     case 'kill': return { t, id: r.u16(), x: r.coord(), y: r.coord(), a: r.angle(), type: r.u8(), force: r.u16() };
+    case 'train': return { t, what: r.u8() ? 'passes' : 'comes', x: r.coord(), y: r.coord() };
     case 'topple': return { t, n: r.u8(), x: r.coord(), y: r.coord() };
     case 'explosion': return { t, x: r.coord(), y: r.coord(), r: r.u16(), acid: r.u8() === 1 };
     case 'spit': case 'splash': case 'chip': case 'trophy': return { t, x: r.coord(), y: r.coord() };
@@ -412,6 +414,8 @@ export interface Snapshot {
   field: Field;
   /** See GameMap.tipped */
   tipped: number;
+  /** See Sim.rail */
+  rail: number;
   pause: Pause | null;
   /** Pause messages of the receiver that have been dealt with, modulo 256 */
   asked: number;
@@ -468,7 +472,7 @@ export interface SnapshotInfo {
 }
 
 /** Sent wherever they happen: coins must always arrive, and the others are worth a walk or loud. Everything else that is out of sight does not matter. */
-const AFAR: ReadonlySet<GameEvent['t']> = new Set<GameEvent['t']>(['drop', 'coin', 'explosion', 'barrel', 'crate', 'looter', 'supply', 'trophy', 'award', 'brood', 'grave', 'topple']);
+const AFAR: ReadonlySet<GameEvent['t']> = new Set<GameEvent['t']>(['drop', 'coin', 'explosion', 'barrel', 'crate', 'looter', 'supply', 'trophy', 'award', 'brood', 'grave', 'topple', 'train']);
 /** Corpses this far out of reach are sent as well, because the prediction is ahead */
 const CORPSE_SLACK = 40;
 
@@ -487,7 +491,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
   w.u32(info.frame); w.u8(info.run ?? 0); w.u32(info.ack);
   w.u8(PHASES.indexOf(sim.phase)); w.u16(sim.wave); w.u8(sim.endless ? 1 : 0); w.u16(Math.min(65535, sim.remaining)); w.f32(sim.time); w.u8(info.shopLeft);
   const { theme, seed } = sim.map.field!;
-  w.u8(THEME_IDS.indexOf(theme)); w.u32(seed); w.u32(sim.map.tipped);
+  w.u8(THEME_IDS.indexOf(theme)); w.u32(seed); w.u32(sim.map.tipped); w.f32(sim.rail);
   w.u8(info.pause ? info.pause.by : RUNNING); w.u8(info.pause ? info.pause.countdown : 0); w.u8(info.pause ? info.pause.wait : 0); w.u8(info.asked);
 
   w.u8(sim.players.length);
@@ -585,7 +589,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
 export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const r = new Reader(data);
   const frame = r.u32(), run = r.u8(), ack = r.u32(), phase = PHASES[r.u8()]!, wave = r.u16(), endless = r.u8() === 1, remaining = r.u16(), time = r.f32(), shopLeft = r.u8();
-  const field: Field = { theme: THEME_IDS[r.u8()]!, seed: r.u32() }, tipped = r.u32();
+  const field: Field = { theme: THEME_IDS[r.u8()]!, seed: r.u32() }, tipped = r.u32(), rail = r.f32();
   const by = r.u8(), countdown = r.u8(), wait = r.u8(), asked = r.u8();
   const players: FastState[] = [];
   for (let n = r.u8(); n > 0; n--) {
@@ -610,7 +614,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const arena = rounds ? { rounds, winner: r.i8(), t: r.f32(), x: r.coord(), y: r.coord(), wins: players.map(() => r.u8()) } : null;
   const zn = r.u16();
   const s: Snapshot = {
-    frame, run, ack, phase, wave, endless, remaining, time, shopLeft, field, tipped, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
+    frame, run, ack, phase, wave, endless, remaining, time, shopLeft, field, tipped, rail, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
     zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zkind: new Uint8Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
     index: new Map(), boss: new Map(), digging: new Map(), elite: new Set(), wet: new Set(), mired: new Set(), shots: [], barrels: [], crates: [], finds: [], drop: null, generator: null, trophies: [], claim: 0, units: [], zones: [], clods: [], corpses: [], events: [],
   };

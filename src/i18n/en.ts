@@ -669,7 +669,7 @@ export const en = {
     next: (wave: number, where: string) => `Up next: wave ${wave} ${where}`,
     nextBoss: (names: string, where: string) => `Up next: ${names} ${where}`,
     /** Where the next wave takes place */
-    where: { yard: 'in the yard', graveyard: 'in the graveyard', supermarket: 'in the supermarket' } as Record<ThemeId, string>,
+    where: { yard: 'in the yard', graveyard: 'in the graveyard', supermarket: 'in the supermarket', forest: 'in the forest', underground: 'in the underground' } as Record<ThemeId, string>,
     timeLeft: (s: number) => `${s} s left`,
     health: (now: number, max: number) => `${now} / ${max} health`,
     reroll: 'Reroll',
@@ -879,7 +879,7 @@ export const en = {
       hurt: 'Hurt', down: 'Goes down', revived: 'Revived', healed: 'Healed', spared: 'Adrenaline blocks a deadly hit', touchdown: 'Lands after a jump', saved: 'Survives a deadly hit', dodge: 'Dodges', appear: 'Visible again', leech: 'Drinks blood',
       block: 'Shield blocks', perfect: 'Perfect block', shieldBroken: 'Shield breaks', shieldBack: 'Shield is back', coin: 'Coin', gathered: 'Coins heal',
       wave: 'A wave begins', bossWave: 'A boss is coming', fury: 'Zombies get faster', cleared: 'Wave cleared', goal: 'All waves survived', over: 'Overrun', trophy: 'A boss leaves a present', claim: 'Time to collect', award: 'A present is opened',
-      freeze: 'Ice barrel', discharge: 'Electric barrel', topple: 'A shelf falls over', looterComes: 'A loot runner shows up', looterGone: 'A loot runner gets away', crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', plane: 'A plane brings a supply drop', supply: 'A supply drop lands', supplyGone: 'A supply drop is gone', generatorStarts: 'A generator starts', generatorStopped: 'Starting it is interrupted', generatorOut: 'A generator burns out', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
+      freeze: 'Ice barrel', discharge: 'Electric barrel', topple: 'A shelf falls over', trainComes: 'A train is announced', trainPasses: 'A train passes', looterComes: 'A loot runner shows up', looterGone: 'A loot runner gets away', crate: 'A weapon crate arrives', medical: 'A medical crate arrives', crateOpen: 'A crate breaks open', plane: 'A plane brings a supply drop', supply: 'A supply drop lands', supplyGone: 'A supply drop is gone', generatorStarts: 'A generator starts', generatorStopped: 'Starting it is interrupted', generatorOut: 'A generator burns out', reel: 'Takes the question mark', prizeGreat: 'Lucky find', prizeFine: 'Decent find', prizeRubbish: 'Bad luck', spent: 'The found weapon is empty',
     },
     ui: {
       move: 'Selection moves', ok: 'Confirmed', no: 'Refused', buy: 'Bought', gather: 'A coin reaches the others', panels: 'The shop opens or closes', level: 'Level up', lastLevel: 'Last level', start: 'Game starts', count: 'Countdown', fight: 'Round begins', ring: 'The ring closes', frag: 'Opponent beaten',
