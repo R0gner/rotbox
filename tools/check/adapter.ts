@@ -45,6 +45,7 @@ import spare from '../../tests/plays/spare.json';
 import storm from '../../tests/plays/storm.json';
 import swing from '../../tests/plays/swing.json';
 import tower from '../../tests/plays/tower.json';
+import trains from '../../tests/plays/trains.json';
 import wires from '../../tests/plays/wires.json';
 import { EXCEPTIONS } from './fine';
 import { Bullets, Happens } from './happens';
@@ -179,7 +180,7 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, graves, aisles, creek, swing, arena,
+  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, graves, aisles, creek, trains, swing, arena,
     scythe, wires, dog, guns, again, image, flames, axes, grave, blinks, hearts, spare } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },

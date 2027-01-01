@@ -150,7 +150,7 @@ npm run build
 
 For a pull request GitHub runs the browser tests that matter for what it changes (`tests/e2e/affected.mjs`), and all of them after every merge and before every release (`.github/workflows/test.yml`). Tests work in several checkouts at the same time. Tests and simulations share three quarters of the threads of the machine, whoever finds none waits. On Linux they also look at the memory that is available (`tests/memory.mjs`): with little of it they use fewer workers or wait for each other, a second browser run only starts if there is plenty, and there are never more than two. They do not draw the field, except for `tests/e2e/draws.spec.ts` and `smoke.spec.ts`: that is most of the work, and slow because the processor draws in the tests. `CHIP=1` lets the graphics chip do it, only for a computer that nothing else depends on.
 
-Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), `?seed=5` (fixed randomness), `?theme=forest` (the whole run in this theme), `?renderer=webgpu` (WebGPU instead of WebGL), `?lab=knight` (the lab with this character right away), `?lag=150` (artificial ping for online games), `?lang=de`.
+Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), `?seed=5` (fixed randomness), `?theme=underground` (the whole run in this theme), `?renderer=webgpu` (WebGPU instead of WebGL), `?lab=knight` (the lab with this character right away), `?lag=150` (artificial ping for online games), `?lang=de`.
 
 ## Structure
 

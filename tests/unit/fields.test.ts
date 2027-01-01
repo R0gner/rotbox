@@ -10,7 +10,7 @@ import { inspect, isGood, narrow } from '../../src/sim/fields/check';
 import { startOf } from '../../src/sim/fields/move';
 import { COLS, GameMap, LOW, MOST_TIPS, ROWS, TALL, TILE } from '../../src/sim/map';
 import { loadSim, saveSim } from '../../src/sim/save';
-import { BTN_ABILITY1, PLAYER_RADIUS, Sim, abilityStock, type GameSetup, type Player } from '../../src/sim/sim';
+import { BTN_ABILITY1, PLAYER_RADIUS, Sim, TICK, abilityStock, type GameSetup, type Player } from '../../src/sim/sim';
 import { addUnit, addZone } from '../../src/sim/units';
 import { go, room } from './rooms';
 import { World } from './world';
@@ -313,6 +313,10 @@ describe('A train', () => {
     const o = w.room.sim!; o.god = true; o.map.lay({ theme: 'underground', seed: 3 }); w.run(1);
     expect(o.rail).toBeGreaterThan(0.5);
     expect(Math.abs(a.net.sim!.rail - o.rail)).toBeLessThan(0.2);
+    // Between two snapshots as well: it is so quick that it would be seen to jump
+    const shown: number[] = [];
+    w.run(2, () => shown.push(a.net.sim!.rail));
+    for (const [i, rail] of shown.entries()) if (i) { expect(rail - shown[i - 1]!).toBeGreaterThan(TICK * 0.5); expect(rail - shown[i - 1]!).toBeLessThan(TICK * 1.7); }
   });
   it('hardly ever hits a computer player', () => {
     const s = new Sim(5, 4, { theme: 'underground', fields: 'same' }), bots = new Bots(5);

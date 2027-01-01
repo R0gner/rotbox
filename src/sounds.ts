@@ -12,7 +12,7 @@ import { ALL_LOOKS } from './render/looks';
 import { LEVELS, looksOf, ofMode } from './render/levels';
 import { BLOCK_SOUNDS } from './render/looks/knight';
 import type { Look, WeaponSound } from './render/looks/types';
-import { STEEL, vary, type Synth } from './synth';
+import { PLATE, STEEL, vary, type Synth } from './synth';
 import { effect, type Effect, type Where } from './voices';
 
 // ── Parts that several sounds share ────────────────────────────────
@@ -661,6 +661,19 @@ const TOPPLE = effect('heavy', 1.2, (s) => {
   s.grains(26, 0.8, 0.4, 700, 3600, 0.2, 6, 0.03);
   for (const [i, f] of [1900, 2350, 1650].entries()) s.ring(f, 0.16, 0.08, 0.34 + i * 0.13);
 }, { room: 'near', gate: 90 });
+/** A gong in a large hall, and the rails begin to sing */
+const TRAIN_COMES = effect('skill', 2.9, (s) => {
+  for (const [i, f] of [659, 523, 392].entries()) { bar(s, f, 0.9, 0.6, i * 0.24); s.tone('sine', f, f, 1.1, 0.12, i * 0.24, { attack: 0.02, fm: [2, 0.3] }); }
+  for (const f of [1870, 2490]) s.tone('sine', f, f * 1.12, 2.2, 0.05, 0.6, { attack: 1.8, fm: [0.01, 0.01] });
+  s.burst(2.2, 0.3, 'lowpass', 90, 420, 0.8, 0.6, 1.9);
+}, { room: 'far', trim: 2 });
+/** Its horn, the wind in front of it, and three cars over the joints of the rails. As long as it takes from one wall to the other. */
+const TRAIN_PASSES = effect('heavy', 2.7, (s) => {
+  for (const f of [311, 370, 466]) horn(s, f, f * 0.94, 0.75, 0.16, 0, 0.05);
+  s.driven(2.5, 0.7, (d) => { d.burst(2.6, 1, 'lowpass', 900, 260, 0.8, 0, 0.25); d.tone('sawtooth', 62, 48, 2.5, 0.5, 0, { attack: 0.2, fm: [0.5, 0.5] }); });
+  s.burst(2.2, 0.3, 'bandpass', 2400, 900, 0.8, 0.05, 0.35);
+  for (let i = 0; i < 6; i++) for (const d of [0, 0.075]) { const at = 0.3 + i * 0.33 + d; s.thump(130, 52, 0.12, 0.9, at, 0.03); s.ring(610, 0.12, 0.1, at, PLATE); }
+}, { room: 'far' });
 /** Tiptoes and a sack full of coins, then the same running off */
 const LOOTER_COMES = effect('skill', 1.1, (s) => { for (const [i, f] of [392, 466, 392, 554].entries()) bar(s, f, 0.12, 0.5, i * 0.13); for (let i = 0; i < 6; i++) s.ring(3100 + (i % 3) * 420, 0.22, 0.12, 0.55 + i * 0.05); }, { room: 'near', trim: 2 });
 const LOOTER_GONE = effect('skill', 0.9, (s) => { for (const [i, f] of [554, 466, 392, 277].entries()) bar(s, f, 0.11, 0.45, i * 0.085); s.burst(0.35, 0.3, 'bandpass', 700, 2600, 1.2, 0.3, 0.08); });
@@ -752,7 +765,7 @@ export const EVENT_SOUNDS: Heard = {
   brood: (e, say) => say(BROOD_SOUNDS[e.what]),
   grave: (e, say) => say(GRAVE_SOUNDS[e.what]),
   topple: (_, say) => say(TOPPLE),
-  train: (_, say) => say(TOPPLE),
+  train: (e, say) => say(e.what === 'comes' ? TRAIN_COMES : TRAIN_PASSES),
   cleared: (_, say) => say(CLEARED),
   goal: (_, say) => say(GOAL_REACHED),
   over: (_, say) => say(OVER),

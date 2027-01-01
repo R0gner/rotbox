@@ -30,6 +30,7 @@ import { ARM, WEAPON_ANCHOR } from './draw';
 import { LAYER, elbow, extraAt, extraTexture, gunHands, hasHead, type Extra } from './figure';
 import { BORDER, Painting } from './ground';
 import { Tips } from './tips';
+import { Trains } from './trains';
 import {
   CHAIN, CHANGE, PIECES, advance, attack, attackInterval, createMotion, createTrail, grown, gunPose, hands, isMelee, resetMotion, size, trail, wrist,
   type Motion, type Pose, type Trail, type TrailLook,
@@ -193,6 +194,7 @@ export class Renderer {
   private ground = new Sprite();
   private props = new Sprite();
   private tips = new Tips();
+  private trains = new Trains();
   /** The field that is shown, see GameMap.laid, and the next one while it is being painted */
   private laid = -1;
   private next: { laid: number; painting: Painting; pictures: Pictures | null; left: number; loaded: number } | null = null;
@@ -338,7 +340,7 @@ export class Renderer {
     }
     this.decalTex = RenderTexture.create({ width: WORLD_W, height: WORLD_H });
     this.ground.position.set(-BORDER);
-    this.below.addChild(this.ground, new Sprite(this.decalTex), this.shadows.view, this.props, this.tips.view, this.things.view, this.zombies.view, this.players, this.fxBatch.view);
+    this.below.addChild(this.ground, new Sprite(this.decalTex), this.shadows.view, this.props, this.tips.view, this.things.view, this.zombies.view, this.trains.view, this.players, this.fxBatch.view);
     this.above.addChild(this.trails, this.glow.view, this.hud);
 
     // dynamic: otherwise lightSprite keeps its old size after resize() and the light is out of place
@@ -374,6 +376,7 @@ export class Renderer {
     for (const s of [this.ground, this.props]) { const old = s.texture; s.texture = Texture.EMPTY; if (old !== Texture.EMPTY) old.destroy(true); }
     if (pictures) { this.ground.texture = pictures.ground; this.props.texture = pictures.props; }
     this.tips.lay(map, pictures?.tips ?? []);
+    this.trains.lay(map, !!pictures);
     this.paint({ container: new Container(), target: this.decalTex, clear: true, clearColor: [0, 0, 0, 0] });
     this.forget();
   }
@@ -595,6 +598,7 @@ export class Renderer {
           }
           break;
         }
+        case 'train': if (e.what === 'passes') this.shake = Math.min(24, this.shake + 6); break;
         case 'form': looksOf(e.of, e.tier).forms?.[e.kind]?.(this, e, sim); break;
         case 'spark':
           for (let i = 0; i < 4 * busy; i++) { const a = e.a + Math.PI + rand(-0.9, 0.9); this.emit({ x: e.x, y: e.y, vx: Math.cos(a) * rand(60, 240), vy: Math.sin(a) * rand(60, 240), life: 0.16, size: 0.35, tint: 0xffd27a, glow: true }); }
@@ -1023,6 +1027,7 @@ export class Renderer {
     drawSupply(this, sim);
     drawTrophies(this, sim);
     drawClods(this, sim);
+    if (!this.root) this.trains.show(this, sim, lerp(sim.railBefore, sim.rail));
     for (const u of sim.units) {
       const d = unit(u.kind), left = u.hp / u.max;
       let x = lerp(u.px, u.x), y = lerp(u.py, u.y);

@@ -302,7 +302,7 @@ function read(data: unknown, skipArrays: boolean): Sim {
   sim.grenades = list(shape<Grenade>({ ...moving(MOST.speed), t: num, power: num, owner, mode: maybe(int(0, 2)) }), 0, LONGEST.grenades)(o.grenades);
   // Older saves have turrets instead, which only lasted for seconds
   sim.units = list(shape<Unit>({ ...pos, px: pos.x, py: pos.y, id: int(1), kind: unitKind, owner, face: num, hp: num, max: num, life: num, cd: num, power: num, state: maybe(num), aim: maybe(num), mended: maybe(num) }), 0, LONGEST.units)(o.units ?? []);
-  sim.rail = o.rail === undefined ? 0 : num(o.rail);
+  sim.rail = sim.railBefore = o.rail === undefined ? 0 : num(o.rail);
   check(sim.rail >= 0 && sim.rail < MOST.rail);
   sim.clods = list(shape<Clod>({ ...pos, fx: pos.x, fy: pos.y, t: num, damage: num }), 0, LONGEST.clods)(o.clods ?? []);
   sim.trails = list(shape<Trail>({ a: num, w: num }), 0, LONGEST.trails)(o.trails ?? []);

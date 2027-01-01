@@ -27,7 +27,7 @@ export function moveOn(sim: Sim): void {
   for (const p of sim.players) p.stock = [Math.min(MOST, standing(sim, p, 0)), Math.min(MOST, standing(sim, p, 1))];
   // Whoever walks by themselves comes along
   sim.units = sim.units.filter((u) => 'speed' in UNITS[u.kind] && !unit(u.kind).drains && !sim.players[u.owner]?.gone);
-  Object.assign(sim, { zones: [], barrels: [], corpses: [], clods: [], trails: [], shots: [], due: [], fuses: [], generator: null });
+  Object.assign(sim, { zones: [], barrels: [], corpses: [], clods: [], trails: [], shots: [], due: [], fuses: [], generator: null, rail: 0, railBefore: 0 });
   const { map, players } = sim;
   map.lay({ theme: sim.themeOf(sim.wave + 1), seed: sim.rng.int(0, LARGEST_SEED) });
   for (const [i, p] of players.entries()) {

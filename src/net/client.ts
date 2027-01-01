@@ -557,7 +557,6 @@ export class NetGame {
     // It changes while the shop opens, and a page that was away may have missed that
     if (!sameField(sim.map.field, s.field)) { sim.map.lay(s.field); this.pending = []; }
     sim.map.setTipped(s.tipped);
-    sim.rail = s.rail;
     sim.phase = s.phase;
     sim.claim = s.claim;
     sim.wave = s.wave;
@@ -577,6 +576,8 @@ export class NetGame {
     // Game time since a. Shorter than the real one if a pause lies in between.
     const since = b ? (b.time - a.time) * f : 0;
 
+    // The train of a new wave does not come out of the last one
+    sim.rail = sim.railBefore = b && b.rail > a.rail ? mix(a.rail, b.rail) : a.rail;
     if (sim.arena && a.arena) Object.assign(sim.arena, a.arena, { t: a.arena.t + since });
     for (const [id, frame] of this.deadZids) if (a.frame >= frame) this.deadZids.delete(id);
     // Only nearby zombies are known, the counter needs all of them

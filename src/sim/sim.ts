@@ -509,6 +509,8 @@ export class Sim {
   clods: Clod[] = [];
   /** Seconds since the wave has begun, on a field with tracks: where the trains are, see fields/trains.ts */
   rail = 0;
+  /** The same one step ago, for the picture between them */
+  railBefore = 0;
   /** How everybody walks, as long as there is a Gravedigger */
   trails: Trail[] = [];
   /** Where zombies died a moment ago, see corpses.ts. On clients only what their own players could raise. */
@@ -652,7 +654,7 @@ export class Sim {
     this.map.setBlocked(walls(this.units));
     // Whatever fell over stands again
     this.map.setTipped(0);
-    this.rail = 0;
+    this.rail = this.railBefore = 0;
     for (const p of this.players) {
       p.ready = false;
       // What stood on the last field can be placed at once: a wait below zero is uses on top, see moveOn()
@@ -713,6 +715,7 @@ export class Sim {
     if (this.phase === 'shop' || this.phase === 'goal' || this.phase === 'over') return;
     this.tick++;
     this.time += TICK;
+    this.railBefore = this.rail;
     this.zpx.set(this.zx.subarray(0, this.zn));
     this.zpy.set(this.zy.subarray(0, this.zn));
     this.buildHash();
