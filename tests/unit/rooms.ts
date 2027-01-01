@@ -31,5 +31,14 @@ export function room(seed: number, wave: number, mode: 'waves' | 'arena' = 'wave
   sim.startWave();
   return r;
 }
+/** As many zombies as items can bring into one wave of six players: a good part of them lies dead, with coins where they fell */
+export function crowded(seed: number, wave: number): Room {
+  const r = room(seed, wave, 'waves', false, 6), sim = r.sim!;
+  for (const p of sim.players) for (const id of ['megaphone', 'megaphone', 'bell', 'soup', 'hourglass', 'tooth', 'socks'] as const) sim.giveItem(p, id);
+  sim.zn = 0;
+  sim.wave = wave - 1;
+  sim.startWave();
+  return r;
+}
 export const go = (r: Room, ticks: number) => { for (let i = 0; i < ticks && r.sim; i++) { for (const m of r.members) m.idle = 0; r.tick(); } };
 export const seed = () => 1;

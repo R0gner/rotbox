@@ -38,9 +38,9 @@ describe('Is a weapon worth it', () => {
     expect(verdict('smg', 'smg', 'bat')).toEqual({ text: 'About the same damage', mood: 'mixed' });
   });
 
-  it('sees what a level does when somebody dies, and never calls one worse', () => {
-    for (const id of Object.keys(WEAPONS) as WeaponId[]) for (const tier of [1, 2, 3]) {
-      if (WEAPONS[id].kind === 'shield' || WEAPONS[id].kind === 'tool' || isPrize(id)) continue;
+  const fighting = (Object.keys(WEAPONS) as WeaponId[]).filter((id) => WEAPONS[id].kind !== 'shield' && WEAPONS[id].kind !== 'tool' && !isPrize(id));
+  it.each(fighting)('sees what a level does when somebody dies, and never calls one worse: %s', (id) => {
+    for (const tier of [1, 2, 3]) {
       expect(weaponVerdict(held(id, tier), held(id, tier + 1), held('bat'), BASE_STATS).mood, `${id} ${tier + 1}`).not.toBe('neg');
     }
   });

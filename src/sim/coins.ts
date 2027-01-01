@@ -32,6 +32,10 @@ export function divide(sim: Sim): number {
 /** What is still on its way when the shop opens */
 export const onTheWay = (sim: Sim): number => sim.coins.reduce((n, c) => n + (c.out === undefined ? c.value : 0), 0);
 
+/** So slow that it does not change where a coin is any more, not even in the last digit */
+const STILL = 1e-14;
+const slower = (v: number): number => (Math.abs(v) < STILL ? 0 : v * 0.92);
+
 export function stepCoins(sim: Sim): void {
   const alive = sim.players.filter((p) => p.alive && !p.team), over = sim.phase === 'cleared' && sim.claim <= 0;
   if (!alive.length) return;
@@ -69,7 +73,7 @@ export function stepCoins(sim: Sim): void {
       c.x += dx * step; c.y += dy * step;
       return true;
     }
-    c.vx *= 0.92; c.vy *= 0.92;
+    c.vx = slower(c.vx); c.vy = slower(c.vy);
     sim.map.collide(c.x + c.vx * TICK, c.y + c.vy * TICK, 6);
     c.x = sim.map.ox; c.y = sim.map.oy;
     return true;

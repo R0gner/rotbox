@@ -54,17 +54,16 @@ describe('Lab', () => {
     expect(play()).toEqual(before);
   });
 
-  it('every weapon at every tier damages every enemy', () => {
-    for (const id of (Object.keys(WEAPONS) as WeaponId[]).filter((id) => WEAPONS[id].kind !== 'shield'))
-      for (let tier = 1; tier <= MAX_WEAPON_TIER; tier++)
-        for (let type = 0; type < ZOMBIES.length; type++) {
-          const s = arena();
-          giveWeapon(s, 0, 0, id, tier);
-          target(s, type, id === 'trap' ? 40 : 75);
-          run(s, 50, { ...idle, buttons: BTN_PRIMARY });
-          run(s, 30); // a bow shoots on release
-          expect(s.lab!.damage, `${id} ${tier} against ${type}`).toBeGreaterThan(0);
-        }
+  it.each((Object.keys(WEAPONS) as WeaponId[]).filter((id) => WEAPONS[id].kind !== 'shield'))('at every tier damages every enemy: %s', (id) => {
+    for (let tier = 1; tier <= MAX_WEAPON_TIER; tier++)
+      for (let type = 0; type < ZOMBIES.length; type++) {
+        const s = arena();
+        giveWeapon(s, 0, 0, id, tier);
+        target(s, type, id === 'trap' ? 40 : 75);
+        run(s, 50, { ...idle, buttons: BTN_PRIMARY });
+        run(s, 30); // a bow shoots on release
+        expect(s.lab!.damage, `${id} ${tier} against ${type}`).toBeGreaterThan(0);
+      }
   });
 
   it('every ability works at every tier', () => {

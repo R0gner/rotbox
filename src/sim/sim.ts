@@ -1559,9 +1559,10 @@ export class Sim {
     const lures = baits(this), dares = challenges(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
     for (let i = 0; i < zn; i++) {
       if (zhp[i]! <= 0) continue;
-      this.zflash[i]! -= TICK;
+      // Both end at zero: what goes on counting for nothing takes room in the state of a room
+      if (this.zflash[i] !== 0) this.zflash[i] = Math.max(0, this.zflash[i]! - TICK);
       const below = buried(this, i);
-      if (zrise[i]! > 0 && !below) { zrise[i]! -= TICK; continue; }
+      if (zrise[i]! > 0 && !below) { zrise[i] = Math.max(0, zrise[i]! - TICK); continue; }
       const flying = zfly[i]! > 0;
       if (frozen && !flying) { zkx[i] = zky[i] = 0; if (!below) zstate[i] = 0; continue; }
       const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * bites[type]!;
