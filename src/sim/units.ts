@@ -297,7 +297,7 @@ export function stepZones(sim: Sim): void {
     sim.forNear(z.x, z.y, z.r, (i) => {
       sim.zslow[i] = Math.max(sim.zslow[i]!, isBoss(sim.ztype[i]!) ? d.slow / 2 : d.slow);
       if (bite) z.life -= (d.wear ?? 0) / z.power;
-      if (bite && d.burns) ignite(sim, i, BURN[d.source]!.seconds, sim.damageOf(p, d.damage * z.power * gearScale(sim.wave), 'other'), z.owner, SOURCE[d.source], 1);
+      if (bite && d.burns) ignite(sim, i, BURN[d.source]!.seconds, sim.damageOf(p, d.damage * z.power * gearScale(sim.wave), 'fire'), z.owner, SOURCE[d.source], 1);
       if (bite && !d.burns) sim.hurtZombie(i, sim.damageOf(p, d.damage * z.power * gearScale(sim.wave) * 8 * TICK, 'other'), 0, 0, z.owner, false, false, SOURCE[d.source]);
     });
   }

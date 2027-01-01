@@ -12,7 +12,7 @@ import { changeBy } from './compare';
 import { degrees, rangeOf, seconds } from './values';
 
 /** hit: what a normal attack of this level does, and was: of the level before, null if there is nothing to compare with. rate, paced: the same for attacks per second */
-interface Seen { id: WeaponId; rung: number; from: number | null; arena: boolean; hit: number; was: number | null; rate: number; paced: number | null; deals: (base: number) => number }
+interface Seen { id: WeaponId; rung: number; from: number | null; arena: boolean; hit: number; was: number | null; rate: number; paced: number | null; deals: (base: number) => number; heats: (base: number) => number }
 type Show<K extends keyof Facts> = (v: NonNullable<Facts[K]>, s: Seen) => Omit<Line, 'label'>;
 
 const plain = (next: string): Omit<Line, 'label'> => ({ now: '', next, by: '', mood: '', only: true });
@@ -53,7 +53,7 @@ const SHOWN: { [K in keyof Facts]-?: Show<K> } = {
   spread: (v, s) => turned(step(s.from && weaponAt(s.id, s.from).spread!, weaponAt(s.id, s.rung).spread! * v, (a) => `±${degrees(a)}`), 'neither'),
   extra: ([n, part], s) => plain(`${n > 1 ? `${num(n)} × ` : ''}${damage(s.hit * part)}`),
   deals: (v, s) => { const [times, base] = typeof v === 'number' ? [1, v] : v; return plain(`${times > 1 ? `${num(times)} × ` : ''}${damage(s.deals(base))}`); },
-  burns: ([dps, long], s) => plain(t.facts.burning(damage(s.deals(dps)), seconds(long))),
+  burns: ([dps, long], s) => plain(t.facts.burning(damage(s.heats(dps)), seconds(long))),
   grows: (v) => plus(v),
   most: (v) => plus(v),
   far: (v) => plus(v),
@@ -93,15 +93,16 @@ export function factsOf(id: WeaponId, rung: number, arena: boolean): Facts {
 export function factLines(sim: Sim, p: Player, id: WeaponId, rung: number, from: number | null): Line[] {
   const { kind } = weapon(id), part = shareOf(sim, p) ?? 1;
   const deals = (base: number) => sim.damageOf(p, base * (id === 'trap' ? trapPower(rung) : levelPower(id, rung)) * gearScale(sim.wave), kind === 'tool' ? 'other' : 'melee') * part;
+  const heats = (base: number) => sim.damageOf(p, base * levelPower(id, rung) * gearScale(sim.wave), 'fire') * part;
   if (kind === 'tool') {
     const bolt = (n: number) => sim.damageOf(p, shockOf(n).damage * gearScale(sim.wave), 'other') * part;
     const hit = id === 'defib' ? bolt(rung) : deals(ZONES.spikes.damage), was = from ? (id === 'defib' ? bolt(from) : sim.damageOf(p, ZONES.spikes.damage * trapPower(from) * gearScale(sim.wave), 'other') * part) : null;
     const rate = 1 / toolWait(id, rung, p.stats.cooldown), paced = from ? 1 / toolWait(id, from, p.stats.cooldown) : null;
-    return linesOf(factsOf(id, rung, !!sim.arena), { id, rung, from, arena: !!sim.arena, hit, was, rate, paced, deals });
+    return linesOf(factsOf(id, rung, !!sim.arena), { id, rung, from, arena: !!sim.arena, hit, was, rate, paced, deals, heats });
   }
-  if (kind !== 'melee' && kind !== 'ranged') return linesOf(factsOf(id, rung, !!sim.arena), { id, rung, from, arena: !!sim.arena, hit: 0, was: null, rate: 0, paced: null, deals });
+  if (kind !== 'melee' && kind !== 'ranged') return linesOf(factsOf(id, rung, !!sim.arena), { id, rung, from, arena: !!sim.arena, hit: 0, was: null, rate: 0, paced: null, deals, heats });
   const power = (n: number) => weaponPower(id, n, p.stats, part), now = power(rung), before = from ? power(from) : null;
-  return linesOf(factsOf(id, rung, !!sim.arena), { id, rung, from, arena: !!sim.arena, hit: now.hit, was: before && before.hit, rate: now.rate, paced: before && before.rate, deals });
+  return linesOf(factsOf(id, rung, !!sim.arena), { id, rung, from, arena: !!sim.arena, hit: now.hit, was: before && before.hit, rate: now.rate, paced: before && before.rate, deals, heats });
 }
 function linesOf(f: Facts, s: Seen): Line[] {
   const line = <K extends keyof Facts>(k: K): Line => ({ label: k === 'hit' && f.shots ? t.facts.each : t.facts.labels[k], ...(SHOWN[k] as Show<K>)(f[k]!, s) });

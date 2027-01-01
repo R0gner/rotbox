@@ -86,6 +86,17 @@ export const pyro: Look = {
         g.fillStyle = gr; g.fillRect(x - 17, y - 17, 34, 34);
       }
     }],
+    // Pitch: black, thick, with a shine and threads that it pulls
+    pyroPitch: [60, 50, (g) => {
+      g.fillStyle = '#0b0708';
+      g.beginPath(); g.ellipse(0, 0, 18, 12, 0, 0, Math.PI * 2); g.fill();
+      for (const [a, d, s] of [[0.3, 20, 5], [1.3, 13, 6], [2.5, 21, 4.5], [3.7, 18, 6], [5, 14, 5]] as const) {
+        const x = Math.cos(a) * d, y = Math.sin(a) * d * 0.75;
+        g.lineWidth = s; g.strokeStyle = '#0b0708'; g.lineCap = 'round'; g.beginPath(); g.moveTo(x * 0.4, y * 0.4); g.lineTo(x, y); g.stroke();
+        g.beginPath(); g.arc(x, y, s * 0.75, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = 'rgba(150,120,140,.28)'; g.beginPath(); g.ellipse(-7, -5, 6, 1.8, -0.4, 0, Math.PI * 2); g.fill();
+    }],
     pyroBottle: [30, 16, (g) => { rr(g, -12, -5.5, 16, 11, 4, '#5fb46c'); rr(g, 3, -2.8, 7, 5.6, 1.5, '#8bd495'); rr(g, 9, -3.4, 5, 6.8, 2, '#efe2c4', undefined, 1.1); rr(g, -9, -4, 9, 2.5, 1, 'rgba(255,255,255,.55)', '', 0); }],
   },
   abilities: {

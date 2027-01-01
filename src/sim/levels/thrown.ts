@@ -55,7 +55,7 @@ export const COFFIN = { most: 1, duel: 0.5 };
 export const DANDY = { every: 4, seeds: 9 };
 
 /** Axes in the ground: at most so many, how close one has to come */
-const STUCK = { most: 6, reach: 36 };
+const STUCK = { most: 6, reach: 36, out: 0.4 };
 /** Where it ends it rolls on: how far, how fast, share of the damage */
 export const ROLL = { range: 190, speed: 430, damage: 0.35 };
 /** Every axe missing in the hand makes the next one so much harder, two at most */
@@ -92,10 +92,12 @@ function regain(sim: Sim, p: Player, id: WeaponId): boolean {
   return true;
 }
 /** Puts something where bullet b ends, a little back out of a wall. The oldest goes when there are too many. */
-function lay(sim: Sim, kind: ZoneKind, by: number, x: number, y: number, most: number): void {
+function lay(sim: Sim, kind: ZoneKind, by: number, x: number, y: number, most: number, out = 0): void {
   if (sim.replica) return;
-  const all = ownZones(sim, kind, by);
-  if (all.length >= most) sim.zones.splice(sim.zones.indexOf(all[0]!), 1);
+  const all = ownZones(sim, kind, by).filter((z) => z.life > out);
+  // The oldest one goes, at once or within so many seconds
+  if (all.length >= most && out) all[0]!.life = out;
+  if (all.length >= most && !out) take(sim, [all[0]!]);
   addZone(sim, sim.players[by]!, kind, x, y, 1);
 }
 const spot = (sim: Sim, b: number) => (sim.map.stops(sim.bx[b]!, sim.by[b]!) ? { x: sim.bpx[b]!, y: sim.bpy[b]! } : { x: sim.bx[b]!, y: sim.by[b]! });
@@ -414,7 +416,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       {
         purpose: 'move', preview: { walks: false, ahead: true }, facts: { lasts: ZONES.axe.life },
         power: 1.3,
-        ends(sim, b) { const { x, y } = spot(sim, b); lay(sim, 'axe', sim.bowner[b]!, x, y, STUCK.most); },
+        ends(sim, b) { const { x, y } = spot(sim, b); lay(sim, 'axe', sim.bowner[b]!, x, y, STUCK.most, STUCK.out); },
         carried: pickUp,
         or: { purpose: 'reach', facts: { extra: [1, ROLL.damage], reach: WEAPONS.axe.range! + ROLL.range }, power: 1.2, stops: rollsOn },
       },

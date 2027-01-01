@@ -8,12 +8,14 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { committed, failures, finished, gh, git, push, start, stop } from './github.mjs';
-import { fits } from './plan-measure.mjs';
+import { LIMIT, fits, minutes } from './plan-measure.mjs';
 
 const args = process.argv.slice(2), compare = args.includes('--compare'), json = args.includes('--json');
 const options = args.filter((a) => a !== '--compare' && a !== '--json');
 if (compare && json) stop('--json and --compare do not go together.');
 if (!fits(options.join(' '))) stop('Options are those of tools/strategies/waves.ts, without files and --part.');
+const long = minutes(options.join(' '), compare ? 2 : 1);
+if (long > LIMIT) stop(`This takes up to ${long} minutes for each machine, and GitHub stops them after ${LIMIT}. Fewer --runs, or one of the --skills at a time.`);
 const commit = await committed();
 if (!(await git('branch', '--remotes', '--contains', commit))) await push();
 const base = compare ? await git('rev-parse', 'origin/main') : '';

@@ -107,7 +107,7 @@ describe('Everything that happens has a sound', () => {
 
   it('only what is heard elsewhere or not at all is silent', () => {
     const silent = Object.entries(sounds.EVENT_SOUNDS).filter(([, s]) => !s).map(([t]) => t).sort();
-    expect(silent).toEqual(['bet', 'bolt', 'buy', 'dealt', 'drop', 'frag', 'landed', 'shop', 'spark', 'spawn', 'surge']);
+    expect(silent).toEqual(['bet', 'bolt', 'buy', 'catches', 'dealt', 'drop', 'frag', 'landed', 'shop', 'spark', 'spawn', 'surge']);
     const tried = new Set<string>(EVERY.map((e) => e.t));
     expect(Object.keys(sounds.EVENT_SOUNDS).filter((t) => !silent.includes(t) && !tried.has(t)), 'This test does not try them').toEqual([]);
     expect(sounds.ABILITY_SOUNDS.dash).toBeNull();

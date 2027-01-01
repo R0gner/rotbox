@@ -81,6 +81,20 @@ function ring(r: Renderer, z: Zone): void {
 
 export const FIRE_ZONES: Partial<Record<ZoneKind, (r: Renderer, z: Zone, sim: Sim) => void>> = { fire: patch, trail: patch, embers: patch, oil: patch, napalm: patch, nova: ring };
 
+/** Pitch at the feet of whoever burns in it: a dark puddle that stays as it is, and a thread behind each foot. Under everybody, so that a horde stands in the dark instead of in more colours. */
+export function pitch(r: Renderer, x: number, y: number, radius: number, id: number): void {
+  const k = Math.min(1.5, radius / 14);
+  r.things.put(r.atlas.extra.pyroPitch!, x, y + 6 * k, (id % 7) * 0.9, 1.5 * k, 1.5 * k, 0xffffff, 0.9);
+}
+
+/** A spark flies over and lights somebody: a bright grain with a short tail, seen for as long as it needs to cross the gap */
+const FLIES = 0.16;
+export function hops(r: Renderer, { x, y, tx, ty }: { x: number; y: number; tx: number; ty: number }): void {
+  const vx = (tx - x) / FLIES, vy = (ty - y) / FLIES, rot = Math.atan2(vy, vx);
+  for (let i = 0; i < 4; i++) r.emit({ tex: r.atlas.glow, x: x - vx * i * 0.012, y: y - vy * i * 0.012, vx, vy, rot, drag: 0, life: FLIES, size: 0.34 - i * 0.07, tint: i ? 0xff8a20 : 0xfff0b0, glow: true });
+  r.emit({ tex: r.atlas.extra.pyroFlame!, x: tx, y: ty, life: 0.22, size: 0.7, grow: 1.2, glow: true });
+}
+
 /** Flames on a zombie, and the light they give */
 export function burning(r: Renderer, x: number, y: number, radius: number, id: number): void {
   const k = radius / 14;

@@ -403,7 +403,7 @@ function fall(sim: Sim, p: Player, z: Zone, rung: number): void {
   const at = drop(i), x = z.x + at.x, y = z.y + at.y, kind = i % 3;
   splash(sim, {
     of: 'tribow', by: p.id, x, y, r: RAIN.r, most: RAIN.most, fade: 0.3, duel: RAIN.duel, dmg: sim.damageOf(p, WEAPONS.tribow.damage * levelPower('tribow', rung) * RAIN.share, 'ranged'),
-    ...(kind === 0 && { chill: MIX.chill }), ...(kind === 1 && { burn: [MIX.burn, sim.damageOf(p, WEAPONS.tribow.damage * RAIN.share * MIX.burnShare, 'ranged')] as const }), ...(kind === 2 && { stun: MIX.spark }),
+    ...(kind === 0 && { chill: MIX.chill }), ...(kind === 1 && { burn: [MIX.burn, sim.damageOf(p, WEAPONS.tribow.damage * RAIN.share * MIX.burnShare, 'fire')] as const }), ...(kind === 2 && { stun: MIX.spark }),
   });
 }
 /** Seconds since the shot that called it */

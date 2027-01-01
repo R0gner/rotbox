@@ -223,7 +223,7 @@ const EXAMPLES: Record<GameEvent['t'], readonly Example[] | null> = (() => {
     // From the tables
     shot: null, swing: null, reload: null, insert: null, reloaded: null, tool: null, ability: null, dash: null, broken: null, kill: null,
     // Silent, or a sound of the screen
-    landed: null, spark: null, drop: null, bolt: null, spawn: null, shop: null, buy: null, frag: null, bet: null, surge: null, dealt: null,
+    landed: null, spark: null, catches: null, drop: null, bolt: null, spawn: null, shop: null, buy: null, frag: null, bet: null, surge: null, dealt: null,
     // Its sounds stand with the level they belong to, see levels()
     form: null,
   };

@@ -602,6 +602,7 @@ export class NetGame {
       sim.zmark[out] = stands ? up & 3 : 0; sim.zchill[out] = stands && up & 4 ? 1 : 0; sim.zair[out] = stands && up & 8 ? 1 : 0; sim.zfly[out] = stands && up & 16 ? 1 : 0;
       sim.zelite[out] = a.elite.has(id) ? 1 : 0;
       sim.zwet[out] = a.wet.has(id) ? 1 : 0;
+      sim.zmire[out] = a.mired.has(id) ? 1 : 0;
       sim.zmax[out] = 1; sim.zhp[out] = Math.max(0.001, a.boss.get(id) ?? 1);
       out++;
     }

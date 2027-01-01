@@ -32,6 +32,17 @@ describe('in the rules', () => {
     for (let n = 0; n < 180; n++) { p.hp = 1e6; s.step([{ ...STILL, mx: 0.15 }]); walks.push(Math.hypot(s.zx[i]! - s.zpx[i]!, s.zy[i]! - s.zpy[i]!) > 0.1); }
     expect(changes(walks)).toBeLessThanOrEqual(8);
   });
+  it('a spitter between two players does not turn around in every step', () => {
+    for (const [dx, dy] of [[0, 0], [1, 0], [3, 40], [-2, -90]] as const) {
+      const s = new Sim(3, 2, { characters: ['survivor', 'gunner'] }), [a, b] = s.players as [Player, Player];
+      s.startWave(); s.toSpawn = 0; s.barrels = [];
+      a.x = a.px = 750; b.x = b.px = 1080; a.y = a.py = b.y = b.py = 700;
+      s.spawnZombie(Z_SPITTER, 915 + dx, 700 + dy, 0);
+      const i = s.zn - 1, turns: number[] = [];
+      for (let n = 0; n < 180; n++) { const was = s.zrot[i]!; a.hp = b.hp = 1e6; s.step([STILL, STILL]); turns.push(angleDiff(s.zrot[i]!, was)); }
+      expect(changes(turns.filter((t) => Math.abs(t) > 0.02).map((t) => t > 0)), `${dx} ${dy}`).toBeLessThan(15);
+    }
+  });
   it('whoever comes out of the night does not go in and out of it', () => {
     const s = arena('survivor'), p = s.players[0]!;
     // The way to the prey leads through the night again

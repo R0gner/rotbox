@@ -1,10 +1,11 @@
 import { Room, type Link } from '../../server/room';
 import { CHARACTERS, ITEMS, MAX_ABILITY_TIER, MAX_WEAPON_TIER, WEAPONS, fits, type CharacterId, type ItemId, type WeaponId } from '../../src/sim/content';
+import { burning, isFiery } from '../../src/sim/benefit';
 import { formsOf, takeForm } from '../../src/sim/forms';
 import { Rng } from '../../src/sim/rng';
 
 const link: Link = { backlog: 0, send: () => {} };
-const cast = Object.keys(CHARACTERS) as CharacterId[], weapons = Object.keys(WEAPONS) as WeaponId[], all = Object.keys(ITEMS) as ItemId[];
+const cast = Object.keys(CHARACTERS) as CharacterId[], weapons = Object.keys(WEAPONS) as WeaponId[], all = (Object.keys(ITEMS) as ItemId[]).filter((id) => !isFiery(id)), fiery = (Object.keys(ITEMS) as ItemId[]).filter(isFiery);
 
 /** A person who stands still and computer players, three unless `team` says more, all of them with weapons, levels and items as they could have them by this wave. first: everything is of level I */
 export function room(seed: number, wave: number, mode: 'waves' | 'arena' = 'waves', first = false, team = 4): Room {
@@ -23,6 +24,8 @@ export function room(seed: number, wave: number, mode: 'waves' | 'arena' = 'wave
       p.weapons[slot] = { xp: 0, ...takeForm({ id, tier }, rng.pick(formsOf(id, tier))) };
     }
     for (const a of p.abilities) a.tier = first ? 1 : rng.int(1, MAX_ABILITY_TIER);
+    // By what they carry, as the shop has them
+    for (let k = 0; k < Math.min(8, wave / 2) && burning(p).length; k++) sim.giveItem(p, fiery[(seed + k) % fiery.length]!);
   }
   sim.wave = wave - 1;
   sim.startWave();

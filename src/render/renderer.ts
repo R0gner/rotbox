@@ -19,7 +19,7 @@ import { CHILLED, SLOWED, drawStatus, type Flight } from './status';
 import { unitLevel } from '../sim/levels';
 import type { Held } from '../sim/content';
 import { rungOf, tierIn } from '../sim/rung';
-import { FIRE_ZONES, burning, burst, flying, kindle, type Spread } from './fire';
+import { FIRE_ZONES, burning, burst, flying, hops, kindle, pitch, type Spread } from './fire';
 import { drawBolts, twitch } from './shock';
 import { Places, Turns } from './turns';
 import { Grounds } from './grounds';
@@ -691,6 +691,7 @@ export class Renderer {
           this.puff(e.x, e.y);
           for (let i = 0; i < 8; i++) this.dust(e.x, e.y);
           break;
+        case 'catches': hops(this, e); break;
         case 'ignite': burst(this, e.x, e.y, e.r, e.big); break;
         case 'windup': this.emit({ tex: A.ring, x: e.x, y: e.y, life: 0.5, size: (e.r / 30) * 1.6, grow: -1.6, tint: 0xff4030, glow: true }); break;
         case 'spawn':
@@ -1012,6 +1013,7 @@ export class Renderer {
       if (type === Z_BROOD && up === 1) drawMother(this, sim, i, x, y);
       if (type === Z_LOOTER && up === 1) drawLooter(this, x, y, rot);
       if (flash) this.glow.put(A.glow, x, top, 0, r / 42, r / 42, 0xffffff, 0.35);
+      if (sim.zmire[i] && up === 1) pitch(this, x, y, r, sim.zid[i]!);
       if (sim.zburn[i]! > 0 && up === 1) burning(this, x, y, r, sim.zid[i]!);
     }
 
@@ -1310,14 +1312,15 @@ export class Renderer {
       g.poly([x + fx * 37, y + fy * 37, x + fx * 30 - fy * 5, y + fy * 30 + fx * 5, x + fx * 30 + fy * 5, y + fy * 30 - fx * 5]).fill({ color: col, alpha: 0.9 * see });
     };
     // Everything around them turns with them, in here and in looks/ and levels/: while they are drawn, `face` is where they look in this
-    // picture, a weapon is loaded as far as it is by now, and a bullet storm has turned as far. Nothing else runs meanwhile, and afterwards they are what the rules have made of them.
+    // picture, a leap is as high and a weapon loaded as far as it is by now, and a bullet storm has turned as far. Nothing else runs meanwhile, and afterwards they are what the rules have made of them.
     sim.players.forEach((p, i) => {
-      const { face, reload, reload2, storm } = p, was = sim.before[p.id];
+      const { face, dash, reload, reload2, storm } = p, was = sim.before[p.id];
       p.face = this.views[i]!.face;
+      p.dash = leftOf(dash, was?.dash, this.part);
       p.reload = leftOf(reload, was?.reload, this.part);
       p.reload2 = leftOf(reload2, was?.reload2, this.part);
       p.storm = leftOf(storm, was?.storm, this.part);
-      try { draw(p, i); } finally { p.face = face; p.reload = reload; p.reload2 = reload2; p.storm = storm; }
+      try { draw(p, i); } finally { p.face = face; p.dash = dash; p.reload = reload; p.reload2 = reload2; p.storm = storm; }
     });
     for (const { x, y, left, soul } of this.damaged) {
       // Those of the raised keep the colour of soul fire and have a pale edge

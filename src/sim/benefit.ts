@@ -1,17 +1,55 @@
 /** Which offers of the shop are of any use to a player. The server refuses the others, the shop greys them out. */
-import { DODGE_MAX, REROLL_LEAST, isGood, item, WEAPONS, fits, weapon, type AbilityId, type ItemId, type Stats, type WeaponDef, type WeaponId } from './content';
+import { BURN, BURNS, DODGE_MAX, KINDLED, LEAP_MOST, MIRE_MOST, WARMS, REROLL_LEAST, damageBoost, isPrize, isGood, item, WEAPONS, fits, weapon, type AbilityId, type ItemId, type Stats, type WeaponDef, type WeaponId } from './content';
+import { rulesOf } from './levels';
+import { rungOf } from './rung';
 import type { Player } from './sim';
 
 /** The player has such a weapon, or can get one */
 const canCarry = (p: Player, is: (d: WeaponDef) => boolean) =>
   p.weapons.some((w) => is(weapon(w.id))) || (Object.keys(WEAPONS) as WeaponId[]).some((id) => is(weapon(id)) && (fits(p.char, 0, id) || fits(p.char, 1, id)));
 const knows = (p: Player, ...ids: AbilityId[]) => p.abilities.some((a) => ids.includes(a.id));
+const inBurn = (id: WeaponId | AbilityId) => Object.hasOwn(BURN, id);
+/** What of their own sets others alight, so that fire damage is worth something. A spark now and then, like that of some late levels, does not count, and neither does what only burns from its next level on. */
+export const burning = ({ weapons, abilities, aside }: Pick<Player, 'weapons' | 'abilities'> & Partial<Pick<Player, 'aside'>>): (Player['weapons'][number] | Player['abilities'][number])[] => [
+  ...(aside?.weapons ?? weapons).filter((w) => !isPrize(w.id) && (inBurn(w.id) || rulesOf(w.id, rungOf(w)).fiery)), ...abilities.filter((a) => inBurn(a.id) && BURNS[a.id]?.[a.tier - 1] !== 0),
+];
+const lights = (p: Player) => burning(p).length > 0 || canCarry(p, (d) => d.cat === 'fire' || d.cat === 'wire');
+/** An item for those who play with fire, and for nobody else */
+export const isFiery = (id: ItemId): boolean => { const { mods } = item(id); return !!(mods.fire || mods.mire || mods.leap); };
+/** How much of what this does is burning right now, with the fire damage somebody has already. ranged and melee are left out, they grow the other part. */
+function share(p: Player, { id, tier }: ReturnType<typeof burning>[number]): number {
+  const all = BURNS[id], plain = all ? all[Math.min(all.length, tier) - 1]! : KINDLED, hot = plain * damageBoost(p.stats.fire);
+  return hot / (hot + 1 - plain);
+}
+/** How much more damage one of their things does with so much more fire damage, 0.1 = 10 % more of everything it does */
+export const warmer = (p: Player, thing: ReturnType<typeof burning>[number], fire: number): number => share(p, thing) * (damageBoost(p.stats.fire + fire) / damageBoost(p.stats.fire) - 1);
+/** An ability does about so much less than a weapon, as long as nobody has used either */
+const ABILITY = 0.1;
+/** The same for everything a player does, by what each of their things has done in this run */
+export function ablaze(p: Player): number {
+  const done = (id: WeaponId | AbilityId) => p.total.by[id]?.damage ?? 0, things = [...(p.aside?.weapons ?? p.weapons), ...p.abilities], any = things.some((g) => done(g.id) > 0);
+  const counts = (id: WeaponId | AbilityId) => (any ? done(id) : Object.hasOwn(WEAPONS, id) ? 1 : ABILITY), all = things.reduce((n, g) => n + counts(g.id), 0);
+  return burning(p).reduce((n, g) => n + counts(g.id) * share(p, g), 0) / (all || 1);
+}
+/**
+ * An item for fire takes the place of another one in the shop, and most computer players and many people buy what is there. So it is only
+ * offered to somebody for whom it is worth its price.
+ */
+export function kindles(p: Player, id: ItemId): boolean {
+  if (!isFiery(id)) return true;
+  if (!burning(p).length || !helps(p, { kind: 'item', id })) return false;
+  const { mods, price } = item(id), { fire } = mods as Partial<Stats>, part = ablaze(p);
+  return fire ? part * (damageBoost(p.stats.fire + fire) / damageBoost(p.stats.fire) - 1) >= WARMS.damage * price : part >= WARMS.rest;
+}
 const usesAmmo = (p: Player) => p.stats.endless <= 0 && canCarry(p, (d) => !!d.feed);
 
 /** When more of a stat helps. Those that are missing here always do. */
 const HELPS: Partial<Record<keyof Stats, (p: Player) => boolean>> = {
   ranged: (p) => knows(p, 'turret') || canCarry(p, (d) => d.kind === 'ranged'),
   melee: (p) => knows(p, 'knives', 'ram') || canCarry(p, (d) => d.kind === 'melee'),
+  fire: lights,
+  mire: (p) => lights(p) && p.stats.mire < MIRE_MOST,
+  leap: (p) => lights(p) && p.stats.leap < LEAP_MOST,
   pierce: (p) => canCarry(p, (d) => d.kind === 'ranged' && !d.flame && !d.blast && d.pierce! < 90),
   endless: usesAmmo,
   refund: (p) => usesAmmo(p) && p.stats.refund < 100,

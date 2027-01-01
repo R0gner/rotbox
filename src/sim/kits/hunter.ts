@@ -161,7 +161,7 @@ function others(sim: Sim, u: Unit, t: Prey, biting: boolean): boolean {
   if (!biting || !at) return true;
   const a = Math.atan2(sim.zy[at.i]! - u.y, sim.zx[at.i]! - u.x), strength = u.power * gearScale(sim.wave);
   show(sim, 'sic', 5, DOGGY.breath, { x: u.x, y: u.y, a, player: u.owner });
-  splash(sim, { of: 'sic', by: u.owner, x: u.x, y: u.y, r: range, cone: [a, half], most, flame: true, dmg: sim.damageOf(p, damage * strength, 'other'), burn: [burn[0], sim.damageOf(p, burn[1] * strength, 'other')] });
+  splash(sim, { of: 'sic', by: u.owner, x: u.x, y: u.y, r: range, cone: [a, half], most, flame: true, dmg: sim.damageOf(p, damage * strength, 'other'), burn: [burn[0], sim.damageOf(p, burn[1] * strength, 'fire')] });
   return true;
 }
 

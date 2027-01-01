@@ -753,7 +753,7 @@ async function dress(page: Page): Promise<void> {
 /** Everything on the page with the stats that is not in sight, cut off or not in its column */
 const untidy = (page: Page, all = true): Promise<string[]> => page.evaluate((whole) => [...document.querySelectorAll<HTMLElement>('.page.stats')].flatMap((box) => {
   const found: string[] = [], room = box.getBoundingClientRect(), rows = [...box.querySelectorAll<HTMLElement>('.value')], shown = [...box.querySelectorAll<HTMLElement>('.sheet *')].filter((e) => !(e instanceof SVGElement) && e.checkVisibility());
-  if (rows.length !== 25) found.push(`${rows.length} rows`);
+  if (rows.length !== 28) found.push(`${rows.length} rows`);
   if (whole && box.scrollHeight > box.clientHeight + 1) found.push(`${box.scrollHeight} px in ${box.clientHeight}`);
   for (const e of shown) {
     const r = e.getBoundingClientRect(), range = document.createRange();
@@ -840,9 +840,9 @@ test('the info button of a controller explains the stats row by row', async ({ p
   await expect(at).toHaveAttribute('data-info', /^stat:maxHp:/);
   await expect(box).toContainText('Max health');
   const order: string[] = [];
-  for (let i = 0; i < 25; i++) { order.push((await at.getAttribute('data-info'))!.split(':')[1]!); await press(page, 0, 13); }
+  for (let i = 0; i < 28; i++) { order.push((await at.getAttribute('data-info'))!.split(':')[1]!); await press(page, 0, 13); }
   expect(order).toEqual(await page.locator('.value').evaluateAll((all) => all.map((e) => (e as HTMLElement).dataset.info!.split(':')[1])));
-  for (let i = 0; i < 25 && !(await at.getAttribute('data-info'))!.startsWith('stat:dodge:'); i++) await press(page, 0, 12);
+  for (let i = 0; i < 28 && !(await at.getAttribute('data-info'))!.startsWith('stat:dodge:'); i++) await press(page, 0, 12);
   await expect(at).toHaveAttribute('data-info', /^stat:dodge:/);
   await expect(box).toContainText('You avoid 50% of all hits.');
   await expect(box).toContainText('Totalmax. 50%');
