@@ -40,6 +40,18 @@ describe('computer players go on as they were', () => {
   });
 });
 
+it('a wire that is on its way back hits in the room that has moved as well', () => {
+  for (const id of ['monowire', 'twinwire', 'longwire'] as const) {
+    const r = room(1, 6, 'waves', true), sim = r.sim!;
+    for (const p of sim.players) { p.weapons[0] = { id, tier: 1, xp: 0 }; p.active = 0; }
+    for (let k = 0; k < 3000 && !sim.due.some((d) => d.of === id); k++) go(r, 1);
+    expect(sim.due.some((d) => d.of === id), id).toBe(true);
+    const other = twin(r);
+    go(r, 30); go(other, 30);
+    expect(words(other), id).toEqual(words(r));
+  }
+});
+
 /** Somebody has turned: at least so far in one direction, in radians */
 const TURN = 1;
 it('whoever plays for somebody who is away looks where they shoot, and does not turn around all the time', () => {

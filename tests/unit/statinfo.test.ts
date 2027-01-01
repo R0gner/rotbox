@@ -122,7 +122,8 @@ describe('Explained stats', () => {
       // Explosions lose strength with the distance
       if (weapon(id).blast) { expect(first).toBeGreaterThan(hit * 0.5); expect(first).toBeLessThanOrEqual(hit); } else {
         // The bolt of the wand has grown a little on its way
-        expect(first / hit, id).toBeCloseTo(1, id === 'wand' ? 1 : 3);
+        // and a wire hits twice, there and back
+        expect((first * (weapon(id).sweep ? 2 : 1)) / hit, id).toBeCloseTo(1, id === 'wand' ? 1 : 3);
       }
     }
   });

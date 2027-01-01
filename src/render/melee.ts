@@ -6,7 +6,7 @@
  *
  * Everything is in the frame of the player: x ahead, y to their right, angles clockwise.
  */
-import { MIN_COOLDOWN, rushRate, WEAPONS, attackRate, isPrize, weaponAt, type WeaponId } from '../sim/content';
+import { MIN_COOLDOWN, SWEEP_RATE, rushRate, WEAPONS, attackRate, isPrize, weaponAt, type WeaponId } from '../sim/content';
 import { rulesOf } from '../sim/levels';
 import { rungOf } from '../sim/rung';
 import { PLAYER_RADIUS, type Player } from '../sim/sim';
@@ -141,10 +141,14 @@ const SCYTHE = pose({ x: 13, y: 17, a: 0.4, len: 0.18, lift: 0.95, twist: 0.2, r
 /** Dangles over to the left, head down */
 const CHICKEN = pose({ x: 13, y: 5, a: -1.3, len: 0.95, lift: 0.3, twist: -0.1, right: 1, free: 1, fx: 12, fy: -14 });
 
-/** The wires: the grip hangs low at the right side, is held out with a bent arm, or rests on the shoulder in both hands. What is seen of a crack is drawn by looks/wires.ts. */
-const MONOWIRE = pose({ x: 6, y: 24, a: 1.35, len: 0.9, lift: 0.1, twist: 0.25, side: 1, free: 1, fx: 15, fy: -10 });
-const TWINWIRE = pose({ x: 23, y: -11, a: -0.75, len: 0.9, lift: 0.3, twist: -0.4, lean: 1, free: 1, fx: 5, fy: -18 });
-const LONGWIRE = pose({ x: -4, y: 12, a: 2.9, len: 0.9, lift: 0.9, twist: 0.45, lean: -3, right: 8, left: 0 });
+/** The wires are part of the right arm: it hangs at the side, is held out ready, or is so heavy that it is carried low in front. What is seen of a strike is drawn by looks/wires.ts. */
+const MONOWIRE = pose({ x: 15, y: 18, a: 0.3, twist: 0.2, side: 1, free: 1, fx: 15, fy: -10 });
+const TWINWIRE = pose({ x: 20, y: 13, a: -0.1, lift: 0.1, twist: 0.1, lean: 1, free: 1, fx: 13, fy: -14 });
+const LONGWIRE = pose({ x: 14, y: 20, a: 0.45, twist: 0.35, lean: -1, free: 1, fx: 17, fy: -4 });
+/** A hand that is part of the arm, so there is no other one in that place */
+export const grown = (id: WeaponId | null): boolean => id === 'claws' || (!!id && WEAPONS[id].cat === 'wire');
+/** Where such a hand points: it goes on from the forearm, and bends at the wrist only so far */
+export const wrist = (id: WeaponId, a: number, fore: number): number => { const off = Math.atan2(Math.sin(a - fore), Math.cos(a - fore)), most = id === 'longwire' ? 0.3 : 0.6; return fore + Math.max(-most, Math.min(most, off)); };
 /** Nothing of a grip leaves a trail */
 const NO_TRAIL: TrailStyle = { look: 'bat', from: 10, to: 30, keep: 0.05, alpha: 0 };
 
@@ -311,36 +315,38 @@ const MOVES: Record<Exclude<MeleeId, 'chainsaw'>, Move> = {
       { ...strike(CLAWS, { end: 0.165, lands: 0.034, trail: [0.008, 0.07] }, mirrored(RAKE)), left: true },
     ],
   },
-  // Back over the shoulder and out of the wrist straight ahead. The arm stays there for as long as the wire can be seen.
+  // From the right to the left and back again, with the thread behind it: the arm turns where the thread does, see `sweep` in WEAPONS
   monowire: {
     rest: MONOWIRE, pace: 0.5, trail: NO_TRAIL,
     strikes: [strike(MONOWIRE, { end: 0.47, lands: 0.055, trail: [0, 0.055] }, [
-      [0.014, { x: 10, y: 20, a: 1.1, len: 0.7, lift: 0.8, twist: 0.4, lean: 1 }],
-      [0.055, { x: 31, y: 5, a: 0, len: 1, lift: 0.3, twist: -0.25, lean: 9, side: 0, fx: 6, fy: -15, step: 7 }],
-      [0.15, { x: 32, y: 4, a: -0.05, len: 1, lift: 0.2, twist: -0.3, lean: 9, step: 7 }],
-      [0.3, { x: 19, y: 15, a: 0.7, len: 0.9, lift: 0.2, twist: 0, lean: 3, fx: 12, fy: -12, step: 3 }],
+      [0.02, { x: 24, y: 19, a: 0.5, lift: 0.2, twist: 0.3, lean: 4, step: 3 }],
+      [0.075, { x: 31, y: 5, a: -0.1, lift: 0.25, twist: -0.1, lean: 8, side: 0, fx: 8, fy: -14, step: 7 }],
+      [0.13, { x: 25, y: -7, a: -0.8, lift: 0.3, twist: -0.4, lean: 6, fx: 5, fy: -16, step: 7 }],
+      [0.19, { x: 31, y: 5, a: 0.1, lift: 0.25, twist: -0.05, lean: 8, step: 7 }],
+      [0.26, { x: 23, y: 20, a: 0.7, lift: 0.2, twist: 0.35, lean: 5, fx: 11, fy: -12, step: 4 }],
     ])],
   },
-  // From the left across to the right
+  // Wider, out of the whole shoulder
   twinwire: {
     rest: TWINWIRE, pace: 0.55, trail: NO_TRAIL,
     strikes: [strike(TWINWIRE, { end: 0.52, lands: 0.055, trail: [0, 0.055] }, [
-      [0.014, { x: 18, y: -13, a: -1.5, len: 0.8, lift: 0.7, twist: -0.55, lean: 2 }],
-      [0.055, { x: 30, y: 2, a: 0, len: 1, lift: 0.3, twist: 0.1, lean: 9, fx: 3, fy: -17, step: 8 }],
-      [0.1, { x: 25, y: 14, a: 0.8, len: 1, lift: 0.2, twist: 0.5, lean: 7 }],
-      [0.18, { x: 23, y: 16, a: 0.95, len: 1, lift: 0.2, twist: 0.55, lean: 6, step: 7 }],
-      [0.36, { x: 22, y: 0, a: -0.2, len: 0.8, lift: 0.5, twist: 0, lean: 2, step: 2 }],
+      [0.02, { x: 19, y: 23, a: 0.9, lift: 0.2, twist: 0.5, lean: 3, step: 3 }],
+      [0.08, { x: 31, y: 5, a: -0.1, lift: 0.3, twist: -0.1, lean: 9, fx: 6, fy: -16, step: 8 }],
+      [0.14, { x: 21, y: -11, a: -1.2, lift: 0.3, twist: -0.6, lean: 6, fx: 2, fy: -18, step: 8 }],
+      [0.2, { x: 31, y: 5, a: 0.1, lift: 0.3, twist: 0, lean: 9, step: 8 }],
+      [0.28, { x: 18, y: 24, a: 1.1, lift: 0.2, twist: 0.55, lean: 4, fx: 11, fy: -14, step: 4 }],
     ])],
   },
-  // Both arms over the head, with the whole back
+  // With the whole back: the arm is as heavy as it looks, and takes its time to come down again
   longwire: {
     rest: LONGWIRE, pace: 1.05, trail: NO_TRAIL,
     strikes: [strike(LONGWIRE, { end: 0.98, lands: 0.058, trail: [0, 0.058] }, [
-      [0.014, { x: 6, y: 8, a: 1.7, len: 0.5, lift: 1, twist: 0.25, lean: 1 }],
-      [0.058, { x: 27, y: 2, a: 0, len: 1, lift: 0.3, twist: -0.1, lean: 11, step: 11 }],
-      [0.24, { x: 27, y: 2, a: 0, len: 1, lift: 0.15, twist: -0.1, lean: 11, step: 11 }],
-      [0.5, { x: 19, y: 6, a: 0.5, len: 0.9, lift: 0.3, twist: 0.1, lean: 5, step: 5 }],
-      [0.74, { x: 7, y: 11, a: 1.8, len: 0.6, lift: 1, twist: 0.35, lean: -1 }],
+      [0.025, { x: 25, y: 18, a: 0.35, lift: 0.3, twist: 0.4, lean: 5, step: 5 }],
+      [0.09, { x: 32, y: 5, a: 0, lift: 0.3, twist: -0.1, lean: 11, fx: 19, fy: -5, step: 11 }],
+      [0.17, { x: 29, y: -3, a: -0.35, lift: 0.3, twist: -0.4, lean: 11, fx: 15, fy: -11, step: 11 }],
+      [0.26, { x: 32, y: 6, a: 0, lift: 0.3, twist: -0.05, lean: 11, step: 11 }],
+      [0.34, { x: 27, y: 15, a: 0.35, lift: 0.25, twist: 0.3, lean: 9, fx: 18, fy: -5, step: 9 }],
+      [0.6, { x: 19, y: 21, a: 0.6, lift: 0.1, twist: 0.45, lean: 3, step: 4 }],
     ])],
   },
   scythe: {
@@ -377,7 +383,6 @@ export function attackInterval(p: Player, id: WeaponId): number {
 // ── The animation of one player ────────────────────────────────────
 
 /** An attack is never played faster than this. Attacks in even shorter intervals flow into each other. */
-const MAX_RATE = 2.2;
 /** Attacks up to this many intervals apart are a series */
 const SERIES = 1.8;
 /** Seconds for changing the weapon, like the pause before it can attack */
@@ -485,7 +490,7 @@ export function attack(m: Motion, id: WeaponId, interval: number, busy = false, 
   if (busy && strikes[m.turn]!.left) m.turn = 0;
   // Nobody winds up when there is no time for it: from the side where the weapon is by now
   m.own = own ?? (flow && flows(id, interval) ? flow.strikes[m.pose.y < 0 ? 1 : 0] : null);
-  m.rate = Math.min(MAX_RATE, Math.max(1, pace / interval));
+  m.rate = Math.min(SWEEP_RATE, Math.max(1, pace / interval));
   m.t = 0;
   leave(m, CHAIN);
 }

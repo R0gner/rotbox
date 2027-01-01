@@ -43,8 +43,7 @@ const MEANT = [
   ...row('flicker', 'own player, player, limb, weapon', 'is spared', 'whoever cannot be hurt for a moment blinks', CALM),
   ...row('flicker', 'helper', 'is nearly gone', 'whoever of the dead has hardly any health left blinks', CALM),
   ...row('back-and-forth', 'weapon', 'swing', 'claws strike left and right in quick turns, and each blow pulls the other hand along', { ...CALM, ...degrees(17) }),
-  ...row('back-and-forth', 'limb', 'swing', 'the head goes along a little with every blow', { ...CALM, ...degrees(6) }),
-  ...row('back-and-forth', 'egg', 'is about to hatch', 'it shakes', { ...CALM, ...degrees(20) }),
+  ...row('jump', 'limb', 'swing', 'the hand is quickest in a blow, and somebody is thrown back in the same moment', { within: 0.06, ...upTo(26) }),
   ...row('back-and-forth', 'field', 'runs', 'the engine of the generator shakes it', { ...CALM, ...upTo(2.5) }),
   ...row('back-and-forth', 'helper', 'climbs out', 'it shakes itself free of the ground', { ...CALM, ...upTo(8) }),
 ];

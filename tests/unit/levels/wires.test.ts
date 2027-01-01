@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { BURN, WEAPONS, weaponOf, type WeaponId } from '../../../src/sim/content';
 import { KITS } from '../../../src/sim/kits';
-import { AGAIN, BEAM, BOOM, HANDS, LEGS, LINE, LONG, MONO, TIES, TWIN, reachOf } from '../../../src/sim/levels/wires';
+import { BACK, BEAM, BOOM, HANDS, LEGS, LINE, LONG, MONO, RIDE, TIES, TWIN, reachOf } from '../../../src/sim/levels/wires';
+import { loadSim, saveSim } from '../../../src/sim/save';
+import { SOURCE, from } from '../../../src/sim/tally';
 import { Sim } from '../../../src/sim/sim';
 import { COLS, TILE } from '../../../src/sim/map';
 import { checkLevels } from './check';
@@ -16,7 +18,7 @@ const heat = (s: Scene, id: number): number => { for (let i = 0; i < s.sim.zn; i
 const index = (s: Scene, id: number): number => { for (let i = 0; i < s.sim.zn; i++) if (s.sim.zid[i] === id) return i; return -1; };
 /** One between x = 950 and 1000, right in front of the player */
 const wall = (sim: Sim): void => { for (const row of [12, 13, 14, 15]) sim.map.solid[row * COLS + 950 / TILE] = 1; };
-/** Until the next crack, and that one's first step */
+/** Until the next strike, and that one's first step */
 const crack = (s: Scene, times = 1): void => { for (let n = 0; n < times; n++) { s.run(1, FIRE); if (n < times - 1) while (s.p.weaponCd[0] > 0) s.run(1); } };
 const ready = (s: Scene): void => { while (s.p.weaponCd[0] > 0) s.run(1); };
 const at = (s: Scene, a: number, d: number, hp?: number) => s.dummy(s.p.x + Math.cos(a) * d, s.p.y + Math.sin(a) * d, hp);
@@ -73,6 +75,65 @@ describe('the funnel of a wire', () => {
   });
 });
 
+describe('there and back', () => {
+  /** What every step takes from it, without the burning */
+  const hits = (s: Scene, z: number, steps: number): number[] => Array.from({ length: steps }, () => { const i = index(s, z); s.sim.zburn[i] = 0; const had = s.hp(z); s.run(1); return had - s.hp(z); });
+
+  for (const id of WIRES) it(`${id}: hits twice, with half of the damage each, and the second time when it turns`, () => {
+    const s = scene('survivor', { weapon: [id, 1] }), z = at(s, 0, 60), { damage, sweep } = WEAPONS[id];
+    crack(s);
+    expect(1e6 - s.hp(z)).toBeCloseTo(damage / 2, 3);
+    const after = hits(s, z, 24), when = after.flatMap((d, n) => (d > 0 ? [n + 1] : []));
+    expect(when).toHaveLength(1);
+    expect(Math.abs(when[0]! - sweep * 60)).toBeLessThanOrEqual(1.5);
+    expect(after[when[0]! - 1]).toBeCloseTo(damage / 2, 3);
+    // One strike, however often it hits
+    expect(s.events.filter((e) => e.t === 'swing')).toHaveLength(1);
+    expect(from(s.p.round, SOURCE[id]).uses).toBe(1);
+  });
+
+  it('whoever strikes faster has a faster wire', () => {
+    const turn = (speed: number): number => { const s = scene('survivor', { weapon: ['monowire', 1] }), z = at(s, 0, 60); s.p.stats.attackSpeed = speed; crack(s); return hits(s, z, 20).findIndex((d) => d > 0); };
+    expect(turn(100)).toBeLessThan(turn(0));
+  });
+
+  it('what makes the first hit harder does so with the second one as well', () => {
+    const s = scene('ninja', { weapon: ['monowire', 1] }), z = at(s, 0, 60);
+    s.p.stats.ambush = 100; s.p.ambush = 0.05;
+    crack(s);
+    const first = 1e6 - s.hp(z);
+    expect(Math.max(...hits(s, z, 12))).toBeCloseTo(first, 3);
+    expect(first).toBeGreaterThan(WEAPONS.monowire.damage * 0.9);
+  });
+
+  it('does not hit again once its owner is down or has something else in the hand', () => {
+    for (const end of [(s: Scene) => { s.p.alive = false; }, (s: Scene) => { s.p.active = 1; }]) {
+      const s = scene('survivor', { weapon: ['monowire', 1] }), z = at(s, 0, 60);
+      crack(s); end(s);
+      expect(hits(s, z, 15).every((d) => d === 0)).toBe(true);
+    }
+  });
+
+  it('on the other pages the second hit shows as well, and hurts nobody there', () => {
+    const s = scene('survivor', { weapon: ['monowire', 1] }), z = at(s, 0, 60);
+    crack(s); s.run(12);
+    const back = s.forms(BACK)[0]!, before = s.hp(z);
+    s.sim.replica = true; s.sim.events.length = 0;
+    s.sim.replayEvent(back);
+    expect(s.sim.events.filter((e) => e.t === 'hit')).toHaveLength(1);
+    expect(s.hp(z)).toBe(before);
+  });
+
+  it('a game that is saved in the middle of a strike goes on with the second hit', () => {
+    const s = scene('survivor', { weapon: ['monowire', 1] });
+    at(s, 0, 60);
+    crack(s); s.run(2);
+    expect(s.sim.due).toHaveLength(1);
+    const again = loadSim(JSON.parse(JSON.stringify(saveSim(s.sim))))!;
+    expect(again.due).toEqual(s.sim.due);
+  });
+});
+
 describe('Mono-Wire', () => {
   it('II: the tip burns hotter than the rest', () => {
     const s = scene('survivor', { weapon: ['monowire', 2] }), near = at(s, 0.2, 50), far = at(s, -0.1, 150);
@@ -84,7 +145,7 @@ describe('Mono-Wire', () => {
     const s = scene('survivor', { weapon: ['monowire', 2 | 8] }), r = reachOf(s.p, weaponOf(s.p.weapons[0])) * LINE.at;
     crack(s);
     expect(s.forms(MONO.line)).toHaveLength(1);
-    // Beside the funnel of the crack itself
+    // Beside the funnel of the strike itself
     const late = at(s, 0.7, r), beside = at(s, 0.7, r - 60);
     s.run(12);
     expect(burning(s, late)).toBeGreaterThan(0);
@@ -95,11 +156,16 @@ describe('Mono-Wire', () => {
     expect(burning(s, after)).toBe(0);
   });
 
-  it('III: every third crack comes back', () => {
-    const s = scene('survivor', { weapon: ['monowire', 3] }), z = at(s, 0, 60), hits: number[] = [];
-    for (let n = 0; n < AGAIN.every; n++) { ready(s); s.events.length = 0; crack(s); s.run(12); hits.push(s.events.filter((e) => e.t === 'hit').length); }
-    expect(s.hp(z)).toBeLessThan(1e6);
-    expect(hits[2]!).toBeGreaterThan(hits[0]!);
+  it('III: every third strike hits everybody around, there and back', () => {
+    const s = scene('survivor', { weapon: ['monowire', 3] }), around = [0, 1.2, 2.4, Math.PI, -2.4, -1.2].map((a) => at(s, a, 90));
+    const struck = (): number[] => around.map((z) => 1e6 - s.hp(z));
+    for (let n = 1; n < RIDE.every; n++) { ready(s); crack(s); s.run(12); expect(s.events.filter((e) => e.t === 'swing').at(-1)).not.toHaveProperty('mode'); }
+    expect(struck().filter(Boolean)).toHaveLength(1);
+    ready(s); s.events.length = 0; crack(s);
+    expect(struck().every(Boolean)).toBe(true);
+    expect(s.events.filter((e) => e.t === 'hit' && e.dmg > 0 && !e.flame)).toHaveLength(6);
+    s.run(12);
+    expect(s.forms(BACK).at(-1)).toMatchObject({ n: 4 });
   });
 
   it('III B: legs are tied for a moment, and then free for a while', () => {
@@ -112,13 +178,19 @@ describe('Mono-Wire', () => {
     expect(s.forms(MONO.tied)).toHaveLength(1);
   });
 
-  it('IV: whoever burns already burns out at once, and the next crack lights them again', () => {
+  it('IV: whoever burns already burns out at once, and the next strike lights them again', () => {
     const s = scene('survivor', { weapon: ['monowire', 4] }), z = at(s, 0, 60);
     crack(s);
     expect(burning(s, z)).toBeGreaterThan(0);
     ready(s); crack(s);
     expect(s.forms(MONO.burnout)).toHaveLength(1);
     expect(burning(s, z)).toBe(0);
+    // Not even the way back lights them
+    const before = s.hp(z);
+    s.run(12);
+    expect(s.hp(z)).toBeLessThan(before);
+    expect(burning(s, z)).toBe(0);
+    expect(s.forms(MONO.burnout)).toHaveLength(1);
     ready(s); crack(s);
     expect(burning(s, z)).toBeGreaterThan(0);
   });
@@ -167,7 +239,7 @@ describe('Heavy Mono-Wire', () => {
     expect(s.sim.zones).toHaveLength(1);
   });
 
-  it('IV: every fourth crack stays and turns with its owner', () => {
+  it('IV: every fourth strike stays and turns with its owner', () => {
     const s = scene('survivor', { weapon: ['longwire', 4] });
     for (let n = 0; n < BEAM.every; n++) { ready(s); crack(s); }
     const above = at(s, -Math.PI / 2, 200);
