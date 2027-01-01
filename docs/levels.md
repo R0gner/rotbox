@@ -228,6 +228,44 @@ Arena: opponents do not bleed (Open Wounds hits 25 % harder instead), Feast make
 
 Arena: Reaper's Due hits 25 % harder instead of finishing off, Grapple pulls opponents closer, Last Harvest sends the moonlight blade on every fifth swing at half damage.
 
+### Wires
+
+Crack of a whip: the funnel opens from the hand, and everybody in it is hit in the same step, however many they are. Trucks and walls keep it off. A hit is little, about a fifth to a third of the damage, the rest burns (`BURN`). It counts as melee, fire and hit alike, and every level reaches further: 130 / 150 / 170 / 190, the twins 105 / 120 / 136 / 152, the heavy one 245 / 280 / 315 / 350. Like all fire it does little to bosses, because what has been burning for long is charred (`FIRE.char`). That is the price of its crowds, and there is no rule against it.
+
+How far a wire reaches in somebody's hands is `reachOf()` in `src/sim/levels/wires.ts`, for the rules, the looks and computer players alike. A kit that says `stretch: 1.25` gets a quarter more.
+
+**monowire**, finished
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Hot Tip | The outermost quarter burns 1.6 times as hot | a white bead at the end, and it flashes where the wire ends | the crack sings |
+| II B | Deadline | Every crack leaves a curved line 72 % of the way out for 1 s: whoever steps over it burns | a weight on the wire; a thin glowing line on the ground | the line hisses |
+| III | Second Helping | Every third crack comes back after 0.12 s and hits everybody again | a hook on the grip; the wire opens twice, rings on whoever is hit, sparks at the grip when it is ready | two cracks, the second one falls |
+| III B | House Arrest | Ties the legs of everybody it hits for 0.7 s, then nobody can tie them for 2.4 s | a cuff on the grip; two loops around whoever is held | wire being wound up, a click |
+| IV | **Burnout** | Whoever burns already takes 35 % of what is left of it at once, and is out. The next crack lights them again | red and gold; a burst, flames and then only smoke | a dull bang |
+
+Arena: a line, the tip and the crack that comes back do what they always do, fire is weaker there anyway. House Arrest holds for 0.4 s within the limits of `daze()`, Burnout takes 40 %.
+
+**twinwire**, finished, one form per level
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Hot Gossip | Its fire jumps gaps of 34 and to 4 others at a time | copper, two drops at the ends; sparks fly from whoever is hit | a deeper sizzle |
+| III | Hands Off | Whoever comes closer than 62 while it is in the hand catches fire, from behind as well | steel blue with two warning signs; a faint ring as far as it burns | a hum under the crack |
+| IV | **In It Together** | Every fourth crack ties up to 12 together for 3 s. If one of them dies, the others take 45 % of a hit with all of its fire | red and gold, both ends joined; glowing wires from one to the next, the one that goes off like a fuse | three notes, then one for every wire that burns through |
+
+Arena: nobody stands close together, so Hot Gossip hits 1.1 times as hard, and every fourth crack 1.5 times as hard.
+
+**longwire**, finished, one form per level
+
+| Level | Name | Rules | Sees | Hears |
+|---|---|---|---|---|
+| II | Sonic Boom | The end of the wire bangs: 35 % of the hit and 0.5 s of stun for everybody within 60 | a white knot at the end; a white ring and dust | a bang from far away |
+| III | Campfire | Whoever burns to death leaves a fire for 2.5 s that lights others | copper, flames on the drum; a small fire on the ground | flames that go up |
+| IV | **Lighthouse** | Every fourth crack stays for 1 s, turns with its owner and cuts five times for 35 % | red and gold, a light in the drum; a beam that trembles | a hum that stays |
+
+Arena: the boom does half, Campfire hits 1.1 times as hard, the beam does half.
+
 ### Shields
 
 Against zombies every hit wears the shield down, also one that is not blocked or that comes during the bash (`SHIELD.wear`), and it refills only after 2.5 s without a hit (`SHIELD.rest`). A perfect block costs nothing. However hard one is, it never takes more than half (`SHIELD.most`): it stands up to a big blow, not to a crowd. The wear starts after wave 5 and counts in full from wave 10 on. In the arena a shield loses only the damage it blocks.
@@ -857,7 +895,7 @@ At the end of it the medic does not get another pack: it would only be more heal
 
 ## Work packages
 
-Eight packages of about the same size. Everything a package needs is in files that nobody else touches. The files exist already and are wired up.
+Nine packages, the first eight of about the same size. Everything a package needs is in files that nobody else touches. The files exist already and are wired up.
 
 | Package | Weapons | Abilities |
 |---|---|---|
@@ -868,6 +906,7 @@ Eight packages of about the same size. Everything a package needs is in files th
 | `fire`, finished | flamer, torch, flaregun, sprayer, molotov, dragon | firedash, inferno |
 | `undead` | wand, skullstaff, soulstorm, claws, scythe | wraith, raise, bats, bloodnova |
 | `hunt`, finished except knives | bow, crossbow, tribow | leap, sic, knives, roll |
+| `wires`, finished | monowire, twinwire, longwire | |
 | `support`, finished | hammer, trap, defib | hop, wall, medpack, adrenaline |
 
 The files of a package `x`:
@@ -888,7 +927,7 @@ What several packages need and what is therefore built centrally: numbers per le
 
 ## Two forms to choose from
 
-A weapon has two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. Every weapon in the game now has two forms at II and III; none has only one form any more.
+A weapon has two forms at levels II and III, the first one (A) and the second one (B), and one last form at IV for all four ways there. Every weapon in the game has two forms at II and III, except the twin and the heavy mono-wire, which have one form per level.
 
 ### A choice at a glance
 

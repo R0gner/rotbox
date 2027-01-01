@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { quantizeInput } from '../../src/net/protocol';
 import { AutoAim } from '../../src/sim/autoaim';
 import { botInput, botShop } from '../../src/sim/bot';
-import { ITEMS, OFFERS, STRAFE_SLOW, WEAPONS, Z_BOSS, Z_WALKER, coinShare, RULES, early, waveCount, weaponAt, type WeaponDef } from '../../src/sim/content';
+import { BURN, ITEMS, OFFERS, STRAFE_SLOW, WEAPONS, Z_BOSS, Z_WALKER, coinShare, RULES, early, waveCount, weaponAt, type WeaponDef, type WeaponId } from '../../src/sim/content';
 import { COLS, GameMap, ROWS, TILE } from '../../src/sim/map';
 import { Rng } from '../../src/sim/rng';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_SECONDARY, PLAYER_RADIUS, Sim, type PlayerInput } from '../../src/sim/sim';
@@ -327,7 +327,8 @@ describe('Whole runs', () => {
   it('waves grow and weapons have sensible values', () => {
     // Waves with something new are smaller, everything in between grows
     for (let w = 1; w < 30; w++) expect(waveCount(w + 5, 1)).toBeGreaterThan(waveCount(w, 1));
-    for (const w of (Object.values(WEAPONS) as WeaponDef[]).filter((d) => d.damage > 0 && d.kind !== 'shield' && d !== WEAPONS.waterpistol && d !== WEAPONS.chicken)) expect((w.damage * (w.pellets ?? 1)) / w.cooldown).toBeGreaterThan(25);
+    // Nearly everything a wire does is its fire
+    for (const [id, w] of (Object.entries(WEAPONS) as [WeaponId, WeaponDef][]).filter(([id, d]) => d.damage > 0 && d.kind !== 'shield' && id !== 'waterpistol' && id !== 'chicken')) expect((w.damage * (w.pellets ?? 1) + (w.cat === 'wire' ? BURN[id]!.dps * BURN[id]!.seconds : 0)) / w.cooldown).toBeGreaterThan(25);
   });
 
   it('the bot survives several waves and nobody leaves the arena', () => {

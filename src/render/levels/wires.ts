@@ -109,7 +109,7 @@ export const wires: LevelLooks = {
         or: {
           // A cuff
           gear: (g) => { circle(g, 4, -9, 4.6, '#b9c4d2', 1.2); circle(g, 4, -9, 2.3, '#3b2148', 1); rr(g, 2.6, -5.4, 2.8, 3, 0.8, '#ff9a3c', '', 0); },
-          forms: { [MONO.tied](r, e) { for (const k of [1, 0.75]) r.emit({ tex: r.atlas.ring, x: e.x, y: e.y + 3, life: 0.26, size: (e.n / 30) * k, grow: -0.5 * k, tint: HEAT, glow: true, drag: 0 }); } },
+          forms: { [MONO.tied](r, e) { r.emit({ tex: r.atlas.ring, x: e.x, y: e.y + 3, life: 0.16, size: e.n / 34, grow: -1.4, tint: HEAT, glow: true, alpha: 0.7, drag: 0 }); } },
           // Two loops around whoever cannot walk, for as long as that is so
           frame(r, sim, p) {
             for (let i = 0; i < sim.zn; i++) {
@@ -127,8 +127,8 @@ export const wires: LevelLooks = {
           // All of its fire at once, and then only smoke
           [MONO.burnout](r, e) {
             const k = e.n / 14;
-            r.light(e.x, e.y, 130 * k, 0xffe2b0, 0.1);
-            r.emit({ tex: r.atlas.glow, x: e.x, y: e.y, life: 0.12, size: 0.7 * k, tint: 0xfff0d0, glow: true });
+            r.light(e.x, e.y, 90 * k, HEAT, 0.1);
+            r.emit({ tex: r.atlas.glow, x: e.x, y: e.y, life: 0.1, size: 0.42 * k, tint: 0xffc890, glow: true, alpha: 0.7 });
             r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.2, size: 0.16 * k, grow: 2 * k, tint: HEAT, glow: true });
             for (let i = 0; i < 5; i++) { const a = rnd(0, 6.28), f = rnd(80, 220) * k; r.emit({ tex: r.atlas.extra.pyroFlame!, x: e.x, y: e.y, vx: Math.cos(a) * f, vy: Math.sin(a) * f - 30, life: rnd(0.16, 0.3), size: 0.5 * k, grow: -1.2, tint: 0xffffff, glow: true, drag: 5 }); }
             r.emit({ tex: r.atlas.smoke, x: e.x, y: e.y - 6, vy: -45, life: 0.6, size: 0.35 * k, grow: 0.8, alpha: 0.45, tint: 0x3a3430 });
