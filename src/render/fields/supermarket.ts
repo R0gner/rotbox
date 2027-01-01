@@ -1,4 +1,4 @@
-/** The supermarket: a chequered floor with aisles of shelves, freezers, tills in front and a grey store room at the back. Its rules are in src/sim/fields/supermarket.ts. */
+/** The supermarket: a grey chequered floor with aisles of shelves, freezers, tills in front and a grey store room at the back. Its rules are in src/sim/fields/supermarket.ts. */
 import type { Prop } from '../../sim/fields/types';
 import { COLS, ROWS, TILE, WORLD_H, WORLD_W, type GameMap } from '../../sim/map';
 import type { Rng } from '../../sim/rng';
@@ -11,10 +11,11 @@ const SPILT = ['#7d4a42', '#7c6a4a', '#4c6878', '#56704f', '#8f8b7e', '#6c5064',
 function* ground(g: Ctx, map: GameMap, rng: Rng): Generator<void> {
   const p = new Pen(g, rng), anyX = () => rng.range(0, WORLD_W), anyY = () => rng.range(0, WORLD_H);
   const wall = map.props.find((t) => t.kind === 'wall')?.c ?? COLS, stored = (c: number): boolean => (wall > COLS / 2 ? c >= wall : c <= wall);
+  // Dark and rather cool, so that coins and bullets stand out in the light: npm run field -- --contrast
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
-      const x = c * TILE, y = r * TILE, v = rng.range(-3, 3), tile = (c + r) % 2 ? [196, 180, 146] : [176, 160, 128];
-      p.rect(x, y, TILE, TILE, `rgb(${(stored(c) ? [112, 110, 108] : tile).map((k) => Math.round(k + v)).join()})`);
+      const x = c * TILE, y = r * TILE, v = rng.range(-3, 3), tile = (c + r) % 2 ? [120, 120, 118] : [105, 105, 105];
+      p.rect(x, y, TILE, TILE, `rgb(${(stored(c) ? [78, 80, 90] : tile).map((k) => Math.round(k + v)).join()})`);
       if (stored(c)) continue;
       p.rect(x, y, TILE, 1.5, 'rgba(60,50,40,.3)'); p.rect(x, y, 1.5, TILE, 'rgba(60,50,40,.3)');
     }
@@ -134,6 +135,6 @@ const DRAW: Record<string, (p: Pen, t: Prop) => void> = {
 };
 
 export const supermarket: Paints = {
-  ground, props: standing(DRAW), plan: { ground: '#6b6252', tall: '#e2b866', low: '#9fc0cc' },
+  ground, props: standing(DRAW), plan: { ground: '#565859', tall: '#e2b866', low: '#9fc0cc' },
   tip: (p, t, side) => (side ? fallen(p, t, side) : shelf(p, t)),
 };
