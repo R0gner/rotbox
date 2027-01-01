@@ -75,6 +75,8 @@ export interface RushRules {
  * player and bullets then. hurtZombie, addZone and everything in toolbox.ts take care of that themselves.
  */
 export interface WeaponRules extends ShieldRules, RushRules {
+  /** Sets alight although it stands not in BURN, see burning() in benefit.ts */
+  fiery?: boolean;
   /** Every pellet of a shot has a mode of its own: that of the shot plus its number */
   apiece?: boolean;
   /** Before a shot or a swing: counts, and decides on the mode */

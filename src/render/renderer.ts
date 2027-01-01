@@ -19,7 +19,7 @@ import { CHILLED, SLOWED, drawStatus, type Flight } from './status';
 import { unitLevel } from '../sim/levels';
 import type { Held } from '../sim/content';
 import { rungOf, tierIn } from '../sim/rung';
-import { FIRE_ZONES, burning, burst, flying, kindle, type Spread } from './fire';
+import { FIRE_ZONES, burning, burst, flying, hops, kindle, pitch, type Spread } from './fire';
 import { drawBolts, twitch } from './shock';
 import { Places, Turns } from './turns';
 import { Helpers } from './helpers';
@@ -665,6 +665,7 @@ export class Renderer {
           this.puff(e.x, e.y);
           for (let i = 0; i < 8; i++) this.dust(e.x, e.y);
           break;
+        case 'catches': hops(this, e); break;
         case 'ignite': burst(this, e.x, e.y, e.r, e.big); break;
         case 'windup': this.emit({ tex: A.ring, x: e.x, y: e.y, life: 0.5, size: (e.r / 30) * 1.6, grow: -1.6, tint: 0xff4030, glow: true }); break;
         case 'spawn':
@@ -982,6 +983,7 @@ export class Renderer {
       if (type === Z_BROOD && up === 1) drawMother(this, sim, i, x, y);
       if (type === Z_LOOTER && up === 1) drawLooter(this, x, y, rot);
       if (flash) this.glow.put(A.glow, x, top, 0, r / 42, r / 42, 0xffffff, 0.35);
+      if (sim.zmire[i] && up === 1) pitch(this, x, y, r, sim.zid[i]!);
       if (sim.zburn[i]! > 0 && up === 1) burning(this, x, y, r, sim.zid[i]!);
     }
 

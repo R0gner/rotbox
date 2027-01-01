@@ -64,6 +64,8 @@
 /* What an item does and what it costs, each half in its own colour. In full, in single words, or only as signs, whatever fits */
 .offer p.glance { display: block; max-height: none; white-space: normal; } .offer p.glance.words { display: none; } .offer p.glance > span { display: inline; } .offer p.glance > span > i { display: inline; }
 .glance i + i, .glance > * + span { margin-left: var(--s1-5); } .glance .icon { width: 1.15em; height: 1.15em; margin: -.15em .25em 0 0; } .glance i.lead { margin-right: var(--s1-5); color: var(--quiet); } .glance i.lead + i { margin-left: 0; } .glance q { quotes: none; } .glance u { margin-right: .25em; text-decoration: none; }
+/* Which of their own things it makes better */
+.glance .aids { white-space: nowrap; } .glance .aids .icon { width: 1.35em; height: 1.35em; margin: -.2em var(--thin) 0 0; }
 .offer p.rows > span { display: block; margin: 0; }
 @container what (min-width: 350px) { .offer p.glance > span { display: block; margin: 0; } }
 @container what (max-width: 296px) { .offer small:not(:has(.brief)) { display: none; } .offer small > span:first-child, .offer small.first { display: none; } .offer small .brief { display: inline; color: inherit; } }
@@ -180,7 +182,7 @@
 @container sheet (min-width: 420px) and (max-height: 430px) {
   .sheet { --cols: minmax(0, 1fr) 2.9em 3.6em 4.8em; display: grid; align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s2-5); font-size: var(--tiny); }
   .sheet > .top:nth-child(2) { display: grid; }
-  .sheet .group { display: block; min-width: 0; } .sheet .value { height: clamp(15px, (100cqh - 32px) / 13, 22px); } .sheet .group .value:first-child { box-shadow: none !important; }
+  .sheet .group { display: block; min-width: 0; } .sheet .value { height: clamp(15px, (100cqh - 32px) / 15, 22px); } .sheet .group .value:first-child { box-shadow: none !important; }
   .sheet .group:nth-child(n + 5) { border-top: var(--thin) solid var(--line); }
   .sheet :is(.value, .top) { gap: 0 var(--s0); padding: 0 var(--s0); }
 }

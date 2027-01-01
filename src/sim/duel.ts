@@ -93,7 +93,7 @@ export function tread(sim: Sim, z: Zone, d: ZoneDef): void {
     o.slow = Math.max(o.slow, d.lure ? DUEL.challenge : d.slow * DUEL.slow);
     if (d.damage <= 0 || sim.tick % every()) continue;
     z.life -= ((d.wear ?? 0) * every()) / 8 / z.power;
-    const damage = sim.damageOf(p, d.damage * z.power, 'other');
+    const damage = sim.damageOf(p, d.damage * z.power, d.burns ? 'fire' : 'other');
     if (d.burns) scald(o, p, SOURCE[d.source], BURN[d.source]!.seconds, damage);
     else sim.strike(o, p.id, damage * DUEL.bite, z.x, z.y, { source: SOURCE[d.source], seeping: true });
   }

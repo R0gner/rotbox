@@ -7,7 +7,7 @@ import { coins, feedText, num } from './markup';
 import { abilityEffect, meleeRange, shotRange, walkingSpeed, weaponDps, type Effect } from './measure';
 import {
   ARENA, BASE_STATS, BURN, DUEL, LOOTER, Z_LOOTER, lootPurse, MAX_ABILITY_TIER, MAX_WEAPON_TIER, RECOIL, PACK, CROWDING, ZOMBIES, ZONES, abilityCooldown, bossesOf, firstWave, isBoss, stockOf, raiseMost, ringRate, reviveCooldown, reviveHealth, reviveSeconds, shockOf, throwDistance, trapPower, weapon, weaponAt, levelPower, stormPower,
-  damageBoost, type AbilityId, type Stats, type WeaponDef, type WeaponId, type ZoneDef,
+  damageBoost, isPrize, type AbilityId, type Stats, type WeaponDef, type WeaponId, type ZoneDef,
 } from './sim/content';
 import { shieldStrength } from './sim/kits/shield';
 import { toolWait } from './sim/tools';
@@ -93,14 +93,15 @@ export function weaponValues(id: WeaponId, stats?: Stats, through?: number): Val
   if (d.kind === 'shield') return shieldValues(id, d, stats ?? BASE_STATS, through !== undefined);
   if (d.kind === 'tool') return toolValues(id, d, stats ?? BASE_STATS, through);
   const power = (n: number) => weaponPower(id, n, stats ?? BASE_STATS, part);
+  const held = isPrize(id) ? BASE_STATS : stats ?? BASE_STATS, hot = part * damageBoost(held.damage) * damageBoost(held.fire);
   // A level can change any of the numbers, not only the damage
   const own = (n: number) => weaponAt(id, n), special = (n: number) => traits(own(n), through !== undefined);
   return list([
     { label: t.stats.damage, at: (n) => `${amount(d.damage * part)(power(n).hit)}${times(power(n).pellets)}`, raw: (n) => power(n).hit * power(n).pellets },
     { label: v.dps, at: (n) => num(stats ? power(n).dps : part * weaponDps(id, n), 0), raw: (n) => power(n).dps },
     d.feed && d.reload && { label: v.dpsReloading, at: (n) => num(part * weaponDps(id, n, true), 0), raw: (n) => weaponDps(id, n, true), minor: true },
-    burn && { label: v.burning, at: (n) => num(part * burn.dps * levelPower(id, n), 0), raw: (n) => levelPower(id, n) },
-    ground && { label: v.ground, at: (n) => num(part * ground.damage * levelPower(id, n), 0), raw: (n) => levelPower(id, n) },
+    burn && { label: v.burning, at: (n) => num(hot * burn.dps * levelPower(id, n), 0), raw: (n) => levelPower(id, n) },
+    ground && { label: v.ground, at: (n) => num(hot * ground.damage * levelPower(id, n), 0), raw: (n) => levelPower(id, n) },
     { label: v.rate, at: (n) => num(power(n).rate), raw: (n) => power(n).rate },
     d.draw && { label: v.draw, at: (n) => seconds(own(n).draw!) },
     { label: t.stats.knock, at: (n) => num(weaponAt(id, n).knock, 0), raw: (n) => weaponAt(id, n).knock, minor: true },

@@ -738,6 +738,8 @@ export const EVENT_SOUNDS: Heard = {
   drawn: (_, say) => say(DRAWN),
   ability(e, say, tier) { const sound = ABILITY_SOUNDS[e.id], own = looksOf(e.id, tier).sounds?.used; say((e.strength > 0 && (own?.again ?? sound?.again)) || own || sound); },
   form: (e, say) => say(looksOf(e.of, e.tier).formSounds?.[e.kind]),
+  // What burns crackles already
+  catches: null,
   windup: (_, say) => say(WINDUP),
   ignite: (e, say) => say(e.big ? IGNITE_BIG : IGNITE),
   wave: (e, say) => say(e.bosses.length ? BOSS : WAVE),

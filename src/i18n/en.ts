@@ -160,6 +160,7 @@ const items: Record<ItemId, string> = {
   plate: 'Tin Plate', plaster: 'Box of Plasters', clover: 'Clover', dice: 'Loaded Dice', watch: 'Pocket Watch', leech: 'Leech',
   piggy: 'Piggy Bank', gunpowder: 'Gunpowder', spring: 'Steel Spring', vest: 'Body Armor', apbullets: 'Steel Core', energy: 'Energy Drink',
   heart: 'Second Heart', berserk: 'Berserker Mask', sniper: 'Sniper Diploma', glass: 'Glass Cannon', exo: 'Exoskeleton', brain: 'Brain in a Jar', cactus: 'Cactus', feather: 'Lucky Feather', pouch: 'Ammo Pouch', mask: 'Theater Mask', battery: 'Car Battery', phoenix: 'Phoenix Feather', supply: 'Endless Supply',
+  matches: 'Matches', pitch: 'Pitch Pot', bellows: 'Bellows', chili: 'Hell Pepper',
   bell: 'Dinner Bell', socks: 'Smelly Socks', iou: 'IOU', card: 'Loyalty Card', serum: 'Dubious Shot', target: 'Bullseye', fuse: 'Blown Fuse', megaphone: 'Megaphone', slip: 'Betting Slip',
   timer: 'Egg Timer', oath: 'Blood Oath', tooth: 'Gold Tooth', mushroom: 'Strange Mushroom', metronome: 'Metronome', hourglass: 'Cracked Hourglass', invite: 'Invitation to The Box', crown: 'Bone Crown', soup: 'Watered-Down Soup', gym: 'Gym Membership', pandora: 'Tin of Pandora',
 };
@@ -197,6 +198,10 @@ const itemDescs: Record<ItemId, string> = {
   battery: 'Every kill recharges both abilities a little.',
   phoenix: 'Once per wave you survive a hit that should have killed you.',
   supply: 'Your guns never run empty again. One is enough.',
+  matches: 'Whatever you set on fire burns hotter.',
+  pitch: 'It sticks. Whoever you set on fire walks slower.',
+  bellows: 'A little wind: your fire jumps to one more at a time.',
+  chili: 'Your fire burns much hotter. So does your stomach, which costs some health.',
   bell: 'Dinner is ready, and it is you. You attack much faster for one wave, but a lot more guests turn up.',
   socks: 'You run from your own feet. The fast zombies cannot wait to meet them, for one wave.',
   iou: 'Coins right away. You pay them back with every coin you earn from now on.',
@@ -220,16 +225,17 @@ const itemDescs: Record<ItemId, string> = {
 };
 
 const stats: Record<keyof Stats, string> = {
-  maxHp: 'Max health', regen: 'Regeneration', armor: 'Armor', speed: 'Speed', damage: 'Damage', ranged: 'Ranged damage', melee: 'Melee damage',
+  maxHp: 'Max health', regen: 'Regeneration', armor: 'Armor', speed: 'Speed', damage: 'Damage', ranged: 'Ranged damage', melee: 'Melee damage', fire: 'Fire damage',
   attackSpeed: 'Attack speed', crit: 'Crit chance', cooldown: 'Recharge speed', lifesteal: 'Lifesteal', pickup: 'Pickup radius', greed: 'Coins',
   luck: 'Luck', knock: 'Pushing power', pierce: 'Piercing', endless: 'Never reload',
   dodge: 'Dodge chance', thorns: 'Thorns', ambush: 'Damage after the utility', recharge: 'Recharge per kill', refund: 'Ammunition from kills', secondWind: 'Deadly hits survived per wave',
+  mire: 'Burning slows', leap: 'Fire jumps further',
   bulk: 'Health bonus', taken: 'Damage taken', reroll: 'Price of rerolling',
 };
 
 /** For the table in the shop, where the full names are too long */
 const statsShort = {
-  taken: 'Damage taken', reroll: 'Reroll price', ranged: 'Ranged', melee: 'Melee', ambush: 'Ambush', secondWind: 'Extra lives', refund: 'Ammo/kill', cooldown: 'Recharge', recharge: 'Recharge/kill', endless: 'Never reload',
+  taken: 'Damage taken', reroll: 'Reroll price', ranged: 'Ranged', melee: 'Melee', fire: 'Fire', mire: 'Burning slows', leap: 'Fire jumps', ambush: 'Ambush', secondWind: 'Extra lives', refund: 'Ammo/kill', cooldown: 'Recharge', recharge: 'Recharge/kill', endless: 'Never reload',
 } satisfies Partial<Record<keyof Stats, string>>;
 
 const some = (n: string, one: string, many: string) => `${n} ${n === '1' ? one : many}`;
@@ -242,6 +248,9 @@ const effects = {
   damage: (n: string, up: boolean) => `Your weapons and abilities do ${n} ${up ? 'more' : 'less'} damage.`,
   ranged: (n: string, up: boolean) => `Ranged weapons and your turret do ${n} ${up ? 'more' : 'less'} damage.`,
   melee: (n: string, up: boolean) => `Melee weapons, shields, throwing knives and ramming do ${n} ${up ? 'more' : 'less'} damage.`,
+  fire: (n: string, up: boolean) => `Burning does ${n} ${up ? 'more' : 'less'} damage, whether a weapon, an ability or the ground has lit it. The hit itself does not.`,
+  mire: (n: string) => `Whoever you set on fire walks ${n} slower. Bosses do not care, and with other things that slow only the strongest counts.`,
+  leap: (n: string) => `Your fire jumps to ${n} more at a time.`,
   attackSpeed: (n: string, up: boolean) => `Your weapons attack ${n} ${up ? 'faster' : 'slower'}.`,
   crit: (n: string) => `${n} of the hits with your weapons do double damage.`,
   cooldown: (n: string, up: boolean, utility: string, special: string) => `Abilities recharge ${n} ${up ? 'faster' : 'slower'}. Waiting time: ${utility}, ${special}.`,
@@ -313,6 +322,7 @@ const glance: Glance = {
     speed: (up) => (up ? 'walk faster' : 'walk slower'),
     damage: (up, much) => `${much ? 'much ' : ''}${up ? 'more' : 'less'} damage`,
     ranged: (up, much) => `ranged ${much ? 'much ' : ''}${up ? 'stronger' : 'weaker'}`, melee: (up, much) => `melee ${much ? 'much ' : ''}${up ? 'stronger' : 'weaker'}`,
+    fire: (up, much) => `fire ${much ? 'much ' : ''}${up ? 'hotter' : 'weaker'}`, mire: () => 'whoever burns walks slower', leap: () => 'fire jumps to one more',
     attackSpeed: (up, much) => `${much ? 'much ' : ''}${up ? 'faster' : 'slower'} attacks`,
     crit: (up) => (up ? 'more critical hits' : 'fewer critical hits'),
     cooldown: (up, much) => `abilities ready ${much ? 'much ' : ''}${up ? 'sooner' : 'later'}`,
@@ -339,7 +349,7 @@ const glance: Glance = {
   brief: {
     stats: {
       maxHp: 'Health', bulk: 'Health', regen: 'Healing', lifesteal: 'Healing', secondWind: 'Extra life', armor: 'Armor', taken: 'Armor', dodge: 'Dodging', thorns: 'Thorns', speed: 'Speed',
-      damage: 'Damage', ranged: 'Ranged', melee: 'Melee', ambush: 'Ambush', attackSpeed: 'Attacks', crit: 'Crits', pierce: 'Piercing', knock: 'Push', endless: 'Ammo', refund: 'Ammo',
+      damage: 'Damage', ranged: 'Ranged', melee: 'Melee', fire: 'Fire', mire: 'Slowing', leap: 'Jumping', ambush: 'Ambush', attackSpeed: 'Attacks', crit: 'Crits', pierce: 'Piercing', knock: 'Push', endless: 'Ammo', refund: 'Ammo',
       cooldown: 'Abilities', recharge: 'Abilities', luck: 'Luck', reroll: 'Rerolls', greed: 'Coins', pickup: 'Coins',
     },
     omens: {
@@ -727,6 +737,8 @@ export const en = {
       forCrowds: 'Better against crowds, worse against one target', forSingles: 'Better against one target, worse against crowds',
       farther: 'more range', closer: 'less range', faster: 'faster while attacking', slower: 'slower while attacking', noRanged: 'nothing left for long range', but: 'but',
       blocksMore: 'blocks more', blocksEqual: 'blocks about the same', blocksLess: 'blocks less', lighter: 'lighter', heavier: 'heavier',
+      /** Above the things of the buyer that an item makes better */
+      helps: 'Gets better', hotter: (n: string) => `${n} damage in all`,
     },
   },
 

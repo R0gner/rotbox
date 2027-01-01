@@ -59,7 +59,7 @@ const ui = (id: SignId) => () => icon('ui', id), coin = () => icon('thing', 'coi
 /** One picture for each stat, the same wherever it is about it. Two of them share one where they mean the same to somebody. */
 const STAT_SIGNS: Record<keyof Stats, () => string> = {
   maxHp: ui('heart'), bulk: ui('heart'), secondWind: ui('heart'), regen: ui('heal'), lifesteal: ui('heal'), armor: ui('shield'), taken: ui('shield'),
-  dodge: ui('shield'), thorns: ui('spikes'), speed: ui('move'), damage: ui('swords'), ambush: ui('swords'), ranged: ui('bullet'), melee: ui('blade'),
+  dodge: ui('shield'), thorns: ui('spikes'), speed: ui('move'), damage: ui('swords'), ambush: ui('swords'), ranged: ui('bullet'), melee: ui('blade'), fire: ui('flame'), mire: ui('flame'), leap: ui('flame'),
   attackSpeed: ui('speed'), crit: ui('burst'), pierce: ui('reach'), knock: ui('push'), endless: ui('bullet'), refund: ui('bullet'), cooldown: ui('bolt'), recharge: ui('bolt'),
   luck: ui('sparkle'), reroll: ui('reset'), greed: coin, pickup: coin,
 };

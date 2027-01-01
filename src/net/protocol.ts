@@ -252,7 +252,7 @@ const WEAPON_IDS = Object.keys(WEAPONS) as WeaponId[];
 const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
 /** 'hit' and 'spark' are missing on purpose: clients create them themselves. */
-const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'goal', 'supply', 'generator', 'trophy', 'award', 'claim', 'brood', 'grave'] as const;
+const EVENTS = ['shot', 'swing', 'kill', 'explosion', 'spit', 'splash', 'hurt', 'down', 'drop', 'coin', 'dash', 'bolt', 'ability', 'windup', 'spawn', 'wave', 'cleared', 'shop', 'buy', 'over', 'reload', 'insert', 'reloaded', 'dry', 'fury', 'dodge', 'saved', 'appear', 'broken', 'leech', 'ignite', 'block', 'drawn', 'chip', 'revived', 'healed', 'frag', 'touchdown', 'tool', 'surge', 'spared', 'bet', 'form', 'dealt', 'crate', 'reel', 'prize', 'spent', 'barrel', 'looter', 'gathered', 'goal', 'supply', 'generator', 'trophy', 'award', 'claim', 'brood', 'grave', 'catches'] as const;
 
 
 function writeEvent(w: Writer, e: GameEvent): boolean {
@@ -277,6 +277,7 @@ function writeEvent(w: Writer, e: GameEvent): boolean {
     case 'crate': w.u8(CRATE_KINDS.indexOf(e.kind) | (e.open ? 128 : 0)); w.coord(e.x); w.coord(e.y); break;
     case 'award': w.u8(e.player); w.u8(ITEM_IDS.indexOf(e.id)); w.coord(e.x); w.coord(e.y); break;
     case 'surge': w.u8(e.player); w.u8(e.by); break;
+    case 'catches': w.coord(e.x); w.coord(e.y); w.coord(e.tx); w.coord(e.ty); break;
     case 'bolt': w.coord(e.x); w.coord(e.y); w.coord(e.tx); w.coord(e.ty); w.u8(e.n); break;
     case 'healed': w.u8(e.player); w.u8(Math.min(255, Math.round(e.hp))); break;
     case 'reload': case 'insert': case 'reloaded': case 'dry': case 'prize': w.u8(e.player); w.u8(WEAPON_IDS.indexOf(e.weapon)); break;
@@ -331,6 +332,7 @@ function readEvent(r: Reader): GameEvent {
     case 'supply': case 'looter': return { t, x: r.coord(), y: r.coord(), gone: r.u8() === 1 };
     case 'award': return { t, player: r.u8(), id: ITEM_IDS[r.u8()]!, x: r.coord(), y: r.coord() };
     case 'surge': return { t, player: r.u8(), by: r.u8() };
+    case 'catches': return { t, x: r.coord(), y: r.coord(), tx: r.coord(), ty: r.coord() };
     case 'bolt': return { t, x: r.coord(), y: r.coord(), tx: r.coord(), ty: r.coord(), n: r.u8() };
     case 'healed': return { t, player: r.u8(), hp: r.u8() };
     case 'reload': case 'insert': case 'reloaded': case 'dry': case 'prize': return { t, player: r.u8(), weapon: WEAPON_IDS[r.u8()]! };
@@ -428,6 +430,8 @@ export interface Snapshot {
   elite: Set<number>;
   /** Ids of those that are wet with fuel */
   wet: Set<number>;
+  /** Ids of those that burn in pitch */
+  mired: Set<number>;
   shots: { x: number; y: number; vx: number; vy: number }[];
   barrels: { x: number; y: number; kind: BarrelKind }[];
   crates: Omit<Crate, 'hp'>[];
@@ -500,7 +504,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
     for (const p of sim.players) w.u8(arena.wins[p.id] ?? 0);
   }
 
-  const at = w.pos, bosses: number[] = [], elites: number[] = [], rare: number[] = [], wet: number[] = [];
+  const at = w.pos, bosses: number[] = [], elites: number[] = [], rare: number[] = [], wet: number[] = [], sticky: number[] = [];
   let n = 0;
   w.u16(0);
   for (let i = 0; i < sim.zn; i++) {
@@ -516,6 +520,7 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
     if (type >= RARE) rare.push(i);
     if (sim.zelite[i]) elites.push(i);
     if (sim.zwet[i]! > 0) wet.push(i);
+    if (sim.zburn[i]! > 0) sticky.push(sim.zmire[i]!);
   }
   w.patch16(at, n);
   w.u8(bosses.length);
@@ -527,6 +532,10 @@ export function encodeSnapshot(w: Writer, sim: Sim, info: SnapshotInfo): Uint8Ar
     w.u16(some.length);
     for (const i of some) w.u16(sim.zid[i]! & 0xffff);
   }
+  // One bit for each that burns, in the order they came. Nearly always nobody has pitch.
+  const pitched = sticky.includes(1);
+  w.u8(pitched ? 1 : 0);
+  if (pitched) for (let i = 0; i < sticky.length; i += 8) w.u8(sticky.slice(i, i + 8).reduce((bits, on, k) => bits | (on << k), 0));
 
   const shots = sim.shots.filter((s) => inside(s.x, s.y)).slice(0, 255);
   w.u8(shots.length);
@@ -599,7 +608,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   const s: Snapshot = {
     frame, run, ack, phase, wave, endless, remaining, time, shopLeft, field, pause: by === RUNNING ? null : { by, countdown, wait }, asked, players, arena, zn,
     zid: new Uint16Array(zn), zx: new Float32Array(zn), zy: new Float32Array(zn), zrot: new Float32Array(zn), zkind: new Uint8Array(zn), zflags: new Uint8Array(zn), zanim: new Uint8Array(zn),
-    index: new Map(), boss: new Map(), digging: new Map(), elite: new Set(), wet: new Set(), shots: [], barrels: [], crates: [], finds: [], drop: null, generator: null, trophies: [], claim: 0, units: [], zones: [], clods: [], corpses: [], events: [],
+    index: new Map(), boss: new Map(), digging: new Map(), elite: new Set(), wet: new Set(), mired: new Set(), shots: [], barrels: [], crates: [], finds: [], drop: null, generator: null, trophies: [], claim: 0, units: [], zones: [], clods: [], corpses: [], events: [],
   };
   for (let i = 0; i < zn; i++) {
     s.index.set((s.zid[i] = r.u16()), i);
@@ -618,6 +627,7 @@ export function decodeSnapshot(data: ArrayBuffer | Uint8Array): Snapshot {
   }
   for (let n = r.u16(); n > 0; n--) s.elite.add(r.u16());
   for (let n = r.u16(); n > 0; n--) s.wet.add(r.u16());
+  if (r.u8()) { let n = 0, bits = 0; for (let i = 0; i < zn; i++) if (s.zflags[i]! & 128) { if (n % 8 === 0) bits = r.u8(); if (bits & (1 << (n++ & 7))) s.mired.add(s.zid[i]!); } }
   for (let n = r.u8(); n > 0; n--) s.shots.push({ x: r.coord(), y: r.coord(), vx: r.f32(), vy: r.f32() });
   for (let n = r.u8(); n > 0; n--) s.barrels.push({ kind: BARREL_KINDS[r.u8()]!, x: r.coord(), y: r.coord() });
   for (let n = r.u8(); n > 0; n--) {

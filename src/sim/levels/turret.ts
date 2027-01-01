@@ -32,7 +32,7 @@ const BASTION = {
 
 type Prey = { x: number; y: number };
 const owner = (sim: Sim, u: Unit): Player => sim.players[u.owner]!;
-const hurts = (sim: Sim, u: Unit, damage: number) => sim.damageOf(owner(sim, u), damage * u.power * gearScale(sim.wave), 'ranged');
+const hurts = (sim: Sim, u: Unit, damage: number, kind: 'ranged' | 'fire' = 'ranged') => sim.damageOf(owner(sim, u), damage * u.power * gearScale(sim.wave), kind);
 /** So many ticks apart, and not all towers at the same time */
 const beat = (sim: Sim, u: Unit, seconds: number, after = 0) => (sim.tick + u.id * 7) % Math.round(seconds / TICK) === Math.round(after / TICK);
 const muzzle = (u: Unit, ahead: number, side = 0) => ({ x: u.x + Math.cos(u.face) * ahead - Math.sin(u.face) * side, y: u.y + Math.sin(u.face) * ahead + Math.cos(u.face) * side });
@@ -66,7 +66,7 @@ function blaze(sim: Sim, u: Unit, { range, damage, burn }: { range: number; dama
   const seconds = FLAMES.every * TICK;
   splash(sim, {
     of: 'turret', by: u.owner, x: u.x, y: u.y, r: range, cone: [u.face, FLAMES.angle], fade: 0.4, most: FLAMES.most, flame: true,
-    dmg: hurts(sim, u, damage * seconds), burn: [burn[0], hurts(sim, u, burn[1])],
+    dmg: hurts(sim, u, damage * seconds), burn: [burn[0], hurts(sim, u, burn[1], 'fire')],
   });
   return true;
 }

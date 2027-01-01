@@ -11,7 +11,7 @@
  * Everything that is still to happen (bomblets, the implosion, the seam, still rounds) is a bullet with a mode of its own,
  * so there is nothing else to save.
  */
-import { STORM, WEAPONS, ZOMBIES, isBoss, byTier, type AbilityId, type WeaponId } from '../content';
+import { STORM, WEAPONS, ZOMBIES, damageBoost, isBoss, byTier, type AbilityId, type WeaponId } from '../content';
 import { ignite } from '../burn';
 import { daze as stagger, foes, scald } from '../duel';
 import { formAt, rungOf, tierIn } from '../rung';
@@ -502,18 +502,21 @@ export const giant = (radius: number): number => 1 + Math.min(GIANT.most, Math.m
 /** dashA: where the feet go */
 const backwards = (p: Player): boolean => p.moving && Math.abs(angleDiff(p.dashA, p.face)) > REVERSE.off;
 
+/** What a bullet lights grows with fire instead of ranged */
+const warm = (sim: Sim, b: number): number => { const s = sim.players[sim.bowner[b]!]!.stats; return (sim.bdmg[b]! * WARM.damage * damageBoost(s.fire)) / damageBoost(s.ranged); };
+
 const minigun: WeaponLevels = {
   levels: [
     {},
     {
       purpose: 'many', facts: { extra: [1, WARM.damage * WARM.seconds], lasts: WARM.seconds }, duel: { extra: [1, WARM.damage * WARM.seconds * WARM.duel] },
-      power: 1.25, plain: 1.35,
+      power: 1.25, plain: 1.35, fiery: true,
       attack(s) { s.mode |= HOT; },
       hit(sim, b, z, dead) {
-        if (!dead) ignite(sim, z, WARM.seconds, sim.bdmg[b]! * WARM.damage, sim.bowner[b]!, SOURCE.minigun, 0);
+        if (!dead) ignite(sim, z, WARM.seconds, warm(sim, b), sim.bowner[b]!, SOURCE.minigun, 0);
         return false;
       },
-      meets(sim, b, o) { scald(o, sim.players[sim.bowner[b]!]!, SOURCE.minigun, WARM.seconds, sim.bdmg[b]! * WARM.damage * WARM.duel); },
+      meets(sim, b, o) { scald(o, sim.players[sim.bowner[b]!]!, SOURCE.minigun, WARM.seconds, warm(sim, b) * WARM.duel); },
       or: {
         purpose: 'move', facts: { often: 'back', walk: REVERSE.stride },
         power: 1.6,
@@ -568,7 +571,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = { smg, shotgun, 
 export const STILL = 1, BACK = 2;
 export const TEMPEST = { trip: 1, back: 2 } as const;
 /** II: how long the brass stays after the storm, how often somebody in it trips and for how long */
-export const BRASS = { after: 3, every: 2.2, seconds: 0.35 };
+export const BRASS = { goes: 0.6, after: 3, every: 2.2, seconds: 0.35 };
 /** III: how much faster it is at the end, which STORM.power already counts. duel: share of the damage a round keeps for that against opponents */
 export const CRESCENDO = { more: 0.4, duel: 0.84 };
 /** IV: how hard every round drives sideways, and how close to the aim nobody is driven any more */
@@ -586,7 +589,7 @@ export function crescendo(tier: number, left: number, arena = false): { pace: nu
 /** Whoever walks over the brass stumbles, everybody at a time of their own */
 function stumble(sim: Sim, p: Player): void {
   if (sim.replica) return;
-  const brass = sim.zones.find((z) => z.kind === 'brass' && z.owner === p.id), every = Math.round(BRASS.every / TICK);
+  const brass = sim.zones.filter((z) => z.kind === 'brass' && z.owner === p.id).at(-1), every = Math.round(BRASS.every / TICK);
   if (!brass) return;
   let shown = 0;
   sim.forNear(brass.x, brass.y, brass.r, (z) => {
@@ -603,7 +606,8 @@ export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {
       {
         used(sim, p, tier) {
           if (sim.replica) return;
-          sim.zones = sim.zones.filter((z) => z.kind !== 'brass' || z.owner !== p.id);
+          // What lies there from before rolls away
+          for (const z of sim.zones) if (z.kind === 'brass' && z.owner === p.id) z.life = Math.min(z.life, BRASS.goes);
           const brass = addZone(sim, p, 'brass', p.x, p.y, 1);
           if (brass) brass.life = lasts(tier) + BRASS.after;
         },

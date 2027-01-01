@@ -66,12 +66,11 @@ describe('the funnel of a wire', () => {
     }
   });
 
-  it('needs no reloading, and counts as melee: bonus for that makes the hit and the fire stronger', () => {
+  it('needs no reloading, and its hit counts as melee', () => {
     const plain = scene('survivor', { weapon: ['monowire', 1] }), strong = scene('survivor', { weapon: ['monowire', 1] });
     strong.p.stats.melee += 50;
-    const lost = [plain, strong].map((s) => { const z = at(s, 0, 80); crack(s); const hit = 1e6 - s.hp(z); s.run(60); return [hit, 1e6 - s.hp(z) - hit]; });
-    expect(lost[1]![0]!).toBeGreaterThan(lost[0]![0]! * 1.2);
-    expect(lost[1]![1]!).toBeGreaterThan(lost[0]![1]! * 1.2);
+    const lost = [plain, strong].map((s) => { const z = at(s, 0, 80); crack(s); return 1e6 - s.hp(z); });
+    expect(lost[1]!).toBeCloseTo(lost[0]! * 1.5);
   });
 });
 

@@ -236,7 +236,7 @@ Everybody in the funnel is hit twice, however many they are: in the step of the 
 
 Each of the two hits does half the damage and has half the push. The second one only renews the burning. Whatever counts per strike counts with the first one only: what a level does, the abilities of whoever holds it, one use in the statistics. What made the strike harder when the button was pressed (an ambush) counts for both, and what goes by damage (lifesteal, experience) comes out the same.
 
-Trucks and walls keep it off. The hits are little, about a fifth to a third of the damage, the rest burns (`BURN`). It counts as melee, fire and hit alike, and every level reaches further: 130 / 150 / 170 / 190, the twins 105 / 120 / 136 / 152, the heavy one 245 / 280 / 315 / 350. Like all fire it does little to bosses, because what has been burning for long is charred (`FIRE.char`). That is the price of its crowds, and there is no rule against it.
+Trucks and walls keep it off. The hits are little, about a fifth to a third of the damage, the rest burns (`BURN`). The hits grow with melee damage, the burning with fire damage, and every level reaches further: 130 / 150 / 170 / 190, the twins 105 / 120 / 136 / 152, the heavy one 245 / 280 / 315 / 350. Like all fire it does little to bosses, because what has been burning for long is charred (`FIRE.char`). That is the price of its crowds, and there is no rule against it.
 
 How far a wire reaches in somebody's hands is `reachOf()` in `src/sim/levels/wires.ts`, for the rules, the looks and computer players alike. A kit that says `stretch: 1.25` gets a quarter more.
 

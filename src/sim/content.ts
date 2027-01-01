@@ -15,6 +15,8 @@ export interface Stats {
   damage: number;
   ranged: number;
   melee: number;
+  /** For everything that burns, whatever has lit it. A hit grows with ranged or melee, burning with this. */
+  fire: number;
   attackSpeed: number;
   crit: number;
   cooldown: number;
@@ -39,6 +41,10 @@ export interface Stats {
   refund: number;
   /** So many deadly hits per wave are survived */
   secondWind: number;
+  /** Percent slower that whoever burns with a fire of this player walks, see MIRE_MOST */
+  mire: number;
+  /** So many more zombies catch fire from one that burns, see LEAP_MOST */
+  leap: number;
   // What items with a price of their own change
   /** Percent of the usual maximum health on top. Already counted into maxHp, see addMods */
   bulk: number;
@@ -49,14 +55,14 @@ export interface Stats {
 }
 
 export const BASE_STATS: Stats = {
-  maxHp: 100, regen: 0, armor: 0, speed: 0, damage: 0, ranged: 0, melee: 0, attackSpeed: 0,
+  maxHp: 100, regen: 0, armor: 0, speed: 0, damage: 0, ranged: 0, melee: 0, fire: 0, attackSpeed: 0,
   crit: 5, cooldown: 0, lifesteal: 0, pickup: 0, greed: 0, luck: 0, knock: 0, pierce: 0, endless: 0,
-  dodge: 0, thorns: 0, ambush: 0, recharge: 0, refund: 0, secondWind: 0, bulk: 0, taken: 0, reroll: 0,
+  dodge: 0, thorns: 0, ambush: 0, recharge: 0, refund: 0, secondWind: 0, mire: 0, leap: 0, bulk: 0, taken: 0, reroll: 0,
 };
 
 export const STAT_PERCENT = new Set<keyof Stats>([
-  'speed', 'damage', 'ranged', 'melee', 'attackSpeed', 'crit', 'cooldown', 'lifesteal', 'pickup', 'greed', 'knock',
-  'dodge', 'thorns', 'ambush', 'recharge', 'refund', 'bulk', 'taken', 'reroll',
+  'speed', 'damage', 'ranged', 'melee', 'fire', 'attackSpeed', 'crit', 'cooldown', 'lifesteal', 'pickup', 'greed', 'knock',
+  'dodge', 'thorns', 'ambush', 'recharge', 'refund', 'mire', 'bulk', 'taken', 'reroll',
 ]);
 /** The less, the better */
 export const STAT_LESS = new Set<keyof Stats>(['taken', 'reroll']);
@@ -78,8 +84,11 @@ export function addMods(stats: Stats, mods: Partial<Stats>, times = 1): void {
 }
 
 /** Percentages that are a difference to the normal value: 15 means 115 % of it. All others are chances and shares. */
-export const STAT_FACTOR = new Set<keyof Stats>(['speed', 'damage', 'ranged', 'melee', 'attackSpeed', 'cooldown', 'pickup', 'greed', 'knock', 'taken', 'reroll']);
+export const STAT_FACTOR = new Set<keyof Stats>(['speed', 'damage', 'ranged', 'melee', 'fire', 'attackSpeed', 'cooldown', 'pickup', 'greed', 'knock', 'taken', 'reroll']);
 
+/** Nobody slows those who burn by more than this, in percent, or makes a fire jump to more zombies at a time */
+export const MIRE_MOST = 30;
+export const LEAP_MOST = 6;
 /** Nobody dodges more often than this, in percent */
 export const DODGE_MAX = 50;
 /** What 100 % thorns do to every zombie this close to a player who gets hurt. The damage grows with their health. */
@@ -101,10 +110,10 @@ export const attackRate = (percent: number) => Math.max(LEAST.attackSpeed, 1 + p
 const lowest = (share: number) => ({ min: Math.round((share - 1) * 100) });
 /** Beyond these values more or less of a stat changes nothing */
 export const STAT_LIMITS: Partial<Record<keyof Stats, { min?: number; max?: number }>> = {
-  damage: lowest(LEAST.damage), ranged: lowest(LEAST.damage), melee: lowest(LEAST.damage), attackSpeed: lowest(LEAST.attackSpeed), luck: lowest(LEAST.luck), cooldown: lowest(LEAST.cooldown),
+  damage: lowest(LEAST.damage), ranged: lowest(LEAST.damage), melee: lowest(LEAST.damage), fire: lowest(LEAST.damage), attackSpeed: lowest(LEAST.attackSpeed), luck: lowest(LEAST.luck), cooldown: lowest(LEAST.cooldown),
   crit: { min: 0, max: 100 }, dodge: { min: 0, max: DODGE_MAX }, refund: { min: 0, max: 100 },
   taken: { min: TAKEN_LEAST }, reroll: { min: REROLL_LEAST },
-  lifesteal: { min: 0 }, thorns: { min: 0 }, ambush: { min: 0 }, recharge: { min: 0 }, secondWind: { min: 0 },
+  lifesteal: { min: 0 }, thorns: { min: 0 }, ambush: { min: 0 }, recharge: { min: 0 }, secondWind: { min: 0 }, mire: { min: 0, max: MIRE_MOST }, leap: { min: 0, max: LEAP_MOST },
 };
 /** No weapon attacks faster than this, in seconds */
 export const MIN_COOLDOWN = 0.03;
@@ -730,6 +739,11 @@ export const ITEMS = {
   battery: { rarity: 2, price: 28, mods: { recharge: 2 } },
   phoenix: { rarity: 3, price: 59, mods: { secondWind: 1 } },
   supply: { rarity: 3, price: 73, mods: { endless: 1 } },
+  // For whoever carries something that burns. Nobody else gets them offered, see burns() in benefit.ts
+  matches: { rarity: 0, price: 10, mods: { fire: 15 } },
+  pitch: { rarity: 1, price: 16, mods: { mire: 15 } },
+  bellows: { rarity: 1, price: 17, mods: { leap: 1 } },
+  chili: { rarity: 2, price: 29, mods: { fire: 55, maxHp: -15 } },
   // Those with a catch. More zombies also mean more coins for everybody, that is part of the price.
   bell: { rarity: 0, price: 10, mods: {}, next: { attackSpeed: 60 }, nextWave: { count: 50 } },
   socks: { rarity: 0, price: 7, mods: { speed: 7 }, nextWave: { runners: 35 } },
@@ -1019,6 +1033,19 @@ export const BURN: Partial<Record<WeaponId | AbilityId, { seconds: number; dps: 
   swing: { seconds: 2.5, dps: 8 },
   pylon: { seconds: 2.5, dps: 8 },
 };
+/**
+ * How much of what these do is burning and not the hit, by level: only that part grows with fire damage. Measured in waves of the computer
+ * players, a level at the time it usually comes. To be measured again when the numbers of a fire weapon change. What is missing here but
+ * sets alight on some level has its share in KINDLED.
+ */
+export const BURNS: Partial<Record<WeaponId | AbilityId, readonly number[]>> = {
+  sprayer: [0.17, 0.25, 0.32, 0.5], flamer: [0.1, 0.2, 0.35, 0.5], torch: [0.16, 0.25, 0.26, 0.48], flaregun: [0.2, 0.45, 0.6, 0.78],
+  molotov: [0.45, 0.6, 0.67, 0.75], dragon: [0.45, 0.35, 0.38, 0.65], monowire: [0.5, 0.64, 0.7, 0.6], twinwire: [0.42, 0.66, 0.63, 0.79],
+  longwire: [0.1, 0.18, 0.3, 0.8], inferno: [0.25, 0.21, 0.18, 0.3, 0.25], firedash: [1, 0.95, 0.9, 0.95, 0.82], swing: [0, 1, 0.55, 0.26, 0.55], pylon: [1, 1, 1, 1, 1],
+};
+export const KINDLED = 0.15;
+/** An item for fire damage is offered from this much more damage on, as a share of everything its buyer does, and one for the sparks from this share of burning on */
+export const WARMS = { damage: 0.03, leap: 0.2 };
 export const FIRE = {
   /** So many burning patches of one player lie on the ground at most, the oldest one goes out. One on top of another of its kind only feeds it: share of the radius. */
   patches: 32,
@@ -1030,6 +1057,8 @@ export const FIRE = {
   spread: 2,
   /** Gap between two bodies that is still close enough to catch fire, and seconds between two tries */
   reach: 5,
+  /** As far a spark flies, see leap in Stats */
+  leap: 70,
   every: 0.4,
   /** How much of the fire is left in whoever caught it from somebody else */
   passed: 0.75,

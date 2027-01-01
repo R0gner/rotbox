@@ -9,16 +9,16 @@ import { icon } from './icons';
 import { statTotal } from './info';
 import { factLines } from './facts';
 import { chosenForms, formIcon, formName, levelName, lineOf, purposeWord, whatIsNew } from './levelwords';
-import { coins, num, priceFor, roman, sign } from './markup';
+import { coins, named, num, priceFor, roman, sign } from './markup';
 import { fightKnown, type Wanted } from './measure';
 import { catches, coloured, effectsOf, glanceOf, statSign, type Glimpse } from './omentext';
-import { helps } from './sim/benefit';
-import { MAX_WEAPON_TIER, MEDKIT_HEAL, STAT_FLAG, fits, isGood, item, medkitShare, weapon, type AbilityId, type ItemId, type Stats, type WeaponId } from './sim/content';
+import { burning, helps, isFiery, warmer } from './sim/benefit';
+import { MAX_WEAPON_TIER, MEDKIT_HEAL, STAT_FLAG, WEAPONS, fits, isGood, item, medkitShare, weapon, type AbilityId, type ItemId, type Stats, type WeaponId } from './sim/content';
 import { nextForms } from './sim/forms';
 import { tooMuch } from './sim/omens';
 import { below, rungOf, tierIn } from './sim/rung';
 import type { Offer, Player, Sim } from './sim/sim';
-import { counted, explain, shareOf, statsWith } from './statinfo';
+import { counted, explain, percent, shareOf, statsWith } from './statinfo';
 import { NONE, weaponValues, type Value } from './values';
 import { words } from './words';
 
@@ -138,20 +138,29 @@ const wide = (all: readonly Glimpse[], lead = '', n = all.length, letter = 7.5) 
 const FITS = [155, 175, 200] as const;
 /** One row for both halves, where that is all there is */
 const ROW = 146;
+/** Which of their things an item makes better, where it is only for some of them, and how much more damage each does with it: of everything, the hit as well. Empty where it is about something else. */
+function betters(id: ItemId, p: Player): { id: WeaponId | AbilityId; tier: number; gain: string }[] {
+  if (!isFiery(id)) return [];
+  const { fire } = item(id).mods, all = burning(p).map((g) => ({ id: g.id, tier: g.tier, more: fire ? warmer(p, g, fire) * 100 : 0 }));
+  return all.sort((a, b) => Number(Object.hasOwn(WEAPONS, b.id)) - Number(Object.hasOwn(WEAPONS, a.id)) || b.more - a.more).map(({ more, ...g }) => ({ ...g, gain: fire ? `+${percent(t, more)}` : '' }));
+}
+/** So many of them are on the card, weapons first because they do most of the damage. All are in the details. */
+const AIDS = 2;
 /**
  * What an item does for me and what it costs, each half in its own colour: nobody must miss the catch. The numbers are in the details.
  * It is there in full and in single words, shop.css shows what there is room for, and only the pictures where not even the words fit.
  */
-function itemHtml(sim: Sim, id: ItemId): string {
+function itemHtml(sim: Sim, id: ItemId, p: Player): string {
   const { brief, ...full } = glanceOf(id, words(!!sim.arena), sim.wave, sim.players.filter((p) => !p.gone).length < 2);
+  const things = betters(id, p).slice(0, AIDS), lit = things.reduce((n, { gain }) => n + 20 + gain.length * 7.5, 0), aids = lit ? `<i class="aids">${things.map(({ id: own, tier, gain }) => `${formIcon(own, tier)}${gain}`).join(' ')}</i>` : '';
   const bits = (all: readonly Glimpse[]) => all.map(({ sign, text, mood, more = '' }) => `<i class="${mood}">${sign}&#8288;${more && `<u>${more}</u>`}<q>${text}</q></i>`).join(' ');
-  const half = (all: readonly Glimpse[], lead = '') => (all.length ? `<span class="fit${FITS.find((w) => wide(all, lead) <= w) ?? ''}">${lead && `<i class="lead">${lead}</i> `}${bits(all)}</span>` : '');
-  const line = ({ lead, good, bad }: typeof brief, look: string) => `<p class="glance ${look}">${half(good, lead)} ${half(bad)}</p>`;
-  const rows = Math.max(wide(full.good, full.lead), wide(full.bad)) <= 250 ? ' rows' : '';
-  const both = wide(brief.good, brief.lead) + wide(brief.bad), rest = wide(brief.good, '', 0) + wide(brief.bad), six = wide(brief.good, '', 0) + wide(brief.bad, '', 0);
+  const half = (all: readonly Glimpse[], lead = '', more = '') => (all.length ? `<span class="fit${FITS.find((w) => wide(all, lead) <= w) ?? ''}">${lead && `<i class="lead">${lead}</i> `}${bits(all)}${more}</span>` : '');
+  const line = ({ lead, good, bad }: typeof brief, look: string) => `<p class="glance ${look}">${half(good, lead, aids)} ${half(bad)}</p>`;
+  const rows = Math.max(wide(full.good, full.lead) + lit, wide(full.bad)) <= 250 ? ' rows' : '';
+  const both = lit + wide(brief.good, brief.lead) + wide(brief.bad), rest = lit + wide(brief.good, '', 0) + wide(brief.bad), six = lit + wide(brief.good, '', 0) + wide(brief.bad, '', 0);
   return line(full, `full${rows}`) + line(brief, ['words', both > ROW && 'two', rest > ROW && 'crowd', six > 65 && 'more', six > 90 && 'most'].filter(Boolean).join(' '));
 }
-const wordsOf = (sim: Sim, o: Offer, p: Player): string => (o.kind === 'item' ? itemHtml(sim, o.id) : `<p>${o.sold ? '' : weaponChips(sim, o, p).map(chipHtml).join('')}</p>`);
+const wordsOf = (sim: Sim, o: Offer, p: Player): string => (o.kind === 'item' ? itemHtml(sim, o.id, p) : `<p>${o.sold ? '' : weaponChips(sim, o, p).map(chipHtml).join('')}</p>`);
 
 // ── A line ─────────────────────────────────────────────────────────
 
@@ -245,7 +254,8 @@ function itemPage(sim: Sim, o: Offer & { kind: 'item' }, p: Player): string {
   if (o.sold) return itemValues(sim, id);
   // What only lasts for a wave is no gain for good, its lines say so
   const sum = arena || item(id).next ? '' : known(fightsOf(o, p, 0)) ? itemSummary(id, p) : PENDING;
-  return `${section(t.shop.changes, table(itemLines(sim, id, p)))}${sum && section(t.shop.compare.overall, `<p>${sum}</p>`)}${arena ? '' : section(t.shop.waves, notes(catches(id, sim.wave)))}`;
+  const things = betters(id, p).map((g) => `<p>${named(formIcon(g.id, g.tier), levelName(g.id, g.tier))}${g.gain && ` <b class="pos">${t.shop.compare.hotter(g.gain)}</b>`}</p>`).join('');
+  return `${section(t.shop.changes, table(itemLines(sim, id, p)))}${section(t.shop.compare.helps, things)}${sum && section(t.shop.compare.overall, `<p>${sum}</p>`)}${arena ? '' : section(t.shop.waves, notes(catches(id, sim.wave)))}`;
 }
 /** Everything about one offer but its name and price */
 export const exactOffer = (sim: Sim, o: Offer, p: Player, slot: Slot | null): string => (o.kind === 'item' ? itemPage(sim, o, p) : weaponPage(sim, o, p, slot));

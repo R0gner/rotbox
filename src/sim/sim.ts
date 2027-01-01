@@ -18,7 +18,7 @@ import { labDuel, labHit, labStep, opposes, type Lab } from './lab';
 import { arenaStep, enterArena, felled, openArena, roundGold, startRound, type Arena } from './arena';
 import { foes, hit, stunned, type Blow } from './duel';
 import { SOURCE, SOURCES, addTally, countHit, from, newTally, type Source, type Tally } from './tally';
-import { helps } from './benefit';
+import { helps, kindling } from './benefit';
 import { drawForm, nextForms, takeForm } from './forms';
 import { climber, rungOf } from './rung';
 import { PLACES, arrivalTier, canLevel, gearAt, levelPrice, practise, train, usualXp, type Arm, type Place, type Skill } from './learning';
@@ -309,6 +309,8 @@ export type GameEvent =
   | { t: 'surge'; player: number; by: number }
   | { t: 'spared'; player: number }
   /** Lightning jumps from here to there. n: how many jumps came before it */
+  /** A spark flies from one that burns to one that catches fire from it */
+  | { t: 'catches'; x: number; y: number; tx: number; ty: number }
   | { t: 'bolt'; x: number; y: number; tx: number; ty: number; n: number }
   /** Somebody picked up a first aid pack */
   | { t: 'healed'; player: number; hp: number }
@@ -461,6 +463,8 @@ export class Sim {
   readonly zlit = new Float32Array(MAX_ZOMBIES);
   /** Seconds it stays wet with fuel: it burns twice as long then */
   readonly zwet = new Float32Array(MAX_ZOMBIES);
+  /** 1 = burns in pitch that slows it. Only for the picture, found out anew in every step. */
+  readonly zmire = new Uint8Array(MAX_ZOMBIES);
   private nextId = 1;
   private nextShot = 1;
   private nextCoin = 1;
@@ -999,11 +1003,11 @@ export class Sim {
     rulesOf(id, rungOf(p.weapons[slot])).reloads?.(this, p, slot, p.ammo[slot]);
   }
 
-  /** crate: a weapon out of a crate is as strong in everybody's hands */
-  damageOf(p: Player, base: number, kind: 'ranged' | 'melee' | 'other' | 'crate'): number {
+  /** fire: burning alone, a hit that lights somebody is as strong as its weapon. crate: a weapon out of a crate is as strong in everybody's hands */
+  damageOf(p: Player, base: number, kind: 'ranged' | 'melee' | 'fire' | 'other' | 'crate'): number {
     const s = p.stats;
     if (kind === 'crate') return base * (p.ambush > 0 ? 1 + s.ambush / 100 : 1) * cratePower(this.wave);
-    const k = kind === 'ranged' ? s.ranged : kind === 'melee' ? s.melee : 0;
+    const k = kind === 'other' ? 0 : s[kind];
     return base * (p.ambush > 0 ? 1 + s.ambush / 100 : 1) * rallied(this, p) * damageBoost(s.damage) * damageBoost(k);
   }
 
@@ -1418,7 +1422,7 @@ export class Sim {
     this.zcd[i] = this.rng.range(0.5, 2);
     this.zflash[i] = 0; this.zstun[i] = 0; this.zrise[i] = rise; this.zstate[i] = 0; this.zt[i] = 0;
     this.ztype[i] = type; this.zlos[i] = 0; this.zid[i] = this.nextId++; this.zwalk[i] = this.rng.next() * 4;
-    this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = this.zwet[i] = this.zlop[i] = 0;
+    this.zair[i] = this.zchill[i] = this.zfear[i] = this.zmark[i] = this.zmarkt[i] = this.zfly[i] = this.zwet[i] = this.zmire[i] = this.zlop[i] = 0;
     this.znext[i] = type === Z_BROOD ? BROOD.first : type === Z_DIGGER ? GRAVE.first : 0;
     this.zblows[i] = this.zraised[i] = this.zdives[i] = this.zprey[i] = 0;
     this.zburn[i] = this.zbdps[i] = this.zbown[i] = this.zbsrc[i] = this.zbgen[i] = this.zchar[i] = 0;
@@ -1766,7 +1770,7 @@ export class Sim {
       if (l === i) continue;
       for (const a of [this.zx, this.zy, this.zpx, this.zpy, this.zkx, this.zky, this.zhp, this.zmax, this.zrot, this.zspd, this.zcd,
         this.zflash, this.zstun, this.zrise, this.zstate, this.zt, this.ztype, this.zlos, this.zid, this.zwalk, this.zburn, this.zbdps, this.zbown, this.zbsrc, this.zbgen, this.zchar,
-        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zwet, this.zlit, this.zlop, this.znext, this.zblows, this.zraised, this.zdives, this.zprey]) a[i] = a[l]!;
+        this.zair, this.zchill, this.zfear, this.zmark, this.zmarkt, this.zmarkby, this.zmarkof, this.zfly, this.zflyby, this.zflytier, this.zelite, this.zwet, this.zmire, this.zlit, this.zlop, this.znext, this.zblows, this.zraised, this.zdives, this.zprey]) a[i] = a[l]!;
     }
   }
 
@@ -2145,8 +2149,10 @@ export class Sim {
   private newItem(p: Player, weights: readonly number[], used: Set<string>): Offer | undefined {
     const all = (Object.keys(ITEMS) as ItemId[]).filter((id) => !used.has(id) && !isOdd(id) && !(this.arena && ARENA.without.includes(id))
       // A second endless supply would do nothing
-      && !(p.stats.endless > 0 && 'endless' in item(id).mods));
-    const id = this.pickRare(all, (i) => item(i).rarity, weights);
+      && !(p.stats.endless > 0 && 'endless' in item(id).mods)
+      && kindling(p, id) > 0);
+    // The more of what somebody does is fire, the more often they find what is for it
+    const id = this.pickRare(all.flatMap((i) => Array.from({ length: kindling(p, i) }, () => i)), (i) => item(i).rarity, weights);
     if (!id) return undefined;
     used.add(id);
     return { kind: 'item', id, rarity: item(id).rarity, price: this.priced(item(id).price), sold: false };

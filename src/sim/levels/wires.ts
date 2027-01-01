@@ -7,7 +7,7 @@
  * (what a level does, the abilities, what somebody is practised in) does so with the first one only, see turnsBack() and comesBack().
  *
  * Trucks and walls keep it off, see Sim.sweep(). The hits themselves are little, the burning that follows does the rest, see BURN, and the second
- * hit only renews it. So whatever makes a melee weapon stronger counts for the burning of a wire as well, see heat() in burn.ts.
+ * hit only renews it. The hits grow with melee damage, the burning with fire damage, see heat() in burn.ts.
  *
  * What the weapons count stands in p.beat of their slot, every level with bits of its own (beatOf):
  *   monowire  III strikes since the last that went all around

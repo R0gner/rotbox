@@ -16,11 +16,11 @@ export function statValue(t: Messages, k: keyof Stats, v: number): string {
   return STAT_PERCENT.has(k) ? percent(t, v, 1) : number(t, v);
 }
 
-/** How the stats page sorts them: survival, attack, ammunition and abilities, everything else. Only bulk is not there, it is part of maxHp. A test makes sure that nothing else is missing. */
+/** How the stats page sorts them: survival, attack, fire, ammunition and abilities, everything else. Only bulk is not there, it is part of maxHp. A test makes sure that nothing else is missing. */
 export const STAT_GROUPS: readonly (readonly (keyof Stats)[])[] = [
   ['maxHp', 'armor', 'taken', 'regen', 'dodge', 'lifesteal', 'thorns', 'secondWind'],
-  ['damage', 'ranged', 'melee', 'attackSpeed', 'crit', 'knock', 'pierce', 'ambush'],
-  ['refund', 'endless', 'cooldown', 'recharge'],
+  ['damage', 'ranged', 'melee', 'fire', 'attackSpeed', 'crit', 'knock', 'pierce', 'ambush'],
+  ['mire', 'leap', 'refund', 'endless', 'cooldown', 'recharge'],
   ['speed', 'pickup', 'greed', 'luck', 'reroll'],
 ];
 /** base: what the character starts with, change: everything since then, total: what counts in the game. limit: it stops there. */
@@ -69,6 +69,9 @@ const EXPLAIN: Record<keyof Stats, Explain> = {
   damage: (t, { stats }) => t.effects.damage(...versus(t, damageBoost(stats.damage))),
   ranged: (t, { stats }) => t.effects.ranged(...versus(t, damageBoost(stats.ranged))),
   melee: (t, { stats }) => t.effects.melee(...versus(t, damageBoost(stats.melee))),
+  fire: (t, { stats }) => t.effects.fire(...versus(t, damageBoost(stats.fire))),
+  mire: (t, { stats }) => t.effects.mire(percent(t, counted('mire', stats.mire).total)),
+  leap: (t, { stats }) => t.effects.leap(number(t, counted('leap', stats.leap).total)),
   attackSpeed: (t, { stats }) => t.effects.attackSpeed(...versus(t, attackRate(stats.attackSpeed))),
   crit: (t, { stats }) => t.effects.crit(chance(t, stats.crit)),
   cooldown: (t, { stats, abilities }) => {

@@ -1,10 +1,10 @@
 import { ARENA, CHARACTERS, byTier, MEDKIT_HEAL, lifelineHealth, medkitShare, PACK, raiseMost, rescuer, rushRadius, shockOf,
   BLINK, DOG, BOT_LEVELS, BOT_SKILLS, BOT_SWAP, FEEDS, ZONES, RAM, RING, SWING, swingSeconds, REVIVE, ROLL, rollTumble, THROW, WEAPONS, ZOMBIES, Z_BLOATER, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, BROOD, GRAVE, isBig, isBoss, capacity, throwDistance, throwStrength, weapon, weaponAt, weaponOf, levelPower,
   type AbilityId, type BotLimits, type CharacterDef, type ItemId, type WeaponDef, type WeaponId,
-  BURN, classOf, fits, GENERATOR, SUPPLY,
+  BURN, BURNS, classOf, item, fits, GENERATOR, SUPPLY,
 } from './content';
 import { drawNext } from './forms';
-import { helps } from './benefit';
+import { ablaze, burning, helps, isFiery } from './benefit';
 import { rungOf, tierIn } from './rung';
 import type { CrateKind, Find } from './crates';
 import { towerOf } from './generator';
@@ -1002,8 +1002,8 @@ const BLADE = 64, LASH = 0.5;
 
 /** The same in the hands of this player */
 function might(p: Player, id: WeaponId, tier: number): number {
-  const { kind } = weapon(id);
-  return power(id, tier) * (1 + (kind === 'melee' ? p.stats.melee : p.stats.ranged) / 100);
+  const { kind } = weapon(id), own = kind === 'melee' ? p.stats.melee : p.stats.ranged, part = BURNS[id]?.[tier - 1] ?? 0;
+  return power(id, tier) * (1 + (own * (1 - part) + p.stats.fire * part) / 100);
 }
 
 /** Next to a tool there is only one weapon. Then a blade counts for less, because it can never keep anybody away. */
@@ -1036,6 +1036,8 @@ const ITEM_WORTH: Record<ItemId, number> = {
   steak: 14, boots: 16, scope: 26, gloves: 3, coffee: 24, magnet: 5, plate: 14, plaster: 20, clover: 6, dice: 28, watch: 18, leech: 40, piggy: 18,
   gunpowder: 40, spring: 6, vest: 34, apbullets: 70, energy: 46, heart: 70, berserk: 0, sniper: 80, glass: 45, exo: 110, brain: 70, supply: 110,
   cactus: 12, feather: 24, pouch: 22, mask: 8, battery: 24, phoenix: 90,
+  // For somebody who does nearly everything with fire, see worth()
+  matches: 24, pitch: 22, bellows: 20, chili: 62,
   // What makes the waves harder is up to people, and so are bets, see refuses
   bell: 0, socks: 0, iou: 0, card: 0, serum: 0, target: 36, fuse: 0, megaphone: 0, slip: 0, timer: 0, oath: 0, tooth: 0, mushroom: 0, metronome: 0, hourglass: 0, invite: 0, crown: 0, pandora: 0, soup: 0, gym: 0,
 };
@@ -1051,7 +1053,11 @@ function weaponShare(p: Player, kind: WeaponDef['kind']): number {
 
 const healWorth = (p: Player): number => Math.max(0, medkitBelow(p, 0.75) - p.hp / p.stats.maxHp) * 400 * (medkitShare(p.char) / MEDKIT_HEAL);
 function worth(p: Player, o: Offer): number {
-  if (o.kind === 'item') return ITEM_WORTH[o.id];
+  if (o.kind === 'item') {
+    if (!isFiery(o.id)) return ITEM_WORTH[o.id];
+    // Pitch slows whoever burns, however weak the fire is
+    return ITEM_WORTH[o.id] * Math.min(1, 'mire' in item(o.id).mods ? burning(p).length / 2 : ablaze(p) * 2);
+  }
   const share = weaponShare(p, WEAPONS[o.id].kind), cur = akimbo(p) ? p.weapons[replaced(p, o.id)] : p.weapons.find((w) => rivals(p, w.id, o.id));
   return cur ? Math.min(1.5, gain(p, cur, o) - BOT_SWAP.worth) * share : 0;
 }
