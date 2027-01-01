@@ -76,7 +76,9 @@ export function addZone(sim: Sim, p: Player, kind: ZoneKind, x: number, y: numbe
     const own = sim.zones.filter((o) => o.owner === p.id && (ZONES[o.kind] as ZoneDef).burns);
     const fed = own.find((o) => o.kind === kind && Math.hypot(o.x - x, o.y - y) < d.radius * FIRE.same);
     if (fed) { fed.life = Math.max(fed.life, d.life); fed.power = Math.max(fed.power, power); return fed; }
-    if (own.length >= FIRE.patches) sim.zones.splice(sim.zones.indexOf(own[0]!), 1);
+    // The oldest one goes out, which takes a moment: gone at once it is a hole in the picture
+    const lit = own.filter((o) => o.life > FIRE.out);
+    if (lit.length >= FIRE.patches) lit[0]!.life = FIRE.out;
   }
   sim.zones.push(z);
   return z;

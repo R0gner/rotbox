@@ -971,6 +971,8 @@ export const BURN: Partial<Record<WeaponId | AbilityId, { seconds: number; dps: 
 export const FIRE = {
   /** So many burning patches of one player lie on the ground at most, the oldest one goes out. One on top of another of its kind only feeds it: share of the radius. */
   patches: 32,
+  /** Seconds that the oldest one takes to go out */
+  out: 0.3,
   same: 0.4,
   /** Whoever is wet with fuel burns so many times as long */
   wet: 2,
