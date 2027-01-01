@@ -31,7 +31,7 @@ const PATCHES = 30;
 export interface Spread { r: number; seen: number }
 /** How quickly it spreads, per second: a tenth of a second for nearly all of it */
 const SPREADS = 25;
-const BURNING: readonly ZoneKind[] = ['fire', 'trail', 'embers', 'oil', 'napalm'];
+const BURNING: readonly ZoneKind[] = ['fire', 'trail', 'embers', 'oil', 'napalm', 'campfire'];
 /** Seconds after which a patch is another one */
 const AWAY = 0.25;
 function spread(r: Renderer, z: Zone): number {

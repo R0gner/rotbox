@@ -1,6 +1,6 @@
 /** What a hit does to a player of another side, beyond the damage: in the arena and against the opponents of the lab. Numbers in DUEL in content.ts. */
-import { rungOf } from './rung';
-import { ARENA, BURN, DUEL, WEAPONS, arenaShare, armorFactor, damageBoost, heated, levelPower, type WeaponId, type ZoneDef } from './content';
+import { ARENA, BURN, DUEL, WEAPONS, arenaShare, armorFactor, heated, type WeaponId, type ZoneDef } from './content';
+import { heat } from './burn';
 import { KITS } from './kits';
 import { SOURCE, SOURCES, countHit } from './tally';
 import { PLAYER_RADIUS, TICK, moving, type Player, type Sim } from './sim';
@@ -20,9 +20,9 @@ export interface Blow {
 export const foes = (a: Player, b: Player): boolean => a.team !== b.team;
 
 /** Metal gets hot: armour does not help against fire in the arena, it makes it worse */
-function heat(sim: Sim, p: Player, source: number): number {
+function metal(sim: Sim, p: Player, source: number): number {
   const what = SOURCES[source]!, { armor } = p.stats;
-  if (!sim.arena || armor <= 0 || !(WEAPONS[what as WeaponId]?.cat === 'fire' || ARENA.hot.includes(what))) return 1;
+  if (!sim.arena || armor <= 0 || !(WEAPONS[what as WeaponId]?.cat === 'fire' || WEAPONS[what as WeaponId]?.cat === 'wire' || ARENA.hot.includes(what))) return 1;
   return heated(armor) / armorFactor(armor);
 }
 /** Share of the damage that gets through */
@@ -31,7 +31,7 @@ const share = (sim: Sim, by: Player, source: number) => (sim.arena ? arenaShare(
 /** A hit by `by` against p, who is on another side. Server and local games only. */
 export function hit(sim: Sim, p: Player, by: Player, damage: number, fx: number, fy: number, blow: Blow): void {
   const { source = -1, crit = false, seeping = false } = blow, before = p.hp;
-  const full = (KITS[by.char]?.deal?.(by, damage, p.burn > 0) ?? damage) * share(sim, by, source) * heat(sim, p, source);
+  const full = (KITS[by.char]?.deal?.(by, damage, p.burn > 0) ?? damage) * share(sim, by, source) * metal(sim, p, source);
   // Remembered before, because the hit may be the last one
   if (sim.arena) sim.arena.hits[p.id] = { by: by.id, at: sim.arena.t };
   const real = sim.hurtPlayer(p, full, fx, fy, by.id, { seeping, push: blow.knock === undefined ? undefined : blow.knock * DUEL.knock });
@@ -47,7 +47,7 @@ export function hit(sim: Sim, p: Player, by: Player, damage: number, fx: number,
   if (!p.alive) return;
   if (blow.stun) daze(p, blow.stun);
   const b = BURN[SOURCES[source] as WeaponId];
-  if (b && !seeping) scald(p, by, source, b.seconds, b.dps * (Object.hasOwn(WEAPONS, SOURCES[source]!) ? levelPower(SOURCES[source] as WeaponId, rungOf(by.weapons.find((w) => w.id === SOURCES[source]) ?? { tier: 1 })) : 1) * damageBoost(by.stats.damage));
+  if (b && !seeping) scald(p, by, source, b.seconds, heat(by, SOURCES[source] as WeaponId));
   if (p.stats.thorns > 0 && !seeping && source !== SOURCE.thorns && Math.hypot(by.x - p.x, by.y - p.y) < DUEL.thornsReach)
     hit(sim, by, p, (real / share(sim, p, SOURCE.thorns)) * DUEL.thorns * (p.stats.thorns / 100), p.x, p.y, { source: SOURCE.thorns });
 }

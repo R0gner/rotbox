@@ -22,8 +22,9 @@ import { thrown } from './thrown';
 import { turret } from './turret';
 import type { LevelLook, LevelLooks } from './types';
 import { undead } from './undead';
+import { wires } from './wires';
 
-export const LEVEL_LOOKS: readonly LevelLooks[] = [pistol, sword, turret, guns, heavy, shields, blades, thrown, shadows, fire, undead, blood, hunt, support, springplate, bullettime];
+export const LEVEL_LOOKS: readonly LevelLooks[] = [pistol, sword, turret, guns, heavy, shields, blades, thrown, shadows, fire, undead, blood, hunt, support, springplate, bullettime, wires];
 export const LEVEL_ZONES: NonNullable<LevelLooks['zones']> = Object.assign({}, ...LEVEL_LOOKS.map((l) => l.zones)) as NonNullable<LevelLooks['zones']>;
 /** Every level of every weapon and ability that has some, as they are written down */
 export const LEVELS = Object.assign({}, ...LEVEL_LOOKS.map((l) => ({ ...l.weapons, ...l.abilities }))) as Partial<Record<string, readonly (LevelLook & Forked<LevelLook>)[]>>;

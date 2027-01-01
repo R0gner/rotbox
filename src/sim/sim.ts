@@ -1025,12 +1025,14 @@ export class Sim {
   /** Melee hit in an arc in front of the player. Returns the number of zombies hit. */
   sweep(p: Player, def: WeaponDef, dmg: number, knock: number, source: number, cut?: (z: number) => number): number {
     // At least 1, so that blood flies the right way even without knockback
-    const range = def.range! + PLAYER_RADIUS, half = def.arc! / 2, luck = critOf(p, def), push = def.pull ? -def.pull : Math.max(1, knock);
+    // A wire is no blade that is swung around: trucks stop it like walls do
+    const range = def.range! + PLAYER_RADIUS, half = def.arc! / 2, wire = def.cat === 'wire', luck = critOf(p, def), push = def.pull ? -def.pull : Math.max(1, knock);
+    const kept = (x: number, y: number) => (wire ? !this.map.lineOfSight(p.x, p.y, x, y) : this.map.walled(p.x, p.y, x, y));
     let hits = 0;
     this.forNear(p.x, p.y, range, (i, d) => {
       const a = Math.atan2(this.zy[i]! - p.y, this.zx[i]! - p.x);
       // A swing always hits right next to the body
-      if ((d > 34 && Math.abs(angleDiff(a, p.face)) > half) || this.map.walled(p.x, p.y, this.zx[i]!, this.zy[i]!)) return;
+      if ((d > 34 && Math.abs(angleDiff(a, p.face)) > half) || kept(this.zx[i]!, this.zy[i]!)) return;
       const crit = this.rng.next() * 100 < luck;
       const target = { x: this.zx[i]!, y: this.zy[i]!, face: this.zrot[i]!, r: ZOMBIES[this.ztype[i]!]!.radius, factor: BACKSTAB.factor };
       const full = dmg * (crit ? 2 : 1) * (KITS[p.char]?.melee?.(this, p, def, target, dmg * (crit ? 2 : 1)) ?? 1) * (cut?.(i) ?? 1);
@@ -1040,13 +1042,13 @@ export class Sim {
     if (this.replica) return hits;
     for (const o of this.players) {
       const d = Math.hypot(o.x - p.x, o.y - p.y), a = Math.atan2(o.y - p.y, o.x - p.x);
-      if (!o.alive || !this.harm(p.id, o) || d > range + PLAYER_RADIUS || (d > 34 && Math.abs(angleDiff(a, p.face)) > half) || this.map.walled(p.x, p.y, o.x, o.y)) continue;
+      if (!o.alive || !this.harm(p.id, o) || d > range + PLAYER_RADIUS || (d > 34 && Math.abs(angleDiff(a, p.face)) > half) || kept(o.x, o.y)) continue;
       const crit = this.rng.next() * 100 < luck;
       const full = dmg * (crit ? 2 : 1), factor = foes(o, p) ? KITS[p.char]?.melee?.(this, p, def, { x: o.x, y: o.y, face: o.face, r: PLAYER_RADIUS, factor: DUEL.stab }, full) ?? 1 : 1;
       this.strike(o, p.id, full * factor, p.x, p.y, { source, crit, knock: push });
       hits++;
     }
-    const swept = (b: { x: number; y: number }) => Math.hypot(b.x - p.x, b.y - p.y) < range + 12 && Math.abs(angleDiff(Math.atan2(b.y - p.y, b.x - p.x), p.face)) < half;
+    const swept = (b: { x: number; y: number }) => Math.hypot(b.x - p.x, b.y - p.y) < range + 12 && Math.abs(angleDiff(Math.atan2(b.y - p.y, b.x - p.x), p.face)) < half && !(wire && kept(b.x, b.y));
     for (const b of this.barrels) if (swept(b)) hitBarrel(b, dmg, p.id);
     for (const c of this.crates) if (swept(c)) c.hp -= dmg;
     for (const u of this.units) {
@@ -1054,7 +1056,7 @@ export class Sim {
       // The closest spot of it, just outside
       const dx = Math.max(-block, Math.min(block, p.x - u.x)), dy = Math.max(-block, Math.min(block, p.y - u.y)), x = u.x + dx * 1.04, y = u.y + dy * 1.04;
       const d = Math.hypot(x - p.x, y - p.y), reach = range + (block ? 0 : unit(u.kind).radius);
-      if (d >= reach || (d > 34 && Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) >= half) || this.map.walled(p.x, p.y, x, y)) continue;
+      if (d >= reach || (d > 34 && Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) >= half) || kept(x, y)) continue;
       // Walls take hits from everybody, whoever built them. Other units only from enemies, or with friendly fire on.
       if (!block && this.players[u.owner]?.team === p.team && !(this.friendlyFire && unit(u.kind).cover)) continue;
       if (!block || this.players[u.owner]?.team !== p.team || !rulesOf(p.weapons[p.active].id, rungOf(p.weapons[p.active])).gentle) hurtUnit(this, u, dmg);

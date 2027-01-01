@@ -47,6 +47,9 @@ const weapons: Record<WeaponId, Described & { short?: string }> = {
   sledge: { name: 'Sledgehammer', desc: 'Slow, wide and heavy.' },
   chainsaw: { name: 'Chainsaw', desc: 'Constant damage right in front of you.' },
   katana: { name: 'Katana', desc: 'Wide cut, high damage.' },
+  monowire: { name: 'Mono-Wire', desc: 'Glowing wire. Everybody in front of you burns.' },
+  twinwire: { name: 'Twin Mono-Wire', desc: 'Two wires. Short, but very wide.' },
+  longwire: { name: 'Heavy Mono-Wire', desc: 'Slow and narrow. Reaches far and burns long.' },
   sword: { name: 'Longsword', desc: 'A wide, strong cut.' },
   buckler: { name: 'Buckler', short: 'Hold the button to block from the front.', desc: 'A small shield. Hold the button to block from the front. Raised at the last moment, it blocks for free and stuns.' },
   kite: { name: 'Kite Shield', desc: 'Blocks more, but it is heavier.' },
@@ -121,7 +124,7 @@ const characters: Record<CharacterId, Profile> = {
   tank: { name: 'Bulldozer', desc: 'Walks right into the crowd.', plus: ['Lots of health and armor', 'Whoever bites gets hurt'], minus: ['Slow', 'No guns'] },
   gunner: { name: 'Gunner', desc: 'Why get close?', plus: ['Fires two guns at once', 'Slows down everything hostile'], minus: ['Only guns'] },
   engineer: { name: 'Tinkerer', desc: 'Lets the machines do the work.', plus: ['Spring plate and turret', 'Kills recharge abilities'], minus: ['Weak in melee'] },
-  ninja: { name: 'Ninja', desc: 'Now you see me.', plus: ['Fast, strong in melee', 'Strikes hard after vanishing'], minus: ['Little health', 'Only blades and throwing weapons'] },
+  ninja: { name: 'Ninja', desc: 'Now you see me.', plus: ['Fast, strong in melee', 'Strikes hard after vanishing'], minus: ['Little health', 'Only blades, wires and throwing weapons'] },
   knight: { name: 'Knight', desc: 'Sword and shield, nothing else.', plus: ['Shield blocks from the front', 'Tough'], minus: ['Only blades and shields', 'Slow'] },
   builder: { name: 'Builder', desc: 'Builds a wall and hops over it.', plus: ['Tough walls only they can hop over', 'Spike traps at any time'], minus: ['Only one weapon besides the traps', 'Building takes time'] },
   necromancer: { name: 'Necromancer', desc: 'The dead work for them.', plus: ['Raises the fallen to fight along', 'Deaths nearby give souls'], minus: ['Little health', 'Only magic and blades'] },
@@ -451,7 +454,7 @@ export const en = {
   weapons, abilities, characters, passives, items, itemDescs, stats, statsShort, effects, omens, glance, feeds,
   actions,
   rarity: ['Common', 'Rare', 'Epic', 'Legendary'],
-  categories: { gun: 'Guns', fire: 'Fire', bow: 'Bows', magic: 'Magic', thrown: 'Thrown', blade: 'Blades', heavy: 'Heavy', shield: 'Shields', tool: 'Tools', crate: 'Out of crates' },
+  categories: { gun: 'Guns', fire: 'Fire', bow: 'Bows', magic: 'Magic', thrown: 'Thrown', blade: 'Blades', heavy: 'Heavy', wire: 'Wires', shield: 'Shields', tool: 'Tools', crate: 'Out of crates' },
 
   title: {
     play: 'Play',
@@ -680,7 +683,7 @@ export const en = {
     /** Above the numbers */
     heads: { value: 'Value', before: 'before', after: 'after', now: 'now', next: 'new', by: 'difference' },
     /** What one of a class is called, see categories for all of them */
-    classes: { gun: 'Gun', fire: 'Fire', bow: 'Bow', magic: 'Magic', thrown: 'Thrown', blade: 'Blade', heavy: 'Heavy', shield: 'Shield', tool: 'Tool', crate: 'Out of a crate' },
+    classes: { gun: 'Gun', fire: 'Fire', bow: 'Bow', magic: 'Magic', thrown: 'Thrown', blade: 'Blade', heavy: 'Heavy', wire: 'Wire', shield: 'Shield', tool: 'Tool', crate: 'Out of a crate' },
     /** Labels of an offer: at most three, so they are short */
     brief: { crowds: 'Better against crowds', singles: 'Better against one target', notCrowds: 'Worse against crowds', notSingles: 'Worse against one target' },
     versus: (what: string) => `Compared to ${what}`,

@@ -146,7 +146,7 @@ export type Feed = keyof typeof FEEDS;
 
 /** What characters may carry depends on this, see `slots` in CHARACTERS */
 /** crate: only out of weapon crates, so it is in nobody's slots */
-export const CATEGORIES = ['gun', 'fire', 'bow', 'magic', 'thrown', 'blade', 'heavy', 'shield', 'tool', 'crate'] as const;
+export const CATEGORIES = ['gun', 'fire', 'bow', 'magic', 'thrown', 'blade', 'heavy', 'wire', 'shield', 'tool', 'crate'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export interface WeaponDef {
   cat: Category;
@@ -261,6 +261,10 @@ export const WEAPONS = {
   // Vampire
   claws: { cat: 'blade', kind: 'melee', rarity: 0, price: 11, damage: 12, cooldown: 0.17, knock: 30, move: 0.9, range: 52, arc: 1.7 },
   scythe: { cat: 'blade', kind: 'melee', rarity: 2, price: 31, damage: 34, cooldown: 0.6, knock: 0, move: 0.7, range: 90, arc: 3.6, pull: 330 },
+  // Mono-wires: a funnel from the hand, and everybody in it is hit at the same moment. Most of what they do is the burning, see BURN and levels/wires.ts
+  monowire: { cat: 'wire', kind: 'melee', rarity: 0, price: 12, damage: 7, cooldown: 0.5, knock: 10, move: 0.9, range: 130, arc: 0.87 },
+  twinwire: { cat: 'wire', kind: 'melee', rarity: 1, price: 21, damage: 14, cooldown: 0.55, knock: 10, move: 0.85, range: 105, arc: 1.92 },
+  longwire: { cat: 'wire', kind: 'melee', rarity: 3, price: 48, damage: 58, cooldown: 1.05, knock: 20, move: 0.75, range: 245, arc: 0.44 },
   // Tools. With a feed they have a supply and cooldown is the pause between two uses, without one cooldown is the wait.
   // Builder: what a trap does is in ZONES.spikes and trapPower, reload is the time until one more is ready
   trap: { cat: 'tool', kind: 'tool', rarity: 0, price: 15, damage: 0, cooldown: 0.45, knock: 0, move: 1, feed: 'traps', capacity: 3, reload: 9, tiers: [{ reload: 7.5 }, { reload: 6 }, { reload: 5 }] },
@@ -830,7 +834,7 @@ export interface ZoneDef {
   damage: number;
   /** Zombies in it walk this much slower, 0..1 */
   slow: number;
-  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'skullstaff' | 'shuriken' | 'axe' | 'crossbow' | 'tribow' | 'hammer' | 'defib';
+  source: AbilityId | 'flaregun' | 'molotov' | 'dragon' | 'torch' | 'trap' | 'sword' | 'wand' | 'skullstaff' | 'shuriken' | 'axe' | 'crossbow' | 'tribow' | 'hammer' | 'defib' | 'longwire';
   /** It moves with its owner, and every zombie in it goes for them */
   lure?: boolean;
   /** Extra armor of the owner while it lasts */
@@ -878,6 +882,8 @@ export const ZONES = {
   bile: { radius: 40, life: 2, damage: 3, slow: 0.25, source: 'raise' },
   note: { radius: 10, life: 7, damage: 0, slow: 0, source: 'wand' },
   grave: { radius: 78, life: 3.5, damage: 0, slow: 0.5, source: 'skullstaff' },
+  // Where somebody has burned to death at the end of a Heavy Mono-Wire, see levels/wires.ts
+  campfire: { radius: 38, life: 2.5, damage: 9, slow: 0, source: 'longwire', burns: true },
   // The pool of a blood nova from level III on, see levels/undead.ts
   redtide: { radius: 105, life: 5, damage: 0, slow: 0.25, source: 'bloodnova' },
   // A star that waits for the next throw, where one has hit somebody, and an axe in the ground, see levels/thrown.ts
@@ -956,6 +962,9 @@ export const BURN: Partial<Record<WeaponId | AbilityId, { seconds: number; dps: 
   molotov: { seconds: 3, dps: 9 },
   dragon: { seconds: 3.5, dps: 14 },
   inferno: { seconds: 3, dps: 12 },
+  monowire: { seconds: 3, dps: 14 },
+  twinwire: { seconds: 3, dps: 33 },
+  longwire: { seconds: 4.5, dps: 120 },
   firehose: { seconds: 3, dps: 14 },
   firedash: { seconds: 2.5, dps: 10 },
 };
@@ -1030,17 +1039,17 @@ export interface CharacterDef {
   medkit?: number;
 }
 export const CHARACTERS = {
-  survivor: { stats: {}, weapons: ['pistol', 'bat'], slots: [['gun', 'blade', 'heavy', 'fire', 'thrown', 'bow'], ['gun', 'blade', 'heavy', 'fire', 'thrown', 'bow']], abilities: ['dash', 'grenade'], passive: 'haggler' },
-  acrobat: { stats: { speed: 14, maxHp: -15, knock: -25 }, weapons: ['pistol', 'machete'], slots: [['gun', 'thrown'], ['blade', 'thrown']], abilities: ['roll', 'grenade'], passive: 'nimble' },
+  survivor: { stats: {}, weapons: ['pistol', 'bat'], slots: [['gun', 'blade', 'heavy', 'wire', 'fire', 'thrown', 'bow'], ['gun', 'blade', 'heavy', 'wire', 'fire', 'thrown', 'bow']], abilities: ['dash', 'grenade'], passive: 'haggler' },
+  acrobat: { stats: { speed: 14, maxHp: -15, knock: -25 }, weapons: ['pistol', 'machete'], slots: [['gun', 'thrown'], ['blade', 'wire', 'thrown']], abilities: ['roll', 'grenade'], passive: 'nimble' },
   tank: { stats: { maxHp: 85, armor: 4, speed: -14, melee: 15, ranged: -20 }, weapons: ['sledge', 'bat'], slots: [['heavy'], ['heavy', 'fire']], abilities: ['ram', 'shockwave'], passive: 'spikes' },
   gunner: { stats: { ranged: 15, maxHp: 15, melee: -35 }, weapons: ['smg', 'pistol'], slots: [['gun'], ['gun']], abilities: ['bullettime', 'storm'], passive: 'akimbo' },
   engineer: { stats: { cooldown: 40, damage: 20, maxHp: 30, melee: -35 }, weapons: ['pistol', 'bat'], slots: [['gun'], ['heavy', 'gun']], abilities: ['springplate', 'turret'], passive: 'overcharge' },
-  ninja: { stats: { speed: 8, melee: 20, maxHp: -25, ranged: -15 }, weapons: ['machete', 'shuriken'], slots: [['blade'], ['thrown']], abilities: ['vanish', 'clone'], passive: 'ambusher' },
+  ninja: { stats: { speed: 8, melee: 20, maxHp: -25, ranged: -15 }, weapons: ['machete', 'shuriken'], slots: [['blade'], ['thrown', 'wire']], abilities: ['vanish', 'clone'], passive: 'ambusher' },
   knight: { stats: { maxHp: 20, speed: -10 }, weapons: ['sword', 'buckler'], slots: [['blade'], ['shield']], abilities: ['bash', 'taunt'], passive: 'bulwark' },
   builder: { stats: { maxHp: 20, melee: 25, ranged: -15 }, weapons: ['hammer', 'trap'], slots: [['heavy', 'gun'], ['tool']], abilities: ['hop', 'wall'], passive: 'mason' },
   necromancer: { stats: { maxHp: -25, cooldown: 15 }, weapons: ['wand', 'machete'], slots: [['magic'], ['blade']], abilities: ['wraith', 'raise'], passive: 'souls' },
   hunter: { stats: { maxHp: -25, speed: 4 }, weapons: ['bow', 'machete'], slots: [['bow'], ['blade', 'thrown']], abilities: ['leap', 'sic'], passive: 'companion' },
-  pyro: { stats: { maxHp: -25, damage: 4 }, weapons: ['sprayer', 'torch'], slots: [['fire'], ['fire', 'thrown']], abilities: ['firedash', 'inferno'], passive: 'fireproof' },
+  pyro: { stats: { maxHp: -25, damage: 4 }, weapons: ['sprayer', 'torch'], slots: [['fire'], ['fire', 'wire', 'thrown']], abilities: ['firedash', 'inferno'], passive: 'fireproof' },
   vampire: { stats: { speed: 6, maxHp: -10 }, weapons: ['claws', 'wand'], slots: [['blade'], ['magic']], abilities: ['bats', 'bloodnova'], passive: 'thirst', medkit: 0.3 },
   medic: { stats: { damage: -4, speed: 4, maxHp: 30 }, weapons: ['pistol', 'defib'], slots: [['gun'], ['tool']], abilities: ['medpack', 'adrenaline'], passive: 'bedside' },
 } as const satisfies Record<string, CharacterDef>;

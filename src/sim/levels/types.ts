@@ -123,6 +123,8 @@ export interface WeaponRules extends ShieldRules, RushRules {
   reaped?: ((sim: Sim, p: Player, slot: 0 | 1, z: number, by: number) => void) | null;
   /** Something of it lies on the ground, every tick. tier: that of its owner now. True: it does nothing else. Server and local games only. */
   lies?: ((sim: Sim, z: Zone, tier: number) => boolean) | null;
+  /** Its fire jumps a gap this wide from one zombie to the next, and to so many at a time, instead of FIRE.reach */
+  catches?: { reach: number; most: number };
   /** Its blows do not hurt walls of the own side */
   gentle?: boolean;
   /** Defibrillator: the bolt has just hit these zombies, by their id, for so much damage each. Server and local games only. */

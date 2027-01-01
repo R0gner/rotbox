@@ -1,9 +1,9 @@
 /** Fire: burning zombies, and what fire weapons leave behind. Numbers in BURN, FIRE and ZONES in content.ts. */
 import { rungOf } from './rung';
-import { BURN, FIRE, WEAPONS, ZOMBIES, damageBoost, isPrize, levelPower, weaponAt, cratePower, gearScale, type WeaponDef, type WeaponId } from './content';
+import { BURN, FIRE, WEAPONS, ZOMBIES, damageBoost, isPrize, levelPower, weapon, weaponAt, cratePower, gearScale, type WeaponDef, type WeaponId } from './content';
 import { SOURCE, SOURCES } from './tally';
 import { KITS } from './kits';
-import { rulesOf } from './levels';
+import { levelIn, rulesOf } from './levels';
 import { stepScalds } from './duel';
 import { addZone } from './units';
 import { TICK, visible, type Player, type Sim } from './sim';
@@ -31,14 +31,21 @@ export function ignite(sim: Sim, i: number, seconds: number, dps: number, owner:
   sim.zburn[i] = Math.max(sim.zburn[i]!, seconds);
 }
 
+/** Damage per second of whatever a player sets alight with one of their weapons or abilities, before it grows with the waves. Nearly all a wire does is burning, so there it counts as melee too. */
+export function heat(p: Player, id: WeaponId): number {
+  const held = p.weapons.find((w) => w.id === id), own = Object.hasOwn(WEAPONS, id);
+  return BURN[id]!.dps * (own ? levelPower(id, held ? rungOf(held) : 1) : 1) * damageBoost(p.stats.damage) * (own && weapon(id).cat === 'wire' ? damageBoost(p.stats.melee) : 1);
+}
+
 /** A hit: fire weapons and fire abilities set alight */
 export function struck(sim: Sim, i: number, owner: number, source: number): void {
   // Only for the hit itself: what dies of it may light others
   if (searing) { searing = false; return; }
   const id = SOURCES[source] as WeaponId, b = BURN[id], p = sim.players[owner];
   if (!b || !p) return;
-  const held = p.weapons.find((w) => w.id === id), tier = held ? rungOf(held) : 1, own = Object.hasOwn(WEAPONS, id);
-  ignite(sim, i, b.seconds, b.dps * (own ? levelPower(id, tier) : 1) * (own && isPrize(id) ? 1 : damageBoost(p.stats.damage)) * (own && isPrize(id) ? cratePower(sim.wave) : gearScale(sim.wave)), owner, source, FIRE.spread);
+  // A weapon out of a crate is as strong in everybody's hands
+  const prize = Object.hasOwn(WEAPONS, id) && isPrize(id);
+  ignite(sim, i, b.seconds, prize ? b.dps * levelPower(id, 1) * cratePower(sim.wave) : heat(p, id) * gearScale(sim.wave), owner, source, FIRE.spread);
 }
 
 /** The damage being dealt right now is that of the burning itself. Only set until the hit has arrived. */
@@ -69,11 +76,12 @@ export function stepBurn(sim: Sim): void {
 }
 
 function pass(sim: Sim, i: number): void {
-  let left = 2;
-  sim.forNear(sim.zx[i]!, sim.zy[i]!, ZOMBIES[sim.ztype[i]!]!.radius + FIRE.reach, (j) => {
+  const id = SOURCES[sim.zbsrc[i]!]!, wide = rulesOf(id, levelIn(sim.players[sim.zbown[i]!], id)).catches;
+  let left = wide?.most ?? 2;
+  sim.forNear(sim.zx[i]!, sim.zy[i]!, ZOMBIES[sim.ztype[i]!]!.radius + (wide?.reach ?? FIRE.reach), (j) => {
     if (j === i || left <= 0 || sim.zburn[j]! > 0) return;
     left--;
-    const seconds = BURN[SOURCES[sim.zbsrc[i]!] as WeaponId]?.seconds ?? 2;
+    const seconds = BURN[id as WeaponId]?.seconds ?? 2;
     ignite(sim, j, seconds, sim.zbdps[i]! * FIRE.passed, sim.zbown[i]!, sim.zbsrc[i]!, sim.zbgen[i]! - 1);
   });
 }
