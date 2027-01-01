@@ -50,9 +50,11 @@ test('adrenaline shows on the panel of everybody it reaches, a friend played by 
   await page.keyboard.press('Space', { delay: 60 });
   await expect(name).toHaveText('All-Rounder');
   await frames(page);
-  await page.keyboard.press('KeyA', { delay: 60 });
-  await expect(name).toHaveText('Medic');
-  await frames(page);
+  for (const last of ['Livewire', 'Medic']) {
+    await page.keyboard.press('KeyA', { delay: 60 });
+    await expect(name).toHaveText(last);
+    await frames(page);
+  }
   await beginByKey(page);
   await expect.poll(async () => (await state(page)).mode).toBe('game');
   const chips = page.locator('#players .pl .rush');
