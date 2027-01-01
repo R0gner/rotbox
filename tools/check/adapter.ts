@@ -6,15 +6,19 @@ import './browser';
 import type { Happened, Limits, Moment, Play, Recording, Start, Subject } from 'couchgames-check/check';
 import { Renderer } from '../../src/render/renderer';
 import { Bots, createBot, type BotSkill } from '../../src/sim/bot';
-import { LEARN, type CharacterId } from '../../src/sim/content';
+import { ABILITIES, CHARACTERS, LEARN, WEAPONS, type AbilityId, type CharacterId, type WeaponId } from '../../src/sim/content';
 import { DEMO, startDemo, stepDemo } from '../../src/sim/demo';
+import { giveAbility, giveWeapon } from '../../src/sim/lab';
 import { saveSim } from '../../src/sim/save';
 import type { FieldChoice, ThemeChoice } from '../../src/sim/fields';
 import { AIMS as LEAST, Sim, TICK, angleDiff, type GameEvent, type Mode, type PlayerInput } from '../../src/sim/sim';
+import again from '../../tests/plays/again.json';
 import aid from '../../tests/plays/aid.json';
 import aisles from '../../tests/plays/aisles.json';
 import arena from '../../tests/plays/arena.json';
+import axes from '../../tests/plays/axes.json';
 import bite from '../../tests/plays/bite.json';
+import blinks from '../../tests/plays/blinks.json';
 import boss from '../../tests/plays/boss.json';
 import bounce from '../../tests/plays/bounce.json';
 import buzzsaw from '../../tests/plays/buzzsaw.json';
@@ -22,16 +26,25 @@ import claim from '../../tests/plays/claim.json';
 import coins from '../../tests/plays/coins.json';
 import crate from '../../tests/plays/crate.json';
 import demo from '../../tests/plays/demo.json';
+import dog from '../../tests/plays/dog.json';
 import fields from '../../tests/plays/fields.json';
+import flames from '../../tests/plays/flames.json';
+import grave from '../../tests/plays/grave.json';
 import graves from '../../tests/plays/graves.json';
 import grip from '../../tests/plays/grip.json';
-import launcher from '../../tests/plays/launcher.json';
+import guns from '../../tests/plays/guns.json';
+import hearts from '../../tests/plays/hearts.json';
+import image from '../../tests/plays/image.json';
 import late from '../../tests/plays/late.json';
+import launcher from '../../tests/plays/launcher.json';
 import menu from '../../tests/plays/menu.json';
+import scythe from '../../tests/plays/scythe.json';
 import shop from '../../tests/plays/shop.json';
+import spare from '../../tests/plays/spare.json';
 import storm from '../../tests/plays/storm.json';
 import swing from '../../tests/plays/swing.json';
 import tower from '../../tests/plays/tower.json';
+import wires from '../../tests/plays/wires.json';
 import { EXCEPTIONS } from './fine';
 import { Bullets, Happens } from './happens';
 import { Lens } from './lens';
@@ -43,6 +56,8 @@ interface Setup {
   wave: number;
   /** Instead of that much, for a moment that needs something dear */
   money?: number;
+  /** What somebody has from the beginning: who, which weapon or ability, and its level. Computer players hardly ever buy some of them. */
+  gives?: [number, WeaponId | AbilityId, number][];
   /** new: another field after every wave */
   fields?: FieldChoice;
   /** The yard without it */
@@ -76,7 +91,7 @@ function behind(seed: number): Game {
   return { sim, goes: () => stepDemo(sim, show), minds: () => ({}), own: null, aims: () => null, shops: false };
 }
 
-function match(seed: number, { characters, skill, mode, wave, money, fields, theme }: Setup): Game {
+function match(seed: number, { characters, skill, mode, wave, money, gives = [], fields, theme }: Setup): Game {
   // The first one is somebody at this screen, the others are computer players of the rules
   const sim = new Sim(seed, characters.length, { characters, mode, fields, theme }), bots = new Bots(seed), first = createBot(0, skill, seed);
   for (const p of sim.players.slice(1)) p.cpu = skill;
@@ -85,6 +100,10 @@ function match(seed: number, { characters, skill, mode, wave, money, fields, the
     // Abilities have the experience for every level, so that the money goes where it went when the games were chosen for what happens in them
     for (const p of sim.players) { p.money = money ?? 260 * wave; for (const a of p.abilities) a.xp = LEARN.abilities.at(-1)!; }
     sim.openShop();
+  }
+  for (const [who, id, tier] of gives) {
+    if (id in ABILITIES) giveAbility(sim, who, id as AbilityId, tier);
+    else giveWeapon(sim, who, CHARACTERS[characters[who]!].slots[0].some((cat) => cat === WEAPONS[id as WeaponId].cat) ? 0 : 1, id as WeaponId, tier);
   }
   let open = 0;
   /** What the first one is going to do in the next step: a hand is on its way there before the rules hear of it */
@@ -159,7 +178,8 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, graves, aisles, swing, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
+  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, graves, aisles, swing, arena,
+    scythe, wires, dog, guns, again, image, flames, axes, grave, blinks, hearts, spare } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
     // It sways a little with the body
