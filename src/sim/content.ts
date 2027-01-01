@@ -1043,7 +1043,7 @@ export const BURNS: Partial<Record<WeaponId | AbilityId, readonly number[]>> = {
   molotov: [0.45, 0.6, 0.67, 0.75], dragon: [0.45, 0.35, 0.38, 0.65], monowire: [0.5, 0.64, 0.7, 0.6], twinwire: [0.42, 0.66, 0.63, 0.79],
   longwire: [0.1, 0.18, 0.3, 0.8], inferno: [0.25, 0.21, 0.18, 0.3, 0.25], firedash: [1, 0.95, 0.9, 0.95, 0.82], swing: [0, 1, 0.55, 0.26, 0.55], pylon: [1, 1, 1, 1, 1],
 };
-export const KINDLED = 0.15;
+export const KINDLED = 0.24;
 /** An item for fire damage is offered from this much more damage on, as a share of everything its buyer does, and one for the sparks from this share of burning on */
 export const WARMS = { damage: 0.03, leap: 0.2 };
 export const FIRE = {
