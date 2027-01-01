@@ -38,7 +38,7 @@ async function find(page: Page, list: string, what: number | string): Promise<nu
 async function pick(page: Page, list: string, what: number | string): Promise<void> {
   const i = await find(page, list, what);
   for (let n = 0; n < 20 && !(await page.locator(`${entry(list, i)}.cur`).count()); n++) await quick(page, 0, DOWN);
-  // What begins or goes on for everybody has to be held
+  // What begins from the choice of characters has to be held
   if (await page.locator(`${entry(list, i)} > u`).count()) await begin(page, 0, A); else await quick(page, 0, A);
 }
 /** Through several menus */

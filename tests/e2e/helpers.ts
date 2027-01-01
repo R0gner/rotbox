@@ -44,12 +44,12 @@ export const press = (page: Page, pad: number, button: number): Promise<void> =>
   it.pressed = false;
   await frames();
 }, [pad, button]);
-/** Until another page is there, or it is clear that none comes: what begins for everybody has to be held, see src/hold.ts */
+/** Until another page is there, or it is clear that none comes: what begins from the choice of characters has to be held, see src/hold.ts */
 const untilBegun = (page: Page): Promise<void> => page.evaluate(async () => {
   const r = (window as any).__ROTBOX__, was = r.mode, from = performance.now();
   for (let n = 0; r.mode === was && (n < 40 || performance.now() - from < 1500); n++) await new Promise(requestAnimationFrame);
 });
-/** Holds a button of a controller until the game has begun or goes on */
+/** Holds a button of a controller until the game has begun */
 export async function begin(page: Page, pad = 0, button = 9): Promise<void> {
   const put = (down: boolean) => page.evaluate(([p, b, d]) => { (window as any).pads[p as number].buttons[b as number].pressed = d; }, [pad, button, down]);
   await put(true);

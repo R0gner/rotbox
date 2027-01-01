@@ -27,7 +27,7 @@ export interface MenuInput {
   lock: boolean;
   /** The button for extra is down. Whatever has to be held begins with a new press of it. */
   holding: boolean;
-  /** A button that confirms is down, Enter and Start as well. What begins for everybody is held, see hold.ts. */
+  /** A button that confirms is down, Enter and Start as well. What begins where characters are chosen is held, see hold.ts. */
   confirming: boolean;
   /** Right stick or its keys, -1 to 1: moves long contents */
   scroll: number;

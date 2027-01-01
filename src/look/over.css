@@ -17,6 +17,8 @@
 #overText .who { --icon: 48px; background: var(--c); border-right: var(--thick) solid var(--ink); } #overText .who .icon { display: block; margin: var(--thin) var(--s1-5); }
 #overText .champion { color: var(--c); font-size: calc((var(--side) - 2 * var(--inset)) * .125); } #overText .champion .icon { width: .8em; height: .8em; margin-right: .2em; }
 #overText .first td { padding-block: var(--s3); font-size: var(--title); } #overText .first b { font-size: var(--title); } #overText .first .who { padding-block: 0; --icon: 68px; }
+/* It has come by itself, so its buttons count a moment later: see LATE in src/hold.ts */
+#overList [aria-disabled=true] { opacity: .55; }
 @media (max-width: 760px) { #over { --side: 100vw; } }
 @media (max-height: 800px) { #overText h2 { font-size: min(calc((var(--side) - 2 * var(--inset)) * .17), 11dvh); } #overText .champion { font-size: min(calc((var(--side) - 2 * var(--inset)) * .125), 7dvh); } #overText td { white-space: nowrap; } #overText td b { font-size: var(--normal); } #overText :is(td, th) { padding-inline: var(--s1-5); } #overText p { margin: var(--s2) 0; font-size: var(--large); } #overText .who { --icon: 36px; } #overText .first .who { --icon: 48px; } }
 @media (max-height: 640px) { #over { gap: var(--s2); } #overList button { min-height: 0; } #overText .who, #overText .first .who { --icon: 26px; } #overText .first td { padding-block: var(--s1); } #overText .first .who { padding: 0; } #overText :is(td, th) { padding-block: var(--s0); } #overText p { margin: var(--s1) 0; font-size: var(--normal); } }
