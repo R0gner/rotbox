@@ -225,7 +225,7 @@ Max, Felix and ounio can turn the current `main` branch into a release:
 
 The middle part of the number goes up, `npm run release -- patch` or `major` choose another one. The number comes from the tags, the one in `package.json` means nothing.
 
-A release needs all tests green. They have usually run since the merge already (`.github/workflows/test.yml`), otherwise they run first. Then GitHub builds, the home server picks up the result within about a minute if nobody is playing, and the commit gets its tag and a [release](https://github.com/couchgames-gg/rotbox/releases) that lists the pull requests. The run turns red if a test fails or the new version does not start; in that case the old one stays online.
+A release needs all tests green. They run with every merge (`.github/workflows/test.yml`) and are not repeated. While they are still running, `npm run release` waits for them on your machine and then starts the release; started on GitHub it stops at once and says so, and so it does if a test has failed. Then GitHub builds, the home server picks up the result within about a minute if nobody is playing, and the commit gets its tag and a [release](https://github.com/couchgames-gg/rotbox/releases) that lists the pull requests. The run turns red if a test fails or the new version does not start; in that case the old one stays online.
 
 **Nothing is published into a running online game.** On both addresses a finished build waits until nobody is playing there any more, and only the newest one waits. Playing means:
 
