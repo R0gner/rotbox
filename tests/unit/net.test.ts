@@ -11,7 +11,8 @@ import { DREAD, PLAYS } from '../../src/sim/levels/undead';
 import { LONG, MONO } from '../../src/sim/levels/wires';
 import { rungOf } from '../../src/sim/rung';
 import { blame } from '../../src/sim/omens';
-import { BTN_ABILITY1, BTN_PRIMARY, BTN_RELOAD, Sim, type Player, type PlayerInput } from '../../src/sim/sim';
+import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, Sim, type Player, type PlayerInput } from '../../src/sim/sim';
+import { addUnit } from '../../src/sim/units';
 import { usual } from './usual';
 import { World, idle, type Client } from './world';
 
@@ -341,6 +342,39 @@ describe('Online game', () => {
       expect(heard('reload'), gun).toBeGreaterThan(1);
       expect(heard('reloaded'), gun).toBeLessThanOrEqual(heard('reload'));
     }
+  });
+
+  it('a swing from a pole that was only put up just now to another one is the same in the prediction, and friends see the wire', () => {
+    const w = new World(100);
+    let input: PlayerInput = idle;
+    const a = w.client(() => [input]), b = w.client(() => [idle]);
+    a.net.create(1, ['livewire']); w.run(0.4); b.net.join('TEST', 1); w.run(0.4); a.net.send({ t: 'start' }); w.run(1);
+    const sim = w.room.sim!, p = sim.players[0]!;
+    sim.god = true;
+    for (const s of [sim, a.net.sim!, b.net.sim!]) s.map.solid.fill(0);
+    sim.barrels = []; sim.arrivals = [];
+    Object.assign(p, { x: 900, y: 700 }); w.run(0.6);
+    let off = 0, hubs = new Set<number>(), wires = 0, side = 0;
+    const play = (seconds: number, hands: Partial<PlayerInput>) => {
+      input = { mx: 0, my: -1, ax: 1, ay: 0, buttons: 0, ...hands };
+      w.run(seconds, () => { off = Math.max(off, a.net.correction); if (a.me.sling) hubs.add(a.me.hubX); if (b.net.sim!.players[0]!.sling) wires++; side ||= a.me.side; });
+    };
+    play(1 / 30, { my: 0, buttons: BTN_ABILITY2 });
+    // The server has not even heard of the pole yet
+    play(0.1, { buttons: BTN_ABILITY1 });
+    expect(a.me.sling).toBeGreaterThan(0);
+    play(0.5, {});
+    const second = addUnit(sim, p, 'pylon', a.me.x + 250, a.me.y - 60, 1)!; second.state = 1;
+    play(0.4, {});
+    play(0.1, { ax: second.x - a.me.x, ay: second.y - a.me.y, buttons: BTN_ABILITY1 });
+    play(0.6, {});
+    expect(hubs.size).toBe(2);
+    expect(wires).toBeGreaterThan(20);
+    play(0.05, { ay: 1, ax: 0, buttons: BTN_ABILITY1 });
+    play(1.5, { my: 0 });
+    expect(a.me.sling).toBe(0);
+    expect(Math.hypot(a.me.x - p.x, a.me.y - p.y)).toBeLessThan(1);
+    expect(off).toBeLessThan(6);
   });
 
   it('prediction stays close on a bad line', () => {
