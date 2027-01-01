@@ -330,6 +330,17 @@ describe('A train', () => {
     w.run(2, () => shown.push(a.net.sim!.rail));
     for (const [i, rail] of shown.entries()) if (i) { expect(rail - shown[i - 1]!).toBeGreaterThan(TICK * 0.5); expect(rail - shown[i - 1]!).toBeLessThan(TICK * 1.7); }
   });
+  it('is announced to somebody as well who joins while the lamps are on already', () => {
+    const w = new World(200, 5), a = w.client();
+    a.net.create(1); w.run(0.5); a.net.send({ t: 'start' }); w.run(1);
+    const s = w.room.sim!; s.god = true; s.map.lay({ theme: 'underground', seed: 3 }); s.rail = TRAIN.first - 0.1; w.run(0.6);
+    const b = w.client(); b.net.join('TEST', 1);
+    w.until(() => !!b.net.sim?.rail, 1.5);
+    const there = trainAt(s.map, s.rail)!, seen = trainAt(b.net.sim!.map, b.net.sim!.rail)!;
+    expect(there.wait).toBeGreaterThan(0);
+    expect([seen.top, seen.to, seen.wait > 0, b.net.takeEvents().some((e) => e.t === 'train' && e.what === 'comes')]).toEqual([there.top, there.to, true, false]);
+    expect(seen.wait - there.wait).toBeLessThan(0.5);
+  });
   it('hardly ever hits a computer player', () => {
     const s = new Sim(5, 4, { theme: 'underground', fields: 'same' }), bots = new Bots(5);
     for (const p of s.players) p.cpu = 'normal';
