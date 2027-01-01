@@ -2,13 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { decodeCheckpoint, encodeCheckpoint } from '../../src/net/checkpoint';
 import { Bots } from '../../src/sim/bot';
-import { UNITS, ZOMBIES, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER, type CharacterId } from '../../src/sim/content';
+import { UNITS, ZOMBIES, hopping, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER, type CharacterId } from '../../src/sim/content';
 import { THEME_IDS, buildField, themeAt } from '../../src/sim/fields';
 import { inspect, isGood, narrow } from '../../src/sim/fields/check';
 import { startOf } from '../../src/sim/fields/move';
 import { COLS, GameMap, LOW, ROWS, TALL, TILE } from '../../src/sim/map';
 import { loadSim, saveSim } from '../../src/sim/save';
-import { Sim, abilityStock, type GameSetup, type Player } from '../../src/sim/sim';
+import { BTN_ABILITY1, PLAYER_RADIUS, Sim, abilityStock, type GameSetup, type Player } from '../../src/sim/sim';
 import { addUnit, addZone } from '../../src/sim/units';
 import { go, room } from './rooms';
 import { World } from './world';
@@ -122,6 +122,24 @@ describe('Something low', () => {
       for (let t = 0; t < 240; t++) { act(w, 1); most = Math.max(most, u.x); }
       // It stands on the stones
       expect(most, char).toBeGreaterThan(23 * TILE + 15);
+    }
+  });
+  it('whoever is in the air gets over it, and comes down where one can stand', () => {
+    for (const [what, over] of [[LOW, true], [TALL, false]] as const) {
+      // A hop across the row
+      const hop = across(what, 'builder'), p = hop.players[0]!;
+      hop.god = true; p.x = p.px = 1110; p.moving = true;
+      act(hop, 2); act(hop, 1, { mx: 1, buttons: BTN_ABILITY1 }); act(hop, 90);
+      expect(p.x > 24 * TILE, `hop ${what}`).toBe(over);
+      expect(clear(hop, p, PLAYER_RADIUS - 0.1)).toBe(true);
+      // The wire goes around a pole that stands right beside the row
+      const swing = across(what, 'livewire'), w = swing.players[0]!, seen = new Set<boolean>();
+      swing.god = true; swing.spawnZombie(0, 60, 60, 99); addUnit(swing, w, 'pylon', 1110, 800, 1);
+      act(swing, 2); act(swing, 1, { mx: 1, buttons: BTN_ABILITY1 });
+      for (let t = 0; t < 900 && (w.sling || t < 2); t++) { act(swing, 1, { my: 1 }); seen.add(swing.map.isSolid(w.x, w.y)); }
+      expect(seen.has(true), `swing ${what}`).toBe(over);
+      expect(w.sling).toBe(0);
+      expect(clear(swing, w, PLAYER_RADIUS - 0.1)).toBe(true);
     }
   });
 });
@@ -244,7 +262,8 @@ describe('After a wave', () => {
       s.step(bots.drive(s, []));
       s.events = [];
       if (t % 20 || s.phase !== 'wave') continue;
-      for (const p of s.players) expect(s.map.isSolid(p.x, p.y)).toBe(false);
+      // In the air somebody may be over a stone
+      for (const p of s.players) if (!p.sling && !hopping(p)) expect(s.map.isSolid(p.x, p.y)).toBe(false);
       for (let i = 0; i < s.zn; i++) expect(s.map.isSolid(s.zx[i]!, s.zy[i]!), ZOMBIES[s.ztype[i]!]!.hp.toString()).toBe(false);
     }
     expect([s.wave, fields.size]).toEqual([6, 5]);
