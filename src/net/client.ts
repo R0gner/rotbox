@@ -70,6 +70,9 @@ export class NetGame {
   /** Settings of the room. Only the host may change them. */
   settings: MatchSettings = DEFAULT_SETTINGS;
   host = false;
+  /** In the lobby, by player id: who is ready, and for whom nobody waits */
+  ready = new Set<number>();
+  private gone = new Set<number>();
   bots = new Set<number>();
   running = false;
   sim: Sim | null = null;
@@ -265,6 +268,19 @@ export class NetGame {
     this.chars[pid] = char;
     this.send({ t: 'char', pid, char });
   }
+  /** Lobby only, and shown right away as well */
+  setReady(pid: number, on: boolean): void {
+    if (on) this.ready.add(pid); else this.ready.delete(pid);
+    this.send({ t: 'ready', pid, on });
+  }
+  /** Whether what this player plays with is gone. Safe to call repeatedly. */
+  setGone(pid: number, on: boolean): void {
+    if (!this.online || this.running || this.gone.has(pid) === on) return;
+    if (on) this.gone.add(pid); else this.gone.delete(pid);
+    this.send({ t: 'gone', pid, on });
+  }
+  /** Whom the lobby waits for, by player id */
+  get missing(): number[] { return this.seats.flatMap((s, pid) => ((s === 'here' || s === 'remote') && !this.ready.has(pid) && !this.gone.has(pid) ? [pid] : [])); }
   /** Tells the server that this player opened their menu, null when it is closed. Safe to call repeatedly. */
   setMenu(pid: number | null): void {
     const was = this.menu;
@@ -320,6 +336,8 @@ export class NetGame {
         this.running = m.running;
         this.settings = m.settings;
         this.host = m.host;
+        this.ready = new Set(m.ready);
+        this.gone = new Set(m.gone);
         if (this.first && this.asked && this.own.length) this.ask(this.own[0]!, false);
         this.first = false;
         if (!m.running && this.sim) { const lost = this.back; this.reopen(); this.cb.seats(); this.cb.lobby(lost); } else this.cb.seats();

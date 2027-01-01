@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createOnline, fakePads, frames, go, joinOnline, press, shot, state } from './helpers';
+import { beginOnline, createOnline, fakePads, frames, go, joinOnline, others, press, shot, state } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -147,7 +147,8 @@ for (const lang of ['en', 'de'] as const) {
     await press(page, 0, 12); await press(page, 0, 12); // from the settings up to Play
     await press(page, 0, 0); await press(page, 1, 0);
     await expect(page.locator('#slots .slot.on')).toHaveCount(2);
-    await page.locator('#setupList button').first().click();
+    await others(page, -1);
+  await page.locator('#setupList button').first().click();
     await mode(page).toBe('game');
     await check(page, 'hud', 10);
     await press(page, 0, 9);
@@ -223,7 +224,7 @@ for (const lang of ['en', 'de'] as const) {
     await open(guest, `/?lang=${lang}#${(await state(page)).code}`);
     await joinOnline(guest, 1);
     await mode(guest).toBe('lobby');
-    await page.locator('#lobbyList button').first().click();
+    await beginOnline(page);
     await mode(page).toBe('game');
     await press(page, 0, 9);
     await expect(guest.locator('#hold')).toBeVisible();
@@ -240,6 +241,7 @@ test('icons keep their place with four players in a small window', async ({ page
   for (const pad of [0, 1, 2, 3]) await press(page, pad, 0);
   await expect(page.locator('#slots .slot.on')).toHaveCount(4);
   await check(page, 'small-setup', 24);
+  await others(page, -1);
   await page.locator('#setupList button').first().click();
   await mode(page).toBe('game');
   await check(page, 'small-hud', 16);

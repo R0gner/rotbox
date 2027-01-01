@@ -488,6 +488,11 @@ export const en = {
     change: 'change this bot',
     back: 'back to you',
     joinInstead: 'joins instead',
+    undo: 'change again',
+    /** who: one name, two, or only how many */
+    waitsFor: (who: string) => `Waiting for ${who}`,
+    and: ' and ',
+    anyway: 'Begin without waiting',
     summary: (difficulty: string, friendlyFire: string) => `Difficulty: ${difficulty}. Friendly fire ${friendlyFire}. Whoever created the game chooses that and the bots.`,
   },
   keys: {
@@ -823,7 +828,7 @@ export const en = {
     title: 'Parts of the look',
     parts: {
       button: 'Button', menu: 'Menu', key: 'Key', panel: 'Panel', owner: 'Head of a column', health: 'Health', offer: 'Line of a list', gear: 'Line of the gear', option: 'Card to choose', tag: 'Tag',
-      gauge: 'Bar', tabs: 'Pages', question: 'Question', notice: 'Notice', seat: 'Slot of a player', hud: 'Player in the HUD', table: 'Table of values', swap: 'Comparison',
+      gauge: 'Bar', tabs: 'Pages', question: 'Question', notice: 'Notice', seat: 'Slot of a player', hud: 'Player in the HUD', sure: 'Ready, before a game', table: 'Table of values', swap: 'Comparison',
     },
     states: {
       normal: 'normal', selected: 'selected', pressed: 'pressed', held: 'held', go: 'goes on', off: 'not possible', poor: 'too expensive', locked: 'locked', open: 'can be upgraded', kept: 'kept for later', sold: 'sold', useless: 'no use',
@@ -1038,7 +1043,7 @@ export const en = {
   hints: {
     join: 'Join', select: 'Select', change: 'Change', character: 'Character', name: 'Your name', back: 'Back', cancel: 'Cancel', erase: 'Delete', info: 'Info', infoHeld: 'Hold: info', close: 'Close', look: 'Look around', type: 'Type',
     scroll: 'Scroll', section: 'Section', page: 'Page', start: 'Start', resume: 'Resume', menu: 'Menu', panels: 'Use the panels', toGame: 'Back to the game',
-    details: 'Details', overview: 'Overview', bots: 'Bots', skill: 'Skill', remove: 'Remove bot', self: 'Back to you',
+    details: 'Details', overview: 'Overview', bots: 'Bots', skill: 'Skill', remove: 'Remove bot', self: 'Back to you', undo: 'Change again',
   },
 
   fail: {

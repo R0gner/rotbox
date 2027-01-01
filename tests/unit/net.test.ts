@@ -86,6 +86,12 @@ describe('Online game', () => {
     expect(b.net.seats).toEqual(['remote', 'remote', 'here', 'remote', 'empty', 'empty']);
     const late = w.client(); late.net.join('TEST', 3); w.run(0.3);
     expect(late.log).toEqual(['end full']);
+    b.net.send({ t: 'start' }); w.run(0.3);
+    expect(w.room.sim).toBeNull(); // the others are still choosing
+    for (const c2 of [a, b, c]) for (const pid of c2.net.own) c2.net.setReady(pid, true);
+    expect(b.net.missing).toEqual([0, 1, 3]);
+    w.run(0.3);
+    expect(b.net.missing).toEqual([]);
     b.net.send({ t: 'start' });
     w.run(8);
     const server = w.room.sim!;

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
-import { calm, createOnline, fakePads, frames, go, press, seats, shot, startLocal, state } from './helpers';
+import { beginOnline, calm, createOnline, fakePads, frames, go, press, seats, shot, startLocal, state } from './helpers';
 
 /**
  * Menus on a phone, with nothing but fingers: no key, no mouse and no controller is used in here. Every screen is
@@ -698,7 +698,7 @@ test('two phones online: name, code, sharing the link and a pause', async ({ bro
   await expect(host.locator('#lobbySeats .slot.on')).toHaveCount(2);
   await measure(host, 'lobby');
   await measure(guest, 'lobby-guest');
-  await entry(host, 'lobbyList', 'Start game').tap();
+  await beginOnline(host);
   await mode(guest).toBe('game');
   await host.locator('#thumbs [data-do=menu]').tap();
   await expect(guest.locator('#hold')).toBeVisible();
@@ -775,7 +775,8 @@ for (const pads of [1, 3]) {
     await page.evaluate((n) => { (window as any).padCount = n; }, pads);
     for (let i = 0; i < pads; i++) await press(page, i, 0);
     await expect(page.locator('#slots .slot.on')).toHaveCount(pads + 1);
-    await entry(page, 'setupList', 'Go').tap();
+    for (let i = 0; i < pads; i++) await press(page, i, 0);
+    await entry(page, 'setupList', 'Waiting for').tap(); // the last one, so it begins
     await mode(page).toBe('game');
     await openShop(page);
     await expect(page.locator('.col')).toHaveCount(pads + 1);

@@ -1,6 +1,6 @@
 /** The turret goes up a level: in the lab, in the shop, and online, where the other player has to see it as well. */
 import { expect, test, type Page } from '@playwright/test';
-import { beginByKey, createOnline, frames, joinOnline, shot, state } from './helpers';
+import { beginByKey, beginOnline, createOnline, frames, joinOnline, shot, state } from './helpers';
 import { host } from './host';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -109,7 +109,7 @@ test('online: one player levels up, the other one sees the new form', async ({ b
   await joinOnline(b);
   await b.keyboard.type('lvls'); await b.keyboard.press('Enter');
   await mode(b).toBe('lobby');
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b]) await mode(p).toBe('game');
 
   const s = room.sim!;

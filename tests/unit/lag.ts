@@ -40,7 +40,7 @@ function begin(w: World, by: By, all: Client[], chars?: 'gunner'[]): void {
   all.forEach((c, i) => { if (i || by === 'page') c.net.join('TEST', 1, chars); else c.net.create(1, chars); w.run(0.5); });
   w.run(0.5);
   w.until(() => all.every((c) => c.net.computes === by), 120);
-  w.clients[0]!.net.send({ t: 'start' });
+  w.clients.find((c) => c.net.host)!.net.send({ t: 'start' }); // whoever came first does not have to wait for the others
 }
 const score = (by: By) => ({ server: 0, me: BEST, page: WEAK })[by];
 

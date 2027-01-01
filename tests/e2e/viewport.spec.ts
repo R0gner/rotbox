@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { calm, createOnline, fakePads, frames, go, joinOnline, press, seats, shot, startLocal, state } from './helpers';
+import { beginOnline, calm, createOnline, fakePads, frames, go, joinOnline, press, seats, shot, startLocal, state } from './helpers';
 
 /**
  * The game always fills the window and the browser never shows a scrollbar. Whatever is longer than the window scrolls
@@ -424,7 +424,7 @@ test('online lobby, an online pause and messages', async ({ page, browser }) => 
   await joinOnline(guest);
   await mode(guest).toBe('lobby');
   await everySize(guest, 'lobby-guest', seen(guest));
-  await page.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(page);
   await mode(guest).toBe('game');
   await everySize(guest, 'online');
   await tap(page, 'Escape');

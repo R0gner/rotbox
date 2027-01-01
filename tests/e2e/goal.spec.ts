@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { begin, createOnline, fakePads, frames, go, joinOnline, press, shot, startLocal, startRun, state } from './helpers';
+import { begin, beginOnline, createOnline, fakePads, frames, go, joinOnline, press, shot, startLocal, startRun, state } from './helpers';
 import { host } from './host';
 
 /** The screen after the last wave of the usual run: going on without an end, or stopping. The rules are in tests/unit/goal.test.ts. */
@@ -157,7 +157,7 @@ test('online the host decides, the others see what they are waiting for and are 
   await b.keyboard.type('gral');
   await b.keyboard.press('Enter');
   await mode(b).toBe('lobby');
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b]) await mode(p).toBe('game');
   // Nobody wants to play 20 waves for this
   const s = room.sim!;

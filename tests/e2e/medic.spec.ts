@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { begin, createOnline, fakePads, frames, joinOnline, press, shot, state } from './helpers';
+import { begin, beginOnline, createOnline, fakePads, frames, joinOnline, press, shot, state } from './helpers';
 
 /** The defibrillator as it is played: pressed it shocks, held next to somebody who is down it revives. Both recharge separately. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -69,7 +69,7 @@ test('online: the shock is predicted, and the prediction agrees', async ({ brows
   const b = await open(`/#${(await state(a)).code}`);
   await joinOnline(b);
   await mode(b).toBe('lobby');
-  await a.locator('#lobbyList [data-i="0"]').click();
+  await beginOnline(a);
   for (const p of [a, b]) await mode(p).toBe('game');
   await a.bringToFront();
   await a.keyboard.press('AltLeft', { delay: 80 });

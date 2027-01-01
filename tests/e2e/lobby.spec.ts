@@ -45,8 +45,9 @@ async function press(at: TestLobby, name: string, button: Button): Promise<void>
     await frames(frame as unknown as Page, 3);
   }
 }
-/** Holds a button until the game begins for everybody, see src/hold.ts */
-async function begin(at: TestLobby, frame: Frame, name: string): Promise<void> {
+/** The others are ready, and the last one holds a button until the game begins for everybody, see src/hold.ts */
+async function begin(at: TestLobby, frame: Frame, name: string, ...others: string[]): Promise<void> {
+  for (const other of others) if (other === KEYS.name) await type(at, 'Enter'); else await press(at, other, 'a');
   at.hold(name, { buttons: ['a'] });
   await inMode(frame, 'game');
   at.hold(name);
@@ -147,7 +148,7 @@ test('keyboard with mouse and a real controller: from the lobby into a wave, and
   await press(at, 'Ben', 'right');
   await expect(names.nth(1)).not.toHaveText(ben!);
   await expect(names.nth(0)).toHaveText(ada!);
-  await begin(at, frame, 'Ben');
+  await begin(at, frame, 'Ben', 'Ada');
   await calm(frame);
   expect((await look(frame)).players).toHaveLength(2);
   await walks(at, frame, 'Ben', 1);
@@ -175,8 +176,13 @@ test('a real controller and a phone as a controller: pushing the right stick of 
   await expect(game.locator('#slots .slot.on b.name')).toHaveText(['Ben', 'Cem']);
   await expect(game.locator('#slots .device')).toHaveText(['Controller', 'Handy']);
   // Hints call the buttons of a phone by what stands on the phone
-  await expect(game.locator('#setupList .cur .holds')).toHaveText(/OK\s*halten/);
   await expect(game.locator('#setup .guide')).toContainText('Info');
+  await expect(game.locator('#slots .sure').nth(1)).toHaveText(/OK\s*Bereit/);
+  await press(at, 'Ben', 'a');
+  await expect(game.locator('#setupList .cur')).toHaveText('Wartet auf Cem');
+  await press(at, 'Cem', 'a');
+  await expect(game.locator('#slots .ready')).toHaveCount(2);
+  await expect(game.locator('#setupList .cur .holds')).toHaveText(/OK\s*halten/);
   await begin(at, frame, 'Cem');
   await calm(frame);
   await walks(at, frame, 'Ben', 0);
@@ -195,7 +201,7 @@ test('two phones and nothing else: through the shop into the next wave, and back
   const [at, frame] = await open(browser, baseURL, [PHONE, OTHER]), game = at.game();
   await press(at, 'Cem', 'a');
   await inMode(frame, 'setup');
-  await begin(at, frame, 'Dora');
+  await begin(at, frame, 'Dora', 'Cem');
   await calm(frame);
   await walks(at, frame, 'Dora', 1);
   await frame.evaluate(() => { (window as any).__ROTBOX__.sim.toSpawn = 0; });
@@ -223,7 +229,7 @@ test('in the middle of a run people fall asleep, come back, change what they pla
   await expect(game.locator('#slots .device').nth(2)).toHaveText('Choosing a figure');
   await shot(at.page(), 'lobby-setup');
   expect(await misplaced(at, frame)).toEqual([]);
-  await begin(at, frame, 'Ben');
+  await begin(at, frame, 'Ben', 'Ada');
   await calm(frame);
   await cpu(2).toBe('normal');
   at.choosing('Cem', false);
@@ -305,6 +311,9 @@ for (const language of ['en', 'de']) test(`in the window of a laptop nothing lie
   const [at, frame] = await open(browser, baseURL, [{ ...PAD, name: 'Maximilian' }, { ...PHONE, name: 'Constantin' }], language), found: string[] = [];
   await press(at, 'Constantin', 'a');
   await inMode(frame, 'setup');
+  found.push(...await misplaced(at, frame));
+  await press(at, 'Maximilian', 'a');
+  await expect(frame.locator('#slots .ready')).toHaveCount(1);
   found.push(...await misplaced(at, frame));
   await begin(at, frame, 'Constantin');
   await calm(frame);

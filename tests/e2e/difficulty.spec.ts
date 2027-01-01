@@ -1,7 +1,7 @@
 /** Easy, medium and hard: chosen with everything there is to choose with, for the whole group, and never in the way of the held start. */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { openLobby } from 'couchgames-sdk/playwright';
-import { begin, createOnline, fakePads, frames, hit, joinOnline, press, seats, startLocal, state } from './helpers';
+import { begin, beginOnline, createOnline, fakePads, frames, hit, joinOnline, press, seats, startLocal, state } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -108,7 +108,7 @@ test('online: whoever made the room chooses for everybody, guests see it and hav
   await mode(guest).toBe('lobby');
   await expect(guest.locator('#lobbySettings')).toContainText('Hard');
   await expect(row(guest, 'lobbyList')).toHaveCount(0);
-  await hit(page, '#lobbyList [data-i="0"]');
+  await beginOnline(page);
   for (const p of [page, guest]) { await mode(p).toBe('game'); expect(await played(p)).toBe('hard'); }
 });
 

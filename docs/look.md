@@ -78,16 +78,28 @@ reduced motion there is only the band, which fades. A duel has the band with who
 Held is only what would take a choice away from somebody: beginning from the choice of characters, here and online, 0.6 seconds, all of it in `src/hold.ts`.
 Ready in the shop looks the same but is quicker (0.4), it concerns one person and can be taken back. Everything else in a menu is a press.
 
-- The key stands on the button itself with the word "hold" behind it, only while the button is selected. The line of hints does not say it once more.
+- The key stands on the button itself with the word "hold" behind it, only while the button is selected and somebody here may begin. The line of hints does not say it once more.
 - A bar in the colour of the letters, at a third of their strength, fills the button from the left, so it is seen on light and dark buttons. Letting go empties it.
 - A short press begins nothing: the bar falls back and the key with its word shakes once, so everybody sees what is wanted.
 - Only a new press counts. Whoever still holds the button from the page before has to let go first.
 - The mouse and a finger only click, but not within half a second after the page or the button has appeared or moved.
 
-A new entry of that kind is made with `begins()` in `src/main.ts`, nothing else is needed.
+There is one such entry on each of these pages, made with `begins()` in `src/main.ts`.
 
 The screen at the end comes by itself while everybody is still firing. Its entries are ordinary ones, going on, playing again and other characters as well,
 but they only count after 0.8 seconds (`LATE`), for every button, the mouse and fingers. Until then they are pale, and nothing moves or changes its size.
+
+## Ready, where everybody chooses
+
+The same rules as in all games of Couchgames (`docs/controls.md` over there), before a local game and in the lobby. Everybody is at their own card at the same time.
+
+- The lower button makes ready and never changes the character, the left one takes it back. Only from there does going back lead out. Meanwhile left and right change nothing.
+- The button for it stands next to the one for the details, with its key. Ready, a check mark takes the place of the key, the button and a frame around the card have the colour of the player, and the arrows are gone. Nothing moves and nothing changes its size. At another device only the button is seen, without a key.
+- The button that begins says whom it waits for: one or two names, otherwise how many. Once all are ready anybody holds it, from their own card. Whoever was the last one, or is alone, just keeps holding the same press.
+- Whoever leads has the cursor of the menu, for what counts for all and the bots: the host of the lobby, otherwise the first one at this screen. Ready themselves, they hold it once more to begin without waiting, and the line above the menu says for whom it would have. Online that is only the host.
+- Nobody waits for a bot, or for somebody whose controller, phone or line is gone. What the leader changes takes nobody's ready away. Back from a run or from the title nobody is ready.
+- It belongs to the person and not to the place. Here `chose` in `src/main.ts` has it, online the room (`Room.missing`), and a room that moves takes it along.
+- A click or a tap on the button that begins makes ready first, and begins if that was the last one.
 
 ## During a wave
 

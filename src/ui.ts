@@ -98,6 +98,15 @@ function character(id: CharacterId, seat: number, { arrows, page, turn }: Look):
     <div class="body">${page}</div>${turn}`;
 }
 
+/**
+ * Says that somebody has chosen, and takes it back. by: who can press it, null: somebody at another device, who is only seen.
+ * The key and the check mark have the same place, so nothing on the card moves. key: whether the button of a controller is about this right now
+ */
+export function readyButton(seat: number, on: boolean, by: Pick<Device, 'kind' | 'sign'> | null, keyed: boolean): string {
+  const inside = `<i>${on ? icon('ui', 'check') : by && by.kind !== 'touch' && keyed ? key(by.sign('confirm')) : ''}</i><span>${t.shop.ready}</span>`;
+  return by ? `<button tabindex="-1" class="sure${on ? ' on' : ''}" data-do="ready" data-pad="${on ? 'back' : 'confirm'}" data-seat="${seat}">${inside}</button>` : `<div class="ways"><span class="sure on">${inside}</span></div>`;
+}
+
 /** What stays the same about the ammunition of a weapon in the HUD. The number goes into the empty element. */
 function ammo(id: WeaponId): string {
   const { feed } = weapon(id);
@@ -164,6 +173,10 @@ export class Ui {
   detailed: (who: Device | number) => boolean = () => false;
   /** Whether this player is being asked if they give up their seat */
   leaving: (d: Device) => boolean = () => false;
+  /** In the lobby and before a local game, by player: whether they have chosen */
+  ready: (pid: number) => boolean = () => false;
+  /** Whether the buttons of somebody are about their own card right now. Whoever leads may be at the menu or a bot. */
+  atCard: (d: Device) => boolean = () => true;
   /** Whose values and keys the details show. Set by main.ts. */
   ownerOf: (seat: number) => Owner | null = () => null;
   /** Opened by the lobby: names and seats come from there. What stands on the card instead of the device, empty: they are there. null: opened directly. */
@@ -253,8 +266,8 @@ export class Ui {
   }
 
   /** Turns the page of a card, with a large key in front. whose: what the button says about its seat, by: who can do so with a button right now */
-  private turn(details: boolean, whose: string, by: Device | null): string {
-    return `<button tabindex="-1" class="turn" data-pad="details" data-do="turn" ${whose}>${by ? key(by.sign('details')) : ''}<span>${details ? t.hints.overview : t.hints.details}</span></button>`;
+  private turn(details: boolean, whose: string, by: Device | null, more = ''): string {
+    return `<div class="ways"><button tabindex="-1" class="turn" data-pad="details" data-do="turn" ${whose}>${by ? key(by.sign('details')) : ''}<span>${details ? t.hints.overview : t.hints.details}</span></button>${more}</div>`;
   }
   /** What moves the text of the details. Only seen while it is longer than its room, see .long in seats.css */
   private scrolling(d: Device): string {
@@ -341,7 +354,7 @@ export class Ui {
   }
 
   /** Who takes part at this screen, before a local game */
-  setup(joined: readonly Device[], devices: readonly Device[], chars: readonly CharacterId[], team: Team, entries: readonly string[], layouts: Layouts, note: { text: string; urgent: boolean }): void {
+  setup(joined: readonly Device[], devices: readonly Device[], chars: readonly CharacterId[], team: Team, entries: readonly string[], layouts: Layouts, note: { text: string; urgent: boolean; waits: boolean }): void {
     // The first seat always waits for a person
     const people = Math.max(1, joined.length);
     this.slots('slots', Array.from({ length: MAX_PLAYERS }, (_, i) => {
@@ -351,7 +364,8 @@ export class Ui {
     this.fillNames('slots', joined);
     const pads = devices.filter((d) => d.id.startsWith('pad') && d.connected).length;
     text($('padinfo'), this.visit ? '' : pads ? t.setup.pads(pads) : t.setup.noPads);
-    text($('setupNote'), note.text);
+    fill($('setupNote'), note.text);
+    $('setupNote').classList.toggle('waits', note.waits);
     $('setupNote').classList.toggle('urgent', note.urgent);
     this.list('setupList', entries);
     this.keysTable(layouts);
@@ -360,13 +374,14 @@ export class Ui {
   /** Somebody at this screen */
   private own(d: Device, seat: number, char: CharacterId, team: Team, leaves: boolean): string {
     // Left and right belong to a bot as long as the cursor of this player is there
-    const away = team.by === d && team.at >= 0, details = this.detailed(d);
-    const keys = away ? [`${key(d.sign('back'))} ${t.setup.back}`] : [...(details ? [this.scrolling(d)] : []), `${leftRight()} ${t.setup.character}`, ...(leaves ? [`${key(d.sign('back'))} ${t.setup.leave}`] : [])];
-    const leave = leaves ? `<button tabindex="-1" class="leave tap-only" data-pad="back" data-do="leave" data-seat="${seat}" aria-label="${t.setup.leave}">${icon('ui', 'cross')}</button>` : '';
+    const away = team.by === d && team.at >= 0, details = this.detailed(d), ready = this.ready(seat);
+    const change = ready ? [`${key(d.sign('back'))} ${t.setup.undo}`] : [`${leftRight()} ${t.setup.character}`];
+    const keys = away ? [`${key(d.sign('back'))} ${t.setup.back}`] : [...(details ? [this.scrolling(d)] : []), ...change, ...(leaves && !ready ? [`${key(d.sign('back'))} ${t.setup.leave}`] : [])];
+    const leave = leaves && !ready ? `<button tabindex="-1" class="leave tap-only" data-pad="back" data-do="leave" data-seat="${seat}" aria-label="${t.setup.leave}">${icon('ui', 'cross')}</button>` : '';
     const top = `<b>${t.hud.player(seat + 1)}</b><span class="device">${this.visit?.(seat) || deviceTag(d.kind, d.name)}</span>`;
     if (this.leaving(d)) return `<div class="slot on" style="--c:${PLAYER_CSS[seat]}"><header>${top}</header>${this.leaveQuestion(d, seat)}</div>`;
-    const look = { arrows: `data-do="seat" data-seat="${seat}"`, page: this.page(char, seat, details), turn: this.turn(details, `data-seat="${seat}"`, away ? null : d) };
-    return `<div class="slot on" style="--c:${PLAYER_CSS[seat]}"><header>${top}${leave}</header>${this.nameInput(d, seat, away)}${character(char, seat, look)}${d.kind === 'touch' ? '' : hints(d, ...keys)}</div>`;
+    const look = { arrows: ready ? null : `data-do="seat" data-seat="${seat}"`, page: this.page(char, seat, details), turn: this.turn(details, `data-seat="${seat}"`, away ? null : d, readyButton(seat, ready, d, this.atCard(d))) };
+    return `<div class="slot on${ready ? ' ready' : ''}" style="--c:${PLAYER_CSS[seat]}"><header>${top}${leave}</header>${this.nameInput(d, seat, away)}${character(char, seat, look)}${d.kind === 'touch' ? '' : hints(d, ...keys)}</div>`;
   }
 
   /** A seat without a person, the nth of all: a bot has it, or nobody. n below 0: kept for a person */
@@ -410,14 +425,15 @@ export class Ui {
   /** summary: the settings as text, for those who cannot change them */
   lobby(code: string, seats: readonly Seat[], chars: readonly CharacterId[], profiles: readonly Profile[], locals: readonly LocalPlayer[], team: Team, entries: readonly string[], summary: string): void {
     text($('lobbyCode'), code);
-    text($('lobbySettings'), summary);
+    fill($('lobbySettings'), summary);
     const devices = locals.map((l) => l.device), open = seats.flatMap((s, i) => (isOpen(s) ? [i] : []));
     this.slots('lobbySeats', seats.slice(0, MAX_PLAYERS).map((s, i) => {
       if (isOpen(s)) return this.open(i, open.indexOf(i), open.length, team, devices, this.visit ? t.lobby.seat : `<i class="why">${t.online.addHint}<br></i>${this.joinHint(devices)}`);
       const d = locals.find((l) => l.pid === i)?.device, kind = profiles[i]?.device;
       if (d) return this.own(d, i, chars[i]!, team, !this.visit && locals.length > 1);
       const device = kind ? `<span class="device">${deviceTag(kind, t.devices[kind])}</span>` : '';
-      return `<div class="slot on" style="--c:${PLAYER_CSS[i]}"><header><b>${this.name(i)}</b>${device}</header><div class="status">${s === 'away' ? t.online.away : t.online.remote}</div>${character(chars[i]!, i, { arrows: null, page: this.page(chars[i]!, i, false), turn: '' })}</div>`;
+      const ready = s === 'remote' && this.ready(i);
+      return `<div class="slot on${ready ? ' ready' : ''}" style="--c:${PLAYER_CSS[i]}"><header><b>${this.name(i)}</b>${device}</header><div class="status">${s === 'away' ? t.online.away : t.online.remote}</div>${character(chars[i]!, i, { arrows: null, page: this.page(chars[i]!, i, false), turn: ready ? readyButton(i, true, null, false) : '' })}</div>`;
     }));
     this.fillNames('lobbySeats', devices);
     this.list('lobbyList', entries);

@@ -4,7 +4,7 @@
  */
 const LAYOUT = ['six', 'viewport', 'phone', 'icons', 'characters', 'levels', 'forms'];
 /** Everything that runs over the server */
-const ONLINE = ['online', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena', 'idle', 'six', 'difficulty'];
+const ONLINE = ['online', 'ready', 'direct', 'visit', 'goal', 'others', 'pause', 'medic', 'builder', 'arena', 'idle', 'six', 'difficulty'];
 /** [files, specs without .spec.ts] */
 export const TABLE = [
   // Before the line for all other tools: the page is built with it
@@ -26,7 +26,7 @@ export const TABLE = [
   // Everything that is made of the parts
   [/^src\/look\/(parts|basics)\.css$|^src\/look\/fonts\//, [...LAYOUT, 'shop', 'info', 'controller', 'touch', 'local', 'settings', 'bots', 'pads', 'catalogue', 'soundlab', 'lab', 'pause', 'menus', 'lobby']],
   // The choice of characters, the end of a round, the pages that are their own
-  [/^src\/look\/seats\.css$/, ['six', 'viewport', 'phone', 'icons', 'characters', 'controller', 'bots', 'pads', 'lobby', 'visit', 'arena', 'local', 'online', 'menus']],
+  [/^src\/look\/seats\.css$/, ['ready', 'six', 'viewport', 'phone', 'icons', 'characters', 'controller', 'bots', 'pads', 'lobby', 'visit', 'arena', 'local', 'online', 'menus']],
   [/^src\/look\/over\.css$/, ['six', 'viewport', 'phone', 'icons', 'arena', 'lobby', 'local', 'controller']],
   [/^src\/look\/lab\.css$/, ['lab', 'controller', 'phone', 'viewport', 'icons']],
   [/^src\/look\/catalogue\.css$/, ['catalogue', 'controller', 'phone', 'viewport', 'icons']],
@@ -58,7 +58,7 @@ export const TABLE = [
   // The end of a wave: the way into every shop, and out of it
   [/^src\/(waveend|whirl|purse)\.ts$|^src\/look\/waveend\.css$|^src\/render\/looks\/waveend\.ts$/, ['waveend', 'coins', 'spoils', 'goal', 'shop', 'arena', 'six', 'phone', 'touch', 'local', 'online', 'lobby', 'draws']],
   // Holding begins every game, and the shop has it as well
-  [/^src\/hold\.ts$/, ['controller', 'menus', 'shop', 'others', 'goal', 'arena', 'lobby', 'visit', 'phone', 'six', 'local', 'online']],
+  [/^src\/hold\.ts$/, ['ready', 'controller', 'menus', 'shop', 'others', 'goal', 'arena', 'lobby', 'visit', 'phone', 'six', 'local', 'online']],
   [/^src\/card\.ts$/, ['six', 'characters', 'controller', 'info', 'bots', 'phone', 'viewport', 'icons']],
   [/^src\/pad(art|teach|test)\.|^src\/pads\.ts$/, ['pads', 'controller', 'lobby', 'phone', 'viewport', 'icons']],
   [/^src\/(padmenu|focus|osk)\.ts$/, ['controller', 'pads', 'bots', 'shop', 'lab', 'soundlab', 'catalogue', 'info', 'local', 'online', 'viewport', 'characters', 'menus']],
