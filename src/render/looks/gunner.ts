@@ -31,6 +31,8 @@ function hat(g: Ctx): void {
 
 /** How quickly the arms go out to both sides and back again, per second */
 const SPREADS = 25;
+/** How quickly the turn of a storm takes over from another one that still goes on, per second: it may look the other way, and the arms are stretched out */
+const TAKES_OVER = 10;
 /** A hand on the grip of its gun, wherever that is */
 function hold(v: PlayerView, slot: 0 | 1): void {
   const q = slot ? v.off : v.weapon;
@@ -42,17 +44,22 @@ export const gunner: Look = {
   // A gun in each hand, all the time. The first is in the right one.
   frame(r, _sim, p, v, x, y, dt) {
     const storming = p.storm > 0, spin = storming ? stormAngle(p) : 0, { weapons } = ownArms(p);
+    // With more time than in the last picture a new one has begun
+    const again = storming && v.storms > 0 && p.storm > v.storms;
     // One out of a crate needs both hands. The storm goes with the own guns all the same.
-    if (storming !== v.storms) {
-      v.storms = storming;
+    if (storming !== v.storms > 0) {
       // A storm always ends where its angle is 0
-      v.whirl = storming ? angleDiff(v.face, spin) : angleDiff(0, v.face);
+      v.whirl = storming ? angleDiff(v.spread ? v.spun : v.face, spin) : angleDiff(0, v.face);
+      v.winds = SPREADS;
       if (p.aside) v.grip.of = 'other';
     }
+    if (again) { v.whirl = angleDiff(v.spun, spin); v.winds = TAKES_OVER; }
+    v.storms = p.storm;
+    v.whirl *= Math.exp(-dt * v.winds);
     const rest = (storming ? 1 - v.spread : v.spread) * Math.exp(-dt * SPREADS);
     v.spread = storming ? 1 - rest : rest > 0.01 ? rest : 0;
     // From where they looked into the turn while the arms go out, and back while they come in
-    if (storming || v.spread) v.root.rotation = (storming ? spin : v.face) + v.whirl * rest;
+    if (storming || v.spread) v.spun = v.root.rotation = (storming ? spin : v.face) + v.whirl;
     if (p.aside && !storming) return;
     v.off.visible = v.weapon.visible;
     v.off.zIndex = LAYER.weapon;
@@ -69,7 +76,7 @@ export const gunner: Look = {
       // Held out and drawn large, so that both are seen from far above
       sprite.scale.set(1.3 / S);
       const reload = reloadOf(p, slot);
-      const kick = 4 * kicked(v, slot, p.weaponCd[slot] > (storming ? gun.cooldown * STORM.rate : gun.cooldown) * 0.55, dt);
+      const kick = 4 * kicked(v, slot, p.weaponCd[slot], (storming ? gun.cooldown * STORM.rate : gun.cooldown) * 0.55, dt);
       let ahead = 17 - kick, out = side * 12, turn = side * 0.05;
       if (reload > 0 && gun.feed && !storming) {
         // Lowered and turned out to its side, while the other hand goes on shooting
