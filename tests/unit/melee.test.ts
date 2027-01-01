@@ -9,7 +9,7 @@ import { BTN_PRIMARY, PLAYER_RADIUS, Sim, TICK } from '../../src/sim/sim';
 const MELEE = (Object.keys(WEAPONS) as WeaponId[]).filter(isMelee);
 /** Weapons with single strikes. The chainsaw just runs. */
 const STRIKING = MELEE.filter((id) => id !== 'chainsaw');
-/** Their hand only lets go, and looks/wires.ts draws how far and how wide that gets: see levels/wires.test.ts */
+/** The hand with a wire only leads the thread, and looks/wires.ts draws how far and how wide that gets: see levels/wires.test.ts */
 const SWUNG = STRIKING.filter((id) => WEAPONS[id].cat !== 'wire');
 const GUN = gunPose();
 /** About the middle of the part that hits */

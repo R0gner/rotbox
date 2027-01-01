@@ -6,7 +6,7 @@
  *
  * Everything is in the frame of the player: x ahead, y to their right, angles clockwise.
  */
-import { MIN_COOLDOWN, rushRate, WEAPONS, attackRate, isPrize, weaponAt, type WeaponId } from '../sim/content';
+import { MIN_COOLDOWN, SWEEP_RATE, rushRate, WEAPONS, attackRate, isPrize, weaponAt, type WeaponId } from '../sim/content';
 import { rulesOf } from '../sim/levels';
 import { rungOf } from '../sim/rung';
 import { PLAYER_RADIUS, type Player } from '../sim/sim';
@@ -143,7 +143,7 @@ const CHICKEN = pose({ x: 13, y: 5, a: -1.3, len: 0.95, lift: 0.3, twist: -0.1, 
 
 /** The wires are part of the right arm: it hangs at the side, is held out ready, or is so heavy that it is carried low in front. What is seen of a strike is drawn by looks/wires.ts. */
 const MONOWIRE = pose({ x: 15, y: 18, a: 0.3, twist: 0.2, side: 1, free: 1, fx: 15, fy: -10 });
-const TWINWIRE = pose({ x: 20, y: 13, a: -0.1, lift: 0.1, twist: 0.1, lean: 1, free: 1, fx: 13, fy: -14 });
+const TWINWIRE = pose({ x: 20, y: 13, a: -0.55, lift: 0.1, twist: 0.1, lean: 1, free: 1, fx: 13, fy: -14 });
 const LONGWIRE = pose({ x: 14, y: 20, a: 0.45, twist: 0.35, lean: -1, free: 1, fx: 17, fy: -4 });
 /** A hand that is part of the arm, so there is no other one in that place */
 export const grown = (id: WeaponId | null): boolean => id === 'claws' || (!!id && WEAPONS[id].cat === 'wire');
@@ -383,7 +383,6 @@ export function attackInterval(p: Player, id: WeaponId): number {
 // ── The animation of one player ────────────────────────────────────
 
 /** An attack is never played faster than this. Attacks in even shorter intervals flow into each other. */
-const MAX_RATE = 2.2;
 /** Attacks up to this many intervals apart are a series */
 const SERIES = 1.8;
 /** Seconds for changing the weapon, like the pause before it can attack */
@@ -491,7 +490,7 @@ export function attack(m: Motion, id: WeaponId, interval: number, busy = false, 
   if (busy && strikes[m.turn]!.left) m.turn = 0;
   // Nobody winds up when there is no time for it: from the side where the weapon is by now
   m.own = own ?? (flow && flows(id, interval) ? flow.strikes[m.pose.y < 0 ? 1 : 0] : null);
-  m.rate = Math.min(MAX_RATE, Math.max(1, pace / interval));
+  m.rate = Math.min(SWEEP_RATE, Math.max(1, pace / interval));
   m.t = 0;
   leave(m, CHAIN);
 }

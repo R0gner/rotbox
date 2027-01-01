@@ -1,8 +1,9 @@
 /** Mono-wires: the hand of an android with a glowing wire out of its wrist. How a strike shows is in crack(), and every level uses it, see render/levels/wires.ts. */
 import { WEAPONS, weaponOf, type WeaponId } from '../../sim/content';
 import { rungOf, tierIn } from '../../sim/rung';
-import { ENCORE, STAYING, clear, reachOf } from '../../sim/levels/wires';
+import { ROUND, STAYING, clear, reachOf } from '../../sim/levels/wires';
 import { angleDiff, type Player, type Sim } from '../../sim/sim';
+import type { Synth } from '../../synth';
 import { effect } from '../../voices';
 import { GRIP, WEAPON_H, WEAPON_W, circle, rr, type Ctx } from '../draw';
 import type { PlayerView, Renderer } from '../renderer';
@@ -87,7 +88,7 @@ export function crack(r: Renderer, sim: Sim, p: Player, v: PlayerView, x: number
   const { t, rate } = v.motion, held = p.weapons[p.active], def = weaponOf(held), once = def.sweep! / Math.max(rate, 1), all = once * 2;
   let w = shown.get(v);
   if (t < (w?.t ?? Infinity) && t < 0.1) {
-    shown.set(v, w = { t, was: 0, round: !!(v.mode & ENCORE) && held.id === 'monowire' });
+    shown.set(v, w = { t, was: 0, round: !!(v.mode & ROUND) && held.id === 'monowire' });
     r.light(x + Math.cos(p.face) * def.range! * 0.6, y + Math.sin(p.face) * def.range! * 0.6, def.range! * 1.5, HEAT, 0.16);
   }
   // What hangs out of the wrist is what strikes
@@ -124,7 +125,7 @@ export function crack(r: Renderer, sim: Sim, p: Player, v: PlayerView, x: number
   });
   if (touched.length) marks(r, x, y, touched);
 }
-/** A crack that stays: the wire lies where its owner looks by now, and trembles */
+/** A strike that stays: the wire lies where its owner looks by now, and trembles */
 export function beam(r: Renderer, sim: Sim, p: Player, v: PlayerView, x: number, y: number, seconds: number): void {
   const { t } = v.motion;
   if (!(v.mode & STAYING) || t < WEAPONS.longwire.sweep * 2 || t > seconds || p.vanish > 0) return;
@@ -147,6 +148,12 @@ export function cuts(r: Renderer, x: number, y: number, marks: readonly { x: num
   }
 }
 
+/** The way there and the way back of a wire, each as long as `long`. The way back is softer, otherwise it gets on everybody's nerves twice a second. */
+export function sway(s: Synth, long: number, low: number, high: number, volume: number, q = 1.8, at = 0): void {
+  s.burst(long, volume, 'bandpass', low, high, q, at, long * 0.6);
+  s.burst(long * 1.15, volume * 0.6, 'bandpass', high * 0.85, low * 1.1, q, at + long, long * 0.25);
+}
+
 export const wires: Look = {
   weapons: {
     monowire: oneWire({ body: '#2c313c', band: '#ff8a2a' }),
@@ -154,18 +161,18 @@ export const wires: Look = {
     longwire: thickWire({ body: '#23262e', band: '#ff8a2a' }),
   },
   weaponSounds: {
-    // A hiss that rises, a short electric crack at its end. Somebody who catches fire sizzles.
+    // There and back is heard as two: a hiss that rises, a small crack where the wire turns, and a softer hiss that falls. Somebody who catches fire sizzles.
     monowire: {
-      swing: effect('swing', 0.3, (s) => { s.burst(0.075, 0.5, 'bandpass', 1400, 7200, 1.8, 0, 0.05); s.crack(0.5, 4200, 0.055, 0.016); s.grains(5, 0.07, 0.3, 3800, 8200, 0.062, 5, 0.014); }, { trim: 2, room: 'near' }),
+      swing: effect('swing', 0.36, (s) => { sway(s, 0.13, 1400, 7200, 0.44); s.crack(0.36, 4200, 0.125, 0.015); s.grains(4, 0.06, 0.22, 3800, 8200, 0.135, 5, 0.014); }, { trim: 2, room: 'near' }),
       strike: effect('strike', 0.42, (s) => { s.burst(0.36, 0.36, 'highpass', 6400, 3600, 0.8, 0.03, 0.02); s.grains(9, 0.28, 0.24, 2600, 6400, 0.04, 4, 0.02); s.squelch(0.1, 0.3, 900, 0.02); }, { trim: 1 }),
     },
     twinwire: {
-      swing: effect('swing', 0.36, (s) => { for (const at of [0, 0.035]) { s.burst(0.08, 0.42, 'bandpass', 1100 + at * 9000, 6200, 1.8, at, 0.05); s.crack(0.42, 3600 + at * 20000, at + 0.055, 0.015); } s.grains(7, 0.09, 0.28, 3200, 7600, 0.08, 5, 0.014); }, { trim: 2, room: 'near' }),
+      swing: effect('swing', 0.42, (s) => { for (const at of [0, 0.032]) { sway(s, 0.14, 1100 + at * 9000, 6200, 0.36, 1.8, at); s.crack(0.3, 3600 + at * 20000, at + 0.135, 0.014); } s.grains(5, 0.08, 0.22, 3200, 7600, 0.16, 5, 0.014); }, { trim: 2, room: 'near' }),
       strike: effect('strike', 0.46, (s) => { s.burst(0.4, 0.4, 'highpass', 5600, 3000, 0.8, 0.03, 0.02); s.grains(12, 0.32, 0.26, 2200, 5800, 0.04, 4, 0.02); s.squelch(0.12, 0.32, 820, 0.02); }, { trim: 1 }),
     },
-    // Takes its time, and then it is a whip for cattle
+    // Takes its time, and where it turns it is a whip for cattle
     longwire: {
-      swing: effect('swing', 0.6, (s) => { s.burst(0.13, 0.6, 'bandpass', 500, 5600, 1.5, 0, 0.1); s.driven(3, 0.7, (d) => { d.crack(0.9, 2400, 0.1, 0.02); d.thump(240, 80, 0.1, 0.7, 0.1); }); s.grains(12, 0.2, 0.34, 2600, 7600, 0.115, 5, 0.018); s.burst(0.3, 0.12, 'bandpass', 1800, 600, 0.8, 0.13); }, { trim: 2, room: 'far' }),
+      swing: effect('swing', 0.62, (s) => { sway(s, 0.17, 500, 5600, 0.56, 1.5); s.driven(3, 0.7, (d) => { d.crack(0.8, 2400, 0.165, 0.02); d.thump(240, 80, 0.1, 0.6, 0.165); }); s.grains(10, 0.18, 0.3, 2600, 7600, 0.18, 5, 0.018); }, { trim: 2, room: 'far' }),
       strike: effect('strike', 0.7, (s) => { s.burst(0.6, 0.45, 'highpass', 5200, 2200, 0.8, 0.05, 0.03); s.grains(18, 0.5, 0.3, 1800, 5200, 0.06, 4, 0.024); s.squelch(0.18, 0.5, 620, 0.04); }, { trim: 2 }),
     },
   },

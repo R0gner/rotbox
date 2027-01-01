@@ -83,6 +83,10 @@ export interface WeaponRules extends ShieldRules, RushRules {
   shape?: ((s: Strike) => void) | null;
   /** After a swing. hits: how many it hit */
   swung?: ((s: Strike, hits: number) => void) | null;
+  /** Hits a second time by itself a moment later: with this rule each of the two does half the damage, dmg. Server and local games only matter, see later(). */
+  turns?: ((s: Strike, dmg: number) => void) | null;
+  /** Only wires: the second hit sets nobody alight that does not burn */
+  cools?: boolean;
   /** The blade is about to hit zombie z. Returns a factor on the damage. */
   cut?: ((s: Strike, z: number) => number) | null;
   /** Bullet b is about to hurt zombie z, on the server or in a local game. Returns a factor on the damage. */

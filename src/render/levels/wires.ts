@@ -1,12 +1,12 @@
-/** Mono-Wire, Twin Mono-Wire and Heavy Mono-Wire. The rules are in src/sim/levels/wires.ts, how a crack is drawn in looks/wires.ts. */
+/** Mono-Wire, Twin Mono-Wire and Heavy Mono-Wire. The rules are in src/sim/levels/wires.ts, how a strike is drawn in looks/wires.ts. */
 import { WEAPONS, ZOMBIES, weaponOf, type WeaponId } from '../../sim/content';
-import { BEAM, BOOM, ENCORE, HANDS, LINE, LONG, MONO, TIP, TWIN, TYING, clear, next, reachOf } from '../../sim/levels/wires';
+import { BEAM, BOOM, ROUND, HANDS, LINE, LONG, MONO, TIP, TWIN, TYING, clear, next, reachOf } from '../../sim/levels/wires';
 import { SOURCE } from '../../sim/tally';
 import type { Player, Sim } from '../../sim/sim';
 import { effect } from '../../voices';
 import { circle, rr } from '../draw';
 import { patch } from '../fire';
-import { CORE, GLOW, HEAT, bare, beam, crack, cuts, glowing, handAt, line, oneWire, thickWire, twoWires, type Hand, type Lash } from '../looks/wires';
+import { CORE, GLOW, HEAT, bare, beam, crack, cuts, glowing, handAt, line, oneWire, sway, thickWire, twoWires, type Hand, type Lash } from '../looks/wires';
 import type { PlayerView, Renderer } from '../renderer';
 import type { LevelLook, LevelLooks } from './types';
 
@@ -27,7 +27,7 @@ const lashes = (l: Lash): Frame => (r, sim, p, v, x, y) => crack(r, sim, p, v, x
 /** Whoever is hit glows when the thread touches them, see crack() */
 const quiet = (): void => undefined;
 
-/** The next crack is a special one: sparks jump at the wrist */
+/** The next strike is a special one: sparks jump at the wrist */
 function charged(r: Renderer, p: Player, v: PlayerView, x: number, y: number, id: 'monowire' | 'twinwire' | 'longwire'): void {
   if (!v.weapon.visible || !next(p, p.active, id)) return;
   const h = handAt(p, v, x, y);
@@ -92,12 +92,12 @@ export const wires: LevelLooks = {
         frame(r, sim, p, v, x, y) {
           const { t } = v.motion, all = 2 * WEAPONS.monowire.sweep;
           if (t > all || p.vanish > 0) return;
-          const reach = reachOf(p, weaponOf(p.weapons[p.active])), far = clear(sim, x, y, p.face, reach), fade = 1 - t / 0.2;
+          const reach = reachOf(p, weaponOf(p.weapons[p.active])), far = clear(sim, x, y, p.face, reach), fade = 1 - t / all;
           if (far < reach * (1 - TIP.share)) return;
           r.glow.put(r.atlas.glow, x + Math.cos(p.face) * far, y + Math.sin(p.face) * far, 0, 0.62, 0.62, 0xffe2b0, fade);
         },
         // The tip sings before it bites
-        sounds: { swing: effect('swing', 0.34, (s) => { s.burst(0.08, 0.5, 'bandpass', 1600, 8600, 2.2, 0, 0.05); s.crack(0.55, 5600, 0.058, 0.014); s.ring(2350, 0.14, 0.12, 0.062); s.grains(7, 0.09, 0.3, 4600, 9000, 0.064, 5, 0.014); }, { trim: 2, room: 'near' }) },
+        sounds: { swing: effect('swing', 0.38, (s) => { sway(s, 0.13, 1600, 8600, 0.44, 2.2); s.crack(0.4, 5600, 0.125, 0.014); s.ring(2350, 0.14, 0.1, 0.13); s.grains(5, 0.07, 0.22, 4600, 9000, 0.135, 5, 0.014); }, { trim: 2, room: 'near' }) },
         or: {
           // What draws on the ground, on the back of the hand
           gear: (g) => { g.beginPath(); g.moveTo(-2, 0); g.lineTo(3, -5); g.lineTo(8, 0); g.lineTo(3, 5); g.closePath(); g.fillStyle = '#ffb45a'; g.fill(); g.lineWidth = 1.3; g.strokeStyle = '#43200a'; g.stroke(); },
@@ -121,8 +121,8 @@ export const wires: LevelLooks = {
         // An arrow around the wrist
         gear: (g) => { g.beginPath(); g.arc(-4, 0, 7, 0.5, 5.2); g.lineWidth = 3.4; g.strokeStyle = '#2a1408'; g.stroke(); g.lineWidth = 1.8; g.strokeStyle = '#ffc46a'; g.stroke(); },
         frame(r, _sim, p, v, x, y) { charged(r, p, v, x, y, 'monowire'); },
-        special: { [ENCORE]: { strike(r, _p, marks) { for (const m of marks) r.emit({ tex: r.atlas.ring, x: m.x, y: m.y, life: 0.22, size: 0.12, grow: 1.6, tint: HEAT, glow: true }); } } },
-        modes: { [ENCORE]: { swing: effect('swing', 0.44, (s) => { for (const at of [0, 0.12]) { s.burst(0.075, 0.5, 'bandpass', at ? 7000 : 1400, at ? 2400 : 7200, 1.8, at, 0.04); s.crack(0.5, at ? 5400 : 4200, at + 0.055, 0.016); } s.grains(8, 0.1, 0.3, 3800, 8200, 0.18, 5, 0.014); }, { trim: 2, room: 'near' }) } },
+        // All around: deeper, with more air in it
+        modes: { [ROUND]: { swing: effect('swing', 0.46, (s) => { sway(s, 0.13, 600, 5200, 0.62, 1.3); s.burst(0.34, 0.3, 'lowpass', 1100, 320, 0.8, 0, 0.09); s.crack(0.42, 3200, 0.125, 0.018); s.grains(8, 0.12, 0.26, 2800, 7200, 0.14, 5, 0.014); }, { trim: 2, room: 'near' }) } },
         or: {
           // A cuff
           gear: (g) => { circle(g, -8, -7.5, 4.4, '#e6edf5', 1.2); circle(g, -8, -7.5, 2.2, '#3b2148', 1); rr(g, -9.4, -4, 2.8, 3, 0.8, '#ff9a3c', '', 0); },
@@ -164,7 +164,7 @@ export const wires: LevelLooks = {
       {
         art: ARMS.twinwire[2]!,
         frame(r, sim, p, v, x, y, dt) { crack(r, sim, p, v, x, y, GOSSIPING); embers(r, sim, p, v, x, y, dt); },
-        sounds: { swing: effect('swing', 0.42, (s) => { for (const at of [0, 0.04]) { s.burst(0.09, 0.44, 'bandpass', 800 + at * 9000, 5200, 1.6, at, 0.05); s.crack(0.44, 3000 + at * 20000, at + 0.06, 0.017); } s.burst(0.28, 0.16, 'lowpass', 700, 260, 0.8, 0.05, 0.05); s.grains(8, 0.14, 0.28, 2800, 7200, 0.09, 5, 0.016); }, { trim: 2, room: 'near' }) },
+        sounds: { swing: effect('swing', 0.46, (s) => { for (const at of [0, 0.035]) { sway(s, 0.14, 800 + at * 9000, 5200, 0.38, 1.6, at); s.crack(0.32, 3000 + at * 20000, at + 0.135, 0.016); } s.burst(0.3, 0.15, 'lowpass', 700, 260, 0.8, 0.05, 0.05); s.grains(6, 0.1, 0.22, 2800, 7200, 0.17, 5, 0.016); }, { trim: 2, room: 'near' }) },
       },
       {
         art: ARMS.twinwire[3]!,
@@ -179,7 +179,7 @@ export const wires: LevelLooks = {
             r.emit({ tex: r.atlas.glow, x: e.x + c * long, y: e.y + s * long, life: 0.12, size: 0.5, tint: 0xffc070, glow: true });
           },
         },
-        modes: { [TYING]: { swing: effect('swing', 0.56, (s) => { for (const at of [0, 0.04]) { s.burst(0.09, 0.44, 'bandpass', 800 + at * 9000, 5200, 1.6, at, 0.05); s.crack(0.44, 3000 + at * 20000, at + 0.06, 0.017); } [0.1, 0.16, 0.22].forEach((at, i) => s.ring(900 + i * 240, 0.3, 0.12, at)); s.grains(10, 0.2, 0.28, 2800, 7200, 0.1, 5, 0.016); }, { trim: 2, room: 'near' }) } },
+        modes: { [TYING]: { swing: effect('swing', 0.6, (s) => { for (const at of [0, 0.035]) { sway(s, 0.14, 800 + at * 9000, 5200, 0.38, 1.6, at); s.crack(0.34, 3000 + at * 20000, at + 0.135, 0.017); } [0.15, 0.21, 0.27].forEach((at, i) => s.ring(900 + i * 240, 0.28, 0.12, at)); s.grains(8, 0.16, 0.24, 2800, 7200, 0.18, 5, 0.016); }, { trim: 2, room: 'near' }) } },
         formSounds: {
           [TWIN.tie]: effect('strike', 0.2, (s) => { s.click(2200, 0.35); s.ring(1560, 0.16, 0.07, 0.01); }, { gate: 70 }),
           [TWIN.snap]: effect('strike', 0.34, (s) => { s.crack(0.4, 3000, 0, 0.014); s.ring(720, 0.28, 0.12, 0.005); s.burst(0.18, 0.3, 'highpass', 4800, 2400, 0.8, 0.02, 0.01); }, { gate: 60 }),
@@ -210,7 +210,7 @@ export const wires: LevelLooks = {
       {
         art: ARMS.longwire[3]!,
         frame(r, sim, p, v, x, y) { crack(r, sim, p, v, x, y, LONGWIRE); beam(r, sim, p, v, x, y, BEAM.lasts); charged(r, p, v, x, y, 'longwire'); },
-        modes: { 16: { swing: effect('swing', 1.25, (s) => { s.burst(0.13, 0.6, 'bandpass', 500, 5600, 1.5, 0, 0.1); s.driven(3, 0.7, (d) => { d.crack(0.9, 2400, 0.1, 0.02); d.thump(240, 80, 0.1, 0.7, 0.1); }); s.tone('sawtooth', 118, 104, 1.05, 0.14, 0.12, { attack: 0.05 }); s.burst(1.05, 0.2, 'bandpass', 3800, 3000, 2, 0.12, 0.06); s.grains(36, 1, 0.26, 2600, 7600, 0.14, 5, 0.018); }, { trim: 2, room: 'far' }) } },
+        modes: { 16: { swing: effect('swing', 1.25, (s) => { sway(s, 0.17, 500, 5600, 0.56, 1.5); s.driven(3, 0.7, (d) => { d.crack(0.8, 2400, 0.165, 0.02); d.thump(240, 80, 0.1, 0.6, 0.165); }); s.tone('sawtooth', 118, 104, 1.05, 0.14, 0.12, { attack: 0.05 }); s.burst(1.05, 0.2, 'bandpass', 3800, 3000, 2, 0.12, 0.06); s.grains(36, 1, 0.26, 2600, 7600, 0.14, 5, 0.018); }, { trim: 2, room: 'far' }) } },
       },
     ],
   },

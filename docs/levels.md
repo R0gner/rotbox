@@ -230,7 +230,13 @@ Arena: Reaper's Due hits 25 % harder instead of finishing off, Grapple pulls opp
 
 ### Wires
 
-Crack of a whip: the funnel opens from the hand, and everybody in it is hit in the same step, however many they are. Trucks and walls keep it off. A hit is little, about a fifth to a third of the damage, the rest burns (`BURN`). It counts as melee, fire and hit alike, and every level reaches further: 130 / 150 / 170 / 190, the twins 105 / 120 / 136 / 152, the heavy one 245 / 280 / 315 / 350. Like all fire it does little to bosses, because what has been burning for long is charred (`FIRE.char`). That is the price of its crowds, and there is no rule against it.
+The wire is built into the hand of an android and comes out of its wrist. A strike is a thread that sweeps through a funnel from right to left and back again, its end lagging behind.
+
+Everybody in the funnel is hit twice, however many they are: in the step of the press, and when the wire turns (`sweep` in `WEAPONS`, 0.13 to 0.17 s, sooner for whoever attacks faster). Not when the thread passes somebody: a strike answers at once, and all that waits is one entry in `sim.due`, which a saved game and a room that moves know anyway. The thread never touches anybody before they are hit, and whoever it touches glows in that moment.
+
+Each of the two hits does half the damage and has half the push. The second one only renews the burning. Whatever counts per strike counts with the first one only: what a level does, the abilities of whoever holds it, one use in the statistics. What made the strike harder when the button was pressed (an ambush) counts for both, and what goes by damage (lifesteal, experience) comes out the same.
+
+Trucks and walls keep it off. The hits are little, about a fifth to a third of the damage, the rest burns (`BURN`). It counts as melee, fire and hit alike, and every level reaches further: 130 / 150 / 170 / 190, the twins 105 / 120 / 136 / 152, the heavy one 245 / 280 / 315 / 350. Like all fire it does little to bosses, because what has been burning for long is charred (`FIRE.char`). That is the price of its crowds, and there is no rule against it.
 
 How far a wire reaches in somebody's hands is `reachOf()` in `src/sim/levels/wires.ts`, for the rules, the looks and computer players alike. A kit that says `stretch: 1.25` gets a quarter more.
 
@@ -238,31 +244,31 @@ How far a wire reaches in somebody's hands is `reachOf()` in `src/sim/levels/wir
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Hot Tip | The outermost quarter burns 1.6 times as hot | a white bead at the end, and it flashes where the wire ends | the crack sings |
-| II B | Deadline | Every crack leaves a curved line 72 % of the way out for 1 s: whoever steps over it burns | a weight on the wire; a thin glowing line on the ground | the line hisses |
-| III | Second Helping | Every third crack comes back after 0.12 s and hits everybody again | a hook on the grip; the wire opens twice, rings on whoever is hit, sparks at the grip when it is ready | two cracks, the second one falls |
-| III B | House Arrest | Ties the legs of everybody it hits for 0.7 s, then nobody can tie them for 2.4 s | a cuff on the grip; two loops around whoever is held | wire being wound up, a click |
-| IV | **Burnout** | Whoever burns already takes 35 % of what is left of it at once, and is out. The next crack lights them again | red and gold; a burst, flames and then only smoke | a dull bang |
+| II | Hot Tip | The outermost quarter burns 1.6 times as hot | a fingertip glows white, and it flashes where the wire ends | it sings where the wire turns |
+| II B | Deadline | Every strike leaves a curved line 72 % of the way out for 1 s: whoever steps over it burns | a bright diamond on the back of the hand; a thin glowing line on the ground | the line hisses |
+| III | Merry-Go-Round | Every third strike goes all the way around, there and back | an arrow around the wrist; the thread runs in a full circle, sparks at the wrist when it is ready | deeper, with more air in it |
+| III B | House Arrest | Ties the legs of everybody it hits for 0.7 s, then nobody can tie them for 2.4 s | a cuff at the wrist; two loops around whoever is held | wire being wound up, a click |
+| IV | **Burnout** | Whoever burns already takes 35 % of what is left of it at once, and is out. The way back lights nobody it has blown out, the next strike does | red and gold; a burst, flames and then only smoke | a dull bang |
 
-Arena: a line, the tip and the crack that comes back do what they always do, fire is weaker there anyway. House Arrest holds for 0.4 s within the limits of `daze()`, Burnout takes 40 %.
+Arena: a line, the tip and the full circle do what they always do, fire is weaker there anyway. House Arrest holds for 0.4 s within the limits of `daze()`, Burnout takes 40 %.
 
 **twinwire**, finished, one form per level
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Hot Gossip | Its fire jumps gaps of 34 and to 4 others at a time | copper, two drops at the ends; sparks fly from whoever is hit | a deeper sizzle |
-| III | Hands Off | Whoever comes closer than 62 while it is in the hand catches fire, from behind as well | steel blue with two warning signs; a faint ring as far as it burns | a hum under the crack |
-| IV | **In It Together** | Every fourth crack ties up to 12 together for 3 s. If one of them dies, the others take 45 % of a hit with all of its fire | red and gold, both ends joined; glowing wires from one to the next, the one that goes off like a fuse | three notes, then one for every wire that burns through |
+| II | Hot Gossip | Its fire jumps gaps of 34 and to 4 others at a time | copper, two bright knuckles; sparks fly from whoever is hit | a deeper sizzle |
+| III | Hands Off | Whoever comes closer than 62 while it is in the hand catches fire, from behind as well | steel blue with two warning signs at the wrist; a faint ring as far as it burns | a hum under it |
+| IV | **In It Together** | Every fourth strike ties up to 12 together for 3 s. If one of them dies, the others take 45 % of a hit with all of its fire | red and gold, a wire from port to port; glowing wires from one to the next, the one that goes off like a fuse | three notes, then one for every wire that burns through |
 
-Arena: nobody stands close together, so Hot Gossip hits 1.1 times as hard, and every fourth crack 1.5 times as hard.
+Arena: nobody stands close together, so Hot Gossip hits 1.1 times as hard, and every fourth strike 1.5 times as hard.
 
 **longwire**, finished, one form per level
 
 | Level | Name | Rules | Sees | Hears |
 |---|---|---|---|---|
-| II | Sonic Boom | The end of the wire bangs: 35 % of the hit and 0.5 s of stun for everybody within 60 | a white knot at the end; a white ring and dust | a bang from far away |
+| II | Sonic Boom | The end of the wire bangs: 35 % of the hit and 0.5 s of stun for everybody within 60 | a white ring around the drum; another one and dust where it bangs | a bang from far away |
 | III | Campfire | Whoever burns to death leaves a fire for 2.5 s that lights others | copper, flames on the drum; a small fire on the ground | flames that go up |
-| IV | **Lighthouse** | Every fourth crack stays for 1 s, turns with its owner and cuts five times for 35 % | red and gold, a light in the drum; a beam that trembles | a hum that stays |
+| IV | **Lighthouse** | Every fourth strike stays for 1 s, turns with its owner and cuts five times for 35 % | red and gold, a light in the drum; a beam that trembles | a hum that stays |
 
 Arena: the boom does half, Campfire hits 1.1 times as hard, the beam does half.
 

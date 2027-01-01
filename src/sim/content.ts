@@ -994,6 +994,9 @@ export const CLONE = { radius: 130, damage: 45, stun: 1.1, knock: 430, invuln: 0
  * clone, or out of vanishing do this many times the damage.
  */
 export const BACKSTAB = { factor: 2.5, angle: 1.2, busy: 60 };
+/** Whoever attacks faster than usual also swings faster, up to this. A mono-wire turns that much sooner too, so its second hit lands when it is seen. */
+export const SWEEP_RATE = 2.2;
+
 /**
  * Zombies hit by these keep burning. seconds, and damage per second at wave 1 (grows with their health).
  * Whoever touches a burning one catches fire as well, but only `spread` times down the line, so it does not run away.

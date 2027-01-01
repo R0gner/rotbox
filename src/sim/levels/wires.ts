@@ -1,20 +1,24 @@
 /**
  * Mono-Wire, Twin Mono-Wire and Heavy Mono-Wire. See docs/levels.md.
  *
- * A crack of a wire opens as a funnel from the hand, and everybody in it is hit in the same step, however many they are. Trucks and walls
- * keep it off, see Sim.sweep(). The hit itself is little, the burning that follows does the rest, see BURN. So whatever makes a melee weapon
- * stronger counts for the burning of a wire as well, see heat() in burn.ts.
+ * A wire sweeps through a funnel in front of the hand, from right to left and back again. Everybody in the funnel is hit at two moments, however
+ * many they are: when the button is pressed, and when the wire turns. Not when it passes them: a strike has to answer at once, and like this all
+ * that waits is one entry in sim.due, which a saved game knows anyway. Each of the two does half the damage. Whatever counts per strike
+ * (what a level does, the abilities, what somebody is practised in) does so with the first one only, see turnsBack() and comesBack().
+ *
+ * Trucks and walls keep it off, see Sim.sweep(). The hits themselves are little, the burning that follows does the rest, see BURN, and the second
+ * hit only renews it. So whatever makes a melee weapon stronger counts for the burning of a wire as well, see heat() in burn.ts.
  *
  * What the weapons count stands in p.beat of their slot, every level with bits of its own (beatOf):
- *   monowire  III cracks since the last that came back
- *   twinwire  IV cracks since the last that tied somebody
- *   longwire  IV cracks since the last that stayed
+ *   monowire  III strikes since the last that went all around
+ *   twinwire  IV strikes since the last that tied somebody
+ *   longwire  IV strikes since the last that stayed
  */
-import { BURN, FIRE, WEAPONS, ZONES, gearScale, levelPower, weaponOf, type Held, type WeaponDef, type WeaponId } from '../content';
+import { BURN, FIRE, SWEEP_RATE, WEAPONS, ZONES, gearScale, levelPower, weaponOf, type Held, type WeaponDef, type WeaponId } from '../content';
 import { heat, ignite, sear } from '../burn';
 import { daze as dazeRival, foes, scald } from '../duel';
 import { KITS } from '../kits';
-import { PLAYER_RADIUS, TICK, angleDiff, type Player, type Sim } from '../sim';
+import { PLAYER_RADIUS, TICK, angleDiff, type FormEvent, type Player, type Sim } from '../sim';
 import { rungOf } from '../rung';
 import { SOURCE } from '../tally';
 import { addZone } from '../units';
@@ -22,13 +26,16 @@ import { SHAKEN } from './limits';
 import { own } from './heavy';
 import { MOST, beatOf, daze, later, mark, marked, radiusOf, setBeat, show, splash, strip, unmark } from './toolbox';
 import type { Due, Strike, WeaponLevels } from './types';
+import { rulesOf } from './index';
 
 /** Kinds of the form events */
-export const MONO = { line: 1, tied: 2, burnout: 3, again: 4 } as const;
+export const MONO = { line: 1, tied: 2, burnout: 3 } as const;
 export const TWIN = { tie: 1, snap: 2 } as const;
 export const LONG = { boom: 1, fire: 2 } as const;
-/** Bits of the mode: a crack that comes back, one that ties everybody together, and one that stays */
-export const ENCORE = 4, TYING = 16, STAYING = 16;
+/** The same for all three: the wire has turned and hits again. For sim.due the mode of the strike comes on top, for the event it is n. */
+export const BACK = 32;
+/** Bits of the mode: a strike that goes all around, one that ties everybody together, and one that stays */
+export const ROUND = 4, TYING = 16, STAYING = 16;
 
 // ── The funnel ───────────────────────────────────────────────────
 
@@ -42,7 +49,7 @@ export function clear(sim: Sim, x: number, y: number, a: number, reach: number):
   while (far > 24 && !sim.map.lineOfSight(x, y, x + Math.cos(a) * far, y + Math.sin(a) * far)) far -= 12;
   return Math.max(24, far);
 }
-/** Those of other sides in the funnel of a crack, and how far away they are */
+/** Those of other sides in the funnel of a strike, and how far away they are */
 function rivals({ sim, p, def }: Strike): { o: Player; d: number }[] {
   return sim.players.flatMap((o) => {
     const d = Math.hypot(o.x - p.x, o.y - p.y);
@@ -50,6 +57,41 @@ function rivals({ sim, p, def }: Strike): { o: Player; d: number }[] {
     return met ? [{ o, d }] : [];
   });
 }
+
+// ── There and back ───────────────────────────────────────────────
+
+/** Seconds from right to left at this pace: whoever strikes faster has a faster wire, see attack() in render/melee.ts */
+function sweepOf(p: Player, slot: 0 | 1, def: WeaponDef): number {
+  const wait = p.weaponCd[slot];
+  return def.sweep! / (wait > 0 ? Math.min(SWEEP_RATE, Math.max(1, def.cooldown / wait)) : 1);
+}
+/** dmg: of one of the two hits, with everything that counts at the moment of the press */
+function turnsBack({ sim, p, slot, id, tier, def, mode }: Strike, dmg: number): void {
+  later(sim, { t: sweepOf(p, slot, def), of: id, tier, kind: BACK | mode, by: p.id, dmg });
+}
+/** The same funnel again, from where its owner stands and looks by now. Not if they have put it away. */
+function comesBack(sim: Sim, { of, tier, kind, by, dmg }: Due): void {
+  const p = sim.players[by]!, w = p.weapons[p.active];
+  if (!(kind & BACK) || !p.alive || w.id !== of) return;
+  const s: Strike = { sim, p, slot: p.active, id: w.id, tier, def: { ...weaponOf(w) }, boost: 1, power: 1, mode: kind & ~BACK, left: 0 };
+  const rules = rulesOf(w.id, tier), cold: number[] = [], calm = sim.players.filter((o) => o.burn <= 0);
+  rules.shape?.(s);
+  const hits = sim.sweep(p, s.def, dmg, (s.def.knock * (1 + p.stats.knock / 100)) / 2, SOURCE[w.id], rules.cools ? (z) => { if (sim.zburn[z]! <= 0) cold.push(z); return 1; } : undefined);
+  if (hits) show(sim, of, tier, BACK, { x: p.x, y: p.y, a: p.face, n: s.mode, player: p.id });
+  if (!rules.cools) return;
+  // What the first hit has blown out stays out until the next strike
+  for (const z of cold) sim.zburn[z] = 0;
+  for (const o of calm) o.burn = 0;
+}
+/** On the other pages: blood where it hits again. Whether it hurt is up to the server. */
+function shownAgain(sim: Sim, e: FormEvent): void {
+  const p = sim.players[e.player], w = p?.weapons.find((h) => h.id === e.of);
+  if (e.kind !== BACK || !p || !w) return;
+  const s: Strike = { sim, p, slot: p.active, id: w.id, tier: e.tier, def: { ...weaponOf(w) }, boost: 1, power: 1, mode: e.n, left: 0 };
+  rulesOf(w.id, e.tier).shape?.(s);
+  sim.sweep(p, s.def, s.def.damage / 2, s.def.knock / 2, SOURCE[w.id]);
+}
+const there = { shape: stretched, turns: turnsBack, due: comesBack };
 
 /** What the fire of a wire does per second, to zombies or to another player */
 const hot = (sim: Sim, p: Player, id: WeaponId, duel = false): number => heat(p, id) * (duel ? 1 : gearScale(sim.wave));
@@ -59,15 +101,15 @@ const powerNow = (w: Held): number => levelPower(w.id, rungOf(w));
 const ticks = (seconds: number) => Math.round(seconds / TICK);
 /** Harder where there is only one, for forms that need a crowd. For shape(). */
 const harder = (much: number) => (s: Strike): void => { if (s.sim.arena) s.boost *= much; };
-/** Every so many cracks. Sets the bit for that one. */
+/** Every so many strikes. Sets the bit for that one. */
 const nth = (every: number, level: 3 | 4, bit: number) => (s: Strike): void => {
   const n = (beatOf(s.p, s.slot, level) + 1) % every;
   setBeat(s.p, s.slot, level, n);
   if (!n) s.mode |= bit;
 };
-/** The next crack is the special one */
+/** The next strike is the special one */
 export const next = (p: Player, slot: 0 | 1, id: 'monowire' | 'twinwire' | 'longwire'): boolean =>
-  id === 'monowire' ? beatOf(p, slot, 3) === AGAIN.every - 1 : beatOf(p, slot, 4) === (id === 'twinwire' ? TIES.every : BEAM.every) - 1;
+  id === 'monowire' ? beatOf(p, slot, 3) === RIDE.every - 1 : beatOf(p, slot, 4) === (id === 'twinwire' ? TIES.every : BEAM.every) - 1;
 
 // ── Mono-Wire ────────────────────────────────────────────────────
 
@@ -75,14 +117,14 @@ export const next = (p: Player, slot: 0 | 1, id: 'monowire' | 'twinwire' | 'long
 export const TIP = { share: 0.25, heat: 1.6 };
 /** Deadline: how far out it lies, as a share of the reach, how wide it is, for how long, and how close somebody has to come. times: looks at it while it lies there */
 export const LINE = { at: 0.72, arc: 1.7, lasts: 1, near: 9, every: 0.125 };
-/** Second Helping: how long after the crack it comes back */
-export const AGAIN = { every: 3, after: 0.12 };
+/** Merry-Go-Round: every so many strikes go all the way around, there and back */
+export const RIDE = { every: 3, arc: Math.PI * 2 };
 /** House Arrest: how long somebody is held, and how long until they can be tied again. duel: seconds before DUEL.stun */
 export const LEGS = { held: 0.7, free: 2.4, duel: 0.4 };
 /** Burnout: share of the burning that is left, all at once. duel: the same there */
 export const OUT = { share: 0.35, duel: 0.4 };
 
-/** What a crack has to remember while it goes through everybody */
+/** What a strike has to remember while it goes through everybody */
 interface Mind { tips: number[]; lit: number[]; burning: Map<Player, number>; }
 const minds = new WeakMap<Strike, Mind>();
 const mindOf = (s: Strike): Mind => minds.get(s) ?? minds.set(s, { tips: [], lit: [], burning: new Map() }).get(s)!;
@@ -113,18 +155,7 @@ function guards(sim: Sim, d: Due): void {
   if (d.n > 1) later(sim, { ...d, t: LINE.every, n: d.n - 1 });
 }
 
-function encore(s: Strike): void {
-  const { sim, p, tier } = s;
-  if (s.mode & ENCORE) later(sim, { t: AGAIN.after, of: 'monowire', tier, kind: MONO.again, by: p.id, dmg: sim.damageOf(p, s.def.damage * s.boost * s.power, 'melee') });
-}
-/** The wire comes back through the same funnel, wherever its owner looks by now */
-function back(sim: Sim, d: Due): void {
-  const p = sim.players[d.by]!, w = p.weapons[p.active];
-  if (!p.alive || w.id !== 'monowire') return;
-  const s: Strike = { sim, p, slot: p.active, id: 'monowire', tier: d.tier, def: { ...weaponOf(w) }, boost: 1, power: 1, mode: 0, left: 0 };
-  stretched(s);
-  sim.sweep(p, s.def, d.dmg, 0, SOURCE.monowire);
-}
+const ride = (s: Strike): void => { if (s.mode & ROUND) s.def.arc = RIDE.arc; };
 
 function tieLegs(s: Strike, z: number): number {
   const { sim, p } = s;
@@ -135,7 +166,7 @@ function tieLegs(s: Strike, z: number): number {
   return 1;
 }
 
-/** Whoever burns already takes all that is left of it at once, and is out then: so the cracks light and blow out in turns */
+/** Whoever burns already takes all that is left of it at once, and is out then: so the strikes light and blow out in turns */
 function burnout(s: Strike, z: number): number {
   const { sim, p } = s, left = sim.zburn[z]! * sim.zbdps[z]!;
   if (sim.replica || left <= 0) return 1;
@@ -166,7 +197,7 @@ function goesOut(s: Strike): void {
 export const GOSSIP = { reach: 34, most: 4, duel: 1.1 };
 /** Hands Off: how close somebody has to come, and how often that is looked at */
 export const HANDS = { r: 62, every: 0.25 };
-/** In It Together: how many at once, for how long, what a death does to the others, as a share of a hit with all of its burning. duel: share of a crack on top where nobody can be tied to anybody */
+/** In It Together: how many at once, for how long, what a death does to the others, as a share of a hit with all of its burning. duel: share of a strike on top where nobody can be tied to anybody */
 export const TIES = { every: 4, most: MOST, seconds: 3, share: 0.45, duel: 1.5 };
 /** A hit of the twin wires with everything that burns afterwards, as a number of hits */
 const WHOLE = 1 + (BURN.twinwire!.dps * BURN.twinwire!.seconds) / WEAPONS.twinwire.damage;
@@ -207,7 +238,7 @@ function snap(sim: Sim, p: Player, slot: 0 | 1, z: number): void {
 
 /** Sonic Boom: around the end of the wire */
 export const BOOM = { r: 60, stun: 0.5, damage: 0.35, knock: 60, duel: 0.5 };
-/** Lighthouse: how long it stays, how often it cuts meanwhile, how wide it is to each side, and the share of a crack every time. duel: of that */
+/** Lighthouse: how long it stays, how often it cuts meanwhile, how wide it is to each side, and the share of a strike every time. duel: of that */
 export const BEAM = { every: 4, lasts: 1, gap: 0.2, half: 11, damage: 0.35, duel: 0.5 };
 /** Seconds a fire lasts where somebody has burned to death */
 export const CAMP = { lasts: ZONES.campfire.life, duel: 1.1 };
@@ -245,7 +276,7 @@ const burns = (id: WeaponId, times = 1) => [BURN[id]!.dps * times, BURN[id]!.sec
 export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   monowire: {
     levels: [
-      { shape: stretched },
+      there,
       {
         purpose: 'reach', preview: { who: 'big', far: 104 }, facts: { burns: burns('monowire', TIP.heat) },
         stats: { range: 150 }, power: 1.05,
@@ -257,9 +288,9 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         },
       },
       {
-        purpose: 'one', preview: { after: 2 }, facts: { often: AGAIN.every, strikes: 2 },
+        purpose: 'many', preview: { who: 'around', after: 2 }, facts: { often: RIDE.every, arc: RIDE.arc },
         stats: { range: 170 }, power: [1.2, 1.3],
-        attack: nth(AGAIN.every, 3, ENCORE), swung: encore, due(sim, d) { if (d.kind === MONO.again) back(sim, d); },
+        attack: nth(RIDE.every, 3, ROUND), shape: ride,
         or: {
           purpose: 'safe', preview: { who: 'crowd' }, facts: { stun: LEGS.held, wait: LEGS.free, bosses: LEGS.held * SHAKEN.boss }, duel: { stun: LEGS.duel, wait: null },
           stats: { range: 170 }, power: [1.25, 1.35],
@@ -270,13 +301,14 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       {
         purpose: 'one', preview: { after: 1 }, facts: { often: 'burning', shares: OUT.share }, duel: { shares: OUT.duel },
         stats: { range: 190 }, power: 1.35,
-        attack: remember, cut: burnout, swung: goesOut,
+        attack: remember, cut: burnout, swung: goesOut, cools: true,
       },
     ],
+    replay: shownAgain,
   },
   twinwire: {
     levels: [
-      { shape: stretched },
+      there,
       {
         purpose: 'many', facts: { targets: GOSSIP.most, radius: GOSSIP.reach }, duel: { targets: null, radius: null, hit: GOSSIP.duel },
         stats: { range: 120 }, power: 1.12, catches: GOSSIP, shape(s) { stretched(s); harder(GOSSIP.duel)(s); },
@@ -293,10 +325,11 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
         cut: tie, reaped: snap,
       },
     ],
+    replay: shownAgain,
   },
   longwire: {
     levels: [
-      { shape: stretched },
+      there,
       {
         purpose: 'safe', preview: { who: 'row', far: 130 }, facts: { radius: BOOM.r, stun: BOOM.stun, extra: [1, BOOM.damage], bosses: BOOM.stun * SHAKEN.boss }, duel: { extra: [1, BOOM.damage * BOOM.duel] },
         stats: { range: 280 }, power: 1.25, attack: announce, swung: boom,
@@ -308,8 +341,9 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       {
         purpose: 'reach', preview: { who: 'row', far: 110, after: 3 }, facts: { often: BEAM.every, lasts: BEAM.lasts, extra: [Math.round(BEAM.lasts / BEAM.gap), BEAM.damage] }, duel: { extra: [Math.round(BEAM.lasts / BEAM.gap), BEAM.damage * BEAM.duel] },
         stats: { range: 350 }, power: 1.85,
-        attack(s) { nth(BEAM.every, 4, STAYING)(s); announce(s); }, swung(s) { boom(s); stays(s); }, due: beams,
+        attack(s) { nth(BEAM.every, 4, STAYING)(s); announce(s); }, swung(s) { boom(s); stays(s); }, due(sim, d) { if (d.kind === STAYING) beams(sim, d); else comesBack(sim, d); },
       },
     ],
+    replay: shownAgain,
   },
 };

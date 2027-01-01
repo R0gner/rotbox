@@ -17,34 +17,32 @@ def port(k, x, y, r=8):
     k.on(ell(x, y, r * .62), 'gold').on(ell(x, y, r * .3), 'bone+')
 
 
-def hand(k, metal='steel', joint='gun'):
-    """A mechanical hand that points to the right, its wrist at (0, 0): thumb, four fingers in two pieces, the back of the hand"""
-    with k.at(16, 15, 42):
-        k.part(box(-4, -7, 21, 14, 5), metal, lo=4)
-        k.part(box(14, -6, 16, 12, 5), metal, lo=4)
-    for y, a, n in ((-16.5, -11, .9), (-5.5, -3, 1.06), (5.5, 4, 1), (16, 12, .82)):
-        with k.at(36, y, a):
-            k.part(box(-5, -5.6, 21 * n, 11.2, 4), metal, lo=4)
-            k.part(box(21 * n - 7, -5.2, 19 * n, 10.4, 5), metal, lo=4, hi=2)
-    k.part(poly([(5, -15, 5), (36, -22, 6), (40, 20, 6), (5, 15, 5)]), metal, lo=7, hi=3)
-    for y in (-15, -5, 6, 15):
-        k.on(ell(35, y, 3.6), joint)
+def hand(k, metal='bone'):
+    """
+    A mechanical hand that points to the right, its wrist at (0, 0). A thumb, three thick fingers and the back of the hand, each of one
+    piece: at 40 px nothing smaller is left of it, and it has to be lighter than any card.
+    """
+    with k.at(10, 18, 40):
+        k.part(box(-4, -9, 38, 18, 8), metal, lo=5)
+    for y, a, n in ((-16, -9, 36), (0, 0, 42), (16, 9, 35)):
+        with k.at(34, y, a):
+            k.part(box(-8, -8.5, n, 17, 8), metal, lo=5)
+    k.part(poly([(0, -19, 6), (36, -27, 8), (38, 26, 8), (0, 19, 6)]), metal, lo=8, hi=3)
 
 
-def arm(k, body='gun', band='orange', half=14, long=48, metal='steel'):
-    """The forearm it grows out of, with a ring at the wrist"""
-    k.part(poly([(-long, -half - 3, 6), (-4, -half, 4), (-4, half, 4), (-long, half + 3, 6)]), body, lo=8, hi=3)
-    k.on(box(-long + 9, -40, 7, 80, 0), band)
-    k.part(box(-8, -half - 3, 15, half * 2 + 6, 5), metal, lo=5, hi=2)
+def arm(k, body='steel', band='orange', half=18, long=46):
+    """The forearm it grows out of, with a ring in its colour at the wrist"""
+    k.part(poly([(-long, -half - 4, 7), (-4, -half, 4), (-4, half, 4), (-long, half + 4, 7)]), body, lo=9, hi=3)
+    k.part(box(-12, -half - 5, 17, half * 2 + 10, 6), band, lo=6, hi=2)
 
 
-def single(k, d, body='gun', band='orange', metal='steel', w=13):
-    """One wire out of the middle of the wrist, over the back of the hand"""
-    arm(k, body, band, 17, metal=metal)
-    with k.at(0, 0, 0, 1.3):
+def single(k, d, body='steel', band='orange', metal='bone', w=15):
+    """One wire out of the middle of the wrist, all of it on one side of the hand"""
+    with k.at(-4, 6, 0, 1.25):
+        arm(k, body, band)
         hand(k, metal)
     wire(k, d, w)
-    port(k, 0, 0, 9)
+    port(k, -3, 0, 10)
 
 
 def legs(k, x, y, s=1.):
@@ -63,7 +61,7 @@ def head(k, x, y, a=0, s=.6, eyes='gold'):
         k.line('M-10,14L12,12', 'ink', 4)
 
 
-LASH = 'M0,0C2,-62 62,-82 84,-54C98,-34 74,-18 68,-36C64,-58 102,-70 122,-48'
+LASH = 'M-3,0C-14,-74 62,-88 86,-58C98,-38 72,-30 74,-48C78,-70 104,-62 112,-40'
 
 
 @icon('weapon-monowire')
@@ -78,10 +76,10 @@ def monowire():
 def hot_tip():
     k = Icon('weapon-monowire-2')
     with k.at(rot=-45):
-        single(k, LASH, 'night', 'glass')
+        single(k, LASH, 'night', 'red')
         # The end of it glows like a star
-        k.part(star(8, 27, 13, 10, 2, 122, -48), 'red')
-        k.on(star(8, 20, 11, 10, 2, 122, -48), 'gold').on(ell(122, -48, 8), 'bone+')
+        k.part(star(8, 27, 13, 10, 2, 112, -40), 'red')
+        k.on(star(8, 20, 11, 10, 2, 112, -40), 'gold').on(ell(112, -40, 8), 'bone+')
     return k
 
 
@@ -126,30 +124,29 @@ def house_arrest():
 @icon('weapon-monowire-4')
 def burnout():
     k = Icon('weapon-monowire-4')
-    k.part(star(11, [44, 34], 23, 6, 2, 22, -20), 'red')
-    k.on(star(11, [33, 26], 18, 6, 2, 22, -20), 'orange').on(star(11, [23, 18], 13, 6, 2, 22, -20), 'gold')
-    with k.at(-18, 24, -45, .8):
-        single(k, LASH, 'red', 'gold', 'gold')
+    # What it touches goes up at once, right at its end
+    with k.at(-22, 26, -45, .86):
+        single(k, 'M-3,0C-14,-70 40,-88 84,-44', 'red', 'gold')
+    k.part(star(11, [44, 34], 23, 6, 2, 22, -28), 'red')
+    k.on(star(11, [33, 26], 18, 6, 2, 22, -28), 'orange').on(star(11, [23, 18], 13, 6, 2, 22, -28), 'gold').on(ell(22, -28, 9), 'bone+')
     return k
 
 
-def pair(k, body, band, metal, more=None):
-    """Two wires, out of both sides of the wrist"""
+def pair(k, body, band):
+    """Two wires, one on each side of the hand, far away from it"""
     with k.at(rot=-45):
-        arm(k, body, band, 17, metal=metal)
-        with k.at(0, 0, 0, 1.3):
-            hand(k, metal)
+        with k.at(-4, 0, 0, 1.2):
+            arm(k, body, band)
+            hand(k)
         for d in (-1, 1):
-            wire(k, f'M0,{d * 18}C4,{d * 62} 48,{d * 66} 72,{d * 46}C88,{d * 32} 100,{d * 52} 118,{d * 36}', 13)
-            port(k, 0, d * 18, 9)
-        if more:
-            more()
+            wire(k, f'M-3,{d * 20}C-6,{d * 76} 54,{d * 84} 104,{d * 42}', 15)
+            port(k, -3, d * 20, 10)
 
 
 @icon('weapon-twinwire')
 def twinwire():
     k = Icon('weapon-twinwire')
-    pair(k, 'plum', 'pink', 'steel')
+    pair(k, 'plum', 'pink')
     return k
 
 
@@ -191,17 +188,16 @@ def in_it_together():
     return k
 
 
-def heavy(k, body='gun', band='orange', metal='steel'):
+def heavy(k):
     """A forearm like a cannon, with the drum for a thick wire in it"""
     with k.at(rot=-42):
-        with k.at(4, 0, 0, 1.15):
-            hand(k, metal)
-        k.part(poly([(-84, -30, 9), (-22, -40, 10), (6, -27, 6), (6, 27, 6), (-22, 40, 10), (-84, 30, 9)]), body, lo=13, hi=5)
-        for x in (-76, -62):
-            k.on(box(x, -50, 7, 100, 0), band)
-        k.part(ell(-24, 0, 27), metal, lo=9, hi=4)
-        wire(k, 'M-24,0C-22,-88 62,-96 108,-44', 27)
-        port(k, -24, 0, 16)
+        with k.at(-2, 4, 0, 1.3):
+            hand(k)
+        k.part(poly([(-80, -32, 9), (-22, -42, 10), (8, -29, 6), (8, 29, 6), (-22, 42, 10), (-80, 32, 9)]), 'steel', lo=13, hi=5)
+        k.on(box(-70, -50, 15, 100, 0), 'orange')
+        k.part(ell(-22, 0, 28), 'gun', lo=9, hi=4)
+        wire(k, 'M-22,0C-26,-90 56,-100 104,-44', 29)
+        port(k, -22, 0, 17)
 
 
 @icon('weapon-longwire')
