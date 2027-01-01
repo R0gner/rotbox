@@ -2,7 +2,7 @@
  * One of the two behind the menus. A scene says where to be, where to look and whether to shoot, and this walks there, turns and pulls the
  * trigger like somebody who has done it before: no step without a reason, eyes and gun always in the same direction, short bursts.
  */
-import { THROW, capacity, isBig, throwStrength, weaponOf } from '../content';
+import { THROW, capacity, isBig, throwStrength, weaponOf, type AbilityId } from '../content';
 import { COLS, ROWS, type GameMap } from '../map';
 import { rungOf } from '../rung';
 import { BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, TICK, akimbo, angleDiff, reloadOf, type Player, type PlayerInput, type Sim } from '../sim';
@@ -30,8 +30,15 @@ const BOW = { holds: 0.5, eases: 6 };
 const NEAR = 105, SIGHT = 430;
 /** Whoever has not come this far, in px, after so many seconds has something in the way */
 const STUCK = { px: 12, seconds: 0.6 };
-/** Px: whoever is this close is too close for a gun, one step back. room: so far off they have to be before it goes on. bat: with a gun that is ready only from here on. pass: they walk around each other. mate: closer than that to the other one, and it is everybody's business */
-const CLOSE = { off: 50, room: 95, mate: 130, bat: 40, pass: 44 };
+/** Px: whoever is this close is too close for a gun, one step back. room: so far off they have to be before it goes on. bat: with a gun that is ready only from here on. pass: they walk around each other. mate: closer than that to the other one, and it is everybody's business. leash: further apart a step back leads to the other one */
+const CLOSE = { off: 50, room: 95, mate: 130, bat: 40, pass: 44, leash: 220 };
+
+/** What they do to a crowd by themselves, and when: so many within so many px */
+const CROWD: Partial<Record<AbilityId, { n: number; within: number }>> = { storm: { n: 6, within: 210 }, knives: { n: 5, within: 190 }, sic: { n: 3, within: 330 }, raise: { n: 5, within: 330 }, turret: { n: 6, within: 400 } };
+/** A grenade goes where so many are within so many px of each other, between these distances from whoever throws it, and not at the other one's feet. ahead: px that they come closer until it goes off. */
+const LOB = { n: 5, within: 85, near: 150, far: 330, mate: 150, ahead: 50 };
+/** Seconds between two such things, no matter who of them does it: each of them should be seen */
+const TURN = 1.8;
 
 export class Actor {
   /** Where to look when there is nobody to shoot at. null: where they walk */
@@ -46,6 +53,9 @@ export class Actor {
   scan = 0.22;
   /** A grenade goes there, and then this is null */
   lob: Point | null = null;
+  /** Keeps the grenade for what the scene does with it */
+  saves = false;
+  usedAt = -9;
   /** The number of the zombie in their sights, 0: none */
   target = 0;
   shotAt = -9;
@@ -68,6 +78,7 @@ export class Actor {
   private throws = 0;
   private burst = 0;
   private seenAt = -9;
+  private struckAt = -9;
 
   constructor(private readonly sim: Sim, readonly pid: 0 | 1) {}
 
@@ -82,10 +93,11 @@ export class Actor {
   go(to: Point, pace = 1): void {
     this.pace = pace;
     if (this.goal && far(this.goal, to) < 2) return;
+    // A goal that moves a little does not begin a new way
+    if (!this.goal || far(this.goal, to) > 24) this.from = { x: this.p.x, y: this.p.y, at: this.sim.time };
     this.goal = { x: to.x, y: to.y };
     this.via = null;
     this.blocked = false;
-    this.from = { x: this.p.x, y: this.p.y, at: this.sim.time };
     this.sim.map.updateFlow([to], this.flow);
   }
   stay(): void { this.goal = null; this.walks = false; }
@@ -99,9 +111,43 @@ export class Actor {
     this.turn += (rate - this.turn) * (1 - Math.exp(-TURNS.soon * 3 * TICK));
     const face = p.face + this.turn * TICK, off = Math.abs(angleDiff(want, face));
     let buttons = this.trigger(foe, off, mate);
+    if (this.special(mate)) buttons |= BTN_ABILITY2;
     if (this.loads && !foe && this.wantsMore && !this.busy && sim.tick % 2) buttons |= BTN_RELOAD;
     if (buttons & (BTN_PRIMARY | BTN_SECONDARY)) this.shotAt = sim.time;
     return { mx: step.x, my: step.y, ax: Math.cos(face), ay: Math.sin(face), buttons };
+  }
+
+  get ready(): boolean { return this.p.abilityCd[1] <= 0; }
+  /** Against a crowd: aims a grenade, or true for what works right away */
+  private special(mate: Actor): boolean {
+    const { p, sim } = this, { id } = p.abilities[1], rule = CROWD[id];
+    if (sim.tick % 8 !== this.pid * 4 || this.lob || !this.ready || sim.time < Math.max(this.usedAt, mate.usedAt) + TURN) return false;
+    if (rule) {
+      if (this.count(p, rule.within) < rule.n) return false;
+      // It stands in the way for a while, so not next to a wall
+      if (id === 'turret' && ![0, 1, 2, 3, 4, 5].every((k) => passes(sim.map, p, ahead(p, (k * Math.PI) / 3, 50), 4))) return false;
+      this.usedAt = sim.time;
+      return true;
+    }
+    if (id !== 'grenade' || this.saves || !this.free) return false;
+    let most = LOB.n - 1;
+    for (let i = 0; i < sim.zn; i++) {
+      const at = { x: sim.zx[i]!, y: sim.zy[i]! }, d = far(at, p);
+      if (sim.zhp[i]! <= 0 || sim.zrise[i]! > 0 || d < LOB.near || d > LOB.far || far(at, mate.p) < LOB.mate || !sim.map.lineOfSight(p.x, p.y, at.x, at.y)) continue;
+      const n = this.count(at, LOB.within);
+      if (n <= most) continue;
+      most = n;
+      this.lob = ahead(at, towards(at, p), LOB.ahead);
+    }
+    if (this.lob) this.usedAt = sim.time;
+    return false;
+  }
+  /** How many stand there */
+  private count(at: Point, within: number): number {
+    const { sim } = this;
+    let n = 0;
+    for (let i = 0; i < sim.zn; i++) if (sim.zhp[i]! > 0 && sim.zrise[i]! <= 0 && Math.hypot(sim.zx[i]! - at.x, sim.zy[i]! - at.y) < within) n++;
+    return n;
   }
 
   private trigger(foe: Point | null, off: number, mate: Actor): number {
@@ -139,7 +185,14 @@ export class Actor {
 
   private shoot(foe: Point, off: number, mate: Actor): number {
     const { p } = this, def = weaponOf(p.weapons[0]), d = far(p, foe), o = mate.p;
-    if (weaponOf(p.weapons[1]).kind === 'melee' && d < (this.busy || this.empty ? weaponOf(p.weapons[1]).range! : CLOSE.bat)) return off < 0.7 ? BTN_SECONDARY : 0;
+    // A blow is over before the gun is back in their hands
+    const struck = this.sim.time < this.struckAt + 0.35;
+    if (weaponOf(p.weapons[1]).kind === 'melee' && d < (struck || this.busy || this.empty ? weaponOf(p.weapons[1]).range! : CLOSE.bat)) {
+      if (off >= 0.7) return 0;
+      this.struckAt = this.sim.time;
+      return BTN_SECONDARY;
+    }
+    if (struck) return 0;
     // Never past the ear of the other one
     const a = towards(p, foe), dx = o.x - p.x, dy = o.y - p.y, along = dx * Math.cos(a) + dy * Math.sin(a), beside = Math.abs(dy * Math.cos(a) - dx * Math.sin(a));
     const lined = off < Math.max(0.09, Math.min(0.3, 20 / d)) && !(along > 0 && along < d && beside < 20);
@@ -166,6 +219,8 @@ export class Actor {
   /** Where the feet go: straight on if there is room, otherwise around what stands there. Speeds up and slows down softly. */
   private steer(mate: Point): Point {
     const { goal, p, sim } = this;
+    // In a storm of bullets nobody takes a step
+    if (p.storm > 0) { this.walks = false; this.vx = this.vy = 0; return { x: 0, y: 0 }; }
     let x = 0, y = 0;
     const d = goal ? far(p, goal) : 0;
     const walked = this.walks;
@@ -179,9 +234,10 @@ export class Actor {
       const pace = this.pace * Math.min(1, 0.35 + d / STAND.slows), a = towards(p, this.around(mate, towards(p, this.via), d) ?? this.via);
       x = Math.cos(a) * pace; y = Math.sin(a) * pace;
     }
-    const back = this.stepBack();
+    const back = this.stepBack(mate);
     if (back) {
       x = back.x; y = back.y;
+      this.walks = false;
       this.backAt = sim.time;
       this.from.at = sim.time;
     }
@@ -207,7 +263,7 @@ export class Actor {
     return d;
   }
   /** Away from whoever is so close that the gun is past them already */
-  private stepBack(): Point | null {
+  private stepBack(mate: Point): Point | null {
     const { p, sim } = this;
     let x = 0, y = 0;
     for (let i = 0; i < sim.zn; i++) {
@@ -216,6 +272,9 @@ export class Actor {
       x += dx / (d || 1); y += dy / (d || 1);
     }
     if (!x && !y) return null;
+    // And not away from the other one for ever
+    const gap = far(p, mate);
+    if (gap > CLOSE.leash) { const k = Math.min(2.5, gap / CLOSE.leash); x += ((mate.x - p.x) / gap) * k; y += ((mate.y - p.y) / gap) * k; }
     const a = Math.atan2(y, x);
     // To the side if there is a wall behind them
     const way = [0, 0.8, -0.8, 1.5, -1.5].find((side) => passes(sim.map, p, ahead(p, a + side, 26)));

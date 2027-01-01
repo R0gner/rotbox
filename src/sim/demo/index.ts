@@ -15,15 +15,15 @@ export const DEMO = { players: 2, wave: 4 };
 export const LONGEST = 45;
 const BIG = 60;
 
-/** Who, what they shoot with and its level. Both can shoot, and at least one of them has a grenade. */
-type Part = readonly [char: CharacterId, gun: WeaponId, level: number, special?: AbilityId];
+/** Who, what they shoot with and its level, and what they do to a crowd. Both can shoot, and one of them has a grenade. */
+type Part = readonly [char: CharacterId, gun: WeaponId, level: number, special: AbilityId];
 const PAIRS: readonly (readonly [Part, Part])[] = [
-  [['survivor', 'rifle', 2, 'grenade'], ['gunner', 'smg', 2]],
-  [['engineer', 'smg', 3], ['acrobat', 'pistol', 3, 'grenade']],
-  [['survivor', 'shotgun', 2, 'grenade'], ['hunter', 'bow', 3]],
-  [['medic', 'rifle', 3, 'grenade'], ['ninja', 'kunai', 2]],
-  [['acrobat', 'smg', 2, 'grenade'], ['necromancer', 'skullstaff', 2]],
-  [['survivor', 'crossbow', 2, 'grenade'], ['engineer', 'shotgun', 3]],
+  [['survivor', 'rifle', 3, 'grenade'], ['gunner', 'smg', 3, 'storm']],
+  [['engineer', 'smg', 3, 'turret'], ['acrobat', 'pistol', 3, 'grenade']],
+  [['survivor', 'shotgun', 3, 'grenade'], ['hunter', 'bow', 3, 'sic']],
+  [['medic', 'smg', 3, 'grenade'], ['ninja', 'kunai', 3, 'knives']],
+  [['acrobat', 'smg', 3, 'grenade'], ['necromancer', 'skullstaff', 3, 'raise']],
+  [['survivor', 'crossbow', 2, 'grenade'], ['engineer', 'shotgun', 3, 'turret']],
 ];
 
 /** The scenes without anything big */
@@ -54,6 +54,7 @@ export class Show {
   /** What both do in the next step */
   inputs(): PlayerInput[] {
     if (this.script.next().done || this.sim.time > this.began + LONGEST) this.change();
+    this.stage.flow();
     const [a, b] = this.duo;
     return [a.input(b), b.input(a)];
   }
@@ -72,6 +73,8 @@ export class Show {
     this.scene = n < 0 ? sim.rng.pick(SMALL.filter((id) => id !== this.scene)) : this.deck.splice(n, 1)[0]!;
     if (this.big(this.scene)) this.bigAt = sim.time + BIG;
     const marks = this.marks(SCENES[this.scene]), scene = SCENES[this.scene];
+    // That one begins with a grenade
+    for (const o of this.duo) o.saves = this.scene === 'breach';
     this.script = (function* () {
       yield* stage.travel(marks);
       yield* scene.play(stage);
@@ -97,7 +100,7 @@ export function startDemo(sim: Sim): Show {
   sim.rng.pick(PAIRS).forEach(([char, gun, level, special], pid) => {
     setCharacter(sim, pid, char);
     giveWeapon(sim, pid, 0, gun, level);
-    if (special) giveAbility(sim, pid, special, 1);
+    giveAbility(sim, pid, special, 3);
   });
   sim.events = [];
   return new Show(sim);
