@@ -60,7 +60,7 @@ jobs:
         if: env.ROTBOX_RECORDED == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: R0gner/couchgames-sounds
+          repository: couchgames-gg/couchgames-sounds
           ssh-key: ${{ secrets.SOUNDS_KEY }}
           path: sounds
           sparse-checkout: rotbox

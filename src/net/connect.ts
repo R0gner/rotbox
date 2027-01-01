@@ -1,4 +1,4 @@
-/** The real connection of a page, see docs/netcode.md of R0gner/couchgames */
+/** The real connection of a page, see docs/netcode.md of couchgames-gg/couchgames */
 import { open, type Net, type SessionEvents } from 'couchgames-sdk/net';
 import type { Connect } from './client';
 import { Load, rules } from './rules';
