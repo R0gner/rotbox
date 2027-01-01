@@ -7,7 +7,7 @@ export const wires: LevelTexts = {
       or: { name: 'Schlussstrich', line: 'Er zieht eine Feuerlinie vor dir.', what: 'Jeder Hieb brennt vor dir einen Bogen in den Boden. Eine Sekunde lang zündet er jeden an, der darübersteigt.', sounds: { form1: 'die Linie brennt' } } },
     { name: 'Nachschlag', line: 'Jeder dritte Hieb kommt zurück.', what: 'Jeder dritte Hieb kommt sofort zurück und trifft alle vor dir ein zweites Mal.', sounds: { mode4: 'hin und zurück' },
       or: { name: 'Fußfessel', line: 'Der Draht fesselt kurz ihre Beine.', what: 'Er wickelt sich um die Beine aller, die er trifft, und hält sie kurz fest. Danach sind sie eine Weile frei. Bosse reißen sich schneller los.', arena: 'Er wickelt sich um die Beine von jedem, den er trifft, und hält ihn ganz kurz fest.', sounds: { form2: 'um die Beine' } } },
-    { name: 'Kernschmelze', line: 'Wer schon brennt, brennt auf einen Schlag aus.', what: 'Triffst du jemanden, der brennt, tut ein guter Teil des restlichen Feuers sofort weh. Dann ist es aus, und der nächste Hieb zündet ihn wieder an.', sounds: { form3: 'brennt aus' } },
+    { name: 'Kernschmelze', line: 'Wer schon brennt, brennt sofort aus.', what: 'Triffst du jemanden, der brennt, tut ein guter Teil des restlichen Feuers sofort weh. Dann ist es aus, und der nächste Hieb zündet ihn wieder an.', sounds: { form3: 'brennt aus' } },
   ],
   twinwire: [
     {},

@@ -9,9 +9,11 @@ import { BTN_PRIMARY, PLAYER_RADIUS, Sim, TICK } from '../../src/sim/sim';
 const MELEE = (Object.keys(WEAPONS) as WeaponId[]).filter(isMelee);
 /** Weapons with single strikes. The chainsaw just runs. */
 const STRIKING = MELEE.filter((id) => id !== 'chainsaw');
+/** Their hand only lets go, and looks/wires.ts draws how far and how wide that gets: see levels/wires.test.ts */
+const SWUNG = STRIKING.filter((id) => WEAPONS[id].cat !== 'wire');
 const GUN = gunPose();
 /** About the middle of the part that hits */
-const LENGTH: Record<MeleeId, number> = { bat: 46, machete: 43, sledge: 68, chainsaw: 52, katana: 75, sword: 64, hammer: 42, torch: 44, claws: 27, scythe: 80, chicken: 45 };
+const LENGTH: Record<MeleeId, number> = { bat: 46, machete: 43, sledge: 68, chainsaw: 52, katana: 75, sword: 64, hammer: 42, torch: 44, claws: 27, scythe: 80, chicken: 45, monowire: 40, twinwire: 42, longwire: 60 };
 
 const ready = (id: WeaponId): Motion => { const m = createMotion(); advance(m, id, 0, GUN); return m; };
 const run = (m: Motion, id: WeaponId, seconds: number, dt = 1 / 240) => { for (let t = 0; t < seconds - 1e-9; t += dt) advance(m, id, dt, GUN); };
@@ -38,7 +40,7 @@ function sweep(id: MeleeId, turn = 0, seconds = 0.1, interval: number = WEAPONS[
 
 describe('melee animations', () => {
   it('there is one for every melee weapon', () => {
-    expect(MELEE.toSorted()).toEqual(['bat', 'chainsaw', 'chicken', 'claws', 'hammer', 'katana', 'machete', 'scythe', 'sledge', 'sword', 'torch']);
+    expect(MELEE.toSorted()).toEqual(['bat', 'chainsaw', 'chicken', 'claws', 'hammer', 'katana', 'longwire', 'machete', 'monowire', 'scythe', 'sledge', 'sword', 'torch', 'twinwire']);
     for (const id of MELEE) expect(places(ready(id).pose), id).toEqual(places(restPose(id) as Pose).map((v) => expect.closeTo(v, id === 'chainsaw' ? -0.4 : 6)));
   });
 
@@ -143,7 +145,7 @@ describe('the strike belongs to the hit', () => {
   });
 
   it('sweeps the real arc within a tenth of a second and not much more than that', () => {
-    for (const id of STRIKING)
+    for (const id of SWUNG)
       for (const turn of [0, 1]) {
         const found = sweep(id, turn), half = WEAPONS[id].arc / 2, angles = found.map((f) => f.a);
         expect(Math.min(...angles), id).toBeLessThan(-half + 0.05);
@@ -155,7 +157,7 @@ describe('the strike belongs to the hit', () => {
   });
 
   it('reaches as far as the weapon hits', () => {
-    for (const id of MELEE)
+    for (const id of [...SWUNG, 'chainsaw'] as const)
       for (const turn of [0, 1]) {
         const ahead = sweep(id, turn, 0.2).filter((f) => Math.abs(f.a) < 0.12).map((f) => f.r), reach = WEAPONS[id].range + PLAYER_RADIUS;
         expect(Math.max(...ahead) / reach, id).toBeGreaterThan(0.93);
@@ -164,7 +166,7 @@ describe('the strike belongs to the hit', () => {
   });
 
   it('is over before the next attack, also for faster weapons', () => {
-    for (const id of ['bat', 'machete', 'sledge', 'sword', 'hammer', 'torch', 'claws', 'scythe', 'chicken'] as const)
+    for (const id of ['bat', 'machete', 'sledge', 'sword', 'hammer', 'torch', 'claws', 'scythe', 'chicken', 'monowire', 'twinwire', 'longwire'] as const)
       for (let tier = 1; tier <= 4; tier++)
         for (const faster of [1, 1.3, 2]) {
           const interval = weaponAt(id, tier).cooldown / faster, m = ready(id), rest = places(m.pose);

@@ -142,8 +142,8 @@ const SCYTHE = pose({ x: 13, y: 17, a: 0.4, len: 0.18, lift: 0.95, twist: 0.2, r
 const CHICKEN = pose({ x: 13, y: 5, a: -1.3, len: 0.95, lift: 0.3, twist: -0.1, right: 1, free: 1, fx: 12, fy: -14 });
 
 /** The wires: the grip hangs low at the right side, is held out with a bent arm, or rests on the shoulder in both hands. What is seen of a crack is drawn by looks/wires.ts. */
-const MONOWIRE = pose({ x: 4, y: 22, a: 1.5, len: 0.9, lift: 0.1, twist: 0.25, side: 1, free: 1, fx: 15, fy: -10 });
-const TWINWIRE = pose({ x: 20, y: -14, a: -1.1, len: 0.9, lift: 0.3, twist: -0.4, lean: 1, free: 1, fx: 5, fy: -18 });
+const MONOWIRE = pose({ x: 6, y: 24, a: 1.35, len: 0.9, lift: 0.1, twist: 0.25, side: 1, free: 1, fx: 15, fy: -10 });
+const TWINWIRE = pose({ x: 23, y: -11, a: -0.75, len: 0.9, lift: 0.3, twist: -0.4, lean: 1, free: 1, fx: 5, fy: -18 });
 const LONGWIRE = pose({ x: -4, y: 12, a: 2.9, len: 0.9, lift: 0.9, twist: 0.45, lean: -3, right: 8, left: 0 });
 /** Nothing of a grip leaves a trail */
 const NO_TRAIL: TrailStyle = { look: 'bat', from: 10, to: 30, keep: 0.05, alpha: 0 };
