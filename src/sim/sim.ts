@@ -245,7 +245,7 @@ export interface Player {
   ey: number;
 }
 
-export interface Before { face: number; air: number; roll: number; reload: number; reload2: number; storm: number }
+export interface Before { face: number; air: number; dash: number; roll: number; reload: number; reload2: number; storm: number }
 export interface EnemyShot { id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; life: number; damage: number }
 export interface Grenade { x: number; y: number; px: number; py: number; vx: number; vy: number; t: number; power: number; owner: number; mode?: number }
 /** Only for the statistics. by: who set up the powder keg, or hit the barrel last. keg: made by an ability */
@@ -402,7 +402,7 @@ export class Sim {
   arena: Arena | null = null;
   /**
    * What the picture needs of the step before to blend between two of them, one for each player: where they looked, and the seconds a hop,
-   * a roll, loading and a bullet storm had left. No rule reads it, and it is neither sent nor saved. null: there was none, e.g. for somebody else online, who is blended already.
+   * a dash, a roll, loading and a bullet storm had left. No rule reads it, and it is neither sent nor saved. null: there was none, e.g. for somebody else online, who is blended already.
    */
   readonly before: (Before | null)[] = [];
   /**
@@ -801,8 +801,8 @@ export class Sim {
     if (p.aside && inp.buttons & BOTH) inp = { ...inp, buttons: (inp.buttons & ~BOTH) | BTN_PRIMARY };
     p.px = p.x;
     p.py = p.y;
-    const was = this.before[p.id] ??= { face: 0, air: 0, roll: 0, reload: 0, reload2: 0, storm: 0 };
-    was.face = p.face; was.air = airTime(p); was.roll = p.roll; was.reload = p.reload; was.reload2 = p.reload2; was.storm = p.storm;
+    const was = this.before[p.id] ??= { face: 0, air: 0, dash: 0, roll: 0, reload: 0, reload2: 0, storm: 0 };
+    was.face = p.face; was.air = airTime(p); was.dash = p.dash; was.roll = p.roll; was.reload = p.reload; was.reload2 = p.reload2; was.storm = p.storm;
     let { mx, my } = inp;
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
