@@ -300,7 +300,8 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       },
       {
         purpose: 'one', preview: { after: 1 }, facts: { often: 'burning', shares: OUT.share }, duel: { shares: OUT.duel },
-        stats: { range: 190 }, power: 1.35,
+        // Less for the ways with the hot tip: it makes what is blown out hotter, and nothing in between lights it anew
+        stats: { range: 190 }, power: [1.2, 1.35, 1.3, 1.35],
         attack: remember, cut: burnout, swung: goesOut, cools: true,
       },
     ],
