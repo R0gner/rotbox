@@ -101,6 +101,14 @@ The same rules as in all games of Couchgames (`docs/controls.md` over there), be
 - It belongs to the person and not to the place. Here `chose` in `src/main.ts` has it, online the room (`Room.missing`), and a room that moves takes it along.
 - A click or a tap on the button that begins makes ready first, and begins if that was the last one.
 
+## Whose controller it is
+
+After the page was loaded again the browser may number the controllers differently (`src/sorting.ts`). Only those whose controllers cannot be told apart are asked, one after the other, while the game stands still: portrait and name large, and one thing to do.
+
+- Any button answers, apart from the cross and the upper one, which says that this person is not here. Nothing is held. It counts after 0.8 seconds (`LATE`), for every next person as well: they have to read first who is meant.
+- Whoever has theirs already stands below, small. Going back on their controller, or the button for it, asks all of them again.
+- The last one gets what is left. Whoever was left out just presses later.
+
 ## During a wave
 
 The field comes first. A block of a player says what is needed while running, everything else is in the pause.

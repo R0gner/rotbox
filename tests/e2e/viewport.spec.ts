@@ -223,6 +223,25 @@ test('the controller test, with none, one and four of them, and while teaching',
   await everySize(page, 'pads-teaching');
 });
 
+test('after loading: whose controller is whose, with six people and long names', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { for (let i = 0; i < 6; i++) localStorage.setItem(`rotbox.name.pad${i}`, 'Wilhelmina W'.slice(0, 12)); });
+  await page.evaluate(() => { (window as any).padCount = 6; });
+  for (let i = 0; i < 6; i++) await press(page, i, 0);
+  await expect(page.locator('#slots .slot.on')).toHaveCount(6);
+  await start(page);
+  await page.addInitScript(() => { (window as any).padCount = 6; });
+  await page.reload();
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  await mode(page).toBe('sort');
+  for (let i = 0; i < 4; i++) {
+    await expect(page.locator('#sortSkip')).toHaveAttribute('aria-disabled', 'false');
+    await press(page, i, 0);
+    await expect(page.locator('#sortDone span')).toHaveCount(i + 1);
+  }
+  await everySize(page, 'sort');
+});
+
 test('touch controls and arranging them', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 }));
   await open(page);
