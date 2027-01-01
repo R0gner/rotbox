@@ -104,7 +104,8 @@ test('nobody waits for a controller that is gone, and coming back to the page no
   await expect(ready(page)).toHaveCount(0);
 });
 
-for (const [width, height] of [[1920, 1080], [1280, 720], [1000, 600]] as const) test(`nothing moves when somebody is ready, with one, four and six people (${width} x ${height})`, async ({ page }) => {
+for (const locale of ['en-US', 'de-DE']) for (const [width, height] of [[1920, 1080], [1280, 720], [1000, 600]] as const) test(`nothing moves when somebody is ready, with one, four and six people (${width} x ${height}, ${locale})`, async ({ browser }) => {
+  const page = await browser.newPage({ locale });
   await page.setViewportSize({ width, height });
   await open(page, 1);
   for (const people of [1, 4, 6]) {
@@ -121,6 +122,7 @@ for (const [width, height] of [[1920, 1080], [1280, 720], [1000, 600]] as const)
     for (let i = people - 1; i >= 0; i -= people > 1 ? 2 : 1) await press(page, i, X);
     await expect(ready(page)).toHaveCount(0);
   }
+  await page.close();
 });
 
 test('online everybody sees who is ready, the guest begins once all are, and the host without waiting', async ({ browser }) => {
