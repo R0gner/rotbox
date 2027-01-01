@@ -424,7 +424,7 @@ export const ARRIVAL = { from: [0, 7, 13], price: [1, 1.35, 1.75] };
  * fixed: so many coins instead, the same for every ability and in every wave. The last two levels are dear at first and come closer
  * with every wave, so there is something left to save for. The arena is short and only knows shares.
  */
-export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], fixed: [0, 0, 50, 175] };
+export const LEVELS = { share: [0.95, 1.25, 1.55, 1.85], fixed: [0, 0, 75, 240] };
 /** What the next level of an ability costs in this wave */
 export const abilityLevelPrice = (id: AbilityId, tier: number, w: number, arena: boolean): number =>
   (!arena && nth(LEVELS.fixed, tier)) || ABILITIES[id].price * priceScale(w) * nth(LEVELS.share, tier);
