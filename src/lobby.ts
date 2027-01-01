@@ -1,4 +1,4 @@
-/** The only place that talks to the lobby of Couchgames. What it says and expects: docs/platform.md in R0gner/couchgames. */
+/** The only place that talks to the lobby of Couchgames. What it says and expects: docs/platform.md in couchgames-gg/couchgames. */
 import { LOBBIES, connect, pads, type Lobby, type Result } from 'couchgames-sdk';
 import { t } from './i18n';
 import type { PadSource, SeenPad } from './input';

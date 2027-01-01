@@ -5,7 +5,8 @@ import { Bots, createBot } from '../../src/sim/bot';
 import { Z_DIGGER } from '../../src/sim/content';
 import type { ThemeId } from '../../src/sim/fields';
 import { Rng } from '../../src/sim/rng';
-import { WORLD_H, WORLD_W } from '../../src/sim/map';
+import { COLS, TILE, WORLD_H, WORLD_W } from '../../src/sim/map';
+import { WATER } from '../../src/sim/fields/types';
 import { Sim, TICK } from '../../src/sim/sim';
 import { SOURCE } from '../../src/sim/tally';
 const q = new URLSearchParams(location.search), seed = Number(q.get('seed') ?? 1), near = q.has('near'), theme = (q.get('theme') ?? 'graveyard') as ThemeId;
@@ -39,12 +40,14 @@ const spots: { x: number; y: number }[] = [];
 Object.assign(window, { lay(what: 'nothing' | 'coins' | 'bullets') {
   const { map } = sim;
   if (!spots.length) {
+    const wet = q.has('water') ? map.wet.indexOf(WATER, COLS * 10) : -1;
+    if (wet >= 0) Object.assign(me, { x: (wet % COLS + 2) * TILE, y: (Math.floor(wet / COLS) + 0.5) * TILE });
     Object.assign(sim, { zn: 0, units: [], barrels: [], crates: [], arrivals: [], finds: [], generator: null, shots: [], zones: [] });
     for (const p of sim.players) Object.assign(p, { x: me.x, y: me.y, px: me.x, py: me.y, alive: p === me });
     renderer.reset(sim);
     for (let t = 0; t < 4000 && spots.length < 90; t++) {
       const a = rng.range(0, 6.28), d = rng.range(70, 330), x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d;
-      if (x > 20 && y > 20 && x < WORLD_W - 20 && y < WORLD_H - 20 && !map.isSolid(x, y) && !map.isSolid(x, y + 30) && spots.every((s) => Math.hypot(s.x - x, s.y - y) > 34)) spots.push({ x, y });
+      if (x > 20 && y > 20 && x < WORLD_W - 20 && y < WORLD_H - 20 && !map.isSolid(x, y) && !map.isSolid(x, y + 30) && (wet < 0 || map.wades(x, y)) && spots.every((s) => Math.hypot(s.x - x, s.y - y) > 34)) spots.push({ x, y });
     }
   }
   sim.coins = []; sim.bn = 0; sim.events = [];

@@ -1,6 +1,6 @@
 # Fields
 
-A field is a **theme and a seed** (`Field` in `src/sim/fields/index.ts`), nothing else. These two are saved and sent, and everybody makes the same field out of them. Themes so far: the yard, the graveyard and the supermarket. The next ones and what they are for: issue #209.
+A field is a **theme and a seed** (`Field` in `src/sim/fields/index.ts`), nothing else. These two are saved and sent, and everybody makes the same field out of them. Themes so far: the yard, the graveyard, the supermarket and the forest. The next ones and what they are for: issue #209.
 
 ## What is always true
 
@@ -38,6 +38,12 @@ Two halves with long shelves, a wide aisle between them, tills in front and a st
 
 Any theme can have something like that: `tips: true` in the rules, and `tip()` in its look. What falls over is in neither of the two large pictures, it has a small one of its own (`src/render/tips.ts`).
 
+## The forest
+
+Trees in groups of up to eight, a hut or two, logs and rocks that are low. There are no straight lines, so one sees zombies late. A creek runs from edge to edge, left or right of the middle, with three fords.
+
+**Water** (`Site.wet`, `GameMap.wades()`, `WADE`) is flat: nothing stands in its way, but whoever walks in it is slower, people, zombies and companions alike, large bosses half as much. Whoever flies, dashes or rolls is not, and neither is anybody on a ford. It comes out of the seed like everything else, so nothing of it is saved or sent. Zombies do not look for a way around it. Any theme can have water.
+
 ## After a wave
 
 With `fields: 'new'` (on the page before a run, "new after every wave") `moveOn()` in `src/sim/fields/move.ts` changes the field when the shop opens, after the coins were counted:
@@ -59,6 +65,6 @@ The next field is painted while the shop is open, about 3 ms in every picture, a
 
 1. `src/sim/fields/<theme>.ts`: a `Theme` with `build(site)`. `site.hasRoom()` and `site.put()` keep the rules above, `site.lamps` are the lights. `low: true` for what one shoots over. One line in `THEMES` in `index.ts`, **at the end**: its place is what is sent. Runs that are saved go on with the new list, so their next theme may be another one.
 2. `src/render/fields/<theme>.ts`: `Paints` with `ground`, `props` and the colours of the `plan` in the shop, one line in `LOOKS`, and one in `t.shop.where` of every language. What one walks over has no ink around it. Say `yield` after every millisecond or so of painting. What all of them need is in `tools.ts`: `standing()` paints each obstacle by its kind, `shade()` its shadow, `edge()` what is around the field.
-3. `npm run field -- 'theme=<theme>&seed=2&near' 'theme=<theme>&seed=2'` makes pictures of it with four people and a hundred zombies, one as in the game and one of the whole field. People, zombies and coins have to stand out on it. With `--contrast` it measures how far coins and bullets are from the floor in the light: coins 43 in the yard, 37 in the graveyard, 36 in the supermarket, and below 35 one looks for them.
+3. `npm run field -- 'theme=<theme>&seed=2&near' 'theme=<theme>&seed=2'` makes pictures of it with four people and a hundred zombies, one as in the game and one of the whole field. People, zombies and coins have to stand out on it. With `--contrast` it measures how far coins and bullets are from the floor in the light: coins 43 in the yard, 37 in the graveyard, 36 in the supermarket, 42 in the forest, and below 35 one looks for them.
 4. `tests/unit/fields.test.ts` tests it by itself, `-u` adds its digest. A game for the picture check goes into `tests/plays/`.
-5. `npm run measure -- --runs 800 --skills hard --theme <theme> --compare` plays it against the yard of `main`, and once more with `--team 4`: within about two waves.
+5. Balance, each against the yard of `main` and within about two waves: one player with `npm run measure -- --runs 800 --skills hard --theme <theme> --compare`, and teams with `npm run measure -- --runs 200 --team 4 --difficulty hard --skills normal --theme <theme> --compare`. Runs are stopped after wave 40, and good bots in a team nearly all get there, which hides a difference: the report says how many were stopped (`stopped after 40`), and that number belongs next to every result.

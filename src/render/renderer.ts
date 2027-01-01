@@ -993,8 +993,9 @@ export class Renderer {
       if (type === Z_DIGGER && drawDigger(this, sim, i, x, y)) continue;
       if (type === Z_EGG) { drawEgg(this, sim, i, x, y); continue; }
       const rise = sim.zrise[i]!, up = rise > 0 ? Math.max(0.15, 1 - rise / 0.8) : 1, rot = this.turns.of(sim.zid[i]!, sim.zrot[i]!);
+      // Whoever winds up for a charge pulses, and a hit then only shows in the color: both at once would flutter
       const flash = sim.zflash[i]! > 0, wind = sim.zstate[i] === 1 ? 1 + 0.07 * Math.sin(this.time * 50) : 1;
-      const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * size * (flash ? 1.1 : 1);
+      const v = 0.93 + ((sim.zid[i]! * 7919) % 100) / 700, s = v * up * wind * size * (flash && wind === 1 ? 1.1 : 1);
       this.shadows.put(A.shadow, x + 5, y + 7, 0, (r / 20) * up);
       const high = up === 1 ? drawStatus(this, sim, i, x, y) + hop(sim, i) : 0, top = y - high;
       const tint = flash ? 0xff9a90 : sim.zchill[i]! > 0 ? CHILLED : sim.zstun[i]! > 0 ? 0x9cc8ff : stuck(sim, i) ? 0xffe9a0 : sim.zstate[i] || furious(sim, i) ? 0xffa090 : sim.zburn[i]! > 0 ? 0xffa45c : sim.zelite[i] ? 0xffd84a : calm.length && paceAt(calm, x, y) < 1 ? SLOWED : 0xffffff;

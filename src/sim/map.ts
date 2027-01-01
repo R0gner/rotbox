@@ -1,5 +1,5 @@
 import { buildField, type Field } from './fields';
-import type { Lamp, Prop, Site } from './fields/types';
+import { WATER, type Lamp, type Prop, type Site } from './fields/types';
 import { listed } from './fields/yard';
 import { Rng } from './rng';
 
@@ -31,6 +31,9 @@ export class GameMap {
   readonly lamps: Lamp[] = [];
   /** Where some of a wave come out of the ground, if the theme has such places */
   readonly exits: Lamp[] = [];
+  /** Water on the ground, see Site.wet. Nobody asks for it where there is none. */
+  readonly wet = new Uint8Array(COLS * ROWS);
+  private creek = false;
   /** What can fall over, and which of it has: two bits for each one, 0 stands, 1 lies to the left or up, 2 to the right or down */
   readonly tips: Prop[] = [];
   tipped = 0;
@@ -60,8 +63,10 @@ export class GameMap {
     this.field = { ...field };
     this.restState = site.rng.state;
   }
-  private take({ solid, props, lamps, exits }: Site): void {
+  private take({ solid, wet, props, lamps, exits }: Site): void {
     this.solid.set(solid);
+    this.wet.set(wet);
+    this.creek = wet.includes(WATER);
     this.props.splice(0, Infinity, ...props);
     this.lamps.splice(0, Infinity, ...lamps);
     this.exits.splice(0, Infinity, ...exits);
@@ -109,6 +114,8 @@ export class GameMap {
     if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
     return this.solid[r * COLS + c] !== 0;
   }
+  /** Whoever walks here is in the water */
+  wades(x: number, y: number): boolean { return this.creek && this.wet[Math.floor(y / TILE) * COLS + Math.floor(x / TILE)] === WATER; }
   /** Nothing flies through here: bullets, grenades and looks go over what is low */
   stops(x: number, y: number): boolean {
     const c = Math.floor(x / TILE), r = Math.floor(y / TILE);

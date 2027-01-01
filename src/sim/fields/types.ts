@@ -4,6 +4,8 @@ import type { Rng } from '../rng';
 
 /** Something that stands on the field, in tiles. variant: 0 to 3, which one of its looks it has. kind: what it is, where the size does not say it. low: one sees and shoots over it. tips: it falls over, see shelves.ts */
 export interface Prop { c: number; r: number; w: number; h: number; variant: number; kind?: string; low?: true; tips?: true }
+/** What can be on the ground of a tile (Site.wet): water slows down whoever walks in it, a ford does not */
+export const WATER = 1, FORD = 2;
 export interface Lamp { x: number; y: number }
 
 export interface Theme {
@@ -16,6 +18,8 @@ export interface Theme {
 /** An empty field while something is put onto it */
 export class Site {
   readonly solid = new Uint8Array(COLS * ROWS);
+  /** 0, WATER or FORD */
+  readonly wet = new Uint8Array(COLS * ROWS);
   readonly props: Prop[] = [];
   readonly lamps: Lamp[] = [];
   /** Places in the open where some of a wave come out of the ground */

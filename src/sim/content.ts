@@ -1311,6 +1311,8 @@ export const BOSS_ENTRY = { first: 4, next: 15 };
  * comes down, and what that does to zombies there: damage in wave 1, seconds on the ground, and how far they are pushed
  */
 export const SHELF = { blast: 80, near: 60, reach: 78, damage: 45, stun: 1.4, knock: 160 };
+/** In the forest: so much slower is everybody who walks in the creek, people, zombies and companions */
+export const WADE = 0.35;
 /** In the graveyard: share of a wave that climbs out of the open graves */
 export const CLIMB = 0.35;
 /** No single blow of a boss, no charge of a brute, no bite of what hatches and no explosion takes more than this share of somebody's full health, whatever the wave */

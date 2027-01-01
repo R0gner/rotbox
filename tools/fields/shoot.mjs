@@ -1,7 +1,7 @@
 /**
  * Pictures of a field with four people and a hundred zombies, to look at while painting one:
  * npm run field -- 'theme=supermarket&seed=2' 'theme=supermarket&seed=2&near' [--out folder]
- * npm run field -- --contrast 'theme=supermarket&seed=2&near' measures instead how far coins and bullets are from the floor in the light.
+ * npm run field -- --contrast 'theme=supermarket&seed=2&near' measures instead how far coins and bullets are from the floor in the light. With &water only on the water.
  * near: as in the game, without it the whole field. after=topple: with everything lying there that can fall over.
  */
 import { mkdirSync } from 'node:fs';

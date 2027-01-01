@@ -19,7 +19,7 @@ concurrency:
 jobs:
   publish:
     name: Dev
-    if: contains(fromJSON('["R0gner", "BelixRogner"]'), github.triggering_actor)
+    if: contains(fromJSON('["R0gner", "BelixRogner", "ounio"]'), github.triggering_actor)
     uses: ./.github/workflows/publish.yml
     with:
       url: https://dev.rotbox.maxkroner.de
