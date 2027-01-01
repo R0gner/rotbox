@@ -184,6 +184,17 @@ class Vacant extends Device {
   protected read(): void {}
 }
 export const NOBODY: Device = new Vacant();
+/** Somebody is here, but the page was loaded again and nobody knows yet which controller is theirs, see sorting.ts. make: what kind it was */
+export class Awaited extends Device {
+  readonly kind = 'pad';
+  readonly labels: Labels = ['', '', '', ''];
+  readonly pageLabel = '';
+  override connected = false;
+  constructor(readonly id: string, readonly make: string, readonly called: string) { super(); }
+  get name(): string { return t.devices.pad; }
+  sign(): string { return ''; }
+  protected read(): void {}
+}
 
 const held = new Set<string>();
 const tapped = new Set<string>();
@@ -394,6 +405,8 @@ export class Pad extends Device {
   private known: Profile = profileOf(NO_PAD);
   private knownFor = '';
   get profile(): Profile { return this.known; }
+  /** What the browser calls this kind of controller, also after it was unplugged. Two of the same kind have the same. */
+  make = '';
   get name(): string { return this.source.name(this.index) ?? t.devices.padNumber(this.index + 1); }
   /** A phone that the lobby has made a controller */
   get isPhone(): boolean { return this.known.model === 'phone'; }
@@ -458,7 +471,7 @@ export class Pad extends Device {
     this.connected = !!p?.connected;
     this.buttons = this.menuBits = 0; this.tilt = 0; this.mx = 0; this.my = 0; this.ax = 0; this.ay = 0;
     this.before = this.state;
-    if (p) this.recognise(p);
+    if (p) { this.make = p.id; this.recognise(p); }
     const s = this.state = readPad(p ?? NO_PAD, this.known.mapping), on = (k: PadButton) => (s.down.has(k) ? 1 : 0);
     const len = Math.hypot(s.lx, s.ly), aim = Math.hypot(s.rx, s.ry);
     if (len > DEAD.walk) { const by = Math.min(1, (len - DEAD.walk) / (DEAD.full - DEAD.walk)) / len; this.mx = s.lx * by; this.my = s.ly * by; }

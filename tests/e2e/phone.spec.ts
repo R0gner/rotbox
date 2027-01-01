@@ -219,6 +219,28 @@ test('with a controller next to it: giving up a seat asks in the own card, and t
   await expect(cards).toHaveCount(1);
 });
 
+test('after loading, whose controller is whose: whoever is not here is tapped away', async ({ page }) => {
+  await fakePads(page, 2);
+  await open(page, '/');
+  await press(page, 0, 0); await press(page, 1, 0);
+  await expect(page.locator('#slots .slot.on')).toHaveCount(2);
+  await startLocal(page);
+  await page.reload();
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  await mode(page).toBe('sort');
+  const counts = () => expect(page.locator('#sortSkip')).toHaveAttribute('aria-disabled', 'false');
+  await counts();
+  await page.locator('#sortSkip').tap();
+  await expect(page.locator('#sortWho')).toHaveText('Player 2');
+  await counts();
+  await page.locator('#sortSkip').tap();
+  await mode(page).toBe('pause');
+  await page.reload();
+  await expect(page.locator('body')).toHaveClass(/loaded/);
+  await mode(page).toBe('sort');
+  await measure(page, 'sort');
+});
+
 test('from the title through all menus and back, everything is large enough', async ({ page }) => {
   await page.routeWebSocket('**/ws', () => {}); // never answers
   await open(page);
