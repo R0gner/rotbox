@@ -25,6 +25,7 @@ import buzzsaw from '../../tests/plays/buzzsaw.json';
 import claim from '../../tests/plays/claim.json';
 import coins from '../../tests/plays/coins.json';
 import crate from '../../tests/plays/crate.json';
+import creek from '../../tests/plays/creek.json';
 import demo from '../../tests/plays/demo.json';
 import dog from '../../tests/plays/dog.json';
 import fields from '../../tests/plays/fields.json';
@@ -178,7 +179,7 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, graves, aisles, swing, arena,
+  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, graves, aisles, creek, swing, arena,
     scythe, wires, dog, guns, again, image, flames, axes, grave, blinks, hearts, spare } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
