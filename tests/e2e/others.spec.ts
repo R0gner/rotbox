@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { begin, beginOnline, createOnline, fakePads, frames, joinOnline, press, seats, shot, startLocal, state } from './helpers';
+import { begin, beginOnline, createOnline, fakePads, frames, joinOnline, ownClock, press, seats, shot, startLocal, state } from './helpers';
 
 /** "Other characters": out of a run back to the choice of characters. What the server allows is in tests/unit/others.test.ts. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -136,15 +136,18 @@ test('online the host leads everybody back to the lobby of the same game, whatev
   await expect(a.locator('#askText')).toContainText('for everybody');
   await shot(a, 'others-ask-online');
   // Whoever is pressing at that moment meant something else, so it must not start the game at once
+  await ownClock(b);
   const hasty = b.evaluate(async () => {
     const r = (window as any).__ROTBOX__, frame = () => new Promise(requestAnimationFrame), start = () => document.querySelector<HTMLElement>('#lobbyList [data-i="0"]');
     while (r.mode !== 'lobby') await frame();
+    (window as any).clock.stop();
     const a = (window as any).pads[0].buttons[0];
     a.pressed = true;
     await frame(); await frame();
     a.pressed = false;
     start()?.click();
     await frame();
+    (window as any).clock.start();
     return start() !== null;
   });
   await entry(a, 'askList', 'Other characters').click();

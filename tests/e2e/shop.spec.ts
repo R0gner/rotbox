@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { en } from '../../src/i18n/en';
 import { ITEMS, RULES, WEAPONS, early, waveCount, type WeaponId } from '../../src/sim/content';
 import { nextForms } from '../../src/sim/forms';
-import { begin, beginByKey, calm, fakePads, frames, press, seats, settle, shot, startLocal, state, stick } from './helpers';
+import { begin, beginByKey, calm, fakePads, frames, ownClock, press, seats, settle, shot, startLocal, state, stick } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -199,15 +199,18 @@ test('whoever is still pulling the trigger when the shop opens buys no new offer
   await press(page, 0, 0);
   await begin(page);
   await mode(page).toBe('game');
-  // All of it inside of the page, so that a busy machine is not too late
+  await ownClock(page);
+  // All of it inside of the page, and the clock stands, so that a busy machine is not too late
   const spent = await page.evaluate(async (rt) => {
     const r = (window as any).__ROTBOX__, frame = () => new Promise(requestAnimationFrame), it = (window as any).pads[0].buttons[rt];
     r.sim.openShop(); r.sim.players[0].money = 500;
     while (r.mode !== 'shop') await frame();
+    (window as any).clock.stop();
     const from = performance.now(), tap = async () => { it.pressed = true; await frame(); await frame(); it.pressed = false; await frame(); await frame(); return 500 - r.sim.players[0].money; };
-    const early = await tap(), took = performance.now() - from;
+    const early = await tap();
+    (window as any).clock.start();
     while (performance.now() - from < 800) await frame();
-    return { early: took < 500 ? early : 0, late: await tap() };
+    return { early, late: await tap() };
   }, RT);
   expect(spent.early).toBe(0);
   expect(spent.late).toBeGreaterThan(0);

@@ -12,6 +12,8 @@ const count = tests ? await turn('browser') : RUNS.browser.most;
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
+  // So long an expect() looks again. Loading alone takes more than the usual 5 seconds on a busy machine, and only what fails waits for all of it.
+  expect: { timeout: 20_000 },
   // GitHub's machines have 4 cores
   workers: process.env.CI ? 3 : count,
   fullyParallel: true,

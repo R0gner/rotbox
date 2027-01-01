@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakePads, frames, startRun, state } from './helpers';
+import { fakePads, frames, ownClock, startClock, startRun, state } from './helpers';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let errors: string[] = [];
@@ -44,18 +44,19 @@ test('whoever goes on hammering a button when the shop opens buys nothing', asyn
   await fakePads(page);
   await startRun(page);
   await end(page, 24);
-  // Inside of the page: on a busy machine the panels would stand before the next command arrives
+  await ownClock(page);
+  // Inside of the page, and the clock stands once the shop is there: on a busy machine the panels would stand before the next command arrives
   const bought = await page.evaluate(async () => {
-    const r = (window as any).__ROTBOX__, frame = () => new Promise<number>(requestAnimationFrame), key = (type: string) => document.activeElement!.dispatchEvent(new KeyboardEvent(type, { code: 'Space', key: ' ', bubbles: true }));
-    let since = 0;
-    for (let n = 0; ; n++) {
+    const r = (window as any).__ROTBOX__, frame = () => new Promise(requestAnimationFrame), key = (type: string) => document.activeElement!.dispatchEvent(new KeyboardEvent(type, { code: 'Space', key: ' ', bubbles: true }));
+    for (let n = 0, late = 0; late < 24; n++) {
       key(n % 2 ? 'keyup' : 'keydown');
-      const now = await frame();
-      if (r.sim.phase === 'shop') { since ||= now; if (now - since > 400) break; }
+      await frame();
+      if (r.sim.phase === 'shop') { (window as any).clock.stop(); late++; }
     }
     key('keyup');
     return { sold: r.sim.players[0].offers.filter((o: any) => o.sold).length, ready: r.sim.players[0].ready };
   });
+  await startClock(page);
   // A weapon would ask first which one goes for it
   await expect(page.locator('.swap')).toHaveCount(0);
   expect(bought).toEqual({ sold: 0, ready: false });

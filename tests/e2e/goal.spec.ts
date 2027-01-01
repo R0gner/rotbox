@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { begin, beginOnline, createOnline, fakePads, frames, go, joinOnline, press, shot, startLocal, startRun, state } from './helpers';
+import { begin, beginOnline, createOnline, fakePads, frames, go, joinOnline, ownClock, press, shot, startClock, startLocal, startRun, state } from './helpers';
 import { host } from './host';
 
 /** The screen after the last wave of the usual run: going on without an end, or stopping. The rules are in tests/unit/goal.test.ts. */
@@ -30,11 +30,13 @@ test('the counter shows the goal, a held button chooses nothing there, and it go
   await expect(page.locator('#band')).not.toContainText('shop');
   // Still shooting when the screen comes, and then tapping on in a hurry
   await page.keyboard.down('KeyJ');
-  // Inside of the page: on a busy machine the lock would be over before the next command arrives
+  await ownClock(page);
+  // Inside of the page, and the clock stands: on a busy machine the lock would be over before the next command arrives
   const phase = await page.evaluate(async () => {
     const r = (window as any).__ROTBOX__, frame = () => new Promise(requestAnimationFrame);
     const key = (type: string) => dispatchEvent(new KeyboardEvent(type, { code: 'KeyJ', key: 'j' }));
     while (r.mode !== 'over' || !document.querySelector('#overList button')) await frame();
+    (window as any).clock.stop();
     key('keyup'); await frame(); await frame();
     key('keydown'); await frame(); await frame(); key('keyup');
     document.querySelector<HTMLElement>('#overList button')!.click();
@@ -42,6 +44,8 @@ test('the counter shows the goal, a held button chooses nothing there, and it go
     return r.sim.phase as string;
   });
   expect(phase).toBe('goal');
+  await expect(entries(page).first()).toHaveAttribute('aria-disabled', 'true');
+  await startClock(page);
   await page.keyboard.up('KeyJ');
   await expect(page.locator('#overText h2')).toHaveText('You made it');
   await expect(entries(page)).toHaveText([/^Keep going without an end/, /^Play again/, 'Other characters', 'Main menu']);
@@ -80,17 +84,18 @@ for (const [end, [next, finish]] of Object.entries(ENDS))
     await mode(page).toBe('setup');
     await begin(page, 0, A);
     await mode(page).toBe('game');
-    // Inside of the page, with its own clock: on a busy machine the time would be over before the next command arrives
+    await ownClock(page);
+    // Inside of the page, and the clock stands: on a busy machine the time would be over before the next command arrives
     await page.evaluate(([a, rt]) => {
       const r = (window as any).__ROTBOX__, { buttons } = (window as any).pads[0], seen = ((window as any).seen = { early: 0, pale: [] as number[], left: 0, place: '' });
       const place = () => [...document.querySelectorAll('#overList button')].map((b) => { const { x, y, width, height } = b.getBoundingClientRect(); return [x, y, width, height].map(Math.round).join(); }).join(' ');
-      let since = 0, n = 0;
+      let n = 0;
       const frame = () => {
         const b = document.querySelector<HTMLElement>('#overList button'), down = n++ % 4 < 2, here = r.mode === 'over' && b;
-        if (since && !here) { seen.left++; return; }
+        if (seen.early && !here) { seen.left++; return; }
         if (here) {
-          since ||= performance.now();
-          if (performance.now() - since > 600) { buttons[a!].pressed = buttons[rt!].pressed = false; dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); seen.place = place(); return; }
+          (window as any).clock.stop();
+          if (seen.early >= 30) { buttons[a!].pressed = buttons[rt!].pressed = false; dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); seen.place = place(); return; }
           seen.early++;
           seen.pale.push(Number(getComputedStyle(b).opacity));
           if (down) { b.click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); } else dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' }));
@@ -104,9 +109,9 @@ for (const [end, [next, finish]] of Object.entries(ENDS))
     await expect.poll(() => page.evaluate(() => (window as any).seen.place || (window as any).seen.left)).toBeTruthy();
     const seen = await page.evaluate(() => (window as any).seen);
     expect(seen.left).toBe(0);
-    expect(seen.early).toBeGreaterThan(0);
     expect(Math.max(...seen.pale)).toBeLessThan(0.7);
     await mode(page).toBe('over');
+    await startClock(page);
 
     // From then on they can be used: clear, and exactly where they were
     await expect(entries(page).first()).toHaveAttribute('aria-disabled', 'false');

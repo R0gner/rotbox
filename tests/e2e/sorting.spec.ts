@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { beginOnline, createOnline, fakePads, frames, press, startLocal, state, stick } from './helpers';
+import { beginOnline, createOnline, fakePads, frames, ownClock, press, startClock, startLocal, state, stick, stopClock } from './helpers';
 
 /** After the page was loaded again the browser may have numbered the controllers differently: everybody gets their own before it goes on, see src/sorting.ts */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -68,7 +68,9 @@ test('controllers of different kinds are recognised under another number, and th
 });
 
 test('of the same kind everybody is asked, one after the other, while the game stands still', async ({ page }) => {
+  await ownClock(page);
   await play(page, [XBOX, XBOX, XBOX]);
+  await stopClock(page);
   await load(page, [XBOX, XBOX, XBOX]);
   await mode(page).toBe('sort');
   const { time } = await state(page);
@@ -76,6 +78,8 @@ test('of the same kind everybody is asked, one after the other, while the game s
   await expect(page.locator('#sortAgain')).toBeHidden();
   await press(page, 1, A); // too early
   await expect(who(page)).toHaveText('Ada');
+  await expect(page.locator('#sortSkip')).toHaveAttribute('aria-disabled', 'true');
+  await startClock(page);
   await answer(page, 2, LEFT); // moves something, says nothing
   await expect(who(page)).toHaveText('Ada');
   await answer(page, 2);
