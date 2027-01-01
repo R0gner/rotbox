@@ -197,6 +197,8 @@ export interface WeaponDef {
   spikes?: boolean;
   // Melee
   arc?: number;
+  /** Mono-wires: seconds from the right side of the funnel to the left one. The way back takes as long, and both of them hit, see levels/wires.ts */
+  sweep?: number;
   /** Every hit is a critical one. Only levels set this, for single swings. */
   sure?: boolean;
   /** Drags zombies towards the attacker instead of knocking them away */
@@ -262,9 +264,9 @@ export const WEAPONS = {
   claws: { cat: 'blade', kind: 'melee', rarity: 0, price: 11, damage: 12, cooldown: 0.17, knock: 30, move: 0.9, range: 52, arc: 1.7 },
   scythe: { cat: 'blade', kind: 'melee', rarity: 2, price: 31, damage: 34, cooldown: 0.6, knock: 0, move: 0.7, range: 90, arc: 3.6, pull: 330 },
   // Mono-wires: a funnel from the hand, and everybody in it is hit at the same moment. Most of what they do is the burning, see BURN and levels/wires.ts
-  monowire: { cat: 'wire', kind: 'melee', rarity: 0, price: 12, damage: 7, cooldown: 0.5, knock: 10, move: 0.9, range: 130, arc: 0.87 },
-  twinwire: { cat: 'wire', kind: 'melee', rarity: 1, price: 21, damage: 14, cooldown: 0.55, knock: 10, move: 0.85, range: 105, arc: 1.92 },
-  longwire: { cat: 'wire', kind: 'melee', rarity: 3, price: 48, damage: 64, cooldown: 1.05, knock: 20, move: 0.75, range: 245, arc: 0.44 },
+  monowire: { cat: 'wire', kind: 'melee', rarity: 0, price: 12, damage: 7, cooldown: 0.5, knock: 10, move: 0.9, range: 130, arc: 0.87, sweep: 0.13 },
+  twinwire: { cat: 'wire', kind: 'melee', rarity: 1, price: 21, damage: 14, cooldown: 0.55, knock: 10, move: 0.85, range: 105, arc: 1.92, sweep: 0.14 },
+  longwire: { cat: 'wire', kind: 'melee', rarity: 3, price: 48, damage: 64, cooldown: 1.05, knock: 20, move: 0.75, range: 245, arc: 0.44, sweep: 0.17 },
   // Tools. With a feed they have a supply and cooldown is the pause between two uses, without one cooldown is the wait.
   // Builder: what a trap does is in ZONES.spikes and trapPower, reload is the time until one more is ready
   trap: { cat: 'tool', kind: 'tool', rarity: 0, price: 15, damage: 0, cooldown: 0.45, knock: 0, move: 1, feed: 'traps', capacity: 3, reload: 9, tiers: [{ reload: 7.5 }, { reload: 6 }, { reload: 5 }] },
@@ -992,6 +994,9 @@ export const CLONE = { radius: 130, damage: 45, stun: 1.1, knock: 430, invuln: 0
  * clone, or out of vanishing do this many times the damage.
  */
 export const BACKSTAB = { factor: 2.5, angle: 1.2, busy: 60 };
+/** Whoever attacks faster than usual also swings faster, up to this. A mono-wire turns that much sooner too, so its second hit lands when it is seen. */
+export const SWEEP_RATE = 2.2;
+
 /**
  * Zombies hit by these keep burning. seconds, and damage per second at wave 1 (grows with their health).
  * Whoever touches a burning one catches fire as well, but only `spread` times down the line, so it does not run away.

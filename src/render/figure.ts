@@ -6,7 +6,7 @@ import type { Atlas } from './atlas';
 import { ARM, WEAPON_ANCHOR } from './draw';
 import { createGuard, stepGuard } from './guard';
 import { looksOf, gearOf, weaponPicture } from './levels';
-import { gunPose, hands, isMelee, restPose, size, type Pose } from './melee';
+import { grown, gunPose, hands, isMelee, restPose, size, wrist, type Pose } from './melee';
 
 /** From bottom to top within a player. What is held above the head goes over everything. */
 export const LAYER = { weapon: 1, extra: 2, back: 2.5, arm: 3, fore: 4, body: 5, hand: 6, claws: 6.5, head: 7, foreOver: 8, weaponOver: 9, extraOver: 10, handOver: 11, shield: 12 };
@@ -99,6 +99,8 @@ export function figure(atlas: Atlas, char: CharacterId, id: WeaponId, other?: We
   for (const [layer, name, place] of CLOTH[char] ?? []) put(layer, atlas.extra[name]!, p.lean, p.side, 0, { ...place, x: p.lean + (place.x ?? 0) });
   /** A weapon with the small things its forms have put onto it */
   const arm = (layer: number, of: WeaponId, rung: number, tex: Texture, x: number, y: number, rot: number, more: Partial<Part>) => { for (const one of [tex, ...gearOf(atlas, of, rung)]) put(layer, one, x, y, rot, more); };
+  const shoulder = (out: number) => [p.lean - s * art.shoulder * out, p.side + c * art.shoulder * out] as const;
+  const foreOf = () => { const [x, y] = shoulder(1), [ex, ey] = elbow(x, y, h[0]!, h[1]!, 1); return Math.atan2(h[1]! - ey, h[0]! - ex); };
   // What is in the hands, and with some weapons the hands go to it
   const hold = () => {
     if (both) {
@@ -117,7 +119,7 @@ export function figure(atlas: Atlas, char: CharacterId, id: WeaponId, other?: We
       h[0] = x - 1; h[1] = 7; h[2] = x + 13; h[3] = 0;
       return;
     }
-    arm(id === 'claws' ? LAYER.claws : over ? LAYER.weaponOver : LAYER.weapon, id, tiers[0], weaponPicture(atlas, id, tiers[0]), p.x, p.y, p.a, { sx: k * p.len, sy: k, ax: WEAPON_ANCHOR });
+    arm(grown(id) && !over ? LAYER.claws : over ? LAYER.weaponOver : LAYER.weapon, id, tiers[0], weaponPicture(atlas, id, tiers[0]), p.x, p.y, id !== 'claws' && grown(id) ? wrist(id, p.a, foreOf()) : p.a, { sx: k * p.len, sy: k, ax: WEAPON_ANCHOR });
   };
   hold();
   const second = extraTexture(atlas, id, tiers[0]);
@@ -136,10 +138,10 @@ export function figure(atlas: Atlas, char: CharacterId, id: WeaponId, other?: We
   put(LAYER.body, art.body, p.lean, p.side, p.twist, { tinted: true });
   put(LAYER.head, art.head, p.lean * 0.8, p.side * 0.8, isMelee(id) ? p.twist * 0.25 : 0);
   for (const side of [0, 1] as const) {
-    const out = side ? -1 : 1, x = p.lean - s * art.shoulder * out, y = p.side + c * art.shoulder * out, hx = h[side * 2]!, hy = h[side * 2 + 1]!, [ex, ey] = elbow(x, y, hx, hy, out);
+    const out = side ? -1 : 1, [x, y] = shoulder(out), hx = h[side * 2]!, hy = h[side * 2 + 1]!, [ex, ey] = elbow(x, y, hx, hy, out);
     put(LAYER.arm, atlas.arm, x, y, Math.atan2(ey - y, ex - x), { sx: Math.hypot(ex - x, ey - y) / ARM, ax: 4 / (ARM + 8), tinted: true });
     put(over ? LAYER.foreOver : LAYER.fore, atlas.arm, ex, ey, Math.atan2(hy - ey, hx - ex), { sx: Math.hypot(hx - ex, hy - ey) / ARM, ax: 4 / (ARM + 8), tinted: true });
-    if (id !== 'claws' || (side && shield)) put(over ? LAYER.handOver : LAYER.hand, atlas.hand, hx, hy);
+    if (!grown(id) || (side && (shield || id !== 'claws'))) put(over ? LAYER.handOver : LAYER.hand, atlas.hand, hx, hy);
   }
   return parts.sort((a, b) => a[0] - b[0]).map(([, part]) => part);
 }

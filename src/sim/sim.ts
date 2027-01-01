@@ -1025,10 +1025,12 @@ export class Sim {
     if (def.kind === 'melee') {
       p.swing = p.using = Math.min(0.18, def.cooldown); // a single tap also slows for the whole swing
       p.swingDir = -p.swingDir;
-      const { cut } = rules, hits = this.sweep(p, def, dmg, knock, source, cut ? (z) => cut(strike, z) : undefined);
+      // A wire hits once on the way there and once on the way back, each with half of it. Everything else counts per strike, so only the first time
+      const { cut, turns } = rules, share = turns ? 0.5 : 1, hits = this.sweep(p, def, dmg * share, knock * share, source, cut ? (z) => cut(strike, z) : undefined);
       this.countUse(p, source, 1, hits ? 1 : 0);
       this.events.push({ t: 'swing', player: p.id, weapon: w.id, hits, ...(mode && { mode }) });
       rules.swung?.(strike, hits);
+      turns?.(strike, dmg * share);
       if (from === undefined) this.echo(strike, dmg);
       return;
     }
@@ -2330,8 +2332,9 @@ export class Sim {
         const p = this.players[e.player]!, own = p.weapons.find((w) => w.id === e.weapon) ?? { id: e.weapon, tier: 1 }, strike = this.shown(p, own, e.mode), { def } = strike;
         p.swing = Math.min(0.18, def.cooldown);
         p.swingDir = -p.swingDir;
-        if (e.hits) this.sweep(p, def, def.damage, def.knock, SOURCE[e.weapon]);
-        rulesOf(e.weapon, rungOf(own)).swung?.(strike, e.hits);
+        const rules = rulesOf(e.weapon, rungOf(own));
+        if (e.hits) this.sweep(p, def, def.damage * (rules.turns ? 0.5 : 1), def.knock, SOURCE[e.weapon]);
+        rules.swung?.(strike, e.hits);
         break;
       }
       case 'ability': {

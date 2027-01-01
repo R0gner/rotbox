@@ -383,6 +383,32 @@ describe('Online game', () => {
     expect(off).toBeLessThan(6);
   });
 
+  it('a wire hits twice on every page: whoever holds it sees the first hit at once, and nobody sees or hears one of them twice', () => {
+    const w = new World(100);
+    let input: PlayerInput = idle;
+    const a = w.client(() => [input]), b = w.client(() => [idle]);
+    a.net.create(1, ['livewire']); w.run(0.4); b.net.join('TEST', 1); w.run(0.4); a.net.send({ t: 'start' }); w.run(1);
+    const sim = w.room.sim!, p = sim.players[0]!;
+    sim.god = true;
+    for (const s of [sim, a.net.sim!, b.net.sim!]) s.map.solid.fill(0);
+    sim.barrels = []; sim.arrivals = []; sim.toSpawn = 0; sim.zn = 0;
+    Object.assign(p, { x: 900, y: 700 }); p.stats.crit = 0;
+    sim.spawnZombie(0, 980, 700, 0);
+    sim.zhp[0] = sim.zmax[0] = 1e6; sim.zspd[0] = 0; sim.zstun[0] = 99;
+    w.run(0.6);
+    expect(p.weapons[p.active].id).toBe('monowire');
+    const blows = (c: typeof a) => c.events.filter((e) => e.t === 'hit').length, swings = (c: typeof a) => c.events.filter((e) => e.t === 'swing').length;
+    a.events.length = b.events.length = 0;
+    input = { mx: 0, my: 0, ax: 1, ay: 0, buttons: BTN_PRIMARY };
+    w.run(0.05);
+    expect([swings(a), blows(a)]).toEqual([1, 1]);
+    expect(swings(b)).toBe(0);
+    input = { ...idle, ax: 1, ay: 0 };
+    w.run(0.8);
+    expect([swings(a), blows(a)]).toEqual([1, 2]);
+    expect([swings(b), blows(b)]).toEqual([1, 2]);
+  });
+
   it('prediction stays close on a bad line', () => {
     const w = new World(120, 60);
     const a = w.client((c) => [{ mx: Math.sin(c.w.ms / 300), my: Math.cos(c.w.ms / 470), buttons: 1 }]);
