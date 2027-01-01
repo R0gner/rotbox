@@ -9,7 +9,14 @@ type Painter = (g: Ctx, map: GameMap, rng: Rng) => Generator<void>;
 /** The plan in the head of the shop: what is tall is light, what one shoots over is dim */
 export interface Inks { ground: string; tall: string; low: string }
 /** ground: everything that is flat, shadows and the fence as well. props: what stands on it, people walk behind nothing of it */
-export interface Paints { ground: Painter; props: Painter; plan: Inks }
+export interface Paints {
+  ground: Painter; props: Painter; plan: Inks;
+  /** What falls over (Prop.tips) is in neither of them: it has a picture of its own with its shadow. side: 0 it stands, 1 it lies to the left or up, 2 to the right or down */
+  tip?: (p: Pen, t: Prop, side: number) => void;
+}
+/** Around the picture of something that falls over there is so much room for what lies beside it */
+export const SPILL = 100;
+export const px = (t: Prop): [x: number, y: number, w: number, h: number] => [t.c * TILE, t.r * TILE, t.w * TILE, t.h * TILE];
 
 export const box = (g: Ctx, x: number, y: number, w: number, h: number, r: number, fill: string, lw = 2): void => {
   g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill();
@@ -59,7 +66,25 @@ export class Pen {
   }
   private line(points: Points): void { this.g.beginPath(); points.forEach(([x, y], i) => (i ? this.g.lineTo(x, y) : this.g.moveTo(x, y))); }
 }
-/** All around the field */
+/** The shadow of a block. What is low has a short one. inset: it is so much narrower than its tiles */
+export function shade(p: Pen, t: Prop, inset = 0): void {
+  const [left, y, width, h] = px(t), x = left + inset, w = width - inset * 2, d = t.low ? 13 : 28;
+  p.shape([[x, y + h], [x + d, y + h + d], [x + w + d, y + h + d], [x + w + d, y + d], [x + w, y], [x + w, y + h]], 'rgba(0,0,0,.32)', 0);
+}
+/** Paints every obstacle by its kind. Whatever stands further down is in front. */
+export const standing = (draw: Record<string, (p: Pen, t: Prop) => void>): Painter => function* (g, map, rng) {
+  const p = new Pen(g, rng);
+  for (const [n, t] of map.props.filter((q) => !q.tips).sort((a, b) => a.r + a.h - b.r - b.h).entries()) { draw[t.kind!]!(p, t); if (n % 3 === 2) yield; }
+};
+/** Shadows end where the field does */
+export function within(g: Ctx, paint: () => void): void { g.save(); g.beginPath(); g.rect(0, 0, WORLD_W, WORLD_H); g.clip(); paint(); g.restore(); }
+/** A low wall all around in two colours, which change every so many px */
+export function edge(p: Pen, step: number, a: string, b: string): void {
+  for (const [x, y, w, h] of [[-14, -14, WORLD_W + 28, 14], [-14, 0, 14, WORLD_H], [WORLD_W, 0, 14, WORLD_H], [-14, WORLD_H, WORLD_W + 28, 14]] as const) p.rect(x, y, w, h, INK);
+  for (let i = 0; i * step < WORLD_W; i++) for (const y of [-11, WORLD_H + 2]) p.rect(i * step, y, step, 9, i % 2 ? a : b);
+  for (let i = 0; i * step < WORLD_H; i++) for (const x of [-11, WORLD_W + 2]) p.rect(x, i * step, 9, step, i % 2 ? a : b);
+}
+/** The striped fence around the yard */
 export function fence(g: Ctx): void {
   g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(-12, -12, WORLD_W + 24, 12); g.fillRect(-12, 0, 12, WORLD_H); g.fillRect(WORLD_W, 0, 12, WORLD_H); g.fillRect(-12, WORLD_H, WORLD_W + 24, 12);
   for (let i = 0; i * 25 < WORLD_W; i++) { g.fillStyle = i % 2 ? '#c9a233' : '#26272a'; g.fillRect(i * 25, -9, 25, 7); g.fillRect(i * 25, WORLD_H + 2, 25, 7); }

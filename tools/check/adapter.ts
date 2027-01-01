@@ -12,6 +12,7 @@ import { saveSim } from '../../src/sim/save';
 import type { FieldChoice, ThemeChoice } from '../../src/sim/fields';
 import { AIMS as LEAST, Sim, TICK, angleDiff, type GameEvent, type Mode, type PlayerInput } from '../../src/sim/sim';
 import aid from '../../tests/plays/aid.json';
+import aisles from '../../tests/plays/aisles.json';
 import arena from '../../tests/plays/arena.json';
 import bite from '../../tests/plays/bite.json';
 import boss from '../../tests/plays/boss.json';
@@ -158,7 +159,7 @@ const AIMS: Limits = { jumpTurn: 360 };
 
 const subject: Subject<never> = {
   name: 'rotbox', step: 1000 * TICK, begin,
-  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, graves, swing, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
+  plays: { menu, demo, coins, claim, crate, bite, grip, storm, bounce, buzzsaw, tower, late, boss, aid, launcher, shop, fields, graves, aisles, swing, arena } as Record<string, Recording<unknown>> as Record<string, Recording<never>>,
   kinds: {
     camera: {}, 'own player': AIMS, player: { ...LEAVES, ...AIMS }, limb: { ...SMALL, ...AIMS },
     // It sways a little with the body

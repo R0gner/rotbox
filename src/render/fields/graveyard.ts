@@ -2,10 +2,9 @@
 import type { Prop } from '../../sim/fields/types';
 import { COLS, TILE, WORLD_H, WORLD_W, type GameMap } from '../../sim/map';
 import type { Rng } from '../../sim/rng';
-import { Pen, lit, type Ctx, type Paints } from './tools';
+import { Pen, edge, lit, px, shade, standing, within, type Ctx, type Paints } from './tools';
 
 const TAU = Math.PI * 2, CUT = 'rgba(0,0,0,.4)';
-const px = (t: Prop): [number, number, number, number] => [t.c * TILE, t.r * TILE, t.w * TILE, t.h * TILE];
 /** Half as wide as the gravel of the two avenues */
 const AVENUE = TILE * 2;
 
@@ -47,18 +46,13 @@ function* ground(g: Ctx, map: GameMap, rng: Rng): Generator<void> {
   }
   for (let i = 0; i < 360; i++) { g.fillStyle = rng.pick(['#9a6a3c', '#7d4a34', '#a98544']); g.beginPath(); g.ellipse(anyX(), anyY(), 4, 2, rng.range(0, 3), 0, 7); g.fill(); }
   yield;
-  g.save(); g.beginPath(); g.rect(0, 0, WORLD_W, WORLD_H); g.clip();
-  for (const t of map.props) shadow(p, t);
-  g.restore();
-  // An iron fence on a low wall around all of it
-  for (const [x, y, w, h] of [[-14, -14, WORLD_W + 28, 14], [-14, 0, 14, WORLD_H], [WORLD_W, 0, 14, WORLD_H], [-14, WORLD_H, WORLD_W + 28, 14]] as const) p.rect(x, y, w, h, 'rgba(8,8,10,.9)');
-  for (let i = 0; i * 12 < WORLD_W; i++) for (const y of [-11, WORLD_H + 2]) p.rect(i * 12, y, 12, 9, i % 2 ? '#4b4f5e' : '#1a1c24');
-  for (let i = 0; i * 12 < WORLD_H; i++) for (const x of [-11, WORLD_W + 2]) p.rect(x, i * 12, 9, 12, i % 2 ? '#4b4f5e' : '#1a1c24');
+  within(g, () => { for (const t of map.props) shadow(p, t); });
+  // An iron fence on a low wall
+  edge(p, 12, '#4b4f5e', '#1a1c24');
 }
 
-/** What is low has a short one */
 function shadow(p: Pen, t: Prop): void {
-  const [x, y, w, h] = px(t), { g } = p, dark = 'rgba(0,0,0,.32)', d = t.low ? 13 : 28, i = t.kind === 'stone' ? 9 : 0;
+  const [x, y, w, h] = px(t), { g } = p;
   switch (t.kind) {
     case 'grave': return;
     case 'tree':
@@ -69,7 +63,7 @@ function shadow(p: Pen, t: Prop): void {
       // Only the bars throw one
       for (const [dx, dy] of [[9, 9], [13, 13]] as const) p.rect(t.h > 1 ? x + 22 + dx : x + dx, t.h > 1 ? y + dy : y + 28 + dy, t.h > 1 ? 4 : w, t.h > 1 ? h : 4, 'rgba(0,0,0,.25)');
       return;
-    default: p.shape([[x + i, y + h], [x + i + d, y + h + d], [x + w - i + d, y + h + d], [x + w - i + d, y + d], [x + w - i, y], [x + w - i, y + h]], dark, 0);
+    default: shade(p, t, t.kind === 'stone' ? 9 : 0);
   }
 }
 
@@ -135,10 +129,4 @@ const DRAW: Record<string, (p: Pen, t: Prop) => void> = {
   },
 };
 
-function* props(g: Ctx, map: GameMap, rng: Rng): Generator<void> {
-  const p = new Pen(g, rng);
-  // Whatever stands further down is in front
-  for (const [n, t] of [...map.props].sort((a, b) => a.r + a.h - b.r - b.h).entries()) { DRAW[t.kind!]!(p, t); if (n % 3 === 2) yield; }
-}
-
-export const graveyard: Paints = { ground, props, plan: { ground: '#39504a', tall: '#d7d5e2', low: '#8c95a0' } };
+export const graveyard: Paints = { ground, props: standing(DRAW), plan: { ground: '#39504a', tall: '#d7d5e2', low: '#8c95a0' } };
