@@ -28,8 +28,7 @@ const defeat = (page: Page) => page.evaluate(() => { const s = (window as any)._
 async function pick(page: Page, list: string, text: string): Promise<void> {
   await expect(entry(page, list, text)).toBeVisible();
   for (let i = 0; i < 9 && !(await page.locator(`#${list} .cur`, { hasText: text }).count()); i++) await press(page, 0, DOWN);
-  // Going on for everybody has to be held, a question before it is only pressed
-  if (await page.locator(`#${list} .cur > u`).count()) await begin(page, 0, A); else await press(page, 0, A);
+  await press(page, 0, A);
 }
 
 test('from the pause menu it asks first, then everybody is still there with their character, and the run is gone', async ({ page }) => {

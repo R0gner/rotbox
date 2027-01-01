@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { beginByKey, createOnline, fakePads, frames, go, joinOnline, press, shot, startLocal, startRun, state } from './helpers';
+import { begin, createOnline, fakePads, frames, go, joinOnline, press, shot, startLocal, startRun, state } from './helpers';
 import { host } from './host';
 
 /** The screen after the last wave of the usual run: going on without an end, or stopping. The rules are in tests/unit/goal.test.ts. */
@@ -47,8 +47,8 @@ test('the counter shows the goal, a held button chooses nothing there, and it go
   await expect(entries(page)).toHaveText([/^Keep going without an end/, /^Play again/, 'Other characters', 'Main menu']);
   await expect(page.locator('#overText .waits')).toHaveCount(0);
 
-  await page.waitForTimeout(1000);
-  await beginByKey(page);
+  await expect(entries(page).first()).toHaveAttribute('aria-disabled', 'false');
+  await page.keyboard.press('Enter', { delay: 60 }); // a press is enough
   await mode(page).toBe('shop');
   await expect(page.locator('#shop .col')).toHaveCount(1);
   await page.evaluate(() => (window as any).__ROTBOX__.sim.setReady(0, true));
@@ -64,6 +64,58 @@ test('the counter shows the goal, a held button chooses nothing there, and it go
   await go(page, 'Main menu');
   await expect(page.locator('#best')).toHaveText('Personal best: wave 21 · Medium · all 20 waves survived');
 });
+
+const A = 0, RT = 7;
+/** What ends a run, and where one press leads afterwards */
+const ENDS = {
+  goal: ['shop', (page: Page) => page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.wave = 20; s.openShop(); })],
+  defeat: ['game', (page: Page) => page.evaluate(() => { const s = (window as any).__ROTBOX__.sim; s.god = false; s.players[0].invuln = 0; s.hurtPlayer(s.players[0], 9999, 0, 0); })],
+} as const;
+for (const [end, [next, finish]] of Object.entries(ENDS))
+  test(`whoever hammers on the buttons when the run ends does not skip the result, a press after that is enough (${end})`, async ({ page }) => {
+    await fakePads(page, 1);
+    await page.goto('/?seed=5');
+    await expect(page.locator('body')).toHaveClass(/loaded/);
+    await press(page, 0, A);
+    await mode(page).toBe('setup');
+    await begin(page, 0, A);
+    await mode(page).toBe('game');
+    // Inside of the page, with its own clock: on a busy machine the time would be over before the next command arrives
+    await page.evaluate(([a, rt]) => {
+      const r = (window as any).__ROTBOX__, { buttons } = (window as any).pads[0], seen = ((window as any).seen = { early: 0, pale: [] as number[], left: 0, place: '' });
+      const place = () => [...document.querySelectorAll('#overList button')].map((b) => { const { x, y, width, height } = b.getBoundingClientRect(); return [x, y, width, height].map(Math.round).join(); }).join(' ');
+      let since = 0, n = 0;
+      const frame = () => {
+        const b = document.querySelector<HTMLElement>('#overList button'), down = n++ % 4 < 2, here = r.mode === 'over' && b;
+        if (since && !here) { seen.left++; return; }
+        if (here) {
+          since ||= performance.now();
+          if (performance.now() - since > 600) { buttons[a!].pressed = buttons[rt!].pressed = false; dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' })); seen.place = place(); return; }
+          seen.early++;
+          seen.pale.push(Number(getComputedStyle(b).opacity));
+          if (down) { b.click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })); } else dispatchEvent(new KeyboardEvent('keyup', { code: 'Enter', key: 'Enter' }));
+        }
+        buttons[a!].pressed = buttons[rt!].pressed = down;
+        requestAnimationFrame(frame);
+      };
+      frame();
+    }, [A, RT]);
+    await finish(page);
+    await expect.poll(() => page.evaluate(() => (window as any).seen.place || (window as any).seen.left)).toBeTruthy();
+    const seen = await page.evaluate(() => (window as any).seen);
+    expect(seen.left).toBe(0);
+    expect(seen.early).toBeGreaterThan(0);
+    expect(Math.max(...seen.pale)).toBeLessThan(0.7);
+    await mode(page).toBe('over');
+
+    // From then on they can be used: clear, and exactly where they were
+    await expect(entries(page).first()).toHaveAttribute('aria-disabled', 'false');
+    expect(await entries(page).first().evaluate((b) => getComputedStyle(b).opacity)).toBe('1');
+    expect(await entries(page).evaluateAll((all) => all.map((b) => { const { x, y, width, height } = b.getBoundingClientRect(); return [x, y, width, height].map(Math.round).join(); }).join(' '))).toBe(seen.place);
+    await expect(page.locator('#overList .holds')).toHaveCount(0);
+    await press(page, 0, A);
+    await mode(page).toBe(next);
+  });
 
 test('a reload at the goal comes back to it, and stopping leads to the menu', async ({ page }) => {
   await fakePads(page);
