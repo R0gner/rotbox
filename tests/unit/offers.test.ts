@@ -268,7 +268,7 @@ describe('The own gear', () => {
     expect(text(panel[2]!)).toContain(t.shop.gear.goes);
   });
 
-  it('has a page about everything, with the values that the next level really has', () => {
+  it('has a page about everything', () => {
     languages(() => {
       const { sim, p } = shop();
       p.items = { scope: 3, vest: 1 };
@@ -280,7 +280,11 @@ describe('The own gear', () => {
       }
       expect(text(ownPage(sim, p, 5, false))).toContain(t.shop.have('3'));
     });
-    for (const char of CHARS) for (const at of [0, 1, 2, 3] as const) {
+  });
+
+  // One for each, together they need half a minute on a slow machine
+  it.each(CHARS)('has a page with the values that the next level really has: %s', (char) => {
+    for (const at of [0, 1, 2, 3] as const) {
       const { sim, p } = shop(char), page = () => values(ownPage(sim, p, at, false));
       const most = at < 2 ? MAX_WEAPON_TIER : MAX_ABILITY_TIER, g = at < 2 ? p.weapons[at as 0 | 1] : p.abilities[(at - 2) as 0 | 1];
       for (let tier = 1; tier < most - 1; tier++) {

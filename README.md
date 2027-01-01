@@ -159,6 +159,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 | `src/sim/` | The complete game logic without browser or graphics. Fixed 60 Hz tick, the same seed and inputs give the same run. |
 | `src/sim/content.ts` | **Balancing:** weapons, abilities, items, zombies, waves and prices |
 | `src/sim/arena.ts`, `src/sim/duel.ts` | The arena: rounds, ring and gold, and what hits do to players of another side. Numbers in `ARENA` and `DUEL` in `content.ts`. |
+| `src/sim/fields/`, `src/render/fields/` | What stands on a field and how it looks, one file per theme, see [docs/fields.md](docs/fields.md) |
 | `src/render/` | Drawing with PixiJS 8 (WebGL or WebGPU). All graphics are drawn at startup. |
 | `src/net/` | Online games: wire format, the client side, and the game as `couchgames-sdk/net` computes it on the server or in a page |
 | `server/` | Game server, the room with its players, pauses and bots for whoever is away |

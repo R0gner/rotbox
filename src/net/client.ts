@@ -7,6 +7,7 @@ import { Inputs, Playout, RoundTrip, type Net, type NetError, type OpenOptions, 
 import { type CharacterId } from '../sim/content';
 import { enrage } from '../sim/bosses/brood';
 import { calms, paceAt } from '../sim/levels/bullettime';
+import { sameField } from '../sim/fields';
 import { gather } from '../sim/omens';
 import { Sim, TICK, angleDiff, type GameEvent, type PlayerInput } from '../sim/sim';
 import {
@@ -22,7 +23,7 @@ export interface NetCallbacks {
   /** Code and own seats are known, or somebody came or went */
   seats(): void;
   /** A new run starts or we entered a running one */
-  run(sim: Sim, seed: number): void;
+  run(sim: Sim): void;
   /** The run is over and everybody is back in the lobby. Comes after seats(). lost: we were away meanwhile */
   lobby(lost: boolean): void;
   notice(kind: NoticeKind, pid: number): void;
@@ -352,6 +353,7 @@ export class NetGame {
           break;
         }
         const sim = new Sim(m.seed, m.count, { mode: m.mode, rounds: m.rounds, difficulty: m.difficulty, friendlyFire: m.friendlyFire });
+        sim.map.lay(m.field);
         sim.replica = true;
         sim.events = [];
         sim.barrels = [];
@@ -371,7 +373,7 @@ export class NetGame {
         this.trip.again();
         this.acc = 0;
         this.heard = this.now();
-        this.cb.run(sim, m.seed);
+        this.cb.run(sim);
         break;
       }
       case 'player': {
@@ -552,6 +554,8 @@ export class NetGame {
     if (sim.phase !== s.phase && (s.phase === 'shop' || s.phase === 'goal' || s.phase === 'over')) {
       sim.bn = 0; sim.grenades = []; sim.coins = []; }
     if (sim.phase !== s.phase || sim.wave !== s.wave) this.pending = [];
+    // It changes while the shop opens, and a page that was away may have missed that
+    if (!sameField(sim.map.field, s.field)) { sim.map.lay(s.field); this.pending = []; }
     sim.phase = s.phase;
     sim.claim = s.claim;
     sim.wave = s.wave;

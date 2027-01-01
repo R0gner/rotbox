@@ -134,7 +134,8 @@ export function decodeCheckpoint(buf: Uint8Array, makeSeed: () => number): Room 
     const bn = view.getUint16(pos, true); pos += 2;
     if (zn > MAX_ZOMBIES || bn > MAX_BULLETS) return null;
     sim = loadSimHeader(header.sim);
-    if (!sim) return null;
+    // From before a field was a theme and a seed: everybody has made theirs out of the seed of the run
+    if (!sim?.map.recognise({ theme: 'yard', seed: header.seed })) return null;
 
     for (const [a, n] of lists(sim, zn, bn)) {
       a.fill(0);

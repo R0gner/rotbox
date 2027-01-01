@@ -3,6 +3,8 @@
  * the same run. That is why it also runs in tests and on the online server.
  */
 import { Rng } from './rng';
+import type { FieldChoice } from './fields';
+import { moveOn, startOf } from './fields/move';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   PLAIN, RULES, TRICKS, early, elitesOf, type Difficulty, type Rules, byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
@@ -84,6 +86,8 @@ export interface GameSetup {
   /** How many the arena has */
   rounds: number;
   difficulty: Difficulty;
+  /** Whether every wave has a field of its own. The arena keeps one for all rounds. */
+  fields: FieldChoice;
 }
 
 /** locked: stays when the others are rerolled, and for the next shop */
@@ -372,6 +376,7 @@ export class Sim {
   god = false;
   friendlyFire: boolean;
   difficulty: Difficulty;
+  fields: FieldChoice;
   /** The goal is behind them, or there never was one: nothing stops the run any more */
   endless = false;
   /** Set in the lab: no waves, shop or game over, see lab.ts */
@@ -530,12 +535,14 @@ export class Sim {
   constructor(seed: number, playerCount: number, setup: Partial<GameSetup> = {}) {
     this.friendlyFire = setup.friendlyFire ?? false;
     this.difficulty = setup.difficulty ?? 'medium';
+    this.fields = setup.fields ?? 'same';
     this.rng = new Rng(seed);
-    this.map = new GameMap(this.rng);
+    this.map = new GameMap({ theme: 'yard', seed });
+    // The run goes on with the row of chance where its first field has left it: that is how the same seed has always been the same run
+    this.rng.state = this.map.restState;
     for (let i = 0; i < playerCount; i++) {
-      const a = (i / playerCount) * Math.PI * 2;
-      const x = WORLD_W / 2 + Math.cos(a) * 40 * Math.min(1, playerCount - 1), y = WORLD_H / 2 + Math.sin(a) * 40;
-      this.players.push(this.newPlayer(i, x, y, a, setup.characters?.[i]));
+      const { x, y, face } = startOf(i, playerCount);
+      this.players.push(this.newPlayer(i, x, y, face, setup.characters?.[i]));
     }
     if (setup.mode === 'arena') openArena(this, setup.rounds ?? ARENA.usual);
     this.startWave();
@@ -626,7 +633,8 @@ export class Sim {
     this.map.setBlocked(walls(this.units));
     for (const p of this.players) {
       p.ready = false;
-      p.abilityCd = [0, 0];
+      // What stood on the last field can be placed at once: a wait below zero is uses on top, see moveOn()
+      p.abilityCd = this.moves ? [this.givenBack(p, 0), this.givenBack(p, 1)] : [0, 0];
       p.weaponCd = [0, 0];
       p.used = [0, 0, 0, 0];
       p.stock = [0, 0];
@@ -648,6 +656,11 @@ export class Sim {
     }
     for (const p of this.players) if (!p.gone) KITS[p.char]?.wave?.(this, p);
     this.events.push({ t: 'wave', n: this.wave, bosses: [...(this.bossPending ? bossesOf(this.wave) : []), ...Array<number>(this.guests).fill(Z_BOSS)] });
+  }
+
+  private givenBack(p: Player, slot: 0 | 1): number {
+    const { id, tier } = p.abilities[slot], n = p.stock[slot];
+    return n && this.wave > 1 ? -n * abilityCooldown(id, tier, p.stats.cooldown) : 0;
   }
 
   /** Every weapon full and no reload running. One out of a crate stays as it is. */
@@ -775,7 +788,7 @@ export class Sim {
     p.ambush = Math.max(0, p.ambush - TICK);
     this.stepUtility(p, pressed, walk);
     p.weaponCd[0] -= TICK; p.weaponCd[1] -= TICK;
-    for (const n of [0, 1] as const) p.abilityCd[n] = Math.max(0, p.abilityCd[n] - TICK / crowding(this, p, p.abilities[n].id));
+    for (const n of [0, 1] as const) if (p.abilityCd[n] > 0) p.abilityCd[n] = Math.max(0, p.abilityCd[n] - TICK / crowding(this, p, p.abilities[n].id));
     const hp = p.hp;
     p.hp = Math.min(s.maxHp, p.hp + s.regen * TICK);
     if (!this.replica && p.hp > hp) p.round.regen += p.hp - hp;
@@ -1166,9 +1179,11 @@ export class Sim {
     // Nothing else during a dive roll or a ram or while invisible, and no other utility out of a dash
     if (abilityWait(p, slot) > 0 || p.roll > 0 || p.ram > 0 || p.vanish > 0 || ghost(p) || (id !== 'dash' && !slot && p.dash > 0)) return false;
     if (KIT_USABLE[id]?.(this, p) === false) return false;
+    // Placing something anew teaches nothing: it was learnt when it was built
+    const again = p.abilityCd[slot] < -1e-6;
     p.abilityCd[slot] += abilityCooldown(id, tier, p.stats.cooldown);
     this.countUse(p, SOURCE[id]);
-    train(this, p, slot);
+    if (!again) train(this, p, slot);
     const cx = Math.cos(p.face), cy = Math.sin(p.face), { x, y } = p, rules = rulesOf(id, tier);
     if (!slot && p.stats.ambush > 0) p.ambush = AMBUSH_SECONDS;
     if (rules.use) rules.use(this, p, tier, pow);
@@ -1721,7 +1736,7 @@ export class Sim {
     // With two guns in hand the emptier one is refilled
     const share = (n: 0 | 1) => p.ammo[n] / (capacity(p.weapons[n].id, rungOf(p.weapons[n])) || 1);
     const s = p.stats, slot = akimbo(p) && share(1) < share(0) ? 1 : p.active, size = capacity(p.weapons[slot].id, rungOf(p.weapons[slot]));
-    if (s.recharge > 0) p.abilities.forEach((a, n) => { p.abilityCd[n as 0 | 1] = Math.max(0, p.abilityCd[n]! - (abilityCooldown(a.id, a.tier, s.cooldown) * s.recharge * worth) / 100 / crowding(this, p, a.id)); });
+    if (s.recharge > 0) p.abilities.forEach((a, n) => { if (p.abilityCd[n]! > 0) p.abilityCd[n as 0 | 1] = Math.max(0, p.abilityCd[n]! - (abilityCooldown(a.id, a.tier, s.cooldown) * s.recharge * worth) / 100 / crowding(this, p, a.id)); });
     if (s.recharge > 0) hastenTools(p, (s.recharge * worth) / 100);
     if (!p.aside && s.refund > 0 && p.ammo[slot] < size && this.rng.next() * 100 < s.refund * worth) p.ammo[slot] = Math.min(size, p.ammo[slot] + Math.max(1, Math.round(size * REFUND)));
   }
@@ -2055,9 +2070,13 @@ export class Sim {
   /** Only when everybody's items of the last wave are gone */
   private fillShop(): void {
     this.phase = 'shop';
+    if (this.moves) moveOn(this);
     for (const p of this.players) if (!p.gone) this.rollOffers(p);
     this.events.push({ t: 'shop' });
   }
+
+  /** Every wave has a field of its own */
+  get moves(): boolean { return this.fields === 'new' && !this.arena && !this.lab; }
 
   /** The goal comes after this wave. Computer players among themselves have none. */
   get isLast(): boolean {

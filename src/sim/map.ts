@@ -1,3 +1,6 @@
+import { buildField, type Field } from './fields';
+import type { Lamp, Prop, Site } from './fields/types';
+import { listed } from './fields/yard';
 import { Rng } from './rng';
 
 export const TILE = 50;
@@ -8,28 +11,23 @@ export const WORLD_H = ROWS * TILE;
 /** How many tiles of detour zombies prefer over breaking through a built wall */
 export const BREACH = 8;
 
-/** The obstacles of a field: how many at most, and how many tiles they are wide and high */
-const MOST_PROPS = 26;
-const SHAPES = [[1, 1], [1, 1], [2, 1], [1, 2], [3, 1], [1, 3], [2, 2]] as const;
 /** Steps between two places that are looked at one by one. No way on the field is that long */
 const MOST_STEPS = 1000;
 
-export interface Prop {
-  c: number;
-  r: number;
-  w: number;
-  h: number;
-  variant: number;
-}
-
-/** Arena with random obstacles, path finding (flow field) and line of sight. */
+/** What stands on the field (see fields/), path finding (flow field) and line of sight. */
 export class GameMap {
   readonly solid = new Uint8Array(COLS * ROWS);
   /** Tiles with a built wall on them, filled from the units every tick */
   readonly blocked = new Uint8Array(COLS * ROWS);
   private walls = 0;
   readonly props: Prop[] = [];
-  readonly lamps: { x: number; y: number }[] = [];
+  readonly lamps: Lamp[] = [];
+  /** null: a list out of an old save */
+  field: Field | null = null;
+  /** Where the row of chance of the field has ended */
+  restState = 0;
+  /** Counts the fields there have been, for whoever paints them */
+  laid = 0;
   /** Distance of every tile to the closest player, -1 = unreachable */
   readonly dist = new Int16Array(COLS * ROWS);
   private queue = new Int32Array(COLS * ROWS);
@@ -39,38 +37,41 @@ export class GameMap {
   ox = 0;
   oy = 0;
 
-  constructor(rng: Rng) {
-    for (let tries = 0; tries < 500 && this.props.length < MOST_PROPS; tries++) {
-      const [w, h] = rng.pick(SHAPES);
-      const c = rng.int(3, COLS - 3 - w), r = rng.int(3, ROWS - 3 - h);
-      if (this.hasRoom(c, r, w, h)) this.put({ c, r, w, h, variant: rng.int(0, 3) });
-    }
-    for (const [fx, fy] of [[0.17, 0.2], [0.5, 0.13], [0.83, 0.2], [0.17, 0.8], [0.5, 0.87], [0.83, 0.8]] as const)
-      this.lamps.push({ x: fx * WORLD_W + rng.range(-60, 60), y: fy * WORLD_H + rng.range(-40, 40) });
+  constructor(field: Field) {
+    this.lay(field);
   }
 
-  private hasRoom(c: number, r: number, w: number, h: number): boolean {
-    // The middle stays clear, players start there.
-    if (Math.abs(c + w / 2 - COLS / 2) < 5 && Math.abs(r + h / 2 - ROWS / 2) < 4) return false;
-    // Always keep one free tile between obstacles, so every spot stays reachable.
-    for (let y = r - 1; y <= r + h; y++) for (let x = c - 1; x <= c + w; x++) if (this.solid[y * COLS + x]) return false;
+  /** Another field. Whatever stood on the old one is somewhere else now, see moveOn() */
+  lay(field: Field): void {
+    const site = buildField(field);
+    this.take(site);
+    this.field = { ...field };
+    this.restState = site.rng.state;
+  }
+  private take({ solid, props, lamps }: Site): void {
+    this.solid.set(solid);
+    this.props.splice(0, Infinity, ...props);
+    this.lamps.splice(0, Infinity, ...lamps);
+    this.setBlocked([]);
+    this.flowFor = '';
+    this.laid++;
+  }
+
+  /** The obstacles of an old save, which does not know its seed. False if they do not stand as they do in any yard: then nothing changes. */
+  rebuild(props: readonly Prop[], lamps: readonly Lamp[]): boolean {
+    const site = listed(props, new Rng(0));
+    if (!site) return false;
+    site.lamps.push(...lamps);
+    this.take(site);
+    this.field = null;
     return true;
   }
-  private put(prop: Prop): void {
-    const { c, r, w, h } = prop;
-    for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) this.solid[y * COLS + x] = 1;
-    this.props.push(prop);
-  }
-
-  /** The obstacles of another field instead of its own. False if they do not stand as they do on every field: then it has only some of them. */
-  rebuild(props: readonly Prop[]): boolean {
-    this.solid.fill(0);
-    this.props.length = 0;
-    return props.length <= MOST_PROPS && props.every((p) => {
-      const { c, r, w, h } = p, ok = SHAPES.some(([x, y]) => x === w && y === h) && c >= 3 && c <= COLS - 3 - w && r >= 3 && r <= ROWS - 3 - h && this.hasRoom(c, r, w, h);
-      if (ok) this.put(p);
-      return ok;
-    });
+  /** Old saves know the seed of their run, and mostly that is the one of their field */
+  recognise(field: Field): boolean {
+    if (this.field) return true;
+    const { props } = buildField(field), same = props.length === this.props.length && props.every((p, i) => { const o = this.props[i]!; return p.c === o.c && p.r === o.r && p.w === o.w && p.h === o.h && p.variant === o.variant; });
+    if (same) this.field = { ...field };
+    return same;
   }
 
   isSolid(x: number, y: number): boolean {

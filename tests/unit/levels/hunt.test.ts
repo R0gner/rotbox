@@ -491,6 +491,7 @@ describe('All of them', () => {
       for (let n = 0; n < 100; n++) s.sim.step([inputs(n, ability)]);
       const other = loadSim(JSON.parse(JSON.stringify(saveSim(s.sim))) as unknown)!;
       expect(other, weapon).toBeTruthy();
+      other.map.solid.fill(0); // a save only knows the theme and the seed
       for (let n = 100; n < 260; n++) for (const sim of [s.sim, other]) { sim.events = []; sim.step([inputs(n, ability)]); }
       expect([other.bn, other.zn, other.units.length, other.players[0]!.x, other.players[0]!.damage], `${weapon} ${ability}`).toEqual([s.sim.bn, s.sim.zn, s.sim.units.length, s.p.x, s.p.damage]);
     }

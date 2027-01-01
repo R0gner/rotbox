@@ -76,7 +76,7 @@ export class Previews {
     if (!r) {
       const [id, rung] = show.split(' ') as [WeaponId, string], view = this.spare.pop() ?? this.field.small();
       this.reels.set(key, (r = { scene: new PreviewScene(id, Number(rung)), view, canvas, size: '', drawn: 0, owed: 0, moves: false, told: false, used: now }));
-      view.reset(r.scene.sim, 0);
+      view.reset(r.scene.sim);
     }
     // The menu has put a new one in its place
     if (r.canvas !== canvas) Object.assign(r, { canvas, size: '', told: r.told && r.moves });
@@ -85,14 +85,14 @@ export class Previews {
   }
   private forget(most: number): void {
     const old = [...this.reels].filter(([, r]) => !most || r.used < this.before).sort(([, a], [, b]) => a.used - b.used);
-    for (const [key, r] of old.slice(0, this.reels.size - most)) { this.reels.delete(key); r.view.reset(r.scene.sim, 0); this.spare.push(r.view); }
+    for (const [key, r] of old.slice(0, this.reels.size - most)) { this.reels.delete(key); r.view.reset(r.scene.sim); this.spare.push(r.view); }
   }
 
   private draw(r: Reel, now: number): void {
     const { scene, view } = r, steps = r.moves ? Math.min(MOST_STEPS, Math.floor(r.owed / 1000 / TICK)) : HURRY;
     if (r.moves) r.owed = Math.min(r.owed - steps * TICK * 1000, 50);
     for (let n = 0; n < steps && !r.told; n++) {
-      if (!scene.tick()) { view.reset(scene.sim, 0); this.nextTurn(r); }
+      if (!scene.tick()) { view.reset(scene.sim); this.nextTurn(r); }
       view.lowEffects = this.field.lowEffects;
       view.handle(scene.sim.events, scene.sim);
       // Effects go on with every step, only the last one is drawn

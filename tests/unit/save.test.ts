@@ -172,8 +172,13 @@ describe('Saved runs', () => {
       (d) => (d.grenades[0].owner = 4),
       (d) => (d.units[0].owner = -1),
       (d) => (d.coins[0] = 1),
-      (d) => d.map.solid.pop(),
-      (d) => (d.map.props = 'none'),
+      (d) => d.map.dist.pop(),
+      (d) => (d.map = { props: 'none', lamps: [], dist: d.map.dist }),
+      (d) => (d.map.field.theme = 'toString'),
+      (d) => (d.map.field.seed = 2 ** 32),
+      (d) => (d.map.field.seed = -1),
+      (d) => (d.map.field.seed = 1.5),
+      (d) => (d.fields = 'sometimes'),
       (d) => (d.phase = 'menu'),
       (d) => delete d.rng,
       (d) => delete d.fuses,
@@ -190,13 +195,13 @@ describe('Saved runs', () => {
   // If this fails, Sim has a new field: save and load it in save.ts, or list it here as not part of the state.
   it('know every field of the simulation', () => {
     const saved = [
-      'rng', 'map', 'players', 'phase', 'wave', 'tick', 'time', 'god', 'friendlyFire', 'difficulty', 'endless', 'arena', 'toSpawn', 'spawnTotal', 'spawnAcc', 'bossPending', 'omen', 'guests', 'phaseT',
+      'rng', 'map', 'players', 'phase', 'wave', 'tick', 'time', 'god', 'friendlyFire', 'difficulty', 'fields', 'endless', 'arena', 'toSpawn', 'spawnTotal', 'spawnAcc', 'bossPending', 'omen', 'guests', 'phaseT',
       'nextId', 'nextShot', 'nextCoin', 'nextUnit', 'zn', 'bn', ...ZOMBIE_ARRAYS, ...BULLET_ARRAYS, 'blast', 'shots', 'grenades', 'units', 'zones', 'clods', 'trails', 'due', 'corpses', 'barrels', 'coins', 'fuses', 'crates', 'finds', 'arrivals', 'loot', 'trophies', 'claim', 'drop', 'generator', 'told',
     ];
     // Pending events, the online flag, the lab, how players were before the last step (only for the picture), and the collision grid that every step and every load rebuilds
     const ignored = ['events', 'dealt', 'replica', 'lab', 'before', 'cellStart', 'cellItems', 'zcell', 'zslow'];
     expect(Object.keys(new Sim(1, 1)).sort()).toEqual([...saved, ...ignored].sort());
-    // flowFor only says when dist may stay as it is. A loaded run begins without it and works dist out again, with the same result.
-    expect(Object.keys(new Sim(1, 1).map).sort()).toEqual(['solid', 'props', 'lamps', 'dist', 'queue', 'ox', 'oy', 'blocked', 'walls', 'flowFor'].sort());
+    // restState is only looked at when a run begins, and laid counts for whoever paints it. flowFor only says when dist may stay as it is. A loaded run begins without it and works dist out again, with the same result.
+    expect(Object.keys(new Sim(1, 1).map).sort()).toEqual(['solid', 'props', 'lamps', 'dist', 'queue', 'ox', 'oy', 'blocked', 'walls', 'flowFor', 'field', 'restState', 'laid'].sort());
   });
 });

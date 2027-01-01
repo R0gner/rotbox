@@ -3,6 +3,7 @@ import { levels } from './levels/en';
 import type { BotSkill } from '../sim/bot';
 import type { Action } from '../controls';
 import type { AbilityId, CharacterId, Difficulty, Feat, Feed, ItemId, OmenId, PassiveId, Stats, WeaponId } from '../sim/content';
+import type { FieldChoice } from '../sim/fields';
 
 interface Described { name: string; desc: string }
 /** short: one sentence for the card of a character, at most 60 characters */
@@ -487,6 +488,8 @@ export const en = {
     othersJoin: 'Anybody else at this screen can join now.',
     hold: 'Hold your finger on a picture to read about it.',
     friendlyFire: 'Friendly fire',
+    field: 'Field',
+    fields: { new: 'new after every wave', same: 'stays the same' } as Record<FieldChoice, string>,
     skills,
     addBot: 'Add a bot',
     character: 'character',
@@ -500,7 +503,7 @@ export const en = {
     waitsFor: (who: string) => `Waiting for ${who}`,
     and: ' and ',
     anyway: 'Begin without waiting',
-    summary: (difficulty: string, friendlyFire: string) => `Difficulty: ${difficulty}. Friendly fire ${friendlyFire}. Whoever created the game chooses that and the bots.`,
+    summary: (difficulty: string, field: string, friendlyFire: string) => `Difficulty: ${difficulty}. Field: ${field}. Friendly fire ${friendlyFire}. Whoever created the game chooses that and the bots.`,
   },
   keys: {
     move: 'Move', aim: 'Aim', menu: 'Menu', leftStick: 'Left stick', rightStick: 'Right stick', mouse: 'Mouse',
