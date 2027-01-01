@@ -16,7 +16,7 @@ A field is a **theme and a seed** (`Field` in `src/sim/fields/index.ts`), nothin
 - **Somebody stands or walks:** `isSolid()`, `collide()`, and `way()` for a straight line.
 - **Something flies, hits or sees:** `stops()`, and `lineOfSight()` for a straight line.
 
-Zombies who see somebody over a stone walk around it, and big ones do not charge at it. Bots with a blade do the same. Whoever is in the air gets over it, on the wire, in a hop or thrown by a spring plate (`glide()` in `src/sim/flight.ts`), but does not come down on it. The dog jumps over it and the raised dead climb over it (`collide(…, true)`): whoever follows prey in a straight line would waver between two ways otherwise. In the yard nothing is low, and both questions have the same answer.
+Zombies who see somebody over a stone walk around it, and big ones do not charge at it. Bots with a blade do the same. Whoever is in the air gets over it, on the wire, in a hop or thrown by a spring plate (`glide()` in `src/sim/flight.ts`), and in a dash or a roll, which last until there is ground again (`clearLow()`). Nobody comes down on it. The dog jumps over it and the raised dead climb over it (`collide(…, true)`): whoever follows prey in a straight line would waver between two ways otherwise. In the yard nothing is low, and both questions have the same answer.
 
 A tile says nothing about looks: `Prop.kind` does, and `Prop.low`.
 

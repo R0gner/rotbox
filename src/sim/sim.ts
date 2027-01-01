@@ -854,6 +854,7 @@ export class Sim {
       const less = Math.min(1, Math.max(sp, usual * RECOIL.most) / Math.hypot(vx, vy));
       vx *= less; vy *= less;
     }
+    const leaps = p.dash > 0 || tumbling(p);
     if (p.dash > 0) {
       p.dash -= TICK;
       vx = Math.cos(p.dashA) * 820 * glides(p);
@@ -884,11 +885,21 @@ export class Sim {
       if (d < 28 && d > 0.01) { nx = b.x + (dx / d) * 28; ny = b.y + (dy / d) * 28; }
     }
     if (!airborne) ({ x: nx, y: ny } = pushOut(barring(this, p), this.map, nx, ny, PLAYER_RADIUS, true));
-    this.map.collide(nx, ny, PLAYER_RADIUS);
+    this.map.collide(nx, ny, PLAYER_RADIUS, leaps);
+    const far = Math.hypot(this.map.ox - p.x, this.map.oy - p.y);
     p.x = this.map.ox;
     p.y = this.map.oy;
+    if (leaps && this.map.low && far > 1) this.clearLow(p);
 
     this.askReload(p, both, pressed);
+  }
+  /** A dash and a roll go over what is low, and last until there is ground under the feet again */
+  private clearLow(p: Player): void {
+    const { map } = this;
+    map.collide(p.x, p.y, PLAYER_RADIUS);
+    if (map.ox === p.x && map.oy === p.y) return;
+    if (p.dash <= TICK && !tumbling(p)) p.dash = TICK;
+    p.invuln = Math.max(p.invuln, TICK * 2);
   }
   private askReload(p: Player, both: boolean, pressed: number): void {
     for (const slot of both ? ([0, 1] as const) : [p.active]) this.startReload(p, supply(p, slot), !!(pressed & BTN_RELOAD), slot);

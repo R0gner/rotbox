@@ -446,7 +446,7 @@ const WAYS: Partial<Record<AbilityId, (sim: Sim, p: Player, seen: readonly Enemy
     const far = ROLL.speed * rollTumble(p.abilities[0].tier);
     return bestWay(rng, noise, 1e9, (dx, dy) => {
       let d = 0;
-      while (d < far && !sim.map.isSolid(p.x + dx * (d + 20), p.y + dy * (d + 20))) d += 20;
+      while (d < far && !sim.map.stops(p.x + dx * (d + 20), p.y + dy * (d + 20))) d += 20;
       return landing(seen, p.x + dx * d, p.y + dy * d) + (1 - Math.min(1, d / far)) * 3;
     });
   },

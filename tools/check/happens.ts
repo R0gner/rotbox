@@ -86,8 +86,6 @@ export class Happens {
     switch (e.t) {
       case 'kill': return { name: e.t, of: id === undefined ? near() : [`zombie ${id}`] };
       case 'drop': case 'coin': return { name: e.t, of: [`coin ${id}`] };
-      // The one in the air has a name of its own
-      case 'crate': return { name: e.t, of: [...near(), ...(e.kind === 'supply' && !e.open ? ['crateSupply'] : [])] };
       case 'reel': return { name: e.t, of: changed.filter((c) => c.id.startsWith('prize ')).map((c) => c.id) };
       case 'form': return { name: `${e.of} does something`, of: near() };
       default: return { name: e.t, of: [...(player === undefined ? [] : body(player)), ...near()] };

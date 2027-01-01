@@ -132,6 +132,17 @@ describe('Something low', () => {
       act(hop, 2); act(hop, 1, { mx: 1, buttons: BTN_ABILITY1 }); act(hop, 90);
       expect(p.x > 24 * TILE, `hop ${what}`).toBe(over);
       expect(clear(hop, p, PLAYER_RADIUS - 0.1)).toBe(true);
+      // So do a dash and a roll, from wherever they begin, and they last until there is ground again
+      for (const char of ['survivor', 'pyro', 'acrobat'] as const) for (let from = 960; from < 1136; from += 11) {
+        const run = across(what, char), o = run.players[0]!;
+        run.god = true; o.x = o.px = from; act(run, 2); act(run, 1, { mx: 1, buttons: BTN_ABILITY1 });
+        let t = 0;
+        while ((o.dash > 0 || o.roll > 0) && t++ < 60) act(run, 1);
+        expect(t).toBeLessThan(60);
+        act(run, 1);
+        expect(clear(run, o, PLAYER_RADIUS - 0.1)).toBe(true);
+        if (from > 1120) expect(o.x > 24 * TILE, `${char} ${what}`).toBe(over);
+      }
       // The wire goes around a pole that stands right beside the row
       const swing = across(what, 'livewire'), w = swing.players[0]!, seen = new Set<boolean>();
       swing.god = true; swing.spawnZombie(0, 60, 60, 99); addUnit(swing, w, 'pylon', 1110, 800, 1);

@@ -33,8 +33,6 @@ const MEANT = [
   ...row('suddenly-gone', 'ground', 'medpack does something', 'the first aid of level V unfolds into a tent', NOW),
   ...row('suddenly-gone', 'ground', 'axe does something', 'whoever threw it has picked it up again', NOW),
   ...row('suddenly-gone', 'crate', 'crate', 'it breaks into boards', NOW),
-  ...row('suddenly-gone', 'field', 'crate', 'the supply crate has come down, and lies there from now on', NOW),
-  ...row('suddenly-there', 'crate', 'crate', 'the supply crate has come down, and was in the picture all the time', NOW),
   ...row('suddenly-gone', 'structure', 'broken', 'pieces take its place', NOW),
   ...row('suddenly-gone', 'own player, player, limb, weapon', 'down', 'blood takes their place', NOW),
   ...row('suddenly-gone', 'weapon', 'prize', 'a gun out of a crate needs both hands', NOW),
