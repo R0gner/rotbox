@@ -10,7 +10,7 @@ import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   PLAIN, RULES, TRICKS, early, elitesOf, type Difficulty, type Rules, byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
   BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, CLIMB, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
-  AMBUSH_SECONDS, ARENA, HEEL, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, SWING, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
+  AMBUSH_SECONDS, ARENA, HEEL, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, SWING, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, WADE, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, BARRELS, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId, DAWNS, SPITTER,
 } from './content';
@@ -849,6 +849,7 @@ export class Sim {
     sp *= KITS[p.char]?.speed?.(this, p) ?? 1;
     sp *= rulesOf(p.weapons[p.active].id, rungOf(p.weapons[p.active])).stride?.(p, p.active) ?? 1;
     sp *= 1 - p.slow;
+    if (this.map.wades(p.x, p.y)) sp *= 1 - WADE;
     const usual = sp, light = lightFeet(p);
     if (p.using > 0 && !light) sp *= handling(p, attack);
     // The square of the sine up to 90 degrees, all of it beyond: half at 45, next to nothing for small corrections of the aim

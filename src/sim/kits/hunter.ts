@@ -1,7 +1,7 @@
 /** Hunter: see CHARACTERS in content.ts */
 import { halt } from '../bosses/digger';
 import type { Kit } from './types';
-import { byTier, LEAP, DOG, DOG_STATE, DUEL, UNITS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, isBig, gearScale } from '../content';
+import { byTier, LEAP, DOG, DOG_STATE, DUEL, UNITS, ZOMBIES, Z_BOSS, Z_BROOD, Z_BRUTE, Z_DIGGER, isBig, gearScale, WADE } from '../content';
 import { TICK, angleDiff, visible, type Player, type Sim } from '../sim';
 import { SOURCE } from '../tally';
 import { rulesOf } from '../levels';
@@ -98,7 +98,7 @@ function go(sim: Sim, u: Unit, x: number, y: number, speed: number): void {
   if (Math.hypot(x - u.x, y - u.y) > 120 && !sim.map.lineOfSight(u.x, u.y, x, y)) { sim.map.steer(u.x, u.y); tx = sim.map.ox; ty = sim.map.oy; }
   const d = Math.hypot(tx - u.x, ty - u.y);
   if (d < 1) return;
-  const step = Math.min(d, speed * TICK);
+  const step = Math.min(d, speed * TICK * (sim.map.wades(u.x, u.y) ? 1 - WADE : 1));
   u.face = Math.atan2(ty - u.y, tx - u.x);
   sim.map.collide(u.x + ((tx - u.x) / d) * step, u.y + ((ty - u.y) / d) * step, UNITS.dog.radius, true);
   u.x = sim.map.ox;

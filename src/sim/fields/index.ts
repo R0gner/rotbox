@@ -4,13 +4,14 @@
  */
 import { Rng } from '../rng';
 import { isGood } from './check';
+import { forest } from './forest';
 import { graveyard } from './graveyard';
 import { Site, type Theme } from './types';
 import { supermarket } from './supermarket';
 import { yard } from './yard';
 
 /** The order is part of what is sent: a new one goes to the end */
-const THEMES = { yard, graveyard, supermarket } satisfies Record<string, Theme>;
+const THEMES = { yard, graveyard, supermarket, forest } satisfies Record<string, Theme>;
 export type ThemeId = keyof typeof THEMES;
 export const THEME_IDS = Object.keys(THEMES) as readonly ThemeId[];
 export const LARGEST_SEED = 0xffffffff;

@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { decodeCheckpoint, encodeCheckpoint } from '../../src/net/checkpoint';
 import { Bots } from '../../src/sim/bot';
-import { UNITS, ZOMBIES, hopping, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER, type CharacterId } from '../../src/sim/content';
+import { UNITS, ZOMBIES, hopping, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER, WADE, type CharacterId } from '../../src/sim/content';
 import { THEME_IDS, buildField, themeAt } from '../../src/sim/fields';
+import { FORD, WATER } from '../../src/sim/fields/types';
 import { inspect, isGood, narrow } from '../../src/sim/fields/check';
 import { startOf } from '../../src/sim/fields/move';
 import { COLS, GameMap, LOW, MOST_TIPS, ROWS, TALL, TILE } from '../../src/sim/map';
@@ -61,6 +62,7 @@ it('the field of a seed is the one it has always been', () => {
       "yard 26 1852399638 2087055877 9641",
       "graveyard 99 -1132142614 1147975134 47317191",
       "supermarket 30 734212303 768236928 9641",
+      "forest 104 216710243 -908368612 9641",
     ]
   `);
 });
@@ -244,6 +246,32 @@ describe('A shelf', () => {
   });
 });
 
+describe('The creek', () => {
+  it('slows down people, zombies and the dog, and its fords nobody', () => {
+    const s = new Sim(1, 1, { theme: 'forest', fields: 'same', characters: ['hunter'] }), p = s.players[0]!, { wet } = s.map;
+    const at = (what: number, c = 0) => { const i = wet.findIndex((v, n) => v === what && wet[n + 1] === what && Math.floor(n / COLS) > 2); return { x: ((i % COLS) + 1 + c) * TILE, y: (Math.floor(i / COLS) + 0.5) * TILE }; };
+    /** How far they walk in a moment, from here upstream */
+    const walks = (from: { x: number; y: number }, dash = 0): number => {
+      s.map.solid.fill(0); s.zn = 0; s.toSpawn = 0; s.barrels = []; s.arrivals = [];
+      Object.assign(p, { ...from, px: from.x, py: from.y, kx: 0, ky: 0, dash, dashA: 0 });
+      for (let t = 0; t < 5; t++) s.step([{ mx: 1, my: 0, buttons: 0 }]);
+      return p.x - from.x;
+    };
+    const dry = { x: 1200, y: 800 }, land = walks(dry);
+    expect(walks(at(WATER)) / land).toBeCloseTo(1 - WADE, 2);
+    expect(walks(at(FORD)) / land).toBeCloseTo(1, 2);
+    expect(walks(at(WATER), 1)).toBeCloseTo(walks(dry, 1), 3);
+    const zombie = (from: { x: number; y: number }): number => { walks(from); Object.assign(p, { x: from.x + 400, y: from.y }); s.god = true; s.spawnZombie(0, from.x, from.y, 0); const x = s.zx[0]!; for (let t = 0; t < 5; t++) s.step([]); return s.zx[0]! - x; };
+    const spot = at(WATER, 0), quick = zombie({ x: 900, y: spot.y });
+    expect(zombie(spot) / quick).toBeLessThan(0.8);
+    expect(zombie(spot)).toBeGreaterThan(0);
+  });
+  it('is nowhere else, and there is a ford near everybody', () => {
+    for (const theme of THEME_IDS) expect(buildField({ theme, seed: 5 }).wet.some(Boolean)).toBe(theme === 'forest');
+    for (let seed = 0; seed < 100; seed++) { const { wet } = buildField({ theme: 'forest', seed }); expect(new Set(Array.from({ length: ROWS }, (_, r) => r).filter((r) => wet.subarray(r * COLS, (r + 1) * COLS).includes(FORD))).size).toBe(9); }
+  });
+});
+
 describe('After a wave', () => {
   it('there is another field, or the same one for the whole run, and the arena keeps its own', () => {
     const [moves, stays] = [run(['survivor']), run(['survivor'], 'same')], first = structuredClone(moves.map.field);
@@ -323,8 +351,8 @@ describe('After a wave', () => {
       s.step(bots.drive(s, []));
       s.events = [];
       if (t % 20 || s.phase !== 'wave') continue;
-      // In the air somebody may be over a stone
-      for (const p of s.players) if (!p.sling && !hopping(p)) expect(s.map.isSolid(p.x, p.y)).toBe(false);
+      // In the air, in a dash and in a roll somebody may be over a stone
+      for (const p of s.players) if (!p.sling && !hopping(p) && p.dash <= 0 && !p.roll) expect(s.map.isSolid(p.x, p.y)).toBe(false);
       for (let i = 0; i < s.zn; i++) expect(s.map.isSolid(s.zx[i]!, s.zy[i]!), ZOMBIES[s.ztype[i]!]!.hp.toString()).toBe(false);
     }
     expect([s.wave, fields.size]).toEqual([6, 5]);
