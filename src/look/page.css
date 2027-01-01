@@ -37,7 +37,7 @@ h2 { font-size: var(--head); }
 
 /* ── Screens ── */
 .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); padding: var(--s4-5); background: var(--ground); overflow: clip; }
-[data-screen=title] #title, [data-screen=setup] #setup, [data-screen=online] #online, [data-screen=dev] #dev, [data-screen=code] #code, [data-screen=connecting] #connecting, [data-screen=lobby] #lobby, [data-screen=shop] #shop, [data-screen=pause] #pause, [data-screen=settings] #settings, [data-screen=graphics] #graphics, [data-screen=sound] #sound, [data-screen=steering] #steering, [data-screen=controls] #controls, [data-screen=touch] #touch, [data-screen=arrange] #arrange, [data-screen=over] #over, [data-screen=ask] #ask { display: flex; }
+[data-screen=title] #title, [data-screen=setup] #setup, [data-screen=online] #online, [data-screen=dev] #dev, [data-screen=code] #code, [data-screen=connecting] #connecting, [data-screen=lobby] #lobby, [data-screen=shop] #shop, [data-screen=pause] #pause, [data-screen=settings] #settings, [data-screen=graphics] #graphics, [data-screen=sound] #sound, [data-screen=steering] #steering, [data-screen=controls] #controls, [data-screen=touch] #touch, [data-screen=arrange] #arrange, [data-screen=over] #over, [data-screen=ask] #ask, [data-screen=sort] #sort { display: flex; }
 #hud { visibility: hidden; }
 /* A menu covers what stands at the left, so nothing of the HUD is seen next to one. Only the pause leaves room for it, see hud.css. */
 [data-screen=game] #hud { visibility: visible; }
@@ -93,6 +93,16 @@ h2 { font-size: var(--head); }
 .note { max-width: 640px; color: var(--quiet); font-size: var(--normal); text-align: center; }
 .note:empty, #best:empty { display: none; }
 .note.urgent { color: var(--worse); font-weight: 700; }
+
+/* ── Whose controller is whose, after the page was loaded again ── */
+#sortWho { --icon: 92%; } #sortWho span { display: flex; align-items: center; gap: var(--s4); }
+#sortWho i, #sortDone i { display: grid; place-items: end center; flex: none; width: 96px; height: 96px; border: var(--thick) solid var(--ink); border-radius: var(--corner); background: var(--c); overflow: clip; }
+#sortWho b { min-width: 0; overflow-wrap: anywhere; color: var(--c); font: 700 var(--head)/1.05 var(--display); }
+#sortDone { --icon: 92%; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); } #sortDone:empty { display: none; }
+#sortDone span { display: flex; align-items: center; gap: var(--s2); min-width: 0; } #sortDone i { width: 38px; height: 38px; }
+#sort .note { color: var(--text); font-size: var(--large); font-weight: 700; }
+#sort [aria-disabled=true] { color: var(--quiet); }
+#sortAgain[hidden] { display: none; }
 
 /* ── What the buttons of the controller do right now ── */
 .guide { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s1) var(--s4); color: var(--text); font-size: var(--normal); font-weight: 600; text-align: center; }

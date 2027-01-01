@@ -116,7 +116,7 @@ function ammo(id: WeaponId): string {
   return `${feed ? icon('ammo', feed) : ''}<i></i>`;
 }
 
-export type Screen = 'title' | 'setup' | 'online' | 'dev' | 'code' | 'connecting' | 'lobby' | 'game' | 'shop' | 'pause' | 'settings' | 'graphics' | 'sound' | 'steering' | 'controls' | 'touch' | 'arrange' | 'pads' | 'soundlab' | 'parts' | 'catalogue' | 'over' | 'ask';
+export type Screen = 'title' | 'setup' | 'online' | 'dev' | 'code' | 'connecting' | 'lobby' | 'game' | 'shop' | 'pause' | 'settings' | 'graphics' | 'sound' | 'steering' | 'controls' | 'touch' | 'arrange' | 'pads' | 'soundlab' | 'parts' | 'catalogue' | 'over' | 'ask' | 'sort';
 
 /** A player at this screen and the device that controls it */
 export interface LocalPlayer { pid: number; device: Device }
@@ -344,6 +344,17 @@ export class Ui {
     const page = $('connecting');
     text(page.querySelector('h2')!, wrong ?? t.online.connecting);
     page.querySelector('.list')!.classList.toggle('tap-only', !wrong);
+  }
+
+  /** Asks one person after the other for their controller, see sorting.ts. now: whose turn it is, done: who has theirs, by: whose buttons are shown, null: there are only fingers, early: nothing counts yet */
+  sort(now: number, done: readonly number[], charOf: (pid: number) => CharacterId, by: Device | null, early: boolean): void {
+    const who = (pid: number): string => `<span style="--c:${PLAYER_CSS[pid]}"><i>${icon('character', charOf(pid))}</i><b>${this.name(pid)}</b></span>`;
+    fill($('sortWho'), who(now));
+    fill($('sortDone'), done.map(who).join(''));
+    const button = (id: string, does: 'extra' | 'back', label: string): void => { const b = $(id); fill(b, `${key(by?.sign(does) ?? '')} <span>${label}</span>`); b.setAttribute('aria-disabled', String(early)); };
+    button('sortSkip', 'extra', t.sort.notHere(this.name(now)));
+    button('sortAgain', 'back', t.sort.again);
+    $('sortAgain').hidden = !done.length;
   }
 
   // ── Title, players and lobby ──────────────────────────────────────────────
