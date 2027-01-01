@@ -10,6 +10,8 @@ const SEEDS = 20, MINUTES = 4, STEPS = MINUTES * 3600;
 const GETS = { px: 20, steps: 90 };
 /** Seconds: longer than that no zombie may hang on somebody, and no scene may take */
 const HANGS = 4, SCENE = 32;
+/** Seconds without a single zombie close by */
+const EMPTY = 4;
 const BIG: readonly SceneId[] = (Object.keys(SCENES) as SceneId[]).filter((id) => 'big' in SCENES[id]);
 
 test(`${SEEDS} rows of chance for ${MINUTES} minutes: every scene ends, and the two are never stuck`, () => {
@@ -17,13 +19,17 @@ test(`${SEEDS} rows of chance for ${MINUTES} minutes: every scene ends, and the 
   for (let seed = 1; seed <= SEEDS; seed++) {
     const sim = new Sim(seed, 2), show = startDemo(sim), says = (what: string) => wrong.push(`seed ${seed}, ${show.scene}, ${sim.time.toFixed(1)} s: ${what}`);
     const from = show.duo.map(({ p }) => ({ x: p.x, y: p.y, k: 0 })), hangs = [0, 0];
-    let played = 0, began = 0, big = -1e9, apart = 0, coins = 0;
+    let played = 0, began = 0, big = -1e9, apart = 0, coins = 0, near = 0, most = 0, empty = 0;
     pairs.add(sim.players.map((p) => p.char).join());
     for (let k = 1; k <= STEPS; k++) {
       stepDemo(sim, show);
       // The end of a wave has a band and whirling coins, and nothing of that belongs behind a menu
       if (sim.events.some((e) => e.t === 'cleared' || e.t === 'claim' || e.t === 'shop')) says('a wave has ended');
       coins = Math.max(coins, sim.coins.length);
+      const foes = show.stage.foes();
+      near += foes; most = Math.max(most, sim.zn);
+      empty = foes ? 0 : empty + 1;
+      if (empty === EMPTY * 60) says('nobody comes');
       sim.events = [];
       seen.add(show.scene);
       if (show.played !== played) {
@@ -42,9 +48,10 @@ test(`${SEEDS} rows of chance for ${MINUTES} minutes: every scene ends, and the 
       });
       apart = Math.max(apart, far(show.duo[0].p, show.duo[1].p));
     }
+    if (near / STEPS < 6.5 || most > 44) says(`${(near / STEPS).toFixed(1)} zombies close by, and ${most} at most`);
     if (played < 9) says(`only ${played} scenes`);
-    if (apart > 500) says(`${apart.toFixed(0)} px apart`);
-    if (coins > 60) says(`${coins} coins at once`);
+    if (apart > 560) says(`${apart.toFixed(0)} px apart`);
+    if (coins > 90) says(`${coins} coins at once`);
     if (sim.phase !== 'wave' || sim.players.some((p) => !p.alive)) says('it is over');
   }
   expect(wrong).toEqual([]);

@@ -42,6 +42,27 @@ export function covers(map: GameMap): Cover[] {
   return out;
 }
 
+/** A narrow place between two things. Both stand on one side of it, and what comes has to come through. */
+export interface Gate { mid: Point; stand: readonly [Point, Point]; /** Where the others come from */ ahead: number; wide: number }
+/** Px: so far behind it they stand, and so far apart */
+const GATE = { back: 185, apart: 46, beyond: 330 };
+
+export function gates(map: GameMap): Gate[] {
+  const out: Gate[] = [], across = [false, true];
+  for (const a of map.props) for (const b of map.props) for (const turned of across) {
+    // Seen as if b was to the right of a
+    const [al, aw, at, ah] = turned ? [a.r, a.h, a.c, a.w] : [a.c, a.w, a.r, a.h], [bl, , bt, bh] = turned ? [b.r, b.h, b.c, b.w] : [b.c, b.w, b.r, b.h];
+    const wide = bl - al - aw, from = Math.max(at, bt), to = Math.min(at + ah, bt + bh);
+    if (wide < 1 || wide > 3 || to <= from) continue;
+    const x = (al + aw + wide / 2) * TILE, y = ((from + to) / 2) * TILE, mid = turned ? { x: y, y: x } : { x, y };
+    for (const side of [0, Math.PI]) {
+      const ahd = (turned ? 0 : Math.PI / 2) + side, back = ahead(mid, ahd, -GATE.back), stand = [ahead(back, ahd + Math.PI / 2, GATE.apart), ahead(back, ahd - Math.PI / 2, GATE.apart)] as const;
+      if (onStage(back) && stand.every((p) => isClear(map, p, 20) && passes(map, p, mid, 4)) && inside(ahead(mid, ahd, GATE.beyond), 60) && passes(map, mid, ahead(mid, ahd, GATE.beyond * 0.6), 12)) out.push({ mid, stand, ahead: ahd, wide });
+    }
+  }
+  return out;
+}
+
 /** An open place near the middle distance from here, as clear as there is one */
 export function openPlace(map: GameMap, rng: Rng, from: Point, room: number, distance: readonly [number, number]): Point {
   let best = from, most = -1e9;
