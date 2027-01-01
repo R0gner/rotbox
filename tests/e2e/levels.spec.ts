@@ -64,7 +64,7 @@ test('shop: the gear says what the next level is, and buying it shows the new fo
   await mode(page).toBe('game');
   await page.evaluate(() => {
     const s = (window as any).__ROTBOX__.sim, p = s.players[0];
-    p.abilities[1] = { id: 'turret', tier: 1 };
+    p.abilities[1] = { id: 'turret', tier: 1, xp: 1e4 };
     s.openShop();
     p.money = 900;
   });
@@ -87,7 +87,7 @@ test('shop: the gear says what the next level is, and buying it shows the new fo
   expect(await moment.evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none');
   await page.waitForTimeout(500);
   await shot(page, 'levels-up');
-  expect(await sim(page, 'sim.players[0].abilities[1]')).toEqual({ id: 'turret', tier: 2 });
+  expect(await sim(page, 'sim.players[0].abilities[1]')).toEqual({ id: 'turret', tier: 2, xp: 1e4 });
   // It makes way for whoever goes on shopping
   await tap(page, 'ArrowDown');
   await page.waitForTimeout(250);
@@ -113,13 +113,13 @@ test('online: one player levels up, the other one sees the new form', async ({ b
   for (const p of [a, b]) await mode(p).toBe('game');
 
   const s = room.sim!;
-  s.players[0]!.abilities[1] = { id: 'turret', tier: 1 };
+  s.players[0]!.abilities[1] = { id: 'turret', tier: 1, xp: 1e4 };
   s.openShop();
   s.players[0]!.money = 900;
   for (const p of [a, b]) await mode(p).toBe('shop');
   await a.locator('[data-gear="3"]').click();
   await expect(a.locator('.levelup')).toContainText('Flame Tower');
-  expect(s.players[0]!.abilities[1]).toEqual({ id: 'turret', tier: 2 });
+  expect(s.players[0]!.abilities[1]).toEqual({ id: 'turret', tier: 2, xp: 1e4 });
   await expect.poll(() => sim<number>(b, 'sim.players[0].abilities[1].tier')).toBe(2);
 
   // The server hears about being ready only once the key has been held

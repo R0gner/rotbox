@@ -40,6 +40,8 @@ export interface Zone {
   kind: ZoneKind; owner: number; x: number; y: number; r: number; life: number; power: number;
   /** What it is doing, for those that do something. 0 to 255, clients know it. */
   n?: number;
+  /** Where it was before the last step, for those that move. Only for the picture, clients do not know it. */
+  px?: number; py?: number;
 }
 
 const strength = (sim: Sim, u: { kind: UnitKind; power: number }) => unit(u.kind).hp * u.power * zombieDamageScale(sim.wave, !!sim.arena);

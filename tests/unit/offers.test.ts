@@ -227,7 +227,7 @@ describe('The own gear', () => {
     languages(() => {
       const { sim } = shop(), G = t.shop.gear, form = t.levels.pistol![1]!, other = form.or!, first = () => text(gearPanel(sim, p, null, null)[1]!);
       const p = learnt(sim, LEARN.needs[1]! / 2);
-      p.used = [LEARN.enough, 0];
+      p.used = [LEARN.enough, 0, 0, 0];
       expect(wavesLeft(sim, p, 0)).toBe(2);
       expect(wavesLeft(sim, p, 1)).toBeNull();
       expect(first()).toContain(text(G.onTheWay(currentLang() === 'de' ? '50 %' : '50%', 'II', 2)));
@@ -245,6 +245,21 @@ describe('The own gear', () => {
       expect(first()).toContain(G.perfect);
       expect(first()).not.toContain(form.line!);
     });
+  });
+
+  it('says the same about an ability, with the same bar', () => {
+    const { sim, p } = shop(), G = t.shop.gear, line = () => gearPanel(sim, p, null, null)[3]!;
+    p.used = [0, 0, LEARN.enough, 0];
+    p.abilities[0].xp = LEARN.abilities[1]! / 2;
+    expect(wavesLeft(sim, p, 2)).toBe(1);
+    expect(text(line())).toContain(text(G.onTheWay('50%', 'II', 1)));
+    expect(line()).toContain('class="learn"');
+    expect(line()).not.toContain('class="price cost"');
+    expect([refuses(sim, p, gearAt(p, 2)), text(ownPage(sim, p, 2, false)).includes(G.learning)]).toEqual([G.locked, true]);
+    p.abilities[0].xp = LEARN.abilities[1]!;
+    expect(text(line())).toContain(G.unlocked('II'));
+    expect(line()).not.toContain('class="learn"');
+    expect(refuses(sim, p, gearAt(p, 2))).toBe('');
   });
 
   it('marks the weapon that would make way, and only that one', () => {
