@@ -9,7 +9,8 @@ import { FORD, WATER, type Site, type Theme } from './types';
 const CREEK = { at: [0.27, 0.73], wide: 4, bends: [[0.2, 3.2], [0.43, 1.3]], fords: [[3, 6], [13, 16], [23, 26]], ford: 3 } as const;
 /** Free tiles between two things, so that the largest boss gets through */
 const GAP = 2;
-const GROUPS = { most: 30, tries: 700, trees: [3, 8], spread: 30 } as const;
+/** With more groups than that one hardly has a free line to shoot along, and runs end about two waves earlier */
+const GROUPS = { most: 18, tries: 700, trees: [3, 8], spread: 30 } as const;
 /** So often places with one way in are looked for and closed with a tree */
 const ROUNDS = 20;
 const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
