@@ -77,7 +77,7 @@ const autoplay = query.has('bot');
 const tryOut = query.get('lab');
 /** Test runs are experiments on the side: they neither save nor touch the saved run */
 /** ?theme=graveyard: the whole run in this one, to try it out */
-const THEME = THEME_CHOICES.find((id) => id === query.get('theme')) ?? 'mixed';
+const THEME = THEME_CHOICES.find((id) => id === query.get('theme'));
 const throwaway = ['stress', 'bot', 'seed', 'theme'].some((k) => query.has(k)) || !!tryOut;
 /** Milliseconds between two saves of a local run */
 const SAVE_EVERY = 2000;
@@ -799,7 +799,7 @@ async function boot(): Promise<void> {
       mates.forEach((b, i) => { s.players[joined.length + i]!.cpu = b.skill; });
       if (asleep.includes(false)) asleep.forEach((is, i) => { if (is) s.players[i]!.cpu = 'normal'; });
     };
-    newSim(joined.length + mates.length, enlist, { characters: [...choices(), ...mates.map((b) => b.char)], friendlyFire: !plain && settings.friendlyFire, ...(plain ? {} : { mode: settings.mode, rounds: settings.rounds, difficulty: settings.difficulty, fields: settings.fields, theme: THEME }) });
+    newSim(joined.length + mates.length, enlist, { characters: [...choices(), ...mates.map((b) => b.char)], friendlyFire: !plain && settings.friendlyFire, ...(plain ? {} : { mode: settings.mode, rounds: settings.rounds, difficulty: settings.difficulty, fields: settings.fields, theme: THEME ?? settings.theme }) });
     sim.endless = plain;
     if (stress) {
       sim.god = true;
@@ -1195,8 +1195,10 @@ async function boot(): Promise<void> {
     return DIFFICULTIES[Math.max(0, Math.min(DIFFICULTIES.length - 1, n))]!;
   }
   /** What can be chosen for a run or a match, below what kind it is */
-  const options = (): Entry[] => (settings.mode === 'arena' ? [modeOption()] : [chooseDifficulty(), chooseField(), modeOption()]);
-  const chooseField = (): Entry => setting(`${t.setup.field}: ${t.setup.fields[settings.fields]}`, () => changeSettings({ ...settings, fields: next(FIELD_CHOICES, settings.fields, 1) }));
+  const options = (): Entry[] => (settings.mode === 'arena' ? [modeOption()] : [chooseDifficulty(), chooseMap(), chooseField(), modeOption()]);
+  /** These two share a row, see .half */
+  const chooseMap = (): Entry => setting(`<span class="half">${t.setup.map}: <span>${t.setup.maps[settings.theme]}</span></span>`, () => changeSettings({ ...settings, theme: next(THEME_CHOICES, settings.theme, 1) }));
+  const chooseField = (): Entry => setting(`<span class="half">${t.setup.newMap}: <span>${t.setup.newMaps[settings.fields]}</span></span>`, () => changeSettings({ ...settings, fields: next(FIELD_CHOICES, settings.fields, 1) }));
   const friendlyFire = (): Entry => setting(`${t.setup.friendlyFire}: ${onOff(settings.friendlyFire)}`, () => changeSettings({ ...settings, friendlyFire: !settings.friendlyFire }));
 
   // ── Bots on the overview of the players ──────────────────────────
@@ -1846,7 +1848,7 @@ async function boot(): Promise<void> {
     if (chosen.mode === 'arena' && fighters() < 2) return t.arena.needTwo;
     if (beginning() === 'anyway') return waitsFor();
     if (host) return chosen.mode === 'arena' ? t.arena.about : '';
-    return chosen.mode === 'arena' ? t.arena.summary(chosen.rounds) : t.setup.summary(t.difficulty.names[chosen.difficulty], t.setup.fields[chosen.fields], onOff(chosen.friendlyFire));
+    return chosen.mode === 'arena' ? t.arena.summary(chosen.rounds) : t.setup.summary(t.difficulty.names[chosen.difficulty], t.setup.maps[chosen.theme], t.setup.newMaps[chosen.fields], onOff(chosen.friendlyFire));
   }
 
   function askText(): string {

@@ -23,7 +23,7 @@ export const fire: LevelTexts = {
       or: { name: 'Wunderkerze', line: 'Sie bleibt an ihnen kleben und sprüht weiter.', what: 'Die Leuchtkugel klebt an dem, der ihrem Einschlag am nächsten ist, und verletzt ihn in gut einer Sekunde noch fünfmal, wohin er auch geht.', sounds: { form6: 'die Leuchtkugel sprüht' } } },
     { name: 'Rampenlicht', line: 'Wer in ihrem Licht steht, leidet mehr.', lineArena: 'Die Leuchtkugel brennt heißer.', what: 'Sie erhellt den Boden. Wer im Licht steht, nimmt mehr Schaden von allem, auch von deinen Freunden. Höchstens zwei Lichter zugleich.', arena: 'Das Licht bewirkt dort nichts, also brennt sie etwas heißer.', sounds: { form2: 'das Licht geht an' },
       or: { name: 'Silvester', line: 'Du schießt und lädst viel schneller.', what: 'Eine Leuchtkugel nach der anderen: weniger Zeit zwischen zwei Schüssen, und jede neue ist schneller geladen.' } },
-    { name: 'Feuerbefehl', line: 'Jede dritte Leuchtkugel ruft fünf Granaten.', what: 'Jede dritte Leuchtkugel ist ein Signal: Kurz darauf schlagen ringsum fünf Granaten von außerhalb des Feldes ein.', sounds: { form3: 'der Funkspruch', form4: 'eine Granate fällt', form5: 'Einschlag' } },
+    { name: 'Feuerbefehl', line: 'Jede dritte Leuchtkugel ruft fünf Granaten.', what: 'Jede dritte Leuchtkugel ist ein Signal: Kurz darauf schlagen ringsum fünf Granaten von außerhalb der Map ein.', sounds: { form3: 'der Funkspruch', form4: 'eine Granate fällt', form5: 'Einschlag' } },
   ],
   sprayer: [
     {},

@@ -22,7 +22,9 @@ A tile says nothing about looks: `Prop.kind` does, and `Prop.low`.
 
 ## Which theme
 
-With `theme: 'mixed'` (every usual run) `themeAt()` draws the themes from the seed of the run: every theme once before one comes again, never the same twice in a row. How long it stays in one is in `STAY`: the five waves up to a boss with a new field after every boss, two or three waves with a new one after every wave. So it is the same for everybody and after loading. With the same field for the whole run it is the theme of the first wave. The arena is always in the yard, its fair places are looked for there. `?theme=graveyard` plays a whole run in one theme.
+A player reads "map" everywhere, here and in the code it is a field. On the page before a run stands "Map": random (`theme: 'mixed'`, the usual one) or one of the themes, and next to it "New map", see "After a wave". Both are `MatchSettings`: the device remembers them, online they are settings of the room, and a run keeps its own in `sim.theme` and `sim.fields`. With a certain theme every new field is another one of the same.
+
+With `theme: 'mixed'` `themeAt()` draws the themes from the seed of the run: every theme once before one comes again, never the same twice in a row. How long it stays in one is in `STAY`: the five waves up to a boss with a new field after every boss, two or three waves with a new one after every wave. So it is the same for everybody and after loading. With the same field for the whole run it is the theme of the first wave. The arena is always in the yard, its fair places are looked for there. `?theme=graveyard` does the same as choosing it, for a game at one screen, and nothing remembers it.
 
 When the next wave is on another field (`sim.movesAfter()`), the shop says where, and shows a plan of it where there is room and little is announced (`src/fieldplan.ts`). On the same field it says neither.
 
@@ -54,11 +56,11 @@ When and from where one comes is worked out from the seed and `Sim.rail`, the se
 
 ## After a wave
 
-What is chosen on the page before a run is `fields`:
+"New map" on the page before a run is `fields`:
 
-- `'boss'`, "new after every boss", is the usual one: one theme and one seed for wave 1 to 5, the next ones for 6 to 10, and so on without an end.
-- `'new'`, "new after every wave".
-- `'same'`, "stays the same".
+- `'boss'`, "after every boss", is the usual one: one theme and one seed for wave 1 to 5, the next ones for 6 to 10, and so on without an end.
+- `'new'`, "after every wave".
+- `'same'`, "never".
 
 A run keeps what it began with, also when it is saved or computed somewhere else. What a device remembers of its last choice is read by `fromDevice()` in `src/setup.ts`.
 
@@ -80,7 +82,7 @@ The next field is painted while the shop is open, about 3 ms in every picture, a
 ## How to add a theme
 
 1. `src/sim/fields/<theme>.ts`: a `Theme` with `build(site)`. `site.hasRoom()` and `site.put()` keep the rules above, `site.lamps` are the lights. `low: true` for what one shoots over. One line in `THEMES` in `index.ts`, **at the end**: its place is what is sent. Runs that are saved go on with the new list, so their next theme may be another one.
-2. `src/render/fields/<theme>.ts`: `Paints` with `ground`, `props` and the colours of the `plan` in the shop, one line in `LOOKS`, and one in `t.shop.where` of every language. What one walks over has no ink around it. Say `yield` after every millisecond or so of painting. What all of them need is in `tools.ts`: `standing()` paints each obstacle by its kind, `shade()` its shadow, `edge()` what is around the field.
+2. `src/render/fields/<theme>.ts`: `Paints` with `ground`, `props` and the colours of the `plan` in the shop, one line in `LOOKS`, and one in `t.shop.where` and `t.setup.maps` of every language. What one walks over has no ink around it. Say `yield` after every millisecond or so of painting. What all of them need is in `tools.ts`: `standing()` paints each obstacle by its kind, `shade()` its shadow, `edge()` what is around the field.
 3. `npm run field -- 'theme=<theme>&seed=2&near' 'theme=<theme>&seed=2'` makes pictures of it with four people and a hundred zombies, one as in the game and one of the whole field. People, zombies and coins have to stand out on it. With `--contrast` it measures how far coins, bullets, zombies and people are from the floor in the light: coins 43 in the yard, 37 in the graveyard, 36 in the supermarket, 42 in the forest, 44 in the underground, and below 35 one looks for them. Zombies are between 45 and 50, people between 48 and 59.
 4. `tests/unit/fields.test.ts` tests it by itself, `-u` adds its digest. A game for the picture check goes into `tests/plays/`.
 5. Balance, each against the yard of `main` and within about two waves: one player with `npm run measure -- --runs 800 --skills hard --theme <theme> --compare`, and teams with `npm run measure -- --runs 200 --team 4 --difficulty hard --skills normal --theme <theme> --compare`. Runs are stopped after wave 40, and good bots in a team nearly all get there, which hides a difference: the report says how many were stopped (`stopped after 40`), and that number belongs next to every result.

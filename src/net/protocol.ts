@@ -18,7 +18,7 @@ import { SOURCE, SOURCES, roundTally } from '../sim/tally';
 import { UNIT_KINDS, ZONE_KINDS, type Unit, type Zone } from '../sim/units';
 import type { HitKind } from '../sim/dealt';
 import type { Coin } from '../sim/coins';
-import { FIELD_CHOICES, THEME_IDS, type Field, type FieldChoice } from '../sim/fields';
+import { FIELD_CHOICES, THEME_CHOICES, THEME_IDS, type Field, type FieldChoice } from '../sim/fields';
 import { BTN_ALL, MODES, type BlockKind, type GameEvent, type GameSetup, type Mode, type Phase, type Player, type PlayerInput, type Sim } from '../sim/sim';
 
 /** In the shop the server sends a snapshot every n simulation ticks: 60 / 3 = 20 per second. In a fight it is up to every one of them, see Pace. */
@@ -28,11 +28,11 @@ export { MAX_PLAYERS };
 /** A computer player as people have set it up */
 export interface BotChoice { char: CharacterId; skill: BotSkill }
 /** What can be chosen before a game, on one screen and in the online lobby */
-export interface MatchSettings extends Pick<GameSetup, 'friendlyFire' | 'mode' | 'rounds' | 'difficulty' | 'fields'> {
+export interface MatchSettings extends Pick<GameSetup, 'friendlyFire' | 'mode' | 'rounds' | 'difficulty' | 'fields' | 'theme'> {
   /** In the order of their seats, after the people. Whoever finds no seat waits until people leave: the last ones first. */
   bots: BotChoice[];
 }
-export const DEFAULT_SETTINGS: MatchSettings = { mode: 'waves', rounds: ARENA.usual, difficulty: 'medium', friendlyFire: false, fields: 'boss', bots: [] };
+export const DEFAULT_SETTINGS: MatchSettings = { mode: 'waves', rounds: ARENA.usual, difficulty: 'medium', friendlyFire: false, fields: 'boss', theme: 'mixed', bots: [] };
 
 const record = (v: unknown) => (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
 function readBot(v: unknown): BotChoice {
@@ -41,11 +41,11 @@ function readBot(v: unknown): BotChoice {
 }
 /** Settings from outside, a client or the browser storage: whatever is not valid gets its default. */
 export function readSettings(v: unknown): MatchSettings {
-  const { mode, rounds, friendlyFire, difficulty, fields, bots, skill } = record(v);
+  const { mode, rounds, friendlyFire, difficulty, fields, theme, bots, skill } = record(v);
   // Older versions only stored how many bots there are, with one skill for all of them
   const count = typeof bots === 'number' && bots < MAX_PLAYERS ? bots : 0;
   const all: unknown[] = Array.isArray(bots) ? bots.slice(0, MAX_PLAYERS - 1) : Array.from({ length: count }, () => ({ skill }));
-  return { mode: MODES.find((m) => m === mode) ?? 'waves', rounds: ARENA.rounds.find((n) => n === rounds) ?? ARENA.usual, difficulty: DIFFICULTIES.find((d) => d === difficulty) ?? 'medium', friendlyFire: friendlyFire === true, fields: FIELD_CHOICES.find((f) => f === fields) ?? DEFAULT_SETTINGS.fields, bots: all.map(readBot) };
+  return { mode: MODES.find((m) => m === mode) ?? 'waves', rounds: ARENA.rounds.find((n) => n === rounds) ?? ARENA.usual, difficulty: DIFFICULTIES.find((d) => d === difficulty) ?? 'medium', friendlyFire: friendlyFire === true, fields: FIELD_CHOICES.find((f) => f === fields) ?? DEFAULT_SETTINGS.fields, theme: THEME_CHOICES.find((c) => c === theme) ?? DEFAULT_SETTINGS.theme, bots: all.map(readBot) };
 }
 
 export const NAME_LENGTH = 12;

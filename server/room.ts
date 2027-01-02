@@ -534,8 +534,8 @@ export class Room {
     this.seed = this.makeSeed();
     this.match = makeUuid();
     this.run = (this.run + 1) & 255;
-    const { mode, rounds, difficulty, friendlyFire, fields } = this.settings, bots = this.settings.bots.slice(0, MAX_PLAYERS - next);
-    this.sim = new Sim(this.seed, next + bots.length, { characters: [...chars, ...bots.map((b) => b.char)], mode, rounds, difficulty, friendlyFire, fields, theme: 'mixed' });
+    const { mode, rounds, difficulty, friendlyFire, fields, theme } = this.settings, bots = this.settings.bots.slice(0, MAX_PLAYERS - next);
+    this.sim = new Sim(this.seed, next + bots.length, { characters: [...chars, ...bots.map((b) => b.char)], mode, rounds, difficulty, friendlyFire, fields, theme });
     bots.forEach((b, i) => { this.sim!.players[next + i]!.cpu = b.skill; });
     this.bots = new Bots(this.seed);
     this.shopTicks = 0;
