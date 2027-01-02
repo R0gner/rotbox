@@ -7,6 +7,7 @@ import { addZone, type Unit } from '../units';
 import { mark, marked, shoot, show, splash } from './toolbox';
 import type { AbilityLevels, Strike } from './types';
 import { unitLevel } from '.';
+import { hypot } from '../hypot';
 
 /** Kinds of the form events */
 export const VANISHED = { smoke: 1, step: 2, slash: 3, borrow: 4, night: 5 } as const;
@@ -27,7 +28,7 @@ const borrowed = (p: Player): number => p.stock[0] >> 2;
 
 /** At night every blade of this player hits whoever stands there as from behind */
 export const atNight = (sim: Sim, p: Player, x: number, y: number): boolean =>
-  sim.zones.some((z) => z.kind === 'night' && !foes(sim.players[z.owner]!, p) && Math.hypot(z.x - x, z.y - y) < z.r);
+  sim.zones.some((z) => z.kind === 'night' && !foes(sim.players[z.owner]!, p) && hypot(z.x - x, z.y - y) < z.r);
 
 function smoke(sim: Sim, p: Player, tier: number): void {
   p.stock[0] = 0;
@@ -62,7 +63,7 @@ function pounce(s: Strike, dmg: number): void {
 /** Everybody this clone could strike */
 function victim(sim: Sim, u: Unit, range: number): { x: number; y: number } | null {
   let best = range, found: { x: number; y: number } | null = null;
-  const look = (x: number, y: number) => { const d = Math.hypot(x - u.x, y - u.y); if (d < best && !sim.map.walled(u.x, u.y, x, y)) { best = d; found = { x, y }; } };
+  const look = (x: number, y: number) => { const d = hypot(x - u.x, y - u.y); if (d < best && !sim.map.walled(u.x, u.y, x, y)) { best = d; found = { x, y }; } };
   sim.forNear(u.x, u.y, range, (z) => look(sim.zx[z]!, sim.zy[z]!));
   for (const o of sim.players) if (visible(o) && foes(o, sim.players[u.owner]!)) look(o.x, o.y);
   return found;

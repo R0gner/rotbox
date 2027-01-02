@@ -15,6 +15,7 @@ import { reaching, standing } from '../crates';
 import { COLS, TILE, WORLD_H, WORLD_W } from '../map';
 import { PLAYER_RADIUS, TICK, angleDiff, visible, type Sim } from '../sim';
 import { hurtUnit } from '../units';
+import { hypot } from '../hypot';
 
 /** lay: there is an egg. hatch: a brood comes out of it. breath: a scream is about to come. crack: an egg is more broken than before. rage: the last egg is gone. crouch: she is about to jump. land: she comes down. */
 export const BROOD_DEEDS = ['lay', 'hatch', 'breath', 'scream', 'crack', 'rage', 'crouch', 'land'] as const;
@@ -60,12 +61,12 @@ function nest(sim: Sim, eggs: readonly Way[]): Way | null {
   const { away, within, apart } = BROOD.egg, { map, rng } = sim, near = sim.players.filter((p) => p.alive), taken = standing(sim);
   for (let n = 0; n < 40; n++) {
     map.collide(rng.range(90, WORLD_W - 90), rng.range(90, WORLD_H - 90), ZOMBIES[Z_EGG]!.radius);
-    const at = { x: map.ox, y: map.oy }, d = Math.min(...near.map((p) => Math.hypot(p.x - at.x, p.y - at.y)));
+    const at = { x: map.ox, y: map.oy }, d = Math.min(...near.map((p) => hypot(p.x - at.x, p.y - at.y)));
     if (d < away || d > within || map.isSolid(at.x, at.y) || map.isBlocked(at.x, at.y)) continue;
-    if (taken.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < TILE * 1.5)) continue;
+    if (taken.some((o) => hypot(o.x - at.x, o.y - at.y) < TILE * 1.5)) continue;
     // Where nobody gets to it is no use
     if (map.dist[Math.floor(at.y / TILE) * COLS + Math.floor(at.x / TILE)]! < 0) continue;
-    if (eggs.every((o) => Math.hypot(o.x - at.x, o.y - at.y) >= apart)) return at;
+    if (eggs.every((o) => hypot(o.x - at.x, o.y - at.y) >= apart)) return at;
   }
   return null;
 }
@@ -163,7 +164,7 @@ function crouch(sim: Sim, i: number, foe: Way): boolean {
   const at = { x: map.ox, y: map.oy };
   if (map.isSolid(at.x, at.y) || map.isBlocked(at.x, at.y)) return false;
   sim.zrot[i] = Math.atan2(at.y - y, at.x - x);
-  sim.znext[i] = Math.hypot(at.x - x, at.y - y);
+  sim.znext[i] = hypot(at.x - x, at.y - y);
   begin(sim, i, MOODS.crouch, BROOD.pounce.windup);
   sim.events.push({ t: 'brood', what: 'crouch', x, y });
   return true;
@@ -175,13 +176,13 @@ function land(sim: Sim, i: number, damage: number): void {
   begin(sim, i, MOODS.rest, sim.zdives[i] ? TRICKS.brood.rest : rest);
   sim.znext[i] = 0;
   sim.events.push({ t: 'brood', what: 'land', x, y });
-  for (const p of sim.players) if (reaching(p) && Math.hypot(p.x - x, p.y - y) < radius + PLAYER_RADIUS) sim.hurtPlayer(p, share * damage, x, y, -1, { push, most: MOST_BLOW.boss });
-  for (const u of sim.units) if (u.hp > 0 && Math.hypot(u.x - x, u.y - y) < radius) hurtUnit(sim, u, u.max * units);
+  for (const p of sim.players) if (reaching(p) && hypot(p.x - x, p.y - y) < radius + PLAYER_RADIUS) sim.hurtPlayer(p, share * damage, x, y, -1, { push, most: MOST_BLOW.boss });
+  for (const u of sim.units) if (u.hp > 0 && hypot(u.x - x, u.y - y) < radius) hurtUnit(sim, u, u.max * units);
 }
 
 function scream(sim: Sim, x: number, y: number, damage: number): void {
   sim.events.push({ t: 'brood', what: 'scream', x, y });
-  for (const p of sim.players) if (p.alive && Math.hypot(p.x - x, p.y - y) < BROOD.scream.radius + PLAYER_RADIUS) sim.hurtPlayer(p, damage, x, y, -1, { push: BROOD.scream.push, most: MOST_BLOW.boss });
+  for (const p of sim.players) if (p.alive && hypot(p.x - x, p.y - y) < BROOD.scream.radius + PLAYER_RADIUS) sim.hurtPlayer(p, damage, x, y, -1, { push: BROOD.scream.push, most: MOST_BLOW.boss });
 }
 
 /**
@@ -205,7 +206,7 @@ export function tend(sim: Sim, i: number, foe: Way, ahead: Way, pace: number, da
     scream(sim, x, y, BROOD.scream.damage * damage);
     return still;
   }
-  const eggs = clutch(sim), d = Math.hypot(foe.x - x, foe.y - y);
+  const eggs = clutch(sim), d = hypot(foe.x - x, foe.y - y);
   // Close by nobody knows which of the two it is going to be
   if (mad && !(d < near && sim.zcd[i]! <= 0 && sim.rng.next() < BROOD.mad.screams)) {
     if (d < BROOD.pounce.reach && sim.zcd[i]! <= 0 && crouch(sim, i, foe)) return still;
@@ -233,10 +234,10 @@ const STEP = 90;
 /** The way that keeps the distance without leading into a corner, or none at all */
 function stroll(sim: Sim, i: number, foe: Way, ahead: Way): Way & { pace: number } {
   const x = sim.zx[i]!, y = sim.zy[i]!, { map } = sim, calm = 1 - BROOD.furious * sim.fury, near = BROOD.near * calm, far = BROOD.far * calm;
-  if (Math.hypot(foe.x - x, foe.y - y) > far) return { ...ahead, pace: 1 };
+  if (hypot(foe.x - x, foe.y - y) > far) return { ...ahead, pace: 1 };
   const foes = sim.players.filter(visible), facing = sim.zrot[i]!;
   const worth = (px: number, py: number): number => {
-    const d = Math.min(Math.hypot(foe.x - px, foe.y - py), ...foes.map((p) => Math.hypot(p.x - px, p.y - py)));
+    const d = Math.min(hypot(foe.x - px, foe.y - py), ...foes.map((p) => hypot(p.x - px, p.y - py)));
     return -Math.max(0, near - d) / 100 - Math.max(0, d - far) / 100 - (Math.max(0, BROOD.edge - border(px, py)) / 100) * 1.3;
   };
   // Staying is a little better than a way that changes nothing

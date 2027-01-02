@@ -8,13 +8,14 @@ import { rulesOf } from '../levels';
 import { SOURCE } from '../tally';
 import { addZone, type Zone } from '../units';
 import type { Kit } from './types';
+import { hypot } from '../hypot';
 
 /** Those of the same team who are down and can be brought back */
 export const fallen = (sim: Sim, p: Player): Player[] => sim.players.filter((o) => !o.alive && !o.gone && o.team === p.team);
 
 /** The closest of them within reach */
 export function patient(sim: Sim, p: Player): Player | null {
-  const away = (o: Player) => Math.hypot(o.x - p.x, o.y - p.y);
+  const away = (o: Player) => hypot(o.x - p.x, o.y - p.y);
   return fallen(sim, p).filter((o) => away(o) <= REVIVE.reach).sort((a, b) => away(a) - away(b))[0] ?? null;
 }
 
@@ -40,7 +41,7 @@ function revive(sim: Sim, p: Player, o: Player, tier: number): void {
 /** The first friend in need who stands on this pack */
 export function needy(sim: Sim, z: Zone): Player | undefined {
   const { team } = sim.players[z.owner]!;
-  return sim.players.find((q) => q.alive && q.team === team && q.hp < q.stats.maxHp * PACK.full && Math.hypot(q.x - z.x, q.y - z.y) <= z.r + PLAYER_RADIUS);
+  return sim.players.find((q) => q.alive && q.team === team && q.hp < q.stats.maxHp * PACK.full && hypot(q.x - z.x, q.y - z.y) <= z.r + PLAYER_RADIUS);
 }
 /** What is in a pack goes to somebody. share: a part of it, which happens without a sign */
 export function treat(sim: Sim, z: Zone, o: Player, share = 1): void {
@@ -70,7 +71,7 @@ function lightning(sim: Sim, p: Player, reach: number, most: number): [Conductor
   const next = (from: Conductor, range: number, front = false): Conductor | null => {
     let best = range, found: Conductor | null = null;
     for (const c of left) {
-      const d = Math.hypot(c.x - from.x, c.y - from.y) - c.r;
+      const d = hypot(c.x - from.x, c.y - from.y) - c.r;
       if (d >= best || (front && Math.abs(angleDiff(Math.atan2(c.y - from.y, c.x - from.x), p.face)) > DEFIB.angle)) continue;
       if (!sim.map.lineOfSight(from.x, from.y, c.x, c.y) || sim.map.walled(from.x, from.y, c.x, c.y)) continue;
       best = d;
@@ -115,7 +116,7 @@ export const medic: Kit = {
       rush(sim, p, tier);
       if (sim.replica) return;
       for (const o of sim.players)
-        if (o !== p && o.alive && o.team === p.team && Math.hypot(o.x - p.x, o.y - p.y) <= rushRadius(tier) && rush(sim, o, tier)) sim.events.push({ t: 'surge', player: o.id, by: p.id });
+        if (o !== p && o.alive && o.team === p.team && hypot(o.x - p.x, o.y - p.y) <= rushRadius(tier) && rush(sim, o, tier)) sim.events.push({ t: 'surge', player: o.id, by: p.id });
     },
     medpack(sim, p, _tier, power) {
       if (sim.replica) return;
@@ -164,7 +165,7 @@ export const medic: Kit = {
   step(sim, p) {
     if (sim.replica) return;
     for (const o of sim.players) {
-      if (o === p || !o.alive || o.team !== p.team || Math.hypot(o.x - p.x, o.y - p.y) > BEDSIDE.range) continue;
+      if (o === p || !o.alive || o.team !== p.team || hypot(o.x - p.x, o.y - p.y) > BEDSIDE.range) continue;
       const hp = o.hp;
       o.hp = Math.min(o.stats.maxHp, hp + BEDSIDE.heal * TICK);
       o.round.regen += o.hp - hp;

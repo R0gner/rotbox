@@ -11,6 +11,7 @@ import { show } from './levels/toolbox';
 import { TILE } from './map';
 import { PLAYER_RADIUS, TICK, moving, type Player, type PlayerInput, type Sim } from './sim';
 import { pushOut, type Unit } from './units';
+import { hypot } from './hypot';
 
 export interface Leap { speed: number; distance: number; extra: number; least: number }
 
@@ -27,7 +28,7 @@ export function glide(sim: Sim, x: number, y: number, a: number, speed: number, 
 /** One can stand there, and no building site is waiting for the place to be left */
 function firm(sim: Sim, x: number, y: number): boolean {
   const pad = TILE / 2 + PLAYER_RADIUS - 1;
-  if ([...sim.barrels, ...sim.crates, ...posts(sim)].some((b) => Math.hypot(b.x - x, b.y - y) < PLAYER_RADIUS * 2)) return false;
+  if ([...sim.barrels, ...sim.crates, ...posts(sim)].some((b) => hypot(b.x - x, b.y - y) < PLAYER_RADIUS * 2)) return false;
   if (sim.units.some((u) => unit(u.kind).becomes && Math.abs(u.x - x) < pad && Math.abs(u.y - y) < pad)) return false;
   sim.map.collide(x, y, PLAYER_RADIUS - 0.1);
   if (sim.map.ox !== x || sim.map.oy !== y) return false;
@@ -43,11 +44,11 @@ export function planLeap(sim: Sim, p: Player, a: number, { speed, distance, extr
   while (way.length < most) {
     const next = glide(sim, at.x, at.y, a, speed, others);
     // Straight against something: there it ends
-    if (Math.hypot(next.x - at.x, next.y - at.y) < step * 0.3) break;
+    if (hypot(next.x - at.x, next.y - at.y) < step * 0.3) break;
     way.push(next);
     at = next;
   }
-  const good = (n: number) => { const to = way[n - 1]; return !!to && Math.hypot(to.x - p.x, to.y - p.y) >= least && firm(sim, to.x, to.y); };
+  const good = (n: number) => { const to = way[n - 1]; return !!to && hypot(to.x - p.x, to.y - p.y) >= least && firm(sim, to.x, to.y); };
   const last = Math.min(usual, way.length);
   // A little further is better than coming down in front of the wall
   for (let n = last; n <= way.length; n++) if (good(n)) return { ticks: n, ...way[n - 1]! };
@@ -56,7 +57,7 @@ export function planLeap(sim: Sim, p: Player, a: number, { speed, distance, extr
 }
 
 const PLATE: UnitKind = 'springplate';
-const underfoot = (sim: Sim, p: Player): Unit | undefined => sim.units.find((u) => u.kind === PLATE && Math.hypot(u.x - p.x, u.y - p.y) < SPRING.step);
+const underfoot = (sim: Sim, p: Player): Unit | undefined => sim.units.find((u) => u.kind === PLATE && hypot(u.x - p.x, u.y - p.y) < SPRING.step);
 
 /**
  * This place has to be left before a plate throws the player. A place and not a plate, because the plate somebody has just put
@@ -66,7 +67,7 @@ export function holdStill(p: Player, x: number, y: number): void { p.spotX = x; 
 
 /** A plate throws whoever walks onto it: friends where they walk, opponents not as far, and where its owner was aiming */
 function board(sim: Sim, p: Player, walk: number): boolean {
-  if ((p.spotX || p.spotY) && Math.hypot(p.x - p.spotX, p.y - p.spotY) > SPRING.left) holdStill(p, 0, 0);
+  if ((p.spotX || p.spotY) && hypot(p.x - p.spotX, p.y - p.spotY) > SPRING.left) holdStill(p, 0, 0);
   if (p.fly < 0 || p.spotX || p.spotY || !p.moving || moving(p) || ghost(p) || p.form > 0 || p.sling > 0 || p.storm > 0 || p.mend > 0) return false;
   const u = underfoot(sim, p), by = u && sim.players[u.owner];
   if (!u || !by) return false;

@@ -11,6 +11,7 @@ import { ownArms, reaching } from './crates';
 import { COLS, ROWS, TILE } from './map';
 import { isOdd } from './omens';
 import { PLAYER_RADIUS, TICK, type Player, type Sim } from './sim';
+import { hypot } from './hypot';
 
 export interface Trophy { x: number; y: number }
 
@@ -26,7 +27,7 @@ function freeSpot(sim: Sim, x: number, y: number): Trophy {
   if (!map.isSolid(at.x, at.y) && !map.isBlocked(at.x, at.y)) return at;
   let best = at, near = Infinity;
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const tx = (c + 0.5) * TILE, ty = (r + 0.5) * TILE, d = Math.hypot(tx - at.x, ty - at.y);
+    const tx = (c + 0.5) * TILE, ty = (r + 0.5) * TILE, d = hypot(tx - at.x, ty - at.y);
     if (d < near && !map.isSolid(tx, ty) && !map.isBlocked(tx, ty)) { near = d; best = { x: tx, y: ty }; }
   }
   return best;
@@ -66,7 +67,7 @@ function award(sim: Sim, { x, y }: Trophy): void {
 export function stepTrophies(sim: Sim): void {
   if (!sim.trophies.length) return;
   sim.trophies = sim.trophies.filter((o) => {
-    if (!sim.players.some((p) => reaching(p) && Math.hypot(p.x - o.x, p.y - o.y) <= SPOILS.reach + PLAYER_RADIUS)) return true;
+    if (!sim.players.some((p) => reaching(p) && hypot(p.x - o.x, p.y - o.y) <= SPOILS.reach + PLAYER_RADIUS)) return true;
     award(sim, o);
     return false;
   });

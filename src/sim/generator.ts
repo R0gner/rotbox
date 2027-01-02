@@ -10,6 +10,7 @@ import { barrelCount } from './barrels';
 import { reaching } from './crates';
 import { COLS, ROWS, TILE } from './map';
 import { SOURCE } from './tally';
+import { hypot } from './hypot';
 
 export const GENERATOR_STATES = ['idle', 'on', 'out'] as const;
 /** What the event is about: somebody comes near one for the first time, starting it was interrupted, it runs, it is burnt out */
@@ -41,7 +42,7 @@ export function planGenerator(sim: Sim): void {
   if (!at) return;
   sim.generator = { x: at.x - GENERATOR.apart / 2, y: at.y, state: 'idle', t: 0, by: -1, face: Math.PI / 2, cd: 0 };
   // Barrels of the wave before may still be there: those next to it have to go, and as many as it takes the place of
-  const away = (b: Point) => Math.hypot(b.x - at.x, b.y - at.y);
+  const away = (b: Point) => hypot(b.x - at.x, b.y - at.y);
   sim.barrels = sim.barrels.filter((b) => b.keg || away(b) > GENERATOR.room);
   const old = sim.barrels.filter((b) => !b.keg).sort((a, b) => away(a) - away(b)), tooMany = sim.barrels.length - barrelsBeside(sim);
   const gone = new Set(old.slice(0, Math.max(0, tooMany)));
@@ -61,9 +62,9 @@ function openPlace(sim: Sim): Point | null {
   for (let r = GENERATOR.edge; r < ROWS - GENERATOR.edge; r++) for (let c = GENERATOR.edge; c < COLS - GENERATOR.edge; c++) {
     if (!open(c, r, 2)) continue;
     const at = { x: (c + 0.5) * TILE, y: (r + 0.5) * TILE };
-    if (!inTheWay.some((o) => Math.hypot(o.x - at.x, o.y - at.y) < GENERATOR.room)) wide[open(c, r, 3) ? 0 : 1]!.push(at);
+    if (!inTheWay.some((o) => hypot(o.x - at.x, o.y - at.y) < GENERATOR.room)) wide[open(c, r, 3) ? 0 : 1]!.push(at);
   }
-  const far = (at: Point) => sim.players.every((p) => !p.alive || Math.hypot(p.x - at.x, p.y - at.y) >= GENERATOR.away);
+  const far = (at: Point) => sim.players.every((p) => !p.alive || hypot(p.x - at.x, p.y - at.y) >= GENERATOR.away);
   const places = wide.map((all) => all.filter(far)).find((all) => all.length);
   return places ? sim.rng.pick(places) : null;
 }
@@ -83,7 +84,7 @@ const tell = (sim: Sim, { x, y }: Point, how: (typeof GENERATOR_NEWS)[number]) =
 
 /** Everybody next to it counts once. Whoever has begun it goes on, and if they leave, somebody else can. */
 function warmUp(sim: Sim, g: Generator): void {
-  const away = (p: Player) => Math.hypot(p.x - g.x, p.y - g.y);
+  const away = (p: Player) => hypot(p.x - g.x, p.y - g.y);
   if (!sim.told && sim.players.some((p) => p.alive && !p.team && away(p) < GENERATOR.hint)) { sim.told = true; tell(sim, g, 'near'); }
   const beside = sim.players.filter((p) => reaching(p) && away(p) <= GENERATOR.reach), who = beside.find((p) => p.id === g.by) ?? beside[0];
   if (!who) {
@@ -118,7 +119,7 @@ function fire(sim: Sim, g: Generator): void {
   // Not with forNear(): the dead of this tick are gone already, and its grid does not know that
   for (let i = 0; i < sim.zn; i++) {
     if (sim.zhp[i]! <= 0 || sim.zrise[i]! > 0) continue;
-    const d = Math.hypot(sim.zx[i]! - x, sim.zy[i]! - y) - ZOMBIES[sim.ztype[i]!]!.radius;
+    const d = hypot(sim.zx[i]! - x, sim.zy[i]! - y) - ZOMBIES[sim.ztype[i]!]!.radius;
     if (d < best && sim.map.lineOfSight(x, y, sim.zx[i]!, sim.zy[i]!)) { best = d; prey = i; }
   }
   if (prey < 0) return;

@@ -14,6 +14,7 @@ import { reaching } from '../crates';
 import { PLAYER_RADIUS, TICK, angleDiff, visible, type Player, type Sim } from '../sim';
 import { hurtUnit } from '../units';
 import { unstoppable } from './brood';
+import { hypot } from '../hypot';
 
 /** What it does. 2 is taken: for the others that is a charge. */
 export const DIGS = { walk: 0, blow: 1, dig: 3, under: 4, crack: 5, stuck: 6, burst: 7, toss: 8 } as const;
@@ -28,7 +29,7 @@ export interface Trail { a: number; w: number }
 /** px per second. Nobody is taken for quicker than somebody who runs, otherwise a roll would lead it anywhere. */
 function velocity(foe: Way): { a: number; v: number } {
   const { px = foe.x, py = foe.y } = foe as Partial<Way & { px: number; py: number }>, x = (foe.x - px) / TICK, y = (foe.y - py) / TICK;
-  return { a: Math.atan2(y, x), v: Math.min(GRAVE.runs, Math.hypot(x, y)) };
+  return { a: Math.atan2(y, x), v: Math.min(GRAVE.runs, hypot(x, y)) };
 }
 /** Where somebody is going to be who keeps walking the same way, also when that is a bend. w: how much they turn. */
 export function ahead(foe: Way, seconds: number, w = 0): Way {
@@ -100,11 +101,11 @@ export function stalk(sim: Sim, i: number, foe: Way, d: number, pace: number, da
 /** A shovelful for somebody who is out of reach: where they are going to be, and where they are now, so that neither walking on nor stopping helps */
 function toss(sim: Sim, i: number, damage: number): boolean {
   const { from, to, seconds, windup, radius, damage: share } = GRAVE.toss, x = sim.zx[i]!, y = sim.zy[i]!, { map } = sim;
-  const all = sim.players.filter((p) => { const d = Math.hypot(p.x - x, p.y - y); return visible(p) && d > from && d < to; });
+  const all = sim.players.filter((p) => { const d = hypot(p.x - x, p.y - y); return visible(p) && d > from && d < to; });
   if (!all.length) return false;
   const foe = all[Math.floor(sim.rng.next() * all.length)]!, there = ahead(foe, seconds, turning(sim, foe));
   map.collide(there.x, there.y, 10);
-  const first = { x: map.ox, y: map.oy }, places = Math.hypot(first.x - foe.x, first.y - foe.y) > radius ? [first, { x: foe.x, y: foe.y }] : [first];
+  const first = { x: map.ox, y: map.oy }, places = hypot(first.x - foe.x, first.y - foe.y) > radius ? [first, { x: foe.x, y: foe.y }] : [first];
   sim.zrot[i] = Math.atan2(first.y - y, first.x - x);
   for (const at of places) sim.clods.push({ ...at, fx: x, fy: y, t: seconds, damage: share * damage });
   begin(sim, i, DIGS.toss, windup);
@@ -121,8 +122,8 @@ export function stepClods(sim: Sim): void {
     c.t -= TICK;
     if (c.t > 0) continue;
     sim.events.push({ t: 'grave', what: 'thud', x: c.x, y: c.y, a: 0 });
-    for (const p of sim.players) if (reaching(p) && Math.hypot(p.x - c.x, p.y - c.y) < radius + PLAYER_RADIUS) sim.hurtPlayer(p, c.damage, c.x, c.y, -1, { push, most: MOST_BLOW.boss });
-    for (const u of sim.units) if (u.hp > 0 && Math.hypot(u.x - c.x, u.y - c.y) < radius) hurtUnit(sim, u, u.max * units);
+    for (const p of sim.players) if (reaching(p) && hypot(p.x - c.x, p.y - c.y) < radius + PLAYER_RADIUS) sim.hurtPlayer(p, c.damage, c.x, c.y, -1, { push, most: MOST_BLOW.boss });
+    for (const u of sim.units) if (u.hp > 0 && hypot(u.x - c.x, u.y - c.y) < radius) hurtUnit(sim, u, u.max * units);
   }
   sim.clods = sim.clods.filter((c) => c.t > 0);
 }
@@ -144,7 +145,7 @@ function hunted(sim: Sim, i: number, foe: Way | null, dared: boolean): Way | nul
 
 /** The mound: a little quicker than people walk, but it turns slowly. It goes for where somebody is going to be when it breaks out. Without anybody to be seen it waits. */
 function creep(sim: Sim, i: number, prey: Way | null, pace: number): void {
-  const { map } = sim, { speed, turn, near, lead } = GRAVE.under, foe = prey && ahead(prey, lead, turning(sim, prey)), x = sim.zx[i]!, y = sim.zy[i]!, d = foe ? Math.hypot(foe.x - x, foe.y - y) : 1e9;
+  const { map } = sim, { speed, turn, near, lead } = GRAVE.under, foe = prey && ahead(prey, lead, turning(sim, prey)), x = sim.zx[i]!, y = sim.zy[i]!, d = foe ? hypot(foe.x - x, foe.y - y) : 1e9;
   if (d < near || sim.zt[i]! <= 0) { begin(sim, i, DIGS.crack, GRAVE.up.windup); tell(sim, i, 'crack'); return; }
   if (!foe) return;
   let to: Way = foe;
@@ -176,13 +177,13 @@ function comeUp(sim: Sim, i: number, damage: number): void {
   sim.zrise[i] = 0;
   tell(sim, i, 'up');
   if (sim.rules.trick) scatter(sim, x, y, damage);
-  for (const p of sim.players) if (reaching(p) && Math.hypot(p.x - x, p.y - y) < radius + PLAYER_RADIUS) sim.hurtPlayer(p, share * damage, x, y, -1, { push, most: MOST_BLOW.boss });
-  for (const u of sim.units) if (u.hp > 0 && Math.hypot(u.x - x, u.y - y) < radius) hurtUnit(sim, u, u.max * units);
+  for (const p of sim.players) if (reaching(p) && hypot(p.x - x, p.y - y) < radius + PLAYER_RADIUS) sim.hurtPlayer(p, share * damage, x, y, -1, { push, most: MOST_BLOW.boss });
+  for (const u of sim.units) if (u.hp > 0 && hypot(u.x - x, u.y - y) < radius) hurtUnit(sim, u, u.max * units);
 }
 
 /** Whether somebody is in the arc of the shovel */
 export const inArc = (sim: Sim, i: number, x: number, y: number, more = 0): boolean =>
-  Math.hypot(x - sim.zx[i]!, y - sim.zy[i]!) < GRAVE.blow.reach + more && Math.abs(angleDiff(Math.atan2(y - sim.zy[i]!, x - sim.zx[i]!), sim.zrot[i]!)) < GRAVE.blow.arc / 2 + (more ? 0.12 : 0);
+  hypot(x - sim.zx[i]!, y - sim.zy[i]!) < GRAVE.blow.reach + more && Math.abs(angleDiff(Math.atan2(y - sim.zy[i]!, x - sim.zx[i]!), sim.zrot[i]!)) < GRAVE.blow.arc / 2 + (more ? 0.12 : 0);
 
 function strike(sim: Sim, i: number, damage: number): void {
   const { push, damage: share, rest, units } = GRAVE.blow, x = sim.zx[i]!, y = sim.zy[i]!;
@@ -201,7 +202,7 @@ function strike(sim: Sim, i: number, damage: number): void {
 /** Those who fell last and close by get up again, weaker, and worth nothing. They stay down after that. */
 function wake(sim: Sim, i: number): void {
   const { most, reach, health, room } = GRAVE.raise, x = sim.zx[i]!, y = sim.zy[i]!;
-  const all = sim.corpses.filter((c) => isCommon(c.type) && Math.hypot(c.x - x, c.y - y) < reach && !sim.players.some((p) => p.alive && Math.hypot(c.x - p.x, c.y - p.y) < room))
+  const all = sim.corpses.filter((c) => isCommon(c.type) && hypot(c.x - x, c.y - y) < reach && !sim.players.some((p) => p.alive && hypot(c.x - p.x, c.y - p.y) < room))
     .sort((a, b) => a.age - b.age).slice(0, most);
   if (!all.length) return;
   sim.corpses = sim.corpses.filter((c) => !all.includes(c));

@@ -1,5 +1,6 @@
 import { AUTO_AIM, Z_EGG } from './content';
 import { TICK, angleDiff, type PlayerInput, type Sim } from './sim';
+import { hypot } from './hypot';
 
 /** onlyZombies: never helps against other players. sees: what is out of sight does not count, e.g. outside of the window */
 export interface AimHelp { onlyZombies?: boolean; sees?: (x: number, y: number) => boolean }
@@ -27,7 +28,7 @@ export class AutoAim {
     let nearX = 0, nearY = 0, curX = 0, curY = 0;
     // Zombies go by their id, opponents by a negative number
     const consider = (id: number, x: number, y: number) => {
-      const d = Math.hypot(x - p.x, y - p.y), mine = id === this.target;
+      const d = hypot(x - p.x, y - p.y), mine = id === this.target;
       if (d >= (mine ? AUTO_AIM.range : best) || this.how.sees?.(x, y) === false || !sim.map.lineOfSight(p.x, p.y, x, y)) return;
       if (mine) { cur = id; curDist = d; curX = x; curY = y; }
       if (d < best) { best = d; near = id; nearX = x; nearY = y; }
@@ -37,8 +38,8 @@ export class AutoAim {
     // A crate only when nobody else is there, or right next to it. It has no id, so its place stands for it.
     const free = near === -1;
     // The same goes for an egg, which has all the time in the world compared with whoever is already here
-    for (let i = 0; i < sim.zn; i++) if (sim.ztype[i] === Z_EGG && sim.zhp[i]! > 0 && sim.zrise[i]! <= 0 && (free || Math.hypot(sim.zx[i]! - p.x, sim.zy[i]! - p.y) < AUTO_AIM.crate)) consider(sim.zid[i]!, sim.zx[i]!, sim.zy[i]!);
-    for (const c of sim.crates) if (free || Math.hypot(c.x - p.x, c.y - p.y) < AUTO_AIM.crate) consider(-100 - Math.round(c.x + c.y * 4096), c.x, c.y);
+    for (let i = 0; i < sim.zn; i++) if (sim.ztype[i] === Z_EGG && sim.zhp[i]! > 0 && sim.zrise[i]! <= 0 && (free || hypot(sim.zx[i]! - p.x, sim.zy[i]! - p.y) < AUTO_AIM.crate)) consider(sim.zid[i]!, sim.zx[i]!, sim.zy[i]!);
+    for (const c of sim.crates) if (free || hypot(c.x - p.x, c.y - p.y) < AUTO_AIM.crate) consider(-100 - Math.round(c.x + c.y * 4096), c.x, c.y);
     if (near === -1) { this.target = -1; return input; }
     // Stick with a target until another one is clearly closer, otherwise the aim jitters back and forth
     if (cur === -1 || best < curDist * 0.75 - 8) { cur = near; curX = nearX; curY = nearY; this.target = near; this.wait = AUTO_AIM.delay; }

@@ -10,6 +10,7 @@ import { PLAYER_RADIUS, TICK, type Player, type Sim } from '../sim';
 import { rulesOf } from '.';
 import { daze, show } from './toolbox';
 import type { AbilityLevels } from './types';
+import { hypot } from '../hypot';
 
 export const CALM = {
   /** Seconds it lasts and how far it reaches, level by level */
@@ -40,14 +41,14 @@ const at = (list: readonly number[], tier: number) => list[Math.min(MAX_ABILITY_
 export const calmRadius = (tier: number): number => at(CALM.radius, tier);
 export const calmSeconds = (tier: number, arena = false): number => (arena ? CALM.duel.seconds : at(CALM.seconds, tier));
 const tierOf = (p: Player) => p.abilities[0].tier;
-const inside = (p: Player, x: number, y: number, more = 0) => Math.hypot(p.x - x, p.y - y) <= calmRadius(tierOf(p)) + more;
+const inside = (p: Player, x: number, y: number, more = 0) => hypot(p.x - x, p.y - y) <= calmRadius(tierOf(p)) + more;
 
 /** Everybody around whom time runs slower right now */
 export const calms = (sim: { players: readonly Player[] }): Player[] => sim.players.filter((p) => p.alive && p.slowmo > 0);
 /** How fast time runs for a zombie of this type at this place, or for acid if left out: 1 = as always */
 export function paceAt(calm: readonly Player[], x: number, y: number, fury = 0, type = -1): number {
   let most = 0;
-  for (const p of calm) most = Math.max(most, Math.min(1, (calmRadius(tierOf(p)) - Math.hypot(p.x - x, p.y - y)) / CALM.rim + 0.5));
+  for (const p of calm) most = Math.max(most, Math.min(1, (calmRadius(tierOf(p)) - hypot(p.x - x, p.y - y)) / CALM.rim + 0.5));
   return most > 0 ? 1 - (isBoss(type) ? CALM.boss : CALM.slow) * (1 - CALM.fury * fury) * most : 1;
 }
 /** Shooting and walking sideways slow nobody down who has light feet right now */
@@ -98,7 +99,7 @@ function cut(sim: Sim, p: Player, tier: number): void {
 function drop(sim: Sim, p: Player, x: number, y: number, r: number): void {
   for (let i = 0; i < sim.bn; i++) {
     const by = sim.players[sim.bowner[i]!];
-    if (!by || !foes(by, p) || Math.hypot(sim.bx[i]! - x, sim.by[i]! - y) > r) continue;
+    if (!by || !foes(by, p) || hypot(sim.bx[i]! - x, sim.by[i]! - y) > r) continue;
     sim.blife[i] = 0;
     sim.bblast[i] = 0;
   }

@@ -8,6 +8,7 @@
 import { LOOTER, ZOMBIES, Z_LOOTER, lootPurse, waveSpawnSeconds } from './content';
 import { COLS, ROWS, WORLD_H, WORLD_W } from './map';
 import { TICK, visible, type Sim } from './sim';
+import { hypot } from './hypot';
 
 const IN = 240;
 /** Around the edge, far enough from it that nobody is cornered there, and one in the middle */
@@ -37,7 +38,7 @@ export function stepLooter(sim: Sim): void {
   sim.loot = 0;
   // Where nobody is, and not always at the same place
   const alive = sim.players.filter((p) => p.alive);
-  const far = PLACES.map((_, n) => ({ n, d: Math.min(1200, ...alive.map((p) => Math.hypot(place(sim, n).x - p.x, place(sim, n).y - p.y))) })).filter((o) => o.d >= LOOTER.away);
+  const far = PLACES.map((_, n) => ({ n, d: Math.min(1200, ...alive.map((p) => hypot(place(sim, n).x - p.x, place(sim, n).y - p.y))) })).filter((o) => o.d >= LOOTER.away);
   if (!far.length) return;
   const { x, y } = place(sim, sim.rng.pick(far).n);
   sim.spawnZombie(Z_LOOTER, x, y, 0.8, 1 + LOOTER.perPlayer * (sim.headcount - 1));
@@ -66,12 +67,12 @@ function choose(sim: Sim, i: number): number {
   sim.map.updateFlow([{ x, y }], flow);
   let best = -1e9, to = now;
   PLACES.forEach((_, n) => {
-    const at = place(sim, n), d = Math.hypot(at.x - x, at.y - y);
+    const at = place(sim, n), d = hypot(at.x - x, at.y - y);
     if (d < LOOTER.arrived * 2 || flow[Math.floor(at.y / (WORLD_H / ROWS)) * COLS + Math.floor(at.x / (WORLD_W / COLS))]! < 0) return;
     let score = Math.min(d, 1100) * 0.5 + sim.rng.range(0, 250);
     for (const p of hunters) {
-      const near = Math.hypot(p.x - x, p.y - y) || 1, past = ((p.x - x) * (at.x - x) + (p.y - y) * (at.y - y)) / (near * d);
-      score += Math.min(LOOTER.fear, Math.hypot(at.x - p.x, at.y - p.y)) / hunters.length;
+      const near = hypot(p.x - x, p.y - y) || 1, past = ((p.x - x) * (at.x - x) + (p.y - y) * (at.y - y)) / (near * d);
+      score += Math.min(LOOTER.fear, hypot(at.x - p.x, at.y - p.y)) / hunters.length;
       if (near < LOOTER.fear) score -= Math.max(0, past) * (LOOTER.fear * 1.5 - near);
     }
     if (score > best) { best = score; to = n; }
@@ -88,20 +89,20 @@ export function flee(sim: Sim, i: number, pace: number, slowed: number): { x: nu
   if (sim.zt[i]! <= 0) { vanish(sim, i); return null; }
   if (sim.zstun[i]! > 0) return { x: 0, y: 0 };
   let to = place(sim, sim.zlos[i]!);
-  const close = sim.players.filter((p) => visible(p) && Math.hypot(p.x - x, p.y - y) < LOOTER.scare);
+  const close = sim.players.filter((p) => visible(p) && hypot(p.x - x, p.y - y) < LOOTER.scare);
   const cutOff = (sim.tick + sim.zid[i]!) % LOOTER.look === 0 && close.some((p) => (p.x - x) * (to.x - x) + (p.y - y) * (to.y - y) > 0);
-  if (cutOff || Math.hypot(to.x - x, to.y - y) < LOOTER.arrived) { sim.zlos[i] = choose(sim, i); to = place(sim, sim.zlos[i]!); }
+  if (cutOff || hypot(to.x - x, to.y - y) < LOOTER.arrived) { sim.zlos[i] = choose(sim, i); to = place(sim, sim.zlos[i]!); }
   map.updateFlow([to], flow);
   map.steer(x, y, flow);
   let dx = map.ox - x, dy = map.oy - y;
-  const d = Math.hypot(dx, dy) || 1;
+  const d = hypot(dx, dy) || 1;
   dx /= d; dy /= d;
   // A step aside for whoever is right next to it
   for (const p of close) {
-    const near = Math.hypot(p.x - x, p.y - y) || 1, push = Math.max(0, 1 - near / LOOTER.scare) * 0.7;
+    const near = hypot(p.x - x, p.y - y) || 1, push = Math.max(0, 1 - near / LOOTER.scare) * 0.7;
     dx += ((x - p.x) / near) * push; dy += ((y - p.y) / near) * push;
   }
-  const l = Math.hypot(dx, dy) || 1, sp = sim.zspd[i]! * (1 - Math.max(slowed, 1 - pace));
+  const l = hypot(dx, dy) || 1, sp = sim.zspd[i]! * (1 - Math.max(slowed, 1 - pace));
   return { x: (dx / l) * sp, y: (dy / l) * sp };
 }
 

@@ -17,6 +17,7 @@ import { unitLevel } from '.';
 import { SHAKEN } from './limits';
 import { chill, mark, marked, radiusOf, scare, shatter, shoot, show, splash, usual } from './toolbox';
 import type { AbilityLevels, Prey, Strike, WeaponLevels } from './types';
+import { hypot } from '../hypot';
 
 /** What levels II and III show counts as theirs on every later level too, otherwise the small picture of IV would wait for it */
 const own = (rung: number, level: 2 | 3): number => level | (rung & (level === 2 ? 8 : 24));
@@ -29,7 +30,7 @@ function closest(sim: Sim, p: Player, x: number, y: number, range: number): Prey
     if (d < best && sim.zhp[i]! > 0 && !(sim.zrise[i]! > 0) && sim.map.lineOfSight(x, y, sim.zx[i]!, sim.zy[i]!)) { best = d; found = { x: sim.zx[i]!, y: sim.zy[i]!, r: radiusOf(sim, i), i }; }
   });
   for (const o of sim.players) {
-    const d = Math.hypot(o.x - x, o.y - y);
+    const d = hypot(o.x - x, o.y - y);
     if (d < best && visible(o) && foes(o, p) && sim.map.lineOfSight(x, y, o.x, o.y)) { best = d; found = { x: o.x, y: o.y, r: 14, i: -(o.id + 1) }; }
   }
   return found;
@@ -90,7 +91,7 @@ const isRaised = (u: Unit) => UNITS[u.kind].source === 'raise';
 const raisedDamage = (sim: Sim, u: Unit, share = 1) => sim.damageOf(sim.players[u.owner]!, unit(u.kind).damage! * share * u.power * gearScale(sim.wave), 'other');
 /** The others of the same player that stand close, for the rules and for the picture */
 export const shoulders = (units: readonly Unit[], u: Unit): Unit[] =>
-  units.filter((o) => o !== u && o.owner === u.owner && isRaised(o) && !climbing(o) && Math.abs(o.x - u.x) < BEARERS.near && Math.hypot(o.x - u.x, o.y - u.y) < BEARERS.near);
+  units.filter((o) => o !== u && o.owner === u.owner && isRaised(o) && !climbing(o) && Math.abs(o.x - u.x) < BEARERS.near && hypot(o.x - u.x, o.y - u.y) < BEARERS.near);
 
 /** One step straight ahead, faster than on foot */
 function rush(sim: Sim, u: Unit, speed: number): void {
@@ -159,7 +160,7 @@ function merge(sim: Sim, p: Player, tier: number): boolean {
   const mean = (of: (u: Unit) => number) => six.reduce((n, u) => n + of(u), 0) / six.length, x = mean((u) => u.x), y = mean((u) => u.y);
   show(sim, 'raise', tier, RAISED.merge, { x, y, player: p.id, seen: true });
   if (sim.replica) return true;
-  for (const u of six) show(sim, 'raise', tier, RAISED.gather, { x: u.x, y: u.y, a: Math.atan2(y - u.y, x - u.x), n: Math.hypot(x - u.x, y - u.y) / 2, player: p.id });
+  for (const u of six) show(sim, 'raise', tier, RAISED.gather, { x: u.x, y: u.y, a: Math.atan2(y - u.y, x - u.x), n: hypot(x - u.x, y - u.y) / 2, player: p.id });
   sim.units = sim.units.filter((u) => !six.includes(u));
   const u = addUnit(sim, p, 'hydra', x, y, mean((o) => o.power));
   if (!u) return true;
@@ -173,7 +174,7 @@ function heads(sim: Sim, u: Unit): boolean {
   if (u.cd > 0) return false;
   const p = sim.players[u.owner]!, all: Prey[] = [];
   sim.forNear(u.x, u.y, HYDRA.reach, (i) => { if (all.length < HYDRA.heads && sim.zhp[i]! > 0 && !(sim.zrise[i]! > 0)) all.push({ x: sim.zx[i]!, y: sim.zy[i]!, r: radiusOf(sim, i), i }); });
-  for (const o of sim.players) if (visible(o) && foes(o, p) && Math.hypot(o.x - u.x, o.y - u.y) < HYDRA.reach) all.push({ x: o.x, y: o.y, r: 14, i: -(o.id + 1) });
+  for (const o of sim.players) if (visible(o) && foes(o, p) && hypot(o.x - u.x, o.y - u.y) < HYDRA.reach) all.push({ x: o.x, y: o.y, r: 14, i: -(o.id + 1) });
   if (!all.length) return false;
   u.cd = unit('hydra').cooldown!;
   const bites = Math.min(HYDRA.heads, all.length * HYDRA.most);
@@ -290,7 +291,7 @@ function chomp(sim: Sim, b: number, n: number): void {
   let at: Prey | null = null;
   if (id > 0) sim.forNear(x, y, CHATTER.range, (z) => { if (sim.zid[z] === id && sim.zhp[z]! > 0) at = { x: sim.zx[z]!, y: sim.zy[z]!, r: radiusOf(sim, z), i: z }; });
   const o = id < 0 ? sim.players[-id - 1] : undefined;
-  if (o?.alive && Math.hypot(o.x - x, o.y - y) < CHATTER.range) at = { x: o.x, y: o.y, r: 14, i: id };
+  if (o?.alive && hypot(o.x - x, o.y - y) < CHATTER.range) at = { x: o.x, y: o.y, r: 14, i: id };
   sim.bcount[b]! &= ~TEETH;
   if (!at) return;
   const { x: tx, y: ty } = at as Prey;
@@ -340,7 +341,7 @@ function comeHome(sim: Sim, b: number): void {
   const p = sim.players[sim.bowner[b]!]!, slot = slotOf(p, 'skullstaff', 4), x = sim.bx[b]!, y = sim.by[b]!;
   if (slot < 0 || !p.alive || p.beat[slot as 0 | 1] >= LICH.most) return;
   p.beat[slot as 0 | 1]++;
-  show(sim, 'skullstaff', rungOf(p.weapons[slot as 0 | 1]), SKULL.home, { x, y, a: Math.atan2(p.y - y, p.x - x), n: Math.hypot(p.x - x, p.y - y) / 3, player: p.id });
+  show(sim, 'skullstaff', rungOf(p.weapons[slot as 0 | 1]), SKULL.home, { x, y, a: Math.atan2(p.y - y, p.x - x), n: hypot(p.x - x, p.y - y) / 3, player: p.id });
 }
 const sent = (sim: Sim, by: number, x: number, y: number, a: number, many: number, tier: number, dmg: number) => {
   for (let k = 0; k < many; k++) {
@@ -390,7 +391,7 @@ function drift(sim: Sim, b: number): void {
   const p = sim.players[sim.bowner[b]!]!, slot = slotOf(p, 'soulstorm', 2) as 0 | 1, x = sim.bx[b]!, y = sim.by[b]!;
   if (slot < 0 || !p.alive || waiting(p.beat[slot]) >= UNDERTOW.most) return;
   p.beat[slot]++;
-  show(sim, 'soulstorm', own(rungOf(p.weapons[slot]), 2), STORM.home, { x, y, a: Math.atan2(p.y - y, p.x - x), n: Math.hypot(p.x - x, p.y - y) / 3, player: p.id });
+  show(sim, 'soulstorm', own(rungOf(p.weapons[slot]), 2), STORM.home, { x, y, a: Math.atan2(p.y - y, p.x - x), n: hypot(p.x - x, p.y - y) / 3, player: p.id });
 }
 const stray = (sim: Sim, by: number, x: number, y: number, a: number, tier: number, dmg: number) => shoot(sim, { of: 'soulstorm', tier, by, x, y, a, speed: 430, range: 300, dmg, knock: 30, mode: STRAY });
 /** They leave by themselves as soon as somebody comes close */
@@ -561,7 +562,7 @@ function grapple(s: Strike): void {
     const dx = sim.zx[z]! - p.x, dy = sim.zy[z]! - p.y, on = dx * cx + dy * cy, offLine = Math.abs(dx * cy - dy * cx);
     if (on < 45 || on > HOOK.reach || offLine > HOOK.half + radiusOf(sim, z) * 0.6 || sim.map.walled(p.x, p.y, sim.zx[z]!, sim.zy[z]!)) return;
     n++; farthest = Math.max(farthest, on);
-    const d = Math.hypot(dx, dy) || 1;
+    const d = hypot(dx, dy) || 1;
     sim.hurtZombie(z, dmg, (-dx / d) * HOOK.pull, (-dy / d) * HOOK.pull, p.id, false, false, SOURCE.scythe);
   });
   for (const o of sim.players) {
@@ -653,7 +654,7 @@ function possess(sim: Sim, p: Player, tier: number): void {
 function scream(sim: Sim, p: Player, tier: number): void {
   show(sim, 'wraith', tier, GHOST.scream, { x: p.x, y: p.y, player: p.id });
   sim.forNear(p.x, p.y, SCREAM.r, (z) => { if (sim.zchill[z]! > 0) scare(sim, z, SCREAM.seconds); });
-  for (const o of sim.players) if (o.alive && foes(o, p) && Math.hypot(o.x - p.x, o.y - p.y) < SCREAM.r) stop(o, SCREAM.daze);
+  for (const o of sim.players) if (o.alive && foes(o, p) && hypot(o.x - p.x, o.y - p.y) < SCREAM.r) stop(o, SCREAM.daze);
 }
 function scared(sim: Sim, p: Player, _slot: 0 | 1, z: number): void {
   if (!(sim.zfear[z]! > 0) || p.char !== 'necromancer') return;
@@ -688,11 +689,11 @@ function nibble(sim: Sim, p: Player, tier: number, swarms: readonly number[]): v
   for (const k of beside ? swarms : [0]) {
     const x = p.x + sx * k * beside, y = p.y + sy * k * beside, bx = p.px + sx * k * beside, by = p.py + sy * k * beside;
     sim.forNear(x, y, SWARM.r, (z) => {
-      if (Math.hypot(sim.zx[z]! - bx, sim.zy[z]! - by) <= SWARM.r + radiusOf(sim, z)) return;
+      if (hypot(sim.zx[z]! - bx, sim.zy[z]! - by) <= SWARM.r + radiusOf(sim, z)) return;
       show(sim, 'bats', tier, BAT.bite, { x: sim.zx[z]!, y: sim.zy[z]!, a: p.dashA, player: p.id });
       sim.hurtZombie(z, dmg, Math.cos(p.dashA) * 20, Math.sin(p.dashA) * 20, p.id, false, false, SOURCE.bats);
     });
-    for (const o of sim.players) if (o.alive && foes(o, p) && Math.hypot(o.x - x, o.y - y) <= SWARM.r + PLAYER_RADIUS && Math.hypot(o.x - bx, o.y - by) > SWARM.r + PLAYER_RADIUS) sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.bats, knock: 20 });
+    for (const o of sim.players) if (o.alive && foes(o, p) && hypot(o.x - x, o.y - y) <= SWARM.r + PLAYER_RADIUS && hypot(o.x - bx, o.y - by) > SWARM.r + PLAYER_RADIUS) sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.bats, knock: 20 });
   }
 }
 function settle(_sim: Sim, p: Player, tier: number): void {
@@ -706,7 +707,7 @@ function flutter(sim: Sim, p: Player): void {
   if (sim.replica || sim.tick % Math.round(ROOST.ticks / n)) return;
   const at = closest(sim, p, p.x, p.y, ROOST.reach);
   if (!at) return;
-  show(sim, 'bats', tier, BAT.roost, { x: at.x, y: at.y, a: Math.atan2(at.y - p.y, at.x - p.x), n: Math.hypot(at.x - p.x, at.y - p.y) / 2, player: p.id });
+  show(sim, 'bats', tier, BAT.roost, { x: at.x, y: at.y, a: Math.atan2(at.y - p.y, at.x - p.x), n: hypot(at.x - p.x, at.y - p.y) / 2, player: p.id });
   bite(sim, p, at, sim.damageOf(p, ROOST.damage * abilityPower(tier), 'other'), 'bats', p.x, p.y, 15);
 }
 /** Every tenth own kill calls one more, once there is a court */
@@ -746,13 +747,13 @@ function clot(sim: Sim, p: Player, tier: number, rest: number): void {
 }
 /** Friends first, the rest dries */
 function transfuse(sim: Sim, p: Player, tier: number, rest: number, radius: number): void {
-  const friends = sim.players.filter((o) => o !== p && o.alive && o.team === p.team && o.hp < o.stats.maxHp && Math.hypot(o.x - p.x, o.y - p.y) <= radius);
+  const friends = sim.players.filter((o) => o !== p && o.alive && o.team === p.team && o.hp < o.stats.maxHp && hypot(o.x - p.x, o.y - p.y) <= radius);
   let left = rest;
   for (const [n, o] of friends.entries()) {
     const gain = Math.min(o.stats.maxHp - o.hp, left / (friends.length - n));
     left -= gain;
     heal(o, gain);
-    show(sim, 'bloodnova', tier, BLOOD.thread, { x: o.x, y: o.y, a: Math.atan2(p.y - o.y, p.x - o.x), n: Math.hypot(p.x - o.x, p.y - o.y) / 2, player: o.id });
+    show(sim, 'bloodnova', tier, BLOOD.thread, { x: o.x, y: o.y, a: Math.atan2(p.y - o.y, p.x - o.x), n: hypot(p.x - o.x, p.y - o.y) / 2, player: o.id });
   }
   clot(sim, p, tier, left);
 }
@@ -769,7 +770,7 @@ function flood(sim: Sim, p: Player): void {
 }
 function wade(sim: Sim, p: Player): void {
   if (sim.replica) return;
-  const inside = sim.zones.some((z) => z.kind === 'redtide' && z.owner === p.id && Math.hypot(z.x - p.x, z.y - p.y) < z.r);
+  const inside = sim.zones.some((z) => z.kind === 'redtide' && z.owner === p.id && hypot(z.x - p.x, z.y - p.y) < z.r);
   p.stock[1] = (p.stock[1] & ~VEIN.tide) | (inside ? VEIN.tide : 0);
 }
 function hearts(sim: Sim, p: Player, tier: number): void {
@@ -795,12 +796,12 @@ function pulse(sim: Sim, p: Player): void {
   const at = closest(sim, p, p.x, p.y, MOON.reach);
   if (at) {
     p.stock[1] -= 1 << VEIN.shift;
-    show(sim, 'bloodnova', tier, BLOOD.lance, { x: p.x, y: p.y, a: Math.atan2(at.y - p.y, at.x - p.x), n: Math.hypot(at.x - p.x, at.y - p.y) / 2, player: p.id });
+    show(sim, 'bloodnova', tier, BLOOD.lance, { x: p.x, y: p.y, a: Math.atan2(at.y - p.y, at.x - p.x), n: hypot(at.x - p.x, at.y - p.y) / 2, player: p.id });
     bite(sim, p, at, sim.damageOf(p, MOON.damage * abilityPower(tier), 'other'), 'bloodnova', p.x, p.y, 10);
   }
 }
 function called(sim: Sim, p: Player, _slot: 0 | 1, z: number): void {
-  if (moon(p) <= 0 || Math.hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y) > MOON.r || p.stock[1] >> VEIN.shift >= VEIN.most) return;
+  if (moon(p) <= 0 || hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y) > MOON.r || p.stock[1] >> VEIN.shift >= VEIN.most) return;
   const blood = Math.min(usual(sim, z), VEIN.most - (p.stock[1] >> VEIN.shift));
   if (!blood) return;
   p.stock[1] += blood << VEIN.shift;

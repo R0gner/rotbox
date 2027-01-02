@@ -10,6 +10,7 @@ import { rulesOf } from '.';
 import { MOST, SHAKEN } from './limits';
 import { COUNTS, beatOf, daze, mark, radiusOf, setBeat, shoot, show, splash, strip } from './toolbox';
 import type { AbilityLevels, Blocked, WeaponLevels } from './types';
+import { hypot } from '../hypot';
 
 /** Kinds of the form events */
 export const BUCKLER = { quick: 1, leg: 2, back: 3, round: 4, punch: 5, ring: 6 } as const;
@@ -51,7 +52,7 @@ const goesUp = (p: Player): boolean => p.raise > 0 && p.raise < TICK * 1.5;
 function payBack(sim: Sim, p: Player, id: WeaponId, { z, by, a }: Blocked, dmg: number, knock: number, duel = 0.5, stun = 0): boolean {
   const o = sim.players[by], x = Math.cos(a) * knock, y = Math.sin(a) * knock;
   if (z >= 0 && sim.zhp[z]! > 0) { sim.hurtZombie(z, dmg, x || 1, y || 1, p.id, false, false, SOURCE[id]); return true; }
-  if (!o || paying.has(p) || !foes(o, p) || Math.hypot(o.x - p.x, o.y - p.y) > CLOSE) return false;
+  if (!o || paying.has(p) || !foes(o, p) || hypot(o.x - p.x, o.y - p.y) > CLOSE) return false;
   paying.add(p);
   sim.strike(o, p.id, dmg * duel, p.x, p.y, { source: SOURCE[id], knock, stun });
   paying.delete(p);
@@ -85,7 +86,7 @@ const discs = new WeakMap<Player, Disc>();
 function nextStop(sim: Sim, p: Player, d: Disc): { to: number; x: number; y: number } | null {
   let best: number = d.n ? DISCUS.next : DISCUS.first, found: { to: number; x: number; y: number } | null = null;
   const consider = (to: number, x: number, y: number) => {
-    const far = Math.hypot(x - d.x, y - d.y);
+    const far = hypot(x - d.x, y - d.y);
     if (far >= best || d.met.has(to) || (!d.n && Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) > DISCUS.cone) || !sim.map.lineOfSight(d.x, d.y, x, y)) return;
     best = far; found = { to, x, y };
   };
@@ -94,7 +95,7 @@ function nextStop(sim: Sim, p: Player, d: Disc): { to: number; x: number; y: num
   return found;
 }
 function fly(sim: Sim, p: Player, tier: number, d: Disc): void {
-  const stop = d.n < DISCUS.most ? nextStop(sim, p, d) : null, to = stop ?? p, far = Math.hypot(to.x - d.x, to.y - d.y);
+  const stop = d.n < DISCUS.most ? nextStop(sim, p, d) : null, to = stop ?? p, far = hypot(to.x - d.x, to.y - d.y);
   tell(sim, 'buckler', tier, stop ? BUCKLER.leg : BUCKLER.back, { x: d.x, y: d.y, a: Math.atan2(to.y - d.y, to.x - d.x), n: Math.round(far / 2), player: p.id });
   if (!stop) { discs.delete(p); return; }
   d.to = stop.to; d.left = DISCUS.leg; d.x = stop.x; d.y = stop.y; d.n++;
@@ -332,7 +333,7 @@ function plough(sim: Sim, p: Player, slot: 0 | 1): void {
     if (more > 0) { sim.zkx[z]! += cx * more; sim.zky[z]! += cy * more; }
   });
   for (const o of sim.players) {
-    if (!o.alive || o.dash > 0 || !foes(o, p) || Math.hypot(o.x - p.x, o.y - p.y) > PLOUGH.r || !ahead(o.x, o.y)) continue;
+    if (!o.alive || o.dash > 0 || !foes(o, p) || hypot(o.x - p.x, o.y - p.y) > PLOUGH.r || !ahead(o.x, o.y)) continue;
     n++;
     const more = PLOUGH.duel - (o.kx * cx + o.ky * cy);
     if (more > 0) { o.kx += cx * more; o.ky += cy * more; }
@@ -341,7 +342,7 @@ function plough(sim: Sim, p: Player, slot: 0 | 1): void {
 }
 function castle(sim: Sim, p: Player, slot: 0 | 1): void {
   if (sim.replica) return;
-  const own = sim.units.filter((u) => u.kind === 'rampart' && u.owner === p.id && Math.hypot(u.x - p.x, u.y - p.y) < CASTLE.near), up = p.raise > 0 && p.dash <= 0;
+  const own = sim.units.filter((u) => u.kind === 'rampart' && u.owner === p.id && hypot(u.x - p.x, u.y - p.y) < CASTLE.near), up = p.raise > 0 && p.dash <= 0;
   const life = sim.arena ? CASTLE.duel : CASTLE.life, tier = rungOf(p.weapons[slot]);
   // In the arena nobody stays behind them for good
   if (up && own.length && !sim.arena) for (const u of own) u.life = life;
@@ -402,7 +403,7 @@ function refill(sim: Sim, p: Player): void {
 /** Where the way back leads to, null if there is none any more. Everybody sees it, see src/render/levels/shields.ts */
 export const wayBack = (p: Player): { x: number; y: number } | null => (p.spring > 0 && p.spring <= 1 && p.dash <= 0 && (p.backX || p.backY) ? { x: p.backX, y: p.backY } : null);
 function leapBack(sim: Sim, p: Player, tier: number): boolean {
-  const to = wayBack(p), far = to ? Math.hypot(to.x - p.x, to.y - p.y) : 0;
+  const to = wayBack(p), far = to ? hypot(to.x - p.x, to.y - p.y) : 0;
   if (!to || far < BACK.least) return false;
   p.dashA = Math.atan2(to.y - p.y, to.x - p.x);
   // Whole ticks, so that it ends there
@@ -419,7 +420,7 @@ function siege(sim: Sim, p: Player, a: number): void {
   const base = BASH.damage * 1.9 + (shield && p.guard > 0 ? shield.def.damage * levelPower(shield.id, shield.tier) : 0);
   strip(sim, { of: 'bash', by: p.id, x: p.x, y: p.y, a, long: RAM.long, half: RAM.half, dmg: sim.damageOf(p, base * RAM.damage, 'melee'), stun: RAM.stun, knock: RAM.knock });
   sim.zones = sim.zones.filter((z) => z.kind !== 'lane' || z.owner !== p.id);
-  const from = { x: p.backX || p.x, y: p.backY || p.y }, whole = Math.hypot(p.x - from.x, p.y - from.y) + RAM.long;
+  const from = { x: p.backX || p.x, y: p.backY || p.y }, whole = hypot(p.x - from.x, p.y - from.y) + RAM.long;
   for (let d = 0; d <= whole; d += RAM.lane) {
     const x = from.x + cx * d, y = from.y + cy * d;
     if (sim.map.isSolid(x, y)) break;
@@ -465,7 +466,7 @@ function challenge(sim: Sim, p: Player, tier: number): void {
     const worth = sim.zhp[z]!;
     if (worth > best && !(sim.zrise[z]! > 0)) { best = worth; id = sim.zid[z]!; x = sim.zx[z]!; y = sim.zy[z]!; }
   });
-  const foe = sim.players.filter((o) => o.alive && foes(o, p) && Math.hypot(o.x - p.x, o.y - p.y) < zone.r).sort((a, b) => b.hp - a.hp)[0];
+  const foe = sim.players.filter((o) => o.alive && foes(o, p) && hypot(o.x - p.x, o.y - p.y) < zone.r).sort((a, b) => b.hp - a.hp)[0];
   if (foe) { id = -(foe.id + 1); ({ x, y } = foe); }
   duels.delete(p);
   if (!id) return;
@@ -547,7 +548,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
       {
         purpose: 'safe', facts: { through: COVER.self, friends: COVER.friends, radius: COVER.r }, preview: { guard: 'up' },
         carried: raises('kite', KITE.unfurl),
-        shelters: (_sim, p, o) => (o === p ? COVER.self : Math.hypot(o.x - p.x, o.y - p.y) < COVER.r ? COVER.friends : 1),
+        shelters: (_sim, p, o) => (o === p ? COVER.self : hypot(o.x - p.x, o.y - p.y) < COVER.r ? COVER.friends : 1),
         or: { purpose: 'move', facts: { walk: 1 }, preview: { walks: false, ahead: true, guard: 'up' }, stats: { move: 1 }, carried: raises('kite', KITE.brisk) },
       },
       {

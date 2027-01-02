@@ -7,6 +7,7 @@ import { addUnit } from '../units';
 import { HYDRA, bury, crumble, worth } from '../levels/undead';
 import { rulesOf } from '../levels';
 import type { Kit } from './types';
+import { hypot } from '../hypot';
 
 /** Everything of this player that was raised */
 const raised = (sim: Sim, p: Player) => sim.units.filter((u) => u.owner === p.id && unit(u.kind).source === 'raise');
@@ -55,7 +56,7 @@ export const necromancer: Kit = {
       }
       if (sim.replica) return;
       for (const u of raised(sim, p)) {
-        if (Math.hypot(u.x - p.x, u.y - p.y) > WRAITH.healRange) continue;
+        if (hypot(u.x - p.x, u.y - p.y) > WRAITH.healRange) continue;
         const mended = u.mended ?? 0, gain = Math.max(0, Math.min(u.max - u.hp, u.max * WRAITH.heal * TICK, u.max * WRAITH.most - mended));
         u.hp += gain;
         u.mended = mended + gain;
@@ -63,6 +64,6 @@ export const necromancer: Kit = {
     },
   },
   reap(_sim, p, x, y, worth) {
-    if (p.char === 'necromancer' && Math.hypot(p.x - x, p.y - y) <= SOULS.range) p.souls = Math.min(SOULS.max, p.souls + worth);
+    if (p.char === 'necromancer' && hypot(p.x - x, p.y - y) <= SOULS.range) p.souls = Math.min(SOULS.max, p.souls + worth);
   },
 };

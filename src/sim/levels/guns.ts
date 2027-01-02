@@ -22,6 +22,7 @@ import { rulesOf } from '.';
 import { MOST, SHAKEN } from './limits';
 import { beatOf, daze, mark, placeOf, radiusOf, setBeat, shoot, show, splash, toss } from './toolbox';
 import { STORMING, type AbilityLevels, type WeaponLevels } from './types';
+import { hypot } from '../hypot';
 
 /** A gun counts as let go after so many seconds without a shot */
 const PAUSE = 0.18;
@@ -166,7 +167,7 @@ function clap(sim: Sim, b: number, z: number): boolean {
   const x = sim.zx[z]!, y = sim.zy[z]!, by = sim.bowner[b]!, r = radiusOf(sim, z) + 5, rest: number[] = [];
   for (let i = 0; i < sim.bn; i++) {
     if (i === b || sim.bowner[i] !== by || sim.bsource[i] !== SOURCE.shotgun || sim.blevel[i] !== sim.blevel[b] || sim.bmode[i]! & STRAY || sim.blife[i]! <= 0) continue;
-    const dx = x - sim.bx[i]!, dy = y - sim.by[i]!, v = Math.hypot(sim.bvx[i]!, sim.bvy[i]!), cx = sim.bvx[i]! / v, cy = sim.bvy[i]! / v, along = dx * cx + dy * cy;
+    const dx = x - sim.bx[i]!, dy = y - sim.by[i]!, v = hypot(sim.bvx[i]!, sim.bvy[i]!), cx = sim.bvx[i]! / v, cy = sim.bvy[i]! / v, along = dx * cx + dy * cy;
     if (along > -r && along < CLAP.apart && Math.abs(dx * cy - dy * cx) < r) rest.push(i);
   }
   if (rest.length + 1 < (formAt(sim.blevel[b]!, 2) ? CLAP.wide : CLAP.pellets)) return false;
@@ -354,7 +355,7 @@ const rifle: WeaponLevels = {
           return;
         }
         if (!(sim.bmode[b]! & BEAM)) return;
-        const v = Math.hypot(sim.bvx[b]!, sim.bvy[b]!), long = Math.min(LANCE.range, v * (sim.bmax[b]! - Math.max(0, sim.blife[b]!))), x = sim.bx[b]! - Math.cos(a) * long, y = sim.by[b]! - Math.sin(a) * long;
+        const v = hypot(sim.bvx[b]!, sim.bvy[b]!), long = Math.min(LANCE.range, v * (sim.bmax[b]! - Math.max(0, sim.blife[b]!))), x = sim.bx[b]! - Math.cos(a) * long, y = sim.by[b]! - Math.sin(a) * long;
         show(sim, 'rifle', sim.blevel[b]!, RIFLE.seam, { x, y, a, n: Math.round(long / SEAM_UNIT), player: by });
         // What it has gained on its way does not count twice
         const plain = sim.bdmg[b]! / (1 + OVER.more) ** Math.min(OVER.most, sim.bcount[b]!);
@@ -392,7 +393,7 @@ function bounce(sim: Sim, b: number, why: 'spent' | 'wall' | 'hit'): boolean {
   }
   sim.bvx[b]! *= HOP.speed; sim.bvy[b]! *= HOP.speed;
   sim.bmode[b]! |= BOUNCED;
-  sim.blife[b] = sim.bmax[b] = HOP.range / Math.hypot(sim.bvx[b]!, sim.bvy[b]!);
+  sim.blife[b] = sim.bmax[b] = HOP.range / hypot(sim.bvx[b]!, sim.bvy[b]!);
   show(sim, 'launcher', own(sim.blevel[b]!, 2), GRENADE.bounce, { x: sim.bx[b]!, y: sim.by[b]!, player: sim.bowner[b]! });
   return true;
 }
@@ -415,7 +416,7 @@ function lift(sim: Sim, b: number): void {
     n++;
     toss(sim, z, HIGH.seconds);
   });
-  for (const o of sim.players) if (o.alive && foes(o, p) && Math.hypot(o.x - x, o.y - y) < r) stagger(o, HIGH.seconds);
+  for (const o of sim.players) if (o.alive && foes(o, p) && hypot(o.x - x, o.y - y) < r) stagger(o, HIGH.seconds);
   show(sim, 'launcher', own(sim.blevel[b]!, 3), GRENADE.high, { x, y, n: Math.round(r), player: p.id });
 }
 /** The small ones: they fly over everybody and go off where they come down */
@@ -458,7 +459,7 @@ const launcher: WeaponLevels = {
         if (why === 'wall') { sim.bx[b] = sim.bpx[b]!; sim.by[b] = sim.bpy[b]!; }
         sim.bmode[b]! |= OPEN;
         // The way it flew stays in it, too slow to get anywhere
-        const v = Math.hypot(sim.bvx[b]!, sim.bvy[b]!) * 100;
+        const v = hypot(sim.bvx[b]!, sim.bvy[b]!) * 100;
         sim.bvx[b]! /= v; sim.bvy[b]! /= v;
         sim.blife[b] = sim.bmax[b] = PIT.seconds;
         sim.bblast[b]! *= PIT.blast;
@@ -632,7 +633,7 @@ export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {
           if (why === 'hit' || sim.arena || !p || sim.bblast[b] || mode === BACK) return false;
           // The silence is over
           if (mode === STILL) {
-            const dx = p.x - sim.bx[b]!, dy = p.y - sim.by[b]!, d = Math.max(1, Math.hypot(dx, dy));
+            const dx = p.x - sim.bx[b]!, dy = p.y - sim.by[b]!, d = Math.max(1, hypot(dx, dy));
             if (!p.alive) return false;
             sim.bmode[b] = STORMING + BACK;
             sim.bvx[b] = (dx / d) * FINALE.speed; sim.bvy[b] = (dy / d) * FINALE.speed;
@@ -645,7 +646,7 @@ export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {
           for (let i = 0; i < sim.bn; i++) if (sim.bowner[i] === by && sim.bmode[i] === STORMING + STILL && sim.bsource[i] === SOURCE.storm) waiting++;
           if (waiting >= FINALE.most) return false;
           sim.bx[b] = sim.bpx[b]!; sim.by[b] = sim.bpy[b]!;
-          const v = Math.hypot(sim.bvx[b]!, sim.bvy[b]!) * 100;
+          const v = hypot(sim.bvx[b]!, sim.bvy[b]!) * 100;
           sim.bvx[b]! /= v; sim.bvy[b]! /= v;
           sim.bmode[b] = STORMING + STILL;
           sim.bdmg[b]! *= FINALE.share;

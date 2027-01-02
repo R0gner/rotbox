@@ -8,6 +8,7 @@ import { addZone, hurtUnit, type Unit } from '../units';
 import { rulesOf, unitLevel } from '.';
 import { LIVE, POLE, daze, radiusOf, show, splash } from './toolbox';
 import type { AbilityLevels } from './types';
+import { hypot } from '../hypot';
 
 /** Seconds the ring stays on somebody */
 export const LINGER = 1;
@@ -28,7 +29,7 @@ function light(sim: Sim, z: number, p: Player, id: 'swing' | 'pylon', tier: numb
 
 /** Everybody who touches the wire between two places catches fire */
 function singe(sim: Sim, p: Player, id: 'swing' | 'pylon', tier: number, a: { x: number; y: number }, b: { x: number; y: number }): void {
-  const dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1, cx = dx / far, cy = dy / far;
+  const dx = b.x - a.x, dy = b.y - a.y, far = hypot(dx, dy) || 1, cx = dx / far, cy = dy / far;
   const on = (x: number, y: number, r: number) => { const along = (x - a.x) * cx + (y - a.y) * cy; return along > 0 && along < far && Math.abs((x - a.x) * cy - (y - a.y) * cx) < HOT.half + r; };
   sim.forNear(a.x + dx / 2, a.y + dy / 2, far / 2, (z) => { if (on(sim.zx[z]!, sim.zy[z]!, radiusOf(sim, z) * 0.7)) light(sim, z, p, id, tier); });
   for (const o of sim.players) if (o.alive && foes(o, p) && on(o.x, o.y, PLAYER_RADIUS)) scald(o, p, SOURCE[id], BURN[id]!.seconds, fire(sim, p, id, tier, true));
@@ -48,7 +49,7 @@ function ball(sim: Sim, p: Player, tier: number): void {
     show(sim, 'swing', tier, LIVE.ball, { x: sim.zx[z]!, y: sim.zy[z]!, a, player: p.id });
     sim.hurtZombie(z, dmg, Math.cos(a) * BALL.knock, Math.sin(a) * BALL.knock, p.id, false, false, SOURCE.swing);
   });
-  for (const o of sim.players) if (o.alive && foes(o, p) && o.stun === 0 && Math.hypot(o.x - p.x, o.y - p.y) < BALL.r) sim.strike(o, p.id, sim.damageOf(p, BALL.damage * abilityPower(tier), 'other'), p.x, p.y, { source: SOURCE.swing, knock: BALL.knock, stun: BALL.stun });
+  for (const o of sim.players) if (o.alive && foes(o, p) && o.stun === 0 && hypot(o.x - p.x, o.y - p.y) < BALL.r) sim.strike(o, p.id, sim.damageOf(p, BALL.damage * abilityPower(tier), 'other'), p.x, p.y, { source: SOURCE.swing, knock: BALL.knock, stun: BALL.stun });
 }
 function ablaze(sim: Sim, p: Player, tier: number, seconds: number): void {
   if (Math.abs(seconds - ROUND) >= TICK / 2) return;
@@ -61,7 +62,7 @@ export const mostPoles = (tier: number, arena = false): number => (rulesOf('pylo
 /** The poles joined to each other: pairs of the same owner whose rings touch, each once */
 export function joined(sim: Sim): [Unit, Unit][] {
   const all = sim.units.filter((u) => u.kind === 'pylon' && unitLevel(sim, u, 'pylon') >= 3);
-  return all.flatMap((u, n) => all.slice(n + 1).filter((o) => o.owner === u.owner && Math.hypot(o.x - u.x, o.y - u.y) <= SPAN).map((o): [Unit, Unit] => [u, o]));
+  return all.flatMap((u, n) => all.slice(n + 1).filter((o) => o.owner === u.owner && hypot(o.x - u.x, o.y - u.y) <= SPAN).map((o): [Unit, Unit] => [u, o]));
 }
 /** Bosses walk right over it */
 function stands(sim: Sim, u: Unit): void {
@@ -91,7 +92,7 @@ export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {
         swings(sim, p, tier, seconds) { hotLine(sim, p, tier); ball(sim, p, tier); ablaze(sim, p, tier, seconds); },
         lies(sim, z, tier) {
           if ((sim.tick & 7) !== 0) return true;
-          const p = sim.players[z.owner]!, on = (x: number, y: number, r: number) => Math.abs(Math.hypot(x - z.x, y - z.y) - RING.radius) < RING.half * 0.6 + r;
+          const p = sim.players[z.owner]!, on = (x: number, y: number, r: number) => Math.abs(hypot(x - z.x, y - z.y) - RING.radius) < RING.half * 0.6 + r;
           sim.forNear(z.x, z.y, RING.radius + RING.half, (i) => { if (on(sim.zx[i]!, sim.zy[i]!, radiusOf(sim, i) * 0.6)) light(sim, i, p, 'swing', tier); });
           for (const o of sim.players) if (o.alive && foes(o, p) && on(o.x, o.y, PLAYER_RADIUS)) scald(o, p, SOURCE.swing, BURN.swing!.seconds, fire(sim, p, 'swing', tier, true));
           return true;

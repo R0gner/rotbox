@@ -6,9 +6,10 @@ import { THROW, capacity, isBig, throwStrength, weaponOf, type AbilityId } from 
 import { COLS, ROWS, type GameMap } from '../map';
 import { rungOf } from '../rung';
 import { BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, TICK, akimbo, angleDiff, reloadOf, type Player, type PlayerInput, type Sim } from '../sim';
+import { hypot } from '../hypot';
 
 export interface Point { x: number; y: number }
-export const far = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
+export const far = (a: Point, b: Point): number => hypot(a.x - b.x, a.y - b.y);
 export const towards = (from: Point, to: Point): number => Math.atan2(to.y - from.y, to.x - from.x);
 export const ahead = ({ x, y }: Point, a: number, d: number): Point => ({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d });
 
@@ -146,7 +147,7 @@ export class Actor {
   private count(at: Point, within: number): number {
     const { sim } = this;
     let n = 0;
-    for (let i = 0; i < sim.zn; i++) if (sim.zhp[i]! > 0 && sim.zrise[i]! <= 0 && Math.hypot(sim.zx[i]! - at.x, sim.zy[i]! - at.y) < within) n++;
+    for (let i = 0; i < sim.zn; i++) if (sim.zhp[i]! > 0 && sim.zrise[i]! <= 0 && hypot(sim.zx[i]! - at.x, sim.zy[i]! - at.y) < within) n++;
     return n;
   }
 
@@ -172,7 +173,7 @@ export class Actor {
     let best = -1, least = 1e9;
     for (let i = 0; i < sim.zn; i++) {
       if (sim.zhp[i]! <= 0 || sim.zrise[i]! > 0.25) continue;
-      const x = sim.zx[i]!, y = sim.zy[i]!, d = Math.hypot(x - p.x, y - p.y);
+      const x = sim.zx[i]!, y = sim.zy[i]!, d = hypot(x - p.x, y - p.y);
       const near = far({ x, y }, mate.p) < CLOSE.mate;
       if (d > reach || (d > NEAR && !near && Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), middle)) > this.sector)) continue;
       const id = sim.zid[i]!, cost = d + (near ? -90 : 0) + (mate.target === id && !near && !isBig(sim.ztype[i]!) ? 110 : 0) - (this.target === id ? 70 : 0);
@@ -245,7 +246,7 @@ export class Actor {
     if (!back && sim.time < this.backAt + 1.2 && this.closest() < CLOSE.room) { x = y = 0; this.walks = false; }
     const k = 1 - Math.exp(-(this.walks || back ? 11 : 22) * TICK);
     this.vx += (x - this.vx) * k; this.vy += (y - this.vy) * k;
-    return Math.hypot(this.vx, this.vy) < 0.06 ? { x: 0, y: 0 } : { x: this.vx, y: this.vy };
+    return hypot(this.vx, this.vy) < 0.06 ? { x: 0, y: 0 } : { x: this.vx, y: this.vy };
   }
 
   /** Around the other one and not through them: a place at that side of them where there is room, and the same one until they are past */
@@ -259,7 +260,7 @@ export class Actor {
   private closest(): number {
     const { p, sim } = this;
     let d = 1e9;
-    for (let i = 0; i < sim.zn; i++) if (sim.zhp[i]! > 0 && sim.zrise[i]! <= 0) d = Math.min(d, Math.hypot(sim.zx[i]! - p.x, sim.zy[i]! - p.y));
+    for (let i = 0; i < sim.zn; i++) if (sim.zhp[i]! > 0 && sim.zrise[i]! <= 0) d = Math.min(d, hypot(sim.zx[i]! - p.x, sim.zy[i]! - p.y));
     return d;
   }
   /** Away from whoever is so close that the gun is past them already */
@@ -267,7 +268,7 @@ export class Actor {
     const { p, sim } = this;
     let x = 0, y = 0;
     for (let i = 0; i < sim.zn; i++) {
-      const dx = p.x - sim.zx[i]!, dy = p.y - sim.zy[i]!, d = Math.hypot(dx, dy);
+      const dx = p.x - sim.zx[i]!, dy = p.y - sim.zy[i]!, d = hypot(dx, dy);
       if (d >= CLOSE.off || sim.zhp[i]! <= 0 || sim.zrise[i]! > 0) continue;
       x += dx / (d || 1); y += dy / (d || 1);
     }

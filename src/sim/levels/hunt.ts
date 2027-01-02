@@ -9,6 +9,7 @@ import { CHILL, MOST, SHAKEN } from './limits';
 import { beatOf, chain, chill, daze, mark, radiusOf, setBeat, shatter, shoot, show, splash, unmark } from './toolbox';
 import { rulesOf } from '.';
 import type { AbilityLevels, WeaponLevels } from './types';
+import { hypot } from '../hypot';
 
 const tierOf = (p: Player, id: AbilityId): number => p.abilities.find((a) => a.id === id)?.tier ?? 0;
 const rulesFor = (p: Player, id: AbilityId) => rulesOf(id, tierOf(p, id));
@@ -46,7 +47,7 @@ function third(sim: Sim, b: number, z: number): number {
 }
 /** Everybody it runs over in this tick is thrown aside, each of them once */
 function trample(sim: Sim, b: number): void {
-  const x = sim.bx[b]!, y = sim.by[b]!, v = Math.hypot(sim.bvx[b]!, sim.bvy[b]!), cx = sim.bvx[b]! / v, cy = sim.bvy[b]! / v, by = sim.bowner[b]!, step = v * TICK;
+  const x = sim.bx[b]!, y = sim.by[b]!, v = hypot(sim.bvx[b]!, sim.bvy[b]!), cx = sim.bvx[b]! / v, cy = sim.bvy[b]! / v, by = sim.bowner[b]!, step = v * TICK;
   const aside = (off: number) => Math.atan2(cy, cx) - (Math.sign(off) || 1) * 1.25;
   sim.forNear(x, y, DEER.half + step + 30, (z) => {
     const { on, off } = along(x, y, cx, cy, sim.zx[z]!, sim.zy[z]!);
@@ -155,7 +156,7 @@ function wire(sim: Sim, p: Player, slot: 0 | 1): void {
   if (sim.replica || (sim.tick + p.id) % WIRE.every) return;
   const w = sim.zones.find((z) => z.kind === 'wire' && z.owner === p.id);
   if (!w) return;
-  const rung = rungOf(p.weapons[slot]), dx = w.x - p.x, dy = w.y - p.y, long = Math.hypot(dx, dy), cx = dx / (long || 1), cy = dy / (long || 1);
+  const rung = rungOf(p.weapons[slot]), dx = w.x - p.x, dy = w.y - p.y, long = hypot(dx, dy), cx = dx / (long || 1), cy = dy / (long || 1);
   if (long > WIRE.long) { w.life = 0; return; }
   const under = (x: number, y: number, r: number) => { const { on, off } = along(p.x, p.y, cx, cy, x, y); return on > 24 && on < long - 24 && Math.abs(off) < r; };
   const fall = (x: number, y: number) => { w.power--; show(sim, 'crossbow', rung, BOLT.trip, { x, y, a: Math.atan2(cy, cx), player: p.id }); if (w.power <= 0) w.life = 0; };
@@ -182,7 +183,7 @@ function drag(sim: Sim, b: number, z: number): void {
 }
 /** The bolt of the ballista takes everybody with it. Whoever is too heavy, a crate and a barrel end its way. Runs on clients as well, where it only moves the bolt. */
 function haul(sim: Sim, b: number): void {
-  const x = sim.bx[b]!, y = sim.by[b]!, v = Math.hypot(sim.bvx[b]!, sim.bvy[b]!), cx = sim.bvx[b]! / v, cy = sim.bvy[b]! / v, step = v * TICK, far = flown(sim, b) * v, by = sim.bowner[b]!;
+  const x = sim.bx[b]!, y = sim.by[b]!, v = hypot(sim.bvx[b]!, sim.bvy[b]!), cx = sim.bvx[b]! / v, cy = sim.bvy[b]! / v, step = v * TICK, far = flown(sim, b) * v, by = sim.bowner[b]!;
   let stop = false;
   sim.forNear(x, y, HAUL.behind + step + 30, (z) => {
     if (sim.zhp[z]! <= 0 || sim.zrise[z]! > 0) return;
@@ -367,7 +368,7 @@ export function meet(sim: Sim, p: Player, range: number): number {
   const reach = range * MEET.reach;
   let best = 1e9, far = Math.min(MEET.other, reach);
   const consider = (x: number, y: number) => {
-    const d = Math.hypot(x - p.x, y - p.y), off = Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)), score = off * 600 + d * 0.3;
+    const d = hypot(x - p.x, y - p.y), off = Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)), score = off * 600 + d * 0.3;
     if (d <= reach && off < MEET.cone && score < best && sim.map.lineOfSight(p.x, p.y, x, y)) { best = score; far = d; }
   };
   sim.forNear(p.x, p.y, reach, (z) => { if (!(sim.zrise[z]! > 0)) consider(sim.zx[z]!, sim.zy[z]!); });
@@ -385,7 +386,7 @@ function bend(sim: Sim, b: number): void {
   }
   const code = sim.bcount[b]! - 1, side = code % 3;
   if (side === 1) return;
-  const v = Math.hypot(sim.bvx[b]!, sim.bvy[b]!), far = MEET.min + Math.floor(code / 3) * MEET.each;
+  const v = hypot(sim.bvx[b]!, sim.bvy[b]!), far = MEET.min + Math.floor(code / 3) * MEET.each;
   if ((flown(sim, b) - TICK) * v >= (far * FAN) / Math.sin(FAN)) return;
   const by = ((side ? -1 : 1) * 2 * v * TICK * Math.sin(FAN)) / far, cos = Math.cos(by), sin = Math.sin(by), x = sim.bvx[b]!, y = sim.bvy[b]!;
   sim.bvx[b] = x * cos - y * sin;
@@ -501,7 +502,7 @@ function barbs(sim: Sim, p: Player): void {
 function loose(sim: Sim, p: Player, tier: number): void {
   let best = 1e9, a = p.face;
   const consider = (x: number, y: number) => {
-    const d = Math.hypot(x - p.x, y - p.y), to = Math.atan2(y - p.y, x - p.x), off = Math.abs(angleDiff(to, p.face)), score = tier >= 5 ? off * 300 + d * 0.3 : d;
+    const d = hypot(x - p.x, y - p.y), to = Math.atan2(y - p.y, x - p.x), off = Math.abs(angleDiff(to, p.face)), score = tier >= 5 ? off * 300 + d * 0.3 : d;
     if (d > PARTING.look || (tier >= 5 && off > PARTING.cone) || score >= best || !sim.map.lineOfSight(p.x, p.y, x, y)) return;
     best = score; a = to;
   };
@@ -546,8 +547,8 @@ export function toFetch(sim: Sim, p: Player, x: number, y: number): { x: number;
   if (!rulesFor(p, 'sic').fetches) return null;
   let best = 1e9, found: { x: number; y: number } | null = null;
   for (const c of sim.coins) {
-    const d = Math.hypot(c.x - x, c.y - y);
-    if (c.pull || c.out !== undefined || c.age < 0.4 || d >= best || Math.hypot(c.x - p.x, c.y - p.y) > FETCH.far || !sim.map.lineOfSight(x, y, c.x, c.y)) continue;
+    const d = hypot(c.x - x, c.y - y);
+    if (c.pull || c.out !== undefined || c.age < 0.4 || d >= best || hypot(c.x - p.x, c.y - p.y) > FETCH.far || !sim.map.lineOfSight(x, y, c.x, c.y)) continue;
     best = d; found = c;
   }
   return found;
@@ -557,7 +558,7 @@ export function gather(sim: Sim, p: Player, x: number, y: number): void {
   const tier = tierOf(p, 'sic');
   if (!rulesFor(p, 'sic').fetches) return;
   let n = 0;
-  for (const c of sim.coins) if (!c.pull && c.out === undefined && c.age >= 0.4 && Math.hypot(c.x - x, c.y - y) < FETCH.near) { c.pull = true; n++; }
+  for (const c of sim.coins) if (!c.pull && c.out === undefined && c.age >= 0.4 && hypot(c.x - x, c.y - y) < FETCH.near) { c.pull = true; n++; }
   if (n) show(sim, 'sic', tier, DOGGY.fetch, { x, y, n, player: p.id });
 }
 /** The others of the pack leap at whoever is next to the prey */
@@ -612,7 +613,7 @@ function choose(sim: Sim, p: Player): void {
 function bounce(sim: Sim, p: Player, tier: number): boolean {
   const to = nextPin(p);
   if (!to) return false;
-  const d = Math.hypot(to.x - p.x, to.y - p.y);
+  const d = hypot(to.x - p.x, to.y - p.y);
   p.dashA = Math.atan2(to.y - p.y, to.x - p.x);
   // Whole ticks, so that it ends there
   p.roll = Math.max(2, Math.round(d / ROLL.speed / TICK)) * TICK + ROLL.recovery;
@@ -627,7 +628,7 @@ function bounce(sim: Sim, p: Player, tier: number): boolean {
 /** Teeth and acid that would have hit */
 function graze(sim: Sim, p: Player, tier: number): void {
   if (sim.replica || p.follow > 0) return;
-  let close = sim.shots.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < PLAYER_RADIUS + SHARP.near) || sim.players.some((o) => foes(o, p) && o.alive && o.swing > 0 && Math.hypot(o.x - p.x, o.y - p.y) < 90);
+  let close = sim.shots.some((s) => hypot(s.x - p.x, s.y - p.y) < PLAYER_RADIUS + SHARP.near) || sim.players.some((o) => foes(o, p) && o.alive && o.swing > 0 && hypot(o.x - p.x, o.y - p.y) < 90);
   if (!close) sim.forNear(p.x, p.y, 60, (z, d) => { if (!(sim.zstun[z]! > 0) && !(sim.zrise[z]! > 0) && d < radiusOf(sim, z) + PLAYER_RADIUS + SHARP.near) close = true; });
   if (!close) return;
   p.follow = SHARP.seconds;
@@ -648,7 +649,7 @@ function bowl(sim: Sim, p: Player, tier: number): void {
     sim.hurtZombie(z, dmg, Math.cos(to) * PINBALL.knock, Math.sin(to) * PINBALL.knock, p.id, false, false, SOURCE.roll);
   });
   for (const o of sim.players) {
-    if (!foes(o, p) || !o.alive || o.invuln > 0 || Math.hypot(o.x - p.x, o.y - p.y) > PLAYER_RADIUS * 2 + PINBALL.reach) continue;
+    if (!foes(o, p) || !o.alive || o.invuln > 0 || hypot(o.x - p.x, o.y - p.y) > PLAYER_RADIUS * 2 + PINBALL.reach) continue;
     // Off them and away
     if (tier >= 5 && p.stock[0] > 0) {
       const a = Math.atan2(p.y - o.y, p.x - o.x);
@@ -704,7 +705,7 @@ export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {
       { used: pack },
       { used: null, heads: HEADS.more + 1 },
     ],
-    replay(sim, e) { if (e.kind === DOGGY.fetch) for (const c of sim.coins) if (Math.hypot(c.x - e.x, c.y - e.y) < FETCH.near + 6) c.pull = true; },
+    replay(sim, e) { if (e.kind === DOGGY.fetch) for (const c of sim.coins) if (hypot(c.x - e.x, c.y - e.y) < FETCH.near + 6) c.pull = true; },
   },
   roll: {
     levels: [
