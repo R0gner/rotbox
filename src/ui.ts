@@ -620,6 +620,11 @@ export class Ui {
     fill(e, pause.countdown ? `<b>${pause.countdown}</b>${start || `<span>${t.online.goesOn}</span>`}` : `<h2 style="--c:${PLAYER_CSS[pause.by]}">${icon('ui', 'pause')}${t.online.pausedBy(who)}</h2>${pause.wait ? `<span>${t.online.hasToContinue(who)}</span><span>${t.online.continueIn(clock(pause.wait))}</span>` : `<button tabindex="-1" data-pad="confirm">${this.continueHint(waiting)}</button>`}`);
   }
 
+  settings(entries: readonly string[], note: string): void {
+    text($('settingsNote'), note);
+    this.list('settingsList', entries);
+  }
+
   steering(entries: readonly string[], pads: number): void {
     text($('steeringNote'), pads ? '' : t.setup.noPads);
     this.list('steeringList', entries);

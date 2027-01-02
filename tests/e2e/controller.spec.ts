@@ -602,6 +602,11 @@ test('online with controllers only: the code from the keys on the screen, the lo
   await mode(guest).toBe('game');
   await quick(host, 0, START);
   await mode(host).toBe('pause');
+  await pick(host, 'pauseList', 'Settings');
+  await mode(host).toBe('settings');
+  complete(await tour(host, [DOWN]), 'settings online', 7, CLOSE);
+  await quick(host, 0, B);
+  await mode(host).toBe('pause');
   await expect(guest.locator('#hold button')).toHaveAttribute('data-pad', 'confirm', { timeout: 20_000 });
   await quick(guest, 0, A);
   await expect(guest.locator('#hold b')).toBeVisible();

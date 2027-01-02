@@ -793,7 +793,10 @@ export const de: Messages = {
   },
 
   menu: {
-    pause: 'Pause', whose: (who) => `Menü von ${who}`, device: 'Spielen mit', resume: 'Weiter', shake: 'Wackeln', fps: 'FPS-Anzeige', ping: 'Latenz', direct: 'Direkt spielen', computes: { me: 'Dieses Gerät rechnet', page: 'Ein anderes Gerät rechnet', server: 'Der Server rechnet' }, fullscreen: 'Vollbild', noFullscreen: 'Das erlaubt der Browser nur mit einem Klick oder einer Taste. F11 geht auch.', homeScreen: 'Für das ganze Display: diese Seite in Safari öffnen, auf Teilen tippen, dann auf „Zum Home-Bildschirm“, und das Spiel von dort starten.', toTitle: 'Hauptmenü',
+    pause: 'Pause', whose: (who) => `Menü von ${who}`, device: 'Spielen mit', resume: 'Weiter', shake: 'Wackeln', fps: 'FPS-Anzeige', ping: 'Latenz', direct: 'Direkt spielen', computes: { me: 'Dieses Gerät rechnet', page: 'Ein anderes Gerät rechnet', server: 'Der Server rechnet' },
+    line: (how, ms) => `Verbindung: ${how}${ms === null ? '' : `, ${ms} ms`}`,
+    lines: { me: 'direkt, das Spiel läuft auf diesem Gerät', page: 'direkt zu einem eurer anderen Geräte', relayed: 'über den Server zu einem eurer anderen Geräte', server: 'über den Server' },
+    fullscreen: 'Vollbild', noFullscreen: 'Das erlaubt der Browser nur mit einem Klick oder einer Taste. F11 geht auch.', homeScreen: 'Für das ganze Display: diese Seite in Safari öffnen, auf Teilen tippen, dann auf „Zum Home-Bildschirm“, und das Spiel von dort starten.', toTitle: 'Hauptmenü',
     on: 'an', off: 'aus', again: 'Nochmal', others: 'Andere Charaktere',
   },
 
