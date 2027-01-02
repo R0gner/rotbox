@@ -1425,19 +1425,17 @@ export class Sim {
     const R = r + MAX_RADIUS, far = R * R * 1.0001;
     const c0 = Math.max(0, ((x - R) / HC) | 0), c1 = Math.min(HCOLS - 1, ((x + R) / HC) | 0);
     const r0 = Math.max(0, ((y - R) / HC) | 0), r1 = Math.min(HROWS - 1, ((y + R) / HC) | 0);
-    for (let cy = r0; cy <= r1; cy++)
-      for (let cx = c0; cx <= c1; cx++) {
-        const c = cy * HCOLS + cx;
-        for (let k = this.cellStart[c]!, e = this.cellStart[c + 1]!; k < e; k++) {
-          const i = this.cellItems[k]!;
-          if (this.zhp[i]! <= 0 || this.zrise[i]! > 0) continue;
-          const dx = this.zx[i]! - x, dy = this.zy[i]! - y;
-          // Most of a cell is out of reach, and the distance takes a root
-          if (dx * dx + dy * dy > far) continue;
-          const d = hypot(dx, dy);
-          if (d <= r + ZOMBIES[this.ztype[i]!]!.radius) fn(i, d);
-        }
+    const { cellStart, cellItems, zx, zy, zhp, zrise, ztype } = this;
+    for (let cy = r0; cy <= r1; cy++) {
+      // The cells of a row lie one after the other
+      for (let k = cellStart[cy * HCOLS + c0]!, e = cellStart[cy * HCOLS + c1 + 1]!; k < e; k++) {
+        const i = cellItems[k]!, dx = zx[i]! - x, dy = zy[i]! - y;
+        // Most of a cell is out of reach, and the distance takes a root
+        if (dx * dx + dy * dy > far || zhp[i]! <= 0 || zrise[i]! > 0) continue;
+        const d = hypot(dx, dy);
+        if (d <= r + ZOMBIES[ztype[i]!]!.radius) fn(i, d);
       }
+    }
   }
 
   /** health: share of the usual health */
@@ -1711,18 +1709,17 @@ export class Sim {
       const cell = this.zcell[i]!, cc = cell % HCOLS, cr = (cell / HCOLS) | 0;
       const widest = (def.radius + MAX_RADIUS) ** 2;
       let ox = 0, oy = 0;
-      for (let r = cr > 0 ? cr - 1 : 0; r <= cr + 1 && r < HROWS; r++)
-        for (let c = cc > 0 ? cc - 1 : 0; c <= cc + 1 && c < HCOLS; c++) {
-          const h = r * HCOLS + c;
-          for (let k = cellStart[h]!, e = cellStart[h + 1]!; k < e; k++) {
-            const j = cellItems[k]!, dx = x - zx[j]!, dy = y - zy[j]!, d2 = dx * dx + dy * dy;
-            // Most of a cell is out of reach
-            if (d2 >= widest || d2 < 1e-4 || j === i || zhp[j]! <= 0 || zfly[j]! > 0) continue;
-            const rj = ZOMBIES[ztype[j]!]!.radius, min = (def.radius + rj) * 0.92;
-            if (d2 >= min * min) continue;
-            const d = Math.sqrt(d2), push = ((min - d) / d) * (rj / (rj + def.radius)) * 0.5;
-            ox += dx * push; oy += dy * push;
-          }
+      const c0 = cc > 0 ? cc - 1 : 0, c1 = Math.min(cc + 1, HCOLS - 1), r1 = Math.min(cr + 1, HROWS - 1);
+      for (let r = cr > 0 ? cr - 1 : 0; r <= r1; r++)
+        // The cells of a row lie one after the other
+        for (let k = cellStart[r * HCOLS + c0]!, e = cellStart[r * HCOLS + c1 + 1]!; k < e; k++) {
+          const j = cellItems[k]!, dx = x - zx[j]!, dy = y - zy[j]!, d2 = dx * dx + dy * dy;
+          // Most of a cell is out of reach
+          if (d2 >= widest || d2 < 1e-4 || j === i || zhp[j]! <= 0 || zfly[j]! > 0) continue;
+          const rj = ZOMBIES[ztype[j]!]!.radius, min = (def.radius + rj) * 0.92;
+          if (d2 >= min * min) continue;
+          const d = Math.sqrt(d2), push = ((min - d) / d) * (rj / (rj + def.radius)) * 0.5;
+          ox += dx * push; oy += dy * push;
         }
       if (ox * ox + oy * oy > 24.9) {
         const ol = hypot(ox, oy);
