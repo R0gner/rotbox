@@ -60,7 +60,7 @@ interface Setup {
   money?: number;
   /** What somebody has from the beginning: who, which weapon or ability, and its level. Computer players hardly ever buy some of them. */
   gives?: [number, WeaponId | AbilityId, number][];
-  /** new: another field after every wave */
+  /** boss: another field after every boss, new: after every wave */
   fields?: FieldChoice;
   /** The yard without it */
   theme?: ThemeChoice;

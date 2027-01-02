@@ -22,9 +22,9 @@ A tile says nothing about looks: `Prop.kind` does, and `Prop.low`.
 
 ## Which theme
 
-With `theme: 'mixed'` (every usual run) `themeAt()` draws the themes from the seed of the run: two or three waves in one, every theme once before one comes again, never the same twice in a row. So it is the same for everybody and after loading. With the same field for the whole run it is the theme of the first wave. The arena is always in the yard, its fair places are looked for there. `?theme=graveyard` plays a whole run in one theme.
+With `theme: 'mixed'` (every usual run) `themeAt()` draws the themes from the seed of the run: every theme once before one comes again, never the same twice in a row. How long it stays in one is in `STAY`: the five waves up to a boss with a new field after every boss, two or three waves with a new one after every wave. So it is the same for everybody and after loading. With the same field for the whole run it is the theme of the first wave. The arena is always in the yard, its fair places are looked for there. `?theme=graveyard` plays a whole run in one theme.
 
-The shop says where the next wave takes place, and shows a plan of it where there is room and little is announced (`src/fieldplan.ts`).
+When the next wave is on another field (`sim.movesAfter()`), the shop says where, and shows a plan of it where there is room and little is announced (`src/fieldplan.ts`). On the same field it says neither.
 
 ## The graveyard
 
@@ -54,14 +54,22 @@ When and from where one comes is worked out from the seed and `Sim.rail`, the se
 
 ## After a wave
 
-With `fields: 'new'` (on the page before a run, "new after every wave") `moveOn()` in `src/sim/fields/move.ts` changes the field when the shop opens, after the coins were counted:
+What is chosen on the page before a run is `fields`:
+
+- `'boss'`, "new after every boss", is the usual one: one theme and one seed for wave 1 to 5, the next ones for 6 to 10, and so on without an end.
+- `'new'`, "new after every wave".
+- `'same'`, "stays the same".
+
+A run keeps what it began with, also when it is saved or computed somewhere else. What a device remembers of its last choice is read by `fromDevice()` in `src/setup.ts`.
+
+When the next wave is on another field, `moveOn()` in `src/sim/fields/move.ts` changes it as soon as the shop opens, after the coins were counted:
 
 - Everybody stands in a circle in the middle, like at the beginning, and so does whoever walks by themselves (the dog). The raised dead do not last from wave to wave anyway.
 - Turrets, spring plates, walls, poles and powder kegs stay behind, and whoever has built them has as many uses on top in the next wave, with nothing to wait for. Between `moveOn()` and `startWave()` that number is in `p.stock`, then it is a wait below zero in `p.abilityCd`. Placing them anew teaches nothing. Spike traps last only for seconds and are full in every wave.
 - Barrels, fire, tar, the dead, shots and fuses are gone. `startWave()` brings new barrels.
 - The seed of the next one comes from `sim.rng`, so a run with the same seed has the same fields.
 
-With `fields: 'same'`, in the arena, in the lab and behind the menus nothing of this happens. The arena keeps one field for all rounds: no generator is the same from every corner, and `startSpots()` looks for fair places on the field there is.
+Between two waves on the same field, in the arena, in the lab and behind the menus nothing of this happens. The arena keeps one field for all rounds: no generator is the same from every corner, and `startSpots()` looks for fair places on the field there is.
 
 Saves from before have a list of obstacles and no seed. They keep it (`GameMap.rebuild()`), and mostly the seed of their run turns out to be the one of their field (`GameMap.recognise()`).
 

@@ -2,6 +2,7 @@
  * A field is a theme and a seed. These two are all that is saved and sent, and everybody makes the same field out of them: the chance is
  * a row of its own that begins with the seed.
  */
+import { BOSS_EVERY } from '../content';
 import { Rng } from '../rng';
 import { isGood } from './check';
 import { forest } from './forest';
@@ -19,20 +20,20 @@ export const LARGEST_SEED = 0xffffffff;
 export interface Field { theme: ThemeId; seed: number }
 export const sameField = (a: Field | null, b: Field): boolean => a?.theme === b.theme && a.seed === b.seed;
 
-/** new: another field after every wave. same: one for the whole run */
-export const FIELD_CHOICES = ['new', 'same'] as const;
+/** boss: another field after every boss. new: after every wave. same: one for the whole run. In the order in which one switches through them. */
+export const FIELD_CHOICES = ['boss', 'new', 'same'] as const;
 export type FieldChoice = (typeof FIELD_CHOICES)[number];
 
 /** mixed: one theme after the other */
 export const THEME_CHOICES = ['mixed', ...THEME_IDS] as const;
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
-/** So many waves in a row are in the same theme */
-const STAY = [2, 3] as const;
+/** So many waves in a row are in the same theme, at least and at most. With one field for the run only the first one counts. */
+const STAY: Readonly<Record<FieldChoice, readonly [number, number]>> = { boss: [BOSS_EVERY, BOSS_EVERY], new: [2, 3], same: [2, 3] };
 /**
  * The theme of a wave, out of the seed of the run: the same for everybody, and after loading. Every theme has its turn before
  * one comes again, and none comes twice in a row.
  */
-export function themeAt(seed: number, wave: number): ThemeId {
+export function themeAt(seed: number, wave: number, fields: FieldChoice): ThemeId {
   const rng = new Rng(seed ^ 0x7e3e5);
   let bag: ThemeId[] = [], now: ThemeId = 'yard';
   for (let until = 0; until < wave;) {
@@ -42,7 +43,7 @@ export function themeAt(seed: number, wave: number): ThemeId {
       if (!first && bag[0] === before) bag = [...bag.slice(1), before];
     }
     now = bag.shift()!;
-    until += rng.int(...STAY);
+    until += rng.int(...STAY[fields]);
   }
   return now;
 }

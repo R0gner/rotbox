@@ -691,7 +691,7 @@ export class Room {
     const sim = this.sim!;
     m.sentSlow = [];
     m.slowKey = '';
-    this.send(m, { t: 'run', match: this.match, run: this.run, seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, difficulty: sim.difficulty, friendlyFire: sim.friendlyFire, field: sim.map.field!, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
+    this.send(m, { t: 'run', match: this.match, run: this.run, seed: this.seed, count: sim.players.length, mode: sim.arena ? 'arena' : 'waves', rounds: sim.arena?.rounds ?? 0, difficulty: sim.difficulty, friendlyFire: sim.friendlyFire, fields: sim.fields, field: sim.map.field!, coins: sim.coins.map(({ id, x, y, value }) => ({ id, x, y, value })) });
     this.sendSlow(m, sim);
   }
 

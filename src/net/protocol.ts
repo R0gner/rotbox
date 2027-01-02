@@ -18,7 +18,7 @@ import { SOURCE, SOURCES, roundTally } from '../sim/tally';
 import { UNIT_KINDS, ZONE_KINDS, type Unit, type Zone } from '../sim/units';
 import type { HitKind } from '../sim/dealt';
 import type { Coin } from '../sim/coins';
-import { FIELD_CHOICES, THEME_IDS, type Field } from '../sim/fields';
+import { FIELD_CHOICES, THEME_IDS, type Field, type FieldChoice } from '../sim/fields';
 import { BTN_ALL, MODES, type BlockKind, type GameEvent, type GameSetup, type Mode, type Phase, type Player, type PlayerInput, type Sim } from '../sim/sim';
 
 /** In the shop the server sends a snapshot every n simulation ticks: 60 / 3 = 20 per second. In a fight it is up to every one of them, see Pace. */
@@ -32,7 +32,7 @@ export interface MatchSettings extends Pick<GameSetup, 'friendlyFire' | 'mode' |
   /** In the order of their seats, after the people. Whoever finds no seat waits until people leave: the last ones first. */
   bots: BotChoice[];
 }
-export const DEFAULT_SETTINGS: MatchSettings = { mode: 'waves', rounds: ARENA.usual, difficulty: 'medium', friendlyFire: false, fields: 'new', bots: [] };
+export const DEFAULT_SETTINGS: MatchSettings = { mode: 'waves', rounds: ARENA.usual, difficulty: 'medium', friendlyFire: false, fields: 'boss', bots: [] };
 
 const record = (v: unknown) => (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
 function readBot(v: unknown): BotChoice {
@@ -45,7 +45,7 @@ export function readSettings(v: unknown): MatchSettings {
   // Older versions only stored how many bots there are, with one skill for all of them
   const count = typeof bots === 'number' && bots < MAX_PLAYERS ? bots : 0;
   const all: unknown[] = Array.isArray(bots) ? bots.slice(0, MAX_PLAYERS - 1) : Array.from({ length: count }, () => ({ skill }));
-  return { mode: MODES.find((m) => m === mode) ?? 'waves', rounds: ARENA.rounds.find((n) => n === rounds) ?? ARENA.usual, difficulty: DIFFICULTIES.find((d) => d === difficulty) ?? 'medium', friendlyFire: friendlyFire === true, fields: FIELD_CHOICES.find((f) => f === fields) ?? 'new', bots: all.map(readBot) };
+  return { mode: MODES.find((m) => m === mode) ?? 'waves', rounds: ARENA.rounds.find((n) => n === rounds) ?? ARENA.usual, difficulty: DIFFICULTIES.find((d) => d === difficulty) ?? 'medium', friendlyFire: friendlyFire === true, fields: FIELD_CHOICES.find((f) => f === fields) ?? DEFAULT_SETTINGS.fields, bots: all.map(readBot) };
 }
 
 export const NAME_LENGTH = 12;
@@ -152,7 +152,7 @@ export type ServerMessage =
   /** seats, chars, profiles and people by player id. people: who it is for the lobby of Couchgames, only in a room of a visit. own lists the player ids that belong to the receiver in the order of its devices */
   | { t: 'seats'; seats: Seat[]; chars: CharacterId[]; profiles: Profile[]; own: number[]; people?: (string | null)[]; running: boolean; settings: MatchSettings; host: boolean; /** Player ids, in the lobby only: see `ready` and `gone` above */ ready: number[]; gone: number[] }
   /** match: another one for every run, the same for everybody in it. run: the same in short, see Snapshot */
-  | { t: 'run'; match: string; run: number; seed: number; count: number; mode: Mode; rounds: number; difficulty: Difficulty; friendlyFire: boolean; field: Field; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
+  | { t: 'run'; match: string; run: number; seed: number; count: number; mode: Mode; rounds: number; difficulty: Difficulty; friendlyFire: boolean; fields: FieldChoice; field: Field; coins: Pick<Coin, 'id' | 'x' | 'y' | 'value'>[] }
   | { t: 'player'; pid: number; s: SlowState }
   | { t: 'notice'; kind: NoticeKind; pid: number }
   | { t: 'error'; code: ErrorCode };

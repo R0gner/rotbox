@@ -354,7 +354,7 @@ export class NetGame {
           this.fresh = true;
           break;
         }
-        const sim = new Sim(m.seed, m.count, { mode: m.mode, rounds: m.rounds, difficulty: m.difficulty, friendlyFire: m.friendlyFire });
+        const sim = new Sim(m.seed, m.count, { mode: m.mode, rounds: m.rounds, difficulty: m.difficulty, friendlyFire: m.friendlyFire, fields: m.fields });
         sim.map.lay(m.field);
         sim.replica = true;
         sim.events = [];
