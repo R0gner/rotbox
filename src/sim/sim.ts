@@ -10,7 +10,7 @@ import { stepTrains } from './fields/trains';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   PLAIN, RULES, TRICKS, early, elitesOf, type Difficulty, type Rules, byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
-  BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, CLIMB, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
+  BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, isBossWave, MOST_BLOW, mostBlow, BOSS_ENTRY, CLIMB, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, HEEL, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, SWING, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, WADE, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, BARRELS, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId, DAWNS, SPITTER,
@@ -663,7 +663,7 @@ export class Sim {
     for (const p of this.players) {
       p.ready = false;
       // What stood on the last field can be placed at once: a wait below zero is uses on top, see moveOn()
-      p.abilityCd = this.moves ? [this.givenBack(p, 0), this.givenBack(p, 1)] : [0, 0];
+      p.abilityCd = this.movesAfter(this.wave - 1) ? [this.givenBack(p, 0), this.givenBack(p, 1)] : [0, 0];
       p.weaponCd = [0, 0];
       p.used = [0, 0, 0, 0];
       p.stock = [0, 0];
@@ -2145,15 +2145,18 @@ export class Sim {
   /** Only when everybody's items of the last wave are gone */
   private fillShop(): void {
     this.phase = 'shop';
-    if (this.moves) moveOn(this);
+    if (this.movesAfter(this.wave)) moveOn(this);
     for (const p of this.players) if (!p.gone) this.rollOffers(p);
     this.events.push({ t: 'shop' });
   }
 
-  /** Every wave has a field of its own */
-  get moves(): boolean { return this.fields === 'new' && !this.arena && !this.lab; }
+  /** Whether the wave after this one is on another field */
+  movesAfter(wave: number): boolean {
+    if (this.arena || this.lab) return false;
+    return this.fields === 'new' || (this.fields === 'boss' && isBossWave(wave));
+  }
 
-  themeOf(wave: number): ThemeId { return this.theme === 'mixed' ? themeAt(this.tour, wave) : this.theme; }
+  themeOf(wave: number): ThemeId { return this.theme === 'mixed' ? themeAt(this.tour, wave, this.fields) : this.theme; }
 
   /** The goal comes after this wave. Computer players among themselves have none. */
   get isLast(): boolean {

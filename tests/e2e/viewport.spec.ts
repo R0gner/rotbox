@@ -453,6 +453,9 @@ test('online lobby, an online pause and messages', async ({ page, browser }) => 
   await everySize(guest, 'hold-over');
   await tap(guest, 'Escape');
   await everySize(guest, 'pause-online', seen(guest));
+  await entry(guest, 'pauseList', 'Settings').click();
+  await expect(guest.locator('#settingsNote')).toContainText('Connection:');
+  await everySize(guest, 'settings-online', seen(guest));
   await guest.context().close();
 
   // Messages and the last resort if nothing works

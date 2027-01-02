@@ -1,8 +1,9 @@
 /** A field is a theme and a seed: what every field has to be, and what happens when a run goes on to another one. docs/fields.md */
 import { describe, expect, it } from 'vitest';
 import { decodeCheckpoint, encodeCheckpoint } from '../../src/net/checkpoint';
+import { DEFAULT_SETTINGS } from '../../src/net/protocol';
 import { Bots } from '../../src/sim/bot';
-import { UNITS, ZOMBIES, hopping, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER, TRAIN, WADE, Z_BOSS, type CharacterId } from '../../src/sim/content';
+import { BOSS_EVERY, UNITS, ZOMBIES, hopping, Z_BROOD, Z_DIGGER, Z_EGG, Z_LOOTER, Z_SPITTER, TRAIN, WADE, Z_BOSS, type CharacterId } from '../../src/sim/content';
 import { THEME_IDS, buildField, themeAt } from '../../src/sim/fields';
 import { trainAt } from '../../src/sim/fields/trains';
 import { DECK, FORD, WATER } from '../../src/sim/fields/types';
@@ -165,12 +166,12 @@ describe('One theme after the other', () => {
   it('two or three waves each, never the same twice in a row, and the same for everybody', () => {
     const firsts = new Set<string>();
     for (let seed = 0; seed < 200; seed++) {
-      const all = Array.from({ length: 30 }, (_, n) => themeAt(seed * 7919, n + 1)), parts: number[] = [];
+      const all = Array.from({ length: 30 }, (_, n) => themeAt(seed * 7919, n + 1, 'new')), parts: number[] = [];
       firsts.add(all[0]!);
       all.forEach((id, n) => { if (id === all[n - 1]) parts[parts.length - 1]!++; else parts.push(1); });
       for (const n of parts.slice(0, -1)) expect([2, 3]).toContain(n);
       expect(new Set(all).size).toBe(THEME_IDS.length);
-      expect(all).toEqual(Array.from({ length: 30 }, (_, n) => themeAt(seed * 7919, n + 1)));
+      expect(all).toEqual(Array.from({ length: 30 }, (_, n) => themeAt(seed * 7919, n + 1, 'new')));
     }
     expect(firsts.size).toBe(THEME_IDS.length);
   });
@@ -178,14 +179,29 @@ describe('One theme after the other', () => {
     let a = new Sim(5, 1, { fields: 'new', theme: 'mixed' });
     const same = new Sim(5, 1, { theme: 'mixed' }), met: string[] = [];
     for (let n = 1; n <= 12; n++) {
-      expect(a.map.field!.theme).toBe(themeAt(5, n));
+      expect(a.map.field!.theme).toBe(themeAt(5, n, 'new'));
       met.push(a.map.field!.theme);
       a = loadSim(JSON.parse(JSON.stringify(saveSim(a))))!;
       for (const s of [a, same]) { toShop(s); if (s.phase === 'goal') s.goOn(); s.setReady(0, true); }
-      expect(same.map.field!.theme).toBe(themeAt(5, 1));
+      expect(same.map.field!.theme).toBe(themeAt(5, 1, 'same'));
     }
     expect(new Set(met).size).toBe(THEME_IDS.length);
     expect(new Sim(5, 2, { mode: 'arena', theme: 'graveyard' }).map.field!.theme).toBe('yard');
+  });
+  it('a run that is saved goes on in the themes it always had', () => {
+    const initials = (seed: number) => Array.from({ length: 25 }, (_, n) => themeAt(seed, n + 1, 'new')[0]).join('');
+    expect([5, 4242, 0xffffffff].map(initials)).toEqual(['yyysssuuggfffggguuufffsss', 'gggfffuuyysssuuufffsssggg', 'uuufffggsssyyyuuyyyfffggg']);
+  });
+  it('with a new field after every boss it is five waves each, all of them before one comes again, and never the same twice in a row', () => {
+    const firsts = new Set<string>();
+    for (let seed = 0; seed < 200; seed++) {
+      const all = Array.from({ length: 100 }, (_, n) => themeAt(seed * 7919, n + 1, 'boss')), blocks = all.filter((_, n) => n % BOSS_EVERY === 0);
+      all.forEach((id, n) => expect(id).toBe(blocks[Math.floor(n / BOSS_EVERY)]));
+      for (let n = 0; n < blocks.length; n += THEME_IDS.length) expect(new Set(blocks.slice(n, n + THEME_IDS.length)).size).toBe(THEME_IDS.length);
+      blocks.forEach((id, n) => expect(id).not.toBe(blocks[n - 1]));
+      firsts.add(all[0]!);
+    }
+    expect(firsts.size).toBe(THEME_IDS.length);
   });
   it('some of a wave climb out of the graves, and never next to somebody', () => {
     const s = new Sim(3, 1, { theme: 'graveyard' }), p = s.players[0]!;
@@ -425,6 +441,44 @@ describe('After a wave', () => {
     }
   });
 
+  /** 25 waves, past the goal. again: loaded in every wave and in every shop */
+  function blocks(again: boolean): string[] {
+    let s = new Sim(5, 1, { fields: 'boss', theme: 'mixed', characters: ['engineer'] });
+    const met: string[] = [], load = () => { if (again) s = loadSim(JSON.parse(JSON.stringify(saveSim(s))))!; };
+    for (let n = 1; n <= 25; n++) {
+      load();
+      const { theme, seed } = s.map.field!;
+      expect([s.wave, s.phase, theme]).toEqual([n, 'wave', themeAt(5, n, 'boss')]);
+      met.push(`${theme} ${seed}`);
+      toShop(s);
+      if (s.phase === 'goal') { load(); s.goOn(); }
+      load();
+      // The next one lies there as soon as the shop is open
+      if (n % BOSS_EVERY) expect(s.map.field).toEqual({ theme, seed }); else expect(s.map.field!.seed).not.toBe(seed);
+      s.setReady(0, true);
+    }
+    return met;
+  }
+  it('with a new one after every boss it is the same for five waves, theme and seed, also when loaded in the middle', () => {
+    const met = blocks(false);
+    expect(met.map((f, n) => met.indexOf(f) === n)).toEqual(met.map((_, n) => n % BOSS_EVERY === 0));
+    expect(blocks(true)).toEqual(met);
+  });
+
+  it('between two waves on the same one nobody is moved and nothing is given back, after a boss it is', () => {
+    const s = run(['engineer'], 'boss'), stays = run(['engineer'], 'same'), p = s.players[0]!;
+    for (const x of [s, stays]) { const q = x.players[0]!; q.x = q.px = 300; addUnit(x, q, 'turret', q.x + 100, q.y, 1); q.stock = [3, 3]; toShop(x); }
+    expect({ ...saveSim(s), fields: null }).toEqual({ ...saveSim(stays), fields: null });
+    expect([p.x, s.units.length]).toEqual([300, 1]);
+    s.setReady(0, true);
+    expect([s.wave, s.units.length, p.abilityCd]).toEqual([2, 1, [0, 0]]);
+    s.wave = BOSS_EVERY;
+    toShop(s);
+    expect([p.x, s.units.length]).toEqual([startOf(0, 1).x, 0]);
+    s.setReady(0, true);
+    expect([s.wave, p.abilityCd.some((t) => t < 0)]).toEqual([BOSS_EVERY + 1, true]);
+  });
+
   it('with the same field for the run everything stays where it was', () => {
     const s = run(['engineer'], 'same'), p = s.players[0]!;
     addUnit(s, p, 'turret', p.x + 100, p.y, 1);
@@ -495,7 +549,7 @@ describe('Saved', () => {
 describe('Online', () => {
   it('everybody is on the field of the server: whoever plays, whoever was away while it changed, and whoever comes later', () => {
     const w = new World(40, 5), a = w.client(), b = w.client();
-    a.net.create(1); w.run(0.3); b.net.join('TEST', 1); w.run(0.3); a.net.send({ t: 'start' }); w.run(1);
+    a.net.create(1); w.run(0.3); b.net.join('TEST', 1); w.run(0.3); a.net.send({ t: 'settings', settings: { ...DEFAULT_SETTINGS, fields: 'new' } }); a.net.send({ t: 'start' }); w.run(1);
     const s = w.room.sim!, same = (...all: typeof a[]) => { for (const c of all) expect([c.net.sim!.map.field, c.net.sim!.map.props, [...c.net.sim!.map.solid]]).toEqual([s.map.field, s.map.props, [...s.map.solid]]); };
     s.god = true;
     same(a, b);

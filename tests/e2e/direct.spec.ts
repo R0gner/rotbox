@@ -82,10 +82,16 @@ const cases: Record<string, (browser: Browser) => Promise<void>> = {
     expect(await who(a)).toBe('server');
     // A menu holds the game for everybody, the shop does the same
     await pause(a);
+    await a.locator('#pauseList button', { hasText: 'Settings' }).click();
+    const note = a.locator('#settingsNote');
     await Promise.all([computes(a, 'me'), computes(b, 'page')]);
+    // Whoever looks at it sees it
+    await expect(note).toHaveText('Connection: direct, the game runs on this device');
+    await a.keyboard.press('Escape');
+    await mode(a, 'pause');
     await a.keyboard.press('Escape');
     await mode(a, 'game');
-    await goesOn(a, before, ['game', 'pause', 'game']);
+    await goesOn(a, before, ['game', 'pause', 'settings', 'pause', 'game']);
   },
   'a third one without a direct line comes and leaves again': async (browser) => {
     const { a, b, code, before } = await pair(browser), c = await open(browser, { direct: false, code });

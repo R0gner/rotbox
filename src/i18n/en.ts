@@ -499,7 +499,7 @@ export const en = {
     hold: 'Hold your finger on a picture to read about it.',
     friendlyFire: 'Friendly fire',
     field: 'Field',
-    fields: { new: 'new after every wave', same: 'stays the same' } as Record<FieldChoice, string>,
+    fields: { boss: 'new after every boss', new: 'new after every wave', same: 'stays the same' } as Record<FieldChoice, string>,
     skills,
     addBot: 'Add a bot',
     character: 'character',
@@ -666,8 +666,9 @@ export const en = {
   purposes: { many: 'Many', one: 'One', reach: 'Reach', safe: 'Safety', speed: 'Speed', moment: 'Timing', move: 'Moving' },
   shop: {
     title: (wave: number) => `Wave ${wave} survived`,
-    next: (wave: number, where: string) => `Up next: wave ${wave} ${where}`,
-    nextBoss: (names: string, where: string) => `Up next: ${names} ${where}`,
+    /** where: null on the same field */
+    next: (wave: number, where: string | null) => `Up next: wave ${wave}${where ? ` ${where}` : ''}`,
+    nextBoss: (names: string, where: string | null) => `Up next: ${names}${where ? ` ${where}` : ''}`,
     /** Where the next wave takes place */
     where: { yard: 'in the yard', graveyard: 'in the graveyard', supermarket: 'in the supermarket', forest: 'in the forest', underground: 'in the underground' } as Record<ThemeId, string>,
     timeLeft: (s: number) => `${s} s left`,
@@ -898,7 +899,11 @@ export const en = {
   },
 
   menu: {
-    pause: 'Paused', whose: (who: string) => `Menu of ${who}`, device: 'Play with', resume: 'Resume', shake: 'Screen shake', fps: 'FPS counter', ping: 'Latency', direct: 'Play directly', computes: { me: 'This device computes', page: 'Another device computes', server: 'The server computes' }, fullscreen: 'Fullscreen', noFullscreen: 'The browser only allows this with a click or a key. F11 works, too.', homeScreen: 'To fill the screen, open this page in Safari, tap Share, then "Add to Home Screen", and start the game from there.', toTitle: 'Main menu',
+    pause: 'Paused', whose: (who: string) => `Menu of ${who}`, device: 'Play with', resume: 'Resume', shake: 'Screen shake', fps: 'FPS counter', ping: 'Latency', direct: 'Play directly', computes: { me: 'This device computes', page: 'Another device computes', server: 'The server computes' },
+    /** How the game runs right now, and how long the way there and back is. ms null: none, or not measured yet */
+    line: (how: string, ms: number | null) => `Connection: ${how}${ms === null ? '' : `, ${ms} ms`}`,
+    lines: { me: 'direct, the game runs on this device', page: 'direct to one of your other devices', relayed: 'over the server to one of your other devices', server: 'over the server' },
+    fullscreen: 'Fullscreen', noFullscreen: 'The browser only allows this with a click or a key. F11 works, too.', homeScreen: 'To fill the screen, open this page in Safari, tap Share, then "Add to Home Screen", and start the game from there.', toTitle: 'Main menu',
     on: 'on', off: 'off', again: 'Play again', others: 'Other characters',
   },
 
