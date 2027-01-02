@@ -376,6 +376,8 @@ const seekOf = (source: number) => (seeking ??= SOURCES.map((s) => (WEAPONS as P
 
 const HC = 40; // tile size of the collision grid
 const HCOLS = Math.ceil(WORLD_W / HC), HROWS = Math.ceil(WORLD_H / HC);
+/** Kinds that do more than walk to somebody and bite, see ownWay() */
+const OWN_WAYS = ZOMBIES.map((_, type) => [Z_RUNNER, Z_SPITTER, Z_BROOD, Z_DIGGER, Z_BRUTE, Z_BOSS].includes(type));
 const MAX_RADIUS = Math.max(...ZOMBIES.map((z) => z.radius));
 
 export class Sim {
@@ -555,6 +557,9 @@ export class Sim {
   private readonly cellStart = new Int32Array(HCOLS * HROWS + 1);
   private readonly cellItems = new Int32Array(MAX_ZOMBIES);
   private readonly zcell = new Int32Array(MAX_ZOMBIES);
+  /** What crowd() says, without an object for every zombie */
+  private pushX = 0;
+  private pushY = 0;
 
   constructor(seed: number, playerCount: number, setup: Partial<GameSetup> = {}) {
     this.friendlyFire = setup.friendlyFire ?? false;
@@ -1550,8 +1555,104 @@ export class Sim {
     return { x: ax * pace, y: ay * pace, stands: way < 0.04 };
   }
 
+  /** What only some kinds do on their way to somebody: go is where the others would walk, and how fast. scale: times the damage that stands in ZOMBIES */
+  private ownWay(i: number, foe: Player | Unit, far: number, go: { dx: number; dy: number; sp: number }, pace: number, scale: number, dared: boolean): typeof go {
+    const { zrot, zcd, zstate, zt, zlos, fury } = this, type = this.ztype[i]!, def = ZOMBIES[type]!, x = this.zx[i]!, y = this.zy[i]!;
+    let { dx, dy, sp } = go;
+    switch (type) {
+      case Z_RUNNER: {
+        if (zlos[i] !== 1 || far <= 70) break;
+        // Runners zigzag
+        const w = Math.sin(this.time * 5 + this.zid[i]!) * 0.7, nx = dx - dy * w, ny = dy + dx * w, l = hypot(nx, ny);
+        dx = nx / l; dy = ny / l;
+        break;
+      }
+      case Z_SPITTER: {
+        if (!zlos[i]) break;
+        // The more furious, the closer they come: otherwise the last one could keep away from short weapons forever
+        const shy = 1 - fury;
+        // Backs off for a while, not for one step whenever somebody is an inch too close
+        const near = far < (zt[i]! > 0 ? SPITTER.back : SPITTER.near) * shy;
+        zt[i] = near ? 1 : 0;
+        if (near) { const away = this.backsOff(x, y, foe, SPITTER.back * shy); dx = away.x; dy = away.y; sp *= away.stands ? 0 : 0.8; }
+        if (!near && far < SPITTER.far * shy) sp = 0;
+        if (zcd[i]! <= 0 && far < 460) {
+          zcd[i] = this.rng.range(2, 3);
+          this.spit(x, y, Math.atan2(foe.y - y, foe.x - x), 255, def.damage * scale);
+        }
+        if (sp === 0) zrot[i] = Math.atan2(foe.y - y, foe.x - x);
+        break;
+      }
+      case Z_BROOD: {
+        const to = tend(this, i, foe, { x: dx, y: dy }, pace, dared, scale);
+        dx = to.x; dy = to.y; sp *= to.pace;
+        break;
+      }
+      case Z_DIGGER: sp *= stalk(this, i, foe, far, pace, def.damage * scale); break;
+      case Z_BRUTE: case Z_BOSS:
+        if (zstate[i] === 0 && zlos[i] === 1 && zcd[i]! <= 0 && far < 380) {
+          zstate[i] = 1;
+          zt[i] = type === Z_BOSS ? 0.75 : 0.6;
+          zrot[i] = Math.atan2(foe.y - y, foe.x - x);
+          this.events.push({ t: 'windup', x, y, r: def.radius });
+        }
+        if (zstate[i]! > 0) {
+          zt[i]! -= TICK * pace;
+          dx = Math.cos(zrot[i]!); dy = Math.sin(zrot[i]!);
+          sp = zstate[i] === 1 ? 0 : 470 * pace;
+          if (zt[i]! <= 0) {
+            if (zstate[i] === 1) { zstate[i] = 2; zt[i] = type === Z_BOSS ? 0.7 : 0.5; }
+            else {
+              // Its trick: once more at once, at whoever is there now
+              if (type === Z_BOSS && this.rules.trick && !this.zblows[i]) {
+                this.zblows[i] = 1;
+                zstate[i] = 1; zt[i] = TRICKS.box.windup;
+                zrot[i] = Math.atan2(foe.y - y, foe.x - x);
+                this.events.push({ t: 'windup', x, y, r: def.radius });
+                break;
+              }
+              zstate[i] = 0;
+              zcd[i] = this.rng.range(2.5, 4);
+              if (type === Z_BOSS) {
+                this.zblows[i] = 0;
+                // The boss ends every charge with a ring of acid that leaves gaps
+                const off = this.rng.next() * 6;
+                for (let n = 0; n < BOSS_RING.shots; n++) this.spit(x, y, off + (n / BOSS_RING.shots) * Math.PI * 2, BOSS_RING.speed, BOSS_RING.damage * scale);
+              }
+            }
+          }
+        }
+        break;
+    }
+    return { dx, dy, sp };
+  }
+
+  /** Zombies push each other apart: how far this one goes, in pushX and pushY */
+  private crowd(i: number, x: number, y: number, radius: number): void {
+    const { zx, zy, zhp, zfly, ztype, cellStart, cellItems } = this, widest = (radius + MAX_RADIUS) ** 2;
+    const cell = this.zcell[i]!, cc = cell % HCOLS, cr = (cell / HCOLS) | 0, c0 = cc > 0 ? cc - 1 : 0, c1 = Math.min(cc + 1, HCOLS - 1), r1 = Math.min(cr + 1, HROWS - 1);
+    let ox = 0, oy = 0;
+    for (let r = cr > 0 ? cr - 1 : 0; r <= r1; r++)
+      // The cells of a row lie one after the other
+      for (let k = cellStart[r * HCOLS + c0]!, e = cellStart[r * HCOLS + c1 + 1]!; k < e; k++) {
+        const j = cellItems[k]!, dx = x - zx[j]!, dy = y - zy[j]!, d2 = dx * dx + dy * dy;
+        // Most of a cell is out of reach
+        if (d2 >= widest || d2 < 1e-4 || j === i || zhp[j]! <= 0 || zfly[j]! > 0) continue;
+        const rj = ZOMBIES[ztype[j]!]!.radius, min = (radius + rj) * 0.92;
+        if (d2 >= min * min) continue;
+        const d = Math.sqrt(d2), push = ((min - d) / d) * (rj / (rj + radius)) * 0.5;
+        ox += dx * push; oy += dy * push;
+      }
+    if (ox * ox + oy * oy > 24.9) {
+      const ol = hypot(ox, oy);
+      if (ol > 5) { ox *= 5 / ol; oy *= 5 / ol; }
+    }
+    this.pushX = ox; this.pushY = oy;
+  }
+
+  /** One loop for all of them, so what only some do and what has a loop of its own is in functions of its own: whatever is rare in here makes it slow for everybody */
   private stepZombies(): void {
-    const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map, cellStart, cellItems } = this;
+    const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, ztype, zlos, zhp, zfly, zflash, zelite, zslow, zchill, zfear, zspd, zwalk, zn, map, players } = this;
     const usualDamage = zombieDamageScale(this.wave) * early(this.rules, 'damage', this.wave) * (1 + this.omen.damage / 100) * (this.arena || this.lab ? 1 : waveWrath(this.wave, this.phaseT - this.patience));
     const kf = Math.exp(-7 * TICK), bites = ZOMBIES.map((_, type) => biteOf(this.omen, type) * bossDamage(this.wave, type, this.headcount));
     const nights = this.arena ? [] : this.zones.filter((z) => z.kind === 'night');
@@ -1560,17 +1661,17 @@ export class Sim {
     for (let i = 0; i < zn; i++) {
       if (zhp[i]! <= 0) continue;
       // Both end at zero: what goes on counting for nothing takes room in the state of a room
-      if (this.zflash[i] !== 0) this.zflash[i] = Math.max(0, this.zflash[i]! - TICK);
+      if (zflash[i] !== 0) zflash[i] = Math.max(0, zflash[i]! - TICK);
       const below = buried(this, i);
       if (zrise[i]! > 0 && !below) { zrise[i] = Math.max(0, zrise[i]! - TICK); continue; }
       const flying = zfly[i]! > 0;
       if (frozen && !flying) { zkx[i] = zky[i] = 0; if (!below) zstate[i] = 0; continue; }
-      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * bites[type]!;
+      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (zelite[i] ? ELITE.damage : 1) * bites[type]!;
       let x = zx[i]!, y = zy[i]!;
       const runs = type === Z_LOOTER, was = zlos[i] === UNSEEN && !runs, edge = was ? DAWNS : 0, blind = nights.length > 0 && nights.some((n) => hypot(n.x - x, n.y - y) < n.r + edge);
       if (!runs && blind !== was) zlos[i] = blind ? UNSEEN : 0;
       let tp: Player | Unit | null = null, td = 1e9;
-      for (const p of this.players) {
+      for (const p of players) {
         if (runs || blind || !visible(p)) continue;
         const dx = p.x - x, dy = p.y - y;
         // Farther than the one before, without a root
@@ -1593,94 +1694,30 @@ export class Sim {
       if (type === Z_BROOD && rampage(this, i, pace, def.damage * dmgScale)) continue;
       if (type === Z_DIGGER && rooted(this, i, tp, !!challenger, pace, def.damage * dmgScale)) continue;
       if (runs) {
-        const to = flee(this, i, pace, Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0));
+        const to = flee(this, i, pace, Math.max(zslow[i]!, zchill[i]! > 0 ? CHILL : 0));
         if (!to) continue;
         vx = to.x; vy = to.y;
         if (vx || vy) zrot[i]! += angleDiff(Math.atan2(vy, vx), zrot[i]!) * 0.2;
-        this.zwalk[i]! += hypot(vx, vy) * TICK * 0.075;
+        zwalk[i]! += hypot(vx, vy) * TICK * 0.075;
       }
       if (dazed) zstun[i]! -= TICK * (1 + (FURY.recover - 1) * fury);
       if (tp && !dazed) {
         if ((this.tick + i) % 10 === 0) zlos[i] = td >= 700 || !map.lineOfSight(x, y, tp.x, tp.y) ? 0 : map.way(x, y, tp.x, tp.y) ? 1 : OVER;
-        let sp = this.zspd[i]!, tx = tp.x, ty = tp.y;
+        let sp = zspd[i]!, tx = tp.x, ty = tp.y;
         sp += Math.max(0, FURY.speed - sp) * fury;
-        sp *= 1 - Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0, 1 - pace);
+        sp *= 1 - Math.max(zslow[i]!, zchill[i]! > 0 ? CHILL : 0, 1 - pace);
         if (!zlos[i] || zlos[i] === OVER) { map.steer(x, y); tx = map.ox; ty = map.oy; }
         let dx = tx - x, dy = ty - y;
         const d = hypot(dx, dy) || 1;
         dx /= d; dy /= d;
         zcd[i]! -= TICK * pace;
 
-        switch (type) {
-          case Z_RUNNER: {
-            if (zlos[i] !== 1 || td <= 70) break;
-            // Runners zigzag
-            const w = Math.sin(this.time * 5 + this.zid[i]!) * 0.7, nx = dx - dy * w, ny = dy + dx * w, l = hypot(nx, ny);
-            dx = nx / l; dy = ny / l;
-            break;
-          }
-          case Z_SPITTER: {
-            if (!zlos[i]) break;
-            // The more furious, the closer they come: otherwise the last one could keep away from short weapons forever
-            const shy = 1 - fury;
-            // Backs off for a while, not for one step whenever somebody is an inch too close
-            const near = td < (zt[i]! > 0 ? SPITTER.back : SPITTER.near) * shy;
-            zt[i] = near ? 1 : 0;
-            if (near) { const away = this.backsOff(x, y, tp, SPITTER.back * shy); dx = away.x; dy = away.y; sp *= away.stands ? 0 : 0.8; }
-            if (!near && td < SPITTER.far * shy) sp = 0;
-            if (zcd[i]! <= 0 && td < 460) {
-              zcd[i] = this.rng.range(2, 3);
-              this.spit(x, y, Math.atan2(tp.y - y, tp.x - x), 255, def.damage * dmgScale);
-            }
-            if (sp === 0) zrot[i] = Math.atan2(tp.y - y, tp.x - x);
-            break;
-          }
-          case Z_BROOD: {
-            const to = tend(this, i, tp, { x: dx, y: dy }, pace, !!challenger, dmgScale);
-            dx = to.x; dy = to.y; sp *= to.pace;
-            break;
-          }
-          case Z_DIGGER: sp *= stalk(this, i, tp, td, pace, def.damage * dmgScale); break;
-          case Z_BRUTE: case Z_BOSS:
-            if (zstate[i] === 0 && zlos[i] === 1 && zcd[i]! <= 0 && td < 380) {
-              zstate[i] = 1;
-              zt[i] = type === Z_BOSS ? 0.75 : 0.6;
-              zrot[i] = Math.atan2(tp.y - y, tp.x - x);
-              this.events.push({ t: 'windup', x, y, r: def.radius });
-            }
-            if (zstate[i]! > 0) {
-              zt[i]! -= TICK * pace;
-              dx = Math.cos(zrot[i]!); dy = Math.sin(zrot[i]!);
-              sp = zstate[i] === 1 ? 0 : 470 * pace;
-              if (zt[i]! <= 0) {
-                if (zstate[i] === 1) { zstate[i] = 2; zt[i] = type === Z_BOSS ? 0.7 : 0.5; }
-                else {
-                  // Its trick: once more at once, at whoever is there now
-                  if (type === Z_BOSS && this.rules.trick && !this.zblows[i]) {
-                    this.zblows[i] = 1;
-                    zstate[i] = 1; zt[i] = TRICKS.box.windup;
-                    zrot[i] = Math.atan2(tp.y - y, tp.x - x);
-                    this.events.push({ t: 'windup', x, y, r: def.radius });
-                    break;
-                  }
-                  zstate[i] = 0;
-                  zcd[i] = this.rng.range(2.5, 4);
-                  if (type === Z_BOSS) {
-                    this.zblows[i] = 0;
-                    // The boss ends every charge with a ring of acid that leaves gaps
-                    const off = this.rng.next() * 6;
-                    for (let n = 0; n < BOSS_RING.shots; n++) this.spit(x, y, off + (n / BOSS_RING.shots) * Math.PI * 2, BOSS_RING.speed, BOSS_RING.damage * dmgScale);
-                  }
-                }
-              }
-            }
-            break;
-        }
-        const afraid = this.zfear[i]! > 0;
+        if (OWN_WAYS[type]) ({ dx, dy, sp } = this.ownWay(i, tp, td, { dx, dy, sp }, pace, dmgScale, challenger !== null));
+        const afraid = zfear[i]! > 0;
         if (afraid) { dx = -dx; dy = -dy; }
         vx = dx * sp; vy = dy * sp;
         if (sp > 0 && zstate[i] === 0) zrot[i]! += angleDiff(Math.atan2(vy, vx), zrot[i]!) * 0.16;
-        this.zwalk[i]! += sp * TICK * 0.075;
+        zwalk[i]! += sp * TICK * 0.075;
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
@@ -1690,11 +1727,11 @@ export class Sim {
       }
       // Nobody to be seen: they look around for whoever was just there
       if (!tp && !runs && zstun[i]! <= 0) {
-        const a = this.searchWay(i, x, y), sp = this.zspd[i]! * SEARCH.speed * (1 - Math.max(this.zslow[i]!, 1 - pace));
+        const a = this.searchWay(i, x, y), sp = zspd[i]! * SEARCH.speed * (1 - Math.max(zslow[i]!, 1 - pace));
         zstate[i] = 0;
         zrot[i]! += angleDiff(a, zrot[i]!) * 0.08;
         vx = Math.cos(zrot[i]!) * sp; vy = Math.sin(zrot[i]!) * sp;
-        this.zwalk[i]! += sp * TICK * 0.075;
+        zwalk[i]! += sp * TICK * 0.075;
       }
       // Over everybody and over what was built, only trucks and the border are in the way
       if (flying) {
@@ -1706,27 +1743,8 @@ export class Sim {
       x += (vx + zkx[i]!) * TICK;
       y += (vy + zky[i]!) * TICK;
 
-      // Push each other apart
-      const cell = this.zcell[i]!, cc = cell % HCOLS, cr = (cell / HCOLS) | 0;
-      const widest = (def.radius + MAX_RADIUS) ** 2;
-      let ox = 0, oy = 0;
-      const c0 = cc > 0 ? cc - 1 : 0, c1 = Math.min(cc + 1, HCOLS - 1), r1 = Math.min(cr + 1, HROWS - 1);
-      for (let r = cr > 0 ? cr - 1 : 0; r <= r1; r++)
-        // The cells of a row lie one after the other
-        for (let k = cellStart[r * HCOLS + c0]!, e = cellStart[r * HCOLS + c1 + 1]!; k < e; k++) {
-          const j = cellItems[k]!, dx = x - zx[j]!, dy = y - zy[j]!, d2 = dx * dx + dy * dy;
-          // Most of a cell is out of reach
-          if (d2 >= widest || d2 < 1e-4 || j === i || zhp[j]! <= 0 || zfly[j]! > 0) continue;
-          const rj = ZOMBIES[ztype[j]!]!.radius, min = (def.radius + rj) * 0.92;
-          if (d2 >= min * min) continue;
-          const d = Math.sqrt(d2), push = ((min - d) / d) * (rj / (rj + def.radius)) * 0.5;
-          ox += dx * push; oy += dy * push;
-        }
-      if (ox * ox + oy * oy > 24.9) {
-        const ol = hypot(ox, oy);
-        if (ol > 5) { ox *= 5 / ol; oy *= 5 / ol; }
-      }
-      x += ox; y += oy;
+      this.crowd(i, x, y, def.radius);
+      x += this.pushX; y += this.pushY;
       // A bite may have been the end of one, or the beginning
       if (this.units !== units || units.length !== built) { ({ units } = this); built = units.length; solid = solids(units); }
       if (solid.length) ({ x, y } = pushOut(solid, map, x, y, def.radius));
