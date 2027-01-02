@@ -152,9 +152,12 @@ export class GameMap {
     y = Math.min(WORLD_H - rad, Math.max(rad, y));
     const c0 = Math.max(0, Math.floor((x - rad) / TILE)), c1 = Math.min(COLS - 1, Math.floor((x + rad) / TILE));
     const r0 = Math.max(0, Math.floor((y - rad) / TILE)), r1 = Math.min(ROWS - 1, Math.floor((y + rad) / TILE));
+    const { solid } = this;
+    // Mostly there is nothing around: whoever is no wider than a tile touches four of them at most
+    if (r1 - r0 < 2 && c1 - c0 < 2 && !(solid[r0 * COLS + c0]! | solid[r0 * COLS + c1]! | solid[r1 * COLS + c0]! | solid[r1 * COLS + c1]!)) { this.ox = x; this.oy = y; return; }
     for (let r = r0; r <= r1; r++)
       for (let c = c0; c <= c1; c++) {
-        const what = this.solid[r * COLS + c];
+        const what = solid[r * COLS + c];
         if (!what || (climbs && what === LOW)) continue;
         const left = c * TILE, top = r * TILE;
         const nx = Math.min(left + TILE, Math.max(left, x)), ny = Math.min(top + TILE, Math.max(top, y));
