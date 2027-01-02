@@ -37,7 +37,8 @@ import { stepVolume, VOLUME_STEPS, type Bus } from './mixer';
 import { CODE_ALPHABET, CODE_LENGTH, normalizeCode } from 'couchgames-sdk/net';
 import { NetGame } from './net/client';
 import { connection } from './net/connect';
-import { MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen, readSettings, type BotChoice, type ErrorCode, type MatchSettings, type Profile, type Visit } from './net/protocol';
+import { MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen, type BotChoice, type ErrorCode, type MatchSettings, type Profile, type Visit } from './net/protocol';
+import { forDevice, fromDevice } from './setup';
 import { Renderer } from './render/renderer';
 import { PLAYER_CSS, paint } from './colors';
 import { resultOf } from './result';
@@ -1116,14 +1117,14 @@ async function boot(): Promise<void> {
   const onOff = (b: boolean) => (b ? t.menu.on : t.menu.off);
   function storedSettings(): MatchSettings {
     try {
-      return readSettings(JSON.parse(store.get('setup') ?? 'null'));
+      return fromDevice(JSON.parse(store.get('setup') ?? 'null'));
     } catch {
-      return readSettings(null);
+      return fromDevice(null);
     }
   }
   function changeSettings(next: MatchSettings): void {
     settings = next;
-    store.set('setup', JSON.stringify(next));
+    store.set('setup', JSON.stringify(forDevice(next)));
     net?.send({ t: 'settings', settings });
   }
   /** Entries of the overview that confirming changes instead of opening something, the hints say so */

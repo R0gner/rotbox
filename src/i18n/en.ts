@@ -499,7 +499,7 @@ export const en = {
     hold: 'Hold your finger on a picture to read about it.',
     friendlyFire: 'Friendly fire',
     field: 'Field',
-    fields: { new: 'new after every wave', same: 'stays the same' } as Record<FieldChoice, string>,
+    fields: { boss: 'new after every boss', new: 'new after every wave', same: 'stays the same' } as Record<FieldChoice, string>,
     skills,
     addBot: 'Add a bot',
     character: 'character',
@@ -666,8 +666,9 @@ export const en = {
   purposes: { many: 'Many', one: 'One', reach: 'Reach', safe: 'Safety', speed: 'Speed', moment: 'Timing', move: 'Moving' },
   shop: {
     title: (wave: number) => `Wave ${wave} survived`,
-    next: (wave: number, where: string) => `Up next: wave ${wave} ${where}`,
-    nextBoss: (names: string, where: string) => `Up next: ${names} ${where}`,
+    /** where: null on the same field */
+    next: (wave: number, where: string | null) => `Up next: wave ${wave}${where ? ` ${where}` : ''}`,
+    nextBoss: (names: string, where: string | null) => `Up next: ${names}${where ? ` ${where}` : ''}`,
     /** Where the next wave takes place */
     where: { yard: 'in the yard', graveyard: 'in the graveyard', supermarket: 'in the supermarket', forest: 'in the forest', underground: 'in the underground' } as Record<ThemeId, string>,
     timeLeft: (s: number) => `${s} s left`,
