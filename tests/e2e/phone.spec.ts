@@ -725,6 +725,11 @@ test('two phones online: name, code, sharing the link and a pause', async ({ bro
   await host.locator('#thumbs [data-do=menu]').tap();
   await expect(guest.locator('#hold')).toBeVisible();
   await measure(guest, 'hold');
+  await entry(host, 'pauseList', 'Settings').tap();
+  await expect(host.locator('#settingsNote')).toContainText('Connection:');
+  await measure(host, 'settings-online');
+  await entry(host, 'settingsList', 'Latency: off').tap();
+  await expect(entry(host, 'settingsList', 'Latency: on')).toBeVisible();
   await Promise.all([host, guest].map((p) => p.context().close()));
 });
 

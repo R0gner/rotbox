@@ -1497,7 +1497,7 @@ async function boot(): Promise<void> {
         openSteering,
         openSound,
         openGraphics,
-        ...(net ? [[`${t.menu.direct}: ${onOff(direct)}`, toggleDirect] satisfies Entry] : []),
+        ...(net ? [[`${t.menu.direct}: ${onOff(direct)}`, toggleDirect], [`${t.menu.ping}: ${onOff(showPing)}`, togglePing]] satisfies Entry[] : []),
         // Both are up to the lobby, if there is one
         ...(isApp() || company ? [] : [[t.menu.fullscreen, fullscreen] satisfies Entry]),
         ...(company ? [] : [language]),
@@ -1837,6 +1837,10 @@ async function boot(): Promise<void> {
     draw();
   }
 
+  /** Below the settings while online: how the game runs right now. Why it does not run directly is not known here, so it is not said. */
+  function lineText({ computes, relayed, way }: NetGame): string {
+    return t.menu.line(t.menu.lines[relayed ? 'relayed' : computes], computes === 'me' ? null : way);
+  }
   /** Below the seats of the lobby: what the host has chosen, and what is missing for the arena */
   function settingsText({ host, settings: chosen }: NetGame): string {
     if (chosen.mode === 'arena' && fighters() < 2) return t.arena.needTwo;
@@ -1876,7 +1880,7 @@ async function boot(): Promise<void> {
         break;
       }
       case 'pause': ui.pause(labels); break;
-      case 'settings': ui.list('settingsList', labels); break;
+      case 'settings': ui.settings(labels, net ? lineText(net) : ''); break;
       case 'steering': ui.steering(labels, inputs.devices.filter((d) => isPad(d) && d.connected).length); break;
       case 'graphics': ui.graphics(labels); break;
       case 'touch': ui.touch(labels); break;
