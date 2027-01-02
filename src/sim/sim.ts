@@ -33,7 +33,7 @@ import { spare } from './kits/medic';
 import { fadeDose, hearten } from './levels/support';
 import { bury, stepCorpses, type Corpse } from './corpses';
 import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
-import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
+import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refitUnits, solids, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
 import { drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
 import { crackle, furious, hatching, orphan, rampage, tend, type BroodDeed } from './bosses/brood';
@@ -1556,6 +1556,7 @@ export class Sim {
     const kf = Math.exp(-7 * TICK), bites = ZOMBIES.map((_, type) => biteOf(this.omen, type) * bossDamage(this.wave, type, this.headcount));
     const nights = this.arena ? [] : this.zones.filter((z) => z.kind === 'night');
     const lures = baits(this), dares = challenges(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
+    let { units } = this, built = units.length, solid = solids(units);
     for (let i = 0; i < zn; i++) {
       if (zhp[i]! <= 0) continue;
       // Both end at zero: what goes on counting for nothing takes room in the state of a room
@@ -1725,8 +1726,11 @@ export class Sim {
         const ol = hypot(ox, oy);
         if (ol > 5) { ox *= 5 / ol; oy *= 5 / ol; }
       }
-      const free = pushOut(this.units, map, x + ox, y + oy, def.radius);
-      map.collide(free.x, free.y, Math.min(22, def.radius));
+      x += ox; y += oy;
+      // A bite may have been the end of one, or the beginning
+      if (this.units !== units || units.length !== built) { ({ units } = this); built = units.length; solid = solids(units); }
+      if (solid.length) ({ x, y } = pushOut(solid, map, x, y, def.radius));
+      map.collide(x, y, Math.min(22, def.radius));
       zx[i] = map.ox;
       zy[i] = map.oy;
     }

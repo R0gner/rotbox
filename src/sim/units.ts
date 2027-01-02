@@ -147,6 +147,9 @@ export function reaches(u: Unit, x: number, y: number, pad: number): boolean {
 /** The units that are walls, for the path finding and line of sight of the map */
 export const walls = (units: readonly Unit[]): Unit[] => units.filter((u) => unit(u.kind).block);
 
+/** The units that somebody can be pushed out of: most are not, and every zombie would look at all of them */
+export const solids = (units: readonly Unit[]): readonly Unit[] => units.filter((u) => unit(u.kind).solid);
+
 function outOfSquare(units: readonly Unit[], map: GameMap, u: Unit, half: number, x: number, y: number, radius: number): { x: number; y: number } {
   const dx = x - u.x, dy = y - u.y, nx = Math.max(-half, Math.min(half, dx)), ny = Math.max(-half, Math.min(half, dy));
   const ex = dx - nx, ey = dy - ny, d = hypot(ex, ey);
