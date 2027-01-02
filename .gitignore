@@ -10,6 +10,7 @@ __pycache__/
 .venv-icons/
 dist-characters/
 dist-waves/
+dist-trial/
 dist-same/
 dist-check/
 measured/
