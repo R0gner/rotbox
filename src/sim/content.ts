@@ -498,7 +498,7 @@ export const STORM = { seconds: 3.5, perTier: 0.75, rate: 0.45, turn: 13, damage
 export const stormPower = (tier: number, arena = false) => (arena ? abilityPower(tier) * ARENA.storm.power : nth(STORM.power, tier));
 /** Share of hits that gets through to somebody in a storm or in the middle of a ram */
 export const stormTaken = (arena: boolean) => (arena ? ARENA.storm.damage : STORM.damage);
-/** A run straight ahead that knocks over everything in the way. Nothing hurts meanwhile. */
+/** A run straight ahead that knocks over everything in the way. Only stormTaken() of the damage gets through meanwhile. */
 export const RAM = { speed: 560, seconds: 0.4, perTier: 0.06, damage: 26, knock: 520, stun: 0.6, reach: 24 };
 /** A jump to another place, without touching what is in between. It ends earlier rather than inside an obstacle. */
 export const BLINK = { distance: 270, perTier: 45, invuln: 0.25 };
