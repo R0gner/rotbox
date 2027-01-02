@@ -7,6 +7,7 @@ import { effect } from '../../voices';
 import { circle, rr, type Ctx } from '../draw';
 import { shape, skull, wisp } from '../looks/necromancer';
 import { bleed, burstOfBats, swarm } from '../looks/vampire';
+import { memory } from '../memory';
 import type { PlayerView, Renderer } from '../renderer';
 import type { LevelLook, LevelLooks } from './types';
 
@@ -121,11 +122,11 @@ const death = (tint: number) => (r: Renderer, e: FormEvent) => {
   r.emit({ tex: r.atlas.glow, x: e.x, y: e.y, vx: Math.cos(e.a) * e.n * 6, vy: Math.sin(e.a) * e.n * 6, life: 0.33, size: 0.35, tint, glow: true, drag: 0 });
 };
 /** Blades that go round their owner: by player, when they left and at what angle */
-const thrown = new Map<number, { t: number; a: number }>();
+const thrown = memory<{ t: number; a: number }>();
 const FLIGHT = (LAST.parts * LAST.ticks) / 60;
 function moonBlade(r: Renderer, p: Player, x: number, y: number): void {
-  const b = thrown.get(p.id), k = b ? (r.time - b.t) / FLIGHT : 2;
-  if (!b || k < 0 || k > 1) { thrown.delete(p.id); return; }
+  const b = thrown(r).get(p.id), k = b ? (r.time - b.t) / FLIGHT : 2;
+  if (!b || k < 0 || k > 1) { thrown(r).delete(p.id); return; }
   // Out of the hand and back into it
   const far = LAST.reach * 0.68 * Math.min(1, k * 6, (1 - k) * 6 + 0.1), n = r.lowEffects ? 4 : 8;
   for (let i = n; i > 0; i--) { const a = b.a + (k - i * 0.022) * Math.PI * 2; r.glow.put(r.atlas.extra.moonBlade!, x + Math.cos(a) * far, y + Math.sin(a) * far, a + r.time * 14 - i * 0.3, 1.5, undefined, ROSE, 0.34 * (1 - i / n)); }
@@ -185,27 +186,27 @@ const redEyes = (r: Renderer, p: Player, x: number, y: number) => {
 };
 const inFlight = (p: Player) => p.form > 0 && p.abilities[0].id === 'bats';
 /** Who was in three places at once in the last frame, for the puffs where the others vanish */
-const scattered = new Map<number, number>();
+const scattered = memory<number>();
 const three: Frame = (r, _sim, p, _v, x, y) => {
   if (!inFlight(p)) {
-    const d = scattered.get(p.id);
+    const d = scattered(r).get(p.id);
     if (d === undefined) return;
-    scattered.delete(p.id);
+    scattered(r).delete(p.id);
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) r.emit({ tex: r.atlas.smoke, x: x - Math.sin(p.dashA) * s * d + rnd(-14, 14), y: y + Math.cos(p.dashA) * s * d + rnd(-14, 14), life: 0.45, size: 0.6, grow: 1, alpha: 0.6, tint: 0x1c0c20 });
     return;
   }
   redEyes(r, p, x, y);
   const d = apart(p), at = chosen(p);
-  scattered.set(p.id, d);
+  scattered(r).set(p.id, d);
   for (const s of [-1, 1]) { const bx = x - Math.sin(p.dashA) * s * d, by = y + Math.cos(p.dashA) * s * d; swarm(r, p, bx, by); redEyes(r, p, bx, by); }
   // Where the key would lead
   if (r.isOwn(p)) r.things.put(r.atlas.ring, at.x - p.x + x, at.y - p.y + y, 0, 0.62 + 0.05 * Math.sin(r.time * 9), undefined, RED, 0.9);
 };
 /** The bats that stay. When one has just bitten it is away for a moment. */
-const away = new Map<number, number>();
+const away = memory<number>();
 const court = (tint: number, size: number): Frame => (r, sim, p, v, x, y, dt) => {
   three(r, sim, p, v, x, y, dt);
-  const n = inFlight(p) || sim.phase !== 'wave' ? 0 : roosting(p), gone = r.time - (away.get(p.id) ?? -9) < 0.2;
+  const n = inFlight(p) || sim.phase !== 'wave' ? 0 : roosting(p), gone = r.time - (away(r).get(p.id) ?? -9) < 0.2;
   for (let k = gone ? 1 : 0; k < n; k++) {
     const a = r.time * 2.7 + (k / n) * Math.PI * 2, d = 48 + 5 * Math.sin(r.time * 3.4 + k * 2), bx = x + Math.cos(a) * d, by = y + Math.sin(a) * d * 0.86, up = Math.sin(r.time * 28 + k * 2) > 0;
     r.shadows.put(r.atlas.shadow, bx + 8, by + 14, 0, 0.28, 0.28, 0xffffff, 0.6);
@@ -215,7 +216,7 @@ const court = (tint: number, size: number): Frame => (r, sim, p, v, x, y, dt) =>
 };
 /** One of them darts at somebody */
 const dart = (tint: number) => (r: Renderer, e: FormEvent) => {
-  away.set(e.player, r.time);
+  away(r).set(e.player, r.time);
   const far = e.n * 2, from = Math.max(0, far - 48), v = (far - from) / 0.16;
   r.emit({ tex: r.atlas.extra.vampireBat!, x: e.x - Math.cos(e.a) * (far - from), y: e.y - Math.sin(e.a) * (far - from), vx: Math.cos(e.a) * v, vy: Math.sin(e.a) * v, rot: e.a, life: 0.2, size: 1.05, drag: 0 });
   nip(tint)(r, e);
@@ -448,7 +449,7 @@ export const blood: LevelLooks = {
         forms: {
           [REAPER.due]: death(ROSE),
           [REAPER.bell]: (r, e) => ring(r, e.x, e.y, ROSE, 0.4, 3.4, 0.4, 0.35),
-          [REAPER.thrown](r, e) { thrown.set(e.player, { t: r.time, a: e.a }); r.shake = Math.min(9, r.shake + 4); r.light(e.x, e.y, 420, ROSE, 0.5); ring(r, e.x, e.y, ROSE, 0.6, 9, 0.35, 0.4); },
+          [REAPER.thrown](r, e) { thrown(r).set(e.player, { t: r.time, a: e.a }); r.shake = Math.min(9, r.shake + 4); r.light(e.x, e.y, 420, ROSE, 0.5); ring(r, e.x, e.y, ROSE, 0.6, 9, 0.35, 0.4); },
         },
         sounds: { swing: effect('swing', 0.6, (s) => { sweepUp(s, 0.74); s.tone('sine', 587, 880, 0.4, 0.07, 0.05, { attack: 0.15 }); }, { trim: 2 }) },
         modes: { [THROWN]: { swing: effect('heavy', 0.8, (s) => { sweepUp(s, 0.62); s.thump(120, 46, 0.24, 0.9); }, { room: 'near' }) } },
