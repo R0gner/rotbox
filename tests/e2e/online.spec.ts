@@ -355,8 +355,6 @@ test('playing directly can be turned off, and the display says who computes', as
   await expect(a.getByRole('button', { name: 'Latency: off' })).toBeVisible();
   await expect(a.locator('#debug')).toHaveText('');
   // Back on, and it changes while somebody looks at it
-  await a.evaluate(() => { const { net } = (window as any).__ROTBOX__; Object.defineProperties(net, { computes: { value: 'page' }, relayed: { value: false, configurable: true }, way: { value: 4 } }); });
+  await a.evaluate(() => { const { net } = (window as any).__ROTBOX__; Object.defineProperties(net, { computes: { value: 'page' }, way: { value: 4 } }); });
   await expect(note).toHaveText('Connection: direct to one of your other devices, 4 ms');
-  await a.evaluate(() => Object.defineProperty((window as any).__ROTBOX__.net, 'relayed', { value: true }));
-  await expect(note).toHaveText('Connection: over the server to one of your other devices, 4 ms');
 });

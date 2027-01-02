@@ -1838,8 +1838,8 @@ async function boot(): Promise<void> {
   }
 
   /** Below the settings while online: how the game runs right now. Why it does not run directly is not known here, so it is not said. */
-  function lineText({ computes, relayed, way }: NetGame): string {
-    return t.menu.line(t.menu.lines[relayed ? 'relayed' : computes], computes === 'me' ? null : way);
+  function lineText({ computes, way }: NetGame): string {
+    return t.menu.line(t.menu.lines[computes], computes === 'me' ? null : way);
   }
   /** Below the seats of the lobby: what the host has chosen, and what is missing for the arena */
   function settingsText({ host, settings: chosen }: NetGame): string {

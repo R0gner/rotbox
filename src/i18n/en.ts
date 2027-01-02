@@ -902,7 +902,7 @@ export const en = {
     pause: 'Paused', whose: (who: string) => `Menu of ${who}`, device: 'Play with', resume: 'Resume', shake: 'Screen shake', fps: 'FPS counter', ping: 'Latency', direct: 'Play directly', computes: { me: 'This device computes', page: 'Another device computes', server: 'The server computes' },
     /** How the game runs right now, and how long the way there and back is. ms null: none, or not measured yet */
     line: (how: string, ms: number | null) => `Connection: ${how}${ms === null ? '' : `, ${ms} ms`}`,
-    lines: { me: 'direct, the game runs on this device', page: 'direct to one of your other devices', relayed: 'over the server to one of your other devices', server: 'over the server' },
+    lines: { me: 'direct, the game runs on this device', page: 'direct to one of your other devices', server: 'over the server' },
     fullscreen: 'Fullscreen', noFullscreen: 'The browser only allows this with a click or a key. F11 works, too.', homeScreen: 'To fill the screen, open this page in Safari, tap Share, then "Add to Home Screen", and start the game from there.', toTitle: 'Main menu',
     on: 'on', off: 'off', again: 'Play again', others: 'Other characters',
   },

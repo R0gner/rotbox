@@ -128,8 +128,6 @@ export class NetGame {
   get computes(): Net['computes'] { return this.net?.computes ?? 'server'; }
   /** There and back to whoever computes, in whole ms, as the line has it. null: not measured yet. */
   get way(): number | null { const ms = this.net?.way ?? null; return ms === null ? null : Math.round(ms); }
-  /** Another page computes, but there is no direct line to it: everything goes over the server */
-  get relayed(): boolean { return this.net?.relayed ?? false; }
   /** The switch in the menu. Off: everybody in the room plays over the server. */
   allowDirect(on: boolean): void { this.net?.allowDirect(on); }
   private get mine(): boolean { return this.computes === 'me'; }
