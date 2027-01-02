@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { meleeRange } from '../../../src/measure';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
-import { SHOCKWAVE, Z_BOSS, Z_BRUTE, abilityPower, byTier, levelPower, throwDistance, weaponAt, type AbilityId, type WeaponId } from '../../../src/sim/content';
+import { SHOCKWAVE, STORM, Z_BOSS, Z_BRUTE, abilityPower, byTier, levelPower, throwDistance, weaponAt, type AbilityId, type WeaponId } from '../../../src/sim/content';
 import { BALL, BAT, COOKED, COOKED_SPEED, CRACK, DASHED, GRENADE, GUMS, HOME, HOMER, HUG, MELON, METEORS, NUT, RAMMED, RUSH, SAW, SHOCK, SLEDGE, SMALL, TEE, blastRadius, heat, racing, slips, toothless, waltzing, windup } from '../../../src/sim/levels/heavy';
 import { COLS, TILE } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
@@ -337,6 +337,30 @@ describe('Ram', () => {
     expect(s.p.x - x).toBeLessThan(15);
     walk(s, 1, 1, 0, RUN);
     expect(s.forms(RAMMED.gear)).toHaveLength(1);
+  });
+  it('a quarter of the damage gets through as long as it goes on, in every gear, and nothing pushes it aside', () => {
+    for (const tier of [1, 4, 5]) {
+      const s = able('ram', tier), { p, sim } = s, hit = () => { p.invuln = 0; p.kx = p.ky = 0; const { hp } = p; sim.hurtPlayer(p, 20, p.x, p.y - 30); return hp - p.hp; };
+      p.stats.maxHp = p.hp = 1000;
+      sim.god = false;
+      const plain = hit();
+      expect(Math.abs(p.ky)).toBeGreaterThan(100);
+      s.run(1, RUN);
+      expect(hit(), `${tier}`).toBeCloseTo(plain * STORM.damage, 5);
+      expect(p.ky).toBe(0);
+      if (tier > 3) { walk(s, 1, 0, 1, RUN); expect(hit(), `gear ${tier}`).toBeCloseTo(plain * STORM.damage, 5); }
+      while (p.ram > 0) s.run(1);
+      expect(hit()).toBeCloseTo(plain, 5);
+    }
+  });
+  it('whoever falls in the middle of it drops nobody later', () => {
+    const s = able('ram', 5);
+    s.dummy(945, 700);
+    s.run(1, RUN); s.run(10);
+    s.p.ram = 0;
+    s.sim.tick += 30;
+    s.run(5);
+    expect(s.forms(RAMMED.boom)).toHaveLength(0);
   });
   it('V: twice as far, with brutes in tow, and the heap blows up', () => {
     const far = (tier: number) => { const s = able('ram', tier), { x } = s.p; s.run(1, RUN); s.run(90); return s.p.x - x; };

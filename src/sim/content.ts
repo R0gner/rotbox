@@ -496,7 +496,7 @@ export const AKIMBO = { spread: 1.5, move: 0.92, recoil: 0.6, hand: 9 };
 export const STORM = { seconds: 3.5, perTier: 0.75, rate: 0.45, turn: 13, damage: 0.25, power: [0.75, 1.03, 1.16, 1.4, 1.52] };
 /** Damage of a bullet of the storm at a level */
 export const stormPower = (tier: number, arena = false) => (arena ? abilityPower(tier) * ARENA.storm.power : nth(STORM.power, tier));
-/** Share of hits that gets through to somebody in a storm */
+/** Share of hits that gets through to somebody in a storm or in the middle of a ram */
 export const stormTaken = (arena: boolean) => (arena ? ARENA.storm.damage : STORM.damage);
 /** A run straight ahead that knocks over everything in the way. Nothing hurts meanwhile. */
 export const RAM = { speed: 560, seconds: 0.4, perTier: 0.06, damage: 26, knock: 520, stun: 0.6, reach: 24 };
