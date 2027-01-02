@@ -1,4 +1,5 @@
-# Every merge into main goes to https://dev.rotbox.maxkroner.de by itself, tested or not: test.yml runs at the same time.
+# Every merge into main by one of the two owners goes to https://dev.rotbox.maxkroner.de by itself, tested or not: test.yml runs
+# at the same time. What others merge goes along with the next one of theirs.
 # How it gets there is in publish.yml. This run is finished once the build is there: it goes online by itself as soon as
 # nobody is playing.
 name: Dev
