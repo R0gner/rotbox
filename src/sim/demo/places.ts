@@ -2,6 +2,7 @@
 import { WORLD_H, WORLD_W, TILE, type GameMap } from '../map';
 import type { Rng } from '../rng';
 import { ahead, far, passes, type Point } from './actor';
+import { hypot } from '../hypot';
 
 /** A side of something large. Both stand behind it, each at a corner, and what comes is on the other side. */
 export interface Cover {
@@ -20,7 +21,7 @@ const inside = ({ x, y }: Point, edge: number) => x > edge && y > edge && x < WO
 
 /** Nothing stands closer than room */
 export function isClear(map: GameMap, at: Point, room: number): boolean {
-  for (const p of map.props) if (Math.hypot(Math.max(p.c * TILE - at.x, 0, at.x - (p.c + p.w) * TILE), Math.max(p.r * TILE - at.y, 0, at.y - (p.r + p.h) * TILE)) < room) return false;
+  for (const p of map.props) if (hypot(Math.max(p.c * TILE - at.x, 0, at.x - (p.c + p.w) * TILE), Math.max(p.r * TILE - at.y, 0, at.y - (p.r + p.h) * TILE)) < room) return false;
   return inside(at, room);
 }
 

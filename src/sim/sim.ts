@@ -55,6 +55,7 @@ import { rallied, sheltered } from './levels/shields';
 import { LOPPED } from './levels/blades';
 import { CHILL, stepDue, stepStatus } from './levels/toolbox';
 import { STORMING, type Due, type Strike } from './levels/types';
+import { hypot } from './hypot';
 
 export const TICK = 1 / 60;
 /** In `zlos`: somebody in the dark, who sees nobody, and somebody who sees the prey over something low. Otherwise 1 is a clear line to the prey, 0 none. */
@@ -679,7 +680,7 @@ export class Sim {
     // A few explosive barrels as a tactical element. On a field without places for them there are fewer
     for (let tries = 0; tries < BARRELS.tries && this.barrels.length < barrelsBeside(this); tries++) {
       const c = this.rng.int(2, COLS - 3), r = this.rng.int(2, ROWS - 3), x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
-      if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => Math.hypot(p.x - x, p.y - y) < 170) || posts(this).some((o) => Math.hypot(o.x - x, o.y - y) < GENERATOR.room)) continue;
+      if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => hypot(p.x - x, p.y - y) < 170) || posts(this).some((o) => hypot(o.x - x, o.y - y) < GENERATOR.room)) continue;
       this.barrels.push({ x, y, hp: 12, kind: drawBarrel(this) });
     }
     for (const p of this.players) if (!p.gone) KITS[p.char]?.wave?.(this, p);
@@ -804,11 +805,11 @@ export class Sim {
     const was = this.before[p.id] ??= { face: 0, air: 0, dash: 0, roll: 0, reload: 0, reload2: 0, storm: 0 };
     was.face = p.face; was.air = airTime(p); was.dash = p.dash; was.roll = p.roll; was.reload = p.reload; was.reload2 = p.reload2; was.storm = p.storm;
     let { mx, my } = inp;
-    const len = Math.hypot(mx, my);
+    const len = hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
     p.moving = len > 0.05;
     const ax = inp.ax ?? mx, ay = inp.ay ?? my;
-    if (Math.hypot(ax, ay) > AIMS && turns(p)) p.face = Math.atan2(ay, ax);
+    if (hypot(ax, ay) > AIMS && turns(p)) p.face = Math.atan2(ay, ax);
     const walk = p.moving ? Math.atan2(my, mx) : p.face;
     if (!moving(p) && p.sling !== SLING.off) p.dashA = walk; // a dash, roll or ram follows the feet, not the eyes
 
@@ -875,7 +876,7 @@ export class Sim {
     if (kick > 0) {
       vx -= Math.cos(p.face) * kick;
       vy -= Math.sin(p.face) * kick;
-      const less = Math.min(1, Math.max(sp, usual * RECOIL.most) / Math.hypot(vx, vy));
+      const less = Math.min(1, Math.max(sp, usual * RECOIL.most) / hypot(vx, vy));
       vx *= less; vy *= less;
     }
     const leaps = p.dash > 0 || tumbling(p);
@@ -905,12 +906,12 @@ export class Sim {
     p.kx *= f; p.ky *= f;
     let nx = p.x + (vx + p.kx) * TICK, ny = p.y + (vy + p.ky) * TICK;
     if (!airborne) for (const list of [this.barrels, this.crates, posts(this)]) for (const b of list) {
-      const dx = nx - b.x, dy = ny - b.y, d = Math.hypot(dx, dy);
+      const dx = nx - b.x, dy = ny - b.y, d = hypot(dx, dy);
       if (d < 28 && d > 0.01) { nx = b.x + (dx / d) * 28; ny = b.y + (dy / d) * 28; }
     }
     if (!airborne) ({ x: nx, y: ny } = pushOut(barring(this, p), this.map, nx, ny, PLAYER_RADIUS, true));
     this.map.collide(nx, ny, PLAYER_RADIUS, leaps);
-    const far = Math.hypot(this.map.ox - p.x, this.map.oy - p.y);
+    const far = hypot(this.map.ox - p.x, this.map.oy - p.y);
     p.x = this.map.ox;
     p.y = this.map.oy;
     if (leaps && this.map.low && far > 1) this.clearLow(p);
@@ -1111,21 +1112,21 @@ export class Sim {
     });
     if (this.replica) return hits;
     for (const o of this.players) {
-      const d = Math.hypot(o.x - p.x, o.y - p.y), a = Math.atan2(o.y - p.y, o.x - p.x);
+      const d = hypot(o.x - p.x, o.y - p.y), a = Math.atan2(o.y - p.y, o.x - p.x);
       if (!o.alive || !this.harm(p.id, o) || d > range + PLAYER_RADIUS || (d > 34 && Math.abs(angleDiff(a, p.face)) > half) || kept(o.x, o.y)) continue;
       const crit = this.rng.next() * 100 < luck;
       const full = dmg * (crit ? 2 : 1), factor = foes(o, p) ? KITS[p.char]?.melee?.(this, p, def, { x: o.x, y: o.y, face: o.face, r: PLAYER_RADIUS, factor: DUEL.stab }, full) ?? 1 : 1;
       this.strike(o, p.id, full * factor, p.x, p.y, { source, crit, knock: push });
       hits++;
     }
-    const swept = (b: { x: number; y: number }) => Math.hypot(b.x - p.x, b.y - p.y) < range + 12 && Math.abs(angleDiff(Math.atan2(b.y - p.y, b.x - p.x), p.face)) < half && !(wire && kept(b.x, b.y));
+    const swept = (b: { x: number; y: number }) => hypot(b.x - p.x, b.y - p.y) < range + 12 && Math.abs(angleDiff(Math.atan2(b.y - p.y, b.x - p.x), p.face)) < half && !(wire && kept(b.x, b.y));
     for (const b of this.barrels) if (swept(b)) hitBarrel(b, dmg, p.id);
     for (const c of this.crates) if (swept(c)) c.hp -= dmg;
     for (const u of this.units) {
       const block = unit(u.kind).block ?? 0;
       // The closest spot of it, just outside
       const dx = Math.max(-block, Math.min(block, p.x - u.x)), dy = Math.max(-block, Math.min(block, p.y - u.y)), x = u.x + dx * 1.04, y = u.y + dy * 1.04;
-      const d = Math.hypot(x - p.x, y - p.y), reach = range + (block ? 0 : unit(u.kind).radius);
+      const d = hypot(x - p.x, y - p.y), reach = range + (block ? 0 : unit(u.kind).radius);
       if (d >= reach || (d > 34 && Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) >= half) || kept(x, y)) continue;
       // Walls take hits from everybody, whoever built them. Other units only from enemies, or with friendly fire on.
       if (!block && this.players[u.owner]?.team === p.team && !(this.friendlyFire && unit(u.kind).cover)) continue;
@@ -1134,7 +1135,7 @@ export class Sim {
     }
     // Good timing pays off: melee swats acid balls away
     this.shots = this.shots.filter((e) => {
-      if (Math.hypot(e.x - p.x, e.y - p.y) > range + 14 || Math.abs(angleDiff(Math.atan2(e.y - p.y, e.x - p.x), p.face)) > half + 0.2) return true;
+      if (hypot(e.x - p.x, e.y - p.y) > range + 14 || Math.abs(angleDiff(Math.atan2(e.y - p.y, e.x - p.x), p.face)) > half + 0.2) return true;
       this.events.push({ t: 'splash', x: e.x, y: e.y });
       return false;
     });
@@ -1161,13 +1162,13 @@ export class Sim {
     };
     this.forNear(p.x, p.y, reach, (i, d) => consider(this.zx[i]!, this.zy[i]!, d));
     for (const o of this.players) {
-      const d = Math.hypot(o.x - p.x, o.y - p.y);
+      const d = hypot(o.x - p.x, o.y - p.y);
       // In the arena everybody aims for themselves
       if (visible(o) && foes(o, p) && !this.arena && d <= reach) consider(o.x, o.y, d);
     }
     // Zombies come first
     if (best === 0.14) for (const c of this.crates) {
-      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      const d = hypot(c.x - p.x, c.y - p.y);
       if (d <= reach) consider(c.x, c.y, d);
     }
     return aim;
@@ -1358,9 +1359,9 @@ export class Sim {
     p.round.hurt++;
     p.hp -= real;
     if (by < 0 && !seeping) p.invuln = 0.38;
-    const d = Math.hypot(p.x - fx, p.y - fy) || 1;
+    const d = hypot(p.x - fx, p.y - fy) || 1;
     // A small push of a friend does not cancel a big one
-    if (!seeping && (by < 0 || Math.hypot(p.kx, p.ky) <= Math.abs(push))) {
+    if (!seeping && (by < 0 || hypot(p.kx, p.ky) <= Math.abs(push))) {
       p.kx = ((p.x - fx) / d) * push;
       p.ky = ((p.y - fy) / d) * push;
     }
@@ -1431,9 +1432,9 @@ export class Sim {
           const i = this.cellItems[k]!;
           if (this.zhp[i]! <= 0 || this.zrise[i]! > 0) continue;
           const dx = this.zx[i]! - x, dy = this.zy[i]! - y;
-          // Most of a cell is out of reach, and Math.hypot() is slow
+          // Most of a cell is out of reach, and the distance takes a root
           if (dx * dx + dy * dy > far) continue;
-          const d = Math.hypot(dx, dy);
+          const d = hypot(dx, dy);
           if (d <= r + ZOMBIES[this.ztype[i]!]!.radius) fn(i, d);
         }
       }
@@ -1472,7 +1473,7 @@ export class Sim {
         else x = this.rng.next() < 0.5 ? this.rng.range(30, 110) : WORLD_W - this.rng.range(30, 110);
       }
       if (this.map.isSolid(x, y)) continue;
-      if (this.players.some((p) => p.alive && Math.hypot(p.x - x, p.y - y) < minDist)) continue;
+      if (this.players.some((p) => p.alive && hypot(p.x - x, p.y - y) < minDist)) continue;
       return { x, y };
     }
     return null;
@@ -1483,7 +1484,7 @@ export class Sim {
     const { exits } = this.map;
     if (!exits.length || this.rng.next() >= CLIMB) return null;
     const at = this.rng.pick(exits);
-    return this.players.some((p) => p.alive && Math.hypot(p.x - at.x, p.y - at.y) < minDist) ? null : { x: at.x, y: at.y };
+    return this.players.some((p) => p.alive && hypot(p.x - at.x, p.y - at.y) < minDist) ? null : { x: at.x, y: at.y };
   }
 
   private rollType(): number {
@@ -1532,7 +1533,7 @@ export class Sim {
     if (chance(0) < SEARCH.last) {
       this.map.steer(x, y);
       const dx = this.map.ox - x, dy = this.map.oy - y;
-      if (Math.hypot(dx, dy) > TILE * 0.75) return Math.atan2(dy, dx);
+      if (hypot(dx, dy) > TILE * 0.75) return Math.atan2(dy, dx);
     }
     return chance(7919) * Math.PI * 2;
   }
@@ -1543,11 +1544,11 @@ export class Sim {
    */
   private backsOff(x: number, y: number, from: { x: number; y: number }, reach: number): { x: number; y: number; stands: boolean } {
     let ax = 0, ay = 0, all = 0;
-    const add = (o: { x: number; y: number }) => { const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy) || 1, w = 1 / (d * d); ax += (dx / d) * w; ay += (dy / d) * w; all += w; };
+    const add = (o: { x: number; y: number }) => { const dx = x - o.x, dy = y - o.y, d = hypot(dx, dy) || 1, w = 1 / (d * d); ax += (dx / d) * w; ay += (dy / d) * w; all += w; };
     add(from);
-    for (const p of this.players) if (p !== from && visible(p) && Math.hypot(p.x - x, p.y - y) < reach) add(p);
+    for (const p of this.players) if (p !== from && visible(p) && hypot(p.x - x, p.y - y) < reach) add(p);
     // At full speed as soon as one side is clearly better, and bit by bit slower where all of them are as bad
-    const way = Math.hypot(ax, ay) / all, pace = Math.min(1, way * 4) / (way || 1) / all;
+    const way = hypot(ax, ay) / all, pace = Math.min(1, way * 4) / (way || 1) / all;
     return { x: ax * pace, y: ay * pace, stands: way < 0.04 };
   }
 
@@ -1567,24 +1568,24 @@ export class Sim {
       if (frozen && !flying) { zkx[i] = zky[i] = 0; if (!below) zstate[i] = 0; continue; }
       const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * bites[type]!;
       let x = zx[i]!, y = zy[i]!;
-      const runs = type === Z_LOOTER, was = zlos[i] === UNSEEN && !runs, edge = was ? DAWNS : 0, blind = nights.length > 0 && nights.some((n) => Math.hypot(n.x - x, n.y - y) < n.r + edge);
+      const runs = type === Z_LOOTER, was = zlos[i] === UNSEEN && !runs, edge = was ? DAWNS : 0, blind = nights.length > 0 && nights.some((n) => hypot(n.x - x, n.y - y) < n.r + edge);
       if (!runs && blind !== was) zlos[i] = blind ? UNSEEN : 0;
       let tp: Player | Unit | null = null, td = 1e9;
       for (const p of this.players) {
         if (runs || blind || !visible(p)) continue;
         const dx = p.x - x, dy = p.y - y;
-        // Farther than the one before. Math.hypot() is slow.
+        // Farther than the one before, without a root
         if (dx * dx + dy * dy > td * td * 1.0001) continue;
-        const d = Math.hypot(dx, dy);
+        const d = hypot(dx, dy);
         if (d < td) { td = d; tp = p; }
       }
       if (!runs && !blind) for (const u of lures) {
-        const d = Math.hypot(u.x - x, u.y - y);
+        const d = hypot(u.x - x, u.y - y);
         if (d < td) { td = d; tp = u; }
       }
       // A challenge beats everything closer by
       const challenger = runs || blind ? null : lurer(this, dares, x, y);
-      if (challenger) { tp = challenger; td = Math.hypot(challenger.x - x, challenger.y - y); }
+      if (challenger) { tp = challenger; td = hypot(challenger.x - x, challenger.y - y); }
       // Slower time: walking, winding up, charging and biting
       const pace = calm.length ? paceAt(calm, x, y, fury, type) : 1;
       let vx = 0, vy = 0;
@@ -1597,7 +1598,7 @@ export class Sim {
         if (!to) continue;
         vx = to.x; vy = to.y;
         if (vx || vy) zrot[i]! += angleDiff(Math.atan2(vy, vx), zrot[i]!) * 0.2;
-        this.zwalk[i]! += Math.hypot(vx, vy) * TICK * 0.075;
+        this.zwalk[i]! += hypot(vx, vy) * TICK * 0.075;
       }
       if (dazed) zstun[i]! -= TICK * (1 + (FURY.recover - 1) * fury);
       if (tp && !dazed) {
@@ -1607,7 +1608,7 @@ export class Sim {
         sp *= 1 - Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0, 1 - pace);
         if (!zlos[i] || zlos[i] === OVER) { map.steer(x, y); tx = map.ox; ty = map.oy; }
         let dx = tx - x, dy = ty - y;
-        const d = Math.hypot(dx, dy) || 1;
+        const d = hypot(dx, dy) || 1;
         dx /= d; dy /= d;
         zcd[i]! -= TICK * pace;
 
@@ -1615,7 +1616,7 @@ export class Sim {
           case Z_RUNNER: {
             if (zlos[i] !== 1 || td <= 70) break;
             // Runners zigzag
-            const w = Math.sin(this.time * 5 + this.zid[i]!) * 0.7, nx = dx - dy * w, ny = dy + dx * w, l = Math.hypot(nx, ny);
+            const w = Math.sin(this.time * 5 + this.zid[i]!) * 0.7, nx = dx - dy * w, ny = dy + dx * w, l = hypot(nx, ny);
             dx = nx / l; dy = ny / l;
             break;
           }
@@ -1724,7 +1725,7 @@ export class Sim {
           }
         }
       if (ox * ox + oy * oy > 24.9) {
-        const ol = Math.hypot(ox, oy);
+        const ol = hypot(ox, oy);
         if (ol > 5) { ox *= 5 / ol; oy *= 5 / ol; }
       }
       const free = pushOut(this.units, map, x + ox, y + oy, def.radius);
@@ -1782,12 +1783,12 @@ export class Sim {
     if (egg) crackle(this, i, before);
     if (this.zhp[i]! > 0) return;
     // Nobody gets anything for an egg but the peace
-    if (egg) { this.events.push({ t: 'kill', id: this.zid[i]! & 0xffff, x, y, a, type: Z_EGG, force: Math.hypot(kx, ky) }); return; }
+    if (egg) { this.events.push({ t: 'kill', id: this.zid[i]! & 0xffff, x, y, a, type: Z_EGG, force: hypot(kx, ky) }); return; }
     const worth = shareOf(this.omen, this.ztype[i]!);
     if (p) { p.kills++; this.reward(p, worth); if (p.alive) KITS[p.char]?.kill?.(this, p, x, y, worth); }
     for (const o of this.players) if (o.alive) KITS[o.char]?.reap?.(this, o, x, y, worth);
     mourn(this, i, owner);
-    this.events.push({ t: 'kill', id: this.zid[i]! & 0xffff, x, y, a, type: this.ztype[i]!, force: Math.hypot(kx, ky) });
+    this.events.push({ t: 'kill', id: this.zid[i]! & 0xffff, x, y, a, type: this.ztype[i]!, force: hypot(kx, ky) });
     if (!this.zraised[i]) bury(this, x, y, this.ztype[i]!);
     if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7 * worth, owner, hurts: true, acid: true, by: credit });
     if (isBoss(this.ztype[i]!)) { leaveTrophy(this, x, y); orphan(this, i); }
@@ -1845,7 +1846,7 @@ export class Sim {
       const back = boomerang && this.bmax[i]! - this.blife[i]! >= wayOut(def);
       const thrower = this.players[this.bowner[i]!];
       if (back && thrower?.alive) {
-        const dx = thrower.x - this.bx[i]!, dy = thrower.y - this.by[i]!, d = Math.hypot(dx, dy);
+        const dx = thrower.x - this.bx[i]!, dy = thrower.y - this.by[i]!, d = hypot(dx, dy);
         // Caught
         if (d < 24) gone = true;
         else { this.bvx[i] = (dx / d) * def.speed! * 1.25; this.bvy[i] = (dy / d) * def.speed! * 1.25; }
@@ -1880,11 +1881,11 @@ export class Sim {
         if (def?.lob || rules.clears?.(this, i)) continue;
         // What flies out and back stops nowhere, and hits once on entering. What is wide does, too: a bullet remembers only the last four.
         const px = x - this.bvx[i]! * TICK * 0.5, py = y - this.bvy[i]! * TICK * 0.5, first = this.bmax[i]! - this.blife[i]! < TICK * 1.5 && !step;
-        const entered = (tx: number, ty: number, r: number) => !(once || def?.enters) || first || Math.hypot(px - tx, py - ty) > r;
+        const entered = (tx: number, ty: number, r: number) => !(once || def?.enters) || first || hypot(px - tx, py - ty) > r;
         for (const b of this.barrels)
-          if (b.hp > 0 && Math.hypot(b.x - x, b.y - y) < 14 + hitR && entered(b.x, b.y, 14 + hitR)) { if (!this.replica) hitBarrel(b, this.bdmg[i]!, this.bowner[i]!); if (!flame && !once) gone = true; }
+          if (b.hp > 0 && hypot(b.x - x, b.y - y) < 14 + hitR && entered(b.x, b.y, 14 + hitR)) { if (!this.replica) hitBarrel(b, this.bdmg[i]!, this.bowner[i]!); if (!flame && !once) gone = true; }
         for (const c of this.crates)
-          if (c.hp > 0 && Math.hypot(c.x - x, c.y - y) < 14 + hitR && entered(c.x, c.y, 14 + hitR)) { if (!this.replica) c.hp -= this.bdmg[i]!; if (!flame && !once) gone = true; }
+          if (c.hp > 0 && hypot(c.x - x, c.y - y) < 14 + hitR && entered(c.x, c.y, 14 + hitR)) { if (!this.replica) c.hp -= this.bdmg[i]!; if (!flame && !once) gone = true; }
         for (const u of this.units) {
           // Flames lick at it and go on
           if (unit(u.kind).block || unit(u.kind).becomes || !this.shootable(u, this.bowner[i]!) || !reaches(u, x, y, 4) || !entered(u.x, u.y, unit(u.kind).radius + 4)) continue;
@@ -1951,7 +1952,7 @@ export class Sim {
     });
     const owner = this.players[this.bowner[i]!]!;
     for (const o of this.players) {
-      const d = Math.hypot(o.x - x, o.y - y);
+      const d = hypot(o.x - x, o.y - y);
       if (visible(o) && foes(o, owner) && d <= SEEK.range + PLAYER_RADIUS) consider(o.x, o.y, d, turn * DUEL.seek);
     }
     if (!off) return;
@@ -1970,7 +1971,7 @@ export class Sim {
       best = z; near = d;
     });
     if (best < 0) return false;
-    const a = Math.atan2(this.zy[best]! - y, this.zx[best]! - x), v = Math.hypot(this.bvx[i]!, this.bvy[i]!);
+    const a = Math.atan2(this.zy[best]! - y, this.zx[best]! - x), v = hypot(this.bvx[i]!, this.bvy[i]!);
     this.bvx[i] = Math.cos(a) * v; this.bvy[i] = Math.sin(a) * v;
     this.blife[i] = Math.max(this.blife[i]!, (near + 20) / v);
     return true;
@@ -2016,7 +2017,7 @@ export class Sim {
   private bulletStrike(i: number, x: number, y: number, r: number, explosive: boolean): boolean {
     const owner = this.bowner[i]!;
     for (const p of this.players) {
-      if (!p.alive || p.dash > 0 || hopping(p) || !this.harm(owner, p) || Math.hypot(p.x - x, p.y - y) >= PLAYER_RADIUS + r || !this.firstContact(i, -(p.id + 1))) continue;
+      if (!p.alive || p.dash > 0 || hopping(p) || !this.harm(owner, p) || hypot(p.x - x, p.y - y) >= PLAYER_RADIUS + r || !this.firstContact(i, -(p.id + 1))) continue;
       if (explosive) return true;
       if (this.bflame[i] && KITS[p.char]?.fireproof !== undefined) continue;
       this.strike(p, owner, this.bdmg[i]!, x - this.bvx[i]! * 0.1, y - this.bvy[i]! * 0.1, { source: this.bsource[i]!, crit: this.bcrit[i] === 1, knock: this.bknock[i]! });
@@ -2038,12 +2039,12 @@ export class Sim {
       const a = Math.atan2(this.zy[i]! - y, this.zx[i]! - x), f = 1 - 0.5 * Math.min(1, d / r);
       this.hurtZombie(i, dmg * f, Math.cos(a) * 520 * f, Math.sin(a) * 520 * f, owner, false, false, source, credit);
     });
-    for (const b of this.barrels) if (Math.hypot(b.x - x, b.y - y) < r + 10) hitBarrel(b, b.hp, credit);
-    for (const c of this.crates) if (Math.hypot(c.x - x, c.y - y) < r + 10) c.hp = 0;
+    for (const b of this.barrels) if (hypot(b.x - x, b.y - y) < r + 10) hitBarrel(b, b.hp, credit);
+    for (const c of this.crates) if (hypot(c.x - x, c.y - y) < r + 10) c.hp = 0;
     // Barrels and bloaters tear at everything, grenades only at cover and at the units of an enemy
-    for (const u of this.units) if (Math.hypot(u.x - x, u.y - y) < r + unit(u.kind).radius && (hurts || this.shootable(u, owner))) hurtUnit(this, u, dmg);
+    for (const u of this.units) if (hypot(u.x - x, u.y - y) < r + unit(u.kind).radius && (hurts || this.shootable(u, owner))) hurtUnit(this, u, dmg);
     for (const p of this.players) {
-      const d = Math.hypot(p.x - x, p.y - y);
+      const d = hypot(p.x - x, p.y - y);
       if (d >= r + 4) continue;
       // Barrels and bloaters hurt everybody alike, grenades and rockets only those their owner can hurt
       const proof = KITS[p.char]?.fireproof;
@@ -2080,7 +2081,7 @@ export class Sim {
       s.life -= dt;
       let gone = s.life <= 0 || this.map.stops(s.x, s.y);
       for (const p of this.players)
-        if (!gone && p.alive && Math.hypot(p.x - s.x, p.y - s.y) < PLAYER_RADIUS + 7) {
+        if (!gone && p.alive && hypot(p.x - s.x, p.y - s.y) < PLAYER_RADIUS + 7) {
           // Passes through a dash and through the invulnerable start of a dive roll
           if (p.dash > 0 || hopping(p) || (p.roll > 0 && p.invuln > 0)) continue;
           this.hurtPlayer(p, s.damage, s.x - s.vx * 0.1, s.y - s.vy * 0.1);

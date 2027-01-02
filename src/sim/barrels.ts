@@ -6,6 +6,7 @@ import { BARRELS, ICE, VOLT, zombieDamageScale, zombieHpScale } from './content'
 import { daze as hold } from './duel';
 import { chain, chill, daze } from './levels/toolbox';
 import type { Fuse, Sim } from './sim';
+import { hypot } from './hypot';
 
 export const BARREL_KINDS = ['fire', 'ice', 'volt'] as const;
 export type BarrelKind = (typeof BARREL_KINDS)[number];
@@ -24,7 +25,7 @@ export function drawBarrel(sim: Sim): BarrelKind {
 /** Stuns with the means there are: zombies like any other stun, players like in the arena, and afterwards zombies are chilled */
 function freeze(sim: Sim, x: number, y: number): void {
   sim.forNear(x, y, ICE.radius, (z) => { daze(sim, z, ICE.seconds); chill(sim, z, ICE.seconds + ICE.after); });
-  for (const p of sim.players) if (p.alive && Math.hypot(p.x - x, p.y - y) < ICE.radius + 4) hold(p, ICE.player);
+  for (const p of sim.players) if (p.alive && hypot(p.x - x, p.y - y) < ICE.radius + 4) hold(p, ICE.player);
 }
 
 /** True if the barrel was one of the special ones. Otherwise it explodes. */

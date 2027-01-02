@@ -17,6 +17,7 @@ import { rulesOf } from '.';
 import { MOST, SHAKEN } from './limits';
 import { beatOf, daze, hurl, setBeat, shoot, show, splash, strip, toss, usual } from './toolbox';
 import type { AbilityLevels, Strike, WeaponLevels } from './types';
+import { hypot } from '../hypot';
 
 /** Kinds of the form events. The jumps of the ball of a grand slam are ball + 1 to 5. */
 export const BAT = { clash: 1, fly: 2, ball: 2, tooth: 8, rush: 9 } as const;
@@ -51,7 +52,7 @@ interface Stop { id: number; x: number; y: number }
 function next(sim: Sim, p: Player, x: number, y: number, range: number, met: ReadonlySet<number>): Stop | null {
   let best = range, found: Stop | null = null;
   const consider = (id: number, tx: number, ty: number) => {
-    const d = Math.hypot(tx - x, ty - y);
+    const d = hypot(tx - x, ty - y);
     if (d < best && !met.has(id) && sim.map.lineOfSight(x, y, tx, ty)) { best = d; found = { id, x: tx, y: ty }; }
   };
   sim.forNear(x, y, range, (z) => { if (sim.zhp[z]! > 0) consider(sim.zid[z]!, sim.zx[z]!, sim.zy[z]!); });
@@ -148,7 +149,7 @@ function knockOut(s: Strike, z: number): number {
 export function rivals(s: Strike, reach: number): Player[] {
   const { sim, p } = s, half = s.def.arc! / 2;
   return sim.players.filter((o) => {
-    const d = Math.hypot(o.x - p.x, o.y - p.y);
+    const d = hypot(o.x - p.x, o.y - p.y);
     return o.alive && foes(o, p) && d <= reach + PLAYER_RADIUS * 2 && (d <= 34 || Math.abs(angleDiff(Math.atan2(o.y - p.y, o.x - p.x), p.face)) <= half) && !sim.map.walled(p.x, p.y, o.x, o.y);
   });
 }
@@ -169,7 +170,7 @@ function jump(sim: Sim, p: Player, tier: number, x: number, y: number, dmg: numb
   if (!to) return;
   const a = Math.atan2(to.y - y, to.x - x);
   met.add(to.id);
-  show(sim, 'bat', tier, BAT.ball + n, { x, y, a, n: Math.round(Math.hypot(to.x - x, to.y - y) / 2), player: p.id });
+  show(sim, 'bat', tier, BAT.ball + n, { x, y, a, n: Math.round(hypot(to.x - x, to.y - y) / 2), player: p.id });
   later(sim, p, SLAM.leg, () => {
     const z = placeOf(sim, to.id), o = to.id < 0 ? sim.players[-to.id - 1] : undefined, at = z >= 0 ? { x: sim.zx[z]!, y: sim.zy[z]! } : o ?? to;
     if (z >= 0) sim.hurtZombie(z, dmg, Math.cos(a) * SLAM.knock, Math.sin(a) * SLAM.knock, p.id, false, false, SOURCE.bat);
@@ -254,7 +255,7 @@ function spatter(s: Strike): void {
 function aimed(sim: Sim, p: Player): { x: number; y: number } {
   let best = 1e9, at = { x: p.x + Math.cos(p.face) * METEORS.ahead, y: p.y + Math.sin(p.face) * METEORS.ahead };
   const consider = (x: number, y: number) => {
-    const d = Math.hypot(x - p.x, y - p.y), off = Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)), worth = d + off * 200;
+    const d = hypot(x - p.x, y - p.y), off = Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)), worth = d + off * 200;
     if (d < METEORS.min || d > METEORS.far || off > METEORS.cone || worth >= best || !sim.map.lineOfSight(p.x, p.y, x, y)) return;
     best = worth; at = { x, y };
   };
@@ -307,7 +308,7 @@ function rev(sim: Sim, p: Player, slot: 0 | 1): void {
 /** Its owner has killed somebody with it, or with something else while sawing */
 const sawing = (p: Player, slot: 0 | 1, by: number): boolean => by === p.id && p.active === slot && p.using > 0;
 function hug(s: Strike, z: number): number {
-  const { sim, p, def } = s, d = Math.hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y);
+  const { sim, p, def } = s, d = hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y);
   return 1 + HUG.more * Math.min(1, Math.max(0, 1 - (d - HUG.near) / (def.range! + PLAYER_RADIUS - HUG.near)));
 }
 
@@ -338,7 +339,7 @@ function throwAside(sim: Sim, p: Player, tier: number, met?: Set<number>, catche
     sim.hurtZombie(z, dmg, Math.cos(a + side * 0.6) * push, Math.sin(a + side * 0.6) * push, p.id, false, false, SOURCE.ram);
   });
   for (const o of sim.players) {
-    if (!foes(o, p) || !o.alive || o.invuln > 0 || Math.hypot(o.x - p.x, o.y - p.y) > PLAYER_RADIUS * 2 + RAM.reach) continue;
+    if (!foes(o, p) || !o.alive || o.invuln > 0 || hypot(o.x - p.x, o.y - p.y) > PLAYER_RADIUS * 2 + RAM.reach) continue;
     sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.ram, knock: RAM.knock, stun: RAM.stun });
     o.invuln = Math.max(o.invuln, DUEL.thrown);
   }
@@ -369,7 +370,7 @@ function plough(sim: Sim, p: Player, tier: number): void {
 function stopped(sim: Sim, p: Player, tier: number): boolean {
   const step = RAM.speed * TICK, x = p.x + Math.cos(p.dashA) * step, y = p.y + Math.sin(p.dashA) * step;
   sim.map.collide(x, y, PLAYER_RADIUS);
-  if (Math.hypot(sim.map.ox - p.x, sim.map.oy - p.y) < step * 0.4) return true;
+  if (hypot(sim.map.ox - p.x, sim.map.oy - p.y) < step * 0.4) return true;
   let big = false;
   sim.forNear(p.x, p.y, PLAYER_RADIUS + RAM.reach / 2, (z) => { big ||= sim.zhp[z]! > 0 && (isBoss(sim.ztype[z]!) || (tier < 5 && sim.ztype[z] === Z_BRUTE)); });
   return big;
@@ -427,8 +428,8 @@ function stamp(sim: Sim, p: Player, tier: number, power: number): void {
     if (tier >= 3 && d < r * UPHEAVAL.share) toss(sim, z, UPHEAVAL.air);
     sim.hurtZombie(z, dmg, Math.cos(a) * STAMP.knock, Math.sin(a) * STAMP.knock, p.id, false, false, SOURCE.shockwave);
   });
-  if (!sim.replica) sim.shots = sim.shots.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) > STAMP.acid);
-  for (const o of sim.players) if (Math.hypot(o.x - p.x, o.y - p.y) < r + PLAYER_RADIUS) sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.shockwave, knock: STAMP.knock, stun });
+  if (!sim.replica) sim.shots = sim.shots.filter((e) => hypot(e.x - p.x, e.y - p.y) > STAMP.acid);
+  for (const o of sim.players) if (hypot(o.x - p.x, o.y - p.y) < r + PLAYER_RADIUS) sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.shockwave, knock: STAMP.knock, stun });
 }
 const stamped = (sim: Sim, p: Player, tier: number) => sim.damageOf(p, STAMP.damage * abilityPower(tier) * STAMP.power[tier - 1]!, 'other');
 function aftershock(sim: Sim, p: Player, tier: number): void {
@@ -474,7 +475,7 @@ function tread(sim: Sim, p: Player, tier: number): void {
   if (!w) return;
   const zone = sim.zones.find((z) => z.kind === 'rubble' && z.owner === p.id);
   if (!zone) { walks.delete(p); return; }
-  if (Math.hypot(p.x - zone.x, p.y - zone.y) < zone.r) w.far += Math.min(20, Math.hypot(p.x - w.x, p.y - w.y));
+  if (hypot(p.x - zone.x, p.y - zone.y) < zone.r) w.far += Math.min(20, hypot(p.x - w.x, p.y - w.y));
   w.x = p.x; w.y = p.y;
   if (w.far < TECTONIC.every) return;
   w.far = 0;
@@ -520,7 +521,7 @@ function shoulder(sim: Sim, p: Player, tier: number): void {
     sim.hurtZombie(z, dmg, Math.cos(to) * SHOULDER.knock, Math.sin(to) * SHOULDER.knock, p.id, false, false, SOURCE.dash);
   });
   for (const o of sim.players) {
-    if (!foes(o, p) || !o.alive || o.invuln > 0 || Math.hypot(o.x - p.x, o.y - p.y) > PLAYER_RADIUS * 2 + SHOULDER.reach) continue;
+    if (!foes(o, p) || !o.alive || o.invuln > 0 || hypot(o.x - p.x, o.y - p.y) > PLAYER_RADIUS * 2 + SHOULDER.reach) continue;
     sim.strike(o, p.id, dmg * SHOULDER.duel, p.x, p.y, { source: SOURCE.dash, knock: SHOULDER.knock });
     o.invuln = Math.max(o.invuln, DUEL.thrown);
   }

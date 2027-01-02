@@ -10,6 +10,7 @@ import { CRATES, SUPPLY, ZOMBIES, isBoss, unit, zombieHpScale } from './content'
 import { farSpot } from './crates';
 import { SOURCE } from './tally';
 import { hurtUnit, pushOut, reaches } from './units';
+import { hypot } from './hypot';
 
 /** Where the smoke is, and the seconds until the crate comes down there */
 export interface Drop { x: number; y: number; t: number }
@@ -42,7 +43,7 @@ function comeDown(sim: Sim, x: number, y: number): void {
   // Not with forNear(): the dead of this tick are gone already, and its grid does not know that
   for (let i = 0; i < sim.zn; i++) {
     if (sim.zhp[i]! <= 0 || sim.zrise[i]! > 0) continue;
-    const def = ZOMBIES[sim.ztype[i]!]!, dx = sim.zx[i]! - x, dy = sim.zy[i]! - y, d = Math.hypot(dx, dy) || 1;
+    const def = ZOMBIES[sim.ztype[i]!]!, dx = sim.zx[i]! - x, dy = sim.zy[i]! - y, d = hypot(dx, dy) || 1;
     if (d > SUPPLY.push + def.radius) continue;
     const kx = (dx / d) * SUPPLY.knock, ky = (dy / d) * SUPPLY.knock;
     if (d > SUPPLY.radius + def.radius) { sim.zkx[i]! += kx * def.push; sim.zky[i]! += ky * def.push; continue; }
@@ -55,7 +56,7 @@ function comeDown(sim: Sim, x: number, y: number): void {
 
 /** Hurts nobody, but nobody is left below it */
 function shoveOut(sim: Sim, p: Player, x: number, y: number): void {
-  const d = Math.hypot(p.x - x, p.y - y);
+  const d = hypot(p.x - x, p.y - y);
   if (d >= SUPPLY.radius) return;
   const a = d > 1 ? Math.atan2(p.y - y, p.x - x) : p.face, far = Math.max(d, CRATES.body + 1);
   const to = pushOut(sim.units.filter((u) => u.hp > 0), sim.map, x + Math.cos(a) * far, y + Math.sin(a) * far, PLAYER_RADIUS, true);

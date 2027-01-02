@@ -22,6 +22,7 @@ import { SHAKEN } from './limits';
 import { own, runDue, later as soon } from './heavy';
 import { MOST, beatOf, daze, later, placeOf, radiusOf, scare, setBeat, shoot, show, splash, type Splash } from './toolbox';
 import type { AbilityLevels, Due, Strike, WeaponLevels } from './types';
+import { hypot } from '../hypot';
 
 /** Kinds of the form events */
 export const FLAMER = { flare: 1, wall: 2 } as const;
@@ -53,8 +54,8 @@ const ticks = (seconds: number) => Math.round(seconds / TICK);
 function blast(sim: Sim, s: Splash): void {
   if (sim.replica) return;
   splash(sim, { flame: true, duel: 0.5, ...s });
-  for (const b of sim.barrels) if (Math.hypot(b.x - s.x, b.y - s.y) < s.r) { b.hp -= s.dmg; if (!b.keg) b.by = s.by; }
-  for (const c of sim.crates) if (Math.hypot(c.x - s.x, c.y - s.y) < s.r) c.hp -= s.dmg;
+  for (const b of sim.barrels) if (hypot(b.x - s.x, b.y - s.y) < s.r) { b.hp -= s.dmg; if (!b.keg) b.by = s.by; }
+  for (const c of sim.crates) if (hypot(c.x - s.x, c.y - s.y) < s.r) c.hp -= s.dmg;
 }
 /** Bullet b turns towards whoever is worth it most: the closest one that it has not just hit. Clients do the same. */
 function steer(sim: Sim, b: number, range: number, cone: number, turn: number, bonus?: (z: number) => number): void {
@@ -67,7 +68,7 @@ function steer(sim: Sim, b: number, range: number, cone: number, turn: number, b
   sim.forNear(x, y, range, (z, d) => { if (sim.zhp[z]! > 0 && !(sim.zrise[z]! > 0) && !sim.metBy(b, sim.zid[z]!)) consider(sim.zx[z]!, sim.zy[z]!, d, bonus?.(z) ?? 0, turn); });
   const owner = sim.players[sim.bowner[b]!]!;
   for (const o of sim.players) {
-    const d = Math.hypot(o.x - x, o.y - y);
+    const d = hypot(o.x - x, o.y - y);
     if (visible(o) && foes(o, owner) && d < range && !sim.metBy(b, -(o.id + 1))) consider(o.x, o.y, d, 0, turn * DUEL.seek);
   }
   const by = Math.max(-most, Math.min(most, off)), cos = Math.cos(by), sin = Math.sin(by);
@@ -77,7 +78,7 @@ function steer(sim: Sim, b: number, range: number, cone: number, turn: number, b
 /** Where bullet b came down, back out of the wall it may have flown into */
 const spotOf = (sim: Sim, b: number) => (sim.map.stops(sim.bx[b]!, sim.by[b]!) ? { x: sim.bpx[b]!, y: sim.bpy[b]! } : { x: sim.bx[b]!, y: sim.by[b]! });
 const ownZones = (sim: Sim, p: Player, ...kinds: ZoneKind[]): Zone[] => sim.zones.filter((z) => z.owner === p.id && kinds.includes(z.kind));
-const near = (z: Zone, x: number, y: number) => Math.hypot(z.x - x, z.y - y);
+const near = (z: Zone, x: number, y: number) => hypot(z.x - x, z.y - y);
 const without = (sim: Sim, gone: readonly Zone[]) => { sim.zones = sim.zones.filter((z) => !gone.includes(z)); };
 
 // ── Flamethrower ─────────────────────────────────────────────────
@@ -148,7 +149,7 @@ const steps = new WeakMap<Player, { x: number; y: number; far: number }>();
 function drip(sim: Sim, p: Player, slot: 0 | 1): void {
   if (sim.replica || p.active !== slot) return;
   const w = steps.get(p) ?? steps.set(p, { x: p.x, y: p.y, far: 0 }).get(p)!;
-  w.far += Math.min(20, Math.hypot(p.x - w.x, p.y - w.y));
+  w.far += Math.min(20, hypot(p.x - w.x, p.y - w.y));
   w.x = p.x; w.y = p.y;
   if (w.far < CRUMBS.every) return;
   w.far = 0;
@@ -187,7 +188,7 @@ function fly(sim: Sim, p: Player, slot: 0 | 1): void {
     sim.hurtZombie(z, dmg, Math.cos(a) * 160, Math.sin(a) * 160, p.id, false, true, SOURCE.torch);
   });
   for (const o of sim.players) {
-    if (!o.alive || !foes(o, p) || n.met.has(-(o.id + 1)) || Math.hypot(o.x - x, o.y - y) > BIRD.reach + PLAYER_RADIUS) continue;
+    if (!o.alive || !foes(o, p) || n.met.has(-(o.id + 1)) || hypot(o.x - x, o.y - y) > BIRD.reach + PLAYER_RADIUS) continue;
     n.met.add(-(o.id + 1));
     sim.strike(o, p.id, dmg * BIRD.duel, x, y, { source: SOURCE.torch, knock: 160 });
   }
@@ -226,7 +227,7 @@ function illuminate(sim: Sim, b: number): void {
 function closest(sim: Sim, p: Player, x: number, y: number, reach: number): number {
   let best = reach + 40, id = 0;
   sim.forNear(x, y, reach, (z, d) => { if (d - radiusOf(sim, z) < best && sim.zhp[z]! > 0) { best = d - radiusOf(sim, z); id = sim.zid[z]!; } });
-  for (const o of sim.players) { const d = Math.hypot(o.x - x, o.y - y) - PLAYER_RADIUS; if (visible(o) && foes(o, p) && d < Math.min(best, reach)) { best = d; id = -(o.id + 1); } }
+  for (const o of sim.players) { const d = hypot(o.x - x, o.y - y) - PLAYER_RADIUS; if (visible(o) && foes(o, p) && d < Math.min(best, reach)) { best = d; id = -(o.id + 1); } }
   return id;
 }
 /** Somebody found with closest(), if they are still there */
@@ -372,7 +373,7 @@ function hoard(sim: Sim, p: Player, slot: 0 | 1, z: number, by: number): void {
   if (kills < HOARD.every || p.ammo[slot] >= weaponAt('dragon', rung).capacity!) return;
   const x = sim.zx[z]!, y = sim.zy[z]!;
   p.ammo[slot]++;
-  show(sim, 'dragon', own(rung, 3), DRAGON.coin, { x, y, a: Math.atan2(p.y - y, p.x - x), n: Math.hypot(p.x - x, p.y - y) / 3, player: p.id });
+  show(sim, 'dragon', own(rung, 3), DRAGON.coin, { x, y, a: Math.atan2(p.y - y, p.x - x), n: hypot(p.x - x, p.y - y) / 3, player: p.id });
 }
 /** Only the first one a shot meets. sim.bcount of the bullet says whether it had somebody. */
 function heartburn(sim: Sim, b: number, z: number): number {
@@ -405,7 +406,7 @@ const COMET = { turn: 7, wait: 0.2, every: 0.055, gap: 46, r: 58, damage: 6, kno
 
 /** The feet steer a comet. Part of the prediction. */
 export function bend(p: Player, inp: PlayerInput): void {
-  if (p.abilities[0].tier < 5 || Math.hypot(inp.mx, inp.my) < 0.05) return;
+  if (p.abilities[0].tier < 5 || hypot(inp.mx, inp.my) < 0.05) return;
   const most = COMET.turn * TICK;
   p.dashA += Math.max(-most, Math.min(most, angleDiff(Math.atan2(inp.my, inp.mx), p.dashA)));
 }
@@ -428,7 +429,7 @@ const inside = (loop: readonly Point[], x: number, y: number): boolean => {
 function close(sim: Sim, p: Player, tier: number, loop: readonly Point[]): boolean {
   const area = Math.abs(loop.reduce((n, a, i) => { const b = loop[(i + 1) % loop.length]!; return n + a.x * b.y - b.x * a.y; }, 0)) / 2;
   if (area < LOOP.area) return false;
-  const x = loop.reduce((n, q) => n + q.x, 0) / loop.length, y = loop.reduce((n, q) => n + q.y, 0) / loop.length, r = Math.max(...loop.map((q) => Math.hypot(q.x - x, q.y - y))), dmg = blaze(sim, p, LOOP.damage, abilityPower(tier));
+  const x = loop.reduce((n, q) => n + q.x, 0) / loop.length, y = loop.reduce((n, q) => n + q.y, 0) / loop.length, r = Math.max(...loop.map((q) => hypot(q.x - x, q.y - y))), dmg = blaze(sim, p, LOOP.damage, abilityPower(tier));
   show(sim, 'firedash', tier, DASH.loop, { x, y, n: r, player: p.id });
   let hits = 0;
   sim.forNear(x, y, r, (z) => {
@@ -451,17 +452,17 @@ function stepFeet(sim: Sim, p: Player, slot: 0 | 1): void {
   if (tier >= 4) swallow(sim, p);
   if (!dashing && p.after[slot] <= 0) { if (!ownZones(sim, p, 'smoke').length) paths.delete(p); return; }
   const last = path.points.at(-1)!;
-  if (Math.hypot(p.x - last.x, p.y - last.y) < LOOP.gap) return;
+  if (hypot(p.x - last.x, p.y - last.y) < LOOP.gap) return;
   // The dash lays its own trail, see kits/pyro.ts
   if (!dashing) scorch(sim, p);
   const at = { x: p.x, y: p.y };
-  if (tier >= 4 && (!path.smoke || Math.hypot(at.x - path.smoke.x, at.y - path.smoke.y) >= SMOKE)) {
+  if (tier >= 4 && (!path.smoke || hypot(at.x - path.smoke.x, at.y - path.smoke.y) >= SMOKE)) {
     if (!path.smoke) show(sim, 'firedash', tier, DASH.smoke, { ...at, player: p.id });
     path.smoke = at;
     addZone(sim, p, 'smoke', at.x, at.y, 1);
   }
   path.points.push(at);
-  const from = path.points.findIndex((q, i) => i <= path.points.length - 1 - LOOP.least && Math.hypot(q.x - at.x, q.y - at.y) < LOOP.close);
+  const from = path.points.findIndex((q, i) => i <= path.points.length - 1 - LOOP.least && hypot(q.x - at.x, q.y - at.y) < LOOP.close);
   if (from >= 0 && close(sim, p, tier, path.points.slice(from))) path.points = [at];
 }
 /** Acid does not get through the smoke */
@@ -476,7 +477,7 @@ function swallow(sim: Sim, p: Player): void {
 }
 function trailOff(sim: Sim, p: Player, tier: number, points: readonly Point[]): void {
   const dmg = blaze(sim, p, COMET.damage, abilityPower(tier)), at: Point[] = [];
-  for (const q of points) if (!at.length || Math.hypot(q.x - at.at(-1)!.x, q.y - at.at(-1)!.y) >= COMET.gap) at.push(q);
+  for (const q of points) if (!at.length || hypot(q.x - at.at(-1)!.x, q.y - at.at(-1)!.y) >= COMET.gap) at.push(q);
   at.forEach((q, n) => soon(sim, p, COMET.wait + n * COMET.every, () => {
     show(sim, 'firedash', tier, DASH.blast, { ...q, n, player: p.id });
     blast(sim, { of: 'firedash', by: p.id, ...q, r: COMET.r, dmg, fade: 0.3, knock: COMET.knock });
@@ -518,13 +519,13 @@ function suck(sim: Sim, p: Player, x: number, y: number, r: number, dmg: number)
     sim.zkx[z] = (x - sim.zx[z]!) * pull; sim.zky[z] = (y - sim.zy[z]!) * pull;
   });
   for (const o of sim.players) {
-    const d = Math.hypot(o.x - x, o.y - y);
+    const d = hypot(o.x - x, o.y - y);
     if (o.alive && foes(o, p) && d < r && d > STORM.near) sim.strike(o, p.id, dmg * STORM.duel, 2 * o.x - x, 2 * o.y - y, { source: SOURCE.inferno, knock: STORM.pull });
   }
 }
 function crumble(sim: Sim, p: Player, slot: 0 | 1, z: number, by: number): void {
   const at = pyres.get(p), x = sim.zx[z]!, y = sim.zy[z]!, { tier } = p.abilities[slot];
-  if (by !== p.id || !at || sim.tick > at.until || Math.hypot(x - at.x, y - at.y) > at.r) return;
+  if (by !== p.id || !at || sim.tick > at.until || hypot(x - at.x, y - at.y) > at.r) return;
   const u = addUnit(sim, p, 'ash', x, y, 1);
   if (!u) return;
   u.state = tier; u.face = sim.zrot[z]!;
@@ -539,7 +540,7 @@ function shine(sim: Sim, p: Player, slot: 0 | 1): void {
   if (sim.tick % ticks(RAYS.every)) return;
   let best: number = sun.r, z = -1, who: Player | null = null;
   sim.forNear(p.x, p.y, sun.r, (i, d) => { if (d < best && sim.zburn[i]! > 0 && sim.zhp[i]! > 0 && sim.map.lineOfSight(p.x, p.y, sim.zx[i]!, sim.zy[i]!)) { best = d; z = i; } });
-  for (const o of sim.players) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (visible(o) && foes(o, p) && o.burn > 0 && d < best) { best = d; who = o; } }
+  for (const o of sim.players) { const d = hypot(o.x - p.x, o.y - p.y); if (visible(o) && foes(o, p) && o.burn > 0 && d < best) { best = d; who = o; } }
   if (z < 0 && !who) return;
   const { tier } = p.abilities[slot], x = who ? who.x : sim.zx[z]!, y = who ? who.y : sim.zy[z]!, dmg = blaze(sim, p, RAYS.damage, abilityPower(tier));
   show(sim, 'inferno', tier, SUN.ray, { x, y, player: p.id });

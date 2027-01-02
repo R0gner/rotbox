@@ -13,6 +13,7 @@ import { hastenTools } from '../tools';
 import { SHAKEN } from './limits';
 import { chain, daze, hurl, later, placeOf, radiusOf, sever, show, splash, strip } from './toolbox';
 import type { AbilityLevels, Strike, WeaponLevels } from './types';
+import { hypot } from '../hypot';
 
 /** What levels II and III show counts as theirs on every later level too, otherwise the small picture of IV would wait for it */
 const own = (rung: number, level: 2 | 3): number => level | (rung & (level === 2 ? 8 : 24));
@@ -26,7 +27,7 @@ export const WALLED = { barb: 1, clamp: 2, bow: 4, hinge: 5 } as const;
 export const PACKED = { stick: 1, dose: 2, open: 3, breath: 4, step: 5 } as const;
 export const RUSHED = { needle: 1, breath: 2, back: 3, longer: 4 } as const;
 
-const near = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
+const near = (a: { x: number; y: number }, b: { x: number; y: number }): number => hypot(a.x - b.x, a.y - b.y);
 const mates = (sim: Sim, a: number, b: number): boolean => sim.players[a]?.team === sim.players[b]?.team;
 /** Walls that stand for this player or for a friend */
 const ownWalls = (sim: Sim, p: Player): Unit[] => sim.units.filter((u) => u.kind === 'wall' && mates(sim, u.owner, p.id));
@@ -113,7 +114,7 @@ function holds(sim: Sim, z: Zone, tier: number): void {
 function wallsHit(s: Strike): Unit[] {
   const { sim, p, def } = s, half = def.arc! / 2;
   return ownWalls(sim, p).filter((u) => {
-    const b = unit(u.kind).block!, x = u.x + Math.max(-b, Math.min(b, p.x - u.x)), y = u.y + Math.max(-b, Math.min(b, p.y - u.y)), d = Math.hypot(x - p.x, y - p.y);
+    const b = unit(u.kind).block!, x = u.x + Math.max(-b, Math.min(b, p.x - u.x)), y = u.y + Math.max(-b, Math.min(b, p.y - u.y)), d = hypot(x - p.x, y - p.y);
     const off = Math.abs(Math.atan2(Math.sin(Math.atan2(y - p.y, x - p.x) - p.face), Math.cos(Math.atan2(y - p.y, x - p.x) - p.face)));
     return d < def.range! + PLAYER_RADIUS && (d <= 34 || off < half);
   }).sort((a, c) => near(a, p) - near(c, p)).slice(0, THROUGH.walls);
@@ -359,7 +360,7 @@ function leap(sim: Sim, d: { tier: number; by: number; z: number; n: number; dmg
   sim.forNear(x, y, radiusOf(sim, from) + SPARK.gap, (i, far) => { if (i !== from && sim.zhp[i]! > 0 && far < best && !(sim.zstun[i]! > 0)) { best = far; to = i; } });
   if (to < 0) { if (d.n > 1) later(sim, { ...d, t: SPARK.every, of: 'defib', kind: 1, n: d.n - 1 }); return; }
   const tx = sim.zx[to]!, ty = sim.zy[to]!;
-  show(sim, 'defib', d.tier, SHOCKED.spark, { x, y, a: Math.atan2(ty - y, tx - x), n: Math.round(Math.hypot(tx - x, ty - y)) });
+  show(sim, 'defib', d.tier, SHOCKED.spark, { x, y, a: Math.atan2(ty - y, tx - x), n: Math.round(hypot(tx - x, ty - y)) });
   daze(sim, to, SPARK.stun);
   sim.hurtZombie(to, d.dmg, 0, 0, d.by, false, false, SOURCE.defib);
 }
@@ -623,7 +624,7 @@ function joined(sim: Sim, u: Unit): Unit[] {
 }
 /** Over walls, but not over trucks */
 function overWalls(sim: Sim, x: number, y: number, tx: number, ty: number): boolean {
-  const n = Math.ceil(Math.hypot(tx - x, ty - y) / 20);
+  const n = Math.ceil(hypot(tx - x, ty - y) / 20);
   for (let i = 1; i < n; i++) if (sim.map.stops(x + ((tx - x) * i) / n, y + ((ty - y) * i) / n)) return false;
   return true;
 }

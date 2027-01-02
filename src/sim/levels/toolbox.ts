@@ -12,6 +12,7 @@ import { PLAYER_RADIUS, TICK, visible, type Player, type Sim } from '../sim';
 import { rulesOf } from '.';
 import { CHILL, MOST, SHAKEN } from './limits';
 import type { Due } from './types';
+import { hypot } from '../hypot';
 
 export { CHILL, MOST };
 
@@ -168,7 +169,7 @@ export function splash(sim: Sim, s: Splash): number {
     if (dmg) sim.hurtZombie(z, dmg * f, Math.cos(a) * (knock || 1), Math.sin(a) * (knock || 1), by, false, !!s.flame, source);
   });
   for (const o of sim.players) {
-    const d = Math.hypot(o.x - x, o.y - y);
+    const d = hypot(o.x - x, o.y - y);
     if (o.id === by || !o.alive || !foes(o, p) || d > r + 14 || !reach(o.x, o.y, d)) continue;
     sim.strike(o, by, dmg * duel * (1 - fade * Math.min(1, d / r)), x, y, { source, knock, stun: Math.max(s.stun ?? 0, s.air ?? 0) || undefined, seeping: !!s.flame });
     hits++;
@@ -248,7 +249,7 @@ export function chain(sim: Sim, c: Chain): number {
       if (d < best && sim.zhp[z]! > 0 && !(sim.zrise[z]! > 0) && !met.has(sim.zid[z]!) && !sim.map.walled(x, y, sim.zx[z]!, sim.zy[z]!)) { best = d; i = z; }
     });
     for (const o of sim.players) {
-      const d = Math.hypot(o.x - x, o.y - y);
+      const d = hypot(o.x - x, o.y - y);
       if (d < best && visible(o) && meant(o) && !met.has(-(o.id + 1)) && !sim.map.walled(x, y, o.x, o.y)) { best = d; who = o; i = -1; }
     }
     if (i < 0 && !who) break;
@@ -300,8 +301,8 @@ export function shatter(sim: Sim, b: number, { of, angles, speed, range, share, 
 /** Everybody on a straight line, half: how far to its sides. Nobody whose id is in met, and whoever it hits is put there. Returns how many. */
 export function sever(sim: Sim, l: { of: Source; by: number; x: number; y: number; tx: number; ty: number; half: number; dmg: number; duel?: number; most?: number; met?: Set<number> }): number {
   if (sim.replica) return 0;
-  const { x, y, tx, ty, half, dmg, by, duel = 1, most = MOST, met = new Set<number>() } = l, dx = tx - x, dy = ty - y, far = Math.hypot(dx, dy) || 1, cx = dx / far, cy = dy / far;
-  const off = (px: number, py: number, r: number) => { const along = Math.max(0, Math.min(far, (px - x) * cx + (py - y) * cy)); return Math.hypot(px - x - cx * along, py - y - cy * along) > half + r; };
+  const { x, y, tx, ty, half, dmg, by, duel = 1, most = MOST, met = new Set<number>() } = l, dx = tx - x, dy = ty - y, far = hypot(dx, dy) || 1, cx = dx / far, cy = dy / far;
+  const off = (px: number, py: number, r: number) => { const along = Math.max(0, Math.min(far, (px - x) * cx + (py - y) * cy)); return hypot(px - x - cx * along, py - y - cy * along) > half + r; };
   let hits = 0;
   sim.forNear(x + dx / 2, y + dy / 2, far / 2 + half, (z) => {
     if (hits >= most || sim.zhp[z]! <= 0 || met.has(sim.zid[z]!) || off(sim.zx[z]!, sim.zy[z]!, radiusOf(sim, z))) return;

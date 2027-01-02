@@ -9,6 +9,7 @@ import { WORLD_H, WORLD_W } from './map';
 import { KITS } from './kits';
 import { OPPONENTS } from './lab';
 import { PLAYER_RADIUS, TICK, abilityWait, type Player, type Sim } from './sim';
+import { hypot } from './hypot';
 
 export interface Arena {
   /** How many are played. More only while nobody is ahead. */
@@ -47,11 +48,11 @@ export const standing = (sim: Sim): Player[] =>
 
 /** Radius of the ring. It begins at the furthest corner, so that it moves from the first second on. */
 export function ringRadius(a: Arena): number {
-  const full = Math.hypot(Math.max(a.x, WORLD_W - a.x), Math.max(a.y, WORLD_H - a.y));
+  const full = hypot(Math.max(a.x, WORLD_W - a.x), Math.max(a.y, WORLD_H - a.y));
   return full * Math.min(1, Math.max(0, 1 - (a.t - ARENA.ring.calm) / ARENA.ring.closing));
 }
 /** How far outside of it a place is, below 0: inside */
-export const beyondRing = (a: Arena, x: number, y: number): number => Math.hypot(x - a.x, y - a.y) - ringRadius(a);
+export const beyondRing = (a: Arena, x: number, y: number): number => hypot(x - a.x, y - a.y) - ringRadius(a);
 export const ringCloses = (a: Arena): boolean => a.t >= ARENA.ring.calm;
 
 // ── A round ────────────────────────────────────────────────────────
@@ -80,7 +81,7 @@ function startSpots(sim: Sim, n: number): { x: number; y: number }[] {
       sim.map.collide(WORLD_W / 2 + Math.cos(at) * (WORLD_W / 2 - 170), WORLD_H / 2 + Math.sin(at) * (WORLD_H / 2 - 150), PLAYER_RADIUS + 6);
       return { x: sim.map.ox, y: sim.map.oy };
     });
-    const pairs = spots.flatMap((s, i) => spots.slice(i + 1).map((o) => ({ far: Math.hypot(o.x - s.x, o.y - s.y), seen: sim.map.lineOfSight(s.x, s.y, o.x, o.y) })));
+    const pairs = spots.flatMap((s, i) => spots.slice(i + 1).map((o) => ({ far: hypot(o.x - s.x, o.y - s.y), seen: sim.map.lineOfSight(s.x, s.y, o.x, o.y) })));
     // Out of one obstacle may be into the next one
     const stuck = spots.filter((s) => sim.map.isSolid(s.x, s.y)).length;
     const value = Math.min(...pairs.map((q) => q.far)) - pairs.filter((q) => q.seen).length * 700 - stuck * 1e5;
@@ -120,7 +121,7 @@ function squeeze(sim: Sim, a: Arena): void {
   if (since < 0 || sim.tick % every) return;
   const r = ringRadius(a);
   for (const p of sim.players)
-    if (p.alive && Math.hypot(p.x - a.x, p.y - a.y) > r) sim.hurtPlayer(p, (damage + growth * since) * every * TICK, p.x, p.y, -1, { seeping: true });
+    if (p.alive && hypot(p.x - a.x, p.y - a.y) > r) sim.hurtPlayer(p, (damage + growth * since) * every * TICK, p.x, p.y, -1, { seeping: true });
 }
 
 /** There is always somebody to raise, as soon as the ability is ready */

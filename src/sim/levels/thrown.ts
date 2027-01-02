@@ -17,6 +17,7 @@ import { own } from './heavy';
 import { MOST, SHAKEN } from './limits';
 import { beatOf, daze, later, mark, placeOf, setBeat, sever, shoot, show, splash, unmark } from './toolbox';
 import type { Due, Strike, WeaponLevels } from './types';
+import { hypot } from '../hypot';
 
 /** Kinds of the form events */
 export const SHURIKEN = { back: 1, loose: 2, line: 3, saw: 4 } as const;
@@ -109,7 +110,7 @@ const take = (sim: Sim, gone: readonly Zone[]): void => { sim.zones = sim.zones.
 /** A star that has hit somebody flies back from where its way ends */
 function comesBack(sim: Sim, b: number): void {
   if (sim.replica || sim.bmode[b]! & LOOSE || !sim.hasHit(b)) return;
-  const by = sim.bowner[b]!, p = sim.players[by]!, x = sim.bx[b]!, y = sim.by[b]!, far = Math.hypot(p.x - x, p.y - y), tier = sim.blevel[b]!;
+  const by = sim.bowner[b]!, p = sim.players[by]!, x = sim.bx[b]!, y = sim.by[b]!, far = hypot(p.x - x, p.y - y), tier = sim.blevel[b]!;
   show(sim, 'shuriken', own(tier, 2), SHURIKEN.back, { x, y, a: Math.atan2(p.y - y, p.x - x), n: far / 4, player: by });
   later(sim, { t: far / BACK.speed, of: 'shuriken', tier, kind: ARRIVES, by });
 }
@@ -136,7 +137,7 @@ function goal(s: Strike): { x: number; y: number } {
   const { sim, p } = s;
   let best = CHART.range, to = { x: p.x + Math.cos(p.face) * best, y: p.y + Math.sin(p.face) * best };
   const look = (x: number, y: number) => {
-    const d = Math.hypot(x - p.x, y - p.y);
+    const d = hypot(x - p.x, y - p.y);
     if (d < best && Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) < CHART.cone && sim.map.lineOfSight(p.x, p.y, x, y)) { best = d; to = { x, y }; }
   };
   sim.forNear(p.x, p.y, best, (z) => look(sim.zx[z]!, sim.zy[z]!));
@@ -174,7 +175,7 @@ function constellation(s: Strike): void {
   const dmg = shot(sim, p.id, 'shuriken', tier) * LINES.damage, met = new Set<number>();
   for (let i = 0; i < signs.length - (signs.length > 2 ? 0 : 1); i++) {
     const from = signs[i]!, to = signs[(i + 1) % signs.length]!;
-    show(sim, 'shuriken', tier, SHURIKEN.line, { x: from.x, y: from.y, a: Math.atan2(to.y - from.y, to.x - from.x), n: Math.hypot(to.x - from.x, to.y - from.y) / 4, player: p.id });
+    show(sim, 'shuriken', tier, SHURIKEN.line, { x: from.x, y: from.y, a: Math.atan2(to.y - from.y, to.x - from.x), n: hypot(to.x - from.x, to.y - from.y) / 4, player: p.id });
     // Whoever stands where two of them meet is cut twice, nobody more often
     const once = new Set<number>();
     sever(sim, { of: 'shuriken', by: p.id, x: from.x, y: from.y, tx: to.x, ty: to.y, half: LINES.half, dmg, duel: LINES.duel, met: once });
@@ -214,14 +215,14 @@ function seeds(sim: Sim, p: Player, tier: number, x: number, y: number, a: numbe
 function pickUp(sim: Sim, p: Player): void {
   if (sim.replica || !sim.zones.some((z) => z.kind === 'axe' && z.owner === p.id)) return;
   for (const z of ownZones(sim, 'axe', p.id)) {
-    if (Math.hypot(z.x - p.x, z.y - p.y) > STUCK.reach || !regain(sim, p, 'axe')) continue;
+    if (hypot(z.x - p.x, z.y - p.y) > STUCK.reach || !regain(sim, p, 'axe')) continue;
     take(sim, [z]);
     show(sim, 'axe', own(rungIn(p, 'axe'), 2), AXE.taken, { x: z.x, y: z.y, player: p.id });
   }
 }
 function rollsOn(sim: Sim, b: number, why: 'spent' | 'wall' | 'hit'): boolean {
   if (why === 'wall' || sim.bmode[b]! & (ROLLING | GIANT)) return false;
-  const v = Math.hypot(sim.bvx[b]!, sim.bvy[b]!) / ROLL.speed;
+  const v = hypot(sim.bvx[b]!, sim.bvy[b]!) / ROLL.speed;
   sim.bmode[b]! |= ROLLING;
   sim.bvx[b]! /= v; sim.bvy[b]! /= v;
   sim.blife[b] = sim.bmax[b] = ROLL.range / ROLL.speed;
@@ -274,7 +275,7 @@ function hurries(sim: Sim, b: number): void {
 }
 function caught(sim: Sim, b: number): void {
   const p = sim.players[sim.bowner[b]!]!, { x, y } = p, slot = p.active;
-  if (sim.replica || !p.alive || p.weapons[slot].id !== 'fuma' || Math.hypot(sim.bx[b]! - x, sim.by[b]! - y) > 40) return;
+  if (sim.replica || !p.alive || p.weapons[slot].id !== 'fuma' || hypot(sim.bx[b]! - x, sim.by[b]! - y) > 40) return;
   p.weaponCd[slot] = Math.min(0, p.weaponCd[slot]);
   show(sim, 'fuma', own(sim.blevel[b]!, 2), FUMA.caught, { x, y, player: p.id });
 }

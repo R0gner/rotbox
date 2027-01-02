@@ -4,6 +4,7 @@ import { WORLD_H, WORLD_W } from '../map';
 import { TICK, type Sim } from '../sim';
 import { ahead, far, towards, type Actor, type Point } from './actor';
 import { STAGE, covers, gates, isClear, openPlace, type Cover, type Gate } from './places';
+import { hypot } from '../hypot';
 
 export type Script = Generator<void, void, void>;
 /** Never more of them at once, whatever a scene asks for */
@@ -37,7 +38,7 @@ export class Stage {
   foes(within = 520): number {
     const { sim, mid } = this;
     let n = 0;
-    for (let i = 0; i < sim.zn; i++) if (sim.zhp[i]! > 0 && Math.hypot(sim.zx[i]! - mid.x, sim.zy[i]! - mid.y) < within) n++;
+    for (let i = 0; i < sim.zn; i++) if (sim.zhp[i]! > 0 && hypot(sim.zx[i]! - mid.x, sim.zy[i]! - mid.y) < within) n++;
     return n;
   }
   /** No crowd any more */

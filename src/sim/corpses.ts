@@ -3,6 +3,7 @@ import { digs } from './bosses/digger';
 import { RAISE, RISEN, ZOMBIES, raiseMost, raiseReach, raiseWindow, unit } from './content';
 import { formAt, rungOf } from './rung';
 import { TICK, type Player, type Sim } from './sim';
+import { hypot } from './hypot';
 
 /** Where a zombie died. type: place in ZOMBIES, age: seconds since then */
 export interface Corpse { x: number; y: number; type: number; age: number }
@@ -37,6 +38,6 @@ export function stepCorpses(sim: Sim): void {
 export function rising(sim: Sim, p: Player, slack = 0): Corpse[] {
   if (!raises(p)) return [];
   const { tier } = p.abilities[1], reach = raiseReach(tier) + slack, window = raiseWindow(tier), worth = (c: Corpse) => unit(RISEN[c.type]!).hp;
-  return sim.corpses.filter((c) => c.age <= window && Math.hypot(c.x - p.x, c.y - p.y) <= reach)
+  return sim.corpses.filter((c) => c.age <= window && hypot(c.x - p.x, c.y - p.y) <= reach)
     .sort((a, b) => worth(b) - worth(a) || a.age - b.age).slice(0, raiseMost(tier));
 }

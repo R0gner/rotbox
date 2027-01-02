@@ -2,6 +2,7 @@ import { buildField, type Field } from './fields';
 import { WATER, type Lamp, type Prop, type Site } from './fields/types';
 import { listed } from './fields/yard';
 import { Rng } from './rng';
+import { hypot } from './hypot';
 
 export const TILE = 50;
 export const COLS = 48;
@@ -183,14 +184,14 @@ export class GameMap {
   /** A wall that somebody built stands between these two places */
   walled(x0: number, y0: number, x1: number, y1: number): boolean {
     if (!this.walls) return false;
-    const n = Math.min(MOST_STEPS, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6));
+    const n = Math.min(MOST_STEPS, Math.ceil(hypot(x1 - x0, y1 - y0) / 6));
     for (let i = 0; i <= n; i++) if (this.isBlocked(x0 + ((x1 - x0) * i) / n || x0, y0 + ((y1 - y0) * i) / n || y0)) return true;
     return false;
   }
 
   /** One sees and shoots from here to there. Whoever wants to walk asks way(). */
   lineOfSight(x0: number, y0: number, x1: number, y1: number): boolean {
-    const d = Math.hypot(x1 - x0, y1 - y0), n = Math.min(MOST_STEPS, Math.ceil(d / 18));
+    const d = hypot(x1 - x0, y1 - y0), n = Math.min(MOST_STEPS, Math.ceil(d / 18));
     for (let i = 1; i < n; i++) {
       const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
       if (this.stops(x, y) || this.isBlocked(x, y)) return false;
@@ -201,7 +202,7 @@ export class GameMap {
   way(x0: number, y0: number, x1: number, y1: number): boolean {
     if (!this.lineOfSight(x0, y0, x1, y1)) return false;
     if (!this.low) return true;
-    const n = Math.min(MOST_STEPS, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 18));
+    const n = Math.min(MOST_STEPS, Math.ceil(hypot(x1 - x0, y1 - y0) / 18));
     for (let i = 1; i < n; i++) if (this.isSolid(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n)) return false;
     return true;
   }
@@ -288,7 +289,7 @@ export function wallSpot(x: number, y: number, face: number, body: number): { x:
   for (let d = TILE / 2; d <= TILE * 3; d += 2) {
     spot.x = (Math.floor((x + Math.cos(face) * d) / TILE) + 0.5) * TILE;
     spot.y = (Math.floor((y + Math.sin(face) * d) / TILE) + 0.5) * TILE;
-    if (Math.hypot(Math.max(0, Math.abs(spot.x - x) - TILE / 2), Math.max(0, Math.abs(spot.y - y) - TILE / 2)) >= body) break;
+    if (hypot(Math.max(0, Math.abs(spot.x - x) - TILE / 2), Math.max(0, Math.abs(spot.y - y) - TILE / 2)) >= body) break;
   }
   return spot;
 }

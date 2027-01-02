@@ -27,6 +27,7 @@ import { own } from './heavy';
 import { MOST, beatOf, daze, later, mark, marked, radiusOf, setBeat, show, splash, strip, unmark } from './toolbox';
 import type { Due, Strike, WeaponLevels } from './types';
 import { rulesOf } from './index';
+import { hypot } from '../hypot';
 
 /** Kinds of the form events */
 export const MONO = { line: 1, tied: 2, burnout: 3 } as const;
@@ -52,7 +53,7 @@ export function clear(sim: Sim, x: number, y: number, a: number, reach: number):
 /** Those of other sides in the funnel of a strike, and how far away they are */
 function rivals({ sim, p, def }: Strike): { o: Player; d: number }[] {
   return sim.players.flatMap((o) => {
-    const d = Math.hypot(o.x - p.x, o.y - p.y);
+    const d = hypot(o.x - p.x, o.y - p.y);
     const met = o.alive && foes(o, p) && d <= def.range! + PLAYER_RADIUS * 2 && (d <= 34 || Math.abs(angleDiff(Math.atan2(o.y - p.y, o.x - p.x), p.face)) <= def.arc! / 2) && sim.map.lineOfSight(p.x, p.y, o.x, o.y);
     return met ? [{ o, d }] : [];
   });
@@ -131,7 +132,7 @@ const mindOf = (s: Strike): Mind => minds.get(s) ?? minds.set(s, { tips: [], lit
 
 function tip(s: Strike, z: number): number {
   const { sim, p, def } = s;
-  if (Math.hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y) >= (def.range! + PLAYER_RADIUS) * (1 - TIP.share)) mindOf(s).tips.push(z);
+  if (hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y) >= (def.range! + PLAYER_RADIUS) * (1 - TIP.share)) mindOf(s).tips.push(z);
   return 1;
 }
 /** Only afterwards: what is hit has to burn as usual first, and the next levels ask whether it did so before */
@@ -149,7 +150,7 @@ function draw(s: Strike): void {
   later(sim, { t: LINE.every, of: 'monowire', tier, kind: MONO.line, by: p.id, x: p.x, y: p.y, dmg: p.face, z: Math.round(r), n: Math.round(LINE.lasts / LINE.every) });
 }
 function guards(sim: Sim, d: Due): void {
-  const p = sim.players[d.by]!, r = d.z, on = (x: number, y: number, wide: number) => Math.abs(Math.hypot(x - d.x, y - d.y) - r) < LINE.near + wide && Math.abs(angleDiff(Math.atan2(y - d.y, x - d.x), d.dmg)) < LINE.arc / 2 && sim.map.lineOfSight(d.x, d.y, x, y);
+  const p = sim.players[d.by]!, r = d.z, on = (x: number, y: number, wide: number) => Math.abs(hypot(x - d.x, y - d.y) - r) < LINE.near + wide && Math.abs(angleDiff(Math.atan2(y - d.y, x - d.x), d.dmg)) < LINE.arc / 2 && sim.map.lineOfSight(d.x, d.y, x, y);
   sim.forNear(d.x, d.y, r + LINE.near, (z) => { if (on(sim.zx[z]!, sim.zy[z]!, radiusOf(sim, z) * 0.6)) light(sim, z, p, 'monowire'); });
   for (const o of sim.players) if (o.alive && foes(o, p) && on(o.x, o.y, PLAYER_RADIUS)) scorch(sim, o, p, 'monowire');
   if (d.n > 1) later(sim, { ...d, t: LINE.every, n: d.n - 1 });
@@ -205,7 +206,7 @@ const WHOLE = 1 + (BURN.twinwire!.dps * BURN.twinwire!.seconds) / WEAPONS.twinwi
 function handsOff(sim: Sim, p: Player, slot: 0 | 1): void {
   if (sim.replica || p.active !== slot || p.aside || sim.tick % ticks(HANDS.every)) return;
   sim.forNear(p.x, p.y, HANDS.r, (z) => { if (sim.map.lineOfSight(p.x, p.y, sim.zx[z]!, sim.zy[z]!)) light(sim, z, p, 'twinwire'); });
-  for (const o of sim.players) if (o.alive && foes(o, p) && Math.hypot(o.x - p.x, o.y - p.y) < HANDS.r + PLAYER_RADIUS) scorch(sim, o, p, 'twinwire');
+  for (const o of sim.players) if (o.alive && foes(o, p) && hypot(o.x - p.x, o.y - p.y) < HANDS.r + PLAYER_RADIUS) scorch(sim, o, p, 'twinwire');
 }
 function tie(s: Strike, z: number): number {
   const { sim, p } = s, { tips } = mindOf(s);
@@ -220,7 +221,7 @@ function tie(s: Strike, z: number): number {
 /** A wire between two of them, from the one to the other */
 function link(sim: Sim, tier: number, kind: number, by: number, from: number, to: number): void {
   const x = sim.zx[from]!, y = sim.zy[from]!, dx = sim.zx[to]! - x, dy = sim.zy[to]! - y;
-  show(sim, 'twinwire', tier, kind, { x, y, a: Math.atan2(dy, dx), n: Math.hypot(dx, dy) / 2, player: by });
+  show(sim, 'twinwire', tier, kind, { x, y, a: Math.atan2(dy, dx), n: hypot(dx, dy) / 2, player: by });
 }
 /** One of those tied together has died, and the others feel it. Each of them is free first, so nobody is hurt twice by the same one. */
 function snap(sim: Sim, p: Player, slot: 0 | 1, z: number): void {

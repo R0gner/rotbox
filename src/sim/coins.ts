@@ -6,6 +6,7 @@
  */
 import { COINS, coinHeal } from './content';
 import { TICK, type Player, type Sim } from './sim';
+import { hypot } from './hypot';
 
 export interface Coin {
   id: number; x: number; y: number; px: number; py: number; vx: number; vy: number; value: number; age: number;
@@ -48,17 +49,17 @@ export function stepCoins(sim: Sim): void {
     let tp = alive[0]!, td = 1e9;
     for (const p of alive) {
       const dx = p.x - c.x, dy = p.y - c.y;
-      // Most coins lie where nobody is, and Math.hypot() is slow
+      // Most coins lie where nobody is, and the distance takes a root
       if (!c.pull && dx * dx + dy * dy > far) continue;
-      const d = Math.hypot(dx, dy);
+      const d = hypot(dx, dy);
       if (d < td) { td = d; tp = p; }
     }
     if (c.age > 0.25 && td < COINS.reach * (1 + tp.stats.pickup / 100)) c.pull = true;
     if (c.pull) {
       // It gets quicker from what it had, and never from how long it has lain there
-      const { start, gain, most } = over ? COINS.home : COINS.fly, v = Math.min(most, Math.max(start, Math.hypot(c.vx, c.vy)) + gain * TICK);
+      const { start, gain, most } = over ? COINS.home : COINS.fly, v = Math.min(most, Math.max(start, hypot(c.vx, c.vy)) + gain * TICK);
       // Whoever runs away takes it along, so it comes closer with every step
-      const step = v * TICK + Math.max(0, td - Math.hypot(tp.px - c.x, tp.py - c.y));
+      const step = v * TICK + Math.max(0, td - hypot(tp.px - c.x, tp.py - c.y));
       // Its next step would reach them: never past them and back
       if (td < COINS.arrives + step) {
         if (!sim.replica) {

@@ -8,6 +8,7 @@ import { addUnit, type Unit } from '../units';
 import { rulesOf, unitLevel } from '../levels';
 import { SWAPPED, THREE, atNight } from '../levels/shadows';
 import type { Kit } from './types';
+import { hypot } from '../hypot';
 
 export const isClone = (kind: UnitKind) => kind === 'decoy' || kind === 'double';
 
@@ -20,7 +21,7 @@ function burst(sim: Sim, u: Unit): void {
     halt(sim, i);
     sim.hurtZombie(i, dmg * gearScale(sim.wave), Math.cos(a) * CLONE.knock, Math.sin(a) * CLONE.knock, u.owner, false, false, SOURCE.clone);
   });
-  for (const o of sim.players) if (Math.hypot(o.x - u.x, o.y - u.y) < CLONE.radius + PLAYER_RADIUS) sim.strike(o, u.owner, dmg, u.x, u.y, { source: SOURCE.clone, knock: CLONE.knock, stun: CLONE.stun * u.power });
+  for (const o of sim.players) if (hypot(o.x - u.x, o.y - u.y) < CLONE.radius + PLAYER_RADIUS) sim.strike(o, u.owner, dmg, u.x, u.y, { source: SOURCE.clone, knock: CLONE.knock, stun: CLONE.stun * u.power });
   rulesOf('clone', level).falls?.(sim, u);
 }
 
@@ -73,7 +74,7 @@ export const ninja: Kit = {
       // It looks away from the ninja
       || Math.abs(angleDiff(face, a)) < BACKSTAB.angle
       || atNight(sim, p, x, y)
-      || sim.units.some((u) => isClone(u.kind) && !foes(sim.players[u.owner]!, p) && Math.hypot(u.x - x, u.y - y) < reach + unit(u.kind).radius);
+      || sim.units.some((u) => isClone(u.kind) && !foes(sim.players[u.owner]!, p) && hypot(u.x - x, u.y - y) < reach + unit(u.kind).radius);
     if (!stab) return 1;
     sim.events.push({ t: 'stab', x, y, a, dmg: damage * factor });
     return factor;

@@ -11,6 +11,7 @@ import { COLS, ROWS, TILE } from './map';
 import { byPlane, callPlane, stepSupply } from './supply';
 import { posts } from './generator';
 import { BTN_ALL, PLAYER_RADIUS, TICK, type Player, type Sim } from './sim';
+import { hypot } from './hypot';
 
 export const CRATE_KINDS = ['weapon', 'medical', 'supply'] as const;
 export type CrateKind = (typeof CRATE_KINDS)[number];
@@ -92,8 +93,8 @@ export function farSpot(sim: Sim, away: number, roomy = false): { x: number; y: 
   const around = (c: number, r: number) => [-1, 0, 1].every((y) => [-1, 0, 1].every((x) => free(c + x, r + y)));
   for (let tries = 0, far = away; tries < 80; tries++, far *= 0.97) {
     const c = rng.int(2, COLS - 3), r = rng.int(2, ROWS - 3), x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
-    if (!(roomy ? around(c, r) : free(c, r)) || taken.some((o) => Math.hypot(o.x - x, o.y - y) < TILE * 1.5)) continue;
-    if (sim.players.some((p) => p.alive && Math.hypot(p.x - x, p.y - y) < far) || sim.crates.some((o) => Math.hypot(o.x - x, o.y - y) < far * 0.7)) continue;
+    if (!(roomy ? around(c, r) : free(c, r)) || taken.some((o) => hypot(o.x - x, o.y - y) < TILE * 1.5)) continue;
+    if (sim.players.some((p) => p.alive && hypot(p.x - x, p.y - y) < far) || sim.crates.some((o) => hypot(o.x - x, o.y - y) < far * 0.7)) continue;
     return { x, y };
   }
   return null;
@@ -117,7 +118,7 @@ export const reaching = (p: Player): boolean => p.alive && !p.team && p.mend <= 
 
 /** The closest one who can use it has it */
 function taken(sim: Sim, f: Find): boolean {
-  const away = (p: Player) => Math.hypot(p.x - f.x, p.y - f.y);
+  const away = (p: Player) => hypot(p.x - f.x, p.y - f.y);
   const p = sim.players.filter((o) => reaching(o) && away(o) <= CRATES.reach + PLAYER_RADIUS && (f.kind === 'heart' ? o.hp < o.stats.maxHp : o.reel <= 0)).sort((a, b) => away(a) - away(b))[0];
   if (!p) return false;
   if (f.kind === 'prize') {
