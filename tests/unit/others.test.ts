@@ -18,7 +18,7 @@ describe('Back to the lobby', () => {
       if (m.t === 'notice') this.told.push(`${m.kind} ${m.pid}`);
     }
   }
-  const SETTINGS: MatchSettings = { mode: 'waves', rounds: 5, friendlyFire: true, difficulty: 'hard', fields: 'new', bots: [{ char: 'medic', skill: 'hard' }] };
+  const SETTINGS: MatchSettings = { mode: 'waves', rounds: 5, friendlyFire: true, difficulty: 'hard', fields: 'new', theme: 'mixed', bots: [{ char: 'medic', skill: 'hard' }] };
   const wait = (room: Room, seconds: number) => { for (let i = 0; i < seconds * 60; i++) room.tick(); };
   const lobby = (room: Room, m: Member, pid = m.own[0]!) => room.message(m, { t: 'lobby', pid });
   /** The host with two players, a guest with one, and a bot */

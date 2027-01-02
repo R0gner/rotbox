@@ -169,7 +169,7 @@ For a pull request GitHub runs the browser tests that matter for what it changes
 - What was played before is not played again, run by run: 400 after 100 are 300 more. Another simulation, tool or option is another name, so nothing is ever mixed.
 - A commit has to know how its processes share their runs, older ones are refused: merge `main` first.
 
-Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), `?seed=5` (fixed randomness), `?theme=underground` (the whole run in this theme), `?renderer=webgpu` (WebGPU instead of WebGL), `?lab=knight` (the lab with this character right away), `?lag=150` (artificial ping for online games), `?lang=de`.
+Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), `?seed=5` (fixed randomness), `?theme=underground` (the whole run on this map, whatever is chosen), `?renderer=webgpu` (WebGPU instead of WebGL), `?lab=knight` (the lab with this character right away), `?lag=150` (artificial ping for online games), `?lang=de`.
 
 ## Structure
 

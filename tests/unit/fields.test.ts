@@ -547,6 +547,24 @@ describe('Saved', () => {
 });
 
 describe('Online', () => {
+  it('a room plays on the map its host has chosen, a new one of the same kind each time, and a guest cannot change it', () => {
+    const w = new World(40), a = w.client(), b = w.client();
+    a.net.create(1); w.run(0.3); b.net.join('TEST', 1); w.run(0.3);
+    a.net.send({ t: 'settings', settings: { ...DEFAULT_SETTINGS, theme: 'forest', fields: 'new' } });
+    b.net.send({ t: 'settings', settings: { ...DEFAULT_SETTINGS, theme: 'yard' } }); w.run(0.3);
+    expect(b.net.settings.theme).toBe('forest');
+    a.net.send({ t: 'start' }); w.run(1);
+    const s = w.room.sim!, seeds = new Set<number>();
+    s.god = true;
+    for (let n = 1; n <= 4; n++) {
+      expect([s.wave, s.map.field!.theme, b.net.sim!.map.field]).toEqual([n, 'forest', s.map.field]);
+      seeds.add(s.map.field!.seed);
+      toShop(s);
+      for (const p of s.players) s.setReady(p.id, true);
+      w.run(1);
+    }
+    expect(seeds.size).toBe(4);
+  });
   it('everybody is on the field of the server: whoever plays, whoever was away while it changed, and whoever comes later', () => {
     const w = new World(40, 5), a = w.client(), b = w.client();
     a.net.create(1); w.run(0.3); b.net.join('TEST', 1); w.run(0.3); a.net.send({ t: 'settings', settings: { ...DEFAULT_SETTINGS, fields: 'new' } }); a.net.send({ t: 'start' }); w.run(1);
