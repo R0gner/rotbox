@@ -122,7 +122,7 @@ export const medic: Look = {
         r.label(t.hud.spared, p.x, p.y - 58, 0xffb3d0, 26);
         return;
       }
-      case 'bolt': addBolt(r, e); charge(sim, e, r.time); return;
+      case 'bolt': addBolt(r, e); charge(r, sim, e); return;
       case 'healed': {
         const p = sim.players[e.player]!;
         r.label(`+${Math.round(e.hp)}`, p.x, p.y - 12, HEAL, 22);

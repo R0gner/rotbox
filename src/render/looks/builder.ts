@@ -5,6 +5,7 @@ import { WALL, builtShare, unit, ZONES, type ZoneDef } from '../../sim/content';
 import { plan } from '../../sim/kits/builder';
 import { PLAYER_RADIUS, heldSlot } from '../../sim/sim';
 import { circle, eyes, face, rr, shade, type Ctx } from '../draw';
+import { memory } from '../memory';
 import type { Renderer } from '../renderer';
 import type { Look } from './types';
 
@@ -82,7 +83,7 @@ export function spikes(r: Renderer, z: { x: number; y: number; r: number; life: 
 }
 
 /** Building sites seen in the last frames by their number, for the moment one of them is finished */
-const sites = new Set<number>();
+const sites = memory<true>();
 
 /** Dust in a circle and a thump of the camera: somebody heavy comes down */
 export function landing(r: Renderer, x: number, y: number): void {
@@ -164,7 +165,7 @@ export const builder: Look = {
       const A = r.atlas, k = builtShare(u), half = TILE / 2, laid = Math.min(BRICKS.length, Math.floor(k * (BRICKS.length + 0.5)));
       // Less health than its progress would give it: somebody has been at it
       const hurt = u.hp / u.max < (WALL.begun + (1 - WALL.begun) * k) * 0.75;
-      sites.add(u.id);
+      sites(r).set(u.id, true);
       r.shadows.put(A.extra.wallShadow!, x + 5 * k, y + 7 * k, 0, 1, 1, 0xffffff, 0.35 + 0.5 * k);
       r.things.put(A.extra.site!, x, y, 0, 1, 1, hurt ? 0xffa090 : 0xffffff);
       const put = (n: number, up: number, alpha: number) => {
@@ -184,7 +185,7 @@ export const builder: Look = {
     },
     wall(r, u, x, y) {
       const A = r.atlas, stage = stageOf(u.hp / u.max), half = unit(u.kind).block!;
-      if (sites.delete(u.id)) {
+      if (sites(r).delete(u.id)) {
         debris(r, x, y, 8, 120);
         r.emit({ tex: A.ring, x, y, life: 0.3, size: 0.5, grow: 5, tint: 0xffd890, glow: true });
         r.shake = Math.min(12, r.shake + 1.5);

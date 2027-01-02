@@ -1,5 +1,6 @@
 /** Lightning on screen: bolts that jump from body to body, and those who twitch from them. Used by looks/medic.ts and the renderer. */
 import type { GameEvent } from '../sim/sim';
+import { memory } from './memory';
 import { rand, type Renderer } from './renderer';
 
 const CORE = 0xffffff, BLUE = 0x6fd0ff, DEEP = 0x2f7dff;
@@ -9,7 +10,7 @@ const DELAY = 0.022, STAYS = 0.34, FLICKER = 0.045;
 type Bolt = Omit<Extract<GameEvent, { t: 'bolt' }>, 't'> & { age: number; shape: number; points: number[]; fork: number[] };
 const flying = new WeakMap<Renderer, Bolt[]>();
 /** Zombies a bolt has hit, by id, with the time at which they stop twitching even if the stun lasts */
-const charged = new Map<number, number>();
+const charged = memory<number>();
 
 /** A jagged line, as x and y in turns. wide: how far it strays, compared with its length */
 function jagged(x0: number, y0: number, x1: number, y1: number, wide: number): number[] {
@@ -75,19 +76,20 @@ export function drawBolts(r: Renderer, dt: number): void {
 }
 
 /** Remembers who has been hit. Bolts only say where, that is all a client knows. */
-export function charge(sim: { zn: number; zx: Float32Array; zy: Float32Array; zid: Int32Array }, e: { tx: number; ty: number }, now: number): void {
+export function charge(r: Renderer, sim: { zn: number; zx: Float32Array; zy: Float32Array; zid: Int32Array }, e: { tx: number; ty: number }): void {
   let best = 30, id = -1;
   for (let i = 0; i < sim.zn; i++) {
     const d = Math.hypot(sim.zx[i]! - e.tx, sim.zy[i]! - e.ty);
     if (d < best) { best = d; id = sim.zid[i]!; }
   }
-  for (const [old, until] of charged) if (until < now) charged.delete(old);
-  if (id >= 0) charged.set(id, now + 2);
+  const own = charged(r);
+  for (const [old, until] of own) if (until < r.time) own.delete(old);
+  if (id >= 0) own.set(id, r.time + 2);
 }
 
 /** A stunned zombie at this place. Returns how far it is turned: whoever was hit by a bolt twitches, with sparks running over the body. */
 export function twitch(r: Renderer, x: number, y: number, radius: number, id: number): number {
-  if ((charged.get(id) ?? 0) < r.time) return 0;
+  if ((charged(r).get(id) ?? 0) < r.time) return 0;
   const k = radius / 14, step = Math.floor(r.time * 22) + id;
   r.glow.put(r.atlas.glow, x, y, 0, 0.42 * k, 0.42 * k, BLUE, 0.35 + 0.15 * Math.sin(r.time * 40 + id));
   if (step % 3) {

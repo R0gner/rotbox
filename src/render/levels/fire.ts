@@ -9,6 +9,7 @@ import { effect, type Effect } from '../../voices';
 import { circle, rr, shade, type Ctx } from '../draw';
 import { flying, patch, tongue } from '../fire';
 import { restPose, strike } from '../melee';
+import { memory } from '../memory';
 import type { Renderer } from '../renderer';
 import type { Flying, LevelLook, LevelLooks } from './types';
 
@@ -132,10 +133,10 @@ const flamer: Looks = [
 
 const stick = (g: Ctx, wood: string, long = 30) => rr(g, -5, -2, long, 4, 1.5, wood);
 /** Birds of fire on their way around somebody. since: when it rose */
-const birds = new Map<number, { a: number; since: number }>();
+const birds = memory<{ a: number; since: number }>();
 function soar(r: Renderer, p: Player, x: number, y: number): void {
-  const b = birds.get(p.id), k = b ? (r.time - b.since) / BIRD.lasts : 2;
-  if (!b || k > 1 || k < 0) { birds.delete(p.id); return; }
+  const b = birds(r).get(p.id), k = b ? (r.time - b.since) / BIRD.lasts : 2;
+  if (!b || k > 1 || k < 0) { birds(r).delete(p.id); return; }
   const a = b.a + k * Math.PI * 2, bx = x + Math.cos(a) * BIRD.r, by = y + Math.sin(a) * BIRD.r, way = a + Math.PI / 2, beat = 0.75 + 0.35 * Math.sin(r.time * 22);
   r.glow.put(r.atlas.glow, bx, by, 0, 0.8, 0.8, 0xff7a18, 0.55);
   r.glow.put(r.atlas.extra.fireBird!, bx, by, way, 1.15, 1.15 * beat, 0xffffff, 1);
@@ -213,7 +214,7 @@ const torch: Looks = [
       for (let i = 0; i < n; i++) { const [fx, fy] = beside(p, x, y, Math.PI - 1.08 + i * 0.36, 32); r.glow.put(r.atlas.extra.pyroFlame!, fx, fy, p.face - Math.PI / 2 - 1.08 + i * 0.36, 0.34, 0.42, 0xffffff, 1); }
       soar(r, p, x, y);
     },
-    forms: { [TORCH.bird](r, e, sim) { birds.set(e.player, { a: e.a, since: r.time }); ring(r, e.x, e.y, BIRD.r, FEATHER, 0.35, 0.7); flames(r, e.x, e.y, e.a, 0.7, 9, 380, 0.9); r.light(e.x, e.y, 460, ORANGE, 0.35); quake(r, sim, e, 3); } },
+    forms: { [TORCH.bird](r, e, sim) { birds(r).set(e.player, { a: e.a, since: r.time }); ring(r, e.x, e.y, BIRD.r, FEATHER, 0.35, 0.7); flames(r, e.x, e.y, e.a, 0.7, 9, 380, 0.9); r.light(e.x, e.y, 460, ORANGE, 0.35); quake(r, sim, e, 3); } },
     // A cry, and wings all the way around
     formSounds: { [TORCH.bird]: effect('special', 1.6, (s) => {
       s.tone('sawtooth', 1150, 1720, 0.16, 0.2, 0, { attack: 0.03, fm: [0.05, 2] }); s.tone('sawtooth', 1720, 880, 0.42, 0.22, 0.15, { attack: 0.02, fm: [0.06, 2.2] });
