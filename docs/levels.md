@@ -623,6 +623,8 @@ Arena: one bounce, off an opponent and 190 away from them, to where the ring is;
 | IV | Second Gear | Pressing again turns once in the middle of it, to where the feet go, and starts over | sparks at the feet | brakes |
 | V | **Juggernaut** | A train: twice as long, brutes too, and the heap explodes at the end, 130 around | horns of light, steam like a locomotive | a steam whistle |
 
+It only recharges once it is over, the second gear and the train included, and kills in the middle of it do not shorten the wait. So there is always a gap in which the tank can be hurt.
+
 Arena: nobody is pushed along, the quake and the explosion do half.
 
 **blink** (on hold: nobody carries the teleporter since the tinkerer has the spring plate, so it belongs to no work package)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { meleeRange } from '../../../src/measure';
 import { Writer, decodeSnapshot, encodeSnapshot } from '../../../src/net/protocol';
-import { SHOCKWAVE, Z_BOSS, Z_BRUTE, abilityPower, byTier, levelPower, throwDistance, weaponAt, type AbilityId, type WeaponId } from '../../../src/sim/content';
+import { SHOCKWAVE, Z_BOSS, Z_BRUTE, abilityCooldown, abilityPower, byTier, levelPower, throwDistance, weaponAt, type AbilityId, type WeaponId } from '../../../src/sim/content';
 import { BALL, BAT, COOKED, COOKED_SPEED, CRACK, DASHED, GRENADE, GUMS, HOME, HOMER, HUG, MELON, METEORS, NUT, RAMMED, RUSH, SAW, SHOCK, SLEDGE, SMALL, TEE, blastRadius, heat, racing, slips, toothless, waltzing, windup } from '../../../src/sim/levels/heavy';
 import { COLS, TILE } from '../../../src/sim/map';
 import { loadSim, saveSim } from '../../../src/sim/save';
@@ -337,6 +337,21 @@ describe('Ram', () => {
     expect(s.p.x - x).toBeLessThan(15);
     walk(s, 1, 1, 0, RUN);
     expect(s.forms(RAMMED.gear)).toHaveLength(1);
+  });
+  it('recharges only once it is over, in every gear, and no kill makes the wait shorter meanwhile', () => {
+    for (const tier of [1, 4, 5]) {
+      const s = able('ram', tier), { p, sim } = s;
+      p.stats.recharge = 5;
+      s.run(1, RUN);
+      const wait = p.abilityCd[0];
+      expect(wait).toBeCloseTo(abilityCooldown('ram', tier, 0), 5);
+      s.run(5);
+      if (tier > 3) walk(s, 1, 0, 1, RUN);
+      sim.reward(p);
+      while (p.ram > 0) { expect(p.abilityCd[0], `${tier}`).toBe(wait); s.run(1); }
+      s.run(5);
+      expect(p.abilityCd[0]).toBeLessThan(wait);
+    }
   });
   it('V: twice as far, with brutes in tow, and the heap blows up', () => {
     const far = (tier: number) => { const s = able('ram', tier), { x } = s.p; s.run(1, RUN); s.run(90); return s.p.x - x; };
