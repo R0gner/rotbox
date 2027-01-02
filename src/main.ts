@@ -2297,6 +2297,7 @@ async function boot(): Promise<void> {
     if (!net || demo) { const ev = sim.events; sim.events = []; react(ev); }
     followPhase();
     tellResult();
+    company?.playing(playing() && sim.phase !== 'over');
     simMs += (performance.now() - t0 - simMs) * 0.05;
 
     const byTouch = playing() ? locals().find((l) => l.device === touch) : undefined;
