@@ -237,7 +237,7 @@ Everywhere else, in every checkout, pull request and test, they are missing and 
 
 The title screen shows which version it is, `v0.1.0` or `dev` with the commit, and so does `/version.json`. Both keep their own saved games and settings in the browser.
 
-Max, Felix and ounio can turn the current `main` branch into a release:
+Max and Felix can turn the current `main` branch into a release:
 
 - on GitHub: Actions > Release > "Run workflow", or
 - in a terminal: `npm run release` (needs the [GitHub CLI](https://cli.github.com))
