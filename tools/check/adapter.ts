@@ -4,6 +4,7 @@
  */
 import './browser';
 import type { Happened, Limits, Moment, Play, Recording, Start, Subject } from 'couchgames-check/check';
+import { Painting } from '../../src/render/ground';
 import { Renderer } from '../../src/render/renderer';
 import { Bots, createBot, type BotSkill } from '../../src/sim/bot';
 import { ABILITIES, CHARACTERS, LEARN, WEAPONS, type AbilityId, type CharacterId, type WeaponId } from '../../src/sim/content';
@@ -51,6 +52,10 @@ import { EXCEPTIONS } from './fine';
 import { Bullets, Happens } from './happens';
 import { Lens } from './lens';
 
+/** The game paints the next field for a few ms in every picture, so how many it takes depends on the machine. Here it is always one. */
+const { step: paint } = Painting.prototype;
+Painting.prototype.step = function () { return paint.call(this, Infinity); };
+
 /** Computer players do everything, so there are no inputs: seed and setup are the whole game */
 interface Setup {
   characters: CharacterId[]; skill: BotSkill; mode: Mode;
@@ -60,7 +65,7 @@ interface Setup {
   money?: number;
   /** What somebody has from the beginning: who, which weapon or ability, and its level. Computer players hardly ever buy some of them. */
   gives?: [number, WeaponId | AbilityId, number][];
-  /** new: another field after every wave */
+  /** boss: another field after every boss, new: after every wave */
   fields?: FieldChoice;
   /** The yard without it */
   theme?: ThemeChoice;

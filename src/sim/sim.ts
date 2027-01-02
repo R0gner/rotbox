@@ -10,7 +10,7 @@ import { stepTrains } from './fields/trains';
 import { COLS, GameMap, ROWS, TILE, WORLD_H, WORLD_W } from './map';
 import {
   PLAIN, RULES, TRICKS, early, elitesOf, type Difficulty, type Rules, byTier, charred, ARRIVAL, SECOND_ARM, pursePay, SEARCH, DASH, RAGE, AKIMBO, STRAFE_SLOW, RECOIL, CHARACTERS, DEFAULT_CHARACTER, FEEDS, FRIENDLY_FIRE, FRIENDLY_KNOCK, ITEMS, NO_OMEN, ELITE, GUEST, ODD_OFFER, addMods, guestHealth, item, payout, REROLL, toughness, latecomerPurse, leechShare, rerollFactor, takenFactor, type Omen, ROLL, stormTaken, WEAPONS, ZOMBIES, Z_BLOATER, Z_BOSS, Z_BRUTE, Z_LOOTER, OFFERS, GENERATOR,
-  BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, MOST_BLOW, mostBlow, BOSS_ENTRY, CLIMB, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
+  BROOD, GRAVE, Z_BROOD, Z_DIGGER, Z_EGG, Z_RUNNER, Z_SPITTER, abilityCooldown, abilityPower, capacity, characterStats, bossCoins, bossDamage, bossesOf, isBossWave, MOST_BLOW, mostBlow, BOSS_ENTRY, CLIMB, isBoss, isCommon, newcomer, priceScale, spawnWeight, waveBonus, waveCount, waveSpawnSeconds,
   AMBUSH_SECONDS, ARENA, HEEL, BACKSTAB, DUEL, BLINK, BOSS_RING, SEEK, STEADY, WAVE, SWING, WRAITH, bossHealth, coinShare, biteOf, crowdOf, shareOf, fits, ghost, hopping, unit, type UnitKind, DODGE_MAX, FURY, KNIVES, RAM, REFUND, SECOND_WIND, THORNS, THROW, VANISH, WADE, FLAME_DRAG, flight, wayOut, stockOf, furyStart, waveFury, waveWrath, rollTumble, throwSpeed, weapon, weaponAt, weaponOf, type Held, levelPower, drawnAt, zombieDamageScale, zombieHpScale, GOAL,
   ADRENALINE, rushPace, rushRate, medkitShare, MEDKIT, MIN_COOLDOWN, armorFactor, attackRate, damageBoost, rarityWeights, plainPower,
   cratePower, isPrize, BARRELS, type AbilityId, type CharacterId, type ItemId, type Rarity, type Stats, type WeaponDef, type WeaponId, DAWNS, SPITTER,
@@ -33,7 +33,7 @@ import { spare } from './kits/medic';
 import { fadeDose, hearten } from './levels/support';
 import { bury, stepCorpses, type Corpse } from './corpses';
 import { noteHit, stepDealt, type Dealt, type HitKind } from './dealt';
-import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refitUnits, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
+import { baits, barring, challenges, crowding, hurtUnit, pushOut, reaches, refitUnits, solids, stepUnits, stepZones, walls, lurer, zoneArmor, type Unit, type Zone } from './units';
 import { drawBarrel, goesOff, type BarrelKind } from './barrels';
 import { flee, looters, planLooter, spill, stepLooter } from './looter';
 import { crackle, furious, hatching, orphan, rampage, tend, type BroodDeed } from './bosses/brood';
@@ -55,6 +55,7 @@ import { rallied, sheltered } from './levels/shields';
 import { LOPPED } from './levels/blades';
 import { CHILL, stepDue, stepStatus } from './levels/toolbox';
 import { STORMING, type Due, type Strike } from './levels/types';
+import { hypot } from './hypot';
 
 export const TICK = 1 / 60;
 /** In `zlos`: somebody in the dark, who sees nobody, and somebody who sees the prey over something low. Otherwise 1 is a clear line to the prey, 0 none. */
@@ -375,6 +376,8 @@ const seekOf = (source: number) => (seeking ??= SOURCES.map((s) => (WEAPONS as P
 
 const HC = 40; // tile size of the collision grid
 const HCOLS = Math.ceil(WORLD_W / HC), HROWS = Math.ceil(WORLD_H / HC);
+/** Kinds that do more than walk to somebody and bite, see ownWay() */
+const OWN_WAYS = ZOMBIES.map((_, type) => [Z_RUNNER, Z_SPITTER, Z_BROOD, Z_DIGGER, Z_BRUTE, Z_BOSS].includes(type));
 const MAX_RADIUS = Math.max(...ZOMBIES.map((z) => z.radius));
 
 export class Sim {
@@ -554,6 +557,9 @@ export class Sim {
   private readonly cellStart = new Int32Array(HCOLS * HROWS + 1);
   private readonly cellItems = new Int32Array(MAX_ZOMBIES);
   private readonly zcell = new Int32Array(MAX_ZOMBIES);
+  /** What crowd() says, without an object for every zombie */
+  private pushX = 0;
+  private pushY = 0;
 
   constructor(seed: number, playerCount: number, setup: Partial<GameSetup> = {}) {
     this.friendlyFire = setup.friendlyFire ?? false;
@@ -662,7 +668,7 @@ export class Sim {
     for (const p of this.players) {
       p.ready = false;
       // What stood on the last field can be placed at once: a wait below zero is uses on top, see moveOn()
-      p.abilityCd = this.moves ? [this.givenBack(p, 0), this.givenBack(p, 1)] : [0, 0];
+      p.abilityCd = this.movesAfter(this.wave - 1) ? [this.givenBack(p, 0), this.givenBack(p, 1)] : [0, 0];
       p.weaponCd = [0, 0];
       p.used = [0, 0, 0, 0];
       p.stock = [0, 0];
@@ -679,7 +685,7 @@ export class Sim {
     // A few explosive barrels as a tactical element. On a field without places for them there are fewer
     for (let tries = 0; tries < BARRELS.tries && this.barrels.length < barrelsBeside(this); tries++) {
       const c = this.rng.int(2, COLS - 3), r = this.rng.int(2, ROWS - 3), x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
-      if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => Math.hypot(p.x - x, p.y - y) < 170) || posts(this).some((o) => Math.hypot(o.x - x, o.y - y) < GENERATOR.room)) continue;
+      if (this.map.solid[r * COLS + c] || this.map.blocked[r * COLS + c] || this.players.some((p) => hypot(p.x - x, p.y - y) < 170) || posts(this).some((o) => hypot(o.x - x, o.y - y) < GENERATOR.room)) continue;
       this.barrels.push({ x, y, hp: 12, kind: drawBarrel(this) });
     }
     for (const p of this.players) if (!p.gone) KITS[p.char]?.wave?.(this, p);
@@ -804,11 +810,11 @@ export class Sim {
     const was = this.before[p.id] ??= { face: 0, air: 0, dash: 0, roll: 0, reload: 0, reload2: 0, storm: 0 };
     was.face = p.face; was.air = airTime(p); was.dash = p.dash; was.roll = p.roll; was.reload = p.reload; was.reload2 = p.reload2; was.storm = p.storm;
     let { mx, my } = inp;
-    const len = Math.hypot(mx, my);
+    const len = hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
     p.moving = len > 0.05;
     const ax = inp.ax ?? mx, ay = inp.ay ?? my;
-    if (Math.hypot(ax, ay) > AIMS && turns(p)) p.face = Math.atan2(ay, ax);
+    if (hypot(ax, ay) > AIMS && turns(p)) p.face = Math.atan2(ay, ax);
     const walk = p.moving ? Math.atan2(my, mx) : p.face;
     if (!moving(p) && p.sling !== SLING.off) p.dashA = walk; // a dash, roll or ram follows the feet, not the eyes
 
@@ -875,7 +881,7 @@ export class Sim {
     if (kick > 0) {
       vx -= Math.cos(p.face) * kick;
       vy -= Math.sin(p.face) * kick;
-      const less = Math.min(1, Math.max(sp, usual * RECOIL.most) / Math.hypot(vx, vy));
+      const less = Math.min(1, Math.max(sp, usual * RECOIL.most) / hypot(vx, vy));
       vx *= less; vy *= less;
     }
     const leaps = p.dash > 0 || tumbling(p);
@@ -905,12 +911,12 @@ export class Sim {
     p.kx *= f; p.ky *= f;
     let nx = p.x + (vx + p.kx) * TICK, ny = p.y + (vy + p.ky) * TICK;
     if (!airborne) for (const list of [this.barrels, this.crates, posts(this)]) for (const b of list) {
-      const dx = nx - b.x, dy = ny - b.y, d = Math.hypot(dx, dy);
+      const dx = nx - b.x, dy = ny - b.y, d = hypot(dx, dy);
       if (d < 28 && d > 0.01) { nx = b.x + (dx / d) * 28; ny = b.y + (dy / d) * 28; }
     }
     if (!airborne) ({ x: nx, y: ny } = pushOut(barring(this, p), this.map, nx, ny, PLAYER_RADIUS, true));
     this.map.collide(nx, ny, PLAYER_RADIUS, leaps);
-    const far = Math.hypot(this.map.ox - p.x, this.map.oy - p.y);
+    const far = hypot(this.map.ox - p.x, this.map.oy - p.y);
     p.x = this.map.ox;
     p.y = this.map.oy;
     if (leaps && this.map.low && far > 1) this.clearLow(p);
@@ -1111,21 +1117,21 @@ export class Sim {
     });
     if (this.replica) return hits;
     for (const o of this.players) {
-      const d = Math.hypot(o.x - p.x, o.y - p.y), a = Math.atan2(o.y - p.y, o.x - p.x);
+      const d = hypot(o.x - p.x, o.y - p.y), a = Math.atan2(o.y - p.y, o.x - p.x);
       if (!o.alive || !this.harm(p.id, o) || d > range + PLAYER_RADIUS || (d > 34 && Math.abs(angleDiff(a, p.face)) > half) || kept(o.x, o.y)) continue;
       const crit = this.rng.next() * 100 < luck;
       const full = dmg * (crit ? 2 : 1), factor = foes(o, p) ? KITS[p.char]?.melee?.(this, p, def, { x: o.x, y: o.y, face: o.face, r: PLAYER_RADIUS, factor: DUEL.stab }, full) ?? 1 : 1;
       this.strike(o, p.id, full * factor, p.x, p.y, { source, crit, knock: push });
       hits++;
     }
-    const swept = (b: { x: number; y: number }) => Math.hypot(b.x - p.x, b.y - p.y) < range + 12 && Math.abs(angleDiff(Math.atan2(b.y - p.y, b.x - p.x), p.face)) < half && !(wire && kept(b.x, b.y));
+    const swept = (b: { x: number; y: number }) => hypot(b.x - p.x, b.y - p.y) < range + 12 && Math.abs(angleDiff(Math.atan2(b.y - p.y, b.x - p.x), p.face)) < half && !(wire && kept(b.x, b.y));
     for (const b of this.barrels) if (swept(b)) hitBarrel(b, dmg, p.id);
     for (const c of this.crates) if (swept(c)) c.hp -= dmg;
     for (const u of this.units) {
       const block = unit(u.kind).block ?? 0;
       // The closest spot of it, just outside
       const dx = Math.max(-block, Math.min(block, p.x - u.x)), dy = Math.max(-block, Math.min(block, p.y - u.y)), x = u.x + dx * 1.04, y = u.y + dy * 1.04;
-      const d = Math.hypot(x - p.x, y - p.y), reach = range + (block ? 0 : unit(u.kind).radius);
+      const d = hypot(x - p.x, y - p.y), reach = range + (block ? 0 : unit(u.kind).radius);
       if (d >= reach || (d > 34 && Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face)) >= half) || kept(x, y)) continue;
       // Walls take hits from everybody, whoever built them. Other units only from enemies, or with friendly fire on.
       if (!block && this.players[u.owner]?.team === p.team && !(this.friendlyFire && unit(u.kind).cover)) continue;
@@ -1134,7 +1140,7 @@ export class Sim {
     }
     // Good timing pays off: melee swats acid balls away
     this.shots = this.shots.filter((e) => {
-      if (Math.hypot(e.x - p.x, e.y - p.y) > range + 14 || Math.abs(angleDiff(Math.atan2(e.y - p.y, e.x - p.x), p.face)) > half + 0.2) return true;
+      if (hypot(e.x - p.x, e.y - p.y) > range + 14 || Math.abs(angleDiff(Math.atan2(e.y - p.y, e.x - p.x), p.face)) > half + 0.2) return true;
       this.events.push({ t: 'splash', x: e.x, y: e.y });
       return false;
     });
@@ -1161,13 +1167,13 @@ export class Sim {
     };
     this.forNear(p.x, p.y, reach, (i, d) => consider(this.zx[i]!, this.zy[i]!, d));
     for (const o of this.players) {
-      const d = Math.hypot(o.x - p.x, o.y - p.y);
+      const d = hypot(o.x - p.x, o.y - p.y);
       // In the arena everybody aims for themselves
       if (visible(o) && foes(o, p) && !this.arena && d <= reach) consider(o.x, o.y, d);
     }
     // Zombies come first
     if (best === 0.14) for (const c of this.crates) {
-      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      const d = hypot(c.x - p.x, c.y - p.y);
       if (d <= reach) consider(c.x, c.y, d);
     }
     return aim;
@@ -1357,9 +1363,9 @@ export class Sim {
     p.round.hurt++;
     p.hp -= real;
     if (by < 0 && !seeping) p.invuln = 0.38;
-    const d = Math.hypot(p.x - fx, p.y - fy) || 1;
+    const d = hypot(p.x - fx, p.y - fy) || 1;
     // Nothing pushes a ram aside. A small push of a friend does not cancel a big one
-    if (!seeping && p.ram <= 0 && (by < 0 || Math.hypot(p.kx, p.ky) <= Math.abs(push))) {
+    if (!seeping && p.ram <= 0 && (by < 0 || hypot(p.kx, p.ky) <= Math.abs(push))) {
       p.kx = ((p.x - fx) / d) * push;
       p.ky = ((p.y - fy) / d) * push;
     }
@@ -1423,19 +1429,17 @@ export class Sim {
     const R = r + MAX_RADIUS, far = R * R * 1.0001;
     const c0 = Math.max(0, ((x - R) / HC) | 0), c1 = Math.min(HCOLS - 1, ((x + R) / HC) | 0);
     const r0 = Math.max(0, ((y - R) / HC) | 0), r1 = Math.min(HROWS - 1, ((y + R) / HC) | 0);
-    for (let cy = r0; cy <= r1; cy++)
-      for (let cx = c0; cx <= c1; cx++) {
-        const c = cy * HCOLS + cx;
-        for (let k = this.cellStart[c]!, e = this.cellStart[c + 1]!; k < e; k++) {
-          const i = this.cellItems[k]!;
-          if (this.zhp[i]! <= 0 || this.zrise[i]! > 0) continue;
-          const dx = this.zx[i]! - x, dy = this.zy[i]! - y;
-          // Most of a cell is out of reach, and Math.hypot() is slow
-          if (dx * dx + dy * dy > far) continue;
-          const d = Math.hypot(dx, dy);
-          if (d <= r + ZOMBIES[this.ztype[i]!]!.radius) fn(i, d);
-        }
+    const { cellStart, cellItems, zx, zy, zhp, zrise, ztype } = this;
+    for (let cy = r0; cy <= r1; cy++) {
+      // The cells of a row lie one after the other
+      for (let k = cellStart[cy * HCOLS + c0]!, e = cellStart[cy * HCOLS + c1 + 1]!; k < e; k++) {
+        const i = cellItems[k]!, dx = zx[i]! - x, dy = zy[i]! - y;
+        // Most of a cell is out of reach, and the distance takes a root
+        if (dx * dx + dy * dy > far || zhp[i]! <= 0 || zrise[i]! > 0) continue;
+        const d = hypot(dx, dy);
+        if (d <= r + ZOMBIES[ztype[i]!]!.radius) fn(i, d);
       }
+    }
   }
 
   /** health: share of the usual health */
@@ -1471,7 +1475,7 @@ export class Sim {
         else x = this.rng.next() < 0.5 ? this.rng.range(30, 110) : WORLD_W - this.rng.range(30, 110);
       }
       if (this.map.isSolid(x, y)) continue;
-      if (this.players.some((p) => p.alive && Math.hypot(p.x - x, p.y - y) < minDist)) continue;
+      if (this.players.some((p) => p.alive && hypot(p.x - x, p.y - y) < minDist)) continue;
       return { x, y };
     }
     return null;
@@ -1482,7 +1486,7 @@ export class Sim {
     const { exits } = this.map;
     if (!exits.length || this.rng.next() >= CLIMB) return null;
     const at = this.rng.pick(exits);
-    return this.players.some((p) => p.alive && Math.hypot(p.x - at.x, p.y - at.y) < minDist) ? null : { x: at.x, y: at.y };
+    return this.players.some((p) => p.alive && hypot(p.x - at.x, p.y - at.y) < minDist) ? null : { x: at.x, y: at.y };
   }
 
   private rollType(): number {
@@ -1531,7 +1535,7 @@ export class Sim {
     if (chance(0) < SEARCH.last) {
       this.map.steer(x, y);
       const dx = this.map.ox - x, dy = this.map.oy - y;
-      if (Math.hypot(dx, dy) > TILE * 0.75) return Math.atan2(dy, dx);
+      if (hypot(dx, dy) > TILE * 0.75) return Math.atan2(dy, dx);
     }
     return chance(7919) * Math.PI * 2;
   }
@@ -1542,48 +1546,145 @@ export class Sim {
    */
   private backsOff(x: number, y: number, from: { x: number; y: number }, reach: number): { x: number; y: number; stands: boolean } {
     let ax = 0, ay = 0, all = 0;
-    const add = (o: { x: number; y: number }) => { const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy) || 1, w = 1 / (d * d); ax += (dx / d) * w; ay += (dy / d) * w; all += w; };
+    const add = (o: { x: number; y: number }) => { const dx = x - o.x, dy = y - o.y, d = hypot(dx, dy) || 1, w = 1 / (d * d); ax += (dx / d) * w; ay += (dy / d) * w; all += w; };
     add(from);
-    for (const p of this.players) if (p !== from && visible(p) && Math.hypot(p.x - x, p.y - y) < reach) add(p);
+    for (const p of this.players) if (p !== from && visible(p) && hypot(p.x - x, p.y - y) < reach) add(p);
     // At full speed as soon as one side is clearly better, and bit by bit slower where all of them are as bad
-    const way = Math.hypot(ax, ay) / all, pace = Math.min(1, way * 4) / (way || 1) / all;
+    const way = hypot(ax, ay) / all, pace = Math.min(1, way * 4) / (way || 1) / all;
     return { x: ax * pace, y: ay * pace, stands: way < 0.04 };
   }
 
+  /** What only some kinds do on their way to somebody: go is where the others would walk, and how fast. scale: times the damage that stands in ZOMBIES */
+  private ownWay(i: number, foe: Player | Unit, far: number, go: { dx: number; dy: number; sp: number }, pace: number, scale: number, dared: boolean): typeof go {
+    const { zrot, zcd, zstate, zt, zlos, fury } = this, type = this.ztype[i]!, def = ZOMBIES[type]!, x = this.zx[i]!, y = this.zy[i]!;
+    let { dx, dy, sp } = go;
+    switch (type) {
+      case Z_RUNNER: {
+        if (zlos[i] !== 1 || far <= 70) break;
+        // Runners zigzag
+        const w = Math.sin(this.time * 5 + this.zid[i]!) * 0.7, nx = dx - dy * w, ny = dy + dx * w, l = hypot(nx, ny);
+        dx = nx / l; dy = ny / l;
+        break;
+      }
+      case Z_SPITTER: {
+        if (!zlos[i]) break;
+        // The more furious, the closer they come: otherwise the last one could keep away from short weapons forever
+        const shy = 1 - fury;
+        // Backs off for a while, not for one step whenever somebody is an inch too close
+        const near = far < (zt[i]! > 0 ? SPITTER.back : SPITTER.near) * shy;
+        zt[i] = near ? 1 : 0;
+        if (near) { const away = this.backsOff(x, y, foe, SPITTER.back * shy); dx = away.x; dy = away.y; sp *= away.stands ? 0 : 0.8; }
+        if (!near && far < SPITTER.far * shy) sp = 0;
+        if (zcd[i]! <= 0 && far < 460) {
+          zcd[i] = this.rng.range(2, 3);
+          this.spit(x, y, Math.atan2(foe.y - y, foe.x - x), 255, def.damage * scale);
+        }
+        if (sp === 0) zrot[i] = Math.atan2(foe.y - y, foe.x - x);
+        break;
+      }
+      case Z_BROOD: {
+        const to = tend(this, i, foe, { x: dx, y: dy }, pace, dared, scale);
+        dx = to.x; dy = to.y; sp *= to.pace;
+        break;
+      }
+      case Z_DIGGER: sp *= stalk(this, i, foe, far, pace, def.damage * scale); break;
+      case Z_BRUTE: case Z_BOSS:
+        if (zstate[i] === 0 && zlos[i] === 1 && zcd[i]! <= 0 && far < 380) {
+          zstate[i] = 1;
+          zt[i] = type === Z_BOSS ? 0.75 : 0.6;
+          zrot[i] = Math.atan2(foe.y - y, foe.x - x);
+          this.events.push({ t: 'windup', x, y, r: def.radius });
+        }
+        if (zstate[i]! > 0) {
+          zt[i]! -= TICK * pace;
+          dx = Math.cos(zrot[i]!); dy = Math.sin(zrot[i]!);
+          sp = zstate[i] === 1 ? 0 : 470 * pace;
+          if (zt[i]! <= 0) {
+            if (zstate[i] === 1) { zstate[i] = 2; zt[i] = type === Z_BOSS ? 0.7 : 0.5; }
+            else {
+              // Its trick: once more at once, at whoever is there now
+              if (type === Z_BOSS && this.rules.trick && !this.zblows[i]) {
+                this.zblows[i] = 1;
+                zstate[i] = 1; zt[i] = TRICKS.box.windup;
+                zrot[i] = Math.atan2(foe.y - y, foe.x - x);
+                this.events.push({ t: 'windup', x, y, r: def.radius });
+                break;
+              }
+              zstate[i] = 0;
+              zcd[i] = this.rng.range(2.5, 4);
+              if (type === Z_BOSS) {
+                this.zblows[i] = 0;
+                // The boss ends every charge with a ring of acid that leaves gaps
+                const off = this.rng.next() * 6;
+                for (let n = 0; n < BOSS_RING.shots; n++) this.spit(x, y, off + (n / BOSS_RING.shots) * Math.PI * 2, BOSS_RING.speed, BOSS_RING.damage * scale);
+              }
+            }
+          }
+        }
+        break;
+    }
+    return { dx, dy, sp };
+  }
+
+  /** Zombies push each other apart: how far this one goes, in pushX and pushY */
+  private crowd(i: number, x: number, y: number, radius: number): void {
+    const { zx, zy, zhp, zfly, ztype, cellStart, cellItems } = this, widest = (radius + MAX_RADIUS) ** 2;
+    const cell = this.zcell[i]!, cc = cell % HCOLS, cr = (cell / HCOLS) | 0, c0 = cc > 0 ? cc - 1 : 0, c1 = Math.min(cc + 1, HCOLS - 1), r1 = Math.min(cr + 1, HROWS - 1);
+    let ox = 0, oy = 0;
+    for (let r = cr > 0 ? cr - 1 : 0; r <= r1; r++)
+      // The cells of a row lie one after the other
+      for (let k = cellStart[r * HCOLS + c0]!, e = cellStart[r * HCOLS + c1 + 1]!; k < e; k++) {
+        const j = cellItems[k]!, dx = x - zx[j]!, dy = y - zy[j]!, d2 = dx * dx + dy * dy;
+        // Most of a cell is out of reach
+        if (d2 >= widest || d2 < 1e-4 || j === i || zhp[j]! <= 0 || zfly[j]! > 0) continue;
+        const rj = ZOMBIES[ztype[j]!]!.radius, min = (radius + rj) * 0.92;
+        if (d2 >= min * min) continue;
+        const d = Math.sqrt(d2), push = ((min - d) / d) * (rj / (rj + radius)) * 0.5;
+        ox += dx * push; oy += dy * push;
+      }
+    if (ox * ox + oy * oy > 24.9) {
+      const ol = hypot(ox, oy);
+      if (ol > 5) { ox *= 5 / ol; oy *= 5 / ol; }
+    }
+    this.pushX = ox; this.pushY = oy;
+  }
+
+  /** One loop for all of them, so what only some do and what has a loop of its own is in functions of its own: whatever is rare in here makes it slow for everybody */
   private stepZombies(): void {
-    const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, zt, ztype, zlos, zhp, zfly, zn, map, cellStart, cellItems } = this;
+    const { zx, zy, zkx, zky, zrot, zcd, zstun, zrise, zstate, ztype, zlos, zhp, zfly, zflash, zelite, zslow, zchill, zfear, zspd, zwalk, zn, map, players } = this;
     const usualDamage = zombieDamageScale(this.wave) * early(this.rules, 'damage', this.wave) * (1 + this.omen.damage / 100) * (this.arena || this.lab ? 1 : waveWrath(this.wave, this.phaseT - this.patience));
     const kf = Math.exp(-7 * TICK), bites = ZOMBIES.map((_, type) => biteOf(this.omen, type) * bossDamage(this.wave, type, this.headcount));
     const nights = this.arena ? [] : this.zones.filter((z) => z.kind === 'night');
     const lures = baits(this), dares = challenges(this), frozen = this.lab?.frozen, { fury } = this, calm = calms(this);
+    let { units } = this, built = units.length, solid = solids(units);
     for (let i = 0; i < zn; i++) {
       if (zhp[i]! <= 0) continue;
       // Both end at zero: what goes on counting for nothing takes room in the state of a room
-      if (this.zflash[i] !== 0) this.zflash[i] = Math.max(0, this.zflash[i]! - TICK);
+      if (zflash[i] !== 0) zflash[i] = Math.max(0, zflash[i]! - TICK);
       const below = buried(this, i);
       if (zrise[i]! > 0 && !below) { zrise[i] = Math.max(0, zrise[i]! - TICK); continue; }
       const flying = zfly[i]! > 0;
       if (frozen && !flying) { zkx[i] = zky[i] = 0; if (!below) zstate[i] = 0; continue; }
-      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (this.zelite[i] ? ELITE.damage : 1) * bites[type]!;
+      const type = ztype[i]!, def = ZOMBIES[type]!, dmgScale = usualDamage * (zelite[i] ? ELITE.damage : 1) * bites[type]!;
       let x = zx[i]!, y = zy[i]!;
-      const runs = type === Z_LOOTER, was = zlos[i] === UNSEEN && !runs, edge = was ? DAWNS : 0, blind = nights.length > 0 && nights.some((n) => Math.hypot(n.x - x, n.y - y) < n.r + edge);
+      const runs = type === Z_LOOTER, was = zlos[i] === UNSEEN && !runs, edge = was ? DAWNS : 0, blind = nights.length > 0 && nights.some((n) => hypot(n.x - x, n.y - y) < n.r + edge);
       if (!runs && blind !== was) zlos[i] = blind ? UNSEEN : 0;
       let tp: Player | Unit | null = null, td = 1e9;
-      for (const p of this.players) {
+      for (const p of players) {
         if (runs || blind || !visible(p)) continue;
         const dx = p.x - x, dy = p.y - y;
-        // Farther than the one before. Math.hypot() is slow.
+        // Farther than the one before, without a root
         if (dx * dx + dy * dy > td * td * 1.0001) continue;
-        const d = Math.hypot(dx, dy);
+        const d = hypot(dx, dy);
         if (d < td) { td = d; tp = p; }
       }
       if (!runs && !blind) for (const u of lures) {
-        const d = Math.hypot(u.x - x, u.y - y);
+        const d = hypot(u.x - x, u.y - y);
         if (d < td) { td = d; tp = u; }
       }
       // A challenge beats everything closer by
       const challenger = runs || blind ? null : lurer(this, dares, x, y);
-      if (challenger) { tp = challenger; td = Math.hypot(challenger.x - x, challenger.y - y); }
+      if (challenger) { tp = challenger; td = hypot(challenger.x - x, challenger.y - y); }
       // Slower time: walking, winding up, charging and biting
       const pace = calm.length ? paceAt(calm, x, y, fury, type) : 1;
       let vx = 0, vy = 0;
@@ -1592,94 +1693,30 @@ export class Sim {
       if (type === Z_BROOD && rampage(this, i, pace, def.damage * dmgScale)) continue;
       if (type === Z_DIGGER && rooted(this, i, tp, !!challenger, pace, def.damage * dmgScale)) continue;
       if (runs) {
-        const to = flee(this, i, pace, Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0));
+        const to = flee(this, i, pace, Math.max(zslow[i]!, zchill[i]! > 0 ? CHILL : 0));
         if (!to) continue;
         vx = to.x; vy = to.y;
         if (vx || vy) zrot[i]! += angleDiff(Math.atan2(vy, vx), zrot[i]!) * 0.2;
-        this.zwalk[i]! += Math.hypot(vx, vy) * TICK * 0.075;
+        zwalk[i]! += hypot(vx, vy) * TICK * 0.075;
       }
       if (dazed) zstun[i]! -= TICK * (1 + (FURY.recover - 1) * fury);
       if (tp && !dazed) {
         if ((this.tick + i) % 10 === 0) zlos[i] = td >= 700 || !map.lineOfSight(x, y, tp.x, tp.y) ? 0 : map.way(x, y, tp.x, tp.y) ? 1 : OVER;
-        let sp = this.zspd[i]!, tx = tp.x, ty = tp.y;
+        let sp = zspd[i]!, tx = tp.x, ty = tp.y;
         sp += Math.max(0, FURY.speed - sp) * fury;
-        sp *= 1 - Math.max(this.zslow[i]!, this.zchill[i]! > 0 ? CHILL : 0, 1 - pace);
+        sp *= 1 - Math.max(zslow[i]!, zchill[i]! > 0 ? CHILL : 0, 1 - pace);
         if (!zlos[i] || zlos[i] === OVER) { map.steer(x, y); tx = map.ox; ty = map.oy; }
         let dx = tx - x, dy = ty - y;
-        const d = Math.hypot(dx, dy) || 1;
+        const d = hypot(dx, dy) || 1;
         dx /= d; dy /= d;
         zcd[i]! -= TICK * pace;
 
-        switch (type) {
-          case Z_RUNNER: {
-            if (zlos[i] !== 1 || td <= 70) break;
-            // Runners zigzag
-            const w = Math.sin(this.time * 5 + this.zid[i]!) * 0.7, nx = dx - dy * w, ny = dy + dx * w, l = Math.hypot(nx, ny);
-            dx = nx / l; dy = ny / l;
-            break;
-          }
-          case Z_SPITTER: {
-            if (!zlos[i]) break;
-            // The more furious, the closer they come: otherwise the last one could keep away from short weapons forever
-            const shy = 1 - fury;
-            // Backs off for a while, not for one step whenever somebody is an inch too close
-            const near = td < (zt[i]! > 0 ? SPITTER.back : SPITTER.near) * shy;
-            zt[i] = near ? 1 : 0;
-            if (near) { const away = this.backsOff(x, y, tp, SPITTER.back * shy); dx = away.x; dy = away.y; sp *= away.stands ? 0 : 0.8; }
-            if (!near && td < SPITTER.far * shy) sp = 0;
-            if (zcd[i]! <= 0 && td < 460) {
-              zcd[i] = this.rng.range(2, 3);
-              this.spit(x, y, Math.atan2(tp.y - y, tp.x - x), 255, def.damage * dmgScale);
-            }
-            if (sp === 0) zrot[i] = Math.atan2(tp.y - y, tp.x - x);
-            break;
-          }
-          case Z_BROOD: {
-            const to = tend(this, i, tp, { x: dx, y: dy }, pace, !!challenger, dmgScale);
-            dx = to.x; dy = to.y; sp *= to.pace;
-            break;
-          }
-          case Z_DIGGER: sp *= stalk(this, i, tp, td, pace, def.damage * dmgScale); break;
-          case Z_BRUTE: case Z_BOSS:
-            if (zstate[i] === 0 && zlos[i] === 1 && zcd[i]! <= 0 && td < 380) {
-              zstate[i] = 1;
-              zt[i] = type === Z_BOSS ? 0.75 : 0.6;
-              zrot[i] = Math.atan2(tp.y - y, tp.x - x);
-              this.events.push({ t: 'windup', x, y, r: def.radius });
-            }
-            if (zstate[i]! > 0) {
-              zt[i]! -= TICK * pace;
-              dx = Math.cos(zrot[i]!); dy = Math.sin(zrot[i]!);
-              sp = zstate[i] === 1 ? 0 : 470 * pace;
-              if (zt[i]! <= 0) {
-                if (zstate[i] === 1) { zstate[i] = 2; zt[i] = type === Z_BOSS ? 0.7 : 0.5; }
-                else {
-                  // Its trick: once more at once, at whoever is there now
-                  if (type === Z_BOSS && this.rules.trick && !this.zblows[i]) {
-                    this.zblows[i] = 1;
-                    zstate[i] = 1; zt[i] = TRICKS.box.windup;
-                    zrot[i] = Math.atan2(tp.y - y, tp.x - x);
-                    this.events.push({ t: 'windup', x, y, r: def.radius });
-                    break;
-                  }
-                  zstate[i] = 0;
-                  zcd[i] = this.rng.range(2.5, 4);
-                  if (type === Z_BOSS) {
-                    this.zblows[i] = 0;
-                    // The boss ends every charge with a ring of acid that leaves gaps
-                    const off = this.rng.next() * 6;
-                    for (let n = 0; n < BOSS_RING.shots; n++) this.spit(x, y, off + (n / BOSS_RING.shots) * Math.PI * 2, BOSS_RING.speed, BOSS_RING.damage * dmgScale);
-                  }
-                }
-              }
-            }
-            break;
-        }
-        const afraid = this.zfear[i]! > 0;
+        if (OWN_WAYS[type]) ({ dx, dy, sp } = this.ownWay(i, tp, td, { dx, dy, sp }, pace, dmgScale, challenger !== null));
+        const afraid = zfear[i]! > 0;
         if (afraid) { dx = -dx; dy = -dy; }
         vx = dx * sp; vy = dy * sp;
         if (sp > 0 && zstate[i] === 0) zrot[i]! += angleDiff(Math.atan2(vy, vx), zrot[i]!) * 0.16;
-        this.zwalk[i]! += sp * TICK * 0.075;
+        zwalk[i]! += sp * TICK * 0.075;
 
         const reach = def.radius + PLAYER_RADIUS + 1;
         // Units are bitten in stepUnits
@@ -1689,11 +1726,11 @@ export class Sim {
       }
       // Nobody to be seen: they look around for whoever was just there
       if (!tp && !runs && zstun[i]! <= 0) {
-        const a = this.searchWay(i, x, y), sp = this.zspd[i]! * SEARCH.speed * (1 - Math.max(this.zslow[i]!, 1 - pace));
+        const a = this.searchWay(i, x, y), sp = zspd[i]! * SEARCH.speed * (1 - Math.max(zslow[i]!, 1 - pace));
         zstate[i] = 0;
         zrot[i]! += angleDiff(a, zrot[i]!) * 0.08;
         vx = Math.cos(zrot[i]!) * sp; vy = Math.sin(zrot[i]!) * sp;
-        this.zwalk[i]! += sp * TICK * 0.075;
+        zwalk[i]! += sp * TICK * 0.075;
       }
       // Over everybody and over what was built, only trucks and the border are in the way
       if (flying) {
@@ -1705,29 +1742,12 @@ export class Sim {
       x += (vx + zkx[i]!) * TICK;
       y += (vy + zky[i]!) * TICK;
 
-      // Push each other apart
-      const cell = this.zcell[i]!, cc = cell % HCOLS, cr = (cell / HCOLS) | 0;
-      const widest = (def.radius + MAX_RADIUS) ** 2;
-      let ox = 0, oy = 0;
-      for (let r = cr > 0 ? cr - 1 : 0; r <= cr + 1 && r < HROWS; r++)
-        for (let c = cc > 0 ? cc - 1 : 0; c <= cc + 1 && c < HCOLS; c++) {
-          const h = r * HCOLS + c;
-          for (let k = cellStart[h]!, e = cellStart[h + 1]!; k < e; k++) {
-            const j = cellItems[k]!, dx = x - zx[j]!, dy = y - zy[j]!, d2 = dx * dx + dy * dy;
-            // Most of a cell is out of reach
-            if (d2 >= widest || d2 < 1e-4 || j === i || zhp[j]! <= 0 || zfly[j]! > 0) continue;
-            const rj = ZOMBIES[ztype[j]!]!.radius, min = (def.radius + rj) * 0.92;
-            if (d2 >= min * min) continue;
-            const d = Math.sqrt(d2), push = ((min - d) / d) * (rj / (rj + def.radius)) * 0.5;
-            ox += dx * push; oy += dy * push;
-          }
-        }
-      if (ox * ox + oy * oy > 24.9) {
-        const ol = Math.hypot(ox, oy);
-        if (ol > 5) { ox *= 5 / ol; oy *= 5 / ol; }
-      }
-      const free = pushOut(this.units, map, x + ox, y + oy, def.radius);
-      map.collide(free.x, free.y, Math.min(22, def.radius));
+      this.crowd(i, x, y, def.radius);
+      x += this.pushX; y += this.pushY;
+      // A bite may have been the end of one, or the beginning
+      if (this.units !== units || units.length !== built) { ({ units } = this); built = units.length; solid = solids(units); }
+      if (solid.length) ({ x, y } = pushOut(solid, map, x, y, def.radius));
+      map.collide(x, y, Math.min(22, def.radius));
       zx[i] = map.ox;
       zy[i] = map.oy;
     }
@@ -1781,12 +1801,12 @@ export class Sim {
     if (egg) crackle(this, i, before);
     if (this.zhp[i]! > 0) return;
     // Nobody gets anything for an egg but the peace
-    if (egg) { this.events.push({ t: 'kill', id: this.zid[i]! & 0xffff, x, y, a, type: Z_EGG, force: Math.hypot(kx, ky) }); return; }
+    if (egg) { this.events.push({ t: 'kill', id: this.zid[i]! & 0xffff, x, y, a, type: Z_EGG, force: hypot(kx, ky) }); return; }
     const worth = shareOf(this.omen, this.ztype[i]!);
     if (p) { p.kills++; this.reward(p, worth); if (p.alive) KITS[p.char]?.kill?.(this, p, x, y, worth); }
     for (const o of this.players) if (o.alive) KITS[o.char]?.reap?.(this, o, x, y, worth);
     mourn(this, i, owner);
-    this.events.push({ t: 'kill', id: this.zid[i]! & 0xffff, x, y, a, type: this.ztype[i]!, force: Math.hypot(kx, ky) });
+    this.events.push({ t: 'kill', id: this.zid[i]! & 0xffff, x, y, a, type: this.ztype[i]!, force: hypot(kx, ky) });
     if (!this.zraised[i]) bury(this, x, y, this.ztype[i]!);
     if (this.ztype[i] === Z_BLOATER) this.fuses.push({ x, y, t: 0.4, r: 95, damage: 34 * zombieHpScale(this.wave) * 0.7 * worth, owner, hurts: true, acid: true, by: credit });
     if (isBoss(this.ztype[i]!)) { leaveTrophy(this, x, y); orphan(this, i); }
@@ -1844,7 +1864,7 @@ export class Sim {
       const back = boomerang && this.bmax[i]! - this.blife[i]! >= wayOut(def);
       const thrower = this.players[this.bowner[i]!];
       if (back && thrower?.alive) {
-        const dx = thrower.x - this.bx[i]!, dy = thrower.y - this.by[i]!, d = Math.hypot(dx, dy);
+        const dx = thrower.x - this.bx[i]!, dy = thrower.y - this.by[i]!, d = hypot(dx, dy);
         // Caught
         if (d < 24) gone = true;
         else { this.bvx[i] = (dx / d) * def.speed! * 1.25; this.bvy[i] = (dy / d) * def.speed! * 1.25; }
@@ -1879,11 +1899,11 @@ export class Sim {
         if (def?.lob || rules.clears?.(this, i)) continue;
         // What flies out and back stops nowhere, and hits once on entering. What is wide does, too: a bullet remembers only the last four.
         const px = x - this.bvx[i]! * TICK * 0.5, py = y - this.bvy[i]! * TICK * 0.5, first = this.bmax[i]! - this.blife[i]! < TICK * 1.5 && !step;
-        const entered = (tx: number, ty: number, r: number) => !(once || def?.enters) || first || Math.hypot(px - tx, py - ty) > r;
+        const entered = (tx: number, ty: number, r: number) => !(once || def?.enters) || first || hypot(px - tx, py - ty) > r;
         for (const b of this.barrels)
-          if (b.hp > 0 && Math.hypot(b.x - x, b.y - y) < 14 + hitR && entered(b.x, b.y, 14 + hitR)) { if (!this.replica) hitBarrel(b, this.bdmg[i]!, this.bowner[i]!); if (!flame && !once) gone = true; }
+          if (b.hp > 0 && hypot(b.x - x, b.y - y) < 14 + hitR && entered(b.x, b.y, 14 + hitR)) { if (!this.replica) hitBarrel(b, this.bdmg[i]!, this.bowner[i]!); if (!flame && !once) gone = true; }
         for (const c of this.crates)
-          if (c.hp > 0 && Math.hypot(c.x - x, c.y - y) < 14 + hitR && entered(c.x, c.y, 14 + hitR)) { if (!this.replica) c.hp -= this.bdmg[i]!; if (!flame && !once) gone = true; }
+          if (c.hp > 0 && hypot(c.x - x, c.y - y) < 14 + hitR && entered(c.x, c.y, 14 + hitR)) { if (!this.replica) c.hp -= this.bdmg[i]!; if (!flame && !once) gone = true; }
         for (const u of this.units) {
           // Flames lick at it and go on
           if (unit(u.kind).block || unit(u.kind).becomes || !this.shootable(u, this.bowner[i]!) || !reaches(u, x, y, 4) || !entered(u.x, u.y, unit(u.kind).radius + 4)) continue;
@@ -1950,7 +1970,7 @@ export class Sim {
     });
     const owner = this.players[this.bowner[i]!]!;
     for (const o of this.players) {
-      const d = Math.hypot(o.x - x, o.y - y);
+      const d = hypot(o.x - x, o.y - y);
       if (visible(o) && foes(o, owner) && d <= SEEK.range + PLAYER_RADIUS) consider(o.x, o.y, d, turn * DUEL.seek);
     }
     if (!off) return;
@@ -1969,7 +1989,7 @@ export class Sim {
       best = z; near = d;
     });
     if (best < 0) return false;
-    const a = Math.atan2(this.zy[best]! - y, this.zx[best]! - x), v = Math.hypot(this.bvx[i]!, this.bvy[i]!);
+    const a = Math.atan2(this.zy[best]! - y, this.zx[best]! - x), v = hypot(this.bvx[i]!, this.bvy[i]!);
     this.bvx[i] = Math.cos(a) * v; this.bvy[i] = Math.sin(a) * v;
     this.blife[i] = Math.max(this.blife[i]!, (near + 20) / v);
     return true;
@@ -2015,7 +2035,7 @@ export class Sim {
   private bulletStrike(i: number, x: number, y: number, r: number, explosive: boolean): boolean {
     const owner = this.bowner[i]!;
     for (const p of this.players) {
-      if (!p.alive || p.dash > 0 || hopping(p) || !this.harm(owner, p) || Math.hypot(p.x - x, p.y - y) >= PLAYER_RADIUS + r || !this.firstContact(i, -(p.id + 1))) continue;
+      if (!p.alive || p.dash > 0 || hopping(p) || !this.harm(owner, p) || hypot(p.x - x, p.y - y) >= PLAYER_RADIUS + r || !this.firstContact(i, -(p.id + 1))) continue;
       if (explosive) return true;
       if (this.bflame[i] && KITS[p.char]?.fireproof !== undefined) continue;
       this.strike(p, owner, this.bdmg[i]!, x - this.bvx[i]! * 0.1, y - this.bvy[i]! * 0.1, { source: this.bsource[i]!, crit: this.bcrit[i] === 1, knock: this.bknock[i]! });
@@ -2037,12 +2057,12 @@ export class Sim {
       const a = Math.atan2(this.zy[i]! - y, this.zx[i]! - x), f = 1 - 0.5 * Math.min(1, d / r);
       this.hurtZombie(i, dmg * f, Math.cos(a) * 520 * f, Math.sin(a) * 520 * f, owner, false, false, source, credit);
     });
-    for (const b of this.barrels) if (Math.hypot(b.x - x, b.y - y) < r + 10) hitBarrel(b, b.hp, credit);
-    for (const c of this.crates) if (Math.hypot(c.x - x, c.y - y) < r + 10) c.hp = 0;
+    for (const b of this.barrels) if (hypot(b.x - x, b.y - y) < r + 10) hitBarrel(b, b.hp, credit);
+    for (const c of this.crates) if (hypot(c.x - x, c.y - y) < r + 10) c.hp = 0;
     // Barrels and bloaters tear at everything, grenades only at cover and at the units of an enemy
-    for (const u of this.units) if (Math.hypot(u.x - x, u.y - y) < r + unit(u.kind).radius && (hurts || this.shootable(u, owner))) hurtUnit(this, u, dmg);
+    for (const u of this.units) if (hypot(u.x - x, u.y - y) < r + unit(u.kind).radius && (hurts || this.shootable(u, owner))) hurtUnit(this, u, dmg);
     for (const p of this.players) {
-      const d = Math.hypot(p.x - x, p.y - y);
+      const d = hypot(p.x - x, p.y - y);
       if (d >= r + 4) continue;
       // Barrels and bloaters hurt everybody alike, grenades and rockets only those their owner can hurt
       const proof = KITS[p.char]?.fireproof;
@@ -2079,7 +2099,7 @@ export class Sim {
       s.life -= dt;
       let gone = s.life <= 0 || this.map.stops(s.x, s.y);
       for (const p of this.players)
-        if (!gone && p.alive && Math.hypot(p.x - s.x, p.y - s.y) < PLAYER_RADIUS + 7) {
+        if (!gone && p.alive && hypot(p.x - s.x, p.y - s.y) < PLAYER_RADIUS + 7) {
           // Passes through a dash and through the invulnerable start of a dive roll
           if (p.dash > 0 || hopping(p) || (p.roll > 0 && p.invuln > 0)) continue;
           this.hurtPlayer(p, s.damage, s.x - s.vx * 0.1, s.y - s.vy * 0.1);
@@ -2142,15 +2162,18 @@ export class Sim {
   /** Only when everybody's items of the last wave are gone */
   private fillShop(): void {
     this.phase = 'shop';
-    if (this.moves) moveOn(this);
+    if (this.movesAfter(this.wave)) moveOn(this);
     for (const p of this.players) if (!p.gone) this.rollOffers(p);
     this.events.push({ t: 'shop' });
   }
 
-  /** Every wave has a field of its own */
-  get moves(): boolean { return this.fields === 'new' && !this.arena && !this.lab; }
+  /** Whether the wave after this one is on another field */
+  movesAfter(wave: number): boolean {
+    if (this.arena || this.lab) return false;
+    return this.fields === 'new' || (this.fields === 'boss' && isBossWave(wave));
+  }
 
-  themeOf(wave: number): ThemeId { return this.theme === 'mixed' ? themeAt(this.tour, wave) : this.theme; }
+  themeOf(wave: number): ThemeId { return this.theme === 'mixed' ? themeAt(this.tour, wave, this.fields) : this.theme; }
 
   /** The goal comes after this wave. Computer players among themselves have none. */
   get isLast(): boolean {

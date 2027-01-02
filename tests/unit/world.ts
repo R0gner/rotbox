@@ -146,7 +146,7 @@ export class Client {
     const { w } = this, direct = this.score ? (e: DirectEvents, calls: boolean) => w.direct(e, calls) : null;
     const s = this.session = new Session({ now: () => w.ms, server: (e) => this.dial(e), direct }, { build: 'test', into, hello, rules: w.rules(true), score: this.score }, events);
     const net: Net = {
-      get status() { return s.status; }, get computes() { return s.computes; }, get relayed() { return s.relayed; }, get way() { return s.way; }, get code() { return s.code; }, get token() { return s.token; }, get place() { return s.place; },
+      get status() { return s.status; }, get computes() { return s.computes; }, get way() { return s.way; }, get code() { return s.code; }, get token() { return s.token; }, get place() { return s.place; },
       get reachable() { return s.reachable; }, get directAllowed() { return s.directAllowed; },
       send: (data, how) => s.send(data, how === 'quick'), allowDirect: (on) => s.allowDirect(on), leave: () => s.leave(),
     };

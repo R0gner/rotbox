@@ -4,6 +4,7 @@ import type { Player } from '../../sim/sim';
 import type { Unit } from '../../sim/units';
 import { effect, type Effect } from '../../voices';
 import { GRIP, WEAPON_W, circle, eyes, face, rr, shade, type Ctx } from '../draw';
+import { memory } from '../memory';
 import type { PlayerView, Renderer } from '../renderer';
 import type { Look } from './types';
 
@@ -74,7 +75,7 @@ function drawing(id: WeaponId) {
     if (p.charge <= 0) return;
     // The shoulder goes back with the string, trembling at full draw
     v.body.rotation += 0.18 * p.charge * 3;
-    if (full) v.weapon.position.y += Math.sin(performance.now() / 18) * 0.7;
+    if (full) v.weapon.position.y += Math.sin(r.time * 55) * 0.7;
     if (!r.isOwn(p)) return;
     const def = drawnAt(weapon(id), p.charge), reach = Math.min(330, def.range! * 0.5);
     const cx = Math.cos(p.face), cy = Math.sin(p.face), color = full ? 0xffe060 : 0xf4f1e6;
@@ -115,23 +116,23 @@ export const string = (f: number, trim: number): Effect => effect('gun', 0.42, (
 
 // ── The dog ──────────────────────────────────────────────────────
 
-/** Only for the animation: how far each dog has run */
-const gait = new Map<number, { x: number; y: number; phase: number; speed: number; at: number }>();
+/** Only for the animation: how far each dog has run. at: in the time of the picture, which stands still when the game does */
+const gait = memory<{ x: number; y: number; phase: number; speed: number; at: number }>();
 
-function step(u: Unit, x: number, y: number): { phase: number; running: boolean } {
-  const now = performance.now(), m = gait.get(u.id) ?? { x, y, phase: 0, speed: 0, at: now };
-  const dist = Math.hypot(x - m.x, y - m.y), dt = Math.max(1, now - m.at) / 1000;
+function step(r: Renderer, u: Unit, x: number, y: number): { phase: number; running: boolean } {
+  const now = r.time, m = gait(r).get(u.id) ?? { x, y, phase: 0, speed: 0, at: now };
+  const dist = Math.hypot(x - m.x, y - m.y), dt = Math.max(0.001, now - m.at);
   if (dist < 80) m.phase += dist * 0.2;
   m.speed += (Math.min(400, dist / dt) - m.speed) * Math.min(1, dt * 12);
   m.x = x; m.y = y; m.at = now;
-  gait.set(u.id, m);
+  gait(r).set(u.id, m);
   return { phase: m.phase, running: m.speed > 30 };
 }
 
 /** How a dog looks at a level. of: what its textures begin with. ghost: seen through, in this color. heads: how many, eyes: their color. on: what it wears, by where it is */
 export interface Coat { of?: string; size?: number; ghost?: number; heads?: number; eyes?: number; neck?: string; maw?: string }
 export function dog(r: Renderer, u: Unit, x: number, y: number, coat: Coat = {}): void {
-  const t = performance.now() / 1000 + u.id, { phase, running } = step(u, x, y), { of = 'dog', heads = 1 } = coat, art = (part: string) => r.atlas.extra[of + part]!;
+  const t = r.time + u.id, { phase, running } = step(r, u, x, y), { of = 'dog', heads = 1 } = coat, art = (part: string) => r.atlas.extra[of + part]!;
   const state = u.state ?? DOG_STATE.run, sit = state === DOG_STATE.sit && !running, leap = state === DOG_STATE.leap, hold = state === DOG_STATE.hold;
   const hurt = state === DOG_STATE.hurt, size = (leap ? 1.35 : 1.08) * (coat.size ?? 1), alpha = coat.ghost ? 0.5 : 1;
   // Shaking what it has in its mouth

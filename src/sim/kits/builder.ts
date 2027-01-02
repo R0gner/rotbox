@@ -8,6 +8,7 @@ import { foreign, glide, planLeap } from '../flight';
 import { rulesOf } from '../levels';
 import { takeoff } from '../levels/support';
 import { addUnit, addZone, reaches, type Unit, type Zone } from '../units';
+import { hypot } from '../hypot';
 
 const inside = (o: { x: number; y: number }, x: number, y: number, pad: number) => Math.abs(o.x - x) < TILE / 2 + pad && Math.abs(o.y - y) < TILE / 2 + pad;
 
@@ -68,7 +69,7 @@ export const planHop = (sim: Sim, p: Player, a: number) => planLeap(sim, p, a, {
 
 /** The own traps, and the one somebody stands on: laying one there renews it */
 const trapsOf = (sim: Sim, p: Player): Zone[] => sim.zones.filter((z) => z.kind === 'spikes' && z.owner === p.id);
-export const underfoot = (sim: Sim, p: Player): Zone | undefined => trapsOf(sim, p).find((z) => Math.hypot(z.x - p.x, z.y - p.y) < z.r);
+export const underfoot = (sim: Sim, p: Player): Zone | undefined => trapsOf(sim, p).find((z) => hypot(z.x - p.x, z.y - p.y) < z.r);
 
 export const builder: Kit = {
   tools: {
@@ -114,7 +115,7 @@ export const builder: Kit = {
   step(sim, p) {
     if (sim.replica || sim.tick % 15) return;
     for (const u of sim.units)
-      if (u.owner === p.id && u.hp < u.max && unit(u.kind).solid && Math.hypot(u.x - p.x, u.y - p.y) < MASON.range && !besieged(sim, u))
+      if (u.owner === p.id && u.hp < u.max && unit(u.kind).solid && hypot(u.x - p.x, u.y - p.y) < MASON.range && !besieged(sim, u))
         u.hp = Math.min(u.max, u.hp + u.max * MASON.perSecond * TICK * 15);
   },
 };

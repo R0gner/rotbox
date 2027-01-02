@@ -8,6 +8,7 @@ import type { Unit } from '../../sim/units';
 import { PLATE } from '../../synth';
 import { effect } from '../../voices';
 import { circle, plate, rr, type Ctx } from '../draw';
+import { memory } from '../memory';
 import type { Renderer } from '../renderer';
 import type { LevelLook, LevelLooks } from './types';
 
@@ -41,22 +42,22 @@ const spikes = (g: Ctx, at: readonly number[], from: number, to: number, half: n
 // ── What goes on for a while ─────────────────────────────────────
 
 interface Leg { x: number; y: number; a: number; far: number; since: number; back: boolean }
-const legs = new Map<number, Leg>();
+const legs = memory<Leg>();
 const LEG = 0.12;
 /** The disc on its way, or back to its owner */
 function drawDisc(r: Renderer, p: Player, x: number, y: number): void {
-  const l = legs.get(p.id), k = l ? (r.time - l.since) / LEG : 2;
-  if (!l || k > 1.6 || k < 0) { legs.delete(p.id); return; }
-  if (l.back && k >= 1) { legs.delete(p.id); return; }
+  const l = legs(r).get(p.id), k = l ? (r.time - l.since) / LEG : 2;
+  if (!l || k > 1.6 || k < 0) { legs(r).delete(p.id); return; }
+  if (l.back && k >= 1) { legs(r).delete(p.id); return; }
   const q = Math.min(1, k), tx = l.back ? x : l.x + Math.cos(l.a) * l.far, ty = l.back ? y : l.y + Math.sin(l.a) * l.far, dx = l.x + (tx - l.x) * q, dy = l.y + (ty - l.y) * q;
   r.things.put(r.atlas.extra.disc!, dx, dy, r.time * 26, 1, 1);
   r.glow.put(r.atlas.ring, dx, dy, 0, 0.42, 0.42, SILVER, 0.9);
   r.hud.moveTo(l.x, l.y).lineTo(dx, dy).stroke({ width: 5, color: SILVER, alpha: 0.35 });
 }
 interface Shut { x: number; y: number; size: number; since: number; a: number }
-const shut = new Map<number, Shut>();
+const shut = memory<Shut>();
 interface Duel { id: number; until: number }
-const duels = new Map<number, Duel>();
+const duels = memory<Duel>();
 /** Whoever stands closest to a place: a zombie, or -(player + 1) */
 function who(sim: Sim, x: number, y: number): number {
   let best = 1e9, id = 0;
@@ -65,10 +66,10 @@ function who(sim: Sim, x: number, y: number): number {
   return id;
 }
 function drawDuel(r: Renderer, sim: Sim, p: Player): void {
-  const d = duels.get(p.id);
+  const d = duels(r).get(p.id);
   if (!d) return;
   const i = d.id < 0 ? -1 : sim.zid.subarray(0, sim.zn).indexOf(d.id), o = d.id < 0 ? sim.players[-d.id - 1] : undefined;
-  if (r.time > d.until || (i < 0 && !o?.alive)) { duels.delete(p.id); return; }
+  if (r.time > d.until || (i < 0 && !o?.alive)) { duels(r).delete(p.id); return; }
   const x = o ? o.x : sim.zx[i]!, y = o ? o.y : sim.zy[i]!, size = o ? 14 : ZOMBIES[sim.ztype[i]!]!.radius, up = y - size - 30 - 3 * Math.sin(r.time * 6);
   r.glow.put(r.atlas.ring, x, y, 0, size / 28, size / 28, GOLD, 0.75);
   r.glow.put(r.atlas.glow, x, up, 0, 0.7, 0.7, GOLD, 0.4);
@@ -77,10 +78,10 @@ function drawDuel(r: Renderer, sim: Sim, p: Player): void {
 
 /** A piece of the wall of a castle. It comes out of the ground, and sinks at its end. */
 export function rampart(r: Renderer, u: Unit, x: number, y: number): void {
-  const k = Math.min(1, u.life * 3, (r.time - (born.get(u.id) ?? (born.size > 60 && born.clear(), born.set(u.id, r.time), r.time))) * 6 + 0.15);
+  const k = Math.min(1, u.life * 3, (r.time - (born(r).get(u.id) ?? (born(r).size > 60 && born(r).clear(), born(r).set(u.id, r.time), r.time))) * 6 + 0.15);
   r.things.put(r.atlas.extra.rampart!, x, y - 5 * k, u.face, 0.55 + 0.45 * k, 0.55 + 0.45 * k, u.hp / u.max < 0.4 ? 0xd8a090 : 0xffffff);
 }
-const born = new Map<number, number>();
+const born = memory<number>();
 
 // ── Sounds ───────────────────────────────────────────────────────
 
@@ -128,8 +129,8 @@ const buckler: readonly Look[] = [
       if (throwable(p)) r.hud.moveTo(x + Math.cos(p.face - 0.8) * 50, y + Math.sin(p.face - 0.8) * 50).arc(x, y, 50, p.face - 0.8, p.face + 0.8).stroke({ width: 4, color: 0xffffff, alpha: 0.85 });
     },
     forms: {
-      [BUCKLER.leg](r, e) { legs.set(e.player, { x: e.x, y: e.y, a: e.a, far: e.n * 2, since: r.time, back: false }); spray(r, e.x, e.y, e.a, 0.5, 6, 320, SILVER); },
-      [BUCKLER.back](r, e) { legs.set(e.player, { x: e.x, y: e.y, a: e.a, far: e.n * 2, since: r.time, back: true }); spray(r, e.x, e.y, e.a, 1.4, 7, 260, SILVER); },
+      [BUCKLER.leg](r, e) { legs(r).set(e.player, { x: e.x, y: e.y, a: e.a, far: e.n * 2, since: r.time, back: false }); spray(r, e.x, e.y, e.a, 0.5, 6, 320, SILVER); },
+      [BUCKLER.back](r, e) { legs(r).set(e.player, { x: e.x, y: e.y, a: e.a, far: e.n * 2, since: r.time, back: true }); spray(r, e.x, e.y, e.a, 1.4, 7, 260, SILVER); },
     },
     formSounds: {
       // A disc that hums on its way, and the hand that takes it
@@ -328,8 +329,8 @@ const spiked: readonly Look[] = [
       rr(g, -1, -1.3, 11, 2.6, 1, '#ff3a2c', '', 0); rr(g, 0, -0.5, 9, 1, 0.4, '#ffd0b0', '', 0);
     },
     frame(r, _sim, p) {
-      const m = shut.get(p.id), k = m ? r.time - m.since : 9;
-      if (!m || k > HELD + 0.3) { shut.delete(p.id); return; }
+      const m = shut(r).get(p.id), k = m ? r.time - m.since : 9;
+      if (!m || k > HELD + 0.3) { shut(r).delete(p.id); return; }
       // The halves meet, and stay shut around whoever is in there
       const gap = 26 * Math.max(0, 1 - k / 0.12), size = (m.size + 17) / 26, beat = 0.6 + 0.3 * Math.sin(r.time * 12);
       for (const s of [-1, 1]) r.things.put(r.atlas.extra.maidenHalf!, m.x - Math.sin(m.a) * gap * s, m.y + Math.cos(m.a) * gap * s, m.a, size, size * s, 0xffffff, 0.9);
@@ -337,8 +338,8 @@ const spiked: readonly Look[] = [
       r.glow.put(r.atlas.ring, m.x, m.y, 0, 95 / 45, 95 / 45, IRON, 0.22 * beat);
     },
     forms: {
-      [SPIKED.shut](r, e, sim) { shut.set(e.player, { x: e.x, y: e.y, size: e.n, since: r.time, a: e.a }); r.light(e.x, e.y, 420, IRON, 0.3); spray(r, e.x, e.y, 0, 3.14, 14, 320, IRON, 0.4); shake(r, sim, e, 6); },
-      [SPIKED.open](r, e) { shut.delete(e.player); ring(r, e.x, e.y, IRON, 0.3, 3.2); for (const s of [-1, 1]) r.emit({ tex: r.atlas.extra.maidenHalf!, x: e.x, y: e.y, vy: s * 170, vr: s * 5, rot: s < 0 ? Math.PI : 0, life: 0.4, size: 0.9, alpha: 0.7 }); },
+      [SPIKED.shut](r, e, sim) { shut(r).set(e.player, { x: e.x, y: e.y, size: e.n, since: r.time, a: e.a }); r.light(e.x, e.y, 420, IRON, 0.3); spray(r, e.x, e.y, 0, 3.14, 14, 320, IRON, 0.4); shake(r, sim, e, 6); },
+      [SPIKED.open](r, e) { shut(r).delete(e.player); ring(r, e.x, e.y, IRON, 0.3, 3.2); for (const s of [-1, 1]) r.emit({ tex: r.atlas.extra.maidenHalf!, x: e.x, y: e.y, vy: s * 170, vr: s * 5, rot: s < 0 ? Math.PI : 0, life: 0.4, size: 0.9, alpha: 0.7 }); },
     },
     formSounds: {
       [SPIKED.shut]: effect('special', 1.2, (s) => { s.burst(0.12, 0.3, 'bandpass', 700, 1500, 3, 0, 0.08); s.driven(3, 0.9, (d) => { d.thump(125, 40, 0.36, 1.4, 0.1); d.burst(0.14, 0.8, 'lowpass', 2200, 180, 0.8, 0.1); }); s.ring(233, 1, 0.22, 0.1, PLATE); s.knock([360, 820], 0.12, 0.6, 0.19); }, { room: 'far', trim: -2 }),
@@ -519,8 +520,8 @@ const taunt: readonly LevelLook[] = [
   {
     frame(r, sim, p) { drawDuel(r, sim, p); },
     forms: {
-      [TAUNTED.duel](r, e, sim) { duels.set(e.player, { id: who(sim, e.x, e.y), until: r.time + e.n / 10 }); ring(r, e.x, e.y, GOLD, 1, -2.2, 0.35); r.emit({ tex: r.atlas.extra.gauntlet!, x: e.x, y: e.y - 60, vy: 90, vr: 5, life: 0.35, size: 1.7, grow: -1.4, drag: 1 }); },
-      [TAUNTED.won](r, e) { duels.delete(e.player); ring(r, e.x, e.y, GOLD, 0.3, 4.2, 0.45); spray(r, e.x, e.y, 0, 3.14, 20, 380, GOLD, 0.45); r.light(e.x, e.y, 460, GOLD, 0.4); },
+      [TAUNTED.duel](r, e, sim) { duels(r).set(e.player, { id: who(sim, e.x, e.y), until: r.time + e.n / 10 }); ring(r, e.x, e.y, GOLD, 1, -2.2, 0.35); r.emit({ tex: r.atlas.extra.gauntlet!, x: e.x, y: e.y - 60, vy: 90, vr: 5, life: 0.35, size: 1.7, grow: -1.4, drag: 1 }); },
+      [TAUNTED.won](r, e) { duels(r).delete(e.player); ring(r, e.x, e.y, GOLD, 0.3, 4.2, 0.45); spray(r, e.x, e.y, 0, 3.14, 20, 380, GOLD, 0.45); r.light(e.x, e.y, 460, GOLD, 0.4); },
     },
     formSounds: {
       // One trumpet, and three when it is won

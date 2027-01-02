@@ -5,6 +5,7 @@ import { KITS } from './kits';
 import { SOURCE, SOURCES, countHit } from './tally';
 import { PLAYER_RADIUS, TICK, moving, type Player, type Sim } from './sim';
 import type { Zone } from './units';
+import { hypot } from './hypot';
 
 /** More about a hit than its damage. Everything can be left out. */
 export interface Blow {
@@ -48,7 +49,7 @@ export function hit(sim: Sim, p: Player, by: Player, damage: number, fx: number,
   if (blow.stun) daze(p, blow.stun);
   const b = BURN[SOURCES[source] as WeaponId];
   if (b && !seeping) scald(p, by, source, b.seconds, heat(by, SOURCES[source] as WeaponId));
-  if (p.stats.thorns > 0 && !seeping && source !== SOURCE.thorns && Math.hypot(by.x - p.x, by.y - p.y) < DUEL.thornsReach)
+  if (p.stats.thorns > 0 && !seeping && source !== SOURCE.thorns && hypot(by.x - p.x, by.y - p.y) < DUEL.thornsReach)
     hit(sim, by, p, (real / share(sim, p, SOURCE.thorns)) * DUEL.thorns * (p.stats.thorns / 100), p.x, p.y, { source: SOURCE.thorns });
 }
 
@@ -87,7 +88,7 @@ export function stepScalds(sim: Sim): void {
 export function tread(sim: Sim, z: Zone, d: ZoneDef): void {
   const p = sim.players[z.owner]!;
   for (const o of sim.players) {
-    if (!o.alive || !foes(o, p) || Math.hypot(o.x - z.x, o.y - z.y) > z.r + PLAYER_RADIUS) continue;
+    if (!o.alive || !foes(o, p) || hypot(o.x - z.x, o.y - z.y) > z.r + PLAYER_RADIUS) continue;
     // Who flies, rolls or jumps over it does not touch it
     if (o.dash > 0 || o.form > 0 || o.fly > 0 || o.sling > 0) continue;
     o.slow = Math.max(o.slow, d.lure ? DUEL.challenge : d.slow * DUEL.slow);
@@ -102,7 +103,7 @@ export function tread(sim: Sim, z: Zone, d: ZoneDef): void {
 export function passRing(sim: Sim, z: Zone, d: ZoneDef, before: number): void {
   const p = sim.players[z.owner]!;
   for (const o of sim.players) {
-    const near = Math.hypot(o.x - z.x, o.y - z.y) - PLAYER_RADIUS;
+    const near = hypot(o.x - z.x, o.y - z.y) - PLAYER_RADIUS;
     if (!o.alive || !foes(o, p) || near > z.r || (near <= before && before > d.radius)) continue;
     if (KITS[o.char]?.fireproof === undefined) sim.strike(o, p.id, sim.damageOf(p, d.damage * z.power, 'other'), z.x, z.y, { source: SOURCE[d.source], knock: 120 });
   }

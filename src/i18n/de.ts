@@ -340,7 +340,7 @@ export const de: Messages = {
     hold: 'Halte den Finger auf ein Bild, um mehr darüber zu lesen.',
     friendlyFire: 'Eigenbeschuss',
     field: 'Feld',
-    fields: { new: 'nach jeder Welle neu', same: 'bleibt gleich' },
+    fields: { boss: 'nach jedem Boss neu', new: 'nach jeder Welle neu', same: 'bleibt gleich' },
     skills: { easy: 'leicht', normal: 'normal', hard: 'schwer' },
     addBot: 'Bot dazuholen',
     character: 'Figur',
@@ -580,8 +580,8 @@ export const de: Messages = {
   purposes: { many: 'Viele', one: 'Einer', reach: 'Reichweite', safe: 'Schutz', speed: 'Tempo', moment: 'Timing', move: 'Bewegung' },
   shop: {
     title: (wave) => `Welle ${wave} überstanden`,
-    next: (wave, where) => `Als Nächstes: Welle ${wave} ${where}`,
-    nextBoss: (names, where) => `Als Nächstes: ${names} ${where}`,
+    next: (wave, where) => `Als Nächstes: Welle ${wave}${where ? ` ${where}` : ''}`,
+    nextBoss: (names, where) => `Als Nächstes: ${names}${where ? ` ${where}` : ''}`,
     where: { yard: 'auf dem Hof', graveyard: 'auf dem Friedhof', supermarket: 'im Supermarkt', forest: 'im Wald', underground: 'in der U-Bahn' },
     timeLeft: (s) => `noch ${s} s`,
     health: (now, max) => `${now} / ${max} Leben`,
@@ -793,7 +793,10 @@ export const de: Messages = {
   },
 
   menu: {
-    pause: 'Pause', whose: (who) => `Menü von ${who}`, device: 'Spielen mit', resume: 'Weiter', shake: 'Wackeln', fps: 'FPS-Anzeige', ping: 'Latenz', direct: 'Direkt spielen', computes: { me: 'Dieses Gerät rechnet', page: 'Ein anderes Gerät rechnet', server: 'Der Server rechnet' }, fullscreen: 'Vollbild', noFullscreen: 'Das erlaubt der Browser nur mit einem Klick oder einer Taste. F11 geht auch.', homeScreen: 'Für das ganze Display: diese Seite in Safari öffnen, auf Teilen tippen, dann auf „Zum Home-Bildschirm“, und das Spiel von dort starten.', toTitle: 'Hauptmenü',
+    pause: 'Pause', whose: (who) => `Menü von ${who}`, device: 'Spielen mit', resume: 'Weiter', shake: 'Wackeln', fps: 'FPS-Anzeige', ping: 'Latenz', direct: 'Direkt spielen', computes: { me: 'Dieses Gerät rechnet', page: 'Ein anderes Gerät rechnet', server: 'Der Server rechnet' },
+    line: (how, ms) => `Verbindung: ${how}${ms === null ? '' : `, ${ms} ms`}`,
+    lines: { me: 'direkt, das Spiel läuft auf diesem Gerät', page: 'direkt zu einem eurer anderen Geräte', server: 'über den Server' },
+    fullscreen: 'Vollbild', noFullscreen: 'Das erlaubt der Browser nur mit einem Klick oder einer Taste. F11 geht auch.', homeScreen: 'Für das ganze Display: diese Seite in Safari öffnen, auf Teilen tippen, dann auf „Zum Home-Bildschirm“, und das Spiel von dort starten.', toTitle: 'Hauptmenü',
     on: 'an', off: 'aus', again: 'Nochmal', others: 'Andere Charaktere',
   },
 

@@ -7,6 +7,7 @@ import { levelIn, rulesOf } from './levels';
 import { stepScalds } from './duel';
 import { addZone } from './units';
 import { TICK, visible, type Player, type Sim } from './sim';
+import { hypot } from './hypot';
 
 /** The weapon a bullet came from, undefined for those of abilities */
 export const shotDef = (source: number, level = 1): WeaponDef | undefined => (Object.hasOwn(WEAPONS, SOURCES[source]!) ? weaponAt(SOURCES[source] as WeaponId, level) : undefined);
@@ -139,12 +140,12 @@ export function burstShot(sim: Sim, i: number, def: WeaponDef): boolean {
     hit = true;
     const a = Math.atan2(sim.zy[z]! - y, sim.zx[z]! - x);
     // Weaker towards the edge, like an explosion
-    const f = 1 - 0.3 * Math.min(1, Math.hypot(sim.zx[z]! - x, sim.zy[z]! - y) / r);
+    const f = 1 - 0.3 * Math.min(1, hypot(sim.zx[z]! - x, sim.zy[z]! - y) / r);
     sim.hurtZombie(z, dmg * f, Math.cos(a) * def.knock, Math.sin(a) * def.knock, owner, false, true, source);
   });
-  for (const b of sim.barrels) if (Math.hypot(b.x - x, b.y - y) < r) { b.hp -= dmg; if (!b.keg) b.by = owner; }
-  for (const c of sim.crates) if (Math.hypot(c.x - x, c.y - y) < r) c.hp -= dmg;
-  for (const p of sim.players) if (KITS[p.char]?.fireproof === undefined && Math.hypot(p.x - x, p.y - y) < r) sim.strike(p, owner, dmg * 0.6, x, y, { source, knock: def.knock });
+  for (const b of sim.barrels) if (hypot(b.x - x, b.y - y) < r) { b.hp -= dmg; if (!b.keg) b.by = owner; }
+  for (const c of sim.crates) if (hypot(c.x - x, c.y - y) < r) c.hp -= dmg;
+  for (const p of sim.players) if (KITS[p.char]?.fireproof === undefined && hypot(p.x - x, p.y - y) < r) sim.strike(p, owner, dmg * 0.6, x, y, { source, knock: def.knock });
   if (!rulesOf(SOURCES[source]!, Math.max(1, sim.blevel[i]!)).dry?.(sim, i)) addZone(sim, sim.players[owner]!, def.burst!, x, y, weaponPower(sim, i));
   sim.events.push({ t: 'ignite', x, y, r, big: source !== SOURCE.flaregun });
   return hit;

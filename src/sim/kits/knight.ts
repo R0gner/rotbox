@@ -9,6 +9,7 @@ import { SOURCE, from } from '../tally';
 import { addZone } from '../units';
 import { bashing, shieldOf, thrown, type Shield } from './shield';
 import type { Kit } from './types';
+import { hypot } from '../hypot';
 
 /*
  * The shield lives in three fields of the player, all saved and sent:
@@ -119,7 +120,7 @@ export const knight: Kit = {
     if (!shield || p.guard <= 0 || (p.raise <= 0 && p.guard < shield.max * 0.25)) return 0;
     const button = shield.slot ? BTN_SECONDARY : BTN_PRIMARY;
     const covered = (x: number, y: number) => Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), face)) <= shield.def.arc! / 2;
-    if (sim.shots.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 130 && (p.x - s.x) * s.vx + (p.y - s.y) * s.vy > 0 && covered(s.x, s.y))) return button;
+    if (sim.shots.some((s) => hypot(s.x - p.x, s.y - p.y) < 130 && (p.x - s.x) * s.vx + (p.y - s.y) * s.vy > 0 && covered(s.x, s.y))) return button;
     // Between two swings, when something is about to bite or to charge
     const open = p.weaponCd[shield.slot ? 0 : 1] > 0.12 || p.hp < p.stats.maxHp * 0.5;
     let close = false;
@@ -149,7 +150,7 @@ function stepRush(sim: Sim, p: Player, shield: Shield | null): void {
   if (p.spring <= SPRING) { p.spring = Math.max(0, p.spring - TICK); return; }
   if (p.dash > 0) return;
   p.spring = SPRING;
-  const dx = p.x - p.backX, dy = p.y - p.backY, far = Math.hypot(dx, dy), a = far > 8 ? Math.atan2(dy, dx) : p.face;
+  const dx = p.x - p.backX, dy = p.y - p.backY, far = hypot(dx, dy), a = far > 8 ? Math.atan2(dy, dx) : p.face;
   const stopped = far < byTier(BASH.seconds, BASH.perTier, p.abilities[0].tier) * 820 * 0.8;
   for (const r of [bashRules(p), shield ? rules(shield) : {}]) r.landed?.(sim, p, a, stopped);
 }

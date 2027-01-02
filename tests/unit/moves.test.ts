@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { NetGame } from '../../src/net/client';
 import { split, Parts } from '../../src/net/parts';
 import { Load, OnlineGame, rules } from '../../src/net/rules';
+import { themeAt } from '../../src/sim/fields';
 import { CODE, World, type Client } from './world';
 
 const GOOD = 100, STEADY = 22;
@@ -109,6 +110,28 @@ describe('Somebody else computes', () => {
     expect(mine(b.net)).toEqual(before[1]);
     expect([b.log.includes('lobby'), b.log.filter((x) => x === 'run').length, w.room.sim!.phase]).toEqual([false, 1, 'wave']);
     expect(b.net.frozen).toBe(false);
+  });
+
+  it('the field stays for five waves, also when somebody else computes in the middle of them', () => {
+    const { w, a, b } = pair(), on = (wave: number) => {
+      const s = w.room.sim!;
+      while (s.wave < wave) { s.toSpawn = 0; s.zn = 0; s.openShop(); for (const p of s.players) s.setReady(p.id, true); }
+      w.run(1);
+    };
+    const first = w.room.sim!.map.field;
+    on(3);
+    expect(w.room.sim!.map.field).toEqual(first);
+    close(a);
+    steady(w, [b], 6);
+    expect(b.net.computes).not.toBe('page');
+    expect([w.room.sim!.wave, w.room.sim!.fields, w.room.sim!.map.field, b.net.sim!.map.field]).toEqual([3, 'boss', first, first]);
+    on(5);
+    expect(b.net.sim!.map.field).toEqual(first);
+    on(6);
+    expect(b.net.sim!.map.field).toEqual(w.room.sim!.map.field);
+    expect([themeAt(4242, 1, 'boss'), themeAt(4242, 6, 'boss')]).toEqual([first!.theme, b.net.sim!.map.field!.theme]);
+    // The page knows when it changes, or the shop could not say it
+    expect([5, 6].map((n) => b.net.sim!.movesAfter(n))).toEqual([true, false]);
   });
 
   it('whoever computes loads the page again: back in the same place, and the other one plays on', () => {

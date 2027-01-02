@@ -8,6 +8,7 @@ import { addZone } from '../units';
 import { SHAKEN } from './limits';
 import { daze, radiusOf, shoot, show, splash } from './toolbox';
 import type { Strike, WeaponLevels } from './types';
+import { hypot } from '../hypot';
 
 /** Bits of Strike.mode: the third cut in a row goes all the way around, or it is a thrust */
 export const WHIRL = 1, LUNGE = 2;
@@ -46,7 +47,7 @@ function dawn(s: Strike): void {
 /** On hallowed ground the shield gets its strength back, also a raised one */
 function hallowed(sim: Sim, p: Player): void {
   const shield = sim.replica || p.guard < 0 ? null : shieldOf(p);
-  if (!shield || p.guard >= shield.max || !sim.zones.some((z) => z.kind === 'hallow' && z.owner === p.id && Math.hypot(z.x - p.x, z.y - p.y) < z.r + ZONES.hallow.radius * 0.2)) return;
+  if (!shield || p.guard >= shield.max || !sim.zones.some((z) => z.kind === 'hallow' && z.owner === p.id && hypot(z.x - p.x, z.y - p.y) < z.r + ZONES.hallow.radius * 0.2)) return;
   p.guard = Math.min(shield.max, p.guard + shield.max * HALLOW * TICK);
 }
 
@@ -77,7 +78,7 @@ function mindOf(s: Strike): { first: number; parried: number } {
 
 /** A brute or a boss that winds up or charges, and everybody who is close enough to bite */
 const attacks = (sim: Sim, p: Player, z: number): boolean =>
-  sim.zstate[z]! > 0 || (sim.zstun[z]! <= 0 && Math.hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y) < radiusOf(sim, z) + PLAYER_RADIUS + PARRY.reach);
+  sim.zstate[z]! > 0 || (sim.zstun[z]! <= 0 && hypot(sim.zx[z]! - p.x, sim.zy[z]! - p.y) < radiusOf(sim, z) + PLAYER_RADIUS + PARRY.reach);
 
 export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
   sword: {
@@ -127,7 +128,7 @@ export const weapons: Partial<Record<WeaponId, WeaponLevels>> = {
             const { sim, p } = s;
             if (sim.replica) return;
             for (const o of sim.players) {
-              if (!o.alive || o.using <= 0 || !foes(o, p) || Math.hypot(o.x - p.x, o.y - p.y) > s.def.range! + PLAYER_RADIUS || sim.map.walled(p.x, p.y, o.x, o.y)) continue;
+              if (!o.alive || o.using <= 0 || !foes(o, p) || hypot(o.x - p.x, o.y - p.y) > s.def.range! + PLAYER_RADIUS || sim.map.walled(p.x, p.y, o.x, o.y)) continue;
               sim.strike(o, p.id, damage(s) * s.power * PARRY.duel, p.x, p.y, { source: SOURCE.sword, stun: PARRY.stun / 2 });
               show(sim, 'sword', s.tier, SWORD.parry, { x: o.x, y: o.y, a: p.face, player: p.id });
             }

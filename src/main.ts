@@ -37,7 +37,8 @@ import { stepVolume, VOLUME_STEPS, type Bus } from './mixer';
 import { CODE_ALPHABET, CODE_LENGTH, normalizeCode } from 'couchgames-sdk/net';
 import { NetGame } from './net/client';
 import { connection } from './net/connect';
-import { MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen, readSettings, type BotChoice, type ErrorCode, type MatchSettings, type Profile, type Visit } from './net/protocol';
+import { MAX_PLAYERS, NAME_LENGTH, cleanName, isOpen, type BotChoice, type ErrorCode, type MatchSettings, type Profile, type Visit } from './net/protocol';
+import { forDevice, fromDevice } from './setup';
 import { Renderer } from './render/renderer';
 import { PLAYER_CSS, paint } from './colors';
 import { resultOf } from './result';
@@ -1116,14 +1117,14 @@ async function boot(): Promise<void> {
   const onOff = (b: boolean) => (b ? t.menu.on : t.menu.off);
   function storedSettings(): MatchSettings {
     try {
-      return readSettings(JSON.parse(store.get('setup') ?? 'null'));
+      return fromDevice(JSON.parse(store.get('setup') ?? 'null'));
     } catch {
-      return readSettings(null);
+      return fromDevice(null);
     }
   }
   function changeSettings(next: MatchSettings): void {
     settings = next;
-    store.set('setup', JSON.stringify(next));
+    store.set('setup', JSON.stringify(forDevice(next)));
     net?.send({ t: 'settings', settings });
   }
   /** Entries of the overview that confirming changes instead of opening something, the hints say so */
@@ -1496,7 +1497,7 @@ async function boot(): Promise<void> {
         openSteering,
         openSound,
         openGraphics,
-        ...(net ? [[`${t.menu.direct}: ${onOff(direct)}`, toggleDirect] satisfies Entry] : []),
+        ...(net ? [[`${t.menu.direct}: ${onOff(direct)}`, toggleDirect], [`${t.menu.ping}: ${onOff(showPing)}`, togglePing]] satisfies Entry[] : []),
         // Both are up to the lobby, if there is one
         ...(isApp() || company ? [] : [[t.menu.fullscreen, fullscreen] satisfies Entry]),
         ...(company ? [] : [language]),
@@ -1836,6 +1837,10 @@ async function boot(): Promise<void> {
     draw();
   }
 
+  /** Below the settings while online: how the game runs right now. Why it does not run directly is not known here, so it is not said. */
+  function lineText({ computes, way }: NetGame): string {
+    return t.menu.line(t.menu.lines[computes], computes === 'me' ? null : way);
+  }
   /** Below the seats of the lobby: what the host has chosen, and what is missing for the arena */
   function settingsText({ host, settings: chosen }: NetGame): string {
     if (chosen.mode === 'arena' && fighters() < 2) return t.arena.needTwo;
@@ -1875,7 +1880,7 @@ async function boot(): Promise<void> {
         break;
       }
       case 'pause': ui.pause(labels); break;
-      case 'settings': ui.list('settingsList', labels); break;
+      case 'settings': ui.settings(labels, net ? lineText(net) : ''); break;
       case 'steering': ui.steering(labels, inputs.devices.filter((d) => isPad(d) && d.connected).length); break;
       case 'graphics': ui.graphics(labels); break;
       case 'touch': ui.touch(labels); break;
@@ -2292,6 +2297,7 @@ async function boot(): Promise<void> {
     if (!net || demo) { const ev = sim.events; sim.events = []; react(ev); }
     followPhase();
     tellResult();
+    company?.playing(playing() && sim.phase !== 'over');
     simMs += (performance.now() - t0 - simMs) * 0.05;
 
     const byTouch = playing() ? locals().find((l) => l.device === touch) : undefined;

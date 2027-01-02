@@ -16,6 +16,7 @@ import { LIVE, show } from '../levels/toolbox';
 import { BTN_ABILITY1, PLAYER_RADIUS, TICK, abilityStock, abilityWait, angleDiff, type Player, type Sim } from '../sim';
 import { addUnit, pushOut, removeUnit, type Unit } from '../units';
 import type { Kit } from './types';
+import { hypot } from '../hypot';
 
 /** Nothing, the wire pulls, around the pole, let go and flying on */
 export const SLING = { none: 0, pull: 1, round: 2, off: 3 } as const;
@@ -28,7 +29,7 @@ interface Spot { x: number; y: number }
 const over = (seconds: number): boolean => seconds <= TICK / 2;
 /** Places travel in steps of 1/25, so this is as exact as the clients know them */
 const exact = (v: number) => Math.round(v * 25) / 25;
-const away = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
+const away = (a: Spot, b: Spot) => hypot(a.x - b.x, a.y - b.y);
 
 /** The poles that friends of somebody have put up */
 export const poles = (sim: Sim, team: number): Unit[] => sim.units.filter((u) => u.kind === 'pylon' && sim.players[u.owner]?.team === team);
@@ -47,7 +48,7 @@ function clear(sim: Sim, others: readonly Unit[], x: number, y: number): boolean
 const onRing = (hub: Spot, a: number): Spot => ({ x: hub.x + Math.cos(a) * RING.radius, y: hub.y + Math.sin(a) * RING.radius });
 
 /** From pole to pole the way between the two counts: then it does not matter where in the round somebody presses */
-const span = (p: Player, to: Spot): number => (swinging(p) ? Math.hypot(to.x - p.hubX, to.y - p.hubY) : away(p, to));
+const span = (p: Player, to: Spot): number => (swinging(p) ? hypot(to.x - p.hubX, to.y - p.hubY) : away(p, to));
 
 /** How far around the pole from this place on the way is free (rad), no further than it has to be */
 function open(sim: Sim, hub: Spot, a: number, way: number, others: readonly Unit[]): number {
@@ -75,10 +76,10 @@ const heading = (p: Player, walk: number): number | null => (p.moving ? walk : p
  */
 export function aimed(sim: Sim, p: Player, walk = p.dashA): Spot | null {
   const now = swinging(p), others = foreign(sim, p), way = heading(p, walk), { keep } = SWING;
-  const all = hubs(sim, p).filter((u) => !now || Math.hypot(u.x - p.hubX, u.y - p.hubY) > 1).flatMap((u) => {
+  const all = hubs(sim, p).filter((u) => !now || hypot(u.x - p.hubX, u.y - p.hubY) > 1).flatMap((u) => {
     const offFrom = (x: number, y: number) => { const a = Math.atan2(u.y - y, u.x - x); return Math.min(Math.abs(angleDiff(a, p.face)), way === null ? 9 : Math.abs(angleDiff(a, way))); };
     const off = now ? Math.min(offFrom(p.x, p.y), offFrom(p.hubX, p.hubY)) : offFrom(p.x, p.y), d = span(p, u);
-    const marked = Math.hypot(u.x - p.markX, u.y - p.markY) < 1, less = marked ? keep.angle : 0;
+    const marked = hypot(u.x - p.markX, u.y - p.markY) < 1, less = marked ? keep.angle : 0;
     if (off < SWING.cone + less) return [{ u, marked, price: off + d / 900 - less }];
     return !now && d < SWING.near * (marked ? keep.far : 1) ? [{ u, marked, price: 2 + d / 500 - less }] : [];
   });
@@ -187,7 +188,7 @@ function done(sim: Sim, p: Player): void {
 }
 
 function pull(sim: Sim, p: Player): void {
-  const dx = p.x - p.hubX, dy = p.y - p.hubY, d = Math.hypot(dx, dy);
+  const dx = p.x - p.hubX, dy = p.y - p.hubY, d = hypot(dx, dy);
   p.invuln = Math.max(p.invuln, TICK * 3);
   // Bit by bit the pull becomes the swing, so nobody is thrown around a corner
   const bend = Math.max(0, 1 - p.slingT / SWING.most), a = (d > 1 ? Math.atan2(dy, dx) : p.face) + (p.side * bend * SWING.speed * TICK) / RING.radius;
@@ -200,14 +201,14 @@ function pull(sim: Sim, p: Player): void {
 }
 /** There, or as close to it as trucks, the border and the walls of others allow */
 function glideTo(sim: Sim, p: Player, x: number, y: number): Spot {
-  const d = Math.hypot(x - p.x, y - p.y);
+  const d = hypot(x - p.x, y - p.y);
   return glide(sim, p.x, p.y, Math.atan2(y - p.y, x - p.x), d / TICK, foreign(sim, p));
 }
 
 function round(sim: Sim, p: Player): void {
   const { tier } = p.abilities[0], whole = swingSeconds(tier);
   p.slingT -= TICK;
-  const others = foreign(sim, p), dx = p.x - p.hubX, dy = p.y - p.hubY, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), step = (SWING.speed * TICK) / RING.radius;
+  const others = foreign(sim, p), dx = p.x - p.hubX, dy = p.y - p.hubY, d = hypot(dx, dy), a = Math.atan2(dy, dx), step = (SWING.speed * TICK) / RING.radius;
   // Something may have been in the way of the pull
   const r = d + Math.max(-12, Math.min(12, RING.radius - d)), at = (way: number) => ({ x: p.hubX + Math.cos(a + way * step) * r, y: p.hubY + Math.sin(a + way * step) * r });
   let to = at(p.side);
@@ -229,7 +230,7 @@ function round(sim: Sim, p: Player): void {
 export function stepSling(sim: Sim, p: Player): boolean {
   if (!p.sling) return false;
   p.kx = p.ky = 0;
-  const gone = !sim.replica && !p.spare && p.sling < SLING.off && !poles(sim, p.team).some((u) => Math.hypot(u.x - p.hubX, u.y - p.hubY) < 1);
+  const gone = !sim.replica && !p.spare && p.sling < SLING.off && !poles(sim, p.team).some((u) => hypot(u.x - p.hubX, u.y - p.hubY) < 1);
   if ((gone || p.stun > 0) && p.sling < SLING.off && !letGo(sim, p)) { done(sim, p); return true; }
   // Not before they are on the ring: that is where somebody who has only tapped flies off. Without a place to come down they hold on.
   if (p.sling === SLING.round && !(p.buttons & BTN_ABILITY1)) letGo(sim, p);
@@ -247,7 +248,7 @@ export function stepSling(sim: Sim, p: Player): boolean {
 
 // ── The ring ───────────────────────────────────────────────────────
 
-export const inRing = (u: Spot, x: number, y: number): boolean => Math.abs(Math.hypot(u.x - x, u.y - y) - RING.radius) <= RING.half;
+export const inRing = (u: Spot, x: number, y: number): boolean => Math.abs(hypot(u.x - x, u.y - y) - RING.radius) <= RING.half;
 /** The ring a player stands in, that of the best pole if there are several */
 function ringOf(sim: Sim, p: Player): Unit | null {
   let best: Unit | null = null;
@@ -264,7 +265,7 @@ const EDGE = 0.1;
 const pressed = (sim: Sim, p: Player, r: number): boolean => {
   let n = 0;
   sim.forNear(p.x, p.y, r, () => { n++; });
-  return n > 0 || sim.players.some((o) => o.alive && o.team !== p.team && Math.hypot(o.x - p.x, o.y - p.y) < r);
+  return n > 0 || sim.players.some((o) => o.alive && o.team !== p.team && hypot(o.x - p.x, o.y - p.y) < r);
 };
 const EVERY = 6;
 

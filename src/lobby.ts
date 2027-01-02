@@ -84,6 +84,13 @@ export class Company implements PadSource {
   get paused(): boolean { return this.lobby.paused; }
   get host(): string { return this.lobby.group.host; }
   ready(): void { this.lobby.ready(); }
+  private running: boolean | null = null;
+  /** Whether there is a run to lose. Without one the lobby goes back without asking. It only hears what has changed. */
+  playing(on: boolean): void {
+    if (on === this.running) return;
+    this.running = on;
+    this.lobby.playing(on);
+  }
   /** The lobby asks whatever has to be asked */
   leave(): void { this.lobby.leave(); }
 

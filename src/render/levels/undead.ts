@@ -8,6 +8,7 @@ import type { Synth } from '../../synth';
 import { effect, type Effect } from '../../voices';
 import { circle, rr, type Ctx } from '../draw';
 import { bolt, bone, raisedUnit, shape, skull, wisp } from '../looks/necromancer';
+import { memory } from '../memory';
 import type { Renderer } from '../renderer';
 import type { Flying, LevelLook, LevelLooks } from './types';
 
@@ -40,7 +41,7 @@ function jaws(r: Renderer, x: number, y: number, a: number, tint: number, size: 
 /** What they were glows in their eyes: walker, runner, spitter, bloater, brute, boss */
 const EYES = [PALE, 0xffe23a, 0xc6ff3a, 0xff9a3a, 0xff4a3a, 0xffffff];
 /** The heads of a hydra have just bitten, by its owner: when */
-const snapped = new Map<number, number>();
+const snapped = memory<number>();
 
 function shroud(r: Renderer, u: Unit, x: number, y: number): void {
   // Threads of light from shoulder to shoulder show whom the others help to carry
@@ -69,7 +70,7 @@ const body = (level: number) => (r: Renderer, u: Unit, x: number, y: number, sim
 const NECK = 4;
 /** A heap of ribs and six necks that sway, each with its own head */
 function hydra(r: Renderer, u: Unit, x: number, y: number): void {
-  const A = r.atlas, up = r.helpers.up(u, 1 - climbing(u)), bitten = Math.max(0, 1 - (r.time - (snapped.get(u.owner) ?? -9)) / 0.28), weak = u.hp / u.max < 0.15 && r.time % 0.25 < 0.1 ? 0.5 : 1;
+  const A = r.atlas, up = r.helpers.up(u, 1 - climbing(u)), bitten = Math.max(0, 1 - (r.time - (snapped(r).get(u.owner) ?? -9)) / 0.28), weak = u.hp / u.max < 0.15 && r.time % 0.25 < 0.1 ? 0.5 : 1;
   if (up < 1) r.things.put(A.extra.grave!, x, y, u.id, 2 * Math.min(1, up * 3));
   r.glow.put(A.glow, x, y, 0, 1.1, 1.1, GOLD, 0.14 * weak);
   r.zombies.put(A.extra.hydraBody!, x, y, u.face, up, up, 0xffffff, weak);
@@ -354,7 +355,7 @@ export const undead: LevelLooks = {
             for (let i = 0; i < 12; i++) r.dust(e.x, e.y);
           },
           [RAISED.heads](r, e) {
-            snapped.set(e.player, r.time);
+            snapped(r).set(e.player, r.time);
             for (let i = 0; i < Math.min(3, e.n); i++) { const a = e.a + (i - 1) * 0.55; jaws(r, e.x + Math.cos(a) * 74, e.y + Math.sin(a) * 74, a, 0xfff0c8, 0.55); }
           },
         },

@@ -407,7 +407,7 @@ export class Shop {
     // The room for it is always there, so the columns stay where they are. A very long one gets smaller letters.
     const letters = byId('shopOmens').textContent!.length;
     // What the next wave brings is worth more than a picture of where, so the plan only takes the room that is left
-    const plan = byId('shopField'), src = sim.arena || letters > 60 ? '' : planOf(sim.map);
+    const plan = byId('shopField'), src = !sim.movesAfter(sim.wave) || letters > 60 ? '' : planOf(sim.map);
     plan.hidden = !src;
     if (src && this.plan !== src) { this.plan = src; plan.style.backgroundImage = `url(${src})`; }
     byId('shopNews').classList.toggle('long', letters > 150);
@@ -525,8 +525,8 @@ export class Shop {
 function upNext(sim: Sim): string {
   const next = sim.wave + 1;
   if (sim.arena) return isExtra(sim.arena, next) ? t.arena.nextExtra : t.arena.next(next, sim.arena.rounds);
-  // The field of the next wave lies there already
-  const where = t.shop.where[sim.map.field?.theme ?? 'yard'];
+  // Where it is only matters when it is somewhere else. That field lies there already
+  const where = sim.movesAfter(sim.wave) ? t.shop.where[sim.map.field?.theme ?? 'yard'] : null;
   return isBossWave(next) ? t.shop.nextBoss(bossNames(bossesOf(next)), where) : t.shop.next(next, where);
 }
 

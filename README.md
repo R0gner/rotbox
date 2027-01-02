@@ -119,7 +119,7 @@ The lab under Dev is an open arena for trying every weapon, ability and item aga
 2. Choose "Create online game" and share the four-letter code or the link.
 3. Others join with the code, also with several players at their screen and also while the game is running.
 
-Nobody has to choose where the game runs. Usually that is the server. If you are alone, or all devices are in the same network and find each other, one of the computers takes over without a break, because that answers faster, and the server goes on if it leaves. The online menu can turn that off ("Play directly"), and phones and tablets never compute for others. If somebody drops out, a bot plays their character for 90 seconds. The browser reconnects by itself, a page that is loaded again comes back into its place (if several people sit there with the same kind of controller, it pauses and asks one after the other whose is whose), and joining again with the same code brings the character back. The shop closes after 60 seconds so that nobody blocks the others.
+Nobody has to choose where the game runs. Usually that is the server. If you are alone, or all devices are in the same network and find each other, one of the computers takes over without a break, because that answers faster, and the server goes on if it leaves. The online menu and the settings can turn that off ("Play directly"), and during a game the settings say how it runs right now, and phones and tablets never compute for others. If somebody drops out, a bot plays their character for 90 seconds. The browser reconnects by itself, a page that is loaded again comes back into its place (if several people sit there with the same kind of controller, it pauses and asks one after the other whose is whose), and joining again with the same code brings the character back. The shop closes after 60 seconds so that nobody blocks the others.
 
 Opening the menu pauses the game for everybody. The others see who it was and can use their own menu meanwhile, but at first only that player can continue. After a minute anybody else can, too: the overlay counts down to that and then shows the button. Then a countdown from 3 runs for everybody.
 
@@ -211,6 +211,7 @@ Useful URL parameters: `?stress=2000` (stress test), `?bot=1` (computer plays), 
 
 - `src/render/` makes the picture as always, with everything that decides about places, sizes, turns and light. Only Pixi has a stand-in that draws nothing (`tools/check/pixi.ts`). `lens.ts` notices what is put into the picture and for whom, `happens.ts` says what the rules have done, `fine.ts` what looks wrong and is meant or known, `adapter.ts` puts it together.
 - Places are those on a screen of 1920 x 1080, so something that is not blended shakes against the camera. Hands, heads and weapons are where they are on the screen, with all that their body does. Sparks, smoke, blood, shadows, light and the panels of the HUD are not followed, sparks and pictures are only counted. The shaking of the screen is switched off.
+- A picture depends on the game alone, so the same game looks the same on a busy machine and after any other one: looks take their time from `r.time` and never from the clock, and what they keep in mind about a player or a thing is in a `memory()` (`src/render/memory.ts`), which every renderer has for itself.
 - A game in `tests/plays/` is a seed, who plays, and from which wave. Computer players do everything, so there are no inputs. `skip`: so many steps are over before anybody looks. `gives`: what somebody has from the beginning, `[0, "scythe", 2]` is the first one with a scythe at level II, for what computer players hardly ever buy. With `demo` it is the game behind the menus, which begins and goes on in `src/sim/demo/` for the page as well: two who go from scene to scene (`scenes.ts`), without waves or a shop. Another scene is another entry in `SCENES`, and `tests/unit/demo.test.ts` says whether it ends and whether somebody gets stuck in it. Another game is another file and a name in `adapter.ts`.
 - **`couchgames-check` in devDependencies is the package `couchgames-sdk` once more, under another name and newer:** the game itself stays with the version of its connection. Only `tools/`, `scripts/` and tests take something from it, never `src/` or `server/`. Once `couchgames-sdk` is at 1.0.0-beta.19 or later the second entry goes away.
 
@@ -232,12 +233,12 @@ Everywhere else, in every checkout, pull request and test, they are missing and 
 
 | Address | What is there |
 |---|---|
-| https://dev.rotbox.maxkroner.de | The current `main` branch. Every merge goes there by itself within two or three minutes, or after the last online game there. |
+| https://dev.rotbox.maxkroner.de | The current `main` branch. A merge by Max or Felix goes there by itself within two or three minutes, or after the last online game there. What somebody else merges goes along with the next one of theirs. |
 | https://rotbox.maxkroner.de | The last release |
 
 The title screen shows which version it is, `v0.1.0` or `dev` with the commit, and so does `/version.json`. Both keep their own saved games and settings in the browser.
 
-Max, Felix and ounio can turn the current `main` branch into a release:
+Max and Felix can turn the current `main` branch into a release:
 
 - on GitHub: Actions > Release > "Run workflow", or
 - in a terminal: `npm run release` (needs the [GitHub CLI](https://cli.github.com))

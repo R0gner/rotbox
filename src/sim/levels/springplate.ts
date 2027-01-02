@@ -7,6 +7,7 @@ import { addUnit, type Unit } from '../units';
 import { unitLevel } from '.';
 import { hurl, radiusOf, show, splash, thickest } from './toolbox';
 import type { AbilityLevels } from './types';
+import { hypot } from '../hypot';
 
 /** Kinds of its form events. throw: n is how many. jump: a player, n is how many ticks it takes. boom: the fireworks, n is their colour. */
 export const JUMP = 1;
@@ -57,7 +58,7 @@ function burst(sim: Sim, x: number, y: number, by: number, tier: number): void {
     sim.hurtZombie(z, damage, Math.cos(a), Math.sin(a), by, false, false, SOURCE.springplate);
   });
   for (const o of sim.players)
-    if (o.id !== by && o.alive && Math.hypot(o.x - x, o.y - y) < BURST.r + 14 && !sim.map.walled(x, y, o.x, o.y) && o.team !== sim.players[by]!.team)
+    if (o.id !== by && o.alive && hypot(o.x - x, o.y - y) < BURST.r + 14 && !sim.map.walled(x, y, o.x, o.y) && o.team !== sim.players[by]!.team)
       sim.strike(o, by, damage, x, y, { source: SOURCE.springplate, knock: BURST.knock, stun: BURST.stun });
 }
 
@@ -128,7 +129,7 @@ function meet(sim: Sim, u: Unit, z: number, speed: number): { x: number; y: numb
   let to = { x: sim.zx[z]!, y: sim.zy[z]! };
   // Three rounds are exact enough. Further than where it comes down it does not fly.
   for (let n = 0; speed && n < 3; n++) {
-    const t = Math.min(sim.zfly[z]!, Math.hypot(to.x - u.x, to.y - u.y) / speed);
+    const t = Math.min(sim.zfly[z]!, hypot(to.x - u.x, to.y - u.y) / speed);
     to = { x: sim.zx[z]! + sim.zkx[z]! * t, y: sim.zy[z]! + sim.zky[z]! * t };
   }
   return to;

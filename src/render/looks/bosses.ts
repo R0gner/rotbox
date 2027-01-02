@@ -10,6 +10,7 @@ import { DIGS, buried, progress, type DiggerDeed } from '../../sim/bosses/digger
 import type { Sim } from '../../sim/sim';
 import { oval } from '../creatures';
 import { circle, rr, shade, type Ctx } from '../draw';
+import { memory } from '../memory';
 import { rand, type Renderer } from '../renderer';
 import type { Look } from './types';
 
@@ -68,7 +69,7 @@ export function drawMother(r: Renderer, sim: Sim, i: number, x: number, y: numbe
 }
 
 /** Where the shovel was the last time it hit, so that it swings through and comes back */
-let struck = { x: 0, y: 0, at: -9 };
+const struck = memory<{ x: number; y: number; at: number }>();
 /** Below the ground there is only earth to be seen. True if that is all. */
 export function drawDigger(r: Renderer, sim: Sim, i: number, x: number, y: number): boolean {
   const A = r.atlas, state = sim.zstate[i]!, k = progress(sim, i), beat = 0.5 + 0.5 * Math.sin(r.time * 22), rot = sim.zrot[i]!, g = r.hud;
@@ -88,7 +89,7 @@ export function drawDigger(r: Renderer, sim: Sim, i: number, x: number, y: numbe
     return true;
   }
   if (sim.zrise[i]! > 0) return false;
-  const since = r.time - struck.at, fresh = since < 0.4 && Math.hypot(struck.x - x, struck.y - y) < 60, half = GRAVE.blow.arc / 2;
+  const last = struck(r).get(0) ?? { x: 0, y: 0, at: -9 }, since = r.time - last.at, fresh = since < 0.4 && Math.hypot(last.x - x, last.y - y) < 60, half = GRAVE.blow.arc / 2;
   if (state === DIGS.stuck || state === DIGS.burst) r.things.put(A.extra.graveHole!, x, y, 0, 1, 1);
   if (state === DIGS.stuck) {
     const top = -Math.PI / 2;
@@ -300,7 +301,7 @@ const GRAVE_FX: Record<DiggerDeed, (r: Renderer, e: Dug) => void> = {
   toss: (r, e) => { clods(r, e.x, e.y, 14, 260, 24); r.puff(e.x, e.y); },
   thud: (r, e) => { clods(r, e.x, e.y, 18, 330, 30); r.puff(e.x, e.y); r.shake = Math.min(20, r.shake + 4); r.emit({ tex: r.atlas.ring, x: e.x, y: e.y, life: 0.25, size: 0.3, grow: 5, tint: EARTH, glow: true }); },
   blow: (r, e) => {
-    struck = { x: e.x, y: e.y, at: r.time };
+    struck(r).set(0, { x: e.x, y: e.y, at: r.time });
     r.shake = Math.min(20, r.shake + 5);
     for (let n = 0; n < 16; n++) {
       const a = e.a + (n / 15 - 0.5) * GRAVE.blow.arc, d = GRAVE.blow.reach * rand(0.7, 0.98);

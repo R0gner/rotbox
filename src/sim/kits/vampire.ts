@@ -11,6 +11,7 @@ import { pushOut } from '../units';
 import { rulesOf } from '../levels';
 import { NOVAS, TIDE, chosen, inTide } from '../levels/undead';
 import type { Kit } from './types';
+import { hypot } from '../hypot';
 
 /** Healing by blood counts as lifesteal in the statistics */
 export function heal(p: Player, amount: number): void {
@@ -26,8 +27,8 @@ const prey = (sim: Sim, p: Player) => !sim.lab || sim.zn > 0 || sim.players.some
 function free(sim: Sim, x: number, y: number): boolean {
   if (x < PLAYER_RADIUS || y < PLAYER_RADIUS || x > WORLD_W - PLAYER_RADIUS || y > WORLD_H - PLAYER_RADIUS || sim.map.isSolid(x, y)) return false;
   sim.map.collide(x, y, PLAYER_RADIUS);
-  if (Math.hypot(sim.map.ox - x, sim.map.oy - y) > 0.01) return false;
-  if ([...sim.barrels, ...sim.crates, ...posts(sim)].some((b) => Math.hypot(b.x - x, b.y - y) < 27.9)) return false;
+  if (hypot(sim.map.ox - x, sim.map.oy - y) > 0.01) return false;
+  if ([...sim.barrels, ...sim.crates, ...posts(sim)].some((b) => hypot(b.x - x, b.y - y) < 27.9)) return false;
   const out = pushOut(sim.units, sim.map, x, y, PLAYER_RADIUS - 0.1);
   return out.x === x && out.y === y;
 }
@@ -56,7 +57,7 @@ function fly(sim: Sim, p: Player, mx: number, my: number): void {
   }
   if (over) {
     p.form = TICK;
-    const to = landing(sim, p), d = Math.hypot(to.x - p.x, to.y - p.y), k = d > step ? step / d : 1;
+    const to = landing(sim, p), d = hypot(to.x - p.x, to.y - p.y), k = d > step ? step / d : 1;
     p.x += (to.x - p.x) * k;
     p.y += (to.y - p.y) * k;
     return;
@@ -82,7 +83,7 @@ export function suck(sim: Sim, p: Player, tier: number, power: number): number {
     sim.hurtZombie(i, dmg, -Math.cos(a) * NOVA.pull, -Math.sin(a) * NOVA.pull, p.id, false, false, SOURCE.bloodnova);
   });
   for (const o of sim.players) {
-    if (sim.replica || !o.alive || o.team === p.team || Math.hypot(o.x - p.x, o.y - p.y) > radius + PLAYER_RADIUS) continue;
+    if (sim.replica || !o.alive || o.team === p.team || hypot(o.x - p.x, o.y - p.y) > radius + PLAYER_RADIUS) continue;
     drain(o.x, o.y);
     sim.strike(o, p.id, dmg, p.x, p.y, { source: SOURCE.bloodnova, knock: -NOVA.pull });
   }
@@ -127,7 +128,7 @@ export const vampire: Kit = {
     p.hp = Math.max(1, p.hp - THIRST.drain * (sim.arena ? ARENA.thirst : 1) * TICK);
   },
   kill(sim, p, x, y, worth) {
-    if (p.hp >= p.stats.maxHp || Math.hypot(x - p.x, y - p.y) > THIRST.killReach) return;
+    if (p.hp >= p.stats.maxHp || hypot(x - p.x, y - p.y) > THIRST.killReach) return;
     heal(p, THIRST.killHeal * worth);
     sim.events.push({ t: 'leech', player: p.id, x, y });
   },

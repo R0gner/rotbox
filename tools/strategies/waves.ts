@@ -8,7 +8,7 @@
  *   --team 2             so many bots play together, 1 to 6
  *   --runs 100           runs per skill, --first 1000 is the first seed. The characters take turns.
  *   --chars tank,hunter  only these characters take turns
- *   --field new          a new field after every wave, or the same one for the run (without it)
+ *   --field new          a new field after every wave, after every boss (boss), or the same one for the run (without it)
  *   --theme graveyard    everything in this theme, or mixed. yard without it
  *   --set LATE.hp=0.02   try out other numbers from content.ts without changing the file
  *   --with bell          the first player of every run is offered this item in every second shop on top (--every 2) and buys it when

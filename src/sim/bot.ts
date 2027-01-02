@@ -30,6 +30,7 @@ import { nextPin } from './levels/hunt';
 import { limbs } from './levels/undead';
 import { opens, reaches } from './units';
 import { BTN_ABILITY1, BTN_ABILITY2, BTN_PRIMARY, BTN_RELOAD, BTN_SECONDARY, PLAYER_RADIUS, TICK, abilityWait, akimbo, angleDiff, reloadOf, visible, type Offer, type Player, type PlayerInput, type Sim } from './sim';
+import { hypot } from './hypot';
 
 /** Simple computer player for tests and balancing. Nobody should have to look at it: it can only shoot where it walks, so it turns around several times a second. */
 export function botInput(sim: Sim, pid: number): PlayerInput {
@@ -38,12 +39,12 @@ export function botInput(sim: Sim, pid: number): PlayerInput {
   let near = 1e9, nx = 0, ny = 0, fx = 0, fy = 0, crowd = 0;
   for (let i = 0; i < sim.zn; i++) {
     if (isLooter(sim, i)) continue;
-    const dx = sim.zx[i]! - p.x, dy = sim.zy[i]! - p.y, d = Math.hypot(dx, dy) || 1;
+    const dx = sim.zx[i]! - p.x, dy = sim.zy[i]! - p.y, d = hypot(dx, dy) || 1;
     if (sim.zrise[i]! <= 0 && d < near) { near = d; nx = dx / d; ny = dy / d; }
     if (d < 230) { const w = (230 - d) / 230; fx -= (dx / d) * w * w; fy -= (dy / d) * w * w; if (d < 130) crowd++; }
   }
   for (const s of sim.shots) {
-    const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1;
+    const dx = s.x - p.x, dy = s.y - p.y, d = hypot(dx, dy) || 1;
     if (d < 120) { fx += (-s.vy / 255) * 0.8; fy += (s.vx / 255) * 0.8; }
   }
   // Away from the walls, back to the middle
@@ -73,7 +74,7 @@ export function botInput(sim: Sim, pid: number): PlayerInput {
   // Running away with a melee weapon: a swing would hit nobody, only slow down
   const swing = flee && slot === melee ? 0 : trigger;
   // Nobody around: reload
-  buttons |= near < 480 || (loot && Math.hypot(loot.x - p.x, loot.y - p.y) < 260) ? (akimbo(p) ? BTN_PRIMARY | BTN_SECONDARY : swing) : refill();
+  buttons |= near < 480 || (loot && hypot(loot.x - p.x, loot.y - p.y) < 260) ? (akimbo(p) ? BTN_PRIMARY | BTN_SECONDARY : swing) : refill();
   // Single rounds: enemies are coming, let go once so that the next pull fires what is already in
   const feed = weapon(p.weapons[p.active].id).feed;
   if (near < 200 && p.reload > 0 && p.ammo[p.active] > 0 && feed && FEEDS[feed].single) buttons &= ~(p.buttons & trigger);
@@ -91,7 +92,7 @@ export function botInput(sim: Sim, pid: number): PlayerInput {
   }
   if (sim.tick % 12 === 0) buttons |= toolKey({ sim, p, crowd, target: null });
   if (holdsOn(p)) buttons |= BTN_ABILITY1;
-  const l = Math.hypot(mx, my) || 1;
+  const l = hypot(mx, my) || 1;
   return { mx: mx / l, my: my / l, buttons };
 }
 
@@ -294,7 +295,7 @@ function toolKey(s: Parameters<NonNullable<(typeof TOOLS)[WeaponId]>>[0]): numbe
   return slot ? BTN_SECONDARY : BTN_PRIMARY;
 }
 /** Own walls and building sites around a place */
-const built = ({ sim, p }: Scene, r: number) => sim.units.filter((u) => u.owner === p.id && (u.kind === 'wall' || u.kind === 'site') && Math.hypot(u.x - p.x, u.y - p.y) < r);
+const built = ({ sim, p }: Scene, r: number) => sim.units.filter((u) => u.owner === p.id && (u.kind === 'wall' || u.kind === 'site') && hypot(u.x - p.x, u.y - p.y) < r);
 
 const escape = (s: Scene) => s.danger || s.near < 45;
 /** Enough going on for adrenaline: around the medic, or around a friend it would reach */
@@ -304,7 +305,7 @@ function heated({ sim, p, crowd, around, boss, near, danger, health }: Scene): b
   const { tier } = p.abilities[1], life = lifelineHealth(tier) > 0;
   if (life && health < 0.35 && crowd >= 1) return true;
   return mates(sim, p).some((o) => {
-    if (Math.hypot(o.x - p.x, o.y - p.y) > rushRadius(tier) || o.rush !== 0) return false;
+    if (hypot(o.x - p.x, o.y - p.y) > rushRadius(tier) || o.rush !== 0) return false;
     let n = 0;
     sim.forNear(o.x, o.y, 170, () => { n++; });
     return n >= 4 || (life && n >= 1 && o.hp < o.stats.maxHp * 0.35);
@@ -346,7 +347,7 @@ const USE: Record<AbilityId, (s: Scene) => boolean> = {
   bats: escape,
   // Also to get zombies off a friend, or to get the shield back
   taunt: (s) => s.around >= 5 || (s.around >= 3 && s.p.guard < 10) || mates(s.sim, s.p).some((o) => {
-    if (Math.hypot(o.x - s.p.x, o.y - s.p.y) > 320) return false;
+    if (hypot(o.x - s.p.x, o.y - s.p.y) > 320) return false;
     let n = 0;
     s.sim.forNear(o.x, o.y, 90, () => n++);
     return n >= 3;
@@ -359,12 +360,12 @@ const USE: Record<AbilityId, (s: Scene) => boolean> = {
   // It costs health: worth it with a crowd, earlier when the health is missing
   bloodnova: (s) => s.crowd >= 4 || (s.crowd >= 3 && s.health < 0.65),
   // It costs nothing and is ready again soon, so not only in need
-  medpack: (s) => s.health < PACK.worth || mates(s.sim, s.p).some((o) => o.hp < o.stats.maxHp * PACK.worth && Math.hypot(o.x - s.p.x, o.y - s.p.y) < 160),
+  medpack: (s) => s.health < PACK.worth || mates(s.sim, s.p).some((o) => o.hp < o.stats.maxHp * PACK.worth && hypot(o.x - s.p.x, o.y - s.p.y) < 160),
   adrenaline: heated,
   // Out of a crowd and into a ring, with somebody there to hit from it
   swing: (s) => escape(s) || s.crowd >= 2 || (!!s.target && s.target.d < 330 && s.p.hum <= 0),
   // Where the fight is, and far enough from the last one that there is a way between them
-  pylon: (s) => (s.around >= 2 || s.boss || (!!s.target && s.target.player && s.target.d < 400)) && !poles(s.sim, s.p.team).some((u) => Math.hypot(u.x - s.p.x, u.y - s.p.y) < RING.radius * 1.3),
+  pylon: (s) => (s.around >= 2 || s.boss || (!!s.target && s.target.player && s.target.d < 400)) && !poles(s.sim, s.p.team).some((u) => hypot(u.x - s.p.x, u.y - s.p.y) < RING.radius * 1.3),
 };
 
 /** Too far away for the weapon at hand, but a dash would get there */
@@ -421,7 +422,7 @@ const RECAST: Partial<Record<AbilityId, (s: Scene) => boolean>> = {
   raise: (s) => limbs(s.sim, s.p).length > 0 && (s.crowd >= 2 || s.around >= 4 || s.boss),
 };
 /** How crowded a place is: 0 = nobody within reach */
-const pressure = (seen: readonly Enemy[], x: number, y: number) => seen.reduce((sum, e) => sum + Math.max(0, 1 - Math.max(0, Math.hypot(e.x - x, e.y - y) - e.r) / 220) ** 2, 0);
+const pressure = (seen: readonly Enemy[], x: number, y: number) => seen.reduce((sum, e) => sum + Math.max(0, 1 - Math.max(0, hypot(e.x - x, e.y - y) - e.r) / 220) ** 2, 0);
 /** The same for the end of a leap: a place at the border is a trap */
 const landing = (seen: readonly Enemy[], x: number, y: number) => pressure(seen, x, y) + (Math.min(x, y, WORLD_W - x, WORLD_H - y) < 130 ? 1 : 0);
 
@@ -459,8 +460,8 @@ const WAYS: Partial<Record<AbilityId, (sim: Sim, p: Player, seen: readonly Enemy
   swing(sim, p, seen, rng, noise) {
     let best = 1e9, way: Way | null = null;
     for (const u of poles(sim, p.team)) {
-      const d = Math.hypot(u.x - p.x, u.y - p.y), x = (u.x - p.x) / (d || 1), y = (u.y - p.y) / (d || 1);
-      const span = p.sling ? Math.hypot(u.x - p.hubX, u.y - p.hubY) : d;
+      const d = hypot(u.x - p.x, u.y - p.y), x = (u.x - p.x) / (d || 1), y = (u.y - p.y) / (d || 1);
+      const span = p.sling ? hypot(u.x - p.hubX, u.y - p.hubY) : d;
       if (span > SWING.reach || span < 1) continue;
       const c = pressure(seen, u.x - x * RING.radius, u.y - y * RING.radius) + pressure(seen, u.x, u.y) * 0.3 + rng.next() * noise;
       if (c < best) { best = c; way = { x, y }; }
@@ -501,7 +502,7 @@ function booty(sim: Sim, p: Player): Loot | null {
   const present = closest(sim.trophies, p, 1e9);
   if (sim.claim > 0) {
     // No zombies left: the closest computer player gets the present, everybody else coins. Then all of them do.
-    const closer = (o: Player) => o !== p && o.alive && !!o.cpu && Math.hypot(o.x - present!.x, o.y - present!.y) < Math.hypot(p.x - present!.x, p.y - present!.y);
+    const closer = (o: Player) => o !== p && o.alive && !!o.cpu && hypot(o.x - present!.x, o.y - present!.y) < hypot(p.x - present!.x, p.y - present!.y);
     const coin = closest(sim.coins, p, 1e9);
     if (present && (!coin || !sim.players.some(closer))) return { ...present, kind: 'present' };
     return coin && { x: coin.x, y: coin.y, kind: 'coin' };
@@ -512,10 +513,10 @@ function booty(sim: Sim, p: Player): Loot | null {
   const wants: Record<CrateKind, boolean> = { weapon: !armed, medical: health < 0.8 || mates(sim, p).some((o) => o.hp < o.stats.maxHp * 0.6), supply: !armed || health < 0.8 };
   const lies = closest(sim.finds.filter((f) => (f.kind === 'heart' ? health < 0.9 : !armed)), p, 1e9);
   if (lies) return lies;
-  const crate = closest(sim.crates.filter((c) => wants[c.kind] && (!c.life || Math.hypot(c.x - p.x, c.y - p.y) < c.life * 150)), p, 1e9);
+  const crate = closest(sim.crates.filter((c) => wants[c.kind] && (!c.life || hypot(c.x - p.x, c.y - p.y) < c.life * 150)), p, 1e9);
   // Towards the smoke, but not right below it
   const smoke = sim.drop && wants.supply ? closest([sim.drop], p, 1e9) : null;
-  if (smoke && (!crate || Math.hypot(smoke.x - p.x, smoke.y - p.y) < Math.hypot(crate.x - p.x, crate.y - p.y))) return Math.hypot(smoke.x - p.x, smoke.y - p.y) > SUPPLY.push ? { ...smoke, kind: 'supply' } : null;
+  if (smoke && (!crate || hypot(smoke.x - p.x, smoke.y - p.y) < hypot(crate.x - p.x, crate.y - p.y))) return hypot(smoke.x - p.x, smoke.y - p.y) > SUPPLY.push ? { ...smoke, kind: 'supply' } : null;
   return crate && { ...crate, shut: true };
 }
 /** A place to be: within room of at, pull: how much it draws */
@@ -524,7 +525,7 @@ interface Post { at: Point; room: number; pull: number }
 function post(sim: Sim, p: Player, near: number): Post | null {
   const g = sim.generator;
   if (!g || g.state === 'out' || p.team || sim.arena) return null;
-  const d = Math.hypot(g.x - p.x, g.y - p.y);
+  const d = hypot(g.x - p.x, g.y - p.y);
   if (g.state === 'on') return d < POST.far ? { at: towerOf(g), room: POST.guard, pull: POST.stay } : null;
   const begun = g.t > 0 && g.by === p.id;
   if (d > POST.far || sim.remaining < POST.least || p.hp < p.stats.maxHp * POST.health || near < (begun ? POST.brave : POST.calm)) return null;
@@ -533,7 +534,7 @@ function post(sim: Sim, p: Player, near: number): Post | null {
   return { at: g, room: GENERATOR.reach * 0.75, pull: POST.pull };
 }
 /** Straight there, and then without a step */
-const stayAt = ({ at, room }: Post, p: Point): Point => (Math.hypot(at.x - p.x, at.y - p.y) > room ? { x: at.x - p.x, y: at.y - p.y } : { x: 0, y: 0 });
+const stayAt = ({ at, room }: Post, p: Point): Point => (hypot(at.x - p.x, at.y - p.y) > room ? { x: at.x - p.x, y: at.y - p.y } : { x: 0, y: 0 });
 /** Rubbish out of a crate: away with it, whether it hits somebody or not */
 const useless = (p: Player): boolean => !!p.aside && classOf(p.weapons[0].id) === 'rubbish';
 /** shut: a crate that has to be shot open first */
@@ -549,7 +550,7 @@ const INTERRUPT = 150;
 
 /** The other living players of the same team */
 const mates = (sim: Sim, p: Player) => sim.players.filter((o) => o !== p && o.alive && o.team === p.team);
-const friendNear = (sim: Sim, p: Player, x: number, y: number, r: number) => sim.friendlyFire && mates(sim, p).some((o) => Math.hypot(o.x - x, o.y - y) < r);
+const friendNear = (sim: Sim, p: Player, x: number, y: number, r: number) => sim.friendlyFire && mates(sim, p).some((o) => hypot(o.x - x, o.y - y) < r);
 
 /** A teammate stands in the line of fire */
 function blocked(sim: Sim, p: Player, a: number, reach: number, spread: number): boolean {
@@ -621,12 +622,12 @@ class SkillBot implements Bot {
       let x = t.x + t.vx * (age + flight) - p.x, y = t.y + t.vy * (age + flight) - p.y;
       if (t.comes) {
         // It follows, and it stops when it is here: carried on through the bot, a runner at its heels would never be hit
-        const d = Math.hypot(t.x - p.x, t.y - p.y), left = d - Math.min(Math.hypot(t.vx, t.vy) * (age + flight), Math.max(0, d - t.r - PLAYER_RADIUS));
+        const d = hypot(t.x - p.x, t.y - p.y), left = d - Math.min(hypot(t.vx, t.vy) * (age + flight), Math.max(0, d - t.r - PLAYER_RADIUS));
         x = ((t.x - p.x) / (d || 1)) * left;
         y = ((t.y - p.y) / (d || 1)) * left;
       }
       want = Math.atan2(y, x) + plan.error;
-      dist = Math.hypot(x, y) - t.r;
+      dist = hypot(x, y) - t.r;
     }
     const turn = l.turn * TICK, face = p.face + Math.max(-turn, Math.min(turn, angleDiff(want, p.face)));
     let buttons = press;
@@ -669,7 +670,7 @@ class SkillBot implements Bot {
       const falls = sim.zhp[i]! > 0 ? comesDown(sim, i) : null;
       if (falls) this.ground.push({ ...falls, open: true, r: BROOD.pounce.radius });
       if (sim.zhp[i]! <= 0 || sim.zrise[i]! > 0) continue;
-      const x = sim.zx[i]!, y = sim.zy[i]!, d = Math.hypot(x - p.x, y - p.y), type = sim.ztype[i]!;
+      const x = sim.zx[i]!, y = sim.zy[i]!, d = hypot(x - p.x, y - p.y), type = sim.ztype[i]!;
       if (type === Z_EGG) { eggs.push({ x, y, d, hp: sim.zhp[i]!, left: sim.zhp[i]! / sim.zmax[i]! }); continue; }
       if (type === Z_BROOD) mother = Math.min(mother, sim.zhp[i]!);
       if (d > (isLooter(sim, i) ? LOOT.chase : 700)) continue;
@@ -686,11 +687,11 @@ class SkillBot implements Bot {
     for (const o of sim.players) {
       if (!visible(o) || o.team === p.team || (sim.arena && !notices(sim, p, o))) continue;
       const vx = (o.x - o.px) / TICK, vy = (o.y - o.py) / TICK;
-      seen.push({ x: o.x, y: o.y, d: Math.hypot(o.x - p.x, o.y - p.y), type: -1, r: 14, vx, vy, charge: null, player: true });
+      seen.push({ x: o.x, y: o.y, d: hypot(o.x - p.x, o.y - p.y), type: -1, r: 14, vx, vy, charge: null, player: true });
     }
     // A clone looks just like whoever left it there
     if (sim.arena) for (const u of sim.units)
-      if ((isClone(u.kind) || u.kind === 'image') && u.owner !== p.id && notices(sim, p, u)) seen.push({ x: u.x, y: u.y, d: Math.hypot(u.x - p.x, u.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: true });
+      if ((isClone(u.kind) || u.kind === 'image') && u.owner !== p.id && notices(sim, p, u)) seen.push({ x: u.x, y: u.y, d: hypot(u.x - p.x, u.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: true });
     seen.sort((a, b) => a.d - b.d);
     // Opponents of the lab hunt the players and only care about zombies that get close
     // Her death is the end of all eggs: the Brood Mother comes before everybody who is not close, and so does whoever is stuck in the ground
@@ -711,8 +712,8 @@ class SkillBot implements Bot {
     // Only when nothing presses, and not away from a friend who needs help
     const calm = !sim.arena && (sim.claim > 0 || (near > LOOT.calm && !(rescuer(p) && fallen(sim, p).length))), begun = !sim.claim && !!sim.generator && sim.generator.state === 'idle' && sim.generator.t > 0 && sim.generator.by === p.id, egg = eggs.length && !begun ? this.nextEgg(sim, p, slot, eggs, near, pays) : null, loot = egg || (calm && !begun) ? egg ?? thief ?? booty(sim, p) : null, place = loot ? null : post(sim, p, near);
     // Nobody to shoot at: the crate, as soon as it is close enough
-    const crate = !thief && loot && 'shut' in loot && loot.shut && (!target || target.d > LOOT.far) && Math.hypot(loot.x - p.x, loot.y - p.y) < LOOT.far && sim.map.lineOfSight(p.x, p.y, loot.x, loot.y)
-      ? { x: loot.x, y: loot.y, d: Math.hypot(loot.x - p.x, loot.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: false } : null;
+    const crate = !thief && loot && 'shut' in loot && loot.shut && (!target || target.d > LOOT.far) && hypot(loot.x - p.x, loot.y - p.y) < LOOT.far && sim.map.lineOfSight(p.x, p.y, loot.x, loot.y)
+      ? { x: loot.x, y: loot.y, d: hypot(loot.x - p.x, loot.y - p.y), type: -1, r: 14, vx: 0, vy: 0, charge: null, player: false } : null;
     const prey: Enemy | null = calm && thief && (!target || target.d > LOOT.far) && sim.map.lineOfSight(p.x, p.y, thief.x, thief.y) ? thief : (this.shell(sim, p, slot, eggs, target, pays) ?? this.trigger(sim, p, slot, seen) ?? (crate || null));
     if (p.vanish > 0) return this.hide(sim, p, target, threats, slot, near);
     let move: Way & { danger: boolean } = this.walk(sim, p, useless(p) && !goal?.way ? null : prey ?? goal, threats, slot, useless(p), loot && this.route(sim, p, loot), place);
@@ -721,7 +722,7 @@ class SkillBot implements Bot {
     const scene: Scene = {
       sim, p, slot, target, near, danger: move.danger || hit,
       crowd: threats.filter((e) => e.d < 170).length, around: threats.length,
-      cluster: target ? seen.filter((e) => Math.hypot(e.x - target.x, e.y - target.y) < 110).length : 0,
+      cluster: target ? seen.filter((e) => hypot(e.x - target.x, e.y - target.y) < 110).length : 0,
       boss: threats.some((e) => isBoss(e.type)),
       health: p.hp / p.stats.maxHp, dry: unready(p, slot),
     };
@@ -752,7 +753,7 @@ class SkillBot implements Bot {
     }
     const heard = closest(sim.players.filter((o) => foes(o, p) && visible(o) && o.using > 0), p, ARENA.hearing);
     if (heard) this.clue = { x: heard.x + rng.range(-90, 90), y: heard.y + rng.range(-90, 90), until: now + 4 };
-    const lost = !this.clue || now > this.clue.until || Math.hypot(this.clue.x - p.x, this.clue.y - p.y) < 60 || beyondRing(arena, this.clue.x, this.clue.y) > -60;
+    const lost = !this.clue || now > this.clue.until || hypot(this.clue.x - p.x, this.clue.y - p.y) < 60 || beyondRing(arena, this.clue.x, this.clue.y) > -60;
     if (lost) {
       const a = rng.range(0, Math.PI * 2), d = Math.min(700, ringRadius(arena)) * rng.range(0, 0.8);
       const inside = (v: number, size: number) => Math.min(size - 130, Math.max(130, v));
@@ -778,7 +779,7 @@ class SkillBot implements Bot {
   private nextEgg(sim: Sim, p: Player, slot: 0 | 1, eggs: readonly Nest[], near: number, pays: (e: Nest) => boolean): Nest | null {
     if (near < EGG.calm) return null;
     // Somebody else on this side is closer already
-    const next = closest(eggs.filter((e) => pays(e) && !mates(sim, p).some((o) => Math.hypot(o.x - e.x, o.y - e.y) < e.d - 40)), p, EGG.far);
+    const next = closest(eggs.filter((e) => pays(e) && !mates(sim, p).some((o) => hypot(o.x - e.x, o.y - e.y) < e.d - 40)), p, EGG.far);
     return next && next.d < this.span(p, slot) && sim.map.lineOfSight(p.x, p.y, next.x, next.y) ? null : next;
   }
 
@@ -799,9 +800,9 @@ class SkillBot implements Bot {
     const def = weaponOf(p.weapons[slot]);
     if (sim.arena || def.kind !== 'ranged' || seen.length < CROWDED.least) return null;
     for (const { x, y } of sim.barrels) {
-      const d = Math.hypot(x - p.x, y - p.y);
+      const d = hypot(x - p.x, y - p.y);
       if (d < CROWDED.safe || d > def.range! * 0.9 || friendNear(sim, p, x, y, CROWDED.safe)) continue;
-      if (seen.filter((e) => Math.hypot(e.x - x, e.y - y) < CROWDED.within).length < CROWDED.least || !sim.map.lineOfSight(p.x, p.y, x, y)) continue;
+      if (seen.filter((e) => hypot(e.x - x, e.y - y) < CROWDED.within).length < CROWDED.least || !sim.map.lineOfSight(p.x, p.y, x, y)) continue;
       return { x, y, d, type: -1, r: 14, vx: 0, vy: 0, charge: null, player: false };
     }
     return null;
@@ -814,7 +815,7 @@ class SkillBot implements Bot {
       sim.map.steer(p.x, p.y, this.flow);
       x = sim.map.ox; y = sim.map.oy;
     }
-    return { x, y, d: Math.hypot(x - p.x, y - p.y), type: -1, r: 0, vx: 0, vy: 0, charge: null, player: false, way: true };
+    return { x, y, d: hypot(x - p.x, y - p.y), type: -1, r: 0, vx: 0, vy: 0, charge: null, player: false, way: true };
   }
 
   /** A blade has to get there: around something low, as long as its prey is out of reach, and no more eagerly than straight on. Guns shoot over it. */
@@ -833,7 +834,7 @@ class SkillBot implements Bot {
   private hide(sim: Sim, p: Player, target: Enemy | null, threats: readonly Enemy[], slot: 0 | 1, near: number): Plan {
     const l = this.limits, gun = ([0, 1] as const).find((i) => supplyOf(p, i) > 0);
     const loaded = gun === undefined || (reloadOf(p, gun) <= 0 && p.ammo[gun] >= supplyOf(p, gun) * 0.6);
-    const strike = loaded && !!target && p.stats.ambush > 0 && p.hp > p.stats.maxHp * 0.5 && threats.filter((e) => Math.hypot(e.x - target.x, e.y - target.y) < 150).length <= 5;
+    const strike = loaded && !!target && p.stats.ambush > 0 && p.hp > p.stats.maxHp * 0.5 && threats.filter((e) => hypot(e.x - target.x, e.y - target.y) < 150).length <= 5;
     const move = this.walk(sim, p, strike ? target : null, threats, slot, !strike);
     // In reach, or far enough away to simply go on shooting
     const appear = loaded && !!target && (strike ? target.d - target.r < 110 : near > 260);
@@ -891,9 +892,9 @@ class SkillBot implements Bot {
     const down = rescuer(p) && p.mendCd < 3 ? closest(fallen(sim, p).filter((o) => dares(sim, p, o)), p, 1e9) : null;
     const gates = sim.units.filter((u) => opens(sim, u, p));
     // With somebody to shoot at, rather from the ring of a pole
-    const masts = goal && (!goal.way || goal.prey) && !away ? poles(sim, p.team).filter((u) => Math.hypot(u.x - p.x, u.y - p.y) < RING.radius * 2) : [];
+    const masts = goal && (!goal.way || goal.prey) && !away ? poles(sim, p.team).filter((u) => hypot(u.x - p.x, u.y - p.y) < RING.radius * 2) : [];
     const { arena } = sim, weave = arena && goal?.player ? this.weave(sim) : 0;
-    const stands = place && Math.hypot(place.at.x - p.x, place.at.y - p.y) <= place.room, there = place && !stands ? this.route(sim, p, place.at) : null;
+    const stands = place && hypot(place.at.x - p.x, place.at.y - p.y) <= place.room, there = place && !stands ? this.route(sim, p, place.at) : null;
     // Everybody hears it coming, at every skill
     const train = trainAt(map, sim.rail);
     let best = -1e9, bx = 0, by = 0, danger = false;
@@ -910,11 +911,11 @@ class SkillBot implements Bot {
       for (const e of threats) {
         // Stuck in the ground it hurts nobody
         if (e.stuck) continue;
-        const d = Math.hypot(x - e.x - e.vx * ahead, y - e.y - e.vy * ahead) - e.r, bold = !away && (e.player || def.kind === 'melee') ? Math.max(35, blade * 0.85) : keep;
+        const d = hypot(x - e.x - e.vx * ahead, y - e.y - e.vy * ahead) - e.r, bold = !away && (e.player || def.kind === 'melee') ? Math.max(35, blade * 0.85) : keep;
         // Running away from whoever is faster only means being bitten in the back: stand and shoot
-        const room = !e.player && Math.hypot(e.vx, e.vy) > speed ? Math.min(bold, SWIFT_ROOM) : bold;
+        const room = !e.player && hypot(e.vx, e.vy) > speed ? Math.min(bold, SWIFT_ROOM) : bold;
         if (d < room) score -= ((room - d) / room) ** 2 * (isBig(e.type) ? 7 : e.type === Z_BLOATER ? 5 : 3);
-        if (e.blast && l.dodge) score -= l.dodge * 6 * (e.swings === undefined || Math.abs(angleDiff(Math.atan2(y - e.y, x - e.x), e.swings)) < GRAVE.blow.arc / 2 + 0.3 ? 1 : 0.2) * Math.max(0, 1.25 - Math.hypot(x - e.x, y - e.y) / (e.blast + PLAYER_RADIUS));
+        if (e.blast && l.dodge) score -= l.dodge * 6 * (e.swings === undefined || Math.abs(angleDiff(Math.atan2(y - e.y, x - e.x), e.swings)) < GRAVE.blow.arc / 2 + 0.3 ? 1 : 0.2) * Math.max(0, 1.25 - hypot(x - e.x, y - e.y) / (e.blast + PLAYER_RADIUS));
         // A charge comes in a straight line: step aside
         if (e.charge === null || !l.dodge) continue;
         const cx = Math.cos(e.charge), cy = Math.sin(e.charge), along = (x - e.x) * cx + (y - e.y) * cy, side = Math.abs((x - e.x) * cy - (y - e.y) * cx);
@@ -923,31 +924,31 @@ class SkillBot implements Bot {
       if (l.dodge) for (const s of sim.shots) {
         const rx = s.x - p.x, ry = s.y - p.y, vx = s.vx - dx * speed, vy = s.vy - dy * speed;
         const at = Math.max(0, Math.min(0.8, -(rx * vx + ry * vy) / (vx * vx + vy * vy || 1)));
-        if (Math.hypot(rx + vx * at, ry + vy * at) >= 30) continue;
+        if (hypot(rx + vx * at, ry + vy * at) >= 30) continue;
         score -= l.dodge * 7 * (1 - at);
         if (k === 16 && at < 0.3) danger = true;
       }
       // What is about to explode can be seen by everybody
       if (l.dodge && !arena) for (const f of sim.fuses) {
-        const inside = 1 - (Math.hypot(f.x - x, f.y - y) - 14) / f.r;
+        const inside = 1 - (hypot(f.x - x, f.y - y) - 14) / f.r;
         if (inside > 0) score -= l.dodge * 8 * (0.5 + inside);
       }
       // Away from the mound, and out of the circle as soon as the ground cracks
-      if (l.dodge) for (const h of this.ground) score -= l.dodge * (h.open ? 12 : 4) * Math.max(0, 1 - Math.hypot(h.x - x, h.y - y) / (h.open ? h.r + DUG.room : DUG.mound));
-      if (sim.drop) score -= Math.max(0, 1 - Math.hypot(sim.drop.x - x, sim.drop.y - y) / SUPPLY.push) * 6;
+      if (l.dodge) for (const h of this.ground) score -= l.dodge * (h.open ? 12 : 4) * Math.max(0, 1 - hypot(h.x - x, h.y - y) / (h.open ? h.r + DUG.room : DUG.mound));
+      if (sim.drop) score -= Math.max(0, 1 - hypot(sim.drop.x - x, sim.drop.y - y) / SUPPLY.push) * 6;
       if (loot) score += towards(p, loot, dx, dy) * LOOT.pull;
       if (there) score += towards(p, there, dx, dy) * place!.pull;
-      if (stands && Math.hypot(place.at.x - x, place.at.y - y) > place.room) score -= place.pull;
+      if (stands && hypot(place.at.x - x, place.at.y - y) > place.room) score -= place.pull;
       if (goal?.way) score += towards(p, goal, dx, dy) * (goal.prey ? DETOUR : 2);
-      if (goal && !goal.way) score -= Math.min(3, Math.abs(Math.hypot(goal.x - x, goal.y - y) - prefer) / 180);
+      if (goal && !goal.way) score -= Math.min(3, Math.abs(hypot(goal.x - x, goal.y - y) - prefer) / 180);
       if (arena) score -= Math.max(0, beyondRing(arena, x, y) + 70) / 25;
       if (weave) score += weave * towards(p, { x: p.x - (goal!.y - p.y), y: p.y + (goal!.x - p.x) }, dx, dy);
       if (coin) score += towards(p, coin, dx, dy) * (COIN.pull + greed);
       if (masts.some((u) => inRing(u, x, y))) score += 0.9;
       if (aid) score += towards(p, aid, dx, dy) * 1.5;
       // Stronger than the wish to keep away from zombies, otherwise a careful medic never gets there
-      if (down && Math.hypot(down.x - p.x, down.y - p.y) > REVIVE.reach * 0.6) score += towards(p, down, dx, dy) * 4;
-      if (leader && Math.hypot(leader.x - p.x, leader.y - p.y) > 380) score += towards(p, leader, dx, dy) * 1.2;
+      if (down && hypot(down.x - p.x, down.y - p.y) > REVIVE.reach * 0.6) score += towards(p, down, dx, dy) * 4;
+      if (leader && hypot(leader.x - p.x, leader.y - p.y) > 380) score += towards(p, leader, dx, dy) * 1.2;
       // With nothing to do, drift to the middle
       if (!goal) score += towards(p, { x: WORLD_W / 2, y: WORLD_H / 2 }, dx, dy) * 0.3;
       if (score > best) { best = score; bx = dx; by = dy; }
@@ -982,20 +983,20 @@ const CROWDED = { least: 5, within: 110, safe: 200 };
 const SWIFT_ROOM = 45;
 
 /** In the arena computer players see no further and no better than people: not through walls, and not beyond their screen */
-const notices = (sim: Sim, p: Player, o: Point): boolean => Math.hypot(o.x - p.x, o.y - p.y) < ARENA.sight && sim.map.lineOfSight(p.x, p.y, o.x, o.y);
+const notices = (sim: Sim, p: Player, o: Point): boolean => hypot(o.x - p.x, o.y - p.y) < ARENA.sight && sim.map.lineOfSight(p.x, p.y, o.x, o.y);
 
 type Point = { x: number; y: number };
 function closest<T extends Point>(list: readonly T[], p: Point, range: number): T | null {
   let best: T | null = null, d = range;
   for (const o of list) {
-    const dist = Math.hypot(o.x - p.x, o.y - p.y);
+    const dist = hypot(o.x - p.x, o.y - p.y);
     if (dist < d) { d = dist; best = o; }
   }
   return best;
 }
 /** How much walking in direction dx, dy brings p closer to o, -1..1 */
 function towards(p: Point, o: Point, dx: number, dy: number): number {
-  const d = Math.hypot(o.x - p.x, o.y - p.y);
+  const d = hypot(o.x - p.x, o.y - p.y);
   return d < 1 ? 0 : ((o.x - p.x) * dx + (o.y - p.y) * dy) / d;
 }
 

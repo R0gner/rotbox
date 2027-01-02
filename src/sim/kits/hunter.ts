@@ -8,6 +8,7 @@ import { rulesOf } from '../levels';
 import { DOGGY, HEADS, airTime, gather, hamstring, toFetch } from '../levels/hunt';
 import { daze, show, splash } from '../levels/toolbox';
 import { SLACK, addUnit, addZone, type Unit } from '../units';
+import { hypot } from '../hypot';
 
 export const hunter: Kit = {
   abilities: {
@@ -73,10 +74,10 @@ function aimedAt(sim: Sim, p: Player): number | null {
   let best = 1e9, found: number | null = null;
   const tx = p.x + Math.cos(p.face) * 220, ty = p.y + Math.sin(p.face) * 220;
   const consider = (x: number, y: number, r: number, id: number) => {
-    const d = Math.hypot(x - p.x, y - p.y), off = Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face));
+    const d = hypot(x - p.x, y - p.y), off = Math.abs(angleDiff(Math.atan2(y - p.y, x - p.x), p.face));
     if (d > DOG.range || !sim.map.lineOfSight(p.x, p.y, x, y)) return;
     // Along the aim beats everything else. The big ones are easier to mean.
-    const near = Math.hypot(x - tx, y - ty);
+    const near = hypot(x - tx, y - ty);
     const score = off < 0.3 + r / Math.max(60, d) ? off * 400 + d * 0.3 - r * 3 : near < 200 ? 1000 + near : 1e9;
     if (score < best) { best = score; found = id; }
   };
@@ -95,8 +96,8 @@ function bite(sim: Sim, u: Unit, t: Prey, damage: number, knock: number): void {
 /** Runs towards a place, around obstacles as far as the zombies know the way, and over what is low */
 function go(sim: Sim, u: Unit, x: number, y: number, speed: number): void {
   let tx = x, ty = y;
-  if (Math.hypot(x - u.x, y - u.y) > 120 && !sim.map.lineOfSight(u.x, u.y, x, y)) { sim.map.steer(u.x, u.y); tx = sim.map.ox; ty = sim.map.oy; }
-  const d = Math.hypot(tx - u.x, ty - u.y);
+  if (hypot(x - u.x, y - u.y) > 120 && !sim.map.lineOfSight(u.x, u.y, x, y)) { sim.map.steer(u.x, u.y); tx = sim.map.ox; ty = sim.map.oy; }
+  const d = hypot(tx - u.x, ty - u.y);
   if (d < 1) return;
   const step = Math.min(d, speed * TICK * (sim.map.wades(u.x, u.y) ? 1 - WADE : 1));
   u.face = Math.atan2(ty - u.y, tx - u.x);
@@ -124,7 +125,7 @@ function leaping(sim: Sim, u: Unit): void {
   const t = prey(sim, u.aim ?? 0);
   u.life -= TICK;
   if (!t || u.life <= 0) { done(sim, u); return; }
-  const d = Math.hypot(t.x - u.x, t.y - u.y), reach = t.r + UNITS.dog.radius;
+  const d = hypot(t.x - u.x, t.y - u.y), reach = t.r + UNITS.dog.radius;
   u.face = Math.atan2(t.y - u.y, t.x - u.x);
   const step = Math.min(Math.max(0, d - reach), DOG.leapSpeed * TICK);
   sim.map.collide(u.x + Math.cos(u.face) * step, u.y + Math.sin(u.face) * step, UNITS.dog.radius, true);
@@ -189,11 +190,11 @@ function holding(sim: Sim, u: Unit): void {
 function quarry(sim: Sim, u: Unit, p: Player): Prey | null {
   let best = 1e9, found: Prey | null = null;
   const consider = (x: number, y: number, r: number, i: number) => {
-    const d = Math.hypot(x - u.x, y - u.y);
+    const d = hypot(x - u.x, y - u.y);
     if (d < best && sim.map.lineOfSight(u.x, u.y, x, y)) { best = d; found = { x, y, r, i }; }
   };
   sim.forNear(p.x, p.y, DOG.guard, (i) => { if (sim.zrise[i]! <= 0) consider(sim.zx[i]!, sim.zy[i]!, ZOMBIES[sim.ztype[i]!]!.radius, i); });
-  for (const o of opponents(sim, p)) if (Math.hypot(o.x - p.x, o.y - p.y) <= DOG.guard) consider(o.x, o.y, 14, -(o.id + 1));
+  for (const o of opponents(sim, p)) if (hypot(o.x - p.x, o.y - p.y) <= DOG.guard) consider(o.x, o.y, 14, -(o.id + 1));
   return found;
 }
 
@@ -203,7 +204,7 @@ export function actDog(sim: Sim, u: Unit): void {
   gather(sim, sim.players[u.owner]!, u.x, u.y);
   if (u.state === DOG_STATE.leap) { leaping(sim, u); return; }
   if (u.state === DOG_STATE.hold) { holding(sim, u); return; }
-  const p = sim.players[u.owner]!, d = UNITS.dog, away = Math.hypot(p.x - u.x, p.y - u.y);
+  const p = sim.players[u.owner]!, d = UNITS.dog, away = hypot(p.x - u.x, p.y - u.y);
   if (away > 700) { u.x = u.px = p.x; u.y = u.py = p.y; }
   if (u.hp < u.max * DOG.hurt) u.state = DOG_STATE.hurt;
   if (u.state === DOG_STATE.hurt) {
@@ -226,7 +227,7 @@ export function actDog(sim: Sim, u: Unit): void {
     return;
   }
   if (u.state === DOG_STATE.sit) u.state = DOG_STATE.run;
-  const gap = Math.hypot(t.x - u.x, t.y - u.y), reach = d.radius + t.r;
+  const gap = hypot(t.x - u.x, t.y - u.y), reach = d.radius + t.r;
   if (gap > reach + SLACK) go(sim, u, t.x, t.y, Math.min(d.speed, (gap - reach) / TICK));
   else u.face = Math.atan2(t.y - u.y, t.x - u.x);
   if (u.cd > 0 || gap > reach + 8) return;

@@ -8,6 +8,7 @@ import type { Unit } from '../../sim/units';
 import { effect, type Effect } from '../../voices';
 import { circle, rr, shade, type Ctx } from '../draw';
 import { figure, partAngle, type Part } from '../figure';
+import { memory } from '../memory';
 import type { Renderer } from '../renderer';
 import type { LevelLook, LevelLooks } from './types';
 
@@ -150,19 +151,18 @@ const bat: Weapon = [
 const shaft = (g: Ctx, wood: string, tape: string) => { rr(g, -4, -2, 62, 4, 1.5, wood); rr(g, -4, -2.6, 12, 5.2, 1.5, tape); };
 /** A crack in the ground for as long as it trips somebody */
 interface Split { x: number; y: number; a: number; since: number }
-const splits: Split[] = [];
+const cracks = memory<Split[]>(), splitsOf = (r: Renderer): Split[] => cracks(r).get(0) ?? [];
 function gash(r: Renderer, x: number, y: number, a: number): void {
-  for (let i = splits.length - 1; i >= 0; i--) if (r.time - splits[i]!.since > CRACK.seconds || r.time < splits[i]!.since) splits.splice(i, 1);
-  splits.push({ x, y, a, since: r.time });
+  cracks(r).set(0, [...splitsOf(r).filter((c) => r.time - c.since <= CRACK.seconds), { x, y, a, since: r.time }]);
   for (let i = 0; i < 6; i++) { const d = (i / 6) * CRACK.long; dust(r, x + Math.cos(a) * d, y + Math.sin(a) * d, 1, 20); }
   stones(r, x + Math.cos(a) * 60, y + Math.sin(a) * 60, 6, 170);
 }
-let gashes = -1;
+const gashes = memory<number>();
 /** Once a frame, however many carry a hammer */
 function drawSplits(r: Renderer): void {
-  if (gashes === r.time) return;
-  gashes = r.time;
-  for (const c of splits) {
+  if (gashes(r).get(0) === r.time) return;
+  gashes(r).set(0, r.time);
+  for (const c of splitsOf(r)) {
     const k = r.time - c.since, fade = Math.min(1, (CRACK.seconds - k) * 2.5), grow = Math.min(1, k * 9 + 0.2);
     if (k < 0 || fade <= 0) continue;
     const mid = (CRACK.long / 2) * grow;
