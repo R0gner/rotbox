@@ -43,6 +43,8 @@ const FIELD = FIELD_CHOICES.find((f) => f === arg('field', 'same')) ?? (() => { 
 const THEME = THEME_CHOICES.find((f) => f === arg('theme', 'yard')) ?? (() => { throw new Error(`--theme is one of ${THEME_CHOICES.join(', ')}`); })();
 /** A wave that takes this long will never end, the run stops there */
 const MAX_WAVE_SECONDS = 1200;
+/** From here on a wave is a late one */
+const LATE_WAVE = 20;
 /** Nobody is close when no zombie is within this distance, about half the screen */
 const CLOSE = 500;
 
@@ -144,6 +146,9 @@ interface Mate {
   rungs?: number[];
   maxHp: number;
   armor: number;
+  /** Seconds in which nothing could hurt them, and seconds in the middle of a ram. Older versions do not know them. */
+  safe?: number;
+  rammed?: number;
   /** Damage they did by its source, what brought them down the first time, and whether that was within two seconds */
   dealt: Record<string, number>;
   fell?: string;
@@ -168,7 +173,7 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
   const KINDS = ENEMIES as readonly string[], LOOTER = KINDS.indexOf('looter'), BROOD = KINDS.indexOf('brood'), DIGGER = KINDS.indexOf('digger'), EGG = KINDS.indexOf('egg');
   const lives = (type: number) => { for (let i = 0; i < sim.zn; i++) if (sim.ztype[i] === type && sim.zhp[i]! > 0) return true; return false; };
   const motherly = () => lives(BROOD), deed = (what: Deed) => ((now.deeds ??= {})[what] ??= [0, 0]);
-  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0, each: sim.players.map((p) => ({ abilities: p.abilities.map((a) => a.tier), tiers: p.weapons.map((x) => x.tier), learnt: p.weapons.map(learntTier), skills: p.abilities.map(learntTier), weapons: p.weapons.map((x) => x.id), rungs: p.weapons.map(rungOf), maxHp: Math.round(p.stats.maxHp), armor: Math.round(p.stats.armor), dealt: {} })) }; landed.clear(); still = 0; rounds.push(now); if (sim.map.tracks.length) now.trains = { passed: 0, kills: 0, of: 0, hits: 0, downs: 0 }; };
+  const begin = () => { now = { wave: sim.wave, seconds: 0, quiet: 0, gap: 0, lost: 0, coins: 0, picked: 0, lying: 0, late: 0, gone: 0, gathered: 0, medkit: 0, shop: [], by: {}, kinds: ZOMBIES.map(() => 0), walked: 0, weaponCrates: 0, medicalCrates: 0, opened: 0, taken: 0, hearts: 0, openedAt: 0, landedAt: 0, openedFar: 0, looters: 0, caught: 0, barrels: 0, presents: 0, awards: 0, drops: 0, dropsOpened: 0, generators: 0, started: 0, each: sim.players.map((p) => ({ abilities: p.abilities.map((a) => a.tier), tiers: p.weapons.map((x) => x.tier), learnt: p.weapons.map(learntTier), skills: p.abilities.map(learntTier), weapons: p.weapons.map((x) => x.id), rungs: p.weapons.map(rungOf), maxHp: Math.round(p.stats.maxHp), armor: Math.round(p.stats.armor), safe: 0, rammed: 0, dealt: {} })) }; landed.clear(); still = 0; rounds.push(now); if (sim.map.tracks.length) now.trains = { passed: 0, kills: 0, of: 0, hits: 0, downs: 0 }; };
   const hurt = sim.hurtPlayer.bind(sim);
   const unhurt = chars.map(() => 0);
   sim.hurtPlayer = (p: Player, dmg, x, y, by, how) => {
@@ -277,6 +282,12 @@ function play(chars: CharacterId[], skill: BotSkill, seed: number): Run {
     now.seconds += TICK;
     if (sim.generator) now.generators = 1;
     sim.players.forEach((p, i) => { if (p.alive) now.walked += Math.hypot(p.x - from[i]![0], p.y - from[i]![1]) / chars.length; });
+    for (const p of sim.players) {
+      if (!p.alive) continue;
+      const mate = now.each![p.id]!;
+      if (p.invuln > 0) mate.safe! += TICK;
+      if (p.ram > 0) mate.rammed! += TICK;
+    }
     still = close(sim) ? 0 : still + TICK;
     if (still > 0) now.quiet += TICK;
     now.gap = Math.max(now.gap, still);
@@ -334,6 +345,7 @@ function report(skill: string, runs: Run[]): void {
   console.log(`  weapon crates: closest player ${(sum((r) => r.landedAt) / far).toFixed(0)} away when it came, ${(sum((r) => r.openedAt) / far).toFixed(0)} when it was opened; loot runners ${mean(rounds.map((r) => r.looters)).toFixed(2)} per wave, caught ${(sum((r) => r.caught) / (sum((r) => r.looters) || 1) * 100).toFixed(0)}%, special barrels ${mean(rounds.map((r) => r.barrels)).toFixed(1)}, presents of bosses picked up ${sum((r) => r.awards)} of ${sum((r) => r.presents)}`);
   const share = (a: number, b: number) => `${((100 * a) / (b || 1)).toFixed(0)}%`, all = rounds.length;
   console.log(`  supply drops in ${share(sum((r) => r.drops ?? 0), all)} of the waves, opened ${share(sum((r) => r.dropsOpened ?? 0), sum((r) => r.drops ?? 0))}; generators in ${share(sum((r) => r.generators ?? 0), all)}, started ${share(sum((r) => r.started ?? 0), sum((r) => r.generators ?? 0))}`);
+  lengths(runs);
   railway(runs);
   forms(runs);
   if (!process.argv.includes('--waves')) return;
@@ -350,6 +362,15 @@ function report(skill: string, runs: Run[]): void {
     const by = [...ENEMIES.filter((k) => k !== 'looter' && k !== 'egg'), 'other', ...(all.some((r) => r.trains) ? ['train'] : [])].map((k) => `${k} ${col((r) => 100 * (r.by[k] ?? 0))}`).join(' ');
     console.log(`  wave ${String(wave).padStart(2)}  died ${died}/${died + all.length}  ${col((r) => r.seconds)} s, quiet ${col((r) => r.quiet)} s, longest ${col((r) => r.gap, 1)} s  lost ${col((r) => 100 * r.lost)}% (${by})  ${falls}  coins ${col((r) => r.coins)}  ${counter(all.flatMap((r) => r.shop ?? []))}, first aid costs ${col((r) => r.medkit)}  kinds ${ZOMBIES.map((_, k) => col((r) => r.kinds[k] ?? 0, 1)).join(' ')}${all.some((r) => r.eggs) ? `  eggs hatched ${col((r) => r.hatched ?? 0, 1)} of ${col((r) => r.eggs ?? 0, 1)}, destroyed ${col((r) => r.broken ?? 0, 1)}, she lived ${col((r) => r.mother ?? 0)} s and got furious in ${col((r) => 100 * (r.mad ?? 0))}%` : ''}${all.some((r) => r.digger) ? `  the Gravedigger lived ${col((r) => r.digger ?? 0)} s, ${(['up', 'blow', 'thud'] as const).map((d) => `${d} ${col((r) => r.deeds?.[d]?.[0] ?? 0, 1)} hurt ${col((r) => r.deeds?.[d]?.[1] ?? 0, 1)}`).join(', ')}` : ''}`);
   }
+}
+
+/** Waves that go on for long, those in which a run ended as well, and how much of a late one each character could not be hurt in */
+function lengths(runs: Run[]): void {
+  const all = runs.flatMap((r) => r.rounds.map((x) => ({ ...x, chars: r.chars }))), late = all.filter((x) => x.wave >= LATE_WAVE), over = (minutes: number) => all.filter((x) => x.seconds > minutes * 60).length;
+  console.log(`  long waves: ${over(5)} over 5 minutes, ${over(10)} over 10, of ${all.length} (${late.length} from wave ${LATE_WAVE} on), the longest ${(Math.max(...all.map((x) => x.seconds)) / 60).toFixed(1)} minutes`);
+  const shares = (c: CharacterId, of: (m: Mate) => number | undefined) => late.flatMap((x) => x.chars.flatMap((who, i) => { const s = who === c && x.seconds > 0 ? of(x.each![i]!) : undefined; return s === undefined ? [] : [(100 * s) / x.seconds]; }));
+  const said = cast.flatMap((c) => { const safe = shares(c, (m) => m.safe), ram = shares(c, (m) => m.rammed); return safe.length ? [`${c} ${mean(safe).toFixed(0)}%${mean(ram) ? ` (in a ram ${mean(ram).toFixed(0)}%)` : ''}`] : []; });
+  if (said.length) console.log(`  nothing could hurt them from wave ${LATE_WAVE} on: ${said.join(', ')} of a wave`);
 }
 
 /** What the trains did, in the waves in which a run ended as well */
