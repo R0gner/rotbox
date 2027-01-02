@@ -308,6 +308,35 @@ test('after a defeat whoever has just come can start the next run, and a keyboar
   at.check();
 });
 
+test('the way back asks only as long as a run is going on', async ({ browser, baseURL }) => {
+  const [at] = await open(browser, baseURL, [KEYS]);
+  const leave = () => at.game().locator('button:visible', { hasText: 'Back to the lobby' }).click();
+  // In the menu nothing is lost
+  await leave();
+  await expect.poll(() => at.playing, SLOW).toEqual([]);
+  await at.begin();
+  const frame = await at.frame();
+  await inMode(frame, 'title');
+  await type(at, 'Enter');
+  await inMode(frame, 'setup');
+  await beginByKey(at, frame);
+  await calm(frame);
+  await type(at, 'Escape');
+  await inMode(frame, 'pause');
+  await leave();
+  await at.page().getByRole('button', { name: 'Keep playing' }).click();
+  expect(at.playing).toHaveLength(1);
+  await frame.waitForTimeout(900);
+  if ((await look(frame)).mode === 'pause') await type(at, 'Escape');
+  await inMode(frame, 'game');
+  await frame.evaluate(() => { const { sim } = (window as any).__ROTBOX__; sim.god = false; for (const p of sim.players) { p.invuln = 0; sim.hurtPlayer(p, 9999, 0, 0); } });
+  await inMode(frame, 'over');
+  await frame.waitForTimeout(1200); // presses right after a defeat do not count
+  await leave();
+  await expect.poll(() => at.playing, SLOW).toEqual([]);
+  at.check();
+});
+
 for (const language of ['en', 'de']) test(`in the window of a laptop nothing lies over anything else, with two people (${language})`, async ({ browser, baseURL }) => {
   test.setTimeout(120_000);
   const [at, frame] = await open(browser, baseURL, [{ ...PAD, name: 'Maximilian' }, { ...PHONE, name: 'Constantin' }], language), found: string[] = [];

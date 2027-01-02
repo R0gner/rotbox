@@ -135,6 +135,12 @@ describe('People from the lobby', () => {
       expect(at.company.all()).toEqual([0, 102]);
     });
   });
+  it('tell the lobby whether a run is going on, once for every change', () => {
+    const said: boolean[] = [];
+    Object.assign(at.lobby, { playing: (on: boolean) => { said.push(on); } });
+    for (const on of [false, false, true, true, false]) at.company.playing(on);
+    expect(said).toEqual([false, true, false]);
+  });
   it('no more than six', () => {
     for (const id of ['c', 'd', 'e', 'f', 'g']) { at.lobby.group.people.push({ id, name: id, here: true }); at.lobby.seats.push({ person: id, input: 'controller', pad: null }); }
     expect(at.company.members()).toHaveLength(6);
