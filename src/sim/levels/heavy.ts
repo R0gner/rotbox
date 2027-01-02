@@ -320,8 +320,8 @@ const WRECK = { r: 120, stun: 0.8, damage: 0.8, knock: 180, duel: 0.5 };
 /** At the end of a train: like a barrel that hurts nobody else */
 const TRAIN = { longer: 2, r: 130, damage: 1.5, knock: 420, stun: 0.6, duel: 0.5 };
 
-/** Whom it pushes along, and whom it has already hit */
-const loads = new WeakMap<Player, { ids: number[]; met: Set<number> }>();
+/** Whom it pushes along, whom it has already hit, and when that was: whoever falls in the middle of it drops nobody when they are back */
+const loads = new WeakMap<Player, { ids: number[]; met: Set<number>; at: number }>();
 const ramDamage = (sim: Sim, p: Player, tier: number) => sim.damageOf(p, RAM.damage * abilityPower(tier) * PLOUGH.power[tier - 1]!, 'melee');
 
 /** Level I: whoever is in the way is thrown aside. Whoever is stunned has already been hit, unless somebody keeps count: then a stamp before it does not matter. */
@@ -346,7 +346,8 @@ function throwAside(sim: Sim, p: Player, tier: number, met?: Set<number>, catche
 }
 function plough(sim: Sim, p: Player, tier: number): void {
   if (sim.replica) return;
-  const { ids: load, met } = loads.get(p) ?? loads.set(p, { ids: [], met: new Set() }).get(p)!, cx = Math.cos(p.dashA), cy = Math.sin(p.dashA);
+  const now = loads.get(p) ?? loads.set(p, { ids: [], met: new Set(), at: 0 }).get(p)!, { ids: load, met } = now, cx = Math.cos(p.dashA), cy = Math.sin(p.dashA);
+  now.at = sim.tick;
   throwAside(sim, p, tier, met, (z) => {
     if (load.length >= PLOUGH.most || !isLoose(sim.ztype[z]!) || (tier < 5 && sim.ztype[z] === Z_BRUTE)) return false;
     load.push(sim.zid[z]!);
@@ -385,9 +386,10 @@ function wreck(sim: Sim, p: Player, tier: number): void {
 }
 /** It is over: whoever was pushed along lies there in a heap */
 function unload(sim: Sim, p: Player): void {
-  const load = loads.get(p)?.ids;
+  const last = loads.get(p), load = last?.ids;
   if (sim.replica || p.ram > 0 || !load) return;
   loads.delete(p);
+  if (sim.tick - last!.at > 1) return;
   const { tier } = p.abilities[0], x = p.x + Math.cos(p.dashA) * 44, y = p.y + Math.sin(p.dashA) * 44;
   for (const id of load) { const z = placeOf(sim, id); if (z >= 0) daze(sim, z, PLOUGH.stun); }
   if (tier >= 5) {
@@ -403,7 +405,6 @@ function gear(sim: Sim, p: Player, tier: number, walk: number): boolean {
   p.stock[0] = 1;
   p.dashA = p.face = walk;
   p.ram = byTier(RAM.seconds, RAM.perTier, tier) * (tier >= 5 ? TRAIN.longer : 1);
-  p.invuln = Math.max(p.invuln, p.ram + 0.1);
   show(sim, 'ram', tier, RAMMED.gear, { x: p.x, y: p.y, a: walk, player: p.id, seen: true });
   return true;
 }
@@ -761,7 +762,7 @@ export const abilities: Partial<Record<AbilityId, AbilityLevels>> = {
       { rams: plough, carried: unload },
       { rams: wreck },
       { recast: gear, used(_sim, p) { p.stock[0] = 0; } },
-      { used(_sim, p) { p.stock[0] = 0; p.ram *= TRAIN.longer; p.invuln = Math.max(p.invuln, p.ram + 0.1); } },
+      { used(_sim, p) { p.stock[0] = 0; p.ram *= TRAIN.longer; } },
     ],
   },
   shockwave: {

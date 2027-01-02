@@ -61,7 +61,7 @@ export const de: Messages = {
   abilities: {
     dash: { name: 'Sprint', short: 'Ein schneller Satz, bei dem dich nichts verletzt.', desc: 'Blitzschneller Satz in Laufrichtung, dabei unverwundbar.' },
     roll: { name: 'Hechtrolle', short: 'Eine weite, sichere Rolle, danach musst du aufstehen.', desc: 'Ein weiter Sprung mit Rolle in Laufrichtung. Anfangs unverwundbar, danach musst du kurz aufstehen.' },
-    ram: { name: 'Rammen', short: 'Stürmt los, verletzt und betäubt alle im Weg.', desc: 'Stürmt geradeaus, verletzt und betäubt alles, was im Weg steht. Dabei bist du unverwundbar.' },
+    ram: { name: 'Rammen', short: 'Stürmt los, verletzt und betäubt alle im Weg.', desc: 'Stürmt geradeaus, verletzt und betäubt alles, was im Weg steht. Solange kommt nur ein Viertel des Schadens bei dir an.' },
     blink: { name: 'Teleporter', short: 'Springt voraus, mitten durch Gegner und Wände.', desc: 'Springt in Laufrichtung an einen anderen Ort, mitten durch Gegner und Wände.' },
     vanish: { name: 'Verschwinden', short: 'Niemand sieht dich, aber du kannst nicht angreifen.', desc: 'Zombies sehen dich nicht und du läufst schneller, kannst aber nicht angreifen. Nochmal drücken: früher auftauchen.' },
     knives: { name: 'Wurfmesser', short: 'Wirft einen Fächer aus Messern.', desc: 'Ein Fächer aus sieben Messern. Zählt als Nahkampf.' },
@@ -482,7 +482,7 @@ export const de: Messages = {
       abilities: {
         dash: { desc: 'Blitzschneller Satz in Laufrichtung, dabei unverwundbar. Löscht die Flammen an dir.' },
         roll: { desc: 'Ein weiter Sprung mit Rolle in Laufrichtung, der die Flammen an dir löscht. Anfangs unverwundbar, danach musst du kurz aufstehen.' },
-        ram: { desc: 'Stürmt geradeaus, verletzt und betäubt alle, die im Weg stehen. Dabei bist du unverwundbar, und die Flammen an dir gehen aus.' },
+        ram: { desc: 'Stürmt geradeaus, verletzt und betäubt alle, die im Weg stehen. Solange kommt nur die Hälfte des Schadens bei dir an, und die Flammen an dir gehen aus.' },
         blink: { desc: 'Springt in Laufrichtung an einen anderen Ort, mitten durch Gegner und Wände.' },
         vanish: { desc: 'Gegner sehen dich nicht und du läufst schneller, kannst aber nicht angreifen. Nochmal drücken: früher auftauchen.' },
         mine: { desc: 'Stellt ein Fass ab, das explodiert, wenn du darauf schießt. Es verletzt auch dich! Höhere Stufen laden nur schneller auf, und Gegenstände machen es nicht stärker. Je mehr es gibt, desto länger dauert das nächste.' },

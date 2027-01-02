@@ -55,7 +55,7 @@ export function hit(sim: Sim, p: Player, by: Player, damage: number, fx: number,
 
 /** Cannot do anything for a moment, and cannot be stunned again right afterwards: below 0 the time until then counts up */
 export function daze(p: Player, seconds: number): void {
-  if (p.stun === 0 && p.invuln <= 0) p.stun = Math.min(DUEL.stunMost, seconds * DUEL.stun);
+  if (p.stun === 0 && p.invuln <= 0 && p.ram <= 0) p.stun = Math.min(DUEL.stunMost, seconds * DUEL.stun);
 }
 /** Part of the prediction. True while stunned */
 export function stunned(p: Player): boolean {

@@ -1254,7 +1254,6 @@ export class Sim {
         break;
       case 'ram':
         p.ram = byTier(RAM.seconds, RAM.perTier, tier);
-        p.invuln = Math.max(p.invuln, p.ram + 0.1);
         break;
       case 'blink':
         this.blink(p, byTier(BLINK.distance, BLINK.perTier, tier));
@@ -1354,7 +1353,7 @@ export class Sim {
     }
     const rest = (seeping ? undefined : KITS[p.char]?.hurt?.(this, p, dmg, fx, fy, by)) ?? dmg;
     if (rest <= 0) return 0;
-    let real = Math.max(1, rest * armorFactor(p.stats.armor + zoneArmor(this, p)) * (p.storm > 0 ? stormTaken(!!this.arena) : 1) * (seeping ? 1 : (swinging(p) ? SWING.taken : 1) * takenFactor(p.stats.taken) * sheltered(this, p)));
+    let real = Math.max(1, rest * armorFactor(p.stats.armor + zoneArmor(this, p)) * (p.storm > 0 || p.ram > 0 ? stormTaken(!!this.arena) : 1) * (seeping ? 1 : (swinging(p) ? SWING.taken : 1) * takenFactor(p.stats.taken) * sheltered(this, p)));
     real = Math.min(real, most * p.stats.maxHp);
     const kept = Math.min(p.dose, real);
     p.dose -= kept;
@@ -1365,8 +1364,8 @@ export class Sim {
     p.hp -= real;
     if (by < 0 && !seeping) p.invuln = 0.38;
     const d = hypot(p.x - fx, p.y - fy) || 1;
-    // A small push of a friend does not cancel a big one
-    if (!seeping && (by < 0 || hypot(p.kx, p.ky) <= Math.abs(push))) {
+    // Nothing pushes a ram aside. A small push of a friend does not cancel a big one
+    if (!seeping && p.ram <= 0 && (by < 0 || hypot(p.kx, p.ky) <= Math.abs(push))) {
       p.kx = ((p.x - fx) / d) * push;
       p.ky = ((p.y - fy) / d) * push;
     }

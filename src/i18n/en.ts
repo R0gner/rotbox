@@ -90,7 +90,7 @@ const weapons: Record<WeaponId, Described & { short?: string }> = {
 const abilities: Record<AbilityId, Trait> = {
   dash: { name: 'Dash', short: 'A quick leap in which nothing can hurt you.', desc: 'A lightning-fast leap where you are walking. You are invulnerable meanwhile.' },
   roll: { name: 'Dive Roll', short: 'A long, safe roll, but you have to get up after it.', desc: 'A long tumble where you are walking. Invulnerable at first, then you need a moment to get up.' },
-  ram: { name: 'Ram', short: 'Charges ahead, hurts and stuns everybody in the way.', desc: 'Charge straight ahead, hurt and stun everything in the way. You are invulnerable meanwhile.' },
+  ram: { name: 'Ram', short: 'Charges ahead, hurts and stuns everybody in the way.', desc: 'Charge straight ahead, hurt and stun everything in the way. Only a quarter of the damage gets through to you meanwhile.' },
   blink: { name: 'Teleporter', short: 'Jumps ahead, right through crowds and walls.', desc: 'Jump to another place in the direction you are walking, right through crowds and walls.' },
   vanish: { name: 'Vanish', short: 'Nobody sees you, but you cannot attack.', desc: 'Zombies cannot see you and you walk faster, but you cannot attack. Press again to show up earlier.' },
   knives: { name: 'Throwing Knives', short: 'Throws a fan of knives.', desc: 'A fan of seven knives. Counts as melee.' },
@@ -392,7 +392,7 @@ const arenaWords: ArenaWords = {
   abilities: {
     dash: { desc: 'A lightning-fast leap where you are walking. You are invulnerable meanwhile, and it puts out the flames on you.' },
     roll: { desc: 'A long tumble where you are walking that puts out the flames on you. Invulnerable at first, then you need a moment to get up.' },
-    ram: { desc: 'Charge straight ahead, hurt and stun everybody in the way. You are invulnerable meanwhile, and it puts out the flames on you.' },
+    ram: { desc: 'Charge straight ahead, hurt and stun everybody in the way. Only half the damage gets through to you meanwhile, and it puts out the flames on you.' },
     blink: { desc: 'Jump to another place in the direction you are walking, right through opponents and walls.' },
     vanish: { desc: 'Opponents cannot see you and you walk faster, but you cannot attack. Press again to show up earlier.' },
     mine: { desc: 'Drops a barrel that explodes when you shoot it. It hurts you, too! Higher tiers only recharge faster, and items do not make it stronger. The more there are, the longer the next one takes.' },
